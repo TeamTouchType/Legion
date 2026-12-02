@@ -5,18 +5,13 @@ extends GdUnitTestSuite
 
 # ---------------------------------------------------------------- 14 Avatar of the Flame Spirit
 
-## 2026-11-17: Avatar's On Summon is "Apply 1 Debilitate to a Unit." (tested in
-## tests/unit/cards/cards_db_update_2026_11_17_test.gd); it is mandatory, so it may hit Avatar itself.
-func test_c014_avatar_on_summon_debilitate_is_mandatory_and_may_target_itself() -> void:
+## 2026-11-24: Avatar has no On Summon any more (its 2026-11-17 Debilitate is gone).
+func test_c014_avatar_has_no_on_summon() -> void:
 	var m := CF.make()
 	var foe := TB.unit(m, 1, TB.WATER, 0)
 	var av := TB.special(m, 0, 14, 0)
-	var offered := CF.offered(m)
-	assert_bool(foe in offered).is_true()
-	assert_bool(av in offered).is_true()
-	assert_bool(CF.labels(m).has("Skip")).is_false()
-	TB.choose_uids(m, [av])
-	assert_int(m.status_count(av, "debilitate")).is_equal(1)
+	assert_bool(m.pending.is_empty()).is_true()
+	assert_int(m.status_count(av, "debilitate")).is_equal(0)
 	assert_int(m.status_count(foe, "debilitate")).is_equal(0)
 
 
@@ -86,13 +81,14 @@ func test_c026_brinekeeper_only_offers_zero_cost_cards() -> void:
 		assert_int(m.current_cost(u)).is_equal(0)
 
 
-func test_c026_brinekeeper_destruction_spares_opponent_face_down_cards() -> void:
+## 2026-11-24: Tag Team - C has no On Destruction any more: no set card is destroyed.
+func test_c026_tag_team_c_destruction_destroys_no_set_card() -> void:
 	var m := CF.make()
 	var bk := TB.unit(m, 0, 26, 0)
 	var own := TB.set_card(m, 0, 49, 2)
 	var theirs := TB.set_card(m, 1, 49, 0)
 	TB.kill(m, bk)
-	assert_str(CF.zone(m, own)).is_equal("spent")
+	assert_str(CF.zone(m, own)).is_equal("backrow")
 	assert_str(CF.zone(m, theirs)).is_equal("backrow")
 
 
@@ -130,13 +126,14 @@ func test_c028_guardian_rejects_beasts_costing_more_than_one() -> void:
 
 # ---------------------------------------------------------------- 31 Cosmic Dragon
 
-func test_c031_cosmic_dragon_summon_pierce_and_optional_medic() -> void:
+## 2026-11-24 (Silver Cosmic Dragon): no On Summon Pierce and no On Destruction Medic.
+func test_c031_silver_cosmic_dragon_has_no_summon_pierce_or_destruction_medic() -> void:
 	var m := CF.make()
 	var cd := TB.summon(m, 0, 31, 0)
-	assert_int(m.status_count(cd, "pierce")).is_equal(1)
+	assert_int(m.status_count(cd, "pierce")).is_equal(0)
 	var ally := TB.unit(m, 0, TB.WATER, 1)
 	TB.kill(m, cd)
-	assert_str(CF.decline(m)).is_empty()
+	assert_bool(m.pending.is_empty()).is_true()
 	assert_int(m.status_count(ally, "medic")).is_equal(0)
 
 
@@ -173,20 +170,22 @@ func test_c070_krakeshin_summons_with_three_nimble() -> void:
 
 # ---------------------------------------------------------------- 73 Man's Best Friend
 
-## 2026-11-17: the Warrior search is gone; On Summon "You can Destroy a card with Reveal."
-func test_c073_mans_best_friend_on_summon_destroys_only_a_card_with_reveal() -> void:
+## 2026-11-17: the Warrior search is gone. 2026-11-24: On Summon "You can apply Reveal to a Spell/Trap in this
+## Column" (was: destroy a card with Reveal).
+func test_c073_mans_best_friend_on_summon_reveals_a_spell_trap_in_its_column() -> void:
 	var m := CF.make()
-	var revealed := TB.set_card(m, 1, 45, 0)
-	var hidden := TB.set_card(m, 1, 45, 1)
+	var revealed := TB.set_card(m, 1, 45, 2)
+	var here := TB.set_card(m, 1, 45, 2 - 2)
+	var other := TB.set_card(m, 0, 45, 2)
 	m.apply_status(revealed, "reveal", 1)
 	TB.summon(m, 0, 73, 2)
 	var offered := CF.offered(m)
-	assert_bool(revealed in offered).is_true()
-	assert_bool(hidden in offered).is_false()
-	TB.choose_uids(m, [revealed])
-	assert_str(CF.zone(m, revealed)).is_not_equal("trap")
-	assert_bool(m.on_field(revealed)).is_false()
-	assert_bool(m.on_field(hidden)).is_true()
+	assert_bool(other in offered).is_true()                  # its own side too, in column 3
+	assert_bool(revealed in offered).is_false()              # already revealed
+	assert_bool(here in offered).is_false()                  # another column
+	TB.choose_uids(m, [other])
+	assert_int(m.status_count(other, "reveal")).is_equal(1)
+	assert_bool(m.on_field(revealed) and m.on_field(other)).is_true()
 
 
 func test_c073_mans_best_friend_does_not_guard_non_warriors() -> void:
@@ -231,38 +230,44 @@ func test_c017_pickpocket_gains_no_rune_at_turn_start_and_moves_one_once_per_tur
 
 # ---------------------------------------------------------------- 77 Radablast
 
-func test_c077_radablast_ignores_spells() -> void:
+## 2026-11-24: "If a Spell is activated: apply 1 Rune to this Unit" (was a Trap).
+func test_c077_radablast_gains_a_rune_when_a_spell_is_activated() -> void:
 	var m := CF.make()
 	var r := TB.unit(m, 0, 77, 0)
-	var t := TB.cast(m, 0, 83)                         # Sacred Offerings is a Spell, not a Trap
+	var t := TB.cast(m, 0, 83)                         # Rune Stone is a Spell
 	TB.choose_uids(m, [r])
-	assert_int(m.status_count(r, "rune")).is_equal(1)   # only the Spell's own Rune
+	assert_int(m.status_count(r, "rune")).is_equal(2)   # its own trigger and the Spell's Rune
 	assert_str(CF.zone(m, t)).is_equal("spent")
 
 
 # ---------------------------------------------------------------- 79 Akakaiju
 
-func test_c079_akakaiju_cannot_destroy_non_water_units() -> void:
+## 2026-11-24: On Summon "You can change the Stance of an opponent's Unit in this Column" (was: destroy a Water Unit).
+func test_c079_akakaiju_on_summon_offers_only_the_opponents_column_unit() -> void:
 	var m := CF.make()
 	var fire := TB.unit(m, 1, TB.FIRE, 0)
+	var far := TB.unit(m, 1, TB.FIRE, 1)
 	TB.summon(m, 0, 79, 0)
-	assert_bool(m.pending.is_empty()).is_true()
+	assert_array(CF.offered(m)).contains_exactly([fire])
+	assert_str(CF.decline(m)).is_empty()
 	assert_str(CF.zone(m, fire)).is_equal("unit")
+	assert_str(String(m.cards[fire]["stance"])).is_equal("atk")
+	assert_str(CF.zone(m, far)).is_equal("unit")
 
 
-func test_c079_akakaiju_infiltrate_once_per_turn_and_reveal_on_destruction() -> void:
+## 2026-11-24: the once-per-turn ability adds a Spell from Spent or Draw to Hand (was 1 Infiltrate); no On Destruction.
+func test_c079_akakaiju_spell_search_once_per_turn_and_no_on_destruction() -> void:
 	var m := CF.make()
 	var ak := TB.unit(m, 0, 79, 0)
-	var ally := TB.unit(m, 0, TB.FIRE, 1)
+	var spell := TB.card(m, 0, 83, "draw")
 	assert_str(TB.ability(m, ak)).is_empty()
-	TB.choose_uids(m, [ally])
-	assert_int(m.status_count(ally, "infiltrate")).is_equal(1)
+	TB.choose_uids(m, [spell])
+	assert_str(CF.zone(m, spell)).is_equal("hand")
 	assert_str(TB.ability(m, ak)).is_equal("Already used this turn.")
 	var fd := TB.set_card(m, 1, 49, 0)
 	TB.kill(m, ak)
-	assert_bool(fd in CF.offered(m)).is_true()
-	TB.choose_uids(m, [fd])
-	assert_int(m.status_count(fd, "reveal")).is_equal(1)
+	assert_bool(m.pending.is_empty()).is_true()
+	assert_int(m.status_count(fd, "reveal")).is_equal(0)
 
 
 # ---------------------------------------------------------------- 99 Anduras

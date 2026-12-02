@@ -109,9 +109,12 @@ func _arcane_with(m: MatchEngine, mat: int) -> int:
 	return nec
 
 
-func test_c015_da_mage_tributed_gives_the_arcane_unit_one_pierce() -> void:
+## 2026-11-24: "If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit" (chosen; was automatic).
+func test_c015_da_mage_tributed_can_give_the_arcane_unit_one_pierce() -> void:
 	var m := TB.make()
 	var nec := _arcane_with(m, TB.unit(m, 0, DA_MAGE, 0))
+	assert_int(m.status_count(nec, "pierce")).is_equal(0)
+	TB.choose_uids(m, [nec])
 	assert_int(m.status_count(nec, "pierce")).is_equal(1)
 
 
@@ -129,6 +132,7 @@ func test_c015_da_mage_tributed_for_a_fusion_gives_it_one_pierce() -> void:
 func test_c069_magentric_tributed_gives_one_cleanse_and_no_pierce() -> void:
 	var m := TB.make()
 	var nec := _arcane_with(m, TB.unit(m, 0, MAGENTRIC, 0))
+	TB.choose_uids(m, [nec])                                  # 2026-11-24: optional and targeted
 	assert_int(m.status_count(nec, "cleanse")).is_equal(1)
 	assert_int(m.status_count(nec, "pierce")).is_equal(0)
 
@@ -149,9 +153,10 @@ func test_c069_magentric_on_summon_cleanse_on_an_adjacent_unit_is_optional() -> 
 	assert_int(m2.status_count(friend2, "cleanse")).is_equal(0)
 
 
-func test_c077_radablast_tributed_gives_the_arcane_unit_one_infiltrate() -> void:
+func test_c077_radablast_tributed_can_give_the_arcane_unit_one_infiltrate() -> void:
 	var m := TB.make()
 	var nec := _arcane_with(m, TB.unit(m, 0, RADABLAST, 0))
+	TB.choose_uids(m, [nec])                                  # 2026-11-24: optional and targeted
 	assert_int(m.status_count(nec, "infiltrate")).is_equal(1)
 
 
@@ -160,10 +165,10 @@ func test_c077_radablast_tributed_gives_the_arcane_unit_one_infiltrate() -> void
 func test_c021_shen_makes_each_unit_the_opponent_summons_lose_10_atk_for_good() -> void:
 	var m := CF.p1_main()
 	TB.unit(m, 0, SHEN, 1)
-	var cosmic := TB.summon(m, 1, COSMIC_DRAGON, 0)           # 26 ATK
-	assert_int(m.atk_of(cosmic)).is_equal(16)
+	var cosmic := TB.summon(m, 1, COSMIC_DRAGON, 0)           # 28 ATK (2026-11-24)
+	assert_int(m.atk_of(cosmic)).is_equal(18)
 	CF.end_turn(m)                                            # "Permanently": not until end of turn
-	assert_int(m.atk_of(cosmic)).is_equal(16)
+	assert_int(m.atk_of(cosmic)).is_equal(18)
 
 
 func test_c021_shen_also_weakens_an_opponents_fusion_summon() -> void:
@@ -181,7 +186,7 @@ func test_c021_shen_spares_its_own_controllers_summons() -> void:
 	var m := TB.make()
 	TB.unit(m, 0, SHEN, 1)
 	var cosmic := TB.summon(m, 0, COSMIC_DRAGON, 0)
-	assert_int(m.atk_of(cosmic)).is_equal(26)
+	assert_int(m.atk_of(cosmic)).is_equal(28)
 
 
 func test_c021_debilitated_shen_does_not_weaken_summons() -> void:
@@ -189,22 +194,24 @@ func test_c021_debilitated_shen_does_not_weaken_summons() -> void:
 	var shen := TB.unit(m, 0, SHEN, 1)
 	m.apply_status(shen, "debilitate", 1)
 	var cosmic := TB.summon(m, 1, COSMIC_DRAGON, 0)
-	assert_int(m.atk_of(cosmic)).is_equal(26)
+	assert_int(m.atk_of(cosmic)).is_equal(28)
 
 
 # ---------------------------------------------------------------- 23 Auric
 
-func test_c023_auric_takes_8_damage_to_gain_8_atk_permanently() -> void:
+## 2026-11-24: "a Unit permanently gains +8 ATK" (any unit, chosen; this one here).
+func test_c023_auric_takes_8_damage_to_give_a_unit_8_atk_permanently() -> void:
 	var m := TB.make()
 	var auric := TB.unit(m, 0, AURIC, 0)
 	assert_str(TB.ability(m, auric)).is_empty()
 	TB.choose(m, ["permanently gains +8 ATK"])
+	TB.choose_uids(m, [auric])
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 8)
-	assert_int(m.atk_of(auric)).is_equal(30 + 8)
+	assert_int(m.atk_of(auric)).is_equal(22 + 8)                  # 22 ATK since 2026-11-24
 	CF.end_turn(m)
-	assert_int(m.atk_of(auric)).is_equal(38)
+	assert_int(m.atk_of(auric)).is_equal(30)
 	var ab: Dictionary = CardScripts.get_entry(AURIC)["abilities"][0]
-	assert_str(String(ab["label"])).is_equal("Take 8 Damage: +8 ATK or destroy a Spell/Trap")
+	assert_str(String(ab["label"])).is_equal("Take 8 Damage: destroy a Spell/Trap or a unit gains +8 ATK")
 	assert_str(CardScripts.short_label(String(ab["label"]))).is_equal("Blood Price")
 
 
@@ -221,24 +228,24 @@ func test_c023_auric_takes_8_damage_to_destroy_a_spell_trap() -> void:
 
 # ---------------------------------------------------------------- 31 Cosmic Dragon
 
-func test_c031_cosmic_dragon_destroyed_applies_6_medic() -> void:
+## 2026-11-24 (Silver Cosmic Dragon): its On Destruction Medic is gone.
+func test_c031_cosmic_dragon_destroyed_applies_no_medic() -> void:
 	var m := TB.make()
 	var cosmic := TB.unit(m, 0, COSMIC_DRAGON, 0)
 	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	TB.kill(m, cosmic)
-	assert_str(String(m.pending["prompt"])).contains("6 Medic")
-	TB.choose_uids(m, [ally])
-	assert_int(m.status_count(ally, "medic")).is_equal(6)
+	assert_bool(m.pending.is_empty()).is_true()
+	assert_int(m.status_count(ally, "medic")).is_equal(0)
 
 
 # ---------------------------------------------------------------- 37 Solomon, the Captain
 
-func test_c037_solomon_gains_8_atk_only_while_protecting_a_unit() -> void:
+func test_c037_solomon_gains_10_atk_only_while_protecting_a_unit() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, SOLOMON, 0)
 	assert_int(m.atk_of(sol)).is_equal(20)                    # alone in front: protects nobody
 	var behind := TB.unit(m, 0, MAGE_WATER, 3)
-	assert_int(m.atk_of(sol)).is_equal(28)                    # shields the unit behind it
+	assert_int(m.atk_of(sol)).is_equal(30)                    # shields the unit behind it (+10 since 2026-11-24)
 	TB.kill(m, behind)
 	assert_int(m.atk_of(sol)).is_equal(20)
 	var m2 := TB.make()
@@ -461,13 +468,13 @@ func test_c076_soul_devourer_poison_is_optional() -> void:
 
 # ---------------------------------------------------------------- 84 / 87
 
-func test_c084_assassinate_reaches_20_def_or_less() -> void:
+func test_c084_assassinate_reaches_16_def_or_less() -> void:
 	var m := TB.make()
-	var at20 := TB.unit(m, 1, MAGE_WATER, 0, "atk", 8, 20)
-	TB.unit(m, 1, MAGE_WATER, 1, "atk", 8, 22)                # 22 DEF: out of reach
+	var at16 := TB.unit(m, 1, MAGE_WATER, 0, "atk", 8, 16)
+	TB.unit(m, 1, MAGE_WATER, 1, "atk", 8, 18)                # 18 DEF: out of reach (16 since 2026-11-24)
 	TB.cast(m, 0, ASSASSINATE)
-	assert_array(_opts(m)).contains_exactly([at20])
-	assert_str(String(m.pending["prompt"])).contains("20 DEF or less")
+	assert_array(_opts(m)).contains_exactly([at16])
+	assert_str(String(m.pending["prompt"])).contains("16 DEF or less")
 
 
 func test_c087_shared_fate_destroys_any_opponents_card() -> void:
@@ -605,7 +612,7 @@ func test_c165_saviour_ignores_a_unit_with_less_than_20_atk() -> void:
 	TB.set_card(m, 0, SAVIOUR_DEFCON_1, 0)
 	TB.card(m, 0, SOLOMON, "spent")
 	TB.summon(m, 1, 16, 0)                                    # Edwin: 8 ATK
-	assert_bool(CF.labels(m).has("Activate Saviour Appears: Defcon 1")).is_false()
+	assert_bool(CF.labels(m).has("Activate Saviour Appears")).is_false()
 
 
 # ---------------------------------------------------------------- 178 / 179 Powers
@@ -632,10 +639,11 @@ func test_c179_tyrants_lantern_atk_and_fire_type_end_with_the_turn_but_the_burn_
 	CF.end_turn(m)
 	assert_int(m.atk_of(water)).is_equal(8)
 	assert_str(m.unit_type(water)).is_equal("Water")
-	assert_int(m.status_count(water, "burn")).is_equal(1)
+	assert_int(m.status_count(water, "burn")).is_equal(4)        # 4 Burn since 2026-11-18
 
 
 # ---------------------------------------------------------------- 180 / 182 Spells
+
 
 func test_c180_hypnotise_takes_only_a_16_atk_or_less_unit() -> void:
 	var m := TB.make()
@@ -762,14 +770,17 @@ func test_c191_do_not_open_box_destroyed_by_an_opponents_card_effect_in_play() -
 ## (a script error on every call, e.g. the game log's name tinting) and left the order undefined.
 ## Since 10 Nov the cards 192-197 have no sheet index either, and since 17 Nov 198-203: 189-203 sort
 ## last, in id order.
-func test_c191_cards_without_a_sheet_index_sort_last_in_id_order() -> void:
+## 2026-11-24: the owner's full master gives every card a sheet index (189-203 included); CardDB.all() is in sheet
+## index order.
+func test_c191_every_card_has_a_sheet_index_and_all_is_in_index_order() -> void:
 	var all := CardDB.all()
 	var ids := all.map(func(d): return int(d["id"]))
 	assert_int(ids.size()).is_equal(CardDB._defs.size())
-	var tail := ids.slice(ids.size() - 15)
-	assert_array(tail).contains_exactly(range(189, 204))
-	for d in all.slice(0, all.size() - 15):
-		assert_bool(d["source"].get("index") != null).is_true()
+	for i in all.size():
+		assert_bool(all[i]["source"].get("index") != null).is_true()
+		if i > 0:
+			assert_bool(float(all[i - 1]["source"]["index"]) <= float(all[i]["source"]["index"])).is_true()
+	assert_bool(ids.has(191)).is_true()
 
 
 func test_c191_do_not_open_box_is_a_two_ap_trap() -> void:

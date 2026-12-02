@@ -78,7 +78,7 @@ const SUBTITLE_SIZE := 14
 ## The logo's word and the subtitle under it. P batch (owner, 18 Nov): the subtitle's tracking is
 ## fitted so it spans the logo's width (subtitle_spacing()).
 const LOGO_TEXT := "Legion"
-const SUBTITLE_TEXT := "RISE OF THE ARCANE"
+const SUBTITLE_TEXT := "RISE OF THE ORDER"
 ## Logo baseline to the subtitle's cap tops (review #2).
 const SUBTITLE_GAP := 16.0
 const LOGO_RULE_W := 300.0
@@ -168,7 +168,7 @@ func _build() -> void:
 	sub_m.name = "SubtitleRow"
 	sub_m.add_theme_constant_override("margin_top", roundi(subtitle_offset()))
 	col.add_child(sub_m)
-	# 2026-11-17: the game is "Legion: Rise of the Arcane" (was RLDB): the logo is the name, the subtitle the rest.
+	# 2026-11-17: the game is "Legion: Rise of the Order" (was RLDB; "Rise of the Order" since 19 Nov): the logo is the name, the subtitle the rest.
 	var sub := UIStyle.label(SUBTITLE_TEXT, SUBTITLE_SIZE, UIStyle.MUTED)
 	sub.name = "Subtitle"
 	sub.add_theme_font_override("font", _subtitle_font())

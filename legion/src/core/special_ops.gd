@@ -5,12 +5,59 @@ extends EffectOps
 ## Spells (Freaky Funday, Sneaky Snunday). Each is explicit and named.
 
 
+## Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): card `uid` was just
+## "played" by player p (a Unit Summoned, a Spell or Trap resolved, a Power placed): each of its
+## play-time upgrades (CardUpgrades.PLAY_KEYS) not yet used this game fires once, in data order, and
+## is marked used. Each firing logs a line with an "upgrade" fx ({k, key, p, id, at}) and then applies:
+## Economy gains AP, Vitality heals HP, Empower gives every Unit p controls permanent +ATK. Callers
+## run it after the card's own effect. Returns true when the game ended.
+func fire_play_upgrades(uid: int, p: int) -> bool:
+	if not cards.has(uid) or winner != -1:
+		return winner != -1
+	var inst: Dictionary = cards[uid]
+	for key in CardUpgrades.keys():
+		if not (key in CardUpgrades.PLAY_KEYS) or not (key in inst["upgrades"]) or key in inst["upgrades_used"]:
+			continue
+		inst["upgrades_used"].append(key)
+		var n := CardUpgrades.amount(key)
+		var label := CardUpgrades.display_name(key)
+		add_log("%s's %s upgrade fires." % [name_of(uid), label])
+		add_fx({"k": "upgrade", "key": key, "p": p, "id": d(uid)["id"], "at": fx_pos(uid)})
+		note("upgrade", {"uid": uid, "p": p, "key": key})
+		match key:
+			"economy":
+				change_ap(p, n, " (%s: %s)" % [label, name_of(uid)])
+			"vitality":
+				if change_hp(p, n, " (%s: %s)" % [label, name_of(uid)]):
+					return true
+			"empower":
+				var units := field_units(p)
+				if not units.is_empty():
+					var fr := make_frame(-1, p, [], label)
+					_op_stat(fr, {"op": "stat", "target": units, "atk": n})
+					for u in units:
+						var mods: Array = cards[u]["mods"]
+						if not mods.is_empty() and String(mods[-1].get("src", "")) == "effect":
+							mods[-1]["src"] = label   # the stat breakdown names the upgrade
+	return false
+
+
+## The op form of fire_play_upgrades: {"op": "upgrades", "target": uid, "p": player}.
+func _op_upgrades(f: Dictionary, op: Dictionary) -> int:
+	if fire_play_upgrades(int(op["target"]), int(op.get("p", f["ctl"]))):
+		return R.END
+	return R.CONT
+
+
 ## Ops appended after a unit lands: trap response window, then On Summon triggers.
+## Rewards v2: the unit's play-time upgrades fire after its own On Summon effects (the `upgrades` op
+## runs once the triggers queued by `summoned` have resolved), before the summon-response window.
 func summon_tail(uid: int, p: int = -1) -> Array:
 	if p == -1:
 		p = cards[uid]["owner"]
 	# P-22: the unit's own On Summon effects resolve before summon-response Traps.
 	return [{"op": "summoned", "target": uid},
+		{"op": "upgrades", "target": uid, "p": p},
 		{"op": "window", "event": {"name": "summon", "player": p, "card": uid, "text": "%s summons %s" % [pname(p), name_of(uid)]}}]
 
 
@@ -27,6 +74,19 @@ func _op_cost_turn(f: Dictionary, op: Dictionary) -> int:
 		cards[u]["cost_t"].append({"n": n, "turn": turn})
 		add_log("%s costs %+d AP this turn." % [public_label(u) if cards[u]["zone"] != "hand" else "That card", n],
 			{cards[u]["owner"]: "%s costs %+d AP this turn." % [name_of(u), n]})
+	return R.CONT
+
+
+## 2026-12-02 Obsessive Gratification (229): "Until the end of this turn: your cards cost -1 AP." A player-wide
+## change of `n` AP (frame controller, or `who`) to every card that player has in Hand this turn, the cards
+## drawn or searched later in the turn included (GameCore.hand_cost_turn; floored at 0 by current_cost).
+func _op_cost_turn_all(f: Dictionary, op: Dictionary) -> int:
+	var p := who(f, op.get("who", "self"))
+	var n := eval_num(f, op["n"])
+	if not players[p].has("cost_all_t"):
+		players[p]["cost_all_t"] = []
+	players[p]["cost_all_t"].append({"n": n, "turn": turn})
+	add_log("%s's cards cost %+d AP until the end of this turn." % [pname(p), n])
 	return R.CONT
 
 
@@ -224,7 +284,7 @@ func _op_summon(f: Dictionary, op: Dictionary) -> int:
 	if on_field(u):
 		return R.CONT
 	if _summon_blocked(f["ctl"], unit_type(u)):
-		add_log("%s cannot be summoned (Bahatia)." % name_of(u))
+		card_log(u, "§ cannot be summoned (Bahatia).")   # 2026-12-02: a card still in a pile is named to its owner only
 		return R.CONT
 	var ops := [{"op": "pick_slot", "zone": op.get("place", "any") if op.get("place", "any") != "any" else "unit", "as": "sslot", "for": u},
 		{"op": "pick_stance", "as": "stance", "fixed": "atk" if op.get("stance", "choose") == "atk" else "", "for": u, "slot": "$sslot"},
@@ -377,8 +437,9 @@ func _op_planb_heal(f: Dictionary, op: Dictionary) -> int:
 
 
 ## A Great Heist (193, 2026-11-10): "Take Control of an opponent's Power." The Power moves to a free
-## Power zone of the frame's controller and stays under their control (no end-of-turn return); its
-## owner is unchanged, so it goes to its owner's piles when it leaves the Field.
+## Power zone of the frame's controller; its owner is unchanged, so it goes to its owner's piles when it
+## leaves the Field. 2026-11-18: `until: "turn"`: only until the end of this turn, then it returns to its
+## owner's control (MatchEngine._return_power), like Hypnotise's unit.
 func _op_take_power(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
 		if cards[u]["zone"] != "power" or int(cards[u]["ctl"]) == int(f["ctl"]):
@@ -389,16 +450,38 @@ func _op_take_power(f: Dictionary, op: Dictionary) -> int:
 			continue
 		var from := fx_pos(u)
 		var prev: int = cards[u]["ctl"]
+		if String(op.get("until", "")) == "turn":
+			cards[u]["control_until"] = turn
+			cards[u]["control_slot"] = cards[u]["slot"]
 		players[prev]["powers"][cards[u]["slot"]] = -1
 		cards[u]["ctl"] = f["ctl"]
 		cards[u]["slot"] = free[0]
 		players[f["ctl"]]["powers"][free[0]] = u
-		add_log("%s takes control of %s." % [pname(f["ctl"]), name_of(u)])
+		add_log("%s takes control of %s%s." % [pname(f["ctl"]), name_of(u), " until end of turn" if String(op.get("until", "")) == "turn" else ""])
 		add_fx({"k": "control", "from": from, "to": fx_pos(u), "p": f["ctl"], "id": d(u)["id"], "back": false})
 	return R.CONT
 
 
+## Mithral Dome (192, 2026-11-18): the Trap's effect. Every Spell, Trap and Power of its controller survives the
+## effect whose "st_would_destroy" window it answered (the frame with that `_dome_id`, EffectOps._dome_window),
+## and the Dome is destroyed instead.
+func _op_dome_shield(f: Dictionary, op: Dictionary) -> int:
+	var id: int = int(f["event"].get("dome_id", -1))
+	var p: int = int(f["ctl"])
+	for fr in stack:
+		if fr != f and int(fr["vars"].get("_dome_id", -2)) == id:
+			var sh: Array = fr["vars"].get("_dome_shield", [])
+			if not (p in sh):
+				sh.append(p)
+			fr["vars"]["_dome_shield"] = sh
+	add_log("%s: %s's Spells, Traps and Powers are not destroyed by this effect; Mithral Dome is destroyed instead." % [name_of(f["src"]), pname(p)])
+	if on_field(f["src"]):
+		destroy(f["src"], "effect", f["src"], p)
+	return R.CONT
+
+
 ## Tyrant's Lantern (179, 2026-11-10): the units become `type` until the end of this turn.
+
 func _op_type_turn(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
 		if unit_on_field(u):
@@ -487,4 +570,144 @@ func _op_double_debuffs(f: Dictionary, op: Dictionary) -> int:
 	add_log("All Debuffs on %s are doubled." % ("the Field" if op["side"] == "any" else "the opponent's units"))
 	for a in added:
 		_doubled_fx(a[0], a[1], a[2])
+	return R.CONT
+
+
+## Akiramari (146, 2026-11-24): "This Unit's Type becomes the Type of the Units Tributed" (its materials are 3 Basic
+## Units with the same Type; their Type as tributed, SummonOps/FusionOps `fusion_mats`). Not Fusion Summoned: no change.
+func _op_type_from_mats(f: Dictionary, op: Dictionary) -> int:
+	var me: int = f["src"]
+	if not unit_on_field(me):
+		return R.CONT
+	var mats: Array = cards[me].get("fusion_mats", [])
+	if mats.is_empty() or String(mats[0]["type"]) == "":
+		return R.CONT
+	cards[me]["type_o"] = String(mats[0]["type"])
+	add_log("%s becomes %s." % [name_of(me), _type_name(cards[me]["type_o"])])
+	return R.CONT
+
+
+# ---------------------------------------------------------------- 2026-11-24 new cards (data/cards.json 210-231)
+
+## A Power was played (placed by its controller's command or put into play by an effect): its "On Summon/Play"
+## effects (trigger "played", Prophecy of FATE 211) resolve now, like a unit's On Summon.
+func _op_played(f: Dictionary, op: Dictionary) -> int:
+	var u: int = int(op["target"]) if op["target"] is int else (refs(f, op["target"]) + [-1])[0]
+	if cards.has(u) and on_field(u):
+		emit("played", {"self": u, "ctl": int(cards[u]["ctl"]), "player": int(cards[u]["ctl"])})
+	return R.CONT
+
+
+## Prophecy of FATE (211): "you win the duel": the frame's controller wins through the normal game-over path.
+func _op_win_game(f: Dictionary, op: Dictionary) -> int:
+	end_game(int(f["ctl"]), "%s (%s)" % [String(op.get("reason", "won the duel")), f["label"]])
+	return R.END
+
+
+## Draconic Outcast (216) "double the Burn on a Unit", Noble Arthur (222) "double the Rune on a Unit": the target's
+## stacks of status `s` are doubled in place. As every doubling (Necro, Ultimate Dragon), not a new application:
+## Cleanse / Curse do not intervene and no "rune_applied" window opens.
+func _op_double_status(f: Dictionary, op: Dictionary) -> int:
+	var s := String(op["s"])
+	for u in refs(f, op["target"]):
+		if not on_field(u):
+			continue
+		var n := status_count(u, s)
+		if n <= 0:
+			continue
+		_set_status(u, s, n * 2)
+		card_log(u, "%s on § is doubled (now %d)." % [s.capitalize(), n * 2])
+		_doubled_fx(u, s, n)
+	return R.CONT
+
+
+## Parasitic Carnivore Plant (220): the target units become Type `type`, permanently (until changed again; owner
+## ruling), as Chaos Witch's (13) one-shot change.
+func _op_set_type_to(f: Dictionary, op: Dictionary) -> int:
+	for u in refs(f, op["target"]):
+		if unit_on_field(u):
+			cards[u]["type_o"] = String(op["type"])
+			add_log("%s becomes %s." % [name_of(u), _type_name(String(op["type"]))])
+	return R.CONT
+
+
+## Demolitions Gremlin (214): the frame controller's units adjacent to the zone the frame's card left (its On
+## Destruction: "your Adjacent Units"), into var `as`.
+func _op_adjacent_of_orig(f: Dictionary, op: Dictionary) -> int:
+	var src: int = int(f["src"])
+	var o: int = int(f["event"].get("orig_slot", cards[src]["orig_slot"] if cards.has(src) else -1))
+	var out := []
+	if o >= 0:
+		for s in adjacent_slots(o):
+			var u: int = players[f["ctl"]]["units"][s]
+			if u != -1 and u != src:
+				out.append(u)
+	f["vars"][String(op["as"])] = out
+	return R.CONT
+
+
+## Instant Gratification (228): `ops` resolve "at the start of your next turn" (the frame controller's), as one
+## effect of the frame's card (MatchEngine._start_turn pushes them).
+func _op_delay(f: Dictionary, op: Dictionary) -> int:
+	var p: int = int(f["ctl"])
+	var later: Array = players[p].get("delayed_ops", [])
+	later.append({"src": int(f["src"]), "ops": (op["ops"] as Array).duplicate(true), "label": "%s (start of turn)" % f["label"]})
+	players[p]["delayed_ops"] = later
+	add_log("%s: at the start of %s's next turn, its effect continues." % [f["label"], pname(p)])
+	return R.CONT
+
+
+## Instant Gratification (228): the frame's controller cannot enter the Battle Phase this turn
+## (GameCore.battle_blocked, MatchEngine._advance_phase).
+func _op_no_battle(f: Dictionary, op: Dictionary) -> int:
+	players[int(f["ctl"])]["no_battle_turn"] = turn
+	add_log("%s cannot enter the Battle Phase this turn." % pname(int(f["ctl"])))
+	return R.CONT
+
+
+## Obsessive Gratification (229, owner 24 Nov 2026): "This card is played" transformation. The resolving Spell (cast
+## from Hand or activated from a set zone) becomes the card it transforms into (Shameful Regret, 232) for the rest of
+## this game, as a transformed unit keeps its new card, and is played into a free Power zone of its controller
+## (chosen like Counter Transmutation's; no AP paid; its "played" triggers and play upgrades follow). Its frame's
+## closing finish_card is dropped, so the Power stays on the Field. With no free Power zone (229 returns one of its
+## controller's Powers to Hand first, so one is always free) the Spell simply finishes as a Spell.
+func _op_become_power(f: Dictionary, op: Dictionary) -> int:
+	var u: int = int(f["src"])
+	var to := CardDB.transforms_into(int(cards[u]["id"])) if cards.has(u) else -1
+	if to == -1 or not (cards[u]["zone"] in ["limbo", "backrow"]) or free_power_slots(int(f["ctl"])).is_empty():
+		return R.CONT
+	var from_name := name_of(u)
+	_remove_from_zone(u)
+	cards[u]["zone"] = "limbo"
+	cards[u]["id"] = to
+	cards[u]["face_up"] = true
+	add_log("%s transforms into %s and is played." % [from_name, name_of(u)])
+	note("transform", {"uid": u, "p": int(f["ctl"]), "to": to})
+	var rest: Array = f["ops"].slice(f["pc"] + 1).filter(func(o): return not (String(o["op"]) == "finish_card" and o.get("target", "self") == "self"))
+	f["ops"] = f["ops"].slice(0, f["pc"] + 1) + [{"op": "pick_slot", "zone": "power", "as": "pslot", "for": u},
+		{"op": "place_power", "slot": "$pslot", "target": u}, {"op": "played", "target": u}] + rest
+	return R.CONT
+
+
+## Taunt (231): the controller's Defense-stance unit `mine` against the opponent's Attack-stance unit `theirs`.
+## DEF >= ATK: the opponent takes the difference; DEF lower: no Damage and `mine` is destroyed. Current values;
+## nothing happens unless both are still on the Field in those stances.
+func _op_taunt(f: Dictionary, op: Dictionary) -> int:
+	var a := refs(f, op["mine"])
+	var b := refs(f, op["theirs"])
+	if a.is_empty() or b.is_empty():
+		return R.CONT
+	var mine: int = a[0]
+	var theirs: int = b[0]
+	if not unit_on_field(mine) or not unit_on_field(theirs) or cards[mine]["stance"] != "def" or cards[theirs]["stance"] != "atk" \
+			or int(cards[mine]["ctl"]) != int(f["ctl"]) or int(cards[theirs]["ctl"]) == int(f["ctl"]):
+		add_log("%s: the units are no longer in place, so nothing happens." % f["label"])
+		return R.CONT
+	var dv := def_of(mine)
+	var av := atk_of(theirs)
+	add_log("%s: %s %d DEF against %s %d ATK." % [f["label"], name_of(mine), dv, name_of(theirs), av])
+	if dv >= av:
+		change_hp(opp(int(f["ctl"])), -(dv - av), " (%s)" % f["label"])
+	else:
+		destroy(mine, "effect", int(f["src"]), int(f["ctl"]))
 	return R.CONT

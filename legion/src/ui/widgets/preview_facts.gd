@@ -13,6 +13,7 @@ extends VBoxContainer
 var _rules: Control
 var _usage: Label
 var _gems: CopyGems
+var _usage_head: Label
 
 
 ## `with_gems` adds the deck builder's copies row; otherwise the saved-deck usage line is shown.
@@ -27,7 +28,8 @@ func _init(with_gems: bool = false) -> void:
 	var none := UIStyle.label("No rules text. This card fights with its stats alone.", 14, UIStyle.TEXT_DIM, true)
 	none.add_theme_font_override("font", UIStyle.font_italic())
 	_rules.add_child(none)
-	add_child(section("In your decks" if not with_gems else "In this deck"))
+	_usage_head = section("In your decks" if not with_gems else "In this deck")
+	add_child(_usage_head)
 	if with_gems:
 		_gems = CopyGems.new()
 		add_child(_gems)
@@ -52,6 +54,16 @@ func show_card(id: int, has_rules: bool, copies: int = 0) -> void:
 		_usage.text = usage_text(id, DeckStore.list())
 	if _gems != null:
 		_gems.set_count(copies)
+
+
+## Shows or hides the "In your decks" section (the card list hides it for a transformation-only
+## form, which no deck can hold; playtest 2 Dec 2026).
+func set_usage_visible(on: bool) -> void:
+	_usage_head.visible = on
+	if _usage != null:
+		_usage.visible = on
+	if _gems != null:
+		_gems.visible = on
 
 
 ## The copies gem row (deck builder; null without it).

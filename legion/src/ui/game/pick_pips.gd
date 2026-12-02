@@ -12,6 +12,13 @@ var left: int = 0
 var total: int = 0
 ## Per-gem scale while the gems pop in (empty: all at rest).
 var _pop: Array = []
+## Rewards v2 (24 Nov): the gems a hovered reward would spend (the last `spend` of those left) are
+## drawn hollowed out, so its cost reads against the points left. 0: none.
+var spend: int = 0:
+	set(v):
+		if v != spend:
+			spend = v
+			queue_redraw()
 
 
 ## Width needed for `n` gems.
@@ -67,7 +74,12 @@ func _draw() -> void:
 		var c := Vector2(STEP / 2.0 + i * STEP, size.y / 2.0)
 		if i < left:
 			var k := float(_pop[i]) if i < _pop.size() else 1.0
-			draw_gem(self, c, R * k, amber, clampf(k * 1.5, 0.0, 1.0))
+			if i >= left - spend:
+				draw_socket(self, c, R)
+				draw_gem(self, c, R * k * 0.8, amber, 0.45)
+				draw_arc(c, R + 2.0, 0.0, TAU, 24, Color(UIStyle.GOLD_HI, 0.8), 1.5, true)
+			else:
+				draw_gem(self, c, R * k, amber, clampf(k * 1.5, 0.0, 1.0))
 		else:
 			draw_socket(self, c, R)
 

@@ -1,0 +1,232 @@
+index,disabled,sheet,name,category,race,type,cost,atk,def,transformation,T from,T to,condition,On Summon/Play,On Field,On Destruction,description,id
+1,X,power,Draw Virus,Power,,,2,,,,,,,,Your opponent cannot Set cards.,,,44
+2,,unit,Basic Mage,Basic Unit,Mage,Water,1,8,8,,,,,,,,,1
+3,,unit,Basic Dragon,Basic Unit,Dragon,Water,1,8,8,,,,,,,,,2
+4,,unit,Basic Warrior,Basic Unit,Warrior,Water,1,8,8,,,,,,,,,3
+5,,unit,Basic Beast,Basic Unit,Beast,Water,1,8,8,,,,,,,,,4
+6,,unit,Basic Monster,Basic Unit,Monster,Water,1,8,8,,,,,,,,,5
+7,,unit,Basic Mage,Basic Unit,Mage,Light,1,8,8,,,,,,,,,105
+8,,unit,Basic Dragon,Basic Unit,Dragon,Light,1,8,8,,,,,,,,,106
+9,,unit,Basic Warrior,Basic Unit,Warrior,Light,1,8,8,,,,,,,,,107
+10,,unit,Basic Beast,Basic Unit,Beast,Light,1,8,8,,,,,,,,,108
+11,,unit,Basic Monster,Basic Unit,Monster,Light,1,8,8,,,,,,,,,109
+12,,unit,Basic Mage,Basic Unit,Mage,Fire,1,8,8,,,,,,,,,110
+13,,unit,Basic Dragon,Basic Unit,Dragon,Fire,1,8,8,,,,,,,,,111
+14,,unit,Basic Warrior,Basic Unit,Warrior,Fire,1,8,8,,,,,,,,,112
+15,,unit,Basic Beast,Basic Unit,Beast,Fire,1,8,8,,,,,,,,,113
+16,,unit,Basic Monster,Basic Unit,Monster,Fire,1,8,8,,,,,,,,,114
+17,,unit,Basic Mage,Basic Unit,Mage,Physical,1,8,8,,,,,,,,,115
+18,,unit,Basic Dragon,Basic Unit,Dragon,Physical,1,8,8,,,,,,,,,116
+19,,unit,Basic Warrior,Basic Unit,Warrior,Physical,1,8,8,,,,,,,,,117
+20,,unit,Basic Beast,Basic Unit,Beast,Physical,1,8,8,,,,,,,,,118
+21,,unit,Basic Monster,Basic Unit,Monster,Physical,1,8,8,,,,,,,,,119
+22,,unit,Basic Mage,Basic Unit,Mage,Earth,1,8,8,,,,,,,,,120
+23,,unit,Basic Dragon,Basic Unit,Dragon,Earth,1,8,8,,,,,,,,,121
+24,,unit,Basic Warrior,Basic Unit,Warrior,Earth,1,8,8,,,,,,,,,122
+25,,unit,Basic Beast,Basic Unit,Beast,Earth,1,8,8,,,,,,,,,123
+26,,unit,Basic Monster,Basic Unit,Monster,Earth,1,8,8,,,,,,,,,124
+27,,unit,Basic Mage,Basic Unit,Mage,Dark,1,8,8,,,,,,,,,125
+28,,unit,Basic Dragon,Basic Unit,Dragon,Dark,1,8,8,,,,,,,,,126
+29,,unit,Basic Warrior,Basic Unit,Warrior,Dark,1,8,8,,,,,,,,,127
+30,,unit,Basic Beast,Basic Unit,Beast,Dark,1,8,8,,,,,,,,,128
+31,,unit,Basic Monster,Basic Unit,Monster,Dark,1,8,8,,,,,,,,,129
+32,,unit,Basic Mage,Basic Unit,Mage,Lightning,1,8,8,,,,,,,,,130
+33,,unit,Basic Dragon,Basic Unit,Dragon,Lightning,1,8,8,,,,,,,,,131
+34,,unit,Basic Warrior,Basic Unit,Warrior,Lightning,1,8,8,,,,,,,,,132
+35,,unit,Basic Beast,Basic Unit,Beast,Lightning,1,8,8,,,,,,,,,133
+36,,unit,Basic Monster,Basic Unit,Monster,Lightning,1,8,8,,,,,,,,,134
+37,,unit,Tag Team - B,Unit,Mage,Water,1,0,12,,,,,"If you Control another Unit in this Column: you can add a Spell from Draw to Hand, until the end of this turn: that Spell costs -1 AP.",,,,7
+38,,unit,Tag Team - L,Unit,Beast,Fire,1,8,8,,,,,"If you Control another Unit in this Column: you can add a Trap from Draw to Hand, until the end of this turn: that Trap costs -1 AP.",,,,6
+39,,unit,Tag Team - S,Unit,Warrior,Earth,1,10,6,,,,,"If you Control another Unit in this Column: you can add a Power from Draw to Hand, until the end of this turn: that Power costs -1 AP.",,,,8
+40,,unit,Tag Team - C,Unit,Monster,Lightning,1,10,8,,,,,If you Control another Unit in this Column: add a 0 Cost card from Draw to Hand.,,,,26
+41,,unit,Tag Team - F,Unit,Dragon,Lightning,2,10,18,,,,,"If you Control another Unit in this Column: you can add a Unit with the same Cost as that Unit from Draw to Hand, until the end of this turn: that Unit costs -1 AP.",Once per turn: you can apply 1 Debilitate to a Unit in this Column.,,,9
+42,,unit,Tag Team - J,Unit,Beast,Physical,2,16,12,,,,,"If you Control another Unit in this Column: you can add a Unit with the same Type as that Unit from Draw to Hand, until the end of this turn: that Unit costs -1 AP.",Once per turn: you can apply 1 Debilitate to a Unit in this Column.,,,11
+43,,unit,Tag Team - W,Unit,Monster,Dark,2,14,14,,,,,"If you Control another Unit in this Column: you can add a Unit with the same Race as that Unit from Draw to Hand, until the end of this turn: that Unit costs -1 AP.",Once per turn: you can apply 1 Debilitate to a Unit in this Column.,,,10
+44,,unit,Tag Team - X,Unit,Mage,Light,3,24,8,,,,,If you Control another Unit in this Column: you can draw a card and gain +1 AP.,You can lose -1 AP to Summon a Unit with 20 ATK or less from Spent in this Column.,,,12
+45,,unit,"Anduras, Fisherman of the Ocean Tribe",Unit,Warrior,Water,0,4,8,,,,,You can move a Unit from Spent to Draw.,,,,99
+46,,unit,Fledgling Drake,Unit,Dragon,Fire,0,6,6,,,,,,Once per turn: you can apply 4 Burn to a Unit in this Column.,,,33
+47,,unit,Fledgling Cosmic Dragon,Unit,Dragon,Light,0,8,0,,,,,,If this Unit is Sacrificed or Tributed: apply 1 Nimble to a Unit.,,,215
+48,,unit,Diggie,Unit,Beast,Earth,0,6,2,,,,,,This Unit can attack your opponent directly. If this Unit is Sacrificed: this Unit permanently costs +1 AP.,apply 1 Blind to the Unit that Destroyed this Unit.,,162
+49,,unit,Gaping Crevasse,Unit,Monster,Dark,0,0,10,,,,,,,apply 2 Paralyse to the Unit that Destroyed this Unit.,,100
+50,,unit,Sparky,Unit,Mage,Lightning,0,8,4,,,,,,If this Unit is Sacrificed or Tributed: you can apply 1 Rune to a Unit.,,,74
+51,,unit,Mumen's Bounty,Unit,Monster,Physical,0,4,0,,,,,You can move a card from Spent or Draw to the top of Draw.,This Unit cannot be in Defence Stance. If this Unit is Sacrificed or Tributed: gain +1 AP.,,,150
+52,,unit,"Zeph, Monk of Ancient Wisdom",Unit,Warrior,Dark,1,6,12,,,,,,"You can Fusion Summon using Units you Control as Tribute, then Destroy this Unit.",,,68
+53,,unit,"Chidori, Monk of Speed",Unit,Warrior,Lightning,1,12,2,,,,,apply 1 Infiltrate to this Unit.,,,,24
+54,,unit,Man's Best Friend,Unit,Beast,Earth,0,4,0,,,,,You can apply Reveal to a Spell/Trap in this Column.,"If your Warrior Unit in this Column would be Destroyed: you can apply 1 Eternal to that Unit, then Exhaust this Unit.",,,73
+55,,unit,The Sweeper,Unit,Warrior,Earth,1,8,6,"If this Unit has had Eternal applied, then you can Transform this Unit.",,38,,You can apply Reveal to a Spell/Trap in this Column.,Once per turn: you can lose -1 AP to Destroy a Spell/Trap with Reveal.,,,29
+56,,unit,The Lone Warrior,Unit,Warrior,Dark,2,24,16,,29,,,You can apply Reveal to a Spell/Trap.,This Unit loses -4 ATK/DEF for each of your Adjacent Units. This Unit is Unaffected by Trap Effects. Once per turn: you can Destroy a card with Reveal.,,,38
+57,,unit,"Gord, Monk of Bravery",Unit,Warrior,Earth,1,14,10,,,,,,This Unit cannot be Destroyed by Battle with a Unit with 22 ATK or more.,,,39
+58,,unit,Demolitions Gremlin,Unit,Warrior,Fire,1,6,4,,,,,,,"you must Destroy your Adjacent Units, then Destroy the Unit that Destroyed this Unit.","A small mischievous Gremlin looking maniacal, strapped with fantasy IEDs and holding fantasy dynamite sticks in hand, showing the moment before he self-detonates",214
+59,,unit,Pickpocket of the Marked Claw,Unit,Warrior,Physical,1,10,12,,,,,,"Once per turn: you can lose -6 HP to remove a Rune from a Unit, then apply 1 Rune to a Unit.",,,17
+60,,unit,Fence of the Marked Claw,Unit,Warrior,Fire,2,14,16,,,,,,Once per turn: you can lose -10 HP to add a card from Draw to Hand.,,,187
+61,,unit,Muscle of the Marked Claw,Unit,Beast,Dark,2,20,6,,,,,apply 1 Blind to this Unit.,At the start of your turn: apply 1 Blind to this Unit. Once per turn: you can change the Stance of an opponent's Unprotected Unit in this Column.,,,198
+62,,unit,Courageous Soldier,Unit,Warrior,Light,2,10,20,,,,,apply all Buffs on all Units to this Unit.,This Unit gains +4 ATK/DEF for each Unit your opponent Controls.,You can apply 1 of any Buff to a Unit.,,20
+63,,unit,Dragon Rider,Unit,Warrior,Physical,2,10,4,,,,,,"If this Unit is Protected by a Dragon Unit: This Unit cannot be in Attack Stance, then that Dragon Unit gains +10 ATK.",,,135
+64,,unit,"Waang, Bender of Elements",Unit,Warrior,Water,2,14,20,,,,,,"Once per turn: this Unit's Type can become Water, Fire, Earth or Lightning. Once per turn: you can apply 1 Curse or 1 Debilitate to a Unit with the same Type as this Unit.",,,102
+65,,unit,"Tritu, Heir to the Ocean Tribe",Unit,Warrior,Water,3,0,0,,,,,This Unit gains ATK/DEF equal to the combined ATK/DEF of Adjacent Water Units.,Adjacent Units cannot declare an Attack. Once per turn: You can add a Water Unit from Draw to Hand.,,,176
+66,,unit,Battle Komodo,Unit,Dragon,Physical,1,12,6,"If this Unit Destroys a Unit, you can Transform this Unit.",,199,,,,,,35
+67,,unit,Angered Komodo,Unit,Dragon,Physical,1,14,6,"If this Unit Destroys a Unit, you can Transform this Unit.",35,200,,apply 1 Pierce to this Unit.,,,,199
+68,,unit,Bloodlust Komodo,Unit,Dragon,Physical,1,16,6,,200,,,apply 1 Pierce and 1 Infiltrate to this Unit.,,,,200
+69,,unit,Corrupted Narzyl,Unit,Dragon,Dark,1,14,2,,,,,You can apply 1 Paralyse to a Unit in this Column.,If this Unit Destroys an opponent's Unit: apply Rune(s) equal to the Cost of the Destroyed Unit.,,,18
+70,,unit,Void Basilisk,Unit,Dragon,Dark,1,8,8,,,,,You can apply 2 Debilitate to a Unit in this Column.,"You can Fusion Summon using Units you Control and/or Spent as Tribute, then Exhaust this Unit and Units used from Spent.",,,67
+71,,unit,Dragon of the Cave,Unit,Dragon,Earth,1,6,8,,,,,,If this Unit is Protecting a Unit: this Unit gains +10 DEF.,,,34
+72,,unit,Hydra,Unit,Dragon,Fire,2,20,0,,,,,,,You can Summon a 1 Cost or lower Dragon Unit from Spent to the Zone this Unit was originally in.,,27
+73,,unit,Frost Wyvern,Unit,Dragon,Water,2,18,8,,,,,You can Destroy a Power.,Once per turn: you can apply 1 Paralyse and 4 Burn to a Unit in this Column.,,,32
+74,,unit,Abraxus Terrormane,Unit,Dragon,Earth,3,8,28,,,,,apply 5 Medic to this Unit.,Once per turn: you can apply 1 Debilitate and 4 Poison to a Unit in this Column.,You can add a Dragon Unit from Spent to Hand.,,78
+75,,unit,Silver Cosmic Dragon,Unit,Dragon,Light,3,28,16,,,,,,You can Fusion Summon using Units you Control as Tribute. If this Unit is Sacrificed or Tributed: you can apply 1 Eternal to a Unit.,,,31
+76,,unit,Accio the Hermit,Unit,Mage,Earth,1,8,14,,,,,You can apply 1 Retain to a Unit in your Hand.,,You can move a Unit from Spent to Draw.,,30
+77,,unit,Aleister the Inventor,Unit,Mage,Physical,1,14,10,,,,,,You can lose -1 AP to Fusion Summon using Units you Control as Tribute.,,,40
+78,,unit,Radablast,Unit,Mage,Earth,2,12,20,,,,,,If a Spell is activated: apply 1 Rune to this Unit. If this Unit is Sacrificed or Tributed: you can apply 1 Infiltrate to a Unit.,,,77
+79,,unit,Da Mage,Unit,Mage,Physical,2,20,2,,,,,,If a Trap is activated: apply 1 Rune to this Unit. If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit.,,,15
+80,,unit,Chaos Witch,Unit,Mage,Dark,3,16,26,,,,,,"Once per turn: you can change this Unit's Type to any Type, then change the Type of all Mage Units to this Unit's Type.",You can change the Type of an opponent's Unit to a Type of your choosing.,,13
+81,,unit,Shapeshifter Loak,Unit,Mage,?,2,?,?,,,,,"apply 1 Debilitate to an opponent's Unprotected Unit in this Column, then this Unit's Base ATK/DEF become the ATK/DEF of that Unit.",,You can apply 1 Eternal to a Mage Unit in this Column.,,19
+82,,unit,Draconic Outcast,Unit,Mage,Fire,1,12,6,,,,,,Once per turn: you can double the Burn on a Unit.,,"A dark skinned woman with slightly draconic features, wearing peasant garb and living in a cave with a campfire.",216
+83,,unit,Phoenix Golem,Unit,Monster,Fire,1,6,14,,,,,,If you Sacrifice an Adjacent Unit: you can add a Unit of the same Type/Race from Draw to hand.,,A Magma Rock Golem holding a small pool of calm Lava with a Basic Monster Fire emerging from it.,217
+84,,unit,Faerie Flight,Unit,Beast,Light,1,6,14,,,,,,Once per turn: you can apply 1 Nimble to a Unit. If a Unit moves Zone: apply 4 Medic to this Unit.,,,71
+85,,unit,Guardian of the Forest,Unit,Beast,Light,2,12,22,,,,,You can Summon a 1 Cost or lower Beast Unit from Spent in this Column.,,,,28
+86,,unit,Magentric,Unit,Beast,Lightning,2,16,10,,,,,You can apply 1 Cleanse to an Adjacent Unit.,You can Fusion Summon using Units you Control as Tribute. If this Unit is Sacrificed or Tributed: you can apply 1 Cleanse to a Unit.,,,69
+87,,unit,Myth Wukong,Unit,Beast,Physical,3,16,16,,,,,apply 1 Nimble to this Unit.,At the start of your turn: apply 1 Nimble to a Unit. If this Unit is in the Front Row: this Unit gains +16 DEF. If this Unit is in the Back Row: this Unit gains +16 ATK.,You can move a Unit to an Adjacent Zone.,,72
+88,,unit,Krakeshin,Unit,Beast,Water,3,16,22,,,,,apply 3 Nimble to this Unit.,If this Unit moves Zone: this Unit permanently gains +6 ATK. Once per turn: you can apply 1 Debilitate to a Unit in this Column.,,,70
+89,,unit,Runic Devourer,Unit,Beast,Dark,3,4,30,,,,,You can apply 7 Poison to a Unit in this Column.,If a Unit is Sacrificed: you can apply 1 Rune to a Unit.,,,76
+90,,unit,Symbiote Spawn,Unit,Monster,Light,1,0,0,At the start of your turn: you can Transform this Unit.,,156,,,If this Unit is Protected by a Unit: that Unit gains +6 ATK.,,,155
+91,,unit,Symbiote Larva,Unit,Monster,Light,1,0,0,At the start of your turn: you can Transform this Unit.,155,157,,,"If this Unit is Protected by a Unit: that Unit gains +6 ATK. Once per turn: you can draw a card, then discard a card.",,,156
+92,,unit,Symbiote Siphonophore,Unit,Monster,Light,2,0,0,,156,,,,If this Unit is Protected by a Unit: Adjacent Units gain +6 ATK/DEF. Once per turn: you can draw a card.,,,157
+93,,unit,Radiant Prism,Unit,Monster,Light,1,14,10,,,,,You must Destroy all Unprotected Basic Units.,,,A Radiant Multidimensional Upside Down Prism with a microscopic sun burning at it's Centre.,25
+94,,unit,Travelwarden,Unit,Monster,Lightning,1,6,16,,,,,,If a Unit moves Zone: apply 1 Rune to this Unit.,,,75
+95,,unit,Akakaijū,Unit,Monster,Lightning,3,26,10,,,,,You can change the Stance of an opponent's Unit in this Column.,Once per turn: you can add a Spell from Spent or Draw to Hand.,,,79
+96,,unit,Underworld King,Unit,Monster,Fire,3,24,16,,,,,you can apply 8 Burn to a Unit,Once per turn: you can add a Power from Spent or Draw to Hand.,,"A buff skeleton inspired by Summoned SKull, with a Flaming skull who is the commander of the Archfiends in the underworld.",219
+97,,unit,Parasitic Carnivore Plant,Unit,Monster,Earth,3,24,10,,,,,,Once per turn: you can change all Units on the Field to Earth Type. This Unit cannot be Destroyed by Battle with an Earth Unit.,,A Green Parasitic Carnivorous Plant mid-attack with it's 6 Tendrils flying out aimed at the viewer,220
+98,,unit,"Edwin, Initiatus of The Order",Unit,Mage,Light,1,8,4,If this Unit has Burn applied and ATK is more than Base: you can Transform this Unit.,,14,,,If you Destroy an opponent's Unit: apply 1 Rune to this Unit.,,,16
+99,,unit,Avatar of the Flame Spirit,Unit,Mage,Fire,2,18,12,,16,,,,If you Destroy an opponent's Unit: apply 1 Rune to a Unit. If this Unit is Sacrificed or Tributed: you can apply 1 Eternal to a Unit.,Apply 10 Burn to the Unit that Destroyed this Unit.,,14
+100,,unit,"Solomon, the Captain",Unit,Warrior,Physical,3,20,20,If this Unit has Burn applied and ATK is more than Base: you can Transform this Unit.,,181,,apply 1 Pierce to this Unit.,If this Unit is Protecting a Unit: this Unit gains +10 ATK.,You can add a Warrior Unit from Spent to Hand.,,37
+101,,unit,"Solomon, the Tyrannical",Unit,Warrior,Fire,3,24,20,,37,,,gain +1 AP.,Once per turn: you can Exhaust a Unit in this Column to apply 1 Eternal to this Unit and permanently gain +6 ATK.,you must apply 12 Burn to your Units.,,181
+102,,unit,Kingpin of the Marked Claw,Unit,Warrior,Dark,3,28,10,,,,,,Once per turn: you can lose -10 HP to Exhaust a card from your opponent's Spent.,,a large attractive man in a mafia suit with a mechanical right arm with a knuckle duster gauntlet on.  He is walking towards the viewer  and in the background you see with a Shady Tavern with 2 'Muscle of Marked Claw' standing at it's entrace as bouncers.,218
+103,,spell,Wings of Aurenthor,Spell,,,0,,,,,,,apply 1 Nimble to all Units.,,,,80
+104,,spell,Fog of War,Spell,,,0,,,,,,,apply 1 Blind to all Units.,,,,81
+105,,spell,Into the Void,Spell,,,0,,,,,,,Exhaust a card from your opponent's Spent. If this Spell is sent from the Field to Spent: Exhaust this Spell.,,,,101
+106,,spell,Street Venom,Spell,,,0,,,,,,,"apply 1 Blind and 1 Infiltrate to a Unit, until the end of this turn: that Unit gains +10 ATK. If this Spell is activated: this Spell permanently costs +1 AP.",,,,182
+107,,spell,Tyrant's Lantern,Spell,,,1,,,,,,,"Apply 4 Burn to a Unit, until the end of this turn: that Unit gains + 4 ATK and is Fire Type.",,,,179
+108,,spell,Fusion Configuration,Spell,,,1,,,,,,,Fusion Summon a Unit using Units you Control as Tribute.,,,,82
+109,,spell,Delayed Gratification,Spell,,,1,,,,,,,"apply 1 Retain to a card in your Hand, at the start of your next turn: gain +1 AP.",,,,41
+110,,spell,Freaky Funday,Spell,,,1,,,,,,,Switch the current ATK/DEF of all Units on the Field until the end of this turn.,,,,43
+111,,spell,Sneaky Snunday,Spell,,,1,,,,,,,Until the end of this turn: all new and ongoing ATK/DEF gains and losses are reversed.,,,,154
+112,,spell,Rune Stone,Spell,,,1,,,,,,,apply 1 Rune to a Unit.,,,,83
+113,,spell,Earthquake,Spell,,,1,,,,,,,change the Stance of your opponent's Unprotected Units.,,,,104
+114,,spell,Equaliser,Spell,,,1,,,,,,,Destroy all Units with 16 ATK or more. If this Spell is sent from the Field to Spent: Exhaust this Spell.,,,,136
+115,,spell,No Hubris,Spell,,,1,,,,,,,"Apply 1 Cleanse to a Unit, then apply 1 Curse to a Unit.",,,,138
+116,,spell,Kamikaze Krew,Spell,,,1,,,,,,,Destroy a Power.,,,"3 Fledgling Drakes, each being ridden by a Demolitions Gremlin, flying in an arrow formation away from Bottom Right of frame towards Top Left.",152
+117,,spell,A Great Heist,Spell,,,1,,,,,,,,Until the end of this turn: take Control of an opponent's Power.,,,193
+118,,spell,Assassinate,Spell,,,2,,,,,,,Destroy a Unit with 16 DEF or less.,,,,84
+119,,spell,Hypnotise,Spell,,,2,,,,,,,"Until the end of this turn: take Control of an opponent's Unit with 16 ATK or less, that Unit cannot be Sacrificed.",,,,180
+120,,spell,Ambush,Spell,,,2,,,,,,,Summon as many Basic Units as possible from your Hand and Draw.,,,,42
+121,,spell,Instant Gratification,Spell,,,0,,,,,,,"gain +2 AP. at the start of your next turn: you take -10HP Damage, then you lose -2 AP and cannot enter Battle Phase this turn.",,,same setting as Delayed Gratification but the table is messy and the candle is knocked over as they frantically empty 2 gems out of a small chest,228
+122,,spell,Self-Destructive Gratification,Spell,,,0,,,,,,,Until the end of this turn: reduce the cost of cards in your Hand by -1 AP. You Permanently start a turn with -1AP.,,,"same setting as Instant Gratification but the table is chaotic, there is a stein of beer knocked over.",229
+123,,spell,Contracted Sweeper,Spell,,,1,,,,,,,Destroy a Spell/Trap.,,,shows Sweeper with a plethora of trap disabling tools and Mans Best Friend scouting ahead sniffing out traps,230
+124,,spell,Taunt,Spell,,,1,,,,,,,"Your opponent takes Damage equal to the difference between a Defence Stance Unit you Control and an Attack Stance Unit they Control. If your DEF is lower, your opponent takes no Damage and your Unit is Destroyed.",,,,231
+125,,trap,Energy Capture,Trap,,,0,,,,,,If your opponent applies a Rune or Arcane Summons:,apply 2 Rune to a Unit.,,,,85
+126,,trap,Get Well Soon,Trap,,,0,,,,,,If your opponent Destroys one of your Units:,apply 6 Medic to a Unit.,,,,86
+127,,trap,Defensive Rally,Trap,,,0,,,,,,If your opponent declares an Attack on a Unit in this Column:,Until the end of this turn: your Units in this Column gain +8 DEF.,,,,51
+128,,trap,Dimensional Conversion,Trap,,,1,,,,,,If your opponent's Unit in this Column declares an Attack:,Heal HP equal to the Attacking Unit's ATK. If this Trap is activated: this Trap permanently costs +1 AP.,,,,47
+129,,trap,Overextend,Trap,,,1,,,,,,If your opponent Summons a Unit and now Controls 3 or more Units:,Your opponent's Units permanently lose -10 ATK.,,,,48
+130,,trap,Emergency Evade,Trap,,,1,,,,,,If your opponent declares an Attack on an Unprotected Unit in this Column:,apply 1 Eternal to the Attacked Unit.,,,,50
+131,,trap,Alexander's Arrow,Trap,,,1,,,,,,If your opponent Summons a Unit:,That Unit loses ATK equal to the ATK of your Unit with the lowest ATK.,,,,103
+132,,trap,Energy Dispel,Trap,,,1,,,,,,If your opponent activates an Effect:,Destroy that card. If this Trap is sent from the Field to Spent: this Trap permanently costs +1 AP.,,,,140
+133,,trap,Hot Stove,Trap,,,1,,,,,,If your opponent activates a Power Effect:,"Destroy that Power, then your opponent must take -4 HP Damage.",,,,153
+134,,trap,Plan B,Trap,,,1,,,,,,If your opponent activates an Effect or declares an Attack:,"Destroy any number of cards you Control, then Heal +10 HP for each card Destroyed.",,,,163
+135,,trap,Secret Venom Pack,Trap,,,1,,,,,,If your opponent declares an Attack on a Unit in this Column:,"apply 1 Paralyse and 1 Debilitate to the Attacked Unit, then until the end of this turn: that Unit gains +8 ATK/DEF.",,,,164
+136,,trap,Counter Transmutation,Trap,,,1,,,,,,If a Spell/Trap is Destroyed:,Play a Power from Spent.,,,,184
+137,,trap,Mithral Dome,Trap,,,1,,,,,,If an Effect is activated that Destroys a Spell/Trap/Power:,Destroy this card instead.,,,,192
+138,,trap,Trap Hole of Ensnarement,Trap,,,1,,,,,,If your opponent Summons a Unit in this cards Column:,apply 2 Paralyse to your opponent's Units in this Column.,,,,49
+139,,trap,Trap Hole of Suppression,Trap,,,1,,,,,,If your opponent Summons a Unit in this cards Column:,apply 1 Debilitate to your opponent's Units in this Column.,,,,194
+140,,trap,Trap Hole of Spikes,Trap,,,1,,,,,,If your opponent Summons a Unit in this cards Column:,Destroy your opponent's Units with 10 ATK or less in this Column.,,,,195
+141,,trap,Hero Appears,Trap,,,1,,,,,,If your opponent Summons a Unit with 20 ATK or more:,Summon a 2 Cost or lower Unit from Spent in Attack Stance in this Column.,,,,52
+142,,trap,Saviour Appears,Trap,,,2,,,,,,If your opponent Summons a Unit with 20 ATK or more:,Summon a Unit with 20 ATK or less from Spent in Attack Stance in this Column.,,,,165
+143,,trap,Shared Fate,Trap,,,2,,,,,,If your card is Destroyed by an Effect:,Destroy an opponent's card.,,,,87
+144,,trap,Dimensional Redirect,Trap,,,2,,,,,,If your opponent's Unit in this Column declares an Attack:,Your opponent takes HP Damage equal to the Attacking Unit's ATK. If this Trap is activated: this Trap permanently costs +1 AP.,,,,45
+145,,trap,Sorcerer's Forcefield,Trap,,,2,,,,,,If your opponent Controls 4 or more cards and declares an Attack:,Destroy your opponent's Units in Attack Stance.,,,,46
+146,,trap,Do Not Open Box,Trap,,,2,,,,,,If your opponent Destroys this Trap:,Summon a Unit from Draw or Spent in this Column.,,,,191
+147,,trap,Spirit Capture Jar,Trap,,,1,,,,,,If your opponent summons a Spirit Unit:,"Destroy that Unit, then you can move a Spirit Unit from Exhaust to Extra Deck.",,,,225
+148,,trap,Spell Nullification,Trap,,,1,,,,,,If your opponent activates a Spell:,"Negate the activation (do not refund the AP spent) and Exhaust that Spell, then your opponent gains +1 AP.",,,,226
+149,,trap,The Ol' Switcheroo,Trap,,,1,,,,,,If your opponent declares an Attack:,Change the Stance of a Unit.,,,,227
+150,,power,Elemental Mastery,Power,,,1,,,,,,,,Your Type Advantage grants an additional +6 ATK/DEF.,,,88
+151,,power,Fusion Laboratory,Power,,,1,,,,,,,,Once per turn: you can lose -1 AP to Fusion Summon using Units you Control as Tribute.,,,89
+152,,power,Spy,Power,,,1,,,,,,,,Once per turn: you can take -2 HP Damage to apply Reveal to a Spell/Trap.,,,55
+153,,power,Preservation Jar,Power,,,1,,,,,,,,Once per turn: you can apply 1 Retain to a card in your Hand.,,,92
+154,,power,Shaman's Snunday Brew,Power,,,1,,,,,,,,Once per turn: you can Heal +4 HP or your opponent takes -4 HP Damage.,,,167
+155,,power,Tactical Arrangements,Power,,,1,,,,,,,,"Once per turn: you can draw a card, then discard a card.",,,168
+156,,power,Options,Power,,,1,,,,,,,,At the start of your turn: draw a card.,,,169
+157,,power,Chains of Binding,Power,,,2,,,,,,,,Once per turn: you can take -2 HP Damage to apply 1 Paralyse to a Unit.,,,90
+158,,power,Arcane Sanct,Power,,,1,,,,,,,,At the start of your turn: you can apply 1 Rune to a Unit.,,,91
+159,,power,Unstable Fusions,Power,,,2,,,,,,,,You can Exhaust Units from your Hand as Tribute for a Fusion Summon.,,,137
+160,,power,Martyrdom,Power,,,2,,,,,,,,Once per turn: you can Exhaust a Unit you Control to Destroy a Unit.,,,148
+161,,power,Marked by the Abyss,Power,,,2,,,,,,,,You cannot activate this Power if your Deck contains a 0 Cost card. Your base AP increases by +1 AP.,,,149
+162,,power,Magical Council,Power,,,2,,,,,,,,Your Spells cost -1 AP.,,,139
+163,,power,Saboteurs' Guild,Power,,,2,,,,,,,,Your Traps cost -1 AP.,,,166
+164,,power,Power of Normal,Power,,,2,,,,,,,,Your Basic Units gain +8 ATK.,,,53
+165,,power,Strength in Unity,Power,,,2,,,,,,,,Units you Control gain +2 ATK for each unique Race of Units you Control.,,,54
+166,,power,Reinforcements,Power,,,2,,,,,,,,If only your opponent Controls a Unit: your Units cost -1 AP.,,,178
+167,,power,The Old Way,Power,,,0,,,,,,,,"If you currently have no Fusion, Arcane or Spirit Unit's in your Extra Deck: your Units cost -1 AP.",,,210
+168,,power,Prophecy of FATE,Power,,,1,,,,,,,If you control 3 other 'Prophecy of Fate': you win the duel.,Once per turn: you can apply 1 Curse or 1 Debilitate or 1 Infiltrate or 1 Pierce to a Unit.,,"a Sanctum where 4 large and heavy stone tablets can be placed side by side, each tablet having stone etchings suggesting one fo the 4 horsemen of the apocolypse.",211
+169,,power,Through the Looking Glass World,Power,,,1,,,,,,,,Once per turn: you can declare a Race. All Units on the Field become that Race.,,,212
+170,,power,Faustian Pact with Roma,Power,,,1,,,,,,,,"If you Summon from the Extra Deck: gain +1 AP. If your opponent summons from the Extra Deck, Destroy this card and take -10 HP Damage.",,"shows you in Roma's evil lair, with Null standing intimidatingly behind Roma and you accepting a stone tablet with Red Runes etched into it.",213
+171,,fusion,Abysslord the Tidecaller,Fusion Unit,Dragon,Water,,24,22,,,,Mage Unit + Water Unit,You can Destroy a Spell/Trap.,Once per turn: you can apply 1 Paralyse to a Unit. Once per turn: you can apply 1 Infiltrate to a Unit.,,,59
+172,,fusion,Trigonam,Fusion Unit,Beast,Fire,,34,10,,,,Mage Unit + Fire Unit,You must apply 10 Burn to all Units.,Once per turn: you can lose -1 AP to Heal +10 HP.,,,145
+173,,fusion,Dante,Fusion Unit,Warrior,Fire,,16,20,,,,Warrior Unit + Fire Unit,you Heal +6 HP.,Once per turn: you can apply 1 Cleanse or 8 Burn to a Unit. This Unit gains +2 ATK for each Burn on this Unit.,At the start of your next turn: you can lose -1 AP to Summon this Unit from Spent to the Zone this Unit was originally in.,,36
+174,,fusion,Stone Guardian,Fusion Unit,Monster,Earth,,26,30,,,,Warrior Unit + Earth Unit,,Once per turn: you can add an Earth Unit from Spent or Draw to Hand.,You can apply 1 Cleanse to a Unit.,,144
+175,,fusion,Gojirun,Fusion Unit,Beast,Lightning,,26,18,,,,Dragon Unit + Lightning Unit,apply 1 Pierce to this Unit.,At the start of your turn: this Unit permanently gains +6 ATK and loses -6 DEF.,,,142
+176,,fusion,Snow Tiger Paladin,Fusion Unit,Warrior,Light,,16,34,,,,Beast Unit + Light Unit,"You can Summon a 2 Cost or lower Unit from Draw in this Column, then apply 1 Paralyse and 1 Debilitate to that Unit.","If this Unit is Protecting a Unit, then your Traps cost -1 AP. If this Unit is Protected by a Unit, then your Traps cannot be Destroyed.",,,190
+177,,fusion,Owlbear Druid,Fusion Unit,Mage,Physical,,30,24,,,,Beast Unit + Physical Unit,,"Once per turn: you can change this Unit's Race to any Race, then change the Race of all your Units to this Unit's Race. Your opponent's Units with the same Race as this Unit cannot attack.",,,189
+178,,fusion,"Necro, the Loathsome",Fusion Unit,Mage,Dark,,0,36,,,,Monster Unit + Dark Unit,You must apply all Debuffs on all Units to this Unit.,"Once per turn: you can double the Debuffs on this Unit, then apply those Debuffs to a Unit.",,,188
+179,,fusion,Succubus Harpie,Fusion Unit,Monster,Light,,32,20,,,,Monster Unit + Light Unit,,"If your opponent Sacrifices a Unit, then they lose -1 AP",gain +1 AP next turn.,An attractive Harpie Lady who lures in her prey using attraction like a Succubus and Siren.,221
+180,,fusion,Typhoon Simorgh,Fusion Unit,Monster,Water,,16,38,,,,Unit with 20 or more ATK or DEF + Water Unit,apply 2 Blind to your opponent's Units.,Once per turn: you can apply 1 Nimble to your Units. Once per turn: you can switch the ATK/DEF of your Units currently on the Field until the end of this turn.,,,143
+181,,fusion,Infernogate the Three-Fanged,Fusion Unit,Beast,Fire,,36,28,,,,Unit with 20 or more ATK or DEF + Fire Unit,You can Destroy a Power.,Once per turn: you can discard a card to draw a card.,,,58
+182,,fusion,Razeon Storm,Fusion Unit,Mage,Lightning,,40,10,,,,Unit with 20 or more ATK or DEF + Lightning Unit,You can apply Reveal to your opponent's Spells/Traps.,,You can Destroy a Power,,56
+183,,fusion,Geolock Colossus,Fusion Unit,Beast,Earth,,20,40,,,,Unit with 20 or more ATK or DEF + Earth Unit,,Once per turn: you can change the Stance of your opponent's Unprotected Units. Once per turn: you can apply 1 Infiltrate and 1 Nimble to a Unit.,,,57
+184,,fusion,Sanctified Paladin,Fusion Unit,Warrior,Light,,34,22,,,,Unit with 20 or more ATK or DEF + Light Unit,You can apply 8 Medic to an Adjacent Unit.,Once per turn: you can discard a Unit to gain +1 AP.,,,61
+185,,fusion,Demented Apparition,Fusion Unit,Monster,Dark,,12,38,,,,Unit with 20 or more ATK or DEF + Dark Unit,apply 4 Poison and 1 Debilitate to your opponent's Units.,At the start of your turn: your opponent's Units lose -8 DEF. Your opponent's Units cannot attack other Units if they can attack this Unit.,You can change the Stance of your opponent's Units.,,147
+186,,fusion,Bastion Wyrm,Fusion Unit,Dragon,Physical,,38,26,,,,Unit with 20 or more ATK or DEF + Physical Unit,apply 1 Eternal to this Unit.,,,,93
+187,,fusion,Mirrorflesh Construct,Fusion Unit,Monster,?,,?,?,,,,2 Units with the same Type,This Unit's Base ATK/DEF become the combined ATK/DEF of the Units Tributed. This Units Type becomes their Type.,,,,94
+188,,fusion,Akiramari,Fusion Unit,?,?,,24,24,,,,3 Basic Units with the same Type,"This Units Type becomes the Type of the Units Tributed. You can add a card from Draw to Hand, until the end of this turn: that card costs -1 AP.",Once per turn: you can summon a Basic Unit from Draw to an Adjacent Zone. This Unit gains +8 ATK/DEF for each of your Adjacent Basic Units.,You can Summon a Basic Unit from Draw or Spent to the Zone this Unit was originally in.,,146
+189,,fusion,Ultimate Dragon,Fusion Unit,Dragon,?,,?,?,,,,Dragon Unit + Dragon Unit + Dragon Unit,This Unit's Base ATK/DEF become the combined ATK/DEF of the Units Tributed.,Once per turn: you can apply 10 Burn or 4 Poison or 1 Curse to a Unit.,You can double all Debuffs.,,151
+190,,fusion,Rotmaw Risen,Fusion Unit,Monster,Dark,,26,26,,,,Debuffed Unit + Buffed Unit,,Once per turn: You can apply 1 of any Buff to a Unit. Once per turn: You can apply 1 of any Debuff to a Unit.,,,60
+191,,fusion,Bahatia,Fusion Unit,Dragon,Physical,,20,12,,,,"2 Units that are either Dark, Light or Physical",,"Once per turn: this Unit's Type can become Physical, Light or Dark. Your opponent cannot Summon Units with the same Type as this Unit.",You can make a Unit with the same Type as this Unit lose -12 ATK/DEF.,,141
+192,,arcane,Noble Arthur,Arcane Unit,Warrior,Lightning,1A,16,12,,,,,you can double the Rune on a Unit.,,,A Basic Warrior Lightning who has been given a magical Lightning Blade with Runes etched onto the blade and Hilt,222
+193,,arcane,"Tiger Mage, Councillor of The Order",Arcane Unit,Beast,Light,2A,24,16,,,,,,"If this Unit is Protecting a Unit, then your Powers cost -1 AP. If this Unit is Protected by a Unit, then your Powers cannot be Destroyed.",,,223
+194,,arcane,Flame Arbrin,Arcane Unit,Monster,Fire,1A,20,8,,,,,You must apply 8 Burn to a Unit you Control.,Once per turn: you can apply Reveal to a Spell/Trap.,apply 8 Burn to the Unit that Destroyed this Unit.,,98
+195,,arcane,Bronze Salaman,Arcane Unit,Dragon,Light,1A,14,20,,,,,You can Fusion Summon using Units you Control as Tribute.,If this Unit is Sacrificed or Tributed: you can apply 1 Retain to a card in your Hand.,,,186
+196,,arcane,"Naturewrath, Cryptid of the Forest",Arcane Unit,Beast,Physical,2A,30,6,,,,,You must apply 1 Curse to this Unit.,Once per turn: you can apply 1 Debilitate to a Unit in this Column.,You can apply 1 Curse to a Unit.,,62
+197,,arcane,Gatekeeper of the Next World,Arcane Unit,Mage,Dark,1A,14,12,,,,,,This Unit gains +2 ATK/DEF for each card in Exhaust. If this Unit is Sacrificed or Tributed: you can move a card from Exhaust to Draw.,,A reaper like figure standing before heavy ethereal gates representing the entrance to the afterlife.,64
+198,,arcane,"Nyxthral, Cryptid of the Lake",Arcane Unit,Monster,Water,2A,18,28,,,,,You can apply 1 Eternal to an Adjacent Unit.,"Once per turn: you can draw a card, then discard a card.",,,66
+199,,arcane,Mimic,Arcane Unit,Monster,?,2A,?,?,,,,,"apply 2 Paralyse to an opponent's Unprotected Unit in this Column, then this Unit's Base ATK/DEF/Type/Race become the ATK/DEF/Type/Race of that Unit.",,You can change the Race & Type of a Unit.,,95
+200,,arcane,"Tyde, Councillor of The Order",Arcane Unit,Mage,Water,2A,22,20,,,,,You can permanently reduce the Cost of a card in your Hand by - 1AP.,Once per turn: you can apply 1 Debilitate to a Unit.,,,172
+201,,arcane,"Drako, Councillor of The Order",Arcane Unit,Dragon,Physical,3A,28,20,,,,,"You can add a Power from Draw or Spent to Hand, until the end of this turn: that Power costs -1 AP.","Once per turn: you can Destroy a Power, then gain +1 AP if it is your Power.",,,185
+202,,arcane,"Boom, Councillor of The Order",Arcane Unit,Mage,Earth,3A,32,10,,,,,You can change the Stance of your opponent's Units.,Once per turn: you can Destroy a Unit with a Rune.,Your Units permanently gain +10 DEF.,,175
+203,,arcane,The Last Foundation,Arcane Unit,Beast,Dark,3A,12,22,,,,,You can apply Reveal to all Spells/Traps.,Once per turn: you can switch the ATK/DEF of all Units currently on the Field until the end of this turn. At the end of your turn: apply 1 Eternal to this Unit.,You must Exhaust a card from Spent.,,63
+204,,arcane,"Null, Familiar to Roma",Arcane Unit,Dragon,Lightning,3A,34,12,,,,,,Once per turn: you can apply 1 Rune to a Unit.,You must Destroy a Unit with a Rune.,,65
+205,,arcane,The Legendary Swordsman,Arcane Unit,Warrior,?,4A,40,40,,,,,apply 3 Cleanse and 3 Infiltrate to this Unit.,If your HP is lower than your opponent's: this Unit gains +20 ATK.,You can apply 2 Rune to a Unit.,,97
+206,,arcane,"Leah, Head Councillor of The Order",Arcane Unit,Mage,Light,4A,34,28,,,,,apply 1 Eternal and 1 Pierce to this Unit.,Once per turn: You can permanently reduce the Cost of a card in your Hand by - 1AP.,,"An attractive asian woman with Black and gold Trim in her Councillor robes, holding a golden sceptre",224
+207,,arcane,"Roma, Exile of The Order",Arcane Unit,Mage,Fire,?A,?,?,,,,,This Unit's Base ATK/DEF becomes +8 for each Rune used for its Summon.,Once per turn: you can apply 1 Paralyse and 1 Rune to this Unit to Destroy a Unit with ATK lower than this Unit's ATK.,,,96
+208,,spirit,Flying Sandworm,Spirit Unit,Dragon,Earth,1S,6,6,,,,,,At the start of your turn: this Unit gains +6 ATK. This Unit can attack your opponent directly.,,,171
+209,,spirit,Grandmother Kaya,Spirit Unit,Monster,Earth,1S,4,10,,,,,If your opponent Controls the same or more Units: You can discard a card to gain +1 AP.,,You can take -6 HP Damage to add a card from Spent to Hand.,,170
+210,,spirit,Cliff the Flying Bison,Spirit Unit,Beast,Physical,2S,8,20,,,,,,If this Unit is Sacrificed or Tributed: gain +1 AP.,,,174
+211,,spirit,Thunderclap Dragon,Spirit Unit,Dragon,Lightning,2S,20,4,,,,,Your opponent takes -4 HP Damage for each Unit your opponent Controls.,,apply 1 Paralyse to your opponent's Units.,,173
+212,,spirit,The Illusionist,Spirit Unit,Mage,?,3S,16,0,,,,,,If it is your turn: this Unit gains +30 ATK. This Unit's attacks do not inflict Damage.,You can move a 1 Cost or lower card from Exhaust to Draw.,,177
+213,,spirit,"Yamata, Apophis of the Flame",Spirit Unit,Monster,Fire,3S,8,0,,,,,apply 8 Eternal and 8 Nimble to this Unit.,Once per turn: you can apply 4 Poison to a Unit in this Column.,"Your opponent can add a card from Draw or Spent to Hand, until the end of this turn: that card costs 0 AP.",,183
+214,,spirit,Soul of Crashing Ocean,Spirit Unit,Beast,Water,2S,16,4,"If you control Divine Serpent - 'Head', ' Body' & 'Tail', then you can Transform this Unit. Exhaust Divine Serpent - 'Head', ' Body' & 'Tail'.",,197,,apply 1 Eternal and 1 Cleanse to an Adjacent Water Unit.,,,,160
+215,,unit,Divine Serpent - Head,Unit,Beast,Water,1,10,4,,,,,,Once per turn: you can make an opponent's Unit permanently lose -4 ATK.,,,158
+216,,unit,Divine Serpent - Body,Unit,Beast,Water,1,2,12,,,,,,Adjacent Units gain +6 DEF.,,,159
+217,,unit,Divine Serpent - Tail,Unit,Beast,Water,1,8,6,,,,,,Once per turn: you can apply 1 Paralyse to a Unit in this Column.,,,196
+218,,unit,"Great Leviathan, Deity of the End",Unit,God,Water,3,40,28,,160,,,"Destroy all Spell, Traps and Powers, then apply 1 Eternal and 1 Cleanse to this Unit.",This Unit cannot be Tributed or Sacrificed. If you opponent Controls a Unit: this Unit can make second attack.,,,197
+219,,spirit,Soul of Burning Revenge,Spirit Unit,Monster,Fire,2S,4,16,If this Unit has 16 or more Burn applied: you can Transform this Unit.,,203,,apply 1 Eternal and 1 Cleanse to an Adjacent Fire Unit.,,,,202
+220,,unit,Zadus The Disavowed,Unit,God,Fire,3,32,24,,202,,,"your opponent takes -10 HP Damage, then you Heal +10 HP.",This Unit cannot be Tributed or Sacrificed. Once per turn: you can apply 1 Cleanse to a Unit.,you must take -10 HP Damage.,,203
+221,,spirit,Soul of Just Balance,Spirit Unit,Warrior,Physical,2S,10,10,You can lose -2 AP to Transform this Unit.,,201,,apply 1 Eternal and 1 Cleanse to an Adjacent Physical Unit.,,,,204
+222,,unit,Heretic of Divine Pantheon,Unit,God,Physical,3,30,30,,204,,,,"This Unit cannot be Tributed or Sacrificed. Once per turn: you can take -8 HP Damage, then either Destroy a Power or apply Retain to card in Hand, that card permanently costs -1 AP.",,,201
+223,,spirit,Soul of Malevolent Destruction,Spirit Unit,Monster,Dark,2S,14,6,"You can apply 1 Paralyse to this Unit, then Exhaust an Adjacent Dark Unit to Transform this Unit.",,22,,apply 1 Eternal and 1 Cleanse to an Adjacent Dark Unit.,,,,205
+224,,unit,"Zorath, Shadow of the World",Unit,God,Dark,3,36,26,,205,,,,This Unit cannot be Tributed or Sacrificed. Adjacent Units cannot declare an Attack.,Heal +8 HP.,,22
+225,,spirit,Soul of Pure Creation,Spirit Unit,Warrior,Light,2S,14,6,"If you control 'Auric's Disciple', then you can take -8 HP Damage to Transform this Unit. Exhaust 'Auric's Disciple'.",,23,,apply 1 Eternal and 1 Cleanse to an Adjacent Light Unit.,,,,206
+226,,unit,Auric's Disciple,Unit,Warrior,Light,2,18,6,,,,,,Once per turn: you can apply 4 Medic to this Unit.,,,207
+227,,unit,Auric the Divine Father,Unit,God,Light,3,22,26,,206,,,,"This Unit cannot be Tributed or Sacrificed. Once per turn: you can take -8 HP Damage, then either Destroy a Spell/Trap or a Unit permanently gains +8 ATK.",,,23
+228,,spirit,Soul of Benevolent Protection,Spirit Unit,Mage,Earth,2S,14,6,"If your opponent controls 3 or more Units than you, then you can Transform this Unit.",,161,,apply 1 Eternal and 1 Cleanse to an Adjacent Earth Unit.,,,,208
+229,,unit,Neva the Divine Mother,Unit,God,Earth,3,22,26,,208,,,apply 1 Eternal to this Unit.,"This Unit cannot be Tributed or Sacrificed. At the start of your turn: apply 1 Eternal to this Unit. Once per turn: you can Exhaust this Unit, then your opponent takes -10 HP Damage for each Eternal on this Unit.",,,161
+230,,spirit,Soul of Thundering Storm,Spirit Unit,Dragon,Lightning,2S,18,2,If you and your opponent have 5 or more cards in Exhaust: you can Transform this Unit.,,21,,apply 1 Eternal and 1 Cleanse to an Adjacent Lightning Unit.,,,,209
+231,,unit,Shen the World Dragon,Unit,God,Lightning,3,0,0,,209,,,apply 1 Cleanse to this Unit.,"This Unit cannot be Tributed or Sacrificed. This Unit gains +4 ATK/DEF for each card in yours and your opponent's Exhaust. If your opponent summons a Unit, then that Unit permanently loses -10 ATK.",,,21

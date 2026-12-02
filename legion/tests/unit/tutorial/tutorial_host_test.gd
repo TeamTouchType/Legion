@@ -114,7 +114,7 @@ func test_extra_deck_lesson_outcome() -> void:
 	assert_str(wyrm["zone"]).is_equal("unit")
 	assert_str(m.cards[h.keys["p_beast"]]["zone"]).is_equal("spent")
 	assert_str(m.cards[h.keys["p_dragon"]]["zone"]).is_equal("spent")
-	assert_int(m.players[RIVAL]["hp"]).is_equal(32)
+	assert_int(m.players[RIVAL]["hp"]).is_equal(30)                 # 2026-11-24: Bastion Wyrm 38 ATK against 8
 
 
 func test_off_script_command_is_refused_and_changes_nothing() -> void:
@@ -274,8 +274,8 @@ func test_arcane_lesson_runes_tribute_and_payoff() -> void:
 	assert_int(null_u["slot"]).is_equal(1)
 	assert_int(m.players[ME]["ap"]).is_equal(1)                     # the Arcane summon paid no AP
 	assert_str(m.cards[h.keys["o_warrior"]]["zone"]).is_equal("spent")
-	assert_int(m.players[RIVAL]["hp"]).is_equal(32)                 # 36 against 8 in Attack stance (2026-11-03 Null 36/12)
-	assert_int(int(null_u["runes"])).is_equal(0)                    # its optional On Summon Rune was skipped
+	assert_int(m.players[RIVAL]["hp"]).is_equal(34)                 # 34 against 8 in Attack stance (2026-11-24 Null 34/12)
+	assert_int(int(null_u["runes"])).is_equal(0)                    # 2026-11-24: no On Summon Rune any more
 
 
 func test_arcane_lesson_refuses_off_script_commands() -> void:
@@ -301,43 +301,44 @@ func test_spirit_lesson_exact_total_exhausts_materials() -> void:
 	var m := h.game()
 	assert_bool(h.is_complete()).is_true()
 	assert_int(h.refused).is_equal(0)
-	# 2026-11-17: Neva the Divine Mother (Spirit, requirement 4, 16/30 Earth) replaces Boom (now an Arcane unit).
+	# 2026-11-18: Soul of Benevolent Protection (Spirit, requirement 2, 16/12 Earth) replaces Neva (now a
+	# transformation-only Unit).
 	assert_str(m.cards[h.keys["s_mage"]]["zone"]).is_equal("spent")
 	assert_str(m.cards[h.keys["s_wyvern"]]["zone"]).is_equal("exhaust")
-	assert_str(m.cards[h.keys["s_hydra"]]["zone"]).is_equal("exhaust")
+	assert_str(m.cards[h.keys["s_hydra"]]["zone"]).is_equal("spent")
 	assert_str(m.cards[h.keys["s_drake"]]["zone"]).is_equal("spent")
 	assert_str(m.cards[h.keys["p_boom"]]["zone"]).is_equal("unit")
 	assert_int(m.players[ME]["ap"]).is_equal(2)                     # no AP paid for the Spirit summon
-	assert_int(m.players[RIVAL]["hp"]).is_equal(46)                 # Attack stance: 22 (16 ATK + 6 Earth) against 8
+	assert_int(m.players[RIVAL]["hp"]).is_equal(48)                 # Attack stance: 20 (2026-11-24: 14 ATK + 6 Earth) against 8
 
 
 func test_spirit_lesson_offers_no_zero_cost_unit_and_refuses_wrong_totals() -> void:
 	var h := _host(TutorialLessons.index_of("spirit"))
-	_play_to(h, "Choose the materials")
+	_play_to(h, "Choose the material")
 	var pd := h.game().pending
 	assert_bool(pd.get("total_exact", false)).is_true()
-	assert_int(int(pd["total_required"])).is_equal(4)               # Neva's requirement
+	assert_int(int(pd["total_required"])).is_equal(2)               # the Soul's requirement
 	assert_int(_opt(h, "s_drake")).is_equal(-1)                      # 0-cost: not offered (F03-05)
 	var before := _snap(h)
 	var hints := []
 	h.hint.connect(func(t): hints.append(t))
-	# Under-pay: the Mage and a Dragon = 3.
+	# Under-pay: the Mage alone = 1.
+	h.handle(ME, {"t": "choose", "id": pd["id"], "indices": [_opt(h, "s_mage")]})
+	# Over-pay: the Mage and a Dragon = 3.
 	h.handle(ME, {"t": "choose", "id": pd["id"], "indices": [_opt(h, "s_mage"), _opt(h, "s_wyvern")]})
-	# Under-pay: a Dragon alone = 2.
-	h.handle(ME, {"t": "choose", "id": pd["id"], "indices": [_opt(h, "s_wyvern")]})
-	# Over-pay with an exact pair inside it: 1 + 2 + 2 = 5.
-	h.handle(ME, {"t": "choose", "id": pd["id"], "indices": [_opt(h, "s_mage"), _opt(h, "s_wyvern"), _opt(h, "s_hydra")]})
+	# Over-pay with an exact Dragon inside it: 2 + 2 = 4.
+	h.handle(ME, {"t": "choose", "id": pd["id"], "indices": [_opt(h, "s_wyvern"), _opt(h, "s_hydra")]})
 	assert_array(_snap(h)).is_equal(before)
 	assert_int(h.refused).is_equal(3)
-	assert_array(hints).is_equal([TutorialHost.HINT_TOTAL % [3, 4], TutorialHost.HINT_TOTAL % [2, 4], TutorialHost.HINT_TOTAL % [5, 4]])
+	assert_array(hints).is_equal([TutorialHost.HINT_TOTAL % [1, 2], TutorialHost.HINT_TOTAL % [3, 2], TutorialHost.HINT_TOTAL % [4, 2]])
 	# The view's picker agrees: Confirm would stay disabled for the over-pay, enabled for exact.
 	var vp: Dictionary = h.seats[ME].last_view["match"]["pending"]
-	assert_str(MatchView.multi_pick_error(vp, [_opt(h, "s_mage"), _opt(h, "s_wyvern"), _opt(h, "s_hydra")])).is_not_empty()
-	assert_str(MatchView.multi_pick_error(vp, [_opt(h, "s_wyvern"), _opt(h, "s_hydra")])).is_empty()
-	# The exact combination, in the other order, is accepted.
-	h.handle(ME, {"t": "choose", "id": pd["id"], "indices": [_opt(h, "s_hydra"), _opt(h, "s_wyvern")]})
+	assert_str(MatchView.multi_pick_error(vp, [_opt(h, "s_mage"), _opt(h, "s_wyvern")])).is_not_empty()
+	assert_str(MatchView.multi_pick_error(vp, [_opt(h, "s_wyvern")])).is_empty()
+	# The exact Dragon is accepted.
+	h.handle(ME, {"t": "choose", "id": pd["id"], "indices": [_opt(h, "s_wyvern")]})
 	assert_int(h.refused).is_equal(3)
 	assert_str(String(h.current_step()["title"])).is_equal("Choose its zone")
 	_play_all(h)
-	assert_str(h.game().cards[h.keys["s_hydra"]]["zone"]).is_equal("exhaust")
+	assert_str(h.game().cards[h.keys["s_hydra"]]["zone"]).is_equal("spent")
 	assert_str(h.game().cards[h.keys["s_mage"]]["zone"]).is_equal("spent")

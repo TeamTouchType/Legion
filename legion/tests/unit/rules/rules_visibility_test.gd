@@ -122,7 +122,7 @@ func test_opponent_spent_exhaust_and_extra_contents_are_redacted() -> void:
 	var x := TB.card(m, 0, 93, "extra")
 	var v := MatchView.build(m, 1)
 	var blob := JSON.stringify(v)
-	for name in ["Shen the World Dragon", "Zorath, Deity of the End", "Bastion Wyrm"]:
+	for name in ["Shen the World Dragon", "Zorath, Shadow of the World", "Bastion Wyrm"]:
 		assert_bool(blob.contains(name)).is_false()
 	for uid in [s, e, x]:
 		assert_bool(blob.contains("\"uid\":%d" % uid)).is_false()

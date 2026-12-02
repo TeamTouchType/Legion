@@ -27,6 +27,12 @@ signal card_hovered(id: int)
 ## The visible set changed (search, filter or sort).
 signal filters_changed
 
+## Playtest 2 Dec 2026 ("the card list sometimes lags on the search"): typing in the search field
+## refreshes at once, then at most once per SEARCH_THROTTLE_MS while keys keep coming (the last
+## keystroke always lands). Filtering itself only moves cells in and out of the grid (CardGrid): no
+## card is rebuilt or redrawn, and the order changes only when the sort does.
+const SEARCH_THROTTLE_MS := 120
+
 ## Off when the owner plays its own sound for a click (the deck builder's add sound).
 var click_sound: bool = true
 
@@ -62,6 +68,14 @@ var with_sort: bool = false
 var default_sort: String = "index"
 ## Currently selected card id (-1 = none).
 var selected_id: int = -1
+## Rewards v2 (24 Nov): when not empty, only these card ids are browsable (the Add a card reward's
+## pool); set before build(). Empty: every collectible card.
+var pool: Array = []
+## Playtest 2 Dec 2026 (owner: "Card list should show transformed cards but mark them"): also list
+## the transformation-only forms (CardDB.is_collectible false: the Gods, Leviathan, Symbiote Larva ...)
+## in their sheet-index place, marked with mark_transform_only(). Set before build(). Only the card
+## list sets it; the deck builder and the Add a card reward stay collectible-only.
+var include_transform_only: bool = false
 
 var search: LineEdit
 var cat_opt: OptionButton
@@ -72,7 +86,7 @@ var sort_opt: OptionButton
 var scroll: SmoothScroll
 ## The scroll area around `scroll` (fade masks, track).
 var area: ScrollArea
-var grid: HFlowContainer
+var grid: CardGrid
 
 ## card id -> {cell, widget, glow, footer}
 var _cells: Dictionary = {}
@@ -81,6 +95,21 @@ var _no_match: Control
 var _empty_lib: Control
 var _scroll_tw: Tween
 var _built := false
+## The search field's row (set_filter_tail ends it).
+var _search_row: HBoxContainer
+## The browsed definitions in catalogue order (built once by build(): the pool and the catalogue are
+## fixed for the browser's life), their positions, and each card's lower-case search text.
+var _def_list: Array = []
+var _pos: Dictionary = {}
+var _hay: Dictionary = {}
+## Card id -> true while its cell is shown (the filters pass it).
+var _shown: Dictionary = {}
+## The sort the grid's children are in now ("" before build).
+var _sorted_mode: String = ""
+## Search throttle (see SEARCH_THROTTLE_MS): when the last search refresh ran (ms) and the timer of
+## the pending trailing one.
+var _last_search_ms: int = -100000
+var _search_timer: Timer
 
 
 func _init(sortable: bool = false, footer_px: int = 0) -> void:
@@ -102,6 +131,11 @@ func build() -> void:
 		return
 	_built = true
 	CardDB.ensure_loaded()
+	_def_list = _defs()
+	for i in _def_list.size():
+		var d: Dictionary = _def_list[i]
+		_pos[int(d["id"])] = i
+		_hay[int(d["id"])] = search_text(d)
 	_build_filters()
 	var stack := Control.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -113,15 +147,13 @@ func build() -> void:
 	area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stack.add_child(area)
 	scroll = area.scroll
-	grid = HFlowContainer.new()
+	grid = CardGrid.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", GRID_MIN_GAP)
-	grid.add_theme_constant_override("v_separation", ROW_GAP)
-	grid.alignment = FlowContainer.ALIGNMENT_CENTER
-	grid.last_wrap_alignment = FlowContainer.LAST_WRAP_ALIGNMENT_BEGIN
 	scroll.add_child(grid)
-	for d in CardDB.collectible():
+	for d in _def_list:
 		grid.add_child(_make_cell(d))
+		_shown[int(d["id"])] = true
+	_sorted_mode = "index"
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -160,12 +192,23 @@ static func matches(d: Dictionary, query: String, category: String, type: String
 				return false
 	var q := query.strip_edges().to_lower()
 	if q != "":
-		var hay := " ".join([String(d["name"]), String(MatchView._rules_text(d)),
-			String(d["race"] if d["race"] != null else ""), String(d["type"] if d["type"] != null else ""),
-			String(UIStyle.CATEGORY_NAMES.get(d["category"], ""))]).to_lower()
-		for word in q.split(" ", false):
-			if not hay.contains(word):
-				return false
+		return words_match(search_text(d), q.split(" ", false))
+	return true
+
+
+## The lower-case text the search looks in for card def `d`: its name, rules text, race, type and
+## category name (the browser caches it per card at build()).
+static func search_text(d: Dictionary) -> String:
+	return " ".join([String(d["name"]), String(MatchView._rules_text(d)),
+		String(d["race"] if d["race"] != null else ""), String(d["type"] if d["type"] != null else ""),
+		String(UIStyle.CATEGORY_NAMES.get(d["category"], ""))]).to_lower()
+
+
+## True when every search word in `words` (lower case) occurs in `hay`.
+static func words_match(hay: String, words: PackedStringArray) -> bool:
+	for word in words:
+		if not hay.contains(word):
+			return false
 	return true
 
 
@@ -217,12 +260,43 @@ static func catalogue_index() -> Dictionary:
 	return out
 
 
+## The card defs this browser shows: every collectible card (with include_transform_only, every card:
+## the transformation-only forms in their sheet-index place), or (with a `pool`) the pool's cards in
+## catalogue order, followed by any pool card outside the catalogue (Extra Deck forms).
+func _defs() -> Array:
+	if _built and not _def_list.is_empty():
+		return _def_list
+	if pool.is_empty():
+		if include_transform_only:
+			var every := CardDB.all()
+			every.sort_custom(func(a, b): return CardDB.catalogue_before(a, b))
+			return every
+		return CardDB.collectible()
+	var want := {}
+	for id in pool:
+		want[int(id)] = true
+	var out: Array = []
+	for d in CardDB.collectible():
+		if want.has(int(d["id"])):
+			out.append(d)
+			want.erase(int(d["id"]))
+	for id in want:
+		if CardDB.has(int(id)):
+			out.append(CardDB.get_def(int(id)))
+	return out
+
+
 # ------------------------------------------------------------ public API
 
-## Sets the search text and refreshes.
+## Sets the search text and refreshes (at once: no throttle).
 func set_query(text: String) -> void:
 	search.text = text
 	refresh()
+
+
+## True when card `id` is a transformation-only form (listed only with include_transform_only).
+static func is_transform_only(id: int) -> bool:
+	return CardDB.has(id) and not CardDB.is_collectible(id)
 
 
 ## Resets the search, every filter and the sort.
@@ -247,18 +321,24 @@ func _select_default_sort() -> void:
 ## Number of cards currently shown.
 func visible_count() -> int:
 	var n := 0
-	for c in _cells.values():
-		if c["cell"].visible:
+	for id in _shown:
+		if _shown[id]:
 			n += 1
 	return n
+
+
+## True while card `id` passes the search and filters (its cell is in the grid's flow).
+func is_shown(id: int) -> bool:
+	return bool(_shown.get(id, false))
 
 
 ## Ids of the shown cards in on-screen order.
 func visible_ids() -> Array:
 	var out := []
 	for cell in grid.get_children():
-		if cell.visible:
-			out.append(int(cell.get_meta("card_id")))
+		var id := int(cell.get_meta("card_id", -1))
+		if _shown.get(id, false):
+			out.append(id)
 	return out
 
 
@@ -296,8 +376,8 @@ func select(id: int, notify: bool = true) -> void:
 
 ## Glides the scroll view so card `id` is fully visible.
 func reveal(id: int) -> void:
-	if not _cells.has(id) or scroll == null:
-		return
+	if not _cells.has(id) or scroll == null or not is_shown(id):
+		return   # a parked (filtered-out) cell has no place in the view
 	var c: Control = _cells[id]["cell"]
 	var top := c.position.y
 	var bottom := top + c.size.y
@@ -347,16 +427,30 @@ static func grid_inset(width: float) -> float:
 	return floorf((width - cols * CELL_W - (cols - 1) * GRID_MIN_GAP) / 2.0)
 
 
-## Re-applies search, filters and sort.
+## Re-applies search, filters and sort. Only cells whose state changes are touched: a filtered-out
+## cell is parked by the grid (still drawn once, off screen), never hidden, so bringing it back costs
+## no redraw (playtest 2 Dec: showing ~200 hidden cards again redrew every card face, 0.6 s).
 func refresh() -> void:
+	if search == null:
+		return
+	if _search_timer != null:
+		_search_timer.stop()
 	var cat := _sel(cat_opt)
 	var type := _sel(type_opt)
 	var race := _sel(race_opt)
 	var cost := _sel(cost_opt)
+	var words := search.text.strip_edges().to_lower().split(" ", false)
 	var n := 0
-	for d in CardDB.collectible():
-		var show := matches(d, search.text, cat, type, race, cost)
-		_cells[int(d["id"])]["cell"].visible = show
+	for d in _def_list:
+		var id := int(d["id"])
+		var show := matches(d, "", cat, type, race, cost) and (words.is_empty() or words_match(String(_hay[id]), words))
+		if show != bool(_shown.get(id, false)):
+			_shown[id] = show
+			var c: Dictionary = _cells[id]
+			grid.set_shown(c["cell"], show)
+			var w: CardWidget = c["widget"]
+			if not show and w.lift_k > 1.0:
+				w.ease_hover(false)   # parked under the pointer: no lift left on it when it returns
 		if show:
 			n += 1
 	_apply_sort()
@@ -404,9 +498,19 @@ func _build_filters() -> void:
 	search.placeholder_text = "Search name, rules, race or type..."
 	search.clear_button_enabled = true
 	style_edit(search)
-	search.text_changed.connect(func(_t): refresh())
+	search.text_changed.connect(func(_t): _on_search_typed())
+	_search_timer = Timer.new()
+	_search_timer.one_shot = true
+	_search_timer.timeout.connect(_search_now)
+	add_child(_search_timer)
 	search.custom_minimum_size.y = SEARCH_H
-	add_child(search)
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The search field's row (an owner's control can end it: set_filter_tail).
+	_search_row = HBoxContainer.new()
+	_search_row.name = "SearchRow"
+	_search_row.add_theme_constant_override("separation", 8)
+	add_child(_search_row)
+	_search_row.add_child(search)
 	var filters := HFlowContainer.new()
 	UIStyle.pad(filters, "sm")
 	add_child(filters)
@@ -441,6 +545,47 @@ func _build_filters() -> void:
 	reset.custom_minimum_size = Vector2(0, FILTER_H)
 	reset.pressed.connect(clear_filters)
 	filters.add_child(reset)
+
+
+## The owner's control at the right end of the search row (rewards v2: Add a card's Add button),
+## so it never wraps onto a row of its own however narrow the list is.
+func set_filter_tail(c: Control) -> void:
+	if _search_row == null:
+		build()
+	c.set_meta("filter_tail", true)
+	c.size_flags_vertical = Control.SIZE_FILL
+	_search_row.add_child(c)
+
+
+## The control set_filter_tail() placed (null when none).
+func filter_tail() -> Control:
+	if _search_row == null:
+		return null
+	for ch in _search_row.get_children():
+		if ch.has_meta("filter_tail"):
+			return ch
+	return null
+
+
+## A keystroke in the search field: refreshes at once when the last search refresh is
+## SEARCH_THROTTLE_MS old, otherwise once that much time has passed since it (the latest text wins).
+func _on_search_typed() -> void:
+	var since := Time.get_ticks_msec() - _last_search_ms
+	if since >= SEARCH_THROTTLE_MS or not is_inside_tree():
+		_search_now()
+		return
+	if _search_timer.is_stopped():
+		_search_timer.start(float(SEARCH_THROTTLE_MS - since) / 1000.0)
+
+
+func _search_now() -> void:
+	_last_search_ms = Time.get_ticks_msec()
+	refresh()
+
+
+## True while a typed search waits for its throttled refresh.
+func search_pending() -> bool:
+	return _search_timer != null and not _search_timer.is_stopped()
 
 
 func _opt(items: Array, first: String) -> OptionButton:
@@ -520,6 +665,8 @@ func _make_cell(d: Dictionary) -> Control:
 	c.add_child(w)
 	if CardDB.is_disabled(id):
 		mark_disabled(w)
+	if include_transform_only and is_transform_only(id):
+		mark_transform_only(w)
 	if status != "full":
 		var warn := PanelContainer.new()
 		var ws := UIStyle.flat(Color(0, 0, 0, 0.6), UIStyle.BAD, 1, 9)
@@ -561,14 +708,18 @@ func _pulse(w: Control) -> void:
 	tw.tween_property(w, "scale", Vector2.ONE, UIStyle.dur(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Puts the grid's cells in the selected sort's order; nothing to do while the sort is unchanged
+## (a search or filter only parks and returns cells).
 func _apply_sort() -> void:
 	var mode := _sel(sort_opt) if sort_opt != null else ""
 	if mode == "":
 		mode = "index"
-	var idx := catalogue_index()
-	var defs := CardDB.collectible()
+	if mode == _sorted_mode:
+		return
+	_sorted_mode = mode
+	var defs := _def_list.duplicate()
 	if mode != "index":
-		defs.sort_custom(func(a, b): return sort_before(a, b, mode, idx))
+		defs.sort_custom(func(a, b): return sort_before(a, b, mode, _pos))
 	for i in defs.size():
 		var c: Control = _cells[int(defs[i]["id"])]["cell"]
 		if c.get_index() != i:
@@ -598,3 +749,125 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 	move_selection(step)
 	get_viewport().set_input_as_handled()
+
+
+## Playtest 2 Dec 2026: marks card widget `w` as a transformation-only form (the card list lists them
+## with include_transform_only): a muted, faintly violet face, a thin Transform-coloured frame and the
+## Transform blossom in a medallion on its top edge (TransformMark). No text: the details pane links
+## the card it transforms from. Used by the card list's cells and its large preview.
+static func mark_transform_only(w: CardWidget) -> void:
+	if w.get_node_or_null("TransformOnlyMark") != null:
+		return
+	w.modulate = TRANSFORM_ONLY_TINT
+	var m := TransformMark.new()
+	m.name = "TransformOnlyMark"
+	# The frame and the medallion keep their full colour under the card's tint.
+	m.modulate = Color(1.0 / TRANSFORM_ONLY_TINT.r, 1.0 / TRANSFORM_ONLY_TINT.g, 1.0 / TRANSFORM_ONLY_TINT.b)
+	w.add_child(m)
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## The tint of a transformation-only card (muted, a little toward the Transform violet).
+const TRANSFORM_ONLY_TINT := Color(0.8, 0.76, 0.86)
+
+
+## The transform-only mark drawn over a card widget (it follows the card's hover lift as its child):
+## a rounded frame in the Transform colour and a dark medallion holding the blossom, centred on the
+## card's top edge (between the cost coin and the Type icon). It ignores the mouse.
+class TransformMark extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		var s := minf(size.x / 120.0, size.y / 180.0)
+		if s <= 0.0:
+			return
+		var frame := StyleBoxFlat.new()
+		frame.draw_center = false
+		frame.border_color = Color(TransformGlyph.COLOR, 0.85)
+		frame.set_border_width_all(maxi(2, int(round(2.0 * s))))
+		frame.set_corner_radius_all(int(round(7.0 * s)))
+		frame.anti_aliasing = true
+		draw_style_box(frame, Rect2(Vector2.ZERO, size))
+		var r := 12.0 * s
+		var c := Vector2(size.x / 2.0, r * 0.55)
+		draw_circle(c, r + 1.5 * s, Color(0, 0, 0, 0.55), true, -1.0, true)
+		draw_circle(c, r, Color(0.13, 0.07, 0.17, 1.0), true, -1.0, true)
+		draw_arc(c, r, 0.0, TAU, 40, TransformGlyph.COLOR, maxf(1.5, 1.6 * s), true)
+		TransformGlyph.draw_glyph(self, c + Vector2(0, r * 0.1), r * 0.62, TransformGlyph.COLOR)
+
+
+## Playtest 2 Dec 2026: the browser's grid. Lays its cells out like the centred HFlowContainer it
+## replaces (columns of equal cells, the leftover width split either side; a lone short row centred),
+## but a filtered-out cell is parked far outside the scroll view instead of hidden: it keeps its drawn
+## face, so a filter change that brings back 200 cards moves them instead of redrawing every face.
+class CardGrid extends Container:
+	## Where parked cells wait (outside any scroll view's clip: never drawn on screen, never hit).
+	const PARK := Vector2(-200000, -200000)
+	var _parked: Dictionary = {}
+
+	## Shows (`on`) or parks cell `c`.
+	func set_shown(c: Control, on: bool) -> void:
+		if on == not _parked.has(c):
+			return
+		if on:
+			_parked.erase(c)
+		else:
+			_parked[c] = true
+		queue_sort()
+		update_minimum_size()
+
+	## True when cell `c` is parked (filtered out).
+	func is_parked(c: Control) -> bool:
+		return _parked.has(c)
+
+	## Number of cells in the flow.
+	func shown_count() -> int:
+		return get_child_count() - _parked.size()
+
+	func _cell_size() -> Vector2:
+		for c in get_children():
+			if c is Control:
+				return (c as Control).get_combined_minimum_size()
+		return Vector2(CardBrowser.CELL_W, CardBrowser.CELL_W)
+
+	func _get_minimum_size() -> Vector2:
+		var n := shown_count()
+		if n <= 0:
+			return Vector2.ZERO
+		var cs := _cell_size()
+		var cols := maxi(1, int(floor(size.x / cs.x)))
+		return Vector2(cs.x, ceilf(float(n) / cols) * cs.y)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			update_minimum_size()
+		elif what == NOTIFICATION_SORT_CHILDREN:
+			_layout()
+
+	func _layout() -> void:
+		var cs := _cell_size()
+		var cols := maxi(1, int(floor(size.x / cs.x)))
+		var n := shown_count()
+		var used := mini(cols, n)
+		var inset := floorf((size.x - used * cs.x) / 2.0)
+		var i := 0
+		for ch in get_children():
+			var c := ch as Control
+			if c == null or c.top_level:
+				continue
+			if _parked.has(c):
+				fit_child_in_rect(c, Rect2(PARK, cs))
+				continue
+			fit_child_in_rect(c, Rect2(Vector2(inset + (i % cols) * cs.x, floorf(float(i) / cols) * cs.y), cs))
+			i += 1
+
+	func _on_child_exiting(n: Node) -> void:
+		_parked.erase(n)
+
+	func _init() -> void:
+		child_exiting_tree.connect(_on_child_exiting)

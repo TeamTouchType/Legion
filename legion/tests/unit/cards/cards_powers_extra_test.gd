@@ -19,7 +19,7 @@ func test_c054_strength_in_unity_scales_with_unique_races() -> void:
 	var mage := TB.unit(m, 0, TB.WATER, 0)
 	TB.unit(m, 0, 4, 1)
 	assert_int(m.atk_of(mage)).is_equal(8 + 2 * 2)          # 2026-11-17: +2 per unique Race (was +4)
-	assert_int(m.def_of(mage)).is_equal(8 + 2 * 2)
+	assert_int(m.def_of(mage)).is_equal(8)                  # 2026-11-24: ATK only
 
 
 func test_c089_nether_portal_fuses_for_one_ap() -> void:
@@ -180,14 +180,19 @@ func test_c044_draw_virus_stops_opponent_setting() -> void:
 
 # ---------------------------------------------------------------- Fusion
 
-func test_c056_razeon_storm_reveals_face_down_and_paralyses_all_on_death() -> void:
+## 2026-11-24: the Reveal (the opponent's Spells/Traps) is optional; On Destruction you can destroy a Power (no Paralyse).
+func test_c056_razeon_storm_can_reveal_the_opponents_cards_and_destroy_a_power_on_death() -> void:
 	var m := TB.make()
 	var fd := TB.set_card(m, 1, 45, 0)
 	var rz := TB.special(m, 0, 56, 0)
+	TB.choose(m, ["Yes"])
 	assert_bool(m.is_face_up(fd)).is_true()
 	var foe := TB.unit(m, 1, TB.WATER, 0)
+	var pw := TB.power(m, 1, 92)
 	TB.kill(m, rz)
-	assert_int(m.status_count(foe, "paralyse")).is_equal(1)
+	TB.choose_uids(m, [pw])
+	assert_bool(m.on_field(pw)).is_false()
+	assert_int(m.status_count(foe, "paralyse")).is_equal(0)
 
 
 # 2026-11-03: the 10 Burn to all units became "discard a card to draw a card" (intent updated).
@@ -217,12 +222,13 @@ func test_c059_abysslord_paralyses_and_grants_infiltrate() -> void:
 	assert_int(m.status_count(al, "infiltrate")).is_equal(1)
 
 
-func test_c060_rotmaw_debilitates_on_summon() -> void:
+## 2026-11-24: the On Summon 3 Debilitate is gone.
+func test_c060_rotmaw_has_no_on_summon() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, TB.WATER, 0)
 	TB.special(m, 0, 60, 0)
-	TB.choose_uids(m, [foe])
-	assert_int(m.status_count(foe, "debilitate")).is_equal(3)
+	assert_bool(m.pending.is_empty()).is_true()
+	assert_int(m.status_count(foe, "debilitate")).is_equal(0)
 
 
 # 2026-11-03: the Medic moved to an optional 8 Medic On Summon (intent updated).
@@ -263,8 +269,8 @@ func test_c142_gojirun_trades_def_for_atk_each_turn() -> void:
 	var m := TB.make()
 	var g := TB.unit(m, 1, 142, 0)
 	TB.to_turn2(m)
-	assert_int(m.atk_of(g)).is_equal(30)                   # 2026-11-03: 26/20, +4/-4
-	assert_int(m.def_of(g)).is_equal(16)
+	assert_int(m.atk_of(g)).is_equal(32)                   # 2026-11-24: 26/18, permanently +6/-6
+	assert_int(m.def_of(g)).is_equal(12)
 
 
 # 2026-11-03: the Blind moved to On Summon (2 stacks); the second ability switches ATK/DEF.
@@ -277,16 +283,17 @@ func test_c143_typhoon_simorgh_nimbles_allies_and_blinds_foes() -> void:
 	assert_int(m.status_count(ts, "nimble")).is_equal(1)
 	TB.ability(m, ts, 1)
 	assert_int(m.status_count(foe, "blind")).is_equal(2)
-	assert_int(m.atk_of(ts)).is_equal(44)
+	assert_int(m.atk_of(ts)).is_equal(38)                  # 16/38 since 2026-11-24, switched
 
 
-func test_c144_stone_guardian_cannot_be_destroyed_by_lightning_in_battle() -> void:
+## 2026-11-24: its Lightning battle immunity is gone.
+func test_c144_stone_guardian_can_be_destroyed_by_lightning_in_battle() -> void:
 	var m := TB.make()
 	TB.p1_battle(m)
-	var a := TB.unit(m, 1, 9, 0, "atk", 60)                  # Tag Team - L (Lightning)
+	var a := TB.unit(m, 1, 9, 0, "atk", 60)                  # Tag Team - F (Lightning)
 	var sg := TB.unit(m, 0, 144, 0)
 	TB.attack(m, a, sg)
-	assert_str(m.cards[sg]["zone"]).is_equal("unit")
+	assert_str(m.cards[sg]["zone"]).is_equal("spent")
 
 
 func test_c145_trigonam_burns_all_and_buys_hp() -> void:
@@ -331,11 +338,14 @@ func test_c147_demented_apparition_leaves_the_direct_attack_open() -> void:
 		assert_array(m.attack_targets(a)).is_equal([app, -1])
 
 
-func test_c147_demented_apparition_paralyses_unprotected_foes_on_summon() -> void:
+## 2026-11-24: 4 Poison and 1 Debilitate to each of the opponent's units (was 2 Paralyse to the unprotected ones).
+func test_c147_demented_apparition_poisons_and_debilitates_foes_on_summon() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, TB.WATER, 0)
 	TB.special(m, 0, 147, 0)
-	assert_int(m.status_count(foe, "paralyse")).is_equal(2)
+	assert_int(m.status_count(foe, "paralyse")).is_equal(0)
+	assert_int(m.status_count(foe, "poison")).is_equal(4)
+	assert_int(m.status_count(foe, "debilitate")).is_equal(1)
 
 
 func test_c151_ultimate_dragon_doubles_debuffs_on_death() -> void:
@@ -354,10 +364,11 @@ func test_c098_raging_inferno_burns_itself_and_its_destroyer() -> void:
 	var m := TB.make()
 	TB.p1_battle(m)
 	var ri := TB.special(m, 0, 98, 0)
+	TB.choose_uids(m, [ri])                                # 2026-11-24: a unit you control, chosen
 	assert_int(m.status_count(ri, "burn")).is_equal(8)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 40)
 	TB.attack(m, a, ri)
-	assert_int(m.status_count(a, "burn")).is_equal(4)
+	assert_int(m.status_count(a, "burn")).is_equal(8)      # 8 since 2026-11-24
 
 
 func test_c062_naturewrath_curses_itself_and_debilitates_column() -> void:
@@ -397,7 +408,7 @@ func test_c064_necrovast_grows_with_exhaust() -> void:
 	var m := TB.make()
 	var nv := TB.unit(m, 0, 64, 0)
 	TB.card(m, 0, TB.WATER, "exhaust")
-	assert_int(m.atk_of(nv)).is_equal(26)                  # 2026-11-03: 22 + 4 per card
+	assert_int(m.atk_of(nv)).is_equal(16)                  # 2026-11-24: 14 + 2 per card
 
 
 func test_c066_nyxthral_shields_neighbour_and_filters_cards() -> void:
@@ -412,7 +423,8 @@ func test_c066_nyxthral_shields_neighbour_and_filters_cards() -> void:
 	assert_int(m.players[0]["hand"].size()).is_equal(n)
 
 
-func test_c095_mimic_copies_column_foe_and_doubles_debuffs_on_death() -> void:
+## 2026-11-24: On Destruction "You can change the Race & Type of a Unit" (was: double the opponent's Debuffs).
+func test_c095_mimic_copies_column_foe_and_changes_a_race_and_type_on_death() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, 37, 0)
 	var mm := TB.special(m, 0, 95, 0)
@@ -421,19 +433,24 @@ func test_c095_mimic_copies_column_foe_and_doubles_debuffs_on_death() -> void:
 	assert_int(m.atk_of(mm)).is_equal(m.atk_of(foe))       # a copy of the foe's current ATK
 	assert_str(m.unit_type(mm)).is_equal("Physical")
 	TB.kill(m, mm)
-	assert_int(m.status_count(foe, "paralyse")).is_equal(4)
+	TB.choose_uids(m, [foe])
+	TB.choose(m, ["Beast"])
+	TB.choose(m, ["Water"])
+	assert_int(m.status_count(foe, "paralyse")).is_equal(2)
+	assert_str(m.unit_race(foe)).is_equal("Beast")
+	assert_str(m.unit_type(foe)).is_equal("Water")
 
 
-# 2026-11-03 (intent updated): the On Summon Paralyse became an optional Rune.
+# 2026-11-03 (intent updated): the On Summon Paralyse became an optional Rune. 2026-11-24: no On Summon at all.
 func test_c065_creeping_null_no_longer_paralyses_opposing_units() -> void:
 	var m := TB.make()
 	var a := TB.unit(m, 1, TB.WATER, 0)
 	var b := TB.unit(m, 1, TB.WATER, 3)
 	TB.special(m, 0, 65, 0)
-	TB.choose_uids(m, [b])
+	assert_bool(m.pending.is_empty()).is_true()
 	assert_int(m.status_count(a, "paralyse")).is_equal(0)
 	assert_int(m.status_count(b, "paralyse")).is_equal(0)
-	assert_int(m.status_count(b, "rune")).is_equal(1)
+	assert_int(m.status_count(b, "rune")).is_equal(0)
 
 
 ## 2026-11-17: 40/40; On Summon 3 Cleanse and 3 Infiltrate (the once-per-turn Infiltrate is gone); +20 ATK when behind.
@@ -478,8 +495,9 @@ func test_c170_grandmother_kaya_buys_back_a_card_on_death() -> void:
 	TB.choose(m, ["Yes"])
 	TB.choose_uids(m, [s])
 	assert_str(m.cards[s]["zone"]).is_equal("hand")
-	assert_int(m.players[0]["hp"]).is_equal(50)
-	assert_str(m.cards[k]["zone"]).is_equal("exhaust")     # 2026-11-17: "You must Exhaust this Unit."
+	assert_int(m.players[0]["hp"]).is_equal(54)            # 6 Damage since 2026-11-18 (was 10)
+	assert_str(m.cards[k]["zone"]).is_equal("exhaust")     # every Spirit is Exhausted when it leaves the Field
+
 
 
 func test_c171_flying_sandworm_grows_attacks_directly_and_exhausts() -> void:
@@ -506,6 +524,7 @@ func test_c175_boom_flips_opposing_stances() -> void:
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk")
 	var b := TB.unit(m, 1, TB.WATER, 4, "def")
 	TB.special(m, 0, 175, 0)
+	TB.choose(m, ["Yes"])                                  # 2026-11-24: optional
 	assert_str(m.cards[a]["stance"]).is_equal("def")
 	assert_str(m.cards[b]["stance"]).is_equal("atk")
 

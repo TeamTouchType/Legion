@@ -107,13 +107,13 @@ func test_c083_sacred_offerings_adds_a_rune() -> void:
 	assert_int(m.status_count(u, "rune")).is_equal(1)
 
 
-# 2026-11-03: 20 DEF or less (was 30).
-func test_c084_assassinate_destroys_unit_with_20_def_or_less_only() -> void:
+# 2026-11-03: 20 DEF or less (was 30). 2026-11-24: 16 DEF or less.
+func test_c084_assassinate_destroys_unit_with_16_def_or_less_only() -> void:
 	var m := TB.make()
-	var weak := TB.unit(m, 1, TB.WATER, 0, "atk", 8, 20)
-	var tough := TB.unit(m, 1, TB.WATER, 1, "atk", 8, 21)
+	var weak := TB.unit(m, 1, TB.WATER, 0, "atk", 8, 16)
+	var tough := TB.unit(m, 1, TB.WATER, 1, "atk", 8, 17)
 	TB.cast(m, 0, 84)
-	TB.choose_uids(m, [weak])               # only the 20-DEF unit is legal, but it is still chosen
+	TB.choose_uids(m, [weak])               # only the 16-DEF unit is legal, but it is still chosen
 	assert_str(m.cards[weak]["zone"]).is_equal("spent")
 	assert_str(m.cards[tough]["zone"]).is_equal("unit")
 
@@ -136,10 +136,11 @@ func test_c104_earthquake_flips_unprotected_opposing_units_only() -> void:
 	assert_str(m.cards[back]["stance"]).is_equal("atk")
 
 
-func test_c136_equaliser_destroys_units_with_20_atk_and_exhausts_itself() -> void:
+## 2026-11-24: 16 ATK or more (was 20).
+func test_c136_equaliser_destroys_units_with_16_atk_and_exhausts_itself() -> void:
 	var m := TB.make()
-	var big := TB.unit(m, 1, TB.WATER, 0, "atk", 20)
-	var small := TB.unit(m, 0, TB.WATER, 0, "atk", 19)
+	var big := TB.unit(m, 1, TB.WATER, 0, "atk", 16)
+	var small := TB.unit(m, 0, TB.WATER, 0, "atk", 15)
 	var spell := TB.cast(m, 0, 136)
 	assert_str(m.cards[big]["zone"]).is_equal("spent")
 	assert_str(m.cards[small]["zone"]).is_equal("unit")
@@ -367,8 +368,9 @@ func test_c163_plan_b_trades_own_cards_for_hp() -> void:
 
 
 ## 2026-11-17: No Loyalty (an Attack on a unit in its column) applies 1 Curse and 1 Debilitate to the attacked
-## unit, which gains +8 ATK/DEF this turn; the adjacent unit is no longer absorbed.
-func test_c164_no_loyalty_curses_debilitates_and_boosts_the_attacked_unit_in_battle() -> void:
+## unit, which gains +8 ATK/DEF this turn; the adjacent unit is no longer absorbed. 2026-11-24 (Secret Venom Pack):
+## 1 Paralyse instead of the Curse, so the attacked unit keeps its Buffs.
+func test_c164_secret_venom_pack_paralyses_debilitates_and_boosts_the_attacked_unit_in_battle() -> void:
 	var m := _p1_turn()
 	TB.to_battle(m)
 	TB.set_card(m, 0, 164, 0)
@@ -377,9 +379,11 @@ func test_c164_no_loyalty_curses_debilitates_and_boosts_the_attacked_unit_in_bat
 	m.apply_status(d, "pierce", 1)
 	var adj := TB.unit(m, 0, TB.WATER, 1, "atk", 10, 6)
 	TB.attack(m, a, d)
-	TB.choose(m, ["Activate No Loyalty"])
+	TB.choose(m, ["Activate Secret Venom Pack"])
 	assert_str(m.cards[adj]["zone"]).is_equal("unit")
-	assert_int(m.status_count(d, "pierce")).is_equal(0)          # the Curse removed its Buff
+	# The battle resolves at once and destroys the unit (its statuses go with it): the log shows the Paralyse.
+	assert_bool(TB.log_text(m).contains("Paralyse")).is_true()
+	assert_bool(TB.log_text(m).contains("Curse")).is_false()     # no Curse any more
 	assert_int(m.players[1]["hp"]).is_equal(60)
 	assert_str(m.cards[d]["zone"]).is_equal("spent")
 	assert_int(m.players[0]["hp"]).is_equal(60 - (30 - (8 + 8)))
@@ -399,8 +403,8 @@ func test_c052_saviour_defcon_2_revives_small_unit_in_column() -> void:
 	var m := _p1_turn()
 	TB.set_card(m, 0, 52, 1)
 	var ally := TB.card(m, 0, 28, "spent")
-	TB.summon(m, 1, 28, 0)
-	TB.choose(m, ["Activate Saviour Appears: Defcon 2"])
+	TB.summon(m, 1, 27, 0)                                   # 2026-11-24: Hero Appears needs a 20+ ATK summon (Hydra 20/0)
+	TB.choose(m, ["Activate Hero Appears"])
 	TB.choose_uids(m, [ally])
 	TB.choose(m, ["Front row, column 2"])
 	assert_int(m.cards[ally]["slot"]).is_equal(1)
@@ -414,7 +418,7 @@ func test_c165_saviour_defcon_1_answers_big_summon() -> void:
 	var ally := TB.card(m, 0, 38, "spent")                  # The Lone Warrior, 24 ATK: not eligible
 	var ok := TB.card(m, 0, 28, "spent")                    # Guardian of the Forest, 12 ATK
 	TB.summon(m, 1, 79, 2)                                  # Akakaiju 26 ATK
-	TB.choose(m, ["Activate Saviour Appears: Defcon 1"])
+	TB.choose(m, ["Activate Saviour Appears"])
 	var opts: Array = m.pending["options"].map(func(o): return o["v"])
 	assert_bool(ally in opts).is_false()
 	TB.choose_uids(m, [ok])

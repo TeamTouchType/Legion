@@ -411,7 +411,7 @@ func test_f03_19_overextend_reduction_floors_at_zero_and_lasts_on_field() -> voi
 ## wording correction is dropped and the effect has no target prompt any more.
 func test_f03_19_overextend_text_names_every_opposing_unit() -> void:
 	var df := CardDB.get_def(OVEREXTEND)
-	assert_str(String(df["on_summon"])).is_equal("Your opponent's Units Permanently lose -10 ATK.")
+	assert_str(String(df["on_summon"])).is_equal("Your opponent's Units permanently lose -10 ATK.")   # 2026-11-24 wording
 	assert_str(String(df["condition"])).contains("3 or more Units")
 	for op in CardScripts.get_entry(OVEREXTEND)["trap"]["ops"]:
 		assert_str(String(op["op"])).is_not_equal("choose")

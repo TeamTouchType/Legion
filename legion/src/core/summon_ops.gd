@@ -120,6 +120,8 @@ func _op_place(f: Dictionary, op: Dictionary) -> int:
 			return R.END
 		slot = free[0]
 	note("summon", {"uid": uid, "p": f["ctl"], "from": cards[uid]["zone"], "frame": f})
+	# 2026-11-24 Faustian Pact with Roma (213): the pile the unit is summoned from, read (once) by _op_summoned.
+	cards[uid]["summoned_from"] = String(cards[uid]["zone"])
 	place_unit(uid, f["ctl"], slot, stance)
 	add_log("%s summons %s in %s stance (%s row, column %d)." % [pname(f["ctl"]), name_of(uid),
 		"Attack" if stance == "atk" else "Defense", "front" if slot_row(slot) == 0 else "back", slot_col(slot) + 1])
@@ -133,8 +135,11 @@ func _op_summoned(f: Dictionary, op: Dictionary) -> int:
 	_emit_tribute_events(f)               # L19: normally already done by tribute_bonus
 	var uid: int = op["target"] if op["target"] is int else refs(f, op["target"])[0]
 	if unit_on_field(uid):
-		emit("summoned", {"self": uid, "ctl": cards[uid]["ctl"], "player": cards[uid]["ctl"]})
-		emit("any_summoned", {"unit": uid, "ctl": cards[uid]["ctl"], "player": cards[uid]["ctl"]})
+		# "from": the pile it was summoned from ("extra", "hand", "spent"...; "" for a Transform, which does not move it).
+		var from := String(cards[uid].get("summoned_from", ""))
+		cards[uid].erase("summoned_from")
+		emit("summoned", {"self": uid, "ctl": cards[uid]["ctl"], "player": cards[uid]["ctl"], "from": from})
+		emit("any_summoned", {"unit": uid, "ctl": cards[uid]["ctl"], "player": cards[uid]["ctl"], "from": from})
 	return R.CONT
 
 
@@ -159,8 +164,11 @@ func _op_put_power(f: Dictionary, op: Dictionary) -> int:
 	var t := refs(f, op["target"])
 	if t.is_empty() or on_field(t[0]):
 		return R.CONT
+	# Rewards v2: a Power placed by an effect is "played" too, so its play-time upgrades fire.
 	_splice(f, [{"op": "pick_slot", "zone": "power", "as": "pslot", "for": t[0]},
-		{"op": "place_power", "slot": "$pslot", "target": t[0]}])
+		{"op": "place_power", "slot": "$pslot", "target": t[0]},
+		{"op": "played", "target": t[0]},
+		{"op": "upgrades", "target": t[0], "p": f["ctl"]}])
 	return R.CONT
 
 
@@ -191,8 +199,11 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 	_release_resolving_source(f)          # L19: the Spell/Trap doing the summoning leaves first
 	var p: int = f["ctl"]
 	for m in refs(f, op["target"]):
+		if cannot_be_tributed(m):
+			continue                      # 2026-11-18: never offered as a material; never tributed either
 		var from: String = cards[m]["zone"]
 		note("material", {"uid": m, "from": from})
+
 		# Presentation only (F03-17): where the material came from and where it goes, by summon kind.
 		var mfx := {"k": "material", "p": p, "from": from, "at": fx_pos(m),
 			"kind": "arcane" if op.get("arcane", false) else ("spirit" if op.get("to", "") == "exhaust" else "fusion"),
@@ -229,12 +240,13 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 			if op.get("to", "") == "exhaust":
 				if not f["vars"].has("tribute_events"):
 					f["vars"]["tribute_events"] = []
-				f["vars"]["tribute_events"].append({"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": false})
+				# 2026-12-02: `hidden`: the material left its owner's Spent unseen, so its name stays private.
+				f["vars"]["tribute_events"].append({"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": false, "hidden": true})
 				var stb: Dictionary = script_of(m).get("tribute_bonus", {})
 				if not stb.is_empty():
 					if not f["vars"].has("tribute_bonus"):
 						f["vars"]["tribute_bonus"] = []
-					f["vars"]["tribute_bonus"].append({"s": stb["s"], "n": stb["n"], "from": name_of(m)})
+					f["vars"]["tribute_bonus"].append({"s": stb["s"], "n": stb["n"], "from": name_of(m), "hidden": true, "p": p})
 	if op.get("arcane", false) and d(f["src"])["cost"] == null:
 		var n: int = f["vars"]["runes_used"]
 		cards[f["src"]]["runes_used"] = n
@@ -251,7 +263,11 @@ func _op_tribute_bonus(f: Dictionary, op: Dictionary) -> int:
 		if not unit_on_field(u):
 			continue
 		for b in bonuses:
-			add_log("%s was tributed: %s gains %d %s." % [b["from"], name_of(u), b["n"], String(b["s"]).capitalize()])
+			var line := "%s was tributed: %s gains %d %s." % [b["from"], name_of(u), b["n"], String(b["s"]).capitalize()]
+			if b.get("hidden", false):           # 2026-12-02: a Spirit material from Spent is named to its owner only
+				add_log("A hidden card was tributed: %s gains %d %s." % [name_of(u), b["n"], String(b["s"]).capitalize()], {int(b["p"]): line})
+			else:
+				add_log(line)
 			apply_status(u, b["s"], b["n"], status_batch(f))
 	_emit_tribute_events(f)
 	return R.CONT
@@ -269,7 +285,7 @@ func _arcane_materials(p: int, uid: int) -> Array:
 	var need = extra_cost(uid)
 	var out := []
 	for u in field_units(p):
-		if is_debilitated(u):
+		if is_debilitated(u) or cannot_be_tributed(u):   # 2026-11-18: no_tribute units are never materials
 			continue
 		var r := status_count(u, "rune")
 		if (need == null and r >= 1) or (need != null and r >= need):
@@ -301,7 +317,8 @@ func _op_arcane_material(f: Dictionary, op: Dictionary) -> int:
 func spirit_materials(p: int) -> Array:
 	var out := []
 	for u in players[p]["spent"]:
-		if d(u)["cost_kind"] == "ap" and is_unit(u) and not is_extra(u) and current_cost(u) > 0:
+		# 2026-11-18: a unit that "cannot be Tributed or Sacrificed" (a God in Spent) is never offered.
+		if d(u)["cost_kind"] == "ap" and is_unit(u) and not is_extra(u) and current_cost(u) > 0 and not cannot_be_tributed(u):
 			out.append(u)
 	return out
 

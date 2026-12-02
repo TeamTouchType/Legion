@@ -77,16 +77,16 @@ func test_c083_sacred_offerings_can_target_an_opponent_unit() -> void:
 
 # ---------------------------------------------------------------- 84 Assassinate
 
-# 2026-11-03: the limit is 20 DEF or less (was 30); the boundary is still inclusive.
-func test_c084_assassinate_def_boundary_is_inclusive_at_20() -> void:
+# 2026-11-03: the limit is 20 DEF or less (was 30). 2026-11-24: 16 DEF or less; the boundary is still inclusive.
+func test_c084_assassinate_def_boundary_is_inclusive_at_16() -> void:
 	var m := CF.make()
-	var at20 := TB.unit(m, 1, TB.WATER, 0, "atk", null, 20)
-	var at21 := TB.unit(m, 1, TB.WATER, 1, "atk", null, 21)
+	var at16 := TB.unit(m, 1, TB.WATER, 0, "atk", null, 16)
+	var at17 := TB.unit(m, 1, TB.WATER, 1, "atk", null, 17)
 	TB.cast(m, 0, 84)
-	assert_bool(at20 in CF.offered(m)).is_true()
-	assert_bool(at21 in CF.offered(m)).is_false()
-	TB.choose_uids(m, [at20])
-	assert_str(CF.zone(m, at20)).is_equal("spent")
+	assert_bool(at16 in CF.offered(m)).is_true()
+	assert_bool(at17 in CF.offered(m)).is_false()
+	TB.choose_uids(m, [at16])
+	assert_str(CF.zone(m, at16)).is_equal("spent")
 
 
 # ---------------------------------------------------------------- 138 No Hubris
@@ -216,9 +216,9 @@ func test_c103_alexanders_arrow_uses_lowest_own_atk() -> void:
 	TB.set_card(m, 0, 103, 0)
 	TB.unit(m, 0, TB.WATER, 0, "atk", 10)
 	TB.unit(m, 0, TB.WATER, 1, "atk", 4)
-	var u := TB.summon(m, 1, 24, 2)                             # Chidori, Monk of Speed, 14 ATK (2026-11-10)
+	var u := TB.summon(m, 1, 24, 2)                             # Chidori, Monk of Speed, 12 ATK (2026-11-24)
 	TB.choose(m, ["Activate Alexander's Arrow"])
-	assert_int(m.atk_of(u)).is_equal(14 - 4)
+	assert_int(m.atk_of(u)).is_equal(12 - 4)
 
 
 # ---------------------------------------------------------------- 140 Energy Dispel
@@ -269,18 +269,21 @@ func test_c164_no_loyalty_ignores_direct_attacks() -> void:
 	TB.set_card(m, 0, 164, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0)
 	TB.attack(m, a, -1)
-	assert_bool(CF.labels(m).has("Activate No Loyalty")).is_false()
+	assert_bool(CF.labels(m).has("Activate Secret Venom Pack")).is_false()
 	assert_int(CF.hp(m, 0)).is_less(GameCore.START_HP)
 
 
 # ---------------------------------------------------------------- 52 Saviour Appears: Defcon 2
 
-func test_c052_defcon_2_ignores_one_cost_summons() -> void:
+## 2026-11-24 (Hero Appears): the trigger is a summon with 20 ATK or more (was a 2 Cost or higher Unit).
+func test_c052_hero_appears_ignores_summons_below_20_atk() -> void:
 	var m := CF.p1_main()
 	var trap := TB.set_card(m, 0, 52, 0)
 	TB.card(m, 0, 4, "spent")
-	TB.summon(m, 1, 24, 0)                                       # Chidori Monk, cost 1
-	assert_bool(CF.labels(m).has("Activate Saviour Appears: Defcon 2")).is_false()
+	TB.summon(m, 1, 9, 0)                                        # Tag Team - F: cost 2, 10 ATK
+	if TB.pend_kind(m) == "select":
+		CF.decline(m)                                            # its own optional search
+	assert_bool(CF.labels(m).has("Activate Hero Appears")).is_false()
 	assert_str(CF.zone(m, trap)).is_equal("backrow")
 
 
@@ -289,8 +292,8 @@ func test_c052_defcon_2_rejects_spent_units_costing_more_than_two() -> void:
 	TB.set_card(m, 0, 52, 0)
 	var small := TB.card(m, 0, 28, "spent")                      # cost 2
 	var big := TB.card(m, 0, 31, "spent")                        # cost 3
-	TB.summon(m, 1, 28, 0)
-	TB.choose(m, ["Activate Saviour Appears: Defcon 2"])
+	TB.summon(m, 1, 27, 0)                                       # 2026-11-24: a summon with 20 ATK or more (Hydra 20/0)
+	TB.choose(m, ["Activate Hero Appears"])
 	assert_bool(small in CF.offered(m)).is_true()
 	assert_bool(big in CF.offered(m)).is_false()
 
@@ -303,5 +306,5 @@ func test_c165_defcon_1_ignores_summons_below_20_atk() -> void:
 	var trap := TB.set_card(m, 0, 165, 0)
 	TB.card(m, 0, 28, "spent")
 	TB.summon(m, 1, 13, 0)                                       # Chaos Witch, 18 ATK: just under 20
-	assert_bool(CF.labels(m).has("Activate Saviour Appears: Defcon 1")).is_false()
+	assert_bool(CF.labels(m).has("Activate Saviour Appears")).is_false()
 	assert_str(CF.zone(m, trap)).is_equal("backrow")

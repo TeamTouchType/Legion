@@ -5,6 +5,8 @@
  "start_hp": 60,
  "rewards_per_game": 4,
  "rewards_note": "CONFIRMED C-02: each player picks 4 rewards after every game, any combination of add/remove/change basic type.",
+ "reward_costs": {"draft": 1, "add": 3, "duplicate": 2, "upgrade": 3, "remove": 1, "basic": 1, "extra_basic": 1},
+ "reward_costs_note": "Owner 24 Nov 2026 (design/quick-specs/rewards-v2-upgrades.md): reward points each reward costs; a reward costing more than the points left is refused. draft = Draft a card (type, then 1 of 3), add = Add a card (any offerable card), duplicate, upgrade, remove, basic = Change basic units, extra_basic = Add a basic unit.",
  "reward_add_offer_count": 3,
  "reward_add_offer_note": "PROPOSAL: an add-card reward offers 3 random cards; pick one.",
  "first_player_rule": "CONFIRMED C-01: loser of the previous game chooses who goes first. PROPOSAL P-01: game 1 coin flip.",
@@ -17,6 +19,8 @@
   "quota": {"unit": 4, "spell": 2, "trap": 2, "power": 1, "extra": 3},
   "basic_copies": 3
  },
+ "draft_bonus_cards": [82, 83],
+ "draft_bonus_note": "Owner 24 Nov 2026: once every card is drafted (before confirming) a player may add one of these cards (Fusion Configuration, Rune Stone) to the drafted Main Deck.",
  "fatigue_damage": 2,
  "fatigue_note": "CONFIRMED C-04: each draw that cannot be made (Draw and Spent empty) costs this much HP. Default value 2 is a proposal."
 }

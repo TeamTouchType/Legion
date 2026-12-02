@@ -56,6 +56,17 @@ CHANGED_REASON_1110 = ("changed or added in the 2026-11-10 CSV -- revalidate aga
 CSV_1117 = os.path.join(SOURCES, "RLDB Master - Card Database (2026-11-17).csv")
 CHANGED_REASON_1117 = ("changed or added in the 2026-11-17 CSV -- revalidate against the migrated behaviour "
 	"and add the id to pending.json _revalidated_2026_11_17")
+# 2026-11-18 update (the owner's 18 Nov sheet: Gods as transformation-only Units, the new Souls, Mithral Dome a
+# Trap): compared with the 17 Nov export on the same columns. Every row carries its id.
+CSV_1118 = os.path.join(SOURCES, "RLDB Master - Card Database (2026-11-18).csv")
+CHANGED_REASON_1118 = ("changed or added in the 2026-11-18 CSV -- revalidate against the migrated behaviour "
+	"and add the id to pending.json _revalidated_2026_11_18")
+# 2026-11-24 update (the owner's 24 Nov sheet: index/disabled/transformation/T from/T to columns, id last): compared
+# with the 18 Nov export. The 18 Nov "condition" carried the Transformation text; the 24 Nov sheet splits it into
+# "condition" and "transformation", so both sides are compared as one normalised condition.
+CSV_1124 = os.path.join(SOURCES, "RLDB Master - Card Database (2026-11-24).csv")
+CHANGED_REASON_1124 = ("changed or added in the 2026-11-24 CSV -- revalidate against the migrated behaviour "
+	"and add the id to pending.json _revalidated_2026_11_24")
 
 FUNC_RE = re.compile(r"^func (test_\w+)\s*\(")
 NAME_ID_RE = re.compile(r"^test_c(\d{3})_")
@@ -188,6 +199,67 @@ def changes_2026_11_17():
 	return out
 
 
+def changes_2026_11_18():
+	"""{id: "new" | "changed" | "unchanged"} between the 2026-11-17 and 2026-11-18 exports."""
+	import csv
+
+	def rows(path):
+		out = {}
+		with open(path, encoding="utf-8-sig", newline="") as fh:
+			for r in csv.DictReader(fh):
+				if (r.get("name") or "").strip():
+					out[int(r["id"])] = r
+		return out
+	old, new = rows(CSV_1117), rows(CSV_1118)
+	out = {}
+	for i, r in new.items():
+		if i not in old:
+			out[i] = "new"
+		elif any((r.get(k) or "").strip() != (old[i].get(k) or "").strip() for k in DATA_COLS_1103):
+			out[i] = "changed"
+		else:
+			out[i] = "unchanged"
+	return out
+
+
+def changes_2026_11_24():
+	"""{id: "new" | "changed" | "unchanged"} between the 2026-11-18 and 2026-11-24 exports."""
+	import csv
+
+	def rows(path):
+		out = {}
+		with open(path, encoding="utf-8-sig", newline="") as fh:
+			for r in csv.DictReader(fh):
+				if (r.get("name") or "").strip() and (r.get("id") or "").strip().isdigit():
+					out[int(r["id"])] = r
+		return out
+
+	def norm(s):
+		s = " ".join((s or "").split()).lower()
+		return s[len("transformation:"):].strip() if s.startswith("transformation:") else s
+
+	def cond(r):
+		c = (r.get("condition") or "").strip()
+		t = (r.get("transformation") or "").strip()
+		if t:
+			c = (c + " " if c else "") + "Transformation: " + t
+		# The 18 Nov Spirit rows carried their material text before the Transformation one.
+		return norm(c)
+	if not os.path.exists(CSV_1124):
+		return {}
+	old, new = rows(CSV_1118), rows(CSV_1124)
+	cols = [k for k in DATA_COLS_1103 if k != "condition"]
+	out = {}
+	for i, r in new.items():
+		if i not in old:
+			out[i] = "new"
+		elif any((r.get(k) or "").strip() != (old[i].get(k) or "").strip() for k in cols) or cond(r) != cond(old[i]):
+			out[i] = "changed"
+		else:
+			out[i] = "unchanged"
+	return out
+
+
 def build():
 	with open(CARDS_JSON, encoding="utf-8") as fh:
 		cards = json.load(fh)["cards"]
@@ -201,15 +273,21 @@ def build():
 			revalidated_1103 = set(int(x) for x in raw.get("_revalidated_2026_11_03", []))
 			revalidated_1110 = set(int(x) for x in raw.get("_revalidated_2026_11_10", []))
 			revalidated_1117 = set(int(x) for x in raw.get("_revalidated_2026_11_17", []))
+			revalidated_1118 = set(int(x) for x in raw.get("_revalidated_2026_11_18", []))
+			revalidated_1124 = set(int(x) for x in raw.get("_revalidated_2026_11_24", []))
 	else:
 		revalidated = set()
 		revalidated_18 = set()
 		revalidated_1103 = set()
 		revalidated_1110 = set()
 		revalidated_1117 = set()
+		revalidated_1118 = set()
+		revalidated_1124 = set()
 	csv18 = changes_2026_10_18()
 	csv1110 = changes_2026_11_10()
 	csv1117 = changes_2026_11_17()
+	csv1118 = changes_2026_11_18()
+	csv1124 = changes_2026_11_24()
 	csv1103 = changes_2026_11_03()
 	unchanged = unchanged_ids()
 	found = scan()
@@ -222,7 +300,11 @@ def build():
 		# (absent from an older comparison) is judged by the comparison that added it and the newer ones.
 		if i in pending:
 			status = "pending(%s)" % pending[i]
-		elif csv1117.get(i, "new") != "unchanged" and i not in revalidated_1117:
+		elif csv1124.get(i, "new") != "unchanged" and i not in revalidated_1124:
+			status = "pending(%s)" % CHANGED_REASON_1124
+		elif i in csv1118 and csv1118.get(i, "new") != "unchanged" and i not in revalidated_1118:
+			status = "pending(%s)" % CHANGED_REASON_1118
+		elif i in csv1117 and csv1117[i] != "unchanged" and i not in revalidated_1117:
 			status = "pending(%s)" % CHANGED_REASON_1117
 		elif i in csv1110 and csv1110[i] != "unchanged" and i not in revalidated_1110:
 			status = "pending(%s)" % CHANGED_REASON_1110
@@ -240,6 +322,8 @@ def build():
 			"csv_2026_10_17": "new" if csv18.get(i, "new") == "new" else ("unchanged" if i in unchanged else "changed"),
 			"csv_2026_10_18": csv18.get(i, "new"), "csv_2026_11_03": csv1103.get(i, "new"),
 			"csv_2026_11_10": csv1110.get(i, "new"), "csv_2026_11_17": csv1117.get(i, "new"),
+			"csv_2026_11_18": csv1118.get(i, "new"), "csv_2026_11_24": csv1124.get(i, "new"),
+
 			"status": status, "tests": tests}
 	return {"_about": "Generated by tools/card_test_manifest.py -- do not edit; edit legion/tests/cards/pending.json or the tests.",
 		"card_count": len(out), "cards": out}

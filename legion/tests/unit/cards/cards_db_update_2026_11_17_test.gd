@@ -48,14 +48,15 @@ func _transform_idx(m: MatchEngine, uid: int) -> int:
 	return -1
 
 
-# @cards 170,21,22,23,161,183
+# @cards 170,183,160,202
 func test_spirit_units_are_exhausted_when_they_leave_the_field() -> void:
 	var m := TB.make()
 	var kaya := TB.unit(m, 0, KAYA, 0)
 	TB.kill(m, kaya)
 	_answer_all(m)
 	assert_str(String(m.cards[kaya]["zone"])).is_equal("exhaust")
-	for id in [21, 22, 23, 161, 160, 183, 201, 202]:
+	# 2026-11-18: the Gods (21, 22, 23, 161, 201) are transformation-only Units now (cards_db_update_2026_11_18_test).
+	for id in [160, 183, 202, 204, 205, 206, 208, 209]:
 		assert_str(String(CardDB.get_def(id)["category"])).override_failure_message(str(id)).is_equal("spirit")
 
 
@@ -111,8 +112,10 @@ func test_c202_burning_soul_becomes_zadus_at_16_burn() -> void:
 	assert_str(TB.ability(m, soul, idx)).is_equal("")
 	_answer_all(m)
 	assert_int(int(m.cards[soul]["id"])).is_equal(ZADUS)
-	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP + 6)
-	assert_int(int(m.players[1]["hp"])).is_equal(GameCore.START_HP - 6)
+	# 2026-11-18: Zadus's On Summon is 10 Damage to the opponent, then Heal 10.
+	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP + 10)
+	assert_int(int(m.players[1]["hp"])).is_equal(GameCore.START_HP - 10)
+
 
 
 # @cards 85,83
@@ -151,15 +154,16 @@ func test_c050_emergency_evade_only_for_an_unprotected_unit() -> void:
 
 
 # @cards 164
-func test_c164_no_loyalty_curses_debilitates_and_boosts_the_attacked_unit() -> void:
+## 2026-11-24 (Secret Venom Pack): 1 Paralyse (was 1 Curse) and 1 Debilitate.
+func test_c164_secret_venom_pack_paralyses_debilitates_and_boosts_the_attacked_unit() -> void:
 	var m := TB.make()
 	TB.set_card(m, 0, NO_LOYALTY, 0)
 	var d := TB.unit(m, 0, MAGE, 0)
 	var a := TB.unit(m, 1, MAGE, 0, "atk", 12)
 	TB.p1_battle(m)
 	TB.attack(m, a, d)
-	TB.choose(m, ["No Loyalty"])
-	assert_int(m.status_count(d, "curse")).is_equal(1)
+	TB.choose(m, ["Secret Venom Pack"])
+	assert_int(m.status_count(d, "paralyse")).is_equal(1)
 	assert_int(m.status_count(d, "debilitate")).is_equal(1)
 	_answer_all(m)
 
@@ -237,15 +241,15 @@ func test_c094_mirrorflesh_debilitates_only_a_stronger_unit() -> void:
 	assert_bool(picks.has(weak)).is_false()
 
 
+## 2026-11-24: the 2026-11-17 On Summon Debilitate is gone; Avatar is 18/12.
 # @cards 14
-func test_c014_avatar_debilitates_a_unit_on_summon() -> void:
+func test_c014_avatar_no_longer_debilitates_a_unit_on_summon() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, MAGE, 0)
 	TB.special(m, 0, AVATAR, 0)
-	TB.choose_uids(m, [foe])
-	_answer_all(m)
-	assert_int(m.status_count(foe, "debilitate")).is_equal(1)
-	assert_int(int(CardDB.get_def(AVATAR)["atk"])).is_equal(20)
+	assert_bool(m.pending.is_empty()).is_true()
+	assert_int(m.status_count(foe, "debilitate")).is_equal(0)
+	assert_int(int(CardDB.get_def(AVATAR)["atk"])).is_equal(18)
 
 
 # @cards 73
@@ -278,7 +282,11 @@ func test_c191_do_not_open_box_can_summon_from_spent() -> void:
 	assert_str(String(m.cards[spent_unit]["zone"])).is_equal("unit")
 
 
-# @cards 201
-func test_c201_heretic_offers_any_buff_and_any_debuff() -> void:
+## 2026-11-24: the any Buff / any Debuff abilities moved to Rotmaw Risen (60); the Heretic has a new one
+## (tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd).
+# @cards 201,60
+func test_c201_heretic_any_buff_and_any_debuff_moved_to_rotmaw() -> void:
 	var labels: Array = CardScripts.get_entry(HERETIC)["abilities"].map(func(a): return String(a["label"]))
-	assert_array(labels).contains(["Apply 1 of any Buff to a unit", "Apply 1 of any Debuff to a unit"])
+	assert_array(labels).not_contains(["Apply 1 of any Buff to a unit", "Apply 1 of any Debuff to a unit"])
+	var rotmaw: Array = CardScripts.get_entry(60)["abilities"].map(func(a): return String(a["label"]))
+	assert_array(rotmaw).contains(["Apply 1 of any Buff to a unit", "Apply 1 of any Debuff to a unit"])

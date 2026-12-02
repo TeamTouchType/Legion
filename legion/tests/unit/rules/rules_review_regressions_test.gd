@@ -154,19 +154,21 @@ func test_no_legal_choice_message_is_private() -> void:
 ## (the effect's source) instead of naming the Fusion unit being summoned; the zone prompt too.
 func test_fusion_zone_prompt_names_the_fusion_unit() -> void:
 	var m := TB.make()
-	# 2026-11-17: Tag Team - S fuses only units in its column (itself included): Geolock Colossus takes a
-	# unit with 20 or more ATK or DEF (Guardian of the Forest behind it) + an Earth unit (Tag Team - S).
+	# 2026-11-18: Tag Team - S no longer Fusion Summons; Bronze Salaman's On Summon does. Geolock Colossus takes
+	# a unit with 20 or more ATK or DEF (Guardian of the Forest) + an Earth unit (a Basic Mage, Earth).
 	var beast := TB.unit(m, 0, 28, 3)                    # Guardian of the Forest, 22 DEF
+	var earth := TB.unit(m, 0, TB.EARTH, 1)
 	var wyrm := TB.card(m, 0, 57, "extra")               # Geolock Colossus
-	var tts := TB.summon(m, 0, 8, 0)                     # Tag Team - S: On Summon may Fusion Summon
+	TB.special(m, 0, 186, 0)                             # Bronze Salaman: On Summon may Fusion Summon
 	TB.choose(m, ["Yes"])
 	TB.choose_uids(m, [wyrm])
 	assert_str(String(m.pending["prompt"])).contains(m.name_of(wyrm))   # material prompts too
 	TB.choose_uids(m, [beast])
-	TB.choose_uids(m, [tts])
+	TB.choose_uids(m, [earth])
 	assert_str(TB.pend_kind(m)).is_equal("slot")
 	assert_str(String(m.pending["prompt"])).contains(m.name_of(wyrm))
-	TB.choose(m, ["Front row, column 1"])                # Tag Team - S's own zone
+	TB.choose(m, ["Back row, column 1"])                 # the Guardian's zone, freed by the Tribute
+
 	assert_str(TB.pend_kind(m)).is_not_equal("stance")   # B3: own Setup Phase, Attack stance
 	assert_str(m.cards[wyrm]["zone"]).is_equal("unit")
 	assert_str(m.cards[wyrm]["stance"]).is_equal("atk")
@@ -286,6 +288,7 @@ func test_lead_mode_effect_follows_the_hp_cost() -> void:
 	var atk0 := m.atk_of(a)
 	TB.ability(m, a)
 	TB.choose(m, ["gains +8 ATK"])
+	TB.choose_uids(m, [a])                                   # 2026-11-24: a Unit (chosen) gains the ATK
 	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - 8)
 	assert_int(m.atk_of(a)).is_equal(atk0 + 8)
 	var hp_i := TB.log_index(m, "pays") if TB.log_index(m, "pays") != -1 else TB.log_index(m, "cost of")
@@ -421,9 +424,11 @@ func test_mode_offers_only_possible_options() -> void:
 	var m := TB.make()
 	var au := TB.unit(m, 0, 23, 0)
 	assert_str(TB.ability(m, au)).is_empty()
-	assert_str(TB.pend_kind(m)).is_equal("mode")
-	var labels: Array = m.pending["options"].map(func(o): return String(o["label"]))
-	assert_array(labels).is_equal(["This unit permanently gains +8 ATK"])   # 2026-11-03 wording and value
+	# 2026-12-02 (owner): the only possible effect ("A unit permanently gains +8 ATK") is not asked: its unit
+	# pick comes at once, still cancellable.
+	assert_str(TB.pend_kind(m)).is_equal("select")
+	assert_bool(m.pending["cancellable"]).is_true()
+	assert_str(String(m.pending["prompt"])).contains("+8 ATK")
 	TB.set_card(m, 1, 45, 0)                                # now a face-down card exists
 	m.submit(0, {"t": "cancel", "id": m.pending["id"]})
 	m.cards[au]["opt"] = {}

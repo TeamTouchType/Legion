@@ -6,7 +6,8 @@ extends PanelContainer
 
 signal pressed
 
-## Icon names beyond card-kind names: "add", "remove", "swap".
+## Icon names beyond card-kind names: "add", "remove", "swap", and (rewards v2) "draft",
+## "duplicate", "upgrade", "extra_basic".
 var icon: String = ""
 var accent: Color = UIStyle.GOLD
 var selected: bool = false:
@@ -200,6 +201,28 @@ class Icon extends Control:
 			TypeIcons.draw_pip(self, kind, c, s * 0.38)
 			return
 		match kind:
+			"draft":
+				# Rewards v2 (24 Nov): Draft a card, three cards fanned (one of three is taken).
+				for i in [-1, 1, 0]:
+					var piv := c + Vector2(0, ch * 0.45)
+					draw_set_transform(piv + Vector2(i * s * 0.12, float_y), i * 0.32, Vector2.ONE)
+					_card(Rect2(Vector2(-cw * 0.45, -ch * 0.95), Vector2(cw * 0.9, ch * 0.9)), col.lightened(0.12 if i == 0 else 0.0))
+				draw_set_transform(Vector2(0, float_y))
+			"duplicate":
+				# Rewards v2: Duplicate a card, a copy lifted off the card with a plus.
+				var back := Rect2(card.position + Vector2(-s * 0.08, -s * 0.06), card.size)
+				_card(back, col.darkened(0.2))
+				_card(Rect2(card.position + Vector2(s * 0.08, s * 0.05), card.size), col)
+				_badge(c + Vector2(s * 0.3, s * 0.3), col.lightened(0.1), true)
+			"upgrade":
+				# Rewards v2: Upgrade a card, a card with a wax stamp pressed on it.
+				_card(card, col)
+				CardStamps.draw_seal(self, c + Vector2(s * 0.2, s * 0.18), s * 0.2, "empower", false, true)
+			"extra_basic":
+				# Rewards v2: Add a basic unit, the basic unit's card with a plus.
+				_card(card, col)
+				CardArt.draw_glyph(self, CardArt._glyph_kind({"category": "basic_unit"}), card.get_center(), cw * 0.3, Color(1, 1, 1, 0.55))
+				_badge(c + Vector2(s * 0.3, s * 0.3), UIStyle.GOOD, true)
 			"add", "remove", "swap":
 				_card(card, col)
 				if kind == "swap":
@@ -219,6 +242,17 @@ class Icon extends Control:
 			_:
 				_card(card, col)
 				CardArt.draw_glyph(self, CardArt._glyph_kind({"category": kind}), card.get_center(), cw * 0.32, Color(1, 1, 1, 0.55))
+
+	## A round badge with a plus (or a minus) on the icon's lower right.
+	func _badge(b: Vector2, bc: Color, plus: bool) -> void:
+		var s := minf(size.x, size.y)
+		draw_circle(b, s * 0.22, Color(0.04, 0.03, 0.03, 0.95))
+		draw_circle(b, s * 0.19, bc.darkened(0.2))
+		draw_arc(b, s * 0.19, 0.0, TAU, 20, Color(1, 1, 1, 0.5), 1.0, true)
+		var k := s * 0.1
+		draw_line(b + Vector2(-k, 0), b + Vector2(k, 0), Color.WHITE, maxf(2.0, s * 0.06), true)
+		if plus:
+			draw_line(b + Vector2(0, -k), b + Vector2(0, k), Color.WHITE, maxf(2.0, s * 0.06), true)
 
 	func _card(r: Rect2, cc: Color) -> void:
 		draw_rect(Rect2(r.position + Vector2(1.5, 2.5), r.size), Color(0, 0, 0, 0.45))

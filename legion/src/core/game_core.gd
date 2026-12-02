@@ -38,6 +38,11 @@ var log_entries: Array = []
 var log_view_cache: Dictionary = {}
 ## Match configuration.
 var config: Dictionary = {}
+## 2026-12-02 (log privacy review): the effect frame whose op is running (EffectEngine._exec), or {}. While
+## its card is hidden from the opponent (see frame_source_hidden), add_log keeps that card's name, carried by
+## the frame's label, out of the public text: the label reads "a hidden card" for everyone but the
+## frame's controller. Presentation only, never rules state.
+var log_frame: Dictionary = {}
 ## Sneaky Snunday: turn during which reversals were played.
 var reversal_turn: int = -1
 ## S-01: copies played that turn; an even count cancels out.
@@ -86,6 +91,9 @@ func _new_player(index: int) -> Dictionary:
 		# Player effects that last until the start of this player's next turn (Snow Tiger Paladin):
 		# effect name -> the turn it was applied (see turn_effect_active).
 		"turn_fx": {},
+		# 2026-12-02 Obsessive Gratification (229): player-wide cost changes of this player's cards in Hand,
+		# each {"n", "turn"} and live only on that turn (see current_cost / hand_cost_turn).
+		"cost_all_t": [],
 		"units": units, "backrow": backrow, "powers": powers,
 		"hand": [], "draw": [], "spent": [], "exhaust": [], "extra": [],
 		"name": "Player %d" % (index + 1),
@@ -108,6 +116,9 @@ func _create_instance(def_id: int, owner: int) -> int:
 		# L11: id of the card whose art this unit shows while on the Field (Shapeshifter Loak / Mimic
 		# copying a unit's form), or null for its own art. Cleared when it leaves the Field.
 		"art_o": null,
+		# Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): the deck copy's
+		# upgrade keys (CardUpgrades) and the ones already used this game (each fires once per game).
+		"upgrades": [], "upgrades_used": [],
 	}
 	return uid
 
@@ -283,8 +294,35 @@ func free_power_slots(p: int) -> Array:
 ## Adds a log entry. `pub` is shown to both players; `priv` maps a player index to
 ## the text that player sees instead (used to keep hidden identities private).
 func add_log(pub: String, priv: Dictionary = {}) -> void:
+	if not log_frame.is_empty() and pub.strip_edges() != "":
+		var lab := String(log_frame.get("label", ""))
+		if lab != "" and pub.contains(lab) and frame_source_hidden(log_frame):
+			var ctl := int(log_frame["ctl"])
+			priv = priv.duplicate()
+			if not priv.has(ctl):
+				priv[ctl] = pub
+			var masked := pub.replace(lab, HIDDEN_EFFECT)
+			pub = masked.substr(0, 1).to_upper() + masked.substr(1)
 	log_entries.append({"seq": _next_log_seq, "turn": turn, "pub": pub, "priv": priv, "fx": []})
 	_next_log_seq += 1
+
+
+## The public stand-in for the label of an effect whose card is hidden from the opponent.
+const HIDDEN_EFFECT := "a hidden card"
+
+
+## Whether the card of effect frame `f` is hidden from its controller's opponent right now, so its label must
+## not appear in public log text: a card in a Hand or Draw (a Spell's choices before it is cast), a face-down set
+## card, or a frame marked `hidden_src` (the "If this Unit is Tributed" effect of a Spirit Summon material, which
+## left its owner's Spent unseen). Destroyed and used cards are not covered: they were public when they left.
+func frame_source_hidden(f: Dictionary) -> bool:
+	if f.get("hidden_src", false):
+		return true
+	var src := int(f.get("src", -1))
+	if not cards.has(src):
+		return false
+	var z: String = cards[src]["zone"]
+	return z in ["hand", "draw"] or (z == "backrow" and not is_face_up(src))
 
 
 ## Attaches a presentation event to the latest log entry. Effects only reference
@@ -628,6 +666,7 @@ func current_cost(uid: int) -> int:
 		if m["turn"] == turn:
 			v += m["n"]
 	var p: int = inst["owner"]
+	v += hand_cost_turn(uid)
 	var cat: String = df["category"]
 	if cat == "spell" and player_has_flag(p, "spells_cost_less"):
 		v -= 1
@@ -640,7 +679,30 @@ func current_cost(uid: int) -> int:
 	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and player_has_flag(p, "units_cost_less_if_behind") \
 			and field_units(p).is_empty() and not field_units(opp(p)).is_empty():
 		v -= 1
+	# 2026-11-24 The Old Way (210): your Units in Hand cost 1 AP less while your Extra Deck holds no Fusion, Arcane
+	# or Spirit Unit (copies do not stack, as the other cost Powers). Tiger Mage (223): your Powers cost 1 AP less
+	# while it is Protecting a Unit.
+	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and old_way_active(p):
+		v -= 1
+	if cat == "power" and tiger_mage_active(p, "protecting"):
+		v -= 1
 	return maxi(v, 0)
+
+
+## 2026-12-02 (owner: Obsessive Gratification "should make all your cards cheaper not just in your hand"): the
+## player-wide cost change of this turn that applies to AP card `uid`. It applies to every card its owner has in
+## Hand while that turn lasts, so cards drawn or searched later in the turn are cheaper too. Every AP cost a card
+## is played with (summon, set, cast, Power) is paid from the Hand (MatchEngine._op_pay); Extra Deck units have
+## Arcane / Spirit / Fusion costs, not AP, so they are not affected. Floored with the rest in current_cost.
+func hand_cost_turn(uid: int) -> int:
+	var inst: Dictionary = cards[uid]
+	if inst["zone"] != "hand":
+		return 0
+	var v := 0
+	for m in players[int(inst["owner"])].get("cost_all_t", []):
+		if int(m["turn"]) == turn:
+			v += int(m["n"])
+	return v
 
 
 ## 2026-11-16 (owner: Magical Council should trigger Hot Stove "when a spell is played for cheaper due to
@@ -657,6 +719,7 @@ func discount_powers(uid: int) -> Array:
 	for m in inst["cost_t"]:
 		if m["turn"] == turn:
 			v += m["n"]
+	v += hand_cost_turn(uid)
 	var cat: String = df["category"]
 	var flags := []
 	if cat == "spell":
@@ -665,6 +728,8 @@ func discount_powers(uid: int) -> Array:
 		flags.append("traps_cost_less")
 	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and field_units(p).is_empty() and not field_units(opp(p)).is_empty():
 		flags.append("units_cost_less_if_behind")
+	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and old_way_active(p):
+		flags.append("old_way")               # 2026-11-24 The Old Way (210)
 	var out := []
 	for flag in flags:
 		for pw in power_cards(p):
@@ -835,8 +900,11 @@ func _deck_has_zero_cost(p: int) -> bool:
 
 ## Persistent (this game) cost change; floored so the card's cost never goes below zero.
 ## `private_log`: the card is hidden from the opponent (a set card destroyed face down), so only
-## its owner reads which card it was.
+## its owner reads which card it was. 2026-12-02 (owner: "Heretic also tells the opponent what card I
+## selected"): the line is private too whenever the card is not public now (a card in Hand made cheaper by
+## Tyde 172, Leah 224 or Heretic 201; a card in a pile).
 func change_cost_perm(uid: int, n: int, private_log: bool = false) -> void:
+	private_log = private_log or not is_public_card(uid)
 	var df := d(uid)
 	var printed: int = df["cost"] if df["cost"] != null else 0
 	var before: int = cards[uid]["cost_p"]
@@ -1081,3 +1149,34 @@ func recycle_spent(p: int) -> void:
 	shuffle_array(players[p]["draw"])
 	add_log("%s recycles Spent: %d into Draw, %d to Extra Deck." % [pname(p), spent.size() - to_extra, to_extra])
 	add_fx({"k": "shuffle", "p": p})   # M batch: presentation only (the reshuffle sound)
+
+
+# ---------------------------------------------------------------- 2026-11-24 new cards (design: data/cards.json 210-231)
+
+## The Old Way (210): true while player p controls an undebilitated The Old Way and their Extra Deck holds no
+## Fusion, Arcane or Spirit Unit ("If you currently have no Fusion, Arcane or Spirit Units in your Extra Deck").
+func old_way_active(p: int) -> bool:
+	if not player_has_flag(p, "old_way"):
+		return false
+	for u in players[p]["extra"]:
+		if CardDB.is_extra_category(category(u)):
+			return false
+	return true
+
+
+## Tiger Mage, Councillor of The Order (223): true while one of player p's undebilitated Tiger Mages is
+## "protecting" (a unit behind it: p's Powers cost 1 AP less) or "protected" (a unit in front of it: p's Powers
+## cannot be Destroyed). The Snow Tiger Paladin (190) pattern, for Powers.
+func tiger_mage_active(p: int, how: String) -> bool:
+	for u in field_units(p):
+		if has_flag(u, "tiger_mage"):
+			if how == "protecting" and protected_by(u) != -1:
+				return true
+			if how == "protected" and is_protected(u):
+				return true
+	return false
+
+
+## Instant Gratification (228): true when player p cannot enter the Battle Phase this turn.
+func battle_blocked(p: int) -> bool:
+	return int(players[p].get("no_battle_turn", -1)) == turn

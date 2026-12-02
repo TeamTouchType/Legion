@@ -136,25 +136,22 @@ func test_fusion_by_ability_arrow_starts_at_the_fusion_unit() -> void:
 
 ## Owner feedback 2026-10-18: while Fusion materials are picked, the arrow starts at the Fusion
 ## unit being summoned (the prompt's card), never at a material, even when the summoning card is
-## itself the first material (Tag Team - S).
+## itself the first material (2026-11-18: Bronze Salaman's On Summon Fusion; Tag Team - S no longer fuses).
 func test_fusion_material_arrow_starts_at_the_fusion_unit_not_a_material() -> void:
 	var p := m.active
-	# 2026-11-17 Tag Team - S fuses with the units in its own column only. Geolock Colossus: a unit
-	# with 20 or more ATK or DEF + an Earth unit = Guardian of the Forest + Tag Team itself (Earth).
-	var guard := TB.unit(m, p, 28, 0)               # Guardian of the Forest (22 DEF), front row, column 1
-	var tt := TB.card(m, p, 8, "hand")              # Tag Team - S (Earth): On Summon Fusion (its column)
+	# Geolock Colossus: a unit with 20 or more ATK or DEF + an Earth unit = Bronze Salaman itself (20 DEF) +
+	# a Basic Mage (Earth).
+	var earth := TB.unit(m, p, TB.EARTH, 0)         # front row, column 1
 	var geo := TB.card(m, p, 57, "extra")           # Geolock Colossus
-	m.players[p]["ap"] = 3
 	host.broadcast()
 	await _settle()
-	_act(tt, "summon")
-	await _settle()
-	TB.choose(m, ["Back row, column 1"])
+	var sal := TB.special(m, p, 186, 3)             # Bronze Salaman, back row column 1: On Summon may Fusion Summon
 	TB.choose(m, ["Yes"])
 	TB.choose_uids(m, [geo])
 	host.broadcast()
 	await _settle()
-	for mat in [guard, tt]:
+	for mat in [sal, earth]:
+
 		assert_str(String(gs.pending().get("prompt", ""))).contains("for the summon of Geolock Colossus")
 		assert_int(gs.targeting.source_uid()).is_equal(geo)
 		var src: Rect2 = gs.targeting._source_rect()

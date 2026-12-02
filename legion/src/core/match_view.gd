@@ -138,6 +138,10 @@ static func card_view(m: MatchEngine, uid: int, viewer: int) -> Dictionary:
 			v["def"] = m.base_def(uid) if df["def"] != null or inst["base_def"] != null else null
 	if inst["zone"] == "backrow":
 		v["set_by_you"] = inst["ctl"] == viewer
+	# Rewards v2 (design/quick-specs/rewards-v2-upgrades.md): the copy's upgrade stamps and whether each
+	# was used this game. Only here, past the can_see check above, so a hidden card never shows them.
+	var used: Array = inst.get("upgrades_used", [])
+	v["upgrades"] = inst.get("upgrades", []).map(func(k): return {"key": String(k), "used": k in used})
 	return v
 
 
@@ -591,7 +595,7 @@ static func actions_for(m: MatchEngine, viewer: int) -> Array:
 		return out
 	var can_act := m.pending.is_empty() and m.stack.is_empty() and m.active == viewer
 	var pl: Dictionary = m.players[viewer]
-	var phase_label := {"main1": "Go to Battle Phase" if m.turn != 1 else "Go to Recovery", "battle": "Go to Recovery", "main2": "End turn"}
+	var phase_label := {"main1": "Go to Battle Phase" if m.turn != 1 and not m.battle_blocked(m.active) else "Go to Recovery", "battle": "Go to Recovery", "main2": "End turn"}
 	out.append({"t": "next_phase", "label": phase_label.get(m.phase, "Next"), "ok": can_act, "reason": "" if can_act else "Not your move."})
 	if not can_act:
 		return out

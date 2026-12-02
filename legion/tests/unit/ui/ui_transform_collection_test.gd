@@ -16,6 +16,11 @@ const BASES_2026_11_10 := [16, 37, 160]
 ## Battle Komodo, 35) and Zadus The Disavowed (from Soul of Burning Revenge, 202) are transformation-only.
 const TRANSFORMED_2026_11_17 := [38, 199, 200, 203]
 const BASES_2026_11_17 := [29, 35, 202]
+## 2026-11-18 (owner): the five Gods are transformation-only Units, reached from their Souls.
+const TRANSFORMED_2026_11_18 := [21, 201, 22, 23, 161]
+const BASES_2026_11_18 := [209, 204, 205, 206, 208]
+## 2026-11-24 (owner): Shameful Regret (232) is the transformation-only form of Obsessive Gratification (229).
+const TRANSFORMED_2026_11_24 := [232]
 
 
 func test_only_the_transformed_forms_are_not_collectible() -> void:
@@ -24,10 +29,15 @@ func test_only_the_transformed_forms_are_not_collectible() -> void:
 	assert_bool(CardDB.is_collectible(SIPHONOPHORE)).is_false()
 	assert_bool(CardDB.is_collectible(-5)).is_false()
 	var ids := CardDB.collectible().map(func(d): return int(d["id"]))
-	assert_int(ids.size()).is_equal(CardDB.all().size() - 2 - TRANSFORMED_2026_11_10.size() - TRANSFORMED_2026_11_17.size())
+	assert_int(ids.size()).is_equal(CardDB.all().size() - 2 - TRANSFORMED_2026_11_10.size() - TRANSFORMED_2026_11_17.size()
+		- TRANSFORMED_2026_11_18.size() - TRANSFORMED_2026_11_24.size())
 	assert_array(ids).not_contains([LARVA, SIPHONOPHORE])
 	assert_array(ids).not_contains(TRANSFORMED_2026_11_10)
 	assert_array(ids).not_contains(TRANSFORMED_2026_11_17)
+	assert_array(ids).not_contains(TRANSFORMED_2026_11_18)
+	assert_array(ids).not_contains(TRANSFORMED_2026_11_24)
+	assert_array(ids).contains([229])
+	assert_array(ids).contains(BASES_2026_11_18)
 	assert_array(ids).contains([SPAWN])
 	assert_array(ids).contains(BASES_2026_11_10)
 	assert_array(ids).contains(BASES_2026_11_17)
@@ -62,19 +72,22 @@ func test_starter_decks_hold_only_collectible_cards() -> void:
 			assert_bool(CardDB.is_collectible(int(id))).override_failure_message("%s holds %d" % [dk["name"], int(id)]).is_true()
 
 
-func test_deck_builder_and_card_library_hide_the_transformed_forms() -> void:
+func test_deck_builder_hides_the_transformed_forms_card_list_marks_them() -> void:
 	var db := DeckBuilder.new()
 	add_child(db)
 	auto_free(db)
 	assert_object(db.browser.cell(LARVA)).is_null()
 	assert_object(db.browser.cell(SIPHONOPHORE)).is_null()
 	assert_object(db.browser.cell(SPAWN)).is_not_null()
+	# Playtest 2 Dec 2026 (owner): the card list shows them, marked as transformation-only.
 	var cl := CardListScreen.new()
 	add_child(cl)
 	auto_free(cl)
-	assert_object(cl.browser.cell(LARVA)).is_null()
-	assert_object(cl.browser.cell(SIPHONOPHORE)).is_null()
+	for id in [LARVA, SIPHONOPHORE]:
+		assert_object(cl.browser.cell(id)).is_not_null()
+		assert_object(cl.browser.cell_widget(id).get_node_or_null("TransformOnlyMark")).is_not_null()
 	assert_object(cl.browser.cell(SPAWN)).is_not_null()
+	assert_object(cl.browser.cell_widget(SPAWN).get_node_or_null("TransformOnlyMark")).is_null()
 
 
 func test_custom_deck_with_a_transformed_form_locks_in_its_base_card() -> void:

@@ -6,6 +6,11 @@ extends Control
 ## the selected card large with its full details. Right-click (or Enter) opens the shared card
 ## inspector. Browsing only: nothing here edits a deck.
 ##
+## Playtest 2 Dec 2026 (owner: "Card list should show transformed cards but mark them somehow"): the
+## list also holds the transformation-only forms (a God after its Soul, Symbiote Larva after Spawn ...),
+## each marked by CardBrowser.mark_transform_only; for one of them the pane shows the card it
+## transforms from (click it to go there) instead of the "In your decks" line.
+##
 ## Esc closes an open inspector first (it handles the key itself), otherwise it is the Back
 ## button. Emits `closed` once on Back.
 
@@ -29,6 +34,8 @@ var _note: Label
 var _preview_empty: Control
 var _preview_body: Control
 var _shown_id: int = -1
+## The "transforms from" block of the pane (shown for a transformation-only form).
+var _from: TransformFrom
 var _summaries: Dictionary = {}
 var _leaving := false
 
@@ -61,7 +68,8 @@ func _ready() -> void:
 	left.add_child(lv)
 	lv.add_child(DeckBuilder.heading("All cards"))
 	browser = CardBrowser.new(true, 0)
-	browser.default_sort = "cost"   # P batch B8 (owner, 18 Nov): by cost, Basic units first
+	browser.include_transform_only = true
+	browser.default_sort = "index"   # owner, 24 Nov: the sheet's index orders the lists (was by cost, 18 Nov)
 	browser.card_selected.connect(show_card)
 	browser.card_inspected.connect(func(id): inspect_card(id))
 	browser.card_activated.connect(func(id): inspect_card(id))
@@ -97,6 +105,10 @@ func _build_preview(body: HBoxContainer) -> void:
 	v.add_child(_preview_body)
 	_preview_holder = CenterContainer.new()
 	_preview_body.add_child(_preview_holder)
+	# Under the card, outside the details' scroll: always in view, however long the rules are.
+	_from = TransformFrom.new()
+	_from.base_requested.connect(go_to_card)
+	_preview_body.add_child(_from)
 	var sc := ScrollArea.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_preview_body.add_child(sc)
@@ -139,8 +151,13 @@ func show_card(id: int) -> void:
 	_preview_card.right_pressed.connect(func(pw): inspect_card(id, pw))
 	_preview_card.pressed.connect(func(pw): inspect_card(id, pw))
 	_preview_holder.add_child(_preview_card)
+	var only := CardBrowser.is_transform_only(id)
+	if only:
+		CardBrowser.mark_transform_only(_preview_card)
 	_details.show_card(MatchView.summary_view(s))
 	_facts.show_card(id, _details.sections.has("rules"))
+	_facts.set_usage_visible(not only)   # a transformed form is never in a deck
+	_from.show_for(id)
 	_note.visible = s["support"] != "full"
 	_note.text = "Implementation: %s" % s["support"]
 	if not UIStyle.reduce_motion and is_inside_tree():
@@ -155,6 +172,28 @@ func show_card(id: int) -> void:
 ## The card shown in the preview pane (-1 when none).
 func shown_id() -> int:
 	return _shown_id
+
+
+## The card transformation-only form `id` transforms from (the card whose `transforms_into` is it;
+## Symbiote Larva for Siphonophore), -1 for any other card.
+static func transforms_from(id: int) -> int:
+	if not CardBrowser.is_transform_only(id):
+		return -1
+	for d in CardDB.all():
+		if CardDB.transforms_into(int(d["id"])) == id:
+			return int(d["id"])
+	return -1
+
+
+## Selects card `id` in the list and scrolls it into view; filters that hide it are cleared first.
+func go_to_card(id: int) -> void:
+	if browser.cell(id) == null:
+		return
+	if not browser.is_shown(id):
+		browser.clear_filters()
+		await get_tree().process_frame   # the grid lays the returned cells out
+	browser.select(id)
+	browser.reveal(id)
 
 
 ## True while the preview shows its "No card selected" state.
@@ -215,3 +254,79 @@ static func support_counts() -> Dictionary:
 		var s := CardScripts.support_status(d["id"])
 		counts[s] = counts.get(s, 0) + 1
 	return counts
+
+
+## Playtest 2 Dec 2026: the pane's "Transforms from" block for a transformation-only form: the
+## Transform blossom and caption, then the card it transforms from as a small live card with its name.
+## Clicking the card emits `base_requested` (the screen selects that card). Hidden for other cards.
+class TransformFrom extends PanelContainer:
+	signal base_requested(id: int)
+
+	## The preview card's size (2:3).
+	const CARD := Vector2(64, 96)
+	## The card shown (-1 when hidden).
+	var base_id: int = -1
+	var _card: CardWidget
+	var _name: Label
+
+	func _init() -> void:
+		name = "TransformFrom"
+		visible = false
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sb := CardDetailsPanel.block_style(TransformGlyph.COLOR, 0.85, UIStyle.CONTENT_FLOOR)
+		sb.bg_color = Color(0.075, 0.05, 0.085, 0.92)
+		sb.border_width_left = CardDetailsPanel.BLOCK_BAR_W
+		add_theme_stylebox_override("panel", sb)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 8)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(v)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 7)
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(head)
+		head.add_child(TransformGlyph.new(16.0))
+		var cap := UIStyle.label("TRANSFORMS FROM", 14, TransformGlyph.COLOR)
+		cap.add_theme_font_override("font", UIStyle.font_bold())
+		head.add_child(cap)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(row)
+		_card = CardWidget.new()
+		_card.name = "BaseCard"
+		_card.show_tooltip = false
+		_card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_card.pressed.connect(func(_w):
+			if base_id != -1:
+				Sfx.play("select")
+				base_requested.emit(base_id))
+		_card.mouse_entered.connect(func(): _card.fx_glow = Color(TransformGlyph.COLOR, 0.85))
+		_card.mouse_exited.connect(func(): _card.fx_glow = Color(TransformGlyph.COLOR, 0.0))
+		row.add_child(_card)
+		_name = UIStyle.label("", 19, UIStyle.GOLD_HI, true, true)
+		_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(_name)
+
+	## Shows the block for card `id` (its base card); hides it for a card that is not a
+	## transformation-only form. Returns true when shown.
+	func show_for(id: int) -> bool:
+		base_id = CardListScreen.transforms_from(id)
+		visible = base_id != -1
+		if not visible:
+			return false
+		_card.setup(MatchView.def_view(base_id), "mini")
+		GameUi.resize_card(_card, CARD)
+		var mark := _card.get_node_or_null("TransformOnlyMark")
+		if mark != null:
+			mark.free()
+		_card.modulate = Color.WHITE
+		if CardBrowser.is_transform_only(base_id):
+			CardBrowser.mark_transform_only(_card)   # Larva, itself a transformed form
+		_name.text = String(CardDB.get_def(base_id)["name"])
+		return true
+
+	## The base card widget (tests and dev drivers).
+	func base_card() -> CardWidget:
+		return _card

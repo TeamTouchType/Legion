@@ -109,9 +109,9 @@ const DISABLED := [
 ]
 
 
-## True when card `id` is switched off (DISABLED).
+## True when card `id` is switched off: DISABLED, or (2026-11-24) the sheet's `disabled` column is Y.
 static func is_disabled(id: int) -> bool:
-	return DISABLED.has(id)
+	return DISABLED.has(id) or (has(id) and bool(get_def(id).get("disabled", false)))
 
 
 ## Deck `ids` without its disabled cards: what a game is actually played with.
@@ -150,14 +150,12 @@ static func kind_rank(category: String) -> int:
 	return KIND_ORDER.size() if i == -1 else i
 
 
-## M8: catalogue comparison of two definitions: by kind (KIND_ORDER), then source order within the
-## kind (_order_before: sheet index, a card without one after the indexed cards of its kind, by id).
+## Catalogue comparison of two definitions. Owner, 24 Nov 2026: the sheet's `index` orders every card list
+## (deck builder, card list, deck viewer, Add a card reward): _order_before (sheet index; a card without
+## one after the indexed cards, by id). Until then (M8) cards were grouped by kind first; the owner's index
+## now groups them itself and places each Soul's God right after it.
 ## all() keeps plain source order (rules code draws from it; its order feeds seeded draws).
 static func catalogue_before(a: Dictionary, b: Dictionary) -> bool:
-	var ka := kind_rank(String(a["category"]))
-	var kb := kind_rank(String(b["category"]))
-	if ka != kb:
-		return ka < kb
 	return _order_before(a, b)
 
 

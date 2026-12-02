@@ -44,7 +44,7 @@ func test_trigger_order_prompts_reject_stale_duplicate_out_of_range_and_foreign_
 	var hn := host_errors.size()
 	host.local_seat.send({"t": "choose", "id": pid, "indices": [0]})
 	assert_str(host_errors[hn]).contains("other player")
-	# Client resolves the column-2 Soul Devourer first (not option order 0)
+	# Client resolves the column-2 Runic Devourer first (not option order 0)
 	var pick := -1
 	for o in pd["options"]:
 		if o.has("ref") and o["ref"]["slot"] == 1:
@@ -53,25 +53,25 @@ func test_trigger_order_prompts_reject_stale_duplicate_out_of_range_and_foreign_
 	# P-24: the host may answer the triggered effect with Energy Dispel
 	assert_bool(await _await_pending(m, 0, "trap_response")).is_true()
 	_host_choose(["Energy Dispel"])
-	# 2026-11-17 Soul Devourer: "you can apply 1 Rune to a Unit" (an optional target pick per trigger).
+	# 2026-11-17 Runic Devourer: "you can apply 1 Rune to a Unit" (an optional target pick per trigger).
 	# Energy Dispel destroys the card; both client triggers still resolve, each runes the surviving c0.
 	var last_id := -1
 	for i in 2:
 		assert_bool(await _wait(func(): return m.pending.get("id", -1) != last_id)).is_true()
 		assert_bool(await _await_pending(m, 1, "select")).is_true()
 		last_id = m.pending["id"]
-		_client_choose(["your Soul Devourer"])
+		_client_choose(["your Runic Devourer"])
 	assert_bool(await _await_pending(m, 0, "order")).is_true()
 	var cn := client_errors.size()
 	client.local_seat.send({"t": "choose", "id": m.pending["id"], "indices": [0]})
 	assert_str(await _client_err_after(cn)).contains("other player")
-	_host_choose(["Soul Devourer"])
+	_host_choose(["Runic Devourer"])
 	assert_bool(await _await_pending(m, 0, "select")).is_true()
 	last_id = m.pending["id"]
-	_host_choose(["your Soul Devourer (4/30, front row col 1)"])
+	_host_choose(["your Runic Devourer (4/30, front row col 1)"])
 	assert_bool(await _wait(func(): return m.pending.get("id", -1) != last_id)).is_true()
 	assert_bool(await _await_pending(m, 0, "select")).is_true()
-	_host_choose(["your Soul Devourer (4/30, front row col 2)"])
+	_host_choose(["your Runic Devourer (4/30, front row col 2)"])
 	assert_bool(await _await_idle(m)).is_true()
 	# Assert
 	assert_str(m.cards[c1]["zone"]).is_equal("spent")          # destroyed by Energy Dispel

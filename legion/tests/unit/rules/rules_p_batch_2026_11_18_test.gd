@@ -19,6 +19,7 @@ func test_c077_radablast_spent_as_spirit_material_gives_the_spirit_infiltrate() 
 	TB.choose(m, [TB.slot_label(1)])
 	assert_str(String(m.cards[cliff]["zone"])).is_equal("unit")
 	assert_str(String(m.cards[rb]["zone"])).is_equal("exhaust")
+	TB.choose_uids(m, [cliff])                                   # 2026-11-24: optional and targeted
 	assert_int(m.status_count(cliff, "infiltrate")).is_equal(1)
 
 
@@ -35,7 +36,10 @@ func test_c077_radablast_tributed_for_an_arcane_summon_gives_infiltrate() -> voi
 	for i in 3:
 		if m.pending.is_empty():
 			break
-		TB.choose(m, ["Skip"])
+		if String(m.pending.get("prompt", "")).contains("Infiltrate"):
+			TB.choose_uids(m, [r])                               # 2026-11-24: optional and targeted
+		else:
+			TB.choose(m, ["Skip"])
 	assert_str(String(m.cards[r]["zone"])).is_equal("unit")
 	assert_int(m.status_count(r, "infiltrate")).is_equal(1)
 

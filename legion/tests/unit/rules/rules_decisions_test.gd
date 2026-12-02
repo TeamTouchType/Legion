@@ -48,7 +48,7 @@ func test_p22_on_summon_resolves_before_summon_trap() -> void:
 	var m := TB.make()
 	TB.to_turn2(m)
 	TB.set_card(m, 0, 49, 0)                              # Trap Hole (2+ cost summons)
-	var u := TB.summon(m, 1, 78, 0)                       # Abraxus: On Summon Cleanse 1
+	var u := TB.summon(m, 1, 21, 0)                       # Shen: On Summon Cleanse 1 (2026-11-24; Abraxus now Medics)
 	assert_str(m.pending["kind"]).is_equal("trap_response")
 	assert_int(m.status_count(u, "cleanse")).is_equal(1)
 	TB.choose(m, ["Activate Trap Hole"])
@@ -190,10 +190,10 @@ func test_p24_on_summon_trigger_can_be_negated_by_energy_dispel() -> void:
 func test_destroyed_cards_own_effect_resolves_before_listening_trap() -> void:
 	var m := _battle()
 	TB.set_card(m, 0, 86, 1)                              # Get Well Soon
-	var cosmic := TB.unit(m, 0, 31, 0)                    # On Destruction: you can apply 3 Medic
+	var cosmic := TB.unit(m, 0, 144, 0)                   # Stone Guardian: On Destruction you can apply 1 Cleanse (2026-11-24)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 60)
 	TB.attack(m, a, cosmic)
-	assert_str(m.pending["kind"]).is_equal("select")      # Cosmic Dragon's own effect first
+	assert_str(m.pending["kind"]).is_equal("select")      # Stone Guardian's own effect first
 	assert_int(m.pending["player"]).is_equal(0)
 
 

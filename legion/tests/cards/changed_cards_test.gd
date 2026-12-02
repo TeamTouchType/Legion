@@ -13,9 +13,9 @@ extends GdUnitTestSuite
 ## "Stat-only changes"); the 2026-10-17 value each one replaced is kept in its comment.
 const BALANCE := [
 	[9, 2, 10, 18],      # Tag Team - F: cost 1 -> 2 (10-17); 16/22 -> 10/16 (11-03) -> 10/18 (11-10)
-	[23, -1, 30, 16],    # Auric: 50/50 -> 30/16 (10-17); a Spirit Unit since 11-17 (Spirit cost 4, see below)
-	[69, -1, 20, 16],    # Magentric: 8/26 -> 20/20 (10-17) -> 16/16 (11-03) -> 20/16 (11-10)
-	[71, -1, -1, 18],    # Faerie Flight: DEF 18 -> 16 (10-17) -> 18 (11-03)
+	[23, -1, 22, 26],    # Auric: 50/50 -> 30/16 (10-17); a Spirit Unit 11-17; a 3-AP God 26/20 (11-18) -> 22/26 (11-24)
+	[69, -1, 16, 10],    # Magentric: 8/26 -> 20/20 (10-17) -> 16/16 (11-03) -> 20/16 (11-10) -> 18/14 (11-18) -> 16/10 (11-24)
+	[71, -1, -1, 14],    # Faerie Flight: DEF 18 -> 16 (10-17) -> 18 (11-03) -> 14 (11-24)
 	[78, -1, 8, -1],     # Abraxus Terrormane: ATK 26 -> 24 (10-17) -> 8 (11-03)
 	[162, -1, 6, -1],    # Diggie: ATK 2 -> 6 (10-17)
 	[171, -1, 6, 6],     # Flying Sandworm: ATK 4 -> 6; DEF 6 (2026-11-03)
@@ -34,9 +34,9 @@ func test_changed_cards_use_their_new_stats_and_costs_in_play() -> void:
 			var h := TB.card(m, 0, row[0])
 			if m.current_cost(h) != row[1]: bad.append("%d cost %d != %d" % [row[0], m.current_cost(h), row[1]])
 	assert_array(bad).is_empty()
-	# 2026-11-17: Auric is a Spirit Unit; its cost 4 is a Spirit (Exhaust-Spent) cost, not AP.
-	assert_str(String(CardDB.get_def(23)["cost_kind"])).is_equal("spirit")
-	assert_int(int(CardDB.get_def(23)["cost"])).is_equal(4)
+	# 2026-11-18: Auric is a transformation-only 3-AP Unit (it was a 4-cost Spirit Unit on 2026-11-17).
+	assert_str(String(CardDB.get_def(23)["cost_kind"])).is_equal("ap")
+	assert_int(int(CardDB.get_def(23)["cost"])).is_equal(3)
 
 
 func test_c009_tag_team_f_summon_pays_its_new_two_ap_cost() -> void:
@@ -57,21 +57,18 @@ func test_c162_diggie_new_six_atk_wins_against_a_five_atk_unit() -> void:
 
 # ---------------------------------------------------------------- 34 Dragon of the Cave
 
-func test_c034_dragon_of_the_cave_gives_only_adjacent_units_six_def() -> void:
+## 2026-11-24: "If this Unit is Protecting a Unit: this Unit gains +10 DEF" (was +6 DEF to adjacent units); 6/8.
+func test_c034_dragon_of_the_cave_gains_ten_def_only_while_protecting() -> void:
 	var m := CF.make()
-	# Adjacency includes diagonals (GameCore.adjacent_slots); from a corner, column 3 is not adjacent.
 	var cave := TB.unit(m, 0, 34, 0)
 	var right := TB.unit(m, 0, TB.WATER, 1)
-	var behind := TB.unit(m, 0, TB.WATER, 3)
 	var diagonal := TB.unit(m, 0, TB.WATER, 4)
-	var far := TB.unit(m, 0, TB.WATER, 2)
-	var foe := TB.unit(m, 1, TB.WATER, 0)
-	assert_int(m.def_of(right)).is_equal(14)
-	assert_int(m.def_of(behind)).is_equal(14)
-	assert_int(m.def_of(diagonal)).is_equal(14)
-	assert_int(m.def_of(far)).is_equal(8)
-	assert_int(m.def_of(foe)).is_equal(8)
-	assert_int(m.def_of(cave)).is_equal(18)                  # not itself (6/18 since 2026-11-03)
+	assert_int(m.def_of(cave)).is_equal(8)
+	assert_int(m.def_of(right)).is_equal(8)
+	assert_int(m.def_of(diagonal)).is_equal(8)
+	var behind := TB.unit(m, 0, TB.WATER, 3)
+	assert_int(m.def_of(cave)).is_equal(18)
+	assert_int(m.def_of(behind)).is_equal(8)
 
 
 func test_c034_dragon_of_the_cave_bonus_ends_when_it_leaves() -> void:
@@ -169,28 +166,32 @@ func _roma(m: MatchEngine, runes: int) -> int:
 	return uid
 
 
-# 2026-11-03: +10 per Rune (was +12).
-func test_c096_roma_is_ten_per_rune_used() -> void:
+# 2026-11-03: +10 per Rune (was +12). 2026-11-24: +8 per Rune.
+func test_c096_roma_is_eight_per_rune_used() -> void:
 	var m := CF.make()
 	var two := _roma(m, 2)
-	assert_int(m.atk_of(two)).is_equal(20)
-	assert_int(m.def_of(two)).is_equal(20)
+	assert_int(m.atk_of(two)).is_equal(16)
+	assert_int(m.def_of(two)).is_equal(16)
 	var m2 := CF.make()
 	assert_int(m2.atk_of(_roma(m2, 0))).is_equal(0)          # summoned without Runes
 
 
-func test_c096_roma_pays_ten_hp_to_destroy_a_lower_atk_unit_once_per_turn() -> void:
+## 2026-11-18: the cost is 1 Paralyse on Roma itself (was 10 HP). 2026-11-24: 1 Paralyse and 1 Rune.
+func test_c096_roma_paralyses_itself_to_destroy_a_lower_atk_unit_once_per_turn() -> void:
 	var m := CF.make()
-	var roma := _roma(m, 2)                                  # 20 ATK (2026-11-03)
-	var low := TB.unit(m, 1, TB.WATER, 0, "atk", 19)
-	var equal := TB.unit(m, 1, TB.WATER, 1, "atk", 20)
+	var roma := _roma(m, 2)                                  # 16 ATK (2026-11-24)
+	var low := TB.unit(m, 1, TB.WATER, 0, "atk", 15)
+	var equal := TB.unit(m, 1, TB.WATER, 1, "atk", 16)
 	assert_str(TB.ability(m, roma)).is_empty()
 	assert_bool(low in CF.offered(m)).is_true()
 	assert_bool(equal in CF.offered(m)).is_false()
 	TB.choose_uids(m, [low])
 	assert_str(CF.zone(m, low)).is_equal("spent")
-	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 10)
+	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP)
+	assert_int(m.status_count(roma, "paralyse")).is_equal(1)
+	assert_int(m.status_count(roma, "rune")).is_equal(1)
 	assert_str(TB.ability(m, roma)).is_equal("Already used this turn.")
+
 
 
 # ---------------------------------------------------------------- 100 Gaping Crevasse

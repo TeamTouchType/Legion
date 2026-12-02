@@ -213,9 +213,9 @@ func _play_lesson(li: int) -> void:
 	await _shot("L%d_complete" % (li + 1))
 
 
-## F05-01 / F08: the Spirit picker offers no 0-cost unit; after one Dragon (2 of 3) the other is
-## disabled (it would over-pay); an over-pay command is still refused by the authority with the
-## total hint; deselecting restores an empty pick.
+## F05-01 / F08: the Spirit picker offers no 0-cost unit; after one Dragon (2 of 2, 2026-11-18: the Soul's
+## requirement) the Mage is disabled (it would over-pay); an over-pay command is still refused by the
+## authority with the total hint; deselecting restores an empty pick.
 func _check_spirit_overpay(h: TutorialHost) -> void:
 	var gs: GameScreen = main.screen
 	var o := _overlay()
@@ -224,34 +224,29 @@ func _check_spirit_overpay(h: TutorialHost) -> void:
 	for x in pd.get("options", []):
 		offered.append(int(x.get("card", {}).get("uid", -1)))
 	_check("Spirit picker does not offer the 0-cost Drake", not (int(h.keys["s_drake"]) in offered) and offered.size() == 3)
-	# G04: the headline and the three empty circles ask for the cost; no status line above the circles.
-	# QA final: Boom's requirement is 4 since the 2026-11-03 card values (TutorialLessons._spirit):
-	# both Dragons (2 + 2) are exact, and the Mage on top (5) would over-pay.
-	_check("Spirit banner asks for exactly 4", gs.prompt.banner_title.text.contains("exactly 4") and gs.prompt.cost_pips.visible 		and gs.prompt.cost_pips.need == 4 and gs.prompt.cost_pips.paid() == 0 and not gs.prompt.banner_sub.visible)
+	# G04: the headline and the empty circles ask for the cost; no status line above the circles.
+	_check("Spirit banner asks for exactly 2", gs.prompt.banner_title.text.contains("exactly 2") and gs.prompt.cost_pips.visible 		and gs.prompt.cost_pips.need == 2 and gs.prompt.cost_pips.paid() == 0 and not gs.prompt.banner_sub.visible)
 	await _shot("L7_spirit_picker")
-	# F08: with both Dragons (4 of 4) the Mage would over-pay, so it is disabled.
+	# F08: with one Dragon (2 of 2) the Mage would over-pay, so it is disabled.
 	await _click(o._card_rect(int(h.keys["s_wyvern"])).get_center())
-	await _wait(0.3)
-	await _click(o._card_rect(int(h.keys["s_hydra"])).get_center())
 	await _wait(0.3)
 	await _click(o._card_rect(int(h.keys["s_mage"])).get_center())
 	await _wait(0.3)
 	var confirm := _find_button(gs.prompt.banner_btns, "Confirm")
-	_check("over-pay option is disabled (Cannot overpay); Confirm is on for the exact pair", gs.multi.size() == 2 and confirm != null and not confirm.disabled)
-	_check("over-pay banner shows 4 of 4 circles paid", gs.prompt.cost_pips.paid() == 4 and gs.prompt.cost_pips.need == 4 		and gs.prompt.cost_pips.tooltip_text.contains("4 of 4") and not gs.prompt.banner_sub.visible)
+	_check("over-pay option is disabled (Cannot overpay); Confirm is on for the exact Dragon", gs.multi.size() == 1 and confirm != null and not confirm.disabled)
+	_check("over-pay banner shows 2 of 2 circles paid", gs.prompt.cost_pips.paid() == 2 and gs.prompt.cost_pips.need == 2 		and gs.prompt.cost_pips.tooltip_text.contains("2 of 2") and not gs.prompt.banner_sub.visible)
 	await _shot("L7_spirit_overpay")
 	var before := h.refused
-	var all3 := []
+	var both := []
 	for x in gs.pending().get("options", []):
-		if int(x.get("card", {}).get("uid", -1)) in [int(h.keys["s_wyvern"]), int(h.keys["s_hydra"]), int(h.keys["s_mage"])]:
-			all3.append(int(x["i"]))
-	h.handle(TutorialLessons.PLAYER, {"t": "choose", "id": int(h.game().pending["id"]), "indices": all3})
+		if int(x.get("card", {}).get("uid", -1)) in [int(h.keys["s_wyvern"]), int(h.keys["s_mage"])]:
+			both.append(int(x["i"]))
+	h.handle(TutorialLessons.PLAYER, {"t": "choose", "id": int(h.game().pending["id"]), "indices": both})
 	await _wait(0.3)
 	_check("an over-pay command is refused", h.refused == before + 1 and h.game().pending.get("total_exact", false))
 	await _shot("L7_spirit_overpay_hint")
-	for k in ["s_wyvern", "s_hydra"]:
-		await _click(o._card_rect(int(h.keys[k])).get_center())
-		await _wait(0.3)
+	await _click(o._card_rect(int(h.keys["s_wyvern"])).get_center())
+	await _wait(0.3)
 	_check("deselecting clears the pick", gs.multi.is_empty())
 
 

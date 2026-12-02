@@ -57,8 +57,10 @@ const THE_CREEPING_NULL := 65
 const BASIC_WARRIOR_PHYSICAL := 117
 const FLEDGLING_DRAKE := 33
 const HYDRA := 27
-const BOOM := 175                 # an Arcane (Rune) unit since 2026-11-17; Lesson 7 now uses Neva
-const NEVA := 161                 # Neva the Divine Mother: a Spirit Unit (requirement 4) since 2026-11-17
+const BOOM := 175                 # an Arcane (Rune) unit since 2026-11-17; Lesson 7 now uses a Soul
+## Soul of Benevolent Protection: Lesson 7's Spirit (requirement 2) since 2026-11-18, when Neva became a
+## transformation-only Unit.
+const SOUL_EARTH := 208
 const BASIC_BEAST_LIGHTNING := 133
 const BASIC_DRAGON_PHYSICAL := 116
 const GUARDIAN_OF_THE_FOREST := 28    # Light Beast 12/22: a "Unit with 20 or more ATK or DEF"
@@ -213,7 +215,7 @@ static func _battle() -> Dictionary:
 			_do("Declare an attack", "Click your [card]Basic Mage[/card] and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_mage"}]),
 			_do("Pick the target", "[type]Water[/type] is effective against [type]Fire[/type]: your Mage gets [stat]+6 ATK[/stat] for this battle (14 against 8).\n\nClick the Fire Warrior.", [{"t": "choose", "opt": {"card": "o_warrior"}}]),
 			_read("Result", "The Fire Warrior was destroyed and the Rival took the difference as Damage: [stat]6 Damage[/stat].\n\nWith the front zone empty, the Beast is no longer [kw]protected[/kw].", [{"plate": "opp"}, {"slot": ["opp", "unit", 4]}]),
-			_do("Attack the Beast", "Click [card]Steadfast Soldier[/card] ([stat]14 ATK[/stat]) and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_soldier"}]),
+			_do("Attack the Beast", "Click [card]Gord, Monk of Bravery[/card] ([stat]14 ATK[/stat]) and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_soldier"}]),
 			_do("Attack a defender", "The Beast defends with its [stat]DEF[/stat] of 8.\n\nClick it.", [{"t": "choose", "opt": {"card": "o_beast"}}]),
 			_read("Defense results", "14 beats 8 [stat]DEF[/stat], so the Beast is destroyed.\n\nWhen a unit in [kw]Defense stance[/kw] loses, its controller takes no [stat]Damage[/stat].", [{"plate": "opp"}]),
 			_do("Direct attack", "The Rival has no units left, so your [type]Lightning[/type] Monster can attack the Rival directly.\n\nClick it and click [btn]Attack Direct[/btn].", [{"t": "attack", "card": "p_monster"}]),
@@ -292,11 +294,11 @@ static func _extra_deck() -> Dictionary:
 			_do("First material", "Pick the materials on the board.\n\nClick your [card]Guardian of the Forest[/card]: its 22 DEF is enough.", [{"t": "choose", "opt": {"card": "p_beast"}}]),
 			_do("Second material", "Click your [type]Physical[/type] Dragon.", [{"t": "choose", "opt": {"card": "p_dragon"}}]),
 			_do("Choose its zone", "The materials will be tributed to [zone]Spent[/zone], freeing their zones.\n\nThe zone is the last choice and it commits the summon. Until you pick it nothing has been paid or tributed: [btn]Cancel[/btn] would undo the whole cast.\n\nClick the highlighted zone.", [{"t": "choose", "opt": {"slot": 1}}]),
-			_read("Tribute", "The Guardian and the Dragon were tributed to [zone]Spent[/zone]: tribute is neither destruction nor sacrifice and refunds no [stat]AP[/stat].\n\n[card]Bastion Wyrm[/card] ([stat]36 ATK[/stat] / [stat]40 DEF[/stat]) arrived in [kw]Attack stance[/kw] and gained [kw]Eternal[/kw].", [{"slot": ["me", "unit", 1]}, {"pile": ["me", "spent"]}]),
+			_read("Tribute", "The Guardian and the Dragon were tributed to [zone]Spent[/zone]: tribute is neither destruction nor sacrifice and refunds no [stat]AP[/stat].\n\n[card]Bastion Wyrm[/card] ([stat]38 ATK[/stat] / [stat]26 DEF[/stat]) arrived in [kw]Attack stance[/kw] and gained [kw]Eternal[/kw].", [{"slot": ["me", "unit", 1]}, {"pile": ["me", "spent"]}]),
 			_do("Enter the Battle Phase", "Newly summoned units may attack at once.\n\nClick [btn]Go to Battle Phase[/btn].", [{"t": "next_phase"}]),
 			_do("Attack with the Wyrm", "Click [card]Bastion Wyrm[/card] and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_wyrm"}]),
-			_do("Pick the target", "Click the Rival's [type]Fire[/type] Monster.\n\nNo Type advantage either way: 36 against 8.", [{"t": "choose", "opt": {"card": "o_monster"}}]),
-			_read("Lesson complete", "[stat]36 ATK[/stat] against 8: the Monster is destroyed and the Rival takes [stat]28 Damage[/stat].\n\nNext: [kw]Arcane[/kw] summoning, which tributes a unit carrying [kw]Runes[/kw].", [{"plate": "opp"}]),
+			_do("Pick the target", "Click the Rival's [type]Fire[/type] Monster.\n\nNo Type advantage either way: 38 against 8.", [{"t": "choose", "opt": {"card": "o_monster"}}]),
+			_read("Lesson complete", "[stat]38 ATK[/stat] against 8: the Monster is destroyed and the Rival takes [stat]30 Damage[/stat].\n\nNext: [kw]Arcane[/kw] summoning, which tributes a unit carrying [kw]Runes[/kw].", [{"plate": "opp"}]),
 		],
 		"opponent": [],
 	}
@@ -307,7 +309,8 @@ static func _extra_deck() -> Dictionary:
 ## Arcane (F05-01, design/playtest-feedback-05.md; rules/01-GAME-RULES.md "Arcane", P-10): Runes
 ## on a unit, one more from a real Rune source, then tributing that unit for an Arcane unit.
 ## A Basic Warrior starts with 2 Runes (2026-11-17: Accursed Zealot, which gained its own, became Pickpocket),
-## and Rune Stone makes 3 = The Creeping Null's requirement.
+## and Rune Stone makes 3 = Null, Familiar to Roma's requirement (2026-11-24: renamed from The Creeping Null;
+## 34/12 and no On Summon, so the lesson's optional On Summon step is gone).
 static func _arcane() -> Dictionary:
 	var cards := [
 		_c("p_zealot", BASIC_WARRIOR_FIRE, PLAYER, "unit", 1),
@@ -325,20 +328,18 @@ static func _arcane() -> Dictionary:
 		"setup": {"first": OPPONENT, "turn": 2, "hp": [START_HP, START_HP], "cards": cards},
 		"steps": [
 			_read("Runes", "[kw]Runes[/kw] are counters on a unit. They are not buffs, so Curse does not remove them.\n\nYour [card]Basic Warrior[/card] carries 2 Runes, added earlier by cards such as [card]Rune Stone[/card].", [{"slot": ["me", "unit", 1]}]),
-			_read("An Arcane unit", "[card]The Creeping Null[/card] waits in your [zone]Extra Deck[/zone].\n\nIts [kw]Arcane[/kw] requirement is 3: tribute one of your units carrying at least [stat]3 Runes[/stat].", [{"pile": ["me", "extra"]}]),
+			_read("An Arcane unit", "[card]Null, Familiar to Roma[/card] waits in your [zone]Extra Deck[/zone].\n\nIts [kw]Arcane[/kw] requirement is 3: tribute one of your units carrying at least [stat]3 Runes[/stat].", [{"pile": ["me", "extra"]}]),
 			_do("Add a Rune", "Click [card]Rune Stone[/card] in your [zone]Hand[/zone] and click [btn]Cast[/btn].\n\nIt costs [stat]1 AP[/stat].", [{"t": "cast", "card": "p_offer"}]),
 			_do("Choose its target", "Click your [card]Basic Warrior[/card] to give it a third [kw]Rune[/kw].", [{"t": "choose", "opt": {"card": "p_zealot"}}]),
-			_read("Enough Runes", "The Warrior now carries [stat]3 Runes[/stat]: enough for [card]The Creeping Null[/card].\n\nAn Arcane summon costs no [stat]AP[/stat]; the Runes are its price.", [{"slot": ["me", "unit", 1]}]),
-			_do("Open the Arcane summon", "Click your [zone]Extra Deck[/zone] pile, click [card]The Creeping Null[/card] in the list, then click [btn]Summon[/btn].", [{"t": "arcane", "card": "p_null"}]),
+			_read("Enough Runes", "The Warrior now carries [stat]3 Runes[/stat]: enough for [card]Null, Familiar to Roma[/card].\n\nAn Arcane summon costs no [stat]AP[/stat]; the Runes are its price.", [{"slot": ["me", "unit", 1]}]),
+			_do("Open the Arcane summon", "Click your [zone]Extra Deck[/zone] pile, click [card]Null, Familiar to Roma[/card] in the list, then click [btn]Summon[/btn].", [{"t": "arcane", "card": "p_null"}]),
 			_do("Choose the material", "Only units with at least 3 Runes are offered.\n\nClick the Warrior to tribute it.", [{"t": "choose", "opt": {"card": "p_zealot"}}]),
 			_do("Choose its zone", "The material leaves the field first, so its zone is free for the Arcane unit.\n\nClick the highlighted zone.", [{"t": "choose", "opt": {"slot": 1}}]),
-			# 2026-11-03 card data: the Null's On Summon is an optional Rune ("You can apply 1 Rune to a Unit").
-			_do("Its On Summon", "On Summon, [card]The Creeping Null[/card] [b]can[/b] apply 1 [kw]Rune[/kw] to a unit. \"You can\" means the effect is optional.\n\nYou need no Rune now: click [btn]Skip[/btn].", [{"t": "choose", "opt": {"label": "Skip"}}]),
 			_read("Where the material went", "The Warrior was tributed to your [zone]Spent[/zone] pile. Its Runes were removed as it left the field: Runes never travel with a card.", [{"pile": ["me", "spent"]}, {"slot": ["me", "unit", 1]}]),
 			_do("Enter the Battle Phase", "Click [btn]Go to Battle Phase[/btn].", [{"t": "next_phase"}]),
-			_do("Attack with the Null", "Click [card]The Creeping Null[/card] and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_null"}]),
-			_do("Pick the target", "Click the Rival's [type]Physical[/type] Warrior.\n\nNo Type advantage either way: [stat]36 ATK[/stat] against 8.", [{"t": "choose", "opt": {"card": "o_warrior"}}]),
-			_read("Lesson complete", "The Warrior was in Attack stance, so the Rival took the difference as Damage: [stat]28 Damage[/stat].\n\nNext: [kw]Spirit[/kw] summoning, which pays with units from your [zone]Spent[/zone] pile.", [{"plate": "opp"}]),
+			_do("Attack with the Null", "Click [card]Null, Familiar to Roma[/card] and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_null"}]),
+			_do("Pick the target", "Click the Rival's [type]Physical[/type] Warrior.\n\nNo Type advantage either way: [stat]34 ATK[/stat] against 8.", [{"t": "choose", "opt": {"card": "o_warrior"}}]),
+			_read("Lesson complete", "The Warrior was in Attack stance, so the Rival took the difference as Damage: [stat]26 Damage[/stat].\n\nNext: [kw]Spirit[/kw] summoning, which pays with units from your [zone]Spent[/zone] pile.", [{"plate": "opp"}]),
 		],
 		"opponent": [],
 	}
@@ -348,15 +349,15 @@ static func _arcane() -> Dictionary:
 
 ## Spirit (F05-01; rules/01-GAME-RULES.md "Spirit" as superseded by F03-04 exact totals and F03-05
 ## zero-cost exclusion). Spent: a 0-cost Drake (not offered), a 1-cost Mage and two 2-cost Dragons,
-## against Neva's requirement of 4 (2026-11-17; it was Boom, now an Arcane unit): both Dragons are exact,
-## the Mage and a Dragon (3) under-pay and all three (5) over-pay.
+## against Soul of Benevolent Protection's requirement of 2 (2026-11-18; it was Neva, now a
+## transformation-only Unit): one Dragon is exact, the Mage (1) under-pays and the Mage and a Dragon (3) over-pay.
 static func _spirit() -> Dictionary:
 	var cards := [
 		_c("s_drake", FLEDGLING_DRAKE, PLAYER, "spent"),
 		_c("s_mage", BASIC_MAGE_WATER, PLAYER, "spent"),
 		_c("s_wyvern", FROST_WYVERN, PLAYER, "spent"),
 		_c("s_hydra", HYDRA, PLAYER, "spent"),
-		_c("p_boom", NEVA, PLAYER, "extra"),
+		_c("p_boom", SOUL_EARTH, PLAYER, "extra"),
 		_c("o_beast", BASIC_BEAST_LIGHTNING, OPPONENT, "unit", 1, "atk"),
 	] + _fill("p_hand", BASIC_MAGE_FIRE, PLAYER, 4, "hand") + _fill("p_fill", BASIC_MAGE_FIRE, PLAYER, 8) \
 		+ _fill("o_fill", BASIC_MONSTER_DARK, OPPONENT, 8)
@@ -367,19 +368,19 @@ static func _spirit() -> Dictionary:
 		"learned": ["Spirit materials come from your [zone]Spent[/zone] pile, not the field", "Their current costs must total [b]exactly[/b] the requirement; 0-cost units are not offered", "The materials are [kw]exhausted[/kw] for the rest of the game"],
 		"setup": {"first": OPPONENT, "turn": 2, "hp": [START_HP, START_HP], "cards": cards},
 		"steps": [
-			_read("A Spirit unit", "[card]Neva the Divine Mother[/card] is a [kw]Spirit[/kw] unit with a requirement of 4.\n\nIt is paid with units from your [zone]Spent[/zone] pile whose current costs total [b]exactly[/b] 4. You pay no [stat]AP[/stat].", [{"pile": ["me", "extra"]}]),
+			_read("A Spirit unit", "[card]Soul of Benevolent Protection[/card] is a [kw]Spirit[/kw] unit with a requirement of 2.\n\nIt is paid with units from your [zone]Spent[/zone] pile whose current costs total [b]exactly[/b] 2. You pay no [stat]AP[/stat].", [{"pile": ["me", "extra"]}]),
 			_read("Your Spent pile", "Your [zone]Spent[/zone] holds [card]Fledgling Drake[/card] (cost 0), [card]Basic Mage[/card] (1), [card]Frost Wyvern[/card] (2) and [card]Hydra[/card] (2).\n\nA 0-cost unit adds nothing to the total, so the Drake is not offered.", [{"pile": ["me", "spent"]}]),
-			_do("Open the Spirit summon", "Click your [zone]Extra Deck[/zone] pile, click [card]Neva the Divine Mother[/card] in the list, then click [btn]Summon[/btn].", [{"t": "spirit", "card": "p_boom"}]),
-			_read("Exactly 4", "The panel asks you to [stat]pay exactly 4[/stat]. The four empty circles are the cost to pay; each material fills as many circles as its current cost.
+			_do("Open the Spirit summon", "Click your [zone]Extra Deck[/zone] pile, click [card]Soul of Benevolent Protection[/card] in the list, then click [btn]Summon[/btn].", [{"t": "spirit", "card": "p_boom"}]),
+			_read("Exactly 2", "The panel asks you to [stat]pay exactly 2[/stat]. The two empty circles are the cost to pay; each material fills as many circles as its current cost.
 
-The Mage and one Dragon make only 3, too little; adding the other Dragon would make 5, too much, so it is greyed out ([b]Cannot overpay[/b]). The two Dragons make exactly 4, and only then can you [btn]Confirm[/btn].", []),
-			_do("Choose the materials", "Click [card]Frost Wyvern[/card] and [card]Hydra[/card], then click [btn]Confirm[/btn].", [{"t": "choose", "opt": {"cards": ["s_wyvern", "s_hydra"]}}]),
+The Mage alone makes only 1, too little; adding a Dragon would make 3, too much, so it is greyed out ([b]Cannot overpay[/b]). One Dragon makes exactly 2, and only then can you [btn]Confirm[/btn].", []),
+			_do("Choose the material", "Click [card]Frost Wyvern[/card], then click [btn]Confirm[/btn].", [{"t": "choose", "opt": {"cards": ["s_wyvern"]}}]),
 			_do("Choose its zone", "Spirit materials come from [zone]Spent[/zone], so they free no zone on the field.\n\nClick the highlighted zone.", [{"t": "choose", "opt": {"slot": 1}}]),
-			_read("Exhausted", "The two Dragons were [kw]exhausted[/kw]: they are in your [zone]Exhaust[/zone] pile for the rest of this game, and their field effects did not trigger.\n\nOn Summon, Neva applied 1 [kw]Eternal[/kw] and 1 [kw]Cleanse[/kw] to itself. Like every Spirit unit, it will be [kw]exhausted[/kw] if it ever leaves the field.", [{"pile": ["me", "exhaust"]}, {"slot": ["me", "unit", 1]}]),
+			_read("Exhausted", "The Wyvern was [kw]exhausted[/kw]: it is in your [zone]Exhaust[/zone] pile for the rest of this game, and its field effects did not trigger.\n\nLike every Spirit unit, the Soul will be [kw]exhausted[/kw] if it ever leaves the field.", [{"pile": ["me", "exhaust"]}, {"slot": ["me", "unit", 1]}]),
 			_do("Enter the Battle Phase", "Click [btn]Go to Battle Phase[/btn].", [{"t": "next_phase"}]),
-			_do("Attack with Neva", "Click [card]Neva the Divine Mother[/card] and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_boom"}]),
-			_do("Pick the target", "[type]Earth[/type] is effective against [type]Lightning[/type]: Neva gets [stat]+6 ATK[/stat] (22 against 8).\n\nClick the Rival's Beast.", [{"t": "choose", "opt": {"card": "o_beast"}}]),
-			_read("Tutorial complete", "The Beast was in Attack stance, so the Rival took the difference as Damage: [stat]14 Damage[/stat].\n\nYou have finished the tutorial. Good luck in your first series!", [{"plate": "opp"}]),
+			_do("Attack with the Soul", "Click [card]Soul of Benevolent Protection[/card] and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_boom"}]),
+			_do("Pick the target", "[type]Earth[/type] is effective against [type]Lightning[/type]: the Soul gets [stat]+6 ATK[/stat] (20 against 8).\n\nClick the Rival's Beast.", [{"t": "choose", "opt": {"card": "o_beast"}}]),
+			_read("Tutorial complete", "The Beast was in Attack stance, so the Rival took the difference as Damage: [stat]12 Damage[/stat].\n\nYou have finished the tutorial. Good luck in your first series!", [{"plate": "opp"}]),
 		],
 		"opponent": [],
 	}

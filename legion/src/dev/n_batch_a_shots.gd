@@ -75,7 +75,7 @@ func _bot_pass() -> void:
 	host.handle(1, {"t": "concede"})   # the bot's seat concedes: Player wins game 1
 	await _wait(7.0)
 	_check("bot pass: rewards stage", String(gs.view.get("stage", "")) == "rewards", String(gs.view.get("stage", "")))
-	var see := _find_button(gs.overlays.overlay_box, "View your deck")
+	var see := _find_button(gs.overlays.overlay_box, "View deck")
 	if see != null:
 		await _popup_probe(see, "bot rewards", "a_14_bot_rewards_view_deck")
 
@@ -85,7 +85,7 @@ func _deck_waiting() -> void:
 	var txt := _texts(box)
 	_check("A2 deck waiting: no 'deck locked in' chips", not txt.any(func(t): return t.to_lower().contains(": deck locked in")), str(txt))
 	_check("A3 deck waiting: no '(N cards)' suffix", not txt.any(func(t): return t.contains(" cards)")), str(txt))
-	var see := _find_button(box, "View your deck")
+	var see := _find_button(box, "View deck")
 	_check("A1 deck waiting: View your deck button", see != null and see.name == "ViewDeckButton")
 	await _shot("a_01_deck_waiting")
 	if see != null:
@@ -164,7 +164,7 @@ func _in_game() -> void:
 func _rewards() -> void:
 	_check("rewards stage", String(gs.view.get("stage", "")) == "rewards", String(gs.view.get("stage", "")))
 	await _shot("a_07_rewards")
-	var see := _find_button(gs.overlays.overlay_box, "View your deck")
+	var see := _find_button(gs.overlays.overlay_box, "View deck")
 	if see != null:
 		await _popup_probe(see, "rewards", "a_08_rewards_view_deck")
 	# A6: the remove-a-card list in catalogue order.
@@ -211,7 +211,7 @@ func _next_game() -> void:
 	var txt := _texts(box)
 	_check("next game: waiting for Ben's choice", txt.any(func(t): return t.contains("choose who goes first")), str(txt))
 	_check("A2 next game waiting: no ready chips", not txt.any(func(t): return t.begins_with("You: ")), str(txt))
-	var see := _find_button(box, "View your deck")
+	var see := _find_button(box, "View deck")
 	_check("A1 next game waiting: View your deck button", see != null and see.name == "ViewDeckButton")
 	await _shot("a_12_next_game_waiting")
 	if see != null:

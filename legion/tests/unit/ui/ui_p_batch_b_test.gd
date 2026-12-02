@@ -95,22 +95,14 @@ func test_b8_cost_order_puts_basic_units_first_then_cheaper_cards() -> void:
 	assert_array(order.map(func(d): return int(d["id"]))).is_equal([1, 2, 3, 4])
 
 
-func test_b8_card_list_opens_sorted_by_cost_basics_first() -> void:
-	# Arrange / Act
+func test_card_list_opens_in_the_sheet_index_order() -> void:
+	# Owner, 24 Nov: lists follow the sheet's index (was by cost, Basics first, 18 Nov B8).
 	var s: CardListScreen = auto_free(CardListScreen.new())
 	add_child(s)
-	# Assert: every Basic unit before the rest, then AP costs never decreasing
 	var defs: Array = s.browser.visible_ids().map(func(id): return CardDB.get_def(int(id)))
-	var basics := defs.filter(func(d): return String(d["category"]) == "basic_unit")
-	assert_int(basics.size()).is_greater(0)
-	assert_array(defs.slice(0, basics.size())).is_equal(basics)
-	for group in [basics, defs.slice(basics.size())]:
-		var last := -1.0
-		for d in group:
-			var c: float = float(d["cost"]) if String(d["cost_kind"]) == "ap" and d["cost"] != null else 1000.0
-			assert_float(c).is_greater_equal(last)
-			last = c
-	assert_str(String(s.browser.sort_opt.get_item_metadata(s.browser.sort_opt.selected))).is_equal("cost")
+	for i in range(1, defs.size()):
+		assert_int(int(defs[i]["source"]["index"])).is_greater(int(defs[i - 1]["source"]["index"]))
+	assert_str(String(s.browser.sort_opt.get_item_metadata(s.browser.sort_opt.selected))).is_equal("index")
 
 
 # ---------------------------------------------------------------- B9

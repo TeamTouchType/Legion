@@ -126,8 +126,11 @@ static func abil(label: String, ops: Array, opt: bool = true, cost: Dictionary =
 ## what its Transform text does after transforming. MatchEngine._op_transform; validated as a Summon (Setup or
 ## Recovery Phase only). A unit whose Transform condition is "At the start of your turn" has
 ## `transform_at_start` in its entry instead and is asked at the start of the turn.
-static func transform_abil(cond: Dictionary, then: Array = []) -> Dictionary:
-	var a := {"label": TRANSFORM_LABEL, "ops": [{"op": "transform", "then": then}], "opt": false, "cost": {}, "transform": true}
+## 2026-11-18: `pre` are the ops of a Transform cost paid before transforming ("You can lose 2 AP to
+## Transform", "take 8 HP Damage to Transform"); a leading choice in it is cancellable. `cost` is checked
+## when the action is validated (MatchEngine._ability_check: enough AP) and is paid by `pre`, not again.
+static func transform_abil(cond: Dictionary, then: Array = [], pre: Array = [], cost: Dictionary = {}) -> Dictionary:
+	var a := {"label": TRANSFORM_LABEL, "ops": pre + [{"op": "transform", "then": then}], "opt": false, "cost": cost, "transform": true}
 	if not cond.is_empty():
 		a["cond"] = cond
 	return a
@@ -191,7 +194,8 @@ const SHORT_LABELS := {
 	"Apply 1 Infiltrate to this unit": "Gain Infiltrate",
 	"Take 10 Damage: destroy a unit with lower ATK": "Execute (10 HP)",
 	"Destroy a Power (+1 AP if it is yours)": "Break Power",
-	"Double this unit's Debuffs and give them to an opponent's unit": "Spread Debuffs",
+	"Double this unit's Debuffs and give them to a unit": "Spread Debuffs",
+
 	"Transform this unit": "Transform",
 	"Take 6 Damage: move a Rune": "Move Rune (6 HP)",
 	"Change the Stance of an unprotected unit in this column": "Topple",
@@ -204,7 +208,24 @@ const SHORT_LABELS := {
 	"Destroy a card with Reveal": "Break Revealed",
 	"Add a Water unit from Draw to Hand": "Find Water Unit",
 	"Destroy the unit protecting this: +1 Eternal and +1 AP": "Sacrifice Guard",
-	"Apply 1 Cleanse or 5 Burn to a unit": "Cleanse or Burn",
+	"Apply 1 Cleanse or 6 Burn to a unit": "Cleanse or Burn",
+	"Take 2 Damage: apply 1 Paralyse to a unit": "Paralyse (2 HP)",
+	"Exhaust the unit this protects: +1 Eternal and +4 ATK": "Exhaust Ward",
+	"Paralyse this unit: destroy a unit with lower ATK": "Execute",
+	"Apply 4 Medic to this unit": "Gain Medic",
+	"Apply 1 Cleanse to a unit": "Apply Cleanse",
+	# 2026-11-24 sheet (changed cards).
+	"Lose 1 AP: destroy a Spell/Trap with Reveal": "Break Spell/Trap",
+	"An opponent's unit permanently loses 4 ATK": "Weaken Foe",
+	"Apply 1 Curse or 1 Debilitate to a unit with the same Type": "Curse/Debilitate",
+	"Apply 1 Debilitate and 4 Poison to a unit in this column": "Debilitate, Poison",
+	"Add a Spell from Spent or Draw to Hand": "Find Spell",
+	"Exhaust a unit in this column: +1 Eternal and +6 ATK": "Exhaust & Empower",
+	"Apply 1 Cleanse or 8 Burn to a unit": "Cleanse or Burn",
+	"Add an Earth unit from Spent or Draw to Hand": "Find Earth Unit",
+	"Take 8 Damage: destroy a Power, or Retain a card that costs 1 AP less": "Power or Retain",
+	"Take 8 Damage: destroy a Spell/Trap or a unit gains +8 ATK": "Blood Price",
+	"Paralyse and Rune this unit: destroy a unit with lower ATK": "Execute",
 }
 
 
@@ -247,6 +268,35 @@ const GOD_SUMMON := [{"op": "status", "target": "self", "s": "eternal", "n": 1},
 const GOD_DESTROY := [{"op": "cost_perm", "target": "self", "n": 1}]
 
 
+## The Souls' On Summon (160, 202, 204-206, 208, 209): 1 Eternal and 1 Cleanse to each Adjacent `type` Unit of
+## the Soul's controller.
+## 2026-11-24 (owner): to ONE Adjacent `type` Unit the controller chooses ("an Adjacent Water Unit"); nothing
+## happens (and nothing is asked) while there is none.
+static func soul_summon(type: String) -> Array:
+	var pick := ch({"kind": "unit", "side": "self", "adjacent": true, "type": type}, "u", false, "Apply 1 Eternal and 1 Cleanse to an adjacent %s unit." % type)
+	pick["quiet"] = true
+	return [pick, need("u"), st("$u", "eternal"), st("$u", "cleanse")]
+
+
+## 2026-11-24 (owner): "If this Unit is Sacrificed or Tributed: you can apply `n` `s` to a Unit" (Sparky 74, Da Mage
+## 15, Radablast 77, Magentric 69, Avatar 14, Silver Cosmic Dragon 31): optional and targeted, any unit on the
+## Field (the unit just summoned with it included), as Bronze Salaman's (186). Replaces the old automatic
+## `tribute_bonus` on the Fusion/Arcane unit summoned.
+static func tributed_apply(s: String, n: int = 1) -> Dictionary:
+	return trig("tribute_or_sacrifice", [ch({"kind": "unit"}, "u", true, "Apply %d %s to a unit?" % [n, s.capitalize()]), st("$u", s, n)],
+		"self", "sacrificed or tributed")
+
+
+## Gord, Monk of Bravery (39, 2026-11-24): "cannot be Destroyed by Battle with a Unit with 22 ATK or more" (was 30).
+## Read by the `battle_immune_high_atk` flag checks (EffectEngine.destroy, BattleOps._battle_survives, BotForecast).
+const HIGH_ATK_IMMUNE := 22
+
+
+## Tag Team - F, J and W (9, 11, 10; 2026-11-24): "Once per turn: you can apply 1 Debilitate to a Unit in this Column."
+static func col_debilitate() -> Dictionary:
+	return abil("Apply 1 Debilitate to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "debilitate")])
+
+
 static func _build() -> Dictionary:
 	var t := {}
 
@@ -259,25 +309,27 @@ static func _build() -> Dictionary:
 	t[7] = {"on": [trig("summoned", tag_team([ch({"kind": "draw", "side": "self", "category": ["spell"]}, "c", true, "Add a Spell from Draw to Hand? It costs 1 AP less this turn."),
 		{"op": "move", "target": "$c", "to": "hand"}, {"op": "cost_turn", "target": "$c", "n": -1}]))]}
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Fusion Summon using Units in this Column as Tribute (sources "column").
-	t[8] = {"on": [trig("summoned", tag_team([{"op": "fusion_possible", "sources": ["column"]}, yes("Fusion Summon using units in this column?"), {"op": "fusion", "sources": ["column"]}]))]}
+	# 2026-11-18: an optional Power search with -1 AP this turn (replaces the column Fusion Summon), as t[6]/t[7].
+	t[8] = {"on": [trig("summoned", tag_team([ch({"kind": "draw", "side": "self", "category": ["power"]}, "c", true, "Add a Power from Draw to Hand? It costs 1 AP less this turn."),
+		{"op": "move", "target": "$c", "to": "hand"}, {"op": "cost_turn", "target": "$c", "n": -1}]))]}
 	# F (9): optional same-Cost unit search with -1 AP this turn. 2026-10-18 On Destroy: every
 	# unit (both sides) in its column whose current cost is 1 or lower; Extra Deck units have none.
 	t[9] = {"on": [trig("summoned", tag_team([all_(COL_OTHER, "col"),
 		ch({"kind": "draw", "side": "self", "unit_card": true, "cost_eq": {"cost_of": "$col"}}, "c", true, "Add a unit with the same Cost from Draw to Hand? It costs 1 AP less this turn."),
 		{"op": "move", "target": "$c", "to": "hand"}, {"op": "cost_turn", "target": "$c", "n": -1}])),
-		trig("destroyed", [all_({"kind": "unit", "column": true, "cost_max": 1}), {"op": "destroy", "target": "$all"}])]}
+		], "abilities": [col_debilitate()]}   # 2026-11-24: no On Destruction; once per turn a Debilitate in this column
 	# W (10): optional same-Race unit search with -1 AP this turn (2026-10-18 adds "you can").
 	# On Destroy: every Spell/Trap in its column, both sides, revealed or not.
 	t[10] = {"on": [trig("summoned", tag_team([all_(COL_OTHER, "col"),
 		ch({"kind": "draw", "side": "self", "unit_card": true, "race_eq": "$col"}, "c", true, "Add a unit with the same Race from Draw to Hand? It costs 1 AP less this turn."),
 		{"op": "move", "target": "$c", "to": "hand"}, {"op": "cost_turn", "target": "$c", "n": -1}])),
-		trig("destroyed", [all_({"kind": "backrow", "spell_trap": true, "column": true}), {"op": "destroy", "target": "$all"}])]}
+		], "abilities": [col_debilitate()]}   # 2026-11-24: no On Destruction; once per turn a Debilitate in this column
 	# J (11): optional same-Type unit search with -1 AP this turn (a typeless partner matches nothing).
 	# 2026-10-18 On Destroy: destroy a Power (either side; mandatory when one exists).
 	t[11] = {"on": [trig("summoned", tag_team([all_(COL_OTHER, "col"),
 		ch({"kind": "draw", "side": "self", "unit_card": true, "type_eq": "$col"}, "c", true, "Add a unit with the same Type from Draw to Hand? It costs 1 AP less this turn."),
 		{"op": "move", "target": "$c", "to": "hand"}, {"op": "cost_turn", "target": "$c", "n": -1}])),
-		trig("destroyed", [ch({"kind": "power"}, "u", false, "Destroy a Power."), {"op": "destroy", "target": "$u"}])]}
+		], "abilities": [col_debilitate()]}   # 2026-11-24: no On Destruction; once per turn a Debilitate in this column
 	t[12] = {"on": [trig("summoned", tag_team([yes("Draw a card and gain +1 AP?"), {"op": "draw", "n": 1}, {"op": "ap", "n": 1}]))],
 		# 2026-11-03: 1 AP (was 2), and only a unit with 20 ATK or less (printed ATK, as in any pile).
 		"abilities": [abil("Lose 1 AP: summon a unit with 20 ATK or less from your Spent in this column", [
@@ -292,13 +344,16 @@ static func _build() -> Dictionary:
 	# 2026-11-10: transformation-only (Edwin, 16). No On Summon; "If you Destroy an opponent's Unit: apply 1
 	# Rune to a Unit."; On Destruction 10 Burn to the unit that destroyed it.
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): On Summon "Apply 1 Debilitate to a Unit." (owner note); 20/10.
-	t[14] = {"on": [trig("summoned", [ch({"kind": "unit"}, "u", false, "Apply 1 Debilitate to a unit."), st("$u", "debilitate")]),
+	# 2026-11-24: no On Summon; "If this Unit is Sacrificed or Tributed: you can apply 1 Eternal to a Unit."
+	t[14] = {"on": [tributed_apply("eternal"),
 		trig("destroyed_opp_unit", [ch({"kind": "unit"}, "u", false, "Apply 1 Rune to a unit."), st("$u", "rune")], "mine", "you destroyed an opponent's unit"),
 		trig("destroyed", [by_unit_st("burn", 10)])]}
 	# 2026-11-03: when tributed (from the Field, undebilitated) for a Fusion or Arcane summon, the
 	# unit summoned gets 1 Pierce as it lands (the Magentric hook).
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): a Spell activated (either side) gives it 1 Rune; tributed: 1 Pierce to the unit summoned.
-	t[15] = {"tribute_bonus": {"s": "pierce", "n": 1}, "on": [trig("spell_activated", [st("self", "rune")], "any", "a Spell was activated")]}
+	# 2026-11-24: a Trap activated (either side) gives it 1 Rune (was a Spell); Sacrificed or Tributed: you can apply 1
+	# Pierce to a Unit (was automatic, on the unit summoned).
+	t[15] = {"on": [trig("trap_activated", [st("self", "rune")], "any", "a Trap was activated"), tributed_apply("pierce")]}
 	# L11 (2026-11-05): Loak (19) and Mimic (95) also take the copied unit's art while on the Field ("art").
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Debilitate (was Eternal); it copies ATK/DEF only (not the Race); On Destruction an
 	# optional Eternal to a Mage unit in its column.
@@ -310,56 +365,72 @@ static func _build() -> Dictionary:
 		"aura": [{"to": "self", "atk": {"count": {"kind": "unit", "side": "opp"}, "mul": 4}, "def": {"count": {"kind": "unit", "side": "opp"}, "mul": 4}}]}
 	# 2026-11-03: every unit the opponent summons (any kind of summon) while Shen is on the Field
 	# permanently loses 10 ATK.
-	t[21] = {"on": [trig("summoned", GOD_SUMMON),
+	# 2026-11-18: the Gods are transformation-only 3-cost Units (each the form of a Soul) that cannot be Tributed or
+	# Sacrificed ("no_tribute": never a Fusion/Arcane/Spirit material nor sacrificed; EffectEngine.cannot_be_tributed).
+	# The old Eternal + Cleanse On Summon (GOD_SUMMON) is gone. Shen (from 209): +6 ATK/DEF per card in both
+	# players' Exhaust piles (was +8, own pile).
+	# 2026-11-24: On Summon 1 Cleanse on itself; +4 ATK/DEF per card in both Exhaust piles (was +6).
+	t[21] = {"flags": ["no_tribute"], "on": [trig("summoned", [st("self", "cleanse")]),
 			trig("any_summoned", [{"op": "stat", "target": "event.unit", "atk": -10}], "theirs", "your opponent summoned a unit")],
-		"aura": [{"to": "self", "atk": {"pile": "exhaust", "mul": 8}, "def": {"pile": "exhaust", "mul": 8}}]}
-	t[22] = {"flags": ["adjacent_no_attack"], "on": [trig("summoned", GOD_SUMMON)]}
-	t[23] = {"on": [trig("summoned", GOD_SUMMON)],
-		"abilities": [abil("Take 8 Damage: +8 ATK or destroy a Spell/Trap", [{"op": "mode", "options": [
-			{"label": "This unit permanently gains +8 ATK", "ops": [{"op": "stat", "target": "self", "atk": 8}]},
-			{"label": "Destroy a Spell/Trap", "ops": [ch({"kind": "backrow", "spell_trap": true}, "u"), {"op": "destroy", "target": "$u"}]}]}], true, {"hp": 8})]}
-	t[161] = {"on": [trig("summoned", GOD_SUMMON), trig("start_turn", [st("self", "eternal")], "own_turn", "start of turn")],
+		"aura": [{"to": "self", "atk": {"pile": "exhaust", "who": "both", "mul": 4}, "def": {"pile": "exhaust", "who": "both", "mul": 4}}]}
+	t[22] = {"flags": ["adjacent_no_attack", "no_tribute"], "on": [trig("destroyed", [hp("self", 8)])]}   # 2026-11-24: On Destruction Heal 8
+	# Auric (from 206). 2026-11-24: no On Summon; take 8 Damage, then either Destroy a Spell/Trap or a Unit (any, chosen)
+	# permanently gains +8 ATK (was this Unit).
+	t[23] = {"flags": ["no_tribute"],
+		"abilities": [abil("Take 8 Damage: destroy a Spell/Trap or a unit gains +8 ATK", [{"op": "mode", "options": [
+			{"label": "Destroy a Spell/Trap", "ops": [ch({"kind": "backrow", "spell_trap": true}, "u"), {"op": "destroy", "target": "$u"}]},
+			{"label": "A unit permanently gains +8 ATK", "ops": [ch({"kind": "unit"}, "g", false, "Choose a unit to permanently gain +8 ATK."), {"op": "stat", "target": "$g", "atk": 8}]}]}], true, {"hp": 8})]}
+	# Neva (from 208): On Summon 1 Eternal on itself.
+	t[161] = {"flags": ["no_tribute"], "on": [trig("summoned", [st("self", "eternal")]), trig("start_turn", [st("self", "eternal")], "own_turn", "start of turn")],
 		"abilities": [abil("Exhaust this unit: opponent takes 10 Damage x Eternal", [{"op": "let", "as": "e", "n": {"status": "eternal", "of": "self"}},
 			{"op": "move", "target": "self", "to": "exhaust", "cost": true}, hp("opp", {"value": "$e", "mul": -10})])]}
 	t[24] = {"on": [trig("summoned", [st("self", "infiltrate")])]}
 	t[25] = {"on": [trig("summoned", [all_({"kind": "unit", "basic": true, "unprotected": true}), {"op": "destroy", "target": "$all"}])]}
 	t[26] = {"on": [trig("summoned", tag_team([ch({"kind": "draw", "side": "self", "cost_eq": 0}, "c", false, "Add a 0-cost card from Draw to Hand."), {"op": "move", "target": "$c", "to": "hand"}])),
-		trig("destroyed", [all_({"kind": "backrow", "spell_trap": true, "side": "self"}), {"op": "destroy", "target": "$all"}])]}
+		]}   # Tag Team - C, 2026-11-24: its On Destruction is gone
 	t[27] = {"on": [trig("destroyed", [ch({"kind": "spent", "side": "self", "race": "Dragon", "cost_max": 1, "not_self": true}, "u", true, "Summon a 1-cost or lower Dragon from Spent to this zone?"),
 		need("u"), {"op": "summon", "target": "$u", "place": "orig", "stance": "choose"}])]}
 	t[28] = {"on": [trig("summoned", [ch({"kind": "spent", "side": "self", "race": "Beast", "cost_max": 1}, "u", true, "Summon a 1-cost or lower Beast from Spent into this column?"),
 		need("u"), {"op": "summon", "target": "$u", "place": "column", "stance": "choose"}])]}
 	t[29] = {"on": [trig("summoned", [ch({"kind": "backrow", "spell_trap": true, "column": true, "revealed": false}, "u", true, "Apply Reveal to a Spell/Trap in this column?"), st("$u", "reveal")])],
-		"abilities": [abil("Lose 1 AP: destroy a Trap with Reveal", [ch({"kind": "backrow", "category": ["trap"], "has_status": "reveal"}, "u"), {"op": "destroy", "target": "$u"}], true, {"ap": 1}),
+		# 2026-11-24: a Spell/Trap with Reveal (was a Trap).
+		"abilities": [abil("Lose 1 AP: destroy a Spell/Trap with Reveal", [ch({"kind": "backrow", "spell_trap": true, "has_status": "reveal"}, "u"), {"op": "destroy", "target": "$u"}], true, {"ap": 1}),
 		transform_abil({"self_mark": "eternal_applied"})]}
-	t[30] = {"on": [trig("summoned", [ch({"kind": "draw", "side": "self", "unit_card": true}, "u", true, "Send a unit from Draw to Spent, then apply 1 Retain to a unit in your Hand?"),
-			need("u"), {"op": "move", "target": "$u", "to": "spent"},
-			ch({"kind": "hand", "side": "self", "unit_card": true}, "h", false, "Apply 1 Retain to a unit in your Hand."), st("$h", "retain")]),
+	# 2026-11-24: On Summon an optional Retain on a unit in your Hand (no Draw-to-Spent cost any more).
+	t[30] = {"on": [trig("summoned", [ch({"kind": "hand", "side": "self", "unit_card": true}, "h", true, "Apply 1 Retain to a unit in your Hand?"), st("$h", "retain")]),
 		trig("destroyed", [ch({"kind": "spent", "side": "self", "unit_card": true, "not_self": true}, "u", true, "Move a unit from Spent to Draw?"), {"op": "move", "target": "$u", "to": "draw"}])]}
-	t[31] = {"on": [trig("summoned", [st("self", "pierce")]), trig("destroyed", [ch({"kind": "unit"}, "u", true, "Apply 6 Medic to a unit?"), st("$u", "medic", 6)])]}
-	t[32] = {"on": [trig("summoned", [ch({"kind": "power"}, "u", false, "Destroy a Power."), {"op": "destroy", "target": "$u"}])],
+	# Silver Cosmic Dragon (2026-11-24): Fusion Summon using Units you Control (as Magentric); Sacrificed or Tributed: you
+	# can apply 1 Eternal to a Unit. The On Summon Pierce and the On Destruction Medic are gone.
+	t[31] = {"on": [tributed_apply("eternal")], "abilities": [abil("Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], false)]}
+	t[32] = {"on": [trig("summoned", [ch({"kind": "power"}, "u", true, "Destroy a Power?"), {"op": "destroy", "target": "$u"}])],   # 2026-11-24: optional
 		"abilities": [abil("Apply 1 Paralyse and 4 Burn to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "paralyse"), st("$u", "burn", 4)])]}
 	t[33] = {"abilities": [abil("Apply 4 Burn to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "burn", 4)])]}
-	t[34] = {"aura": [{"to": "adjacent", "def": 6}]}
+	t[34] = {"aura": [{"to": "self", "def": 10, "cond": {"protecting": true}}]}   # 2026-11-24: +10 DEF while Protecting a Unit (was +6 DEF to adjacent units)
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Battle Komodo -> Angered Komodo (199) -> Bloodlust Komodo (200): once it has destroyed a
 	# unit (a mark kept until it transforms) it may Transform in its controller's Setup or Recovery Phase.
-	t[35] = {"on": [trig("summoned", [st("self", "pierce")]), trig("destroyed_opp_unit", [{"op": "mark", "name": "destroyed_unit"}], "self", "destroyed a unit")],
+	# 2026-11-24: Battle Komodo has no On Summon Pierce any more.
+	t[35] = {"on": [trig("destroyed_opp_unit", [{"op": "mark", "name": "destroyed_unit"}], "self", "destroyed a unit")],
 		"abilities": [transform_abil({"self_mark": "destroyed_unit"})]}
-	t[199] = {"on": [trig("destroyed_opp_unit", [{"op": "mark", "name": "destroyed_unit"}], "self", "destroyed a unit")],
-		"abilities": [abil("Apply 1 Pierce to this unit", [st("self", "pierce")]), transform_abil({"self_mark": "destroyed_unit"})]}
-	t[200] = {"abilities": [abil("Apply 1 Pierce and 1 Infiltrate to this unit", [st("self", "pierce"), st("self", "infiltrate")])]}
-	# 2026-11-10: a Fusion (Warrior Unit + Fire Unit); the ability's Burn is 5 (was 10); +2 ATK per Burn.
-	t[36] = {"fusion": [{"race": "Warrior"}, {"type": "Fire"}], "on": [trig("summoned", [all_({"kind": "unit"}), st("$all", "burn", 6)]),
+	# 2026-11-18: Angered Komodo's Pierce is an On Summon (was a once-per-turn ability); Bloodlust Komodo's Pierce
+	# and Infiltrate likewise.
+	t[199] = {"on": [trig("summoned", [st("self", "pierce")]), trig("destroyed_opp_unit", [{"op": "mark", "name": "destroyed_unit"}], "self", "destroyed a unit")],
+		"abilities": [transform_abil({"self_mark": "destroyed_unit"})]}
+	t[200] = {"on": [trig("summoned", [st("self", "pierce"), st("self", "infiltrate")])]}
+	# 2026-11-10: a Fusion (Warrior Unit + Fire Unit); +2 ATK per Burn.
+	# 2026-11-18: On Summon you Heal 6 HP (was 6 Burn to every unit); the ability's Burn is 6 (was 5).
+	t[36] = {"fusion": [{"race": "Warrior"}, {"type": "Fire"}], "on": [trig("summoned", [hp("self", 6)]),
 		trig("destroyed", [yes("Lose 1 AP next turn to revive Dante at the start of your next turn?"),
 			{"op": "ap", "n": -1, "next_turn": true, "payment": true}, {"op": "delay_revive"}])],
-		"abilities": [abil("Apply 1 Cleanse or 5 Burn to a unit", [ch({"kind": "unit"}, "u"),
-			{"op": "mode", "options": [{"label": "1 Cleanse", "ops": [st("$u", "cleanse")]}, {"label": "5 Burn", "ops": [st("$u", "burn", 5)]}]}])],
+		# 2026-11-24: 8 Burn (was 6).
+		"abilities": [abil("Apply 1 Cleanse or 8 Burn to a unit", [ch({"kind": "unit"}, "u"),
+			{"op": "mode", "options": [{"label": "1 Cleanse", "ops": [st("$u", "cleanse")]}, {"label": "8 Burn", "ops": [st("$u", "burn", 8)]}]}])],
 		"aura": [{"to": "self", "atk": {"status": "burn", "of": "self", "mul": 2}}]}
-	t[37] = {"on": [trig("summoned", [st("self", "pierce", 2)]),
+	# 2026-11-24: On Summon 1 Pierce (was 2); +10 ATK while Protecting (was +8).
+	t[37] = {"on": [trig("summoned", [st("self", "pierce")]),
 		trig("destroyed", [ch({"kind": "spent", "side": "self", "race": "Warrior", "not_self": true}, "u", true, "Add a Warrior unit from Spent to Hand?"), {"op": "move", "target": "$u", "to": "hand"}])],
 		# 2026-11-03: +8 ATK while it is Protecting a unit (the front unit shielding one behind it);
 		# it used to be +10 while Protected by one.
-		"aura": [{"to": "self", "atk": 8, "cond": {"protecting": true}}],
+		"aura": [{"to": "self", "atk": 10, "cond": {"protecting": true}}],
 		# 2026-11-10: Transform into Solomon, the Tyrannical (181) while it has Burn and ATK above its base.
 		"abilities": [transform_abil({"self_status": "burn", "self_atk_above_base": true})]}
 	# 2026-11-10: On Summon Reveal a Spell/Trap (was destroy a revealed card); -4 per adjacent unit; Unaffected
@@ -367,8 +438,8 @@ static func _build() -> Dictionary:
 	t[38] = {"flags": ["trap_immune"], "on": [trig("summoned", [ch({"kind": "backrow", "not_has_status": "reveal"}, "u", true, "Apply Reveal to a Spell/Trap?"), st("$u", "reveal")])],
 		"abilities": [abil("Destroy a card with Reveal", [ch({"kind": "field_card", "has_status": "reveal"}, "u", false, "Destroy a card with Reveal."), {"op": "destroy", "target": "$u"}])],
 		"aura": [{"to": "self", "atk": {"count": {"kind": "unit", "side": "self", "adjacent": true}, "mul": -4}, "def": {"count": {"kind": "unit", "side": "self", "adjacent": true}, "mul": -4}}]}
-	t[39] = {"flags": ["battle_immune_30atk"]}
-	t[67] = {"on": [trig("summoned", [ch({"kind": "unit", "column": true}, "u", true, "Apply 2 Paralyse to a unit in this column?"), st("$u", "paralyse", 2)])],
+	t[39] = {"flags": ["battle_immune_high_atk"]}   # 2026-11-24: a Unit with 22 ATK or more (HIGH_ATK_IMMUNE; was 30)
+	t[67] = {"on": [trig("summoned", [ch({"kind": "unit", "column": true}, "u", true, "Apply 2 Debilitate to a unit in this column?"), st("$u", "debilitate", 2)])],   # 2026-11-24: Debilitate (was Paralyse)
 		# 2026-11-16 (owner): this unit is exhausted BEFORE the Fusion Summon, so the Fusion unit may take its
 		# zone ("should allow you to summon in the place it is"). An exhaust placed before the fusion is a
 		# cost (F04-22): it is paid with the committing stance, and the unit is then never a material.
@@ -380,18 +451,22 @@ static func _build() -> Dictionary:
 		"then": [{"op": "destroy", "target": "self", "keep_going": true}]}], false)]}
 	# 2026-11-03: the On Summon is an optional 1 Cleanse on an adjacent unit; when tributed, the
 	# Fusion or Arcane unit summoned gets 1 Cleanse (was 2 Pierce).
-	t[69] = {"tribute_bonus": {"s": "cleanse", "n": 1}, "on": [trig("summoned", [ch({"kind": "unit", "side": "self", "adjacent": true}, "u", true, "Apply 1 Cleanse to an adjacent unit?"), st("$u", "cleanse")])],
+	# 2026-11-24: Sacrificed or Tributed: you can apply 1 Cleanse to a Unit (was automatic, on the unit summoned).
+	t[69] = {"on": [trig("summoned", [ch({"kind": "unit", "side": "self", "adjacent": true}, "u", true, "Apply 1 Cleanse to an adjacent unit?"), st("$u", "cleanse")]), tributed_apply("cleanse")],
 		"abilities": [abil("Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], false)]}
 	t[40] = {"abilities": [abil("Lose 1 AP: Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], false, {"ap": 1})]}
 	t[70] = {"on": [trig("summoned", [st("self", "nimble", 3)]), trig("moved", [{"op": "stat", "target": "self", "atk": 6}])],
 		"abilities": [abil("Apply 1 Debilitate to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "debilitate")])]}
-	t[71] = {"on": [trig("moved", [st("self", "medic", 3)])], "abilities": [abil("Apply 1 Nimble to a unit", [ch({"kind": "unit"}, "u"), st("$u", "nimble")])]}
+	# 2026-11-24: any Unit moving Zone (either side, this one included) gives it 4 Medic (was 3, when it moved itself).
+	t[71] = {"on": [trig("own_unit_moved", [st("self", "medic", 4)], "any", "a unit moved zone")], "abilities": [abil("Apply 1 Nimble to a unit", [ch({"kind": "unit"}, "u"), st("$u", "nimble")])]}
 	t[72] = {"aura": [{"to": "self", "def": 16, "cond": {"self_front": true}}, {"to": "self", "atk": 16, "cond": {"self_front": false}}],
-		"on": [trig("summoned", [st("self", "nimble")]), trig("end_turn", [{"op": "wukong_swap"}], "own_turn", "end of turn"),
+		# 2026-11-24: no longer moves at the end of the turn; at the start of your turn apply 1 Nimble to a Unit.
+		"on": [trig("summoned", [st("self", "nimble")]), trig("start_turn", [ch({"kind": "unit"}, "u", false, "Apply 1 Nimble to a unit."), st("$u", "nimble")], "own_turn", "start of turn"),
 			trig("destroyed", [ch({"kind": "unit", "side": "self"}, "u", true, "Move a unit to an adjacent zone?"), need("u"), {"op": "move_unit", "target": "$u", "to": "adjacent"}])]}
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): On Summon you can destroy a card with Reveal; its guard (warrior_guard) now exhausts it.
-	t[73] = {"flags": ["warrior_guard"], "on": [trig("summoned", [ch({"kind": "field_card", "has_status": "reveal"}, "u", true, "Destroy a card with Reveal?"), {"op": "destroy", "target": "$u"}])]}
-	t[74] = {"on": [trig("tribute_or_sacrifice", [ch({"kind": "unit"}, "u", false, "Apply 1 Infiltrate to a unit."), st("$u", "infiltrate")])]}
+	# 2026-11-24: On Summon you can apply Reveal to a Spell/Trap in this Column (was destroy a card with Reveal).
+	t[73] = {"flags": ["warrior_guard"], "on": [trig("summoned", [ch({"kind": "backrow", "spell_trap": true, "column": true, "revealed": false}, "u", true, "Apply Reveal to a Spell/Trap in this column?"), st("$u", "reveal")])]}
+	t[74] = {"on": [tributed_apply("rune")]}   # 2026-11-24: you can apply 1 Rune (was a mandatory Infiltrate)
 	# 2026-11-10: Transform into Avatar of the Flame Spirit (14) while it has Burn and ATK above its base.
 	t[16] = {"on": [trig("destroyed_opp_unit", [st("self", "rune")], "mine", "you destroyed an opponent's unit")],
 		"abilities": [transform_abil({"self_status": "burn", "self_atk_above_base": true})]}
@@ -400,27 +475,34 @@ static func _build() -> Dictionary:
 		{"op": "unstatus", "target": "$r", "s": "rune", "n": 1}, ch({"kind": "unit"}, "u", false, "Apply 1 Rune to a unit."), st("$u", "rune")], true, {"hp": 6})]}
 	t[18] = {"on": [trig("summoned", [ch({"kind": "unit", "column": true}, "u", true, "Apply 1 Paralyse to a unit in this column?"), st("$u", "paralyse")]),
 		trig("destroyed_opp_unit", [st("self", "rune", {"cost_of": "event.victim"})], "self", "destroyed an opponent's unit")]}
-	t[75] = {"on": [trig("own_unit_moved", [st("self", "rune")], "mine", "your unit moved")]}
+	t[75] = {"on": [trig("own_unit_moved", [st("self", "rune")], "any", "a unit moved zone")]}   # 2026-11-24: any Unit (was your own)
 	# 2026-11-03: a new optional On Summon, 10 Poison on a unit in this column (either side).
 	t[76] = {"on": [trig("summoned", [ch({"kind": "unit", "column": true}, "u", true, "Apply 7 Poison to a unit in this column?"), st("$u", "poison", 7)]),
 		trig("any_sacrificed", [ch({"kind": "unit"}, "u", true, "A unit was sacrificed: apply 1 Rune to a unit?"), st("$u", "rune")], "any", "a unit was sacrificed")]}
 	# 2026-11-03: when tributed, the Fusion or Arcane unit summoned gets 1 Infiltrate.
-	t[77] = {"tribute_bonus": {"s": "infiltrate", "n": 1}, "on": [trig("trap_activated", [st("self", "rune")], "any", "a Trap was activated")]}
-	t[78] = {"on": [trig("summoned", [st("self", "cleanse")]),
+	# 2026-11-24: a Spell activated (either side) gives it 1 Rune (was a Trap); Sacrificed or Tributed: you can apply 1
+	# Infiltrate to a Unit (was automatic, on the unit summoned).
+	t[77] = {"on": [trig("spell_activated", [st("self", "rune")], "any", "a Spell was activated"), tributed_apply("infiltrate")]}
+	# 2026-11-24: On Summon 5 Medic on itself (was 1 Cleanse); the ability adds 1 Debilitate to the 4 Poison.
+	t[78] = {"on": [trig("summoned", [st("self", "medic", 5)]),
 		trig("destroyed", [ch({"kind": "spent", "side": "self", "race": "Dragon", "not_self": true}, "u", true, "Add a Dragon unit from Spent to Hand?"), {"op": "move", "target": "$u", "to": "hand"}])],
-		"abilities": [abil("Apply 4 Poison to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "poison", 4)])]}
-	t[79] = {"on": [trig("summoned", [ch({"kind": "unit", "type": "Water"}, "u", false, "Destroy a Water unit."), {"op": "destroy", "target": "$u"}]),
-		trig("destroyed", [ch({"kind": "facedown"}, "u", true, "Apply Reveal to a Spell/Trap?"), st("$u", "reveal")])],
-		"abilities": [abil("Apply 1 Infiltrate to a unit", [ch({"kind": "unit"}, "u"), st("$u", "infiltrate")])]}
-	t[99] = {"on": [trig("summoned", [ch({"kind": "spent", "side": "self", "unit_card": true}, "u", false, "Move a unit from your Spent to Draw."), {"op": "move", "target": "$u", "to": "draw"}])]}
+		"abilities": [abil("Apply 1 Debilitate and 4 Poison to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "debilitate"), st("$u", "poison", 4)])]}
+	# Akakaiju (2026-11-24): On Summon you can change the Stance of an opponent's Unit in this Column; once per turn add a
+	# Spell from Spent or Draw to Hand. The On Destruction Reveal is gone.
+	t[79] = {"on": [trig("summoned", [ch({"kind": "unit", "side": "opp", "column": true}, "u", true, "Change the Stance of an opponent's unit in this column?"), {"op": "stance", "target": "$u"}])],
+		"abilities": [abil("Add a Spell from Spent or Draw to Hand", [ch({"kind": "spent_or_draw", "side": "self", "category": ["spell"]}, "c", false, "Add a Spell from Spent or Draw to Hand."), {"op": "move", "target": "$c", "to": "hand"}])]}
+	t[99] = {"on": [trig("summoned", [ch({"kind": "spent", "side": "self", "unit_card": true}, "u", true, "Move a unit from your Spent to Draw?"), {"op": "move", "target": "$u", "to": "draw"}])]}   # 2026-11-24: optional
 	t[100] = {"on": [trig("destroyed", [by_unit_st("paralyse", 2)])]}
 	t[102] = {"abilities": [
 		abil("Change this unit's Type (Water/Fire/Earth/Lightning)", [{"op": "declare_type", "types": ["Water", "Fire", "Earth", "Lightning"], "as": "ty"}, {"op": "set_type", "target": "self", "var": "ty"}]),
-		abil("Apply 1 Curse to a unit with the same Type", [ch({"kind": "unit", "type": "$self_type"}, "u"), st("$u", "curse")])]}
+		# 2026-11-24: 1 Curse or 1 Debilitate.
+		abil("Apply 1 Curse or 1 Debilitate to a unit with the same Type", [ch({"kind": "unit", "type": "$self_type"}, "u"),
+			{"op": "mode", "options": [{"label": "1 Curse", "ops": [st("$u", "curse")]}, {"label": "1 Debilitate", "ops": [st("$u", "debilitate")]}]}])]}
 	# 2026-11-03: while Protected by a Dragon unit it cannot be in Attack stance: it is put in Defense
 	# stance and cannot change back to Attack while protected (EffectEngine.enforce_stance_locks).
 	t[135] = {"flags": ["rider_no_attack"], "aura": [{"to": "protector_dragon", "atk": 10}]}
-	t[150] = {"flags": ["no_defense"], "on": [trig("summoned", [ch({"kind": "spent", "side": "self"}, "u", false, "Move a card from Spent to the top of Draw."), {"op": "move", "target": "$u", "to": "draw_top"}]),
+	# 2026-11-24: optional, from Spent or Draw.
+	t[150] = {"flags": ["no_defense"], "on": [trig("summoned", [ch({"kind": "spent_or_draw", "side": "self"}, "u", true, "Move a card from Spent or Draw to the top of Draw?"), {"op": "move", "target": "$u", "to": "draw_top"}]),
 		trig("tribute_or_sacrifice", [{"op": "ap", "n": 1}])]}
 	t[162] = {"flags": ["direct_attack"], "on": [trig("destroyed", [by_unit_st("blind", 1)]),
 		trig("sacrificed", [{"op": "cost_perm", "target": "self", "n": 1}])]}
@@ -431,27 +513,32 @@ static func _build() -> Dictionary:
 	t[156] = {"transform_at_start": true, "abilities": [abil("Draw a card, then discard a card", [{"op": "draw", "n": 1},
 			ch({"kind": "hand", "side": "self"}, "h", false, "Discard a card: send it from Hand to Spent."), {"op": "move", "target": "$h", "to": "spent"}])],
 		"aura": [{"to": "protector", "atk": 6}]}
+	# 2026-11-18: the protected bonus is +6 ATK/DEF to Adjacent Units (was ATK only).
 	t[157] = {"abilities": [abil("Draw a card", [{"op": "draw", "n": 1}])],
-		"aura": [{"to": "adjacent", "atk": 6, "cond": {"protected": true}}]}
+		"aura": [{"to": "adjacent", "atk": 6, "def": 6, "cond": {"protected": true}}]}
 	# 2026-10-18: after the 30 Damage, every 'Divine Serpent' unit you control (this one too) is destroyed.
 	# 2026-11-10: the 30-damage combo is gone. Soul transforms into The Great Leviathan (197) while you Control
 	# Head (158), Body (159) and Tail (196), then Exhausts one of each.
-	t[158] = {"abilities": [abil("Apply 1 Paralyse to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "paralyse")])]}
-	t[159] = {"aura": [{"to": "adjacent", "def": 8}]}
-	t[160] = {"on": [trig("summoned", [all_({"kind": "unit", "side": "self", "adjacent": true, "type": "Water"}), st("$all", "eternal"), st("$all", "cleanse")])],
+	# 2026-11-24: Head and Tail swapped effects. Head: once per turn an opponent's unit permanently loses 4 ATK. Body: +6 DEF.
+	t[158] = {"abilities": [abil("An opponent's unit permanently loses 4 ATK", [ch({"kind": "unit", "side": "opp"}, "u"), {"op": "stat", "target": "$u", "atk": -4}])]}
+	t[159] = {"aura": [{"to": "adjacent", "def": 6}]}
+	t[160] = {"on": [trig("summoned", soul_summon("Water"))],
 		"abilities": [transform_abil({"count": {"kind": "unit", "side": "self", "card_id": 158}, "min": 1, "and": [
 				{"count": {"kind": "unit", "side": "self", "card_id": 159}, "min": 1},
 				{"count": {"kind": "unit", "side": "self", "card_id": 196}, "min": 1}]},
 			[ch({"kind": "unit", "side": "self", "card_id": 158}, "h", false, "Exhaust Divine Serpent - Head."), {"op": "move", "target": "$h", "to": "exhaust"},
 			ch({"kind": "unit", "side": "self", "card_id": 159}, "b", false, "Exhaust Divine Serpent - Body."), {"op": "move", "target": "$b", "to": "exhaust"},
 			ch({"kind": "unit", "side": "self", "card_id": 196}, "l", false, "Exhaust Divine Serpent - Tail."), {"op": "move", "target": "$l", "to": "exhaust"}])]}
-	# Divine Serpent - Tail (new 2026-11-10): Soul's old once-per-turn ability.
-	t[196] = {"abilities": [abil("Your opponent's units lose 4 ATK", [all_({"kind": "unit", "side": "opp"}), {"op": "stat", "target": "$all", "atk": -4}])]}
+	# Divine Serpent - Tail (new 2026-11-10). 2026-11-24: the Head's old ability, once per turn 1 Paralyse in this column.
+	t[196] = {"abilities": [abil("Apply 1 Paralyse to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "paralyse")])]}
 	# The Great Leviathan (new 2026-11-10, transformation-only from Soul): On Summon destroys every Spell, Trap and
 	# Power (both sides, set cards included), then Eternal and Cleanse on itself; a second attack per turn
 	# while the opponent controls a unit (BattleOps._second_attack_ok).
-	t[197] = {"flags": ["second_attack"], "on": [trig("summoned", [all_({"kind": "backrow"}, "st"), all_({"kind": "power"}, "pw"),
-			{"op": "destroy", "target": "$st"}, {"op": "destroy", "target": "$pw"}] + GOD_SUMMON)]}
+	# 2026-11-18: cannot be Tributed or Sacrificed (no_tribute). Its destruction of every Spell/Trap/Power is one
+	# effect for Mithral Dome (192): one destroy op over both lists ("and"), so the Dome answers it as a whole.
+
+	t[197] = {"flags": ["second_attack", "no_tribute"], "on": [trig("summoned", [all_({"kind": "backrow"}, "st"), all_({"kind": "power"}, "pw"),
+			{"op": "destroy", "target": "$st", "and": "$pw"}] + GOD_SUMMON)]}
 
 	# ------------------------------------------------------------ Spells
 	t[80] = {"spell": [all_({"kind": "unit"}), st("$all", "nimble")]}
@@ -462,10 +549,10 @@ static func _build() -> Dictionary:
 	t[43] = {"spell": [{"op": "swap_all"}]}
 	t[154] = {"spell": [{"op": "reversal"}]}
 	t[83] = {"spell": [ch({"kind": "unit"}, "u", false, "Apply 1 Rune to a unit."), st("$u", "rune")]}
-	t[84] = {"spell": [ch({"kind": "unit", "def_max": 20}, "u", false, "Destroy a unit with 20 DEF or less."), {"op": "destroy", "target": "$u"}]}
+	t[84] = {"spell": [ch({"kind": "unit", "def_max": 16}, "u", false, "Destroy a unit with 16 DEF or less."), {"op": "destroy", "target": "$u"}]}   # 2026-11-24: 16 (was 20)
 	t[101] = {"flags": ["exhaust_on_spent"], "spell": [ch({"kind": "spent", "side": "opp"}, "u", false, "Exhaust a card from your opponent's Spent."), {"op": "move", "target": "$u", "to": "exhaust"}]}
 	t[104] = {"spell": [all_({"kind": "unit", "side": "opp", "unprotected": true}), {"op": "stance", "target": "$all"}]}
-	t[136] = {"flags": ["exhaust_on_spent"], "spell": [all_({"kind": "unit", "atk_min": 20}), {"op": "destroy", "target": "$all"}]}
+	t[136] = {"flags": ["exhaust_on_spent"], "spell": [all_({"kind": "unit", "atk_min": 16}), {"op": "destroy", "target": "$all"}]}   # 2026-11-24: 16 (was 20)
 	t[138] = {"spell": [ch({"kind": "unit"}, "u", false, "Apply 1 Cleanse to a unit."), st("$u", "cleanse"),
 		ch({"kind": "unit"}, "v", false, "Apply 1 Curse to a unit."), st("$v", "curse")]}
 	# L9 (owner, 2026-11-05): the caster picks the empty zone on their side for it, as when placing a
@@ -476,8 +563,9 @@ static func _build() -> Dictionary:
 	t[182] = {"flags": ["cost_up_on_activate"], "spell": [ch({"kind": "unit"}, "u", false, "Apply 1 Blind and 1 Infiltrate to a unit; it gains +10 ATK this turn. This Spell permanently costs 1 AP more."),
 		st("$u", "blind"), st("$u", "infiltrate"), {"op": "stat", "target": "$u", "atk": 10, "until": "turn"}, {"op": "cost_perm", "target": "self", "n": 1}]}
 	t[152] = {"spell": [ch({"kind": "power"}, "u", false, "Destroy a Power."), {"op": "destroy", "target": "$u"}]}
-	# A Great Heist (new 2026-11-10): take control of an opponent's Power for the rest of the game.
-	t[193] = {"spell": [ch({"kind": "power", "side": "opp"}, "u", false, "Take control of an opponent's Power."), {"op": "take_power", "target": "$u"}]}
+	# A Great Heist (new 2026-11-10): take control of an opponent's Power. 2026-11-18: only until the end of this
+	# turn, then it returns to its owner (MatchEngine._return_power).
+	t[193] = {"spell": [ch({"kind": "power", "side": "opp"}, "u", false, "Take control of an opponent's Power until the end of this turn."), {"op": "take_power", "target": "$u", "until": "turn"}]}
 
 	# ------------------------------------------------------------ Traps
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Energy Capture answers the opponent applying a Rune or Arcane Summoning; 2 Runes.
@@ -517,9 +605,11 @@ static func _build() -> Dictionary:
 	t[163]["trap"]["ops"][0]["min"] = 1
 	t[163]["trap"]["needs_target"] = true
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): an attack on a unit in this column: Curse and Debilitate on the attacked unit, +8/+8 this turn.
-	t[164] = {"trap": {"when": "attack", "target_column": true, "ops": [st("event.target", "curse"), st("event.target", "debilitate"),
+	# Secret Venom Pack, 2026-11-24: Paralyse (was Curse).
+	t[164] = {"trap": {"when": "attack", "target_column": true, "ops": [st("event.target", "paralyse"), st("event.target", "debilitate"),
 		{"op": "stat", "target": "event.target", "atk": 8, "def": 8, "until": "turn"}]}}
-	t[52] = {"trap": {"when": "summon", "cond": {"event_cost_min": 2}, "ops": [ch({"kind": "spent", "side": "self", "unit_card": true, "cost_max": 2}, "u", false, "Summon a 2-cost or lower unit from your Spent."),
+	# Hero Appears, 2026-11-24: "If your opponent Summons a Unit with 20 ATK or more" (was a 2 Cost or higher Unit).
+	t[52] = {"trap": {"when": "summon", "cond": {"event_atk_min": 20}, "ops": [ch({"kind": "spent", "side": "self", "unit_card": true, "cost_max": 2}, "u", false, "Summon a 2-cost or lower unit from your Spent."),
 		need("u"), {"op": "summon", "target": "$u", "place": "column", "stance": "atk"}]}}
 	t[165] = {"trap": {"when": "summon", "cond": {"event_atk_min": 20}, "ops": [ch({"kind": "spent", "side": "self", "unit_card": true, "atk_max": 20}, "u", false, "Summon a unit with 20 ATK or less from your Spent."),
 		need("u"), {"op": "summon", "target": "$u", "place": "column", "stance": "atk"}]}}
@@ -529,7 +619,12 @@ static func _build() -> Dictionary:
 	t[191] = {"trap": {"when": "st_destroyed", "self_destroyed": true, "by_opponent": true,
 		"ops": [ch({"kind": "spent_or_draw", "side": "self", "unit_card": true}, "u", false, "Summon a unit from your Draw or Spent into this column."),
 			need("u"), {"op": "summon", "target": "$u", "place": "column", "stance": "choose"}]}}
+	# Mithral Dome (2026-11-18: a Trap, was a Power): "If an Effect is activated that Destroys a Spell/Trap/Power:
+	# Destroy this card instead." Answers an opponent's effect about to destroy its controller's Spells, Traps or
+	# Powers (EffectOps._dome_window); all of them survive that effect and the Dome is destroyed instead.
+	t[192] = {"trap": {"when": "st_would_destroy", "ops": [{"op": "dome_shield"}]}}
 	# Counter Transmutation (2026-10-18): when any Spell/Trap is destroyed (either side), its owner puts
+
 	# a Power from their own Spent into a free Power zone without paying its cost.
 	t[184] = {"trap": {"when": "st_destroyed", "cond": {"free_power_zone": true},
 		"ops": [ch({"kind": "spent", "side": "self", "category": ["power"], "playable": true}, "u", false, "Play a Power from your Spent."),
@@ -538,10 +633,11 @@ static func _build() -> Dictionary:
 	# ------------------------------------------------------------ Powers
 	t[88] = {"flags": ["elemental_mastery"]}   # +6 per copy on top of the base +6 (BattleOps.type_bonus)
 	t[53] = {"aura": [{"to": "own_units", "filter": {"basic": true}, "atk": 8}]}
-	t[54] = {"aura": [{"to": "own_units", "atk": {"unique_races": "self", "mul": 2}, "def": {"unique_races": "self", "mul": 2}}]}
+	t[54] = {"aura": [{"to": "own_units", "atk": {"unique_races": "self", "mul": 2}}]}   # 2026-11-24: ATK only
 	t[89] = {"abilities": [abil("Lose 1 AP: Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], true, {"ap": 1})]}
 	t[55] = {"abilities": [abil("Take 2 Damage: apply Reveal to a Spell/Trap", [ch({"kind": "facedown"}, "u"), st("$u", "reveal")], true, {"hp": 2})]}
-	t[90] = {"abilities": [abil("Apply 1 Paralyse to a unit", [ch({"kind": "unit"}, "u"), st("$u", "paralyse")])]}
+	# 2026-11-18: the once-per-turn Paralyse costs taking 2 HP Damage.
+	t[90] = {"abilities": [abil("Take 2 Damage: apply 1 Paralyse to a unit", [ch({"kind": "unit"}, "u"), st("$u", "paralyse")], true, {"hp": 2})]}
 	t[91] = {"on": [trig("start_turn", [ch({"kind": "unit"}, "u", true, "Apply 1 Rune to a unit?"), st("$u", "rune")], "own_turn", "start of turn")]}
 	t[92] = {"abilities": [abil("Apply 1 Retain to a card in your Hand", [ch({"kind": "hand", "side": "self"}, "h"), st("$h", "retain")])]}
 	t[137] = {"flags": ["hand_fusion"]}
@@ -558,30 +654,68 @@ static func _build() -> Dictionary:
 	# 2026-10-18: each copy draws a card at the start of your turn (after the turn's normal draw).
 	t[169] = {"on": [trig("start_turn", [{"op": "draw", "n": 1}], "own_turn", "start of turn")]}
 	t[178] = {"flags": ["units_cost_less_if_behind"]}   # -1 AP since 2026-11-03 (GameCore.current_cost)
-	# 2026-11-10: now a Spell (was a Power): 1 Burn to a unit, which gains +4 ATK and is Fire Type this turn.
-	t[179] = {"spell": [ch({"kind": "unit"}, "u", false, "Apply 1 Burn to a unit; it gains +4 ATK and is Fire Type this turn."),
-		st("$u", "burn"), {"op": "stat", "target": "$u", "atk": 4, "until": "turn"}, {"op": "type_turn", "target": "$u", "type": "Fire"}]}
+	# 2026-11-10: now a Spell (was a Power): Burn to a unit, which gains +4 ATK and is Fire Type this turn.
+	# 2026-11-18: 4 Burn (was 1).
+	t[179] = {"spell": [ch({"kind": "unit"}, "u", false, "Apply 4 Burn to a unit; it gains +4 ATK and is Fire Type this turn."),
+		st("$u", "burn", 4), {"op": "stat", "target": "$u", "atk": 4, "until": "turn"}, {"op": "type_turn", "target": "$u", "type": "Fire"}]}
 	t[44] = {"flags": ["no_set"]}
 	# Muscle of the Marked Claw (new 2026-11-17).
 	t[198] = {"on": [trig("summoned", [st("self", "blind")]), trig("start_turn", [st("self", "blind")], "own_turn", "start of turn")],
 		"abilities": [abil("Change the Stance of an unprotected unit in this column", [ch({"kind": "unit", "side": "opp", "unprotected": true, "column": true}, "u"), {"op": "stance", "target": "$u"}])]}
-	# Heretic of the Divine Order (new 2026-11-17, a Spirit Unit).
-	t[201] = {"on": [trig("summoned", GOD_SUMMON)],
-		"abilities": [abil("Apply 1 of any Buff to a unit", [ch({"kind": "unit"}, "u"), {"op": "mode", "options": ANY_BUFF}]),
-			abil("Apply 1 of any Debuff to a unit", [ch({"kind": "unit"}, "u"), {"op": "mode", "options": ANY_DEBUFF}])]}
+	# Heretic of the Divine Order (new 2026-11-17). 2026-11-18: Heretic of Divine Pantheon, a transformation-only
+	# 3-cost God (from Soul of Just Balance, 204): no On Summon; cannot be Tributed or Sacrificed.
+	# 2026-11-24: once per turn take 8 HP Damage, then either Destroy a Power or apply Retain to a card in your Hand,
+	# which permanently costs 1 AP less (its old any Buff / any Debuff abilities went to Rotmaw Risen, 60).
+	t[201] = {"flags": ["no_tribute"],
+		"abilities": [abil("Take 8 Damage: destroy a Power, or Retain a card that costs 1 AP less", [{"op": "mode", "options": [
+			{"label": "Destroy a Power", "ops": [ch({"kind": "power"}, "u", false, "Destroy a Power."), {"op": "destroy", "target": "$u"}]},
+			{"label": "Retain a card in your Hand; it permanently costs 1 AP less", "ops": [
+				ch({"kind": "hand", "side": "self"}, "h", false, "Apply Retain to a card in your Hand; it permanently costs 1 AP less."),
+				st("$h", "retain"), {"op": "cost_perm", "target": "$h", "n": -1}]}]}], true, {"hp": 8})]}
 	# Soul of Burning Revenge (new 2026-11-17, a Spirit Unit) -> Zadus The Disavowed (203) at 16 Burn.
-	t[202] = {"on": [trig("summoned", [all_({"kind": "unit", "side": "self", "adjacent": true, "type": "Fire"}), st("$all", "eternal"), st("$all", "cleanse")])],
+	t[202] = {"on": [trig("summoned", soul_summon("Fire"))],
 		"abilities": [transform_abil({"self_status_min": {"s": "burn", "n": 16}})]}
-	t[203] = {"on": [trig("summoned", [hp("opp", -6), hp("self", 6)]), trig("destroyed", [hp("self", -6), hp("opp", -6)])]}
-	# Mithral Dome (new 2026-11-10): destroyed in place of its controller's other Spell, Trap or Power
-	# (EffectEngine._mithral_replacement).
-	t[192] = {"flags": ["mithral_dome"]}
+	# 2026-11-18: Zadus On Summon: the opponent takes 10, then you Heal 10; once per turn 1 Cleanse to a unit; On
+	# Destruction you take 10; cannot be Tributed or Sacrificed.
+	t[203] = {"flags": ["no_tribute"], "on": [trig("summoned", [hp("opp", -10), hp("self", 10)]), trig("destroyed", [hp("self", -10)])],
+		"abilities": [abil("Apply 1 Cleanse to a unit", [ch({"kind": "unit"}, "u"), st("$u", "cleanse")])]}
+	# The 18 Nov 2026 Souls (Spirit Units, 2 Spirit): each On Summon gives its controller's Adjacent units of its Type
+	# 1 Eternal and 1 Cleanse (as 160 / 202) and Transforms into a God (owner rulings of the 18 Nov batch).
+	# Soul of Thundering Storm -> Shen (21): both players' Exhaust piles together hold 5 or more cards.
+	t[209] = {"on": [trig("summoned", soul_summon("Lightning"))],
+		"abilities": [transform_abil({"num": {"pile": "exhaust", "who": "both"}, "min": 5})]}
+	# Soul of Just Balance -> Heretic of Divine Pantheon (201): "You can lose 2 AP to Transform" (a cost; needs 2 AP).
+	t[204] = {"on": [trig("summoned", soul_summon("Physical"))],
+		"abilities": [transform_abil({}, [], [{"op": "ap", "n": -2}], {"ap": 2})]}
+	# Soul of Malevolent Destruction -> Zorath (22): apply 1 Paralyse to this Unit, then Exhaust an Adjacent Dark
+	# Unit you control, to Transform (the unit is chosen first and the choice can be cancelled).
+	t[205] = {"on": [trig("summoned", soul_summon("Dark"))],
+		"abilities": [transform_abil({}, [], [
+			{"op": "choose", "sel": {"kind": "unit", "side": "self", "adjacent": true, "type": "Dark"}, "as": "x", "optional": false,
+				"cancellable": true, "prompt": "Exhaust an adjacent Dark unit you control to Transform."},
+			st("self", "paralyse"), {"op": "move", "target": "$x", "to": "exhaust"}])]}
+	# Soul of Pure Creation -> Auric (23): if you control Auric's Disciple (207), take 8 HP Damage to Transform,
+	# then Exhaust that Auric's Disciple.
+	t[206] = {"on": [trig("summoned", soul_summon("Light"))],
+		"abilities": [transform_abil({"count": {"kind": "unit", "side": "self", "card_id": 207}, "min": 1},
+			[{"op": "move", "target": "$x", "to": "exhaust"}],
+			[{"op": "choose", "sel": {"kind": "unit", "side": "self", "card_id": 207}, "as": "x", "optional": false,
+				"cancellable": true, "prompt": "Choose the Auric's Disciple to Exhaust (you take 8 Damage to Transform)."},
+			hp("self", -8)], {"hp": 8})]}
+	# Soul of Benevolent Protection -> Neva (161): your opponent controls at least 3 more Units than you.
+	t[208] = {"on": [trig("summoned", soul_summon("Earth"))],
+		"abilities": [transform_abil({"opp_units_more_by": 3})]}
+	# Auric's Disciple (new 2026-11-18).
+	t[207] = {"abilities": [abil("Apply 4 Medic to this unit", [st("self", "medic", 4)])]}
 
 	# ------------------------------------------------------------ Fusion
 	# 2026-11-03: "Unit with 20 or more ATK or DEF" (stat_min) is a material whose current ATK or
 	# current DEF is 20 or more (FusionOps._mat_stats, as Razeon's old "20 ATK or more").
-	t[56] = {"fusion": [{"stat_min": 20}, {"type": "Lightning"}], "on": [trig("summoned", [all_({"kind": "facedown"}), st("$all", "reveal")]),
-		trig("destroyed", [all_({"kind": "unit"}), st("$all", "paralyse")])]}
+	# 2026-11-24: On Summon you can apply Reveal to your opponent's set Spells/Traps (was every one, mandatory); On
+	# Destruction you can Destroy a Power (was 1 Paralyse to every unit).
+	t[56] = {"fusion": [{"stat_min": 20}, {"type": "Lightning"}], "on": [trig("summoned", [{"op": "confirm", "prompt": "Apply Reveal to your opponent's Spells/Traps?",
+			"cond": {"count": {"kind": "facedown", "side": "opp", "not_has_status": "reveal"}, "min": 1}}, all_({"kind": "facedown", "side": "opp"}), st("$all", "reveal")]),
+		trig("destroyed", [ch({"kind": "power"}, "u", true, "Destroy a Power?"), {"op": "destroy", "target": "$u"}])]}
 	# 2026-11-03: the On Summon is gone; a second once-per-turn ability targets one unit.
 	t[57] = {"fusion": [{"stat_min": 20}, {"type": "Earth"}],
 		"abilities": [abil("Change Stance of your opponent's unprotected units", [all_({"kind": "unit", "side": "opp", "unprotected": true}), {"op": "stance", "target": "$all"}]),
@@ -593,30 +727,36 @@ static func _build() -> Dictionary:
 			{"op": "move", "target": "$h", "to": "spent"}, {"op": "draw", "n": 1}])]}
 	t[59] = {"fusion": [{"race": "Mage"}, {"type": "Water"}], "on": [trig("summoned", [ch({"kind": "backrow", "spell_trap": true}, "u", true, "Destroy a Spell or Trap?"), {"op": "destroy", "target": "$u"}])],
 		"abilities": [abil("Apply 1 Paralyse to a unit", [ch({"kind": "unit"}, "u"), st("$u", "paralyse")]), abil("Apply 1 Infiltrate to a unit", [ch({"kind": "unit"}, "u"), st("$u", "infiltrate")])]}
-	t[60] = {"fusion": [{"has_debuff": true}, {"has_buff": true}], "on": [trig("summoned", [ch({"kind": "unit"}, "u", false, "Apply 3 Debilitate to a unit."), st("$u", "debilitate", 3)])],
-		"abilities": [abil("Apply 3 Poison to a unit", [ch({"kind": "unit"}, "u"), st("$u", "poison", 3)])]}
+	# 2026-11-24: no On Summon; once per turn 1 of any Buff to a Unit and once per turn 1 of any Debuff to a Unit (the
+	# Heretic's old abilities, 201).
+	t[60] = {"fusion": [{"has_debuff": true}, {"has_buff": true}],
+		"abilities": [abil("Apply 1 of any Buff to a unit", [ch({"kind": "unit"}, "u"), {"op": "mode", "options": ANY_BUFF}]),
+			abil("Apply 1 of any Debuff to a unit", [ch({"kind": "unit"}, "u"), {"op": "mode", "options": ANY_DEBUFF}])]}
 	# 2026-11-03: On Summon an optional 8 Medic on an adjacent unit (its controller's own, as every
 	# "Adjacent" card); the ability discards a unit card from Hand (to Spent) for +1 AP.
 	t[61] = {"fusion": [{"stat_min": 20}, {"type": "Light"}], "on": [trig("summoned", [ch({"kind": "unit", "side": "self", "adjacent": true}, "u", true, "Apply 8 Medic to an adjacent unit?"), st("$u", "medic", 8)])],
 		"abilities": [abil("Discard a unit to gain +1 AP", [ch({"kind": "hand", "side": "self", "unit_card": true}, "h", false, "Discard a unit (Hand to Spent) to gain 1 AP."),
 			{"op": "move", "target": "$h", "to": "spent"}, {"op": "ap", "n": 1}])]}
 	t[93] = {"fusion": [{"stat_min": 20}, {"type": "Physical"}], "on": [trig("summoned", [st("self", "eternal")])]}
-	t[94] = {"fusion": [{"has_type": true}, {"same_type_as": 0}], "on": [trig("summoned", [{"op": "mirrorflesh"}]),
-		trig("destroyed", [ch({"kind": "unit", "type": "$snap_type"}, "u", false, "Destroy a unit with the same Type."), {"op": "destroy", "target": "$u"}])],
-		"abilities": [abil("Apply 1 Debilitate to a unit with higher ATK", [ch({"kind": "unit", "atk_above_self": true}, "u"), st("$u", "debilitate")])]}
-	t[141] = {"fusion": [{"type": "Dark"}, {"type": "Light"}], "flags": ["type_summon_lock"],
+	# 2026-11-24: its Debilitate ability and its On Destruction are gone.
+	t[94] = {"fusion": [{"has_type": true}, {"same_type_as": 0}], "on": [trig("summoned", [{"op": "mirrorflesh"}])]}
+	# 2026-11-24 (owner): materials "2 Units that are either Dark, Light or Physical" (was Dark Unit + Light Unit).
+	t[141] = {"fusion": [{"type_in": ["Dark", "Light", "Physical"]}, {"type_in": ["Dark", "Light", "Physical"]}], "flags": ["type_summon_lock"],
 		"abilities": [abil("Change Type (Physical/Light/Dark)", [{"op": "declare_type", "types": ["Physical", "Light", "Dark"], "as": "ty"}, {"op": "set_type", "target": "self", "var": "ty"}])],
 		"on": [trig("destroyed", [ch({"kind": "unit", "type": "$snap_type"}, "u", true, "Make a unit with the same Type lose 12 ATK/DEF?"), {"op": "stat", "target": "$u", "atk": -12, "def": -12}])]}
 	t[142] = {"fusion": [{"race": "Dragon"}, {"type": "Lightning"}], "on": [trig("summoned", [st("self", "pierce")]),
-		trig("start_turn", [{"op": "stat", "target": "self", "atk": 4, "def": -4}], "own_turn", "start of turn")]}
+		trig("start_turn", [{"op": "stat", "target": "self", "atk": 6, "def": -6}], "own_turn", "start of turn")]}   # 2026-11-24: permanently +6 / -6
 	# 2026-11-03: On Summon 2 Blind to the opponent's units; the second ability is Freaky Funday's
 	# switch (ATK/DEF of every unit now on the Field, and in card effects, until end of turn).
 	t[143] = {"fusion": [{"stat_min": 20}, {"type": "Water"}], "on": [trig("summoned", [all_({"kind": "unit", "side": "opp"}), st("$all", "blind", 2)])],
 		"abilities": [abil("Apply 1 Nimble to all your units", [all_({"kind": "unit", "side": "self"}), st("$all", "nimble")]),
 			abil("Switch ATK/DEF of your units until end of turn", [{"op": "swap_all", "side": "self"}])]}
-	t[144] = {"fusion": [{"race": "Warrior"}, {"type": "Earth"}], "flags": ["battle_immune_lightning"],
-		"on": [trig("summoned", [ch({"kind": "unit"}, "u", true, "Apply 1 Cleanse to a unit?"), st("$u", "cleanse")]),
-			trig("destroyed", [ch({"kind": "spent_or_draw", "side": "self", "type": "Earth", "unit_card": true, "not_self": true}, "u", true, "Add an Earth unit from Spent or Draw to Hand?"), {"op": "move", "target": "$u", "to": "hand"}])]}
+	# Stone Guardian (2026-11-24): once per turn add an Earth Unit from Spent or Draw to Hand; On Destruction you can apply
+	# 1 Cleanse to a Unit. The On Summon Cleanse and the Lightning battle immunity are gone.
+	t[144] = {"fusion": [{"race": "Warrior"}, {"type": "Earth"}],
+		"abilities": [abil("Add an Earth unit from Spent or Draw to Hand", [ch({"kind": "spent_or_draw", "side": "self", "type": "Earth", "unit_card": true}, "c", false, "Add an Earth unit from Spent or Draw to Hand."),
+			{"op": "move", "target": "$c", "to": "hand"}])],
+		"on": [trig("destroyed", [ch({"kind": "unit"}, "u", true, "Apply 1 Cleanse to a unit?"), st("$u", "cleanse")])]}
 	t[145] = {"fusion": [{"race": "Mage"}, {"type": "Fire"}], "on": [trig("summoned", [all_({"kind": "unit"}), st("$all", "burn", 10)])],
 		"abilities": [abil("Lose 1 AP: Heal 10 HP", [hp("self", 10)], true, {"ap": 1})]}
 	# Akiramari (2026-11-03): three Basic Unit materials. On Summon an optional search of any card
@@ -624,8 +764,10 @@ static func _build() -> Dictionary:
 	# Draw into a free zone of yours adjacent to it ("beside"). +8 ATK/DEF per adjacent Basic Unit
 	# of yours. The On Destroy summon is unchanged; the 5 Medic On Summon is gone.
 	var akiramari_count := {"count": {"kind": "unit", "side": "self", "adjacent": true, "basic": true}, "mul": 8}
-	t[146] = {"fusion": [{"category": ["basic_unit"]}, {"category": ["basic_unit"]}, {"category": ["basic_unit"]}],
-		"on": [trig("summoned", [ch({"kind": "draw", "side": "self"}, "c", true, "Add a card from Draw to Hand? It costs 1 AP less this turn."),
+	# 2026-11-24 (owner): materials "3 Basic Units with the same Type"; On Summon its Type becomes the Tributes' Type
+	# (SpecialOps._op_type_from_mats) before the optional search.
+	t[146] = {"fusion": [{"category": ["basic_unit"], "has_type": true}, {"category": ["basic_unit"], "same_type_as": 0}, {"category": ["basic_unit"], "same_type_as": 0}],
+		"on": [trig("summoned", [{"op": "type_from_mats"}, ch({"kind": "draw", "side": "self"}, "c", true, "Add a card from Draw to Hand? It costs 1 AP less this turn."),
 				{"op": "move", "target": "$c", "to": "hand"}, {"op": "cost_turn", "target": "$c", "n": -1}]),
 			trig("destroyed", [ch({"kind": "spent_or_draw", "side": "self", "basic": true}, "u", true, "Summon a Basic Unit from Spent or Draw to this zone?"), need("u"), {"op": "summon", "target": "$u", "place": "orig", "stance": "choose"}])],
 		"abilities": [abil("Summon a Basic Unit from Draw to an adjacent zone", [ch({"kind": "draw", "side": "self", "basic": true}, "u", false, "Summon a Basic Unit from Draw to a zone adjacent to Akiramari."),
@@ -634,15 +776,22 @@ static func _build() -> Dictionary:
 	# Demented Apparition (2026-11-03 ruling): an opponent's unit that can attack it cannot attack
 	# other units ("taunt", BattleOps.attack_targets); direct attacks are not restricted.
 	t[147] = {"fusion": [{"stat_min": 20}, {"type": "Dark"}], "flags": ["taunt"],
-		"on": [trig("summoned", [all_({"kind": "unit", "side": "opp", "unprotected": true}), st("$all", "paralyse", 2)]),
+		# 2026-11-24: On Summon 4 Poison and 1 Debilitate to each of your opponent's units (was 2 Paralyse to the
+		# unprotected ones); On Destruction you can change the Stance of your opponent's units (was every unit, mandatory).
+		"on": [trig("summoned", [all_({"kind": "unit", "side": "opp"}), st("$all", "poison", 4), st("$all", "debilitate")]),
 			trig("start_turn", [all_({"kind": "unit", "side": "opp"}), {"op": "stat", "target": "$all", "def": -8}], "own_turn", "start of turn"),
-			trig("destroyed", [all_({"kind": "unit"}), {"op": "stance", "target": "$all"}])]}
+			trig("destroyed", [{"op": "confirm", "prompt": "Change the Stance of your opponent's units?", "cond": {"count": {"kind": "unit", "side": "opp"}, "min": 1}},
+				all_({"kind": "unit", "side": "opp"}), {"op": "stance", "target": "$all"}])]}
 	# 2026-11-10: a 3-cost Unit, transformation-only (Solomon, the Captain). Once per turn, while Protected by a
 	# unit (one in front of it), destroy that unit for 1 Eternal and +1 AP. On Destruction: take 10.
-	t[181] = {"on": [trig("summoned", [st("self", "pierce", 2)]), trig("destroyed", [hp("self", -10)])],
-		"abilities": [abil("Destroy the unit protecting this: +1 Eternal and +1 AP", [ch({"kind": "unit", "side": "self", "protects_src": true}, "u", false, "Destroy the unit protecting this unit."),
-			{"op": "destroy", "target": "$u"}, st("self", "eternal"), {"op": "ap", "n": 1}])]}
-	t[181]["abilities"][0]["cond"] = {"protected": true}
+	# 2026-11-18: On Summon +1 AP (was 2 Pierce); once per turn, while it is Protecting a Unit (the unit behind it),
+	# Exhaust that unit for 1 Eternal and a permanent +4 ATK (was: destroy its protector for Eternal + 1 AP); On
+	# Destruction 8 Burn to each of your units (was: take 10).
+	# 2026-11-24 (owner): once per turn Exhaust one of YOUR units in this Column (not itself) for 1 Eternal and a
+	# permanent +6 ATK (it no longer needs to be Protecting); On Destruction 12 Burn to each of your units (was 8).
+	t[181] = {"on": [trig("summoned", [{"op": "ap", "n": 1}]), trig("destroyed", [all_({"kind": "unit", "side": "self"}), st("$all", "burn", 12)])],
+		"abilities": [abil("Exhaust a unit in this column: +1 Eternal and +6 ATK", [ch({"kind": "unit", "side": "self", "column": true, "not_self": true}, "u", false, "Exhaust one of your units in this column."),
+			{"op": "move", "target": "$u", "to": "exhaust"}, st("self", "eternal"), {"op": "stat", "target": "self", "atk": 6}])]}
 	# Ultimate Dragon (2026-11-03): ?/?, the combined ATK/DEF of the units Tributed for its Fusion
 	# Summon (as Mirrorflesh 94; its Type stays none).
 	t[151] = {"fusion": [{"race": "Dragon"}, {"race": "Dragon"}, {"race": "Dragon"}], "abilities": [abil("Apply 10 Burn, 4 Poison or 1 Curse to a unit", [ch({"kind": "unit"}, "u"),
@@ -653,8 +802,9 @@ static func _build() -> Dictionary:
 	# (a copied Debilitate suppresses its own effects too). The ability doubles its Debuffs, then
 	# applies those doubled stacks to a chosen opponent's unit.
 	# 2026-11-03 materials: Monster Unit + Dark Unit.
+	# 2026-11-18: the doubled Debuffs go to any unit (was an opponent's).
 	t[188] = {"fusion": [{"race": "Monster"}, {"type": "Dark"}], "on": [trig("summoned", [{"op": "copy_all_debuffs"}])],
-		"abilities": [abil("Double this unit's Debuffs and give them to an opponent's unit", [ch({"kind": "unit", "side": "opp"}, "u", false, "Choose an opponent's unit to receive this unit's doubled Debuffs."),
+		"abilities": [abil("Double this unit's Debuffs and give them to a unit", [ch({"kind": "unit"}, "u", false, "Choose a unit to receive this unit's doubled Debuffs."),
 			{"op": "spread_debuffs", "target": "$u"}])]}
 	t[188]["abilities"][0]["cond"] = {"self_has_debuff": true}
 	# Owlbear Druid (new 2026-11-03). The Race change is one-shot, like Chaos Witch's (13) Type change:
@@ -669,11 +819,13 @@ static func _build() -> Dictionary:
 	# while it is Protected by a Unit (a unit in front of it) their Traps cannot be Destroyed
 	# (GameCore.snow_tiger_active).
 	t[190] = {"fusion": [{"race": "Beast"}, {"type": "Light"}], "flags": ["snow_tiger"],
-		"on": [trig("summoned", [ch({"kind": "draw", "side": "self", "unit_card": true, "cost_max": 2}, "u", true, "Summon a 2-cost or lower unit from Draw into this column?"),
-				need("u"), {"op": "summon", "target": "$u", "place": "column", "stance": "choose"}])]}
+		# 2026-11-24: the unit summoned then gets 1 Paralyse and 1 Debilitate.
+		"on": [trig("summoned", [ch({"kind": "draw", "side": "self", "unit_card": true, "cost_max": 2}, "u", true, "Summon a 2-cost or lower unit from Draw into this column? It gets 1 Paralyse and 1 Debilitate."),
+				need("u"), {"op": "summon", "target": "$u", "place": "column", "stance": "choose"}, st("$u", "paralyse"), st("$u", "debilitate")])]}
 
 	# ------------------------------------------------------------ Arcane
-	t[98] = {"on": [trig("summoned", [st("self", "burn", 8)]), trig("destroyed", [by_unit_st("burn", 4)])],
+	# 2026-11-24: On Summon 8 Burn to a unit you control (chosen; itself included); On Destruction 8 Burn (was 4).
+	t[98] = {"on": [trig("summoned", [ch({"kind": "unit", "side": "self"}, "u", false, "Apply 8 Burn to a unit you control."), st("$u", "burn", 8)]), trig("destroyed", [by_unit_st("burn", 8)])],
 		"abilities": [abil("Apply Reveal to a Spell/Trap", [ch({"kind": "facedown"}, "u"), st("$u", "reveal")])]}
 	t[62] = {"on": [trig("summoned", [st("self", "curse")]), trig("destroyed", [ch({"kind": "unit"}, "u", true, "Apply 1 Curse to a unit?"), st("$u", "curse")])],
 		"abilities": [abil("Apply 1 Debilitate to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "debilitate")])]}
@@ -685,18 +837,23 @@ static func _build() -> Dictionary:
 		trig("end_turn", [st("self", "eternal")], "own_turn", "end of turn"),
 		trig("destroyed", [ch({"kind": "spent", "side": "self", "not_self": true}, "u", false, "Exhaust a card from your Spent."), {"op": "move", "target": "$u", "to": "exhaust"}])],
 		"abilities": [abil("Switch ATK/DEF of all units until end of turn", [{"op": "swap_all"}])]}
-	t[64] = {"aura": [{"to": "self", "atk": {"pile": "exhaust", "mul": 4}, "def": {"pile": "exhaust", "mul": 4}}],
-		"on": [trig("destroyed", [ch({"kind": "exhaust", "side": "self"}, "u", true, "Move a card from Exhaust to Draw?"), {"op": "move", "target": "$u", "to": "draw"}])]}
+	# 2026-11-18: +2 ATK/DEF per card in your Exhaust (was +4); the On Destruction is gone; "If this Unit is
+	# Sacrificed or Tributed: you can move a card from Exhaust to Draw" (as Bronze Salaman 186).
+	t[64] = {"aura": [{"to": "self", "atk": {"pile": "exhaust", "mul": 2}, "def": {"pile": "exhaust", "mul": 2}}],
+		"on": [trig("tribute_or_sacrifice", [ch({"kind": "exhaust", "side": "self"}, "u", true, "Move a card from Exhaust to Draw?"), {"op": "move", "target": "$u", "to": "draw"}])]}
 	t[66] = {"on": [trig("summoned", [ch({"kind": "unit", "side": "self", "adjacent": true}, "u", true, "Apply 1 Eternal to an adjacent unit?"), st("$u", "eternal")])],
 		"abilities": [abil("Draw a card, then discard a card", [{"op": "draw", "n": 1}, ch({"kind": "hand", "side": "self"}, "h", false, "Discard a card: send it from Hand to Spent."), {"op": "move", "target": "$h", "to": "spent"}])]}
 	t[95] = {"on": [trig("summoned", [ch({"kind": "unit", "side": "opp", "unprotected": true, "column": true}, "u", false, "Choose an opponent's unprotected unit in this column."),
 		need("u"), st("$u", "paralyse", 2), {"op": "copy_stats", "from": "$u", "type": true, "race": true, "art": true}]),
-		trig("destroyed", [{"op": "double_debuffs", "side": "opp"}])]}
+		# 2026-11-24: On Destruction you can change the Race and the Type of a Unit (each chosen; was: double the Debuffs).
+		trig("destroyed", [ch({"kind": "unit"}, "u", true, "Change the Race and Type of a unit?"), need("u"),
+			{"op": "declare_type", "types": CardDB.RACES, "as": "race", "prompt": "Choose a Race."}, {"op": "set_race", "target": "$u", "var": "race"},
+			{"op": "declare_type", "types": CardDB.ELEMENTS, "as": "ty"}, {"op": "set_type", "target": "$u", "var": "ty"}])]}
 	# The Creeping Null (2026-11-03): an optional Rune On Summon; On Destroy its controller destroys a
 	# unit with at least 1 Rune, either side (mandatory while one exists).
-	t[65] = {"on": [trig("summoned", [ch({"kind": "unit"}, "u", true, "Apply 1 Rune to a unit?"), st("$u", "rune")]),
-			trig("destroyed", [ch({"kind": "unit", "has_status": "rune"}, "u", false, "Destroy a unit with a Rune."), {"op": "destroy", "target": "$u"}])],
-		"abilities": [abil("Apply 1 Debilitate to a unit", [ch({"kind": "unit"}, "u"), st("$u", "debilitate")])]}
+	# Null, Familiar to Roma (2026-11-24): no On Summon; once per turn you can apply 1 Rune to a Unit (was Debilitate).
+	t[65] = {"on": [trig("destroyed", [ch({"kind": "unit", "has_status": "rune"}, "u", false, "Destroy a unit with a Rune."), {"op": "destroy", "target": "$u"}])],
+		"abilities": [abil("Apply 1 Rune to a unit", [ch({"kind": "unit"}, "u"), st("$u", "rune")])]}
 	t[97] = {"on": [trig("summoned", [st("self", "cleanse", 3), st("self", "infiltrate", 3)]), trig("destroyed", [ch({"kind": "unit"}, "u", true, "Apply 2 Rune to a unit?"), st("$u", "rune", 2)])],
 		"aura": [{"to": "self", "atk": 20, "cond": {"hp_lower": true}}]}
 	# Yamata (2026-11-03): the start-of-turn 6 Damage became a once-per-turn Poison in its column. 2026-11-10:
@@ -705,8 +862,11 @@ static func _build() -> Dictionary:
 		trig("destroyed", [ch({"kind": "spent_or_draw", "side": "opp"}, "u", true, "Add a card from your Draw or Spent to Hand? It costs 0 AP this turn.", "opp"),
 			need("u"), {"op": "move", "target": "$u", "to": "hand"}, {"op": "cost_turn", "target": "$u", "zero": true}])],
 		"abilities": [abil("Apply 4 Poison to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "poison", 4)])]}
-	t[96] = {"on": [trig("summoned", [{"op": "roma", "per": 10}])],
-		"abilities": [abil("Take 10 Damage: destroy a unit with lower ATK", [ch({"kind": "unit", "atk_below_self": true}, "u"), {"op": "destroy", "target": "$u"}], true, {"hp": 10})]}
+	# 2026-11-18: Base ATK/DEF become +10 per Rune used for its Summon (SpecialOps._op_roma sets the base); the
+	# ability's cost is 1 Paralyse on this unit (was 10 HP), applied after the target is chosen.
+	# 2026-11-24: +8 per Rune (was 10); the ability's cost is 1 Paralyse and 1 Rune on this unit.
+	t[96] = {"on": [trig("summoned", [{"op": "roma", "per": 8}])],
+		"abilities": [abil("Paralyse and Rune this unit: destroy a unit with lower ATK", [ch({"kind": "unit", "atk_below_self": true}, "u"), st("self", "paralyse"), st("self", "rune"), {"op": "destroy", "target": "$u"}])]}
 	# Bronze Salaman (2026-10-18): an optional Fusion Summon from the Field as it lands; when it is
 	# sacrificed or tributed (undebilitated), an optional Retain on a card in your Hand.
 	t[186] = {"on": [trig("summoned", [{"op": "fusion_possible", "sources": ["field"]}, yes("Fusion Summon using units you control?"), {"op": "fusion", "sources": ["field"]}]),
@@ -717,25 +877,31 @@ static func _build() -> Dictionary:
 	t[170] = {"on": [trig("summoned", [{"op": "if", "cond": {"opp_units_at_least_mine": true}, "then": [ch({"kind": "hand", "side": "self"}, "h", true, "Discard a card (Hand to Spent) to gain 1 AP?"),
 			need("h"), {"op": "move", "target": "$h", "to": "spent"}, {"op": "ap", "n": 1}]}]),
 		trig("destroyed", [{"op": "require", "cond": {"count": {"kind": "spent", "side": "self", "not_self": true}, "min": 1}},
-			yes("Take 10 Damage to add a card from Spent to Hand?"), hp("self", -10), ch({"kind": "spent", "side": "self", "not_self": true}, "u", false, "Add a card from Spent to Hand."), {"op": "move", "target": "$u", "to": "hand"}])]}
+			yes("Take 6 Damage to add a card from Spent to Hand?"), hp("self", -6), ch({"kind": "spent", "side": "self", "not_self": true}, "u", false, "Add a card from Spent to Hand."), {"op": "move", "target": "$u", "to": "hand"}])]}
 	t[170]["on"][0]["filter"] = {"opp_units_at_least_mine": true}   # no trigger at all while the condition fails
-	t[171] = {"flags": ["direct_attack", "exhaust_on_destroy"], "on": [trig("start_turn", [{"op": "stat", "target": "self", "atk": 6}], "own_turn", "start of turn")]}
+	# 2026-11-18: Kaya's On Destruction costs 6 HP Damage (was 10). Its, Flying Sandworm's and Cliff's "You must
+	# Exhaust this Unit" lines are gone: every Spirit is Exhausted when it leaves the Field.
+	t[171] = {"flags": ["direct_attack"], "on": [trig("start_turn", [{"op": "stat", "target": "self", "atk": 6}], "own_turn", "start of turn")]}
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Tyde is an Arcane Unit: On Summon a card in your Hand permanently costs 1 AP less.
 	t[172] = {"on": [trig("summoned", [ch({"kind": "hand", "side": "self"}, "c", true, "Permanently reduce the cost of a card in your Hand by 1 AP?"), {"op": "cost_perm", "target": "$c", "n": -1}])],
 		"abilities": [abil("Apply 1 Debilitate to a unit", [ch({"kind": "unit"}, "u"), st("$u", "debilitate")])]}
 	# Thunderclap Dragon (2026-11-03): "..., then Exhaust this Unit" on its On Destroy: it goes to
 	# Exhaust instead of Spent when destroyed undebilitated (as Flying Sandworm 171).
-	t[173] = {"flags": ["exhaust_on_destroy"], "on": [trig("summoned", [hp("opp", {"count": {"kind": "unit", "side": "opp"}, "mul": -4})]), trig("destroyed", [all_({"kind": "unit"}), st("$all", "paralyse")])]}
+	# 2026-11-18: On Destruction 1 Paralyse to the OPPONENT's units only (was every unit); no extra exhaust line.
+	t[173] = {"on": [trig("summoned", [hp("opp", {"count": {"kind": "unit", "side": "opp"}, "mul": -4})]), trig("destroyed", [all_({"kind": "unit", "side": "opp"}), st("$all", "paralyse")])]}
 	t[174] = {"on": [trig("tribute_or_sacrifice", [{"op": "ap", "n": 1}])]}
 	# 2026-10-18: the On Destroy DEF gain is no longer optional.
-	t[175] = {"on": [trig("summoned", [all_({"kind": "unit", "side": "opp"}), {"op": "stance", "target": "$all"}]),
+	# 2026-11-24: the On Summon Stance change is optional ("You can").
+	t[175] = {"on": [trig("summoned", [{"op": "confirm", "prompt": "Change the Stance of your opponent's units?", "cond": {"count": {"kind": "unit", "side": "opp"}, "min": 1}},
+			all_({"kind": "unit", "side": "opp"}), {"op": "stance", "target": "$all"}]),
 		trig("destroyed", [all_({"kind": "unit", "side": "self"}), {"op": "stat", "target": "$all", "def": 10}])],
 		"abilities": [abil("Destroy a unit with a Rune", [ch({"kind": "unit", "has_status": "rune"}, "u"), {"op": "destroy", "target": "$u"}])]}
 	# 2026-10-18: DEF is effect-determined too (the combined DEF of the other Water units).
 	# 2026-11-03: once per turn a Water unit from your Spent into this column; "Adjacent Units cannot
 	# declare an Attack" is Zorath's (22) lock on its controller's adjacent units. The Medic is gone.
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Tritu is a 3-cost Unit: ATK/DEF become the combined ATK/DEF of the adjacent Water units.
-	t[176] = {"flags": ["adjacent_no_attack"], "on": [trig("summoned", [{"op": "set_base", "target": "self", "atk": {"sum_atk": {"kind": "unit", "type": "Water", "adjacent": true}},
+	# 2026-11-24: a 0/0 Unit that GAINS ATK/DEF equal to the combined ATK/DEF of the Adjacent Water Units (was: becomes).
+	t[176] = {"flags": ["adjacent_no_attack"], "on": [trig("summoned", [{"op": "stat", "target": "self", "atk": {"sum_atk": {"kind": "unit", "type": "Water", "adjacent": true}},
 			"def": {"sum_def": {"kind": "unit", "type": "Water", "adjacent": true}}}])],
 		"abilities": [abil("Add a Water unit from Draw to Hand", [ch({"kind": "draw", "side": "self", "unit_card": true, "type": "Water"}, "c", false, "Add a Water unit from Draw to Hand."), {"op": "move", "target": "$c", "to": "hand"}])]}
 	# Card-specific Exhaust recovery (decisions.md): optional, your own Exhaust, current ordinary
@@ -753,4 +919,126 @@ static func _build() -> Dictionary:
 		"abilities": [abil("Destroy a Power (+1 AP if it is yours)", [ch({"kind": "power"}, "u", false, "Destroy a Power. If it is yours, gain 1 AP."),
 			{"op": "destroy", "target": "$u"}, {"op": "if", "cond": {"var_owned": "u"}, "then": [{"op": "ap", "n": 1}]}])]}
 
+	_build_2026_11_24_new(t)   # the 22 new cards of the 24 Nov 2026 sheet (ids 210-231)
 	return t
+
+
+## The 22 new cards of the owner's 24 Nov 2026 sheet (rules/sources/RLDB Master - Card Database (2026-11-24).csv,
+## ids 210-231; texts in data/cards.json). Tests: tests/unit/cards/cards_db_update_2026_11_24_new_test.gd.
+static func _build_2026_11_24_new(t: Dictionary) -> void:
+	# ------------------------------------------------------------ Powers
+	# The Old Way: while your Extra Deck holds no Fusion, Arcane or Spirit Unit, your Units in Hand cost 1 AP less
+	# (GameCore.old_way_active / current_cost; copies do not stack, like Reinforcements).
+	t[210] = {"flags": ["old_way"]}
+	# Prophecy of FATE: On Play, with 3 other copies (by id) of it under your control, you win (owner ruling); once
+	# per turn 1 Curse, Debilitate, Infiltrate or Pierce to a unit.
+	var others := {"count": {"kind": "power", "side": "self", "card_id": 211, "not_self": true}, "min": 3}
+	var prophecy := trig("played", [{"op": "require", "cond": others}, {"op": "win_game", "reason": "fulfils the Prophecy of FATE"}], "self", "On Play")
+	prophecy["filter"] = others
+	t[211] = {"on": [prophecy],
+		"abilities": [abil("Afflict: apply 1 Curse, Debilitate, Infiltrate or Pierce to a unit", [ch({"kind": "unit"}, "u"), {"op": "mode", "options": [
+			{"label": "1 Curse", "ops": [st("$u", "curse")]}, {"label": "1 Debilitate", "ops": [st("$u", "debilitate")]},
+			{"label": "1 Infiltrate", "ops": [st("$u", "infiltrate")]}, {"label": "1 Pierce", "ops": [st("$u", "pierce")]}]}])]}
+	# Through the Looking Glass World: once per turn every unit on the Field (both sides) becomes the declared Race,
+	# permanently (owner ruling), as Owlbear Druid's (189) change.
+	t[212] = {"abilities": [abil("Declare a Race: all units on the Field become it", [{"op": "declare_type", "types": CardDB.RACES, "as": "race", "prompt": "Choose a Race."},
+		all_({"kind": "unit"}), {"op": "set_race", "target": "$all", "var": "race"}])]}
+	# Faustian Pact with Roma: a Summon from the Extra Deck (the pile the unit came from, SummonOps._op_summoned).
+	var own_extra := trig("any_summoned", [{"op": "ap", "n": 1}], "mine", "you summoned from the Extra Deck")
+	own_extra["filter"] = {"event_from": "extra"}
+	var their_extra := trig("any_summoned", [{"op": "destroy", "target": "self", "keep_going": true}, hp("self", -10)], "theirs", "your opponent summoned from the Extra Deck")
+	their_extra["filter"] = {"event_from": "extra"}
+	t[213] = {"on": [own_extra, their_extra]}
+
+	# ------------------------------------------------------------ Units
+	# Demolitions Gremlin: On Destruction your units adjacent to the zone it left are destroyed, then the unit that
+	# destroyed it (only a unit still on the Field: battle, or a unit's effect).
+	t[214] = {"on": [trig("destroyed", [{"op": "adjacent_of_orig", "as": "adj"}, {"op": "destroy", "target": "$adj"},
+		all_({"kind": "unit", "in": "event.by"}, "killer"), {"op": "destroy", "target": "$killer"}])]}
+	# Fledgling Cosmic Dragon: Sacrificed or Tributed: 1 Nimble to a unit (as t[74]).
+	t[215] = {"on": [trig("tribute_or_sacrifice", [ch({"kind": "unit"}, "u", false, "Apply 1 Nimble to a unit."), st("$u", "nimble")])]}
+	# Draconic Outcast: once per turn the Burn on a unit is doubled (in place, not a new application).
+	t[216] = {"abilities": [abil("Double Burn: double the Burn on a unit", [ch({"kind": "unit", "has_status": "burn"}, "u", false, "Double the Burn on a unit."),
+		{"op": "double_status", "target": "$u", "s": "burn"}])]}
+	# Phoenix Golem: you sacrificed a unit adjacent to it: optionally add a unit with its Type OR Race (owner ruling;
+	# as it was when sacrificed) from Draw to Hand.
+	var golem := trig("any_sacrificed", [ch({"kind": "draw", "side": "self", "unit_card": true, "type_or_race_of_event": true}, "c", true,
+		"Add a unit with the same Type or Race from Draw to Hand?"), {"op": "move", "target": "$c", "to": "hand"}], "mine", "you sacrificed an adjacent unit")
+	golem["filter"] = {"event_adjacent": true}
+	t[217] = {"on": [golem]}
+	# Kingpin of the Marked Claw: once per turn, take 10 HP Damage to Exhaust a card from the opponent's Spent.
+	t[218] = {"abilities": [abil("Exhaust (10 HP): exhaust a card from your opponent's Spent", [ch({"kind": "spent", "side": "opp"}, "u", false,
+		"Exhaust a card from your opponent's Spent."), {"op": "move", "target": "$u", "to": "exhaust"}], true, {"hp": 10})]}
+	# Underworld King: optional 8 Burn On Summon; once per turn a Power from your Spent or Draw to Hand.
+	t[219] = {"on": [trig("summoned", [ch({"kind": "unit"}, "u", true, "Apply 8 Burn to a unit?"), st("$u", "burn", 8)])],
+		"abilities": [abil("Find Power: add a Power from Spent or Draw to Hand", [ch({"kind": "spent_or_draw", "side": "self", "category": ["power"]}, "c", false,
+			"Add a Power from your Spent or Draw to Hand."), {"op": "move", "target": "$c", "to": "hand"}])]}
+	# Parasitic Carnivore Plant: not destroyed by battle with an Earth unit (EffectEngine.destroy,
+	# BattleOps._battle_survives). 2026-12-02 (owner: "Parasite should be on summon"): On Summon you can change every
+	# unit on the Field (both sides, itself included) to Earth Type, permanently (owner ruling of 24 Nov); asked only
+	# while a unit is not Earth. The once-per-turn ability is gone.
+	t[220] = {"flags": ["battle_immune_earth"],
+		"on": [trig("summoned", [{"op": "confirm", "prompt": "Change all units on the Field to Earth Type?",
+				"cond": {"count": {"kind": "unit", "type_not": "Earth"}, "min": 1}},
+			all_({"kind": "unit"}), {"op": "set_type_to", "target": "$all", "type": "Earth"}])]}
+
+	# ------------------------------------------------------------ Fusion
+	# Succubus Harpie (Monster Unit + Light Unit): the opponent sacrificed a unit: they lose 1 AP; On Destruction +1 AP
+	# at the start of its controller's next turn.
+	t[221] = {"fusion": [{"race": "Monster"}, {"type": "Light"}],
+		"on": [trig("any_sacrificed", [{"op": "ap", "n": -1, "who": "opp"}], "theirs", "your opponent sacrificed a unit"),
+			trig("destroyed", [{"op": "ap", "n": 1, "next_turn": true}])]}
+
+	# ------------------------------------------------------------ Arcane
+	# Noble Arthur: On Summon, optionally double the Runes on a unit (in place; no "rune_applied" window).
+	t[222] = {"on": [trig("summoned", [ch({"kind": "unit", "has_status": "rune"}, "u", true, "Double the Runes on a unit?"),
+		{"op": "double_status", "target": "$u", "s": "rune"}])]}
+	# Tiger Mage: Protecting a unit: your Powers cost 1 AP less; Protected by a unit: your Powers cannot be Destroyed
+	# (GameCore.tiger_mage_active).
+	t[223] = {"flags": ["tiger_mage"]}
+	# Leah: On Summon 1 Eternal and 1 Pierce on itself; once per turn a card in your Hand permanently costs 1 AP less
+	# (as Tyde, 172).
+	t[224] = {"on": [trig("summoned", [st("self", "eternal"), st("self", "pierce")])],
+		"abilities": [abil("Cut Cost: permanently reduce the cost of a card in your Hand by 1 AP", [ch({"kind": "hand", "side": "self"}, "c", false,
+			"Permanently reduce the cost of a card in your Hand by 1 AP."), {"op": "cost_perm", "target": "$c", "n": -1}])]}
+
+	# ------------------------------------------------------------ Traps
+	# Spirit Capture Jar: the opponent summoned a Spirit Unit: destroy it, then optionally move a Spirit Unit from YOUR
+	# Exhaust to YOUR Extra Deck (owner ruling).
+	t[225] = {"trap": {"when": "summon", "summon_category": "spirit", "cond": {"event_card_destroyable": true},
+		"ops": [{"op": "destroy", "target": "event.card"},
+			ch({"kind": "exhaust", "side": "self", "category": ["spirit"]}, "s", true, "Move a Spirit unit from your Exhaust to your Extra Deck?"),
+			{"op": "move", "target": "$s", "to": "extra"}]}}
+	# Spell Nullification: the opponent activated a Spell (cast or set): negate it (no AP refund), Exhaust it, then
+	# the opponent gains 1 AP. The negated Spell's frame ends at its check_negated; it is already in Exhaust.
+	t[226] = {"trap": {"when": "activate", "spell_only": true, "cond": {"event_card_destroyable": true},
+		"ops": [{"op": "negate"}, {"op": "move", "target": "event.card", "to": "exhaust"}, {"op": "ap", "n": 1, "who": "opp"}]}}
+	# The Ol' Switcheroo: the opponent declared an attack: change the Stance of any unit (the attack then resolves
+	# by the stances it finds, BattleOps._op_battle).
+	t[227] = {"trap": {"when": "attack", "ops": [ch({"kind": "unit"}, "u", false, "Change the Stance of a unit."), {"op": "stance", "target": "$u"}]}}
+
+	# ------------------------------------------------------------ Spells
+	# Instant Gratification: +2 AP now; at the start of your next turn 10 Damage, -2 AP and no Battle Phase that turn.
+	t[228] = {"spell": [{"op": "ap", "n": 2}, {"op": "delay", "ops": [hp("self", -10), {"op": "ap", "n": -2}, {"op": "no_battle"}]}]}
+	# Obsessive Gratification (owner, 24 Nov, revised): return one of your Powers on the Field to your Hand (mandatory
+	# while you control one; with none nothing moves); then "you must Transform this Spell": it becomes Shameful
+	# Regret (232) and is played into a free Power zone (SpecialOps._op_become_power). The return is inside an `if` so
+	# a Spell with no Power to return is still castable (a leading required choice would refuse it).
+	# 2026-12-02 (owner: "should make all your cards cheaper not just in your hand"): "Until the end of this turn:
+	# your cards cost -1 AP" is a player-wide change (SpecialOps._op_cost_turn_all): every card you play this turn
+	# costs 1 AP less, the cards drawn or searched later in the turn included (was: the cards in Hand as it resolved).
+	t[229] = {"spell": [{"op": "if", "cond": {"count": {"kind": "power", "side": "self"}, "min": 1}, "then": [
+			ch({"kind": "power", "side": "self"}, "pw", false, "Return a Power you control from the Field to your Hand."),
+			{"op": "move", "target": "$pw", "to": "hand"}]},
+		{"op": "cost_turn_all", "n": -1}, {"op": "become_power"}]}
+	# Shameful Regret (transformation-only Power of 229): its controller starts each turn with 1 AP less while it is on
+	# the Field (MatchEngine._start_turn; each copy counts).
+	t[232] = {"flags": ["shameful_regret"]}
+	# Contracted Sweeper: destroy a Spell/Trap (either side; never itself when activated from a set zone).
+	t[230] = {"spell": [ch({"kind": "backrow", "spell_trap": true, "not_self": true}, "u", false, "Destroy a Spell/Trap."), {"op": "destroy", "target": "$u"}]}
+	# Taunt: your Defense-stance unit against their Attack-stance unit (SpecialOps._op_taunt); both must exist
+	# (`spell_cond` checks the second choice before the Spell can be cast).
+	t[231] = {"spell_cond": {"count": {"kind": "unit", "side": "opp", "stance": "atk"}, "min": 1},
+		"spell": [ch({"kind": "unit", "side": "self", "stance": "def"}, "a", false, "Choose a Defense-stance unit you control."),
+			ch({"kind": "unit", "side": "opp", "stance": "atk"}, "b", false, "Choose an Attack-stance unit your opponent controls."),
+			{"op": "taunt", "mine": "$a", "theirs": "$b"}]}

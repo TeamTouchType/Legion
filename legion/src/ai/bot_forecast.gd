@@ -84,7 +84,7 @@ static func _record(m: MatchEngine, u: int) -> Dictionary:
 		"eternal": m.status_count(u, "eternal"), "para": m.status_count(u, "paralyse"),
 		"locked": m.attack_locked_reason(u) != "" or m.has_flag(u, "no_attack"),
 		"attacked": int(inst["attacked_turn"]) == m.turn,
-		"imm30": m.has_flag(u, "battle_immune_30atk"), "immL": m.has_flag(u, "battle_immune_lightning"),
+		"imm30": m.has_flag(u, "battle_immune_high_atk"), "immL": m.has_flag(u, "battle_immune_lightning"),
 		"guarded": guarded, "taunt": m.has_flag(u, "taunt"), "infil": m.status_count(u, "infiltrate") > 0,
 		"direct": m.has_flag(u, "direct_attack"), "nodmg": m.has_flag(u, "no_battle_damage"),
 		"pierce": m.status_count(u, "pierce") > 0, "burn": m.status_count(u, "burn"),
@@ -148,7 +148,7 @@ static func _targets(s: Dictionary, a: Dictionary) -> Array:
 
 
 static func _survives(t: Dictionary, a: Dictionary) -> bool:
-	if t["imm30"] and int(a["atk"]) >= 30:
+	if t["imm30"] and int(a["atk"]) >= CardScripts.HIGH_ATK_IMMUNE:
 		return true
 	if t["immL"] and String(a["type"]) == "Lightning":
 		return true

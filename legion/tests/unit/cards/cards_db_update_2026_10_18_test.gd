@@ -78,7 +78,8 @@ func test_status_help_speaks_of_damage_and_healing() -> void:
 
 # ---------------------------------------------------------------- Tag Teams
 
-func test_c009_tag_team_f_destroyed_takes_every_cheap_unit_in_its_column_with_it() -> void:
+## 2026-11-24: Tag Team - F has no On Destruction any more: the cheap units in its column survive.
+func test_c009_tag_team_f_destroyed_no_longer_takes_cheap_units_with_it() -> void:
 	var m := TB.make()
 	var ttf := TB.unit(m, 0, 9, 0)
 	var own_back := TB.unit(m, 0, MAGE_WATER, 3)             # cost 1, same column
@@ -86,8 +87,8 @@ func test_c009_tag_team_f_destroyed_takes_every_cheap_unit_in_its_column_with_it
 	var foe_back := TB.unit(m, 1, MAGENTRIC, 3)              # cost 2: survives
 	var other_col := TB.unit(m, 0, MAGE_FIRE, 1)             # cost 1, other column: survives
 	TB.kill(m, ttf)
-	assert_str(CF.zone(m, own_back)).is_equal("spent")
-	assert_str(CF.zone(m, foe_front)).is_equal("spent")
+	assert_str(CF.zone(m, own_back)).is_equal("unit")
+	assert_str(CF.zone(m, foe_front)).is_equal("unit")
 	assert_str(CF.zone(m, foe_back)).is_equal("unit")
 	assert_str(CF.zone(m, other_col)).is_equal("unit")
 
@@ -110,28 +111,29 @@ func test_c010_tag_team_w_search_is_now_optional() -> void:
 	assert_str(CF.zone(m, mage)).is_equal("draw")
 
 
-func test_c010_tag_team_w_destroyed_destroys_every_spell_trap_in_its_column() -> void:
+## 2026-11-24: Tag Team - W has no On Destruction any more: the Spells/Traps in its column stay.
+func test_c010_tag_team_w_destroyed_no_longer_destroys_spell_traps_in_its_column() -> void:
 	var m := TB.make()
 	var ttw := TB.unit(m, 0, 10, 0)
 	var own_set := TB.set_card(m, 0, SACRED_OFFERINGS, 0)
 	var foe_set := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
-	m.apply_status(foe_set, "reveal", 1)                     # revealed: still a Spell/Trap
+	m.apply_status(foe_set, "reveal", 1)
 	var other := TB.set_card(m, 1, SACRED_OFFERINGS, 1)
 	TB.kill(m, ttw)
-	assert_str(CF.zone(m, own_set)).is_equal("spent")
-	assert_str(CF.zone(m, foe_set)).is_equal("spent")
+	assert_str(CF.zone(m, own_set)).is_equal("backrow")
+	assert_str(CF.zone(m, foe_set)).is_equal("backrow")
 	assert_str(CF.zone(m, other)).is_equal("backrow")
 
 
-func test_c011_tag_team_j_destroyed_destroys_a_chosen_power() -> void:
+## 2026-11-24: Tag Team - J has no On Destruction any more: no Power is destroyed.
+func test_c011_tag_team_j_destroyed_no_longer_destroys_a_power() -> void:
 	var m := TB.make()
 	var ttj := TB.unit(m, 0, 11, 0)
 	var own_pw := TB.power(m, 0, MAGICAL_COUNCIL, 0)
 	var foe_pw := TB.power(m, 1, SABOTEURS_GUILD, 0)
 	TB.kill(m, ttj)
-	assert_array(_opts(m)).contains_exactly_in_any_order([own_pw, foe_pw])   # mandatory: no Skip
-	TB.choose_uids(m, [foe_pw])
-	assert_str(CF.zone(m, foe_pw)).is_equal("spent")
+	assert_bool(m.pending.is_empty()).is_true()
+	assert_str(CF.zone(m, foe_pw)).is_equal("power")
 	assert_str(CF.zone(m, own_pw)).is_equal("power")
 	assert_bool(CardDB.get_def(11)["keywords"].has("reveal")).is_false()
 
@@ -161,7 +163,8 @@ func test_c023_auric_can_destroy_a_revealed_spell_trap_now() -> void:
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 8)   # Take 8 Damage is the cost (10 before 2026-11-03)
 
 
-func test_c026_brinekeeper_destroyed_takes_all_your_spell_traps_revealed_or_not() -> void:
+## 2026-11-24: Tag Team - C has no On Destruction any more: your Spells/Traps stay.
+func test_c026_tag_team_c_destroyed_no_longer_takes_your_spell_traps() -> void:
 	var m := TB.make()
 	var brine := TB.unit(m, 0, 26, 0)
 	var hidden := TB.set_card(m, 0, MAGIC_CYLINDER, 0)
@@ -169,8 +172,8 @@ func test_c026_brinekeeper_destroyed_takes_all_your_spell_traps_revealed_or_not(
 	m.apply_status(revealed, "reveal", 1)
 	var foe := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
 	TB.kill(m, brine)
-	assert_str(CF.zone(m, hidden)).is_equal("spent")
-	assert_str(CF.zone(m, revealed)).is_equal("spent")
+	assert_str(CF.zone(m, hidden)).is_equal("backrow")
+	assert_str(CF.zone(m, revealed)).is_equal("backrow")
 	assert_str(CF.zone(m, foe)).is_equal("backrow")
 
 
@@ -535,7 +538,7 @@ func test_renamed_and_recosted_powers_and_spells() -> void:
 # 2026-11-17: Tyde (172) and Boom (175) became Arcane units with new stats; Tritu (176) a plain Unit.
 # @cards 170,172,173,174,175,176
 func test_spirit_and_councillor_units_carry_their_current_stats() -> void:
-	var want := {170: [4, 10], 172: [24, 20], 173: [20, 4], 174: [8, 20], 175: [34, 10]}   # 2026-11-03 / 2026-11-17 stats
+	var want := {170: [4, 10], 172: [22, 20], 173: [20, 4], 174: [8, 20], 175: [32, 10]}   # 2026-11-03 / 2026-11-17 / 2026-11-24 stats
 	for id in want:
 		var d := CardDB.get_def(id)
 		assert_array([d["atk"], d["def"]]).override_failure_message(str(id)).is_equal(want[id])
@@ -544,8 +547,8 @@ func test_spirit_and_councillor_units_carry_their_current_stats() -> void:
 	for id in [172, 175]:
 		assert_str(String(CardDB.get_def(id)["category"])).override_failure_message(str(id)).is_equal("arcane")
 	assert_str(String(CardDB.get_def(176)["category"])).is_equal("unit")
-	assert_object(CardDB.get_def(176)["atk"]).is_null()
-	assert_object(CardDB.get_def(176)["def"]).is_null()
+	assert_int(int(CardDB.get_def(176)["atk"])).is_equal(0)      # 2026-11-24: 0/0 (was ?/?)
+	assert_int(int(CardDB.get_def(176)["def"])).is_equal(0)
 
 
 func test_c175_boom_destroyed_gives_your_units_10_def_without_asking() -> void:
@@ -629,7 +632,7 @@ func test_c185_drako_ability_needs_a_power_on_the_field() -> void:
 func test_c186_bronze_salaman_is_a_1_rune_light_dragon_in_the_trial_of_the_warrior_deck() -> void:
 	var d := CardDB.get_def(BRONZE_SALAMAN)
 	assert_array([d["category"], d["race"], d["type"], d["cost_kind"], d["cost"], d["atk"], d["def"]]) \
-		.is_equal(["arcane", "Dragon", "Light", "arcane", 1, 16, 16])            # 2026-11-03 stats
+		.is_equal(["arcane", "Dragon", "Light", "arcane", 1, 14, 20])            # 2026-11-18 stats
 	var decks: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/starter_decks.json"))["decks"]
 	var lone: Dictionary = decks.filter(func(x): return String(x["name"]) == "Trial of the Warrior")[0]
 	assert_array(lone["extra"].map(func(x): return int(x))).contains([BRONZE_SALAMAN])
@@ -739,7 +742,7 @@ func test_c187_fence_ignores_traps_and_powers() -> void:
 
 # ---------------------------------------------------------------- Necro, the Loathsome
 
-# 2026-11-03 (intent updated): the materials are now Monster Unit + Dark Unit, and Necro is 0/30.
+# 2026-11-03 (intent updated): the materials are now Monster Unit + Dark Unit, and Necro is 0/30 (0/36 since 2026-11-24).
 func test_c188_necro_materials_are_a_monster_plus_a_dark_unit() -> void:
 	var m := TB.make()
 	var mage := TB.unit(m, 0, MAGE_WATER, 0)
@@ -750,7 +753,7 @@ func test_c188_necro_materials_are_a_monster_plus_a_dark_unit() -> void:
 	var dark := TB.unit(m, 0, MONSTER_DARK, 3)
 	assert_bool(CF.fusion_mats_ok(m, NECRO, [monster, dark])).is_true()
 	var d := CardDB.get_def(NECRO)
-	assert_array([d["race"], d["type"], d["atk"], d["def"]]).is_equal(["Mage", "Dark", 0, 30])
+	assert_array([d["race"], d["type"], d["atk"], d["def"]]).is_equal(["Mage", "Dark", 0, 36])
 
 
 func test_c188_necro_copies_every_debuff_on_the_other_units() -> void:
@@ -774,9 +777,10 @@ func test_c188_necro_doubles_its_debuffs_and_spreads_them_to_an_opponents_unit()
 	m.apply_status(necro, "burn", 1)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	m.apply_status(foe, "poison", 1)
-	TB.unit(m, 0, BEAST_WATER, 1)                               # own units are not offered
+	var own := TB.unit(m, 0, BEAST_WATER, 1)                    # 2026-11-18: any unit is offered (own ones too)
 	assert_str(TB.ability(m, necro)).is_empty()
-	assert_array(_opts(m)).contains_exactly([foe])
+	assert_array(_opts(m)).contains([foe, own])
+
 	TB.choose_uids(m, [foe])
 	assert_int(m.status_count(necro, "poison")).is_equal(4)
 	assert_int(m.status_count(necro, "burn")).is_equal(2)

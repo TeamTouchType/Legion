@@ -62,7 +62,7 @@ func test_deck_locked_in_wait_has_view_deck_and_no_chips() -> void:
 	var plates := gs.overlays.overlay_box.find_children("*", "WaitPlate", true, false)
 	# Assert
 	assert_object(see).is_not_null()
-	assert_str(see.text).is_equal("View your deck")
+	assert_str(see.text).is_equal("View deck")   # rewards v2 (24 Nov): short labels (CLAUDE.md)
 	assert_int(plates.size()).is_equal(1)
 	assert_array((plates[0] as Node).find_children("*", "StatusDot", true, false)).is_empty()
 	assert_bool(_texts(gs.overlays.overlay_box).any(func(t): return t.to_lower().contains("deck locked in") and t.contains(":"))).is_false()

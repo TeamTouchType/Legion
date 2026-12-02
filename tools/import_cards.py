@@ -157,6 +157,12 @@ TRANSFORMATIONS = {
     35: 199, 199: 200,    # Battle Komodo -> Angered Komodo -> Bloodlust Komodo
     29: 38,               # The Sweeper -> The Lone Warrior
     202: 203,             # Soul of Burning Revenge -> Zadus The Disavowed
+    # 2026-11-18 (owner): each God is the transformation-only form of its Soul.
+    209: 21,              # Soul of Thundering Storm -> Shen the World Dragon
+    204: 201,             # Soul of Just Balance -> Heretic of Divine Pantheon
+    205: 22,              # Soul of Malevolent Destruction -> Zorath, Deity of the End
+    206: 23,              # Soul of Pure Creation -> Auric the Divine Father
+    208: 161,             # Soul of Benevolent Protection -> Neva the Divine Mother
 }
 # Typos in an old sheet's Transform texts (owner: fix obvious typos). Like TEXT_CORRECTIONS, applied to
 # the old sheets only: the 2026-11-17 sheet carries the corrected wording itself.
@@ -295,6 +301,10 @@ def build(card_csv=None):
         rows = list(csv.DictReader(fh))
     art_rows = None if rows and all(c in rows[0] for c in ART_COLUMNS) else _art_fallback()
     legacy, names = is_legacy_sheet(rows), mechanic_names(rows)
+    # 2026-11-24 (owner): the sheet layout with `disabled` (Y = switched off), `transformation` (the
+    # Transform condition, out of `condition`), `T from` / `T to` (chain ids) and `description` (art notes
+    # for image generation: never shown in the game).
+    new_layout = bool(rows) and "transformation" in rows[0]
     cards = []
     for row in rows:
         raw_name = row["name"]
@@ -325,8 +335,15 @@ def build(card_csv=None):
             raw["condition"] = row["condition"]
             material = condition = MATERIAL_CORRECTIONS[cid]
         transform = ""
+        transforms_into = TRANSFORMATIONS.get(cid)
+        if new_layout:
+            transforms_into = int(row["T to"]) if row["T to"].strip() else None
+            transform = row["transformation"].strip()
+            transform = transform[:1].upper() + transform[1:]
+            if transforms_into is not None and not transform:
+                transform = TRANSFORM_TEXT
         # The Transform sentence may follow a Spirit Unit's summon requirement (2026-11-17, the Souls).
-        prefix = next((x for x in TRANSFORM_PREFIXES if x in condition), "")
+        prefix = "" if new_layout else next((x for x in TRANSFORM_PREFIXES if x in condition), "")
         if prefix:
             raw["condition"] = row["condition"]
             cut = condition.index(prefix)
@@ -334,9 +351,9 @@ def build(card_csv=None):
             if category in ("fusion", "spirit") and "material" not in row:
                 material = condition
             transform = (TRANSFORM_CORRECTIONS.get(cid) if legacy else None) or transform[:1].upper() + transform[1:]
-        elif cid in TRANSFORMATIONS:
+        elif cid in TRANSFORMATIONS and not new_layout:
             transform = TRANSFORM_TEXT
-        assert not transform or cid in TRANSFORMATIONS, ("Transform text without a declared target", cid)
+        assert not transform or transforms_into is not None, ("Transform text without a declared target", cid)
         # 2026-11-10: two Spells carry their text in the On Field column; a Spell's text is its On Play.
         on_field = row["On Field"].strip()
         if category == "spell" and on_field and not on_summon:
@@ -344,6 +361,9 @@ def build(card_csv=None):
             raw["On Summon/Play"] = row["On Summon/Play"]
             on_summon, on_field = on_field, ""
         description = row["description"].strip()
+        art_note = ""
+        if new_layout:
+            art_note, description = description, ""   # rebuilt from the rules texts below
         if art_rows is None:
             art = {k: row[k].strip() for k in ART_COLUMNS}
         else:
@@ -371,14 +391,15 @@ def build(card_csv=None):
             "cost": cost,
             "atk": parse_stat(row["atk"]) if category not in ("spell", "trap", "power") else None,
             "def": parse_stat(row["def"]) if category not in ("spell", "trap", "power") else None,
-            "keywords": [k.strip().lower() for k in row["keywords"].split(",") if k.strip()],
+            "keywords": [k.strip().lower() for k in row.get("keywords", "").split(",") if k.strip()],
             "condition": condition,
             "on_summon": on_summon,
             "on_field": on_field,
             "on_destruction": row["On Destruction"].strip(),
             "material": material,
             "transform": transform,
-            "transforms_into": TRANSFORMATIONS.get(cid),
+            "transforms_into": transforms_into,
+            "disabled": row.get("disabled", "").strip().upper() in ("Y", "X"),
             "description": description,
             "art": {"image": art["image"], "card_img": art["card_img"], "type_icon": art["type_icon"]},
             # A new card can arrive without a sheet index (2026-11-03): null, sorted after the rest.
@@ -399,7 +420,7 @@ def build(card_csv=None):
         if category == "spirit":
             for key, col in (("condition", "condition"), ("material", "material")):
                 if AMBIGUOUS_SPIRIT in c[key].lower() or not c[key]:
-                    raw[col] = row[col]
+                    raw[col] = row.get(col, "")
                     c[key] = SPIRIT_REQUIREMENT
         for field, col in (("condition", "condition"), ("on_summon", "On Summon/Play"), ("on_field", "On Field"),
                            ("on_destruction", "On Destruction"), ("description", "description")):
@@ -413,8 +434,10 @@ def build(card_csv=None):
                 raw[col] = row[col]
                 c[field] = text
                 rebuild = True
+        if art_note:
+            c["source"]["art_note"] = art_note
         if rebuild:
-            if row["description"].strip():
+            if row["description"].strip() and not new_layout:
                 raw["description"] = row["description"]
             c["description"] = describe(c)
         if raw:
@@ -426,8 +449,15 @@ def build(card_csv=None):
     for c in cards:
         assert "temp" not in (c["condition"] + c["on_summon"]).lower().split(), c["id"]
     by_id = {c["id"]: c for c in cards}
-    for base, nxt in TRANSFORMATIONS.items():
-        ok = base in by_id and nxt in by_id and nxt != base and             by_id[base]["category"] in TRANSFORM_BASE_CATEGORIES and by_id[nxt]["category"] in ("basic_unit", "unit")
+    chains = {c["id"]: c["transforms_into"] for c in cards if c["transforms_into"] is not None} if new_layout else TRANSFORMATIONS
+    if new_layout:
+        for row in rows:
+            if row["name"].strip() and row["T from"].strip():
+                base = int(row["T from"])
+                assert chains.get(base) == int(row["id"]), ("T from does not match the base's T to", row["id"], base)
+    for base, nxt in chains.items():
+        ok = base in by_id and nxt in by_id and nxt != base and             ((by_id[base]["category"] in TRANSFORM_BASE_CATEGORIES and by_id[nxt]["category"] in ("basic_unit", "unit"))
+                 or (by_id[base]["category"] == "spell" and by_id[nxt]["category"] == "power"))   # 2026-11-24: Obsessive Gratification -> Shameful Regret
         if card_csv is None:
             assert ok, (base, nxt)        # the active source must carry every declared chain
         elif not ok and base in by_id:

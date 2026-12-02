@@ -579,7 +579,9 @@ func _c2s_command(seq: int, cmd: Dictionary) -> void:
 	_apply(CLIENT_SEAT, seq, cmd)
 
 
-const _INT_FIELDS := ["uid", "idx", "id", "index", "who", "card_id", "from_id", "target"]
+## Rewards v2 (design/quick-specs/rewards-v2-upgrades.md): `deck_index` names a deck copy (reward_duplicate,
+## reward_upgrade, reward_remove); `card_id` also carries reward_choose and draft_bonus (-1 allowed).
+const _INT_FIELDS := ["uid", "idx", "id", "index", "who", "card_id", "from_id", "target", "deck_index"]
 const _STR_FIELDS := ["t", "to_type", "to_race", "category", "name", "stance", "basic_type", "basic_race", "mode"]
 ## Longest list of names a command may carry (a draft setup's category order, F06-05).
 const _MAX_NAME_LIST := 16

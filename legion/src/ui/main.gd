@@ -10,7 +10,7 @@ extends Control
 const DEV_SAVES_DIR := "user://dev_saves"
 ## The game's full title (2026-11-17). The project name stays "Legion": it names the exported files, the
 ## macOS app bundle and the save folder, where a colon is not allowed.
-const FULL_TITLE := "Legion: Rise of the Arcane"
+const FULL_TITLE := "Legion: Rise of the Order"
 ## `-- --debug-margins`: the dev-only margin overlay (src/dev/debug_margins.gd), loaded by path so a
 ## normal run never touches it.
 const DEBUG_MARGINS_FLAG := "--debug-margins"
@@ -165,6 +165,15 @@ func _parse_cmdline() -> void:
 			return
 		if a.begins_with("--pbatcha-shots="):   # owner feedback 18 Nov, items A1-A12
 			_run_driver("res://src/dev/p_batch_a_shots.gd", a.split("=", true, 1)[1])
+			return
+		if a.begins_with("--rewardsv2-shots="):   # rewards v2, card upgrades, draft bonus card (24 Nov)
+			_run_driver("res://src/dev/rewards_v2_shots.gd", a.split("=", true, 1)[1])
+			return
+		if a.begins_with("--dec02-perf="):   # owner playtest 2 Dec: CardBrowser filter timings
+			_run_driver("res://src/dev/dec02_browser_perf.gd", a.split("=", true, 1)[1])
+			return
+		if a.begins_with("--dec02-shots="):   # owner playtest 2 Dec: transform-only cards, rewards modal
+			_run_driver("res://src/dev/dec02_shots.gd", a.split("=", true, 1)[1])
 			return
 		if a.begins_with("--pbatchb-shots="):   # owner feedback 18 Nov, items B1-B9
 			_run_driver("res://src/dev/p_batch_b_shots.gd", a.split("=", true, 1)[1])

@@ -36,6 +36,8 @@ var window_queue: Array = []
 ## Current choice, empty when none.
 var pending: Dictionary = {}
 var _next_choice_id: int = 1
+## 2026-11-18 Mithral Dome: the id of the latest "st_would_destroy" window (EffectOps._dome_window).
+var dome_seq: int = 0
 
 
 ## A finished game (lethal damage, concession, host claim) drops any open prompt and
@@ -139,7 +141,11 @@ func _exec(f: Dictionary, op: Dictionary) -> int:
 		push_error("unknown op " + fn)
 		add_log("[engine] unsupported operation %s" % op["op"])
 		return R.CONT
-	return call(fn, f, op)
+	var outer := log_frame
+	log_frame = f                         # 2026-12-02: add_log masks the label of a hidden card's effect
+	var r: int = call(fn, f, op)
+	log_frame = outer
+	return r
 
 
 # ---------------------------------------------------------------- choices
@@ -320,6 +326,9 @@ func _matches(f: Dictionary, uid: int, sel: Dictionary) -> bool:
 				if uid == src: return false
 			"race":
 				if not is_unit(uid) or unit_race(uid) != want: return false
+			"type_not":
+				# 2026-12-02 Parasitic Carnivore Plant (220): a unit that is not (yet) of this Type.
+				if not is_unit(uid) or unit_type(uid) == want: return false
 			"type":
 				var t = want
 				if want == "$self_type":
@@ -406,6 +415,13 @@ func _matches(f: Dictionary, uid: int, sel: Dictionary) -> bool:
 				if uid in refs(f, want): return false
 			"no_eternal":
 				pass
+			"type_or_race_of_event":
+				# 2026-11-24 Phoenix Golem (217): a Unit with the event unit's Type OR Race (owner ruling), as it was
+				# when it left the Field (the event's "type" / "race").
+				var et := String(f["event"].get("type", ""))
+				var er := String(f["event"].get("race", ""))
+				if not is_unit(uid): return false
+				if not ((et != "" and unit_type(uid) == et) or (er != "" and unit_race(uid) == er)): return false
 	return true
 
 
@@ -461,7 +477,11 @@ func eval_num(f: Dictionary, x) -> int:
 			var r2 := refs(f, x.get("of", "self"))
 			base = 0 if r2.is_empty() else status_count(r2[0], x["status"])
 		elif x.has("pile"):
-			base = players[who(f, x.get("who", "self"))][x["pile"]].size()
+			if String(x.get("who", "")) == "both":
+				# 2026-11-18 (Shen, Soul of Thundering Storm): "yours and your opponent's Exhaust" together.
+				base = players[0][x["pile"]].size() + players[1][x["pile"]].size()
+			else:
+				base = players[who(f, x.get("who", "self"))][x["pile"]].size()
 		elif x.has("sum_atk"):
 			for u in select(f, x["sum_atk"]):
 				base += atk_of(u)
@@ -510,6 +530,14 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 				if cond.has("max") and n > cond["max"]: return false
 			"min", "max":
 				pass
+			"num":
+				# 2026-11-18 (Soul of Thundering Storm): a number expression (eval_num) within the cond's min / max.
+				var nv := eval_num(f, v)
+				if cond.has("min") and nv < int(cond["min"]): return false
+				if cond.has("max") and nv > int(cond["max"]): return false
+			"opp_units_more_by":
+				# 2026-11-18 (Soul of Benevolent Protection): "If your opponent controls 3 or more Units than you".
+				if field_units(opp(f["ctl"])).size() < field_units(f["ctl"]).size() + int(v): return false
 			"hp_lower":
 				if (players[f["ctl"]]["hp"] < players[opp(f["ctl"])]["hp"]) != v: return false
 			"self_has_buff":
@@ -573,6 +601,16 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 			"self_atk_above_base":
 				# 2026-11-10 (Edwin / Solomon Transform): "ATK is more than Base".
 				if not unit_on_field(f["src"]) or (atk_of(f["src"]) > base_atk(f["src"])) != v: return false
+			"event_from":
+				# 2026-11-24 Faustian Pact with Roma (213): the summoned unit came from this pile ("extra").
+				if String(f["event"].get("from", "")) != String(v): return false
+			"event_adjacent":
+				# 2026-11-24 Phoenix Golem (217): the event unit's last zone (`orig_slot`, it has left the Field) was
+				# adjacent to the frame's unit on the controller's side.
+				var os: int = int(f["event"].get("orig_slot", -1))
+				var near: bool = unit_on_field(f["src"]) and os >= 0 and int(f["event"].get("ctl", -1)) == int(cards[f["src"]]["ctl"]) \
+					and os in adjacent_slots(cards[f["src"]]["slot"])
+				if near != v: return false
 	return true
 
 
@@ -597,7 +635,12 @@ func emit(event_name: String, ev: Dictionary) -> void:
 			if not _listener_ok(uid, t, ev):
 				continue
 			var ctl: int = cards[uid]["ctl"] if on_field(uid) else ev.get("ctl", cards[uid]["owner"])
-			trigger_queue.append({"uid": uid, "ctl": ctl, "ops": t["ops"], "label": "%s (%s)" % [name_of(uid), t.get("text", event_name)], "event": ev})
+			var item := {"uid": uid, "ctl": ctl, "ops": t["ops"], "label": "%s (%s)" % [name_of(uid), t.get("text", event_name)], "event": ev}
+			# 2026-12-02: the card's own effect while it is hidden from the opponent (a Spirit material
+			# exhausted from Spent, `hidden` on its event): its name stays private (GameCore.frame_source_hidden).
+			if ev.get("hidden", false) and uid == self_uid:
+				item["hidden"] = true
+			trigger_queue.append(item)
 
 
 func _listener_ok(uid: int, t: Dictionary, ev: Dictionary) -> bool:
@@ -691,7 +734,8 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 	var tops: Array = t["ops"]
 	if t["ctl"] == active:
 		# P-24: triggered effects are effect activations; the opponent may respond (Energy Dispel etc.).
-		var win := {"op": "window", "event": {"name": "activate", "player": t["ctl"], "card": t["uid"], "text": "%s's effect" % name_of(t["uid"])}}
+		var win := {"op": "window", "event": {"name": "activate", "player": t["ctl"], "card": t["uid"],
+			"text": "%s's effect" % (name_of(t["uid"]) if not t.get("hidden", false) else "A hidden card")}}
 		if String(t["event"].get("name", "")) == "summoned":
 			# Owner feedback 2026-10-18: a unit's On Summon effects resolve before any Trap answers
 			# them (nothing negates an effect since 2026-10-18), so the window follows them.
@@ -699,7 +743,11 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 		else:
 			tops = [win, {"op": "check_negated"}] + tops
 	var tf := make_frame(t["uid"], t["ctl"], tops, t["label"], t["event"])
-	add_log("Trigger: %s." % t["label"])
+	if t.get("hidden", false):
+		tf["hidden_src"] = true
+		add_log("Trigger: %s." % HIDDEN_EFFECT, {int(t["ctl"]): "Trigger: %s." % t["label"]})
+	else:
+		add_log("Trigger: %s." % t["label"])
 	if not fx_pos(t["uid"]).is_empty():
 		add_fx({"k": "trigger", "at": fx_pos(t["uid"])})
 	push_frame(tf)
@@ -823,6 +871,7 @@ func trap_window_plausible(p: int, ev: Dictionary, cols: Array) -> bool:
 			"activate":
 				if ev["player"] == p: continue
 				if tr.get("power_only", false) and (not cards.has(ev.get("card", -1)) or category(ev["card"]) != "power"): continue
+				if tr.get("spell_only", false) and (not cards.has(ev.get("card", -1)) or category(ev["card"]) != "spell"): continue
 				if tr.get("effect_only", false) and ev.get("play", false): continue
 			"destroyed":
 				if ev["ctl"] != p: continue
@@ -832,6 +881,8 @@ func trap_window_plausible(p: int, ev: Dictionary, cols: Array) -> bool:
 				if tr.get("self_destroyed", false):
 					if ev["ctl"] != p or not ev.get("was_set", false) or not (int(ev.get("slot", -9)) in cols): continue
 					if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): continue
+			"st_would_destroy":
+				if int(ev.get("ctl", -1)) != p: continue
 		return true
 	return false
 
@@ -892,6 +943,8 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 			if ev["player"] == p: return false
 			# 2026-11-17 Energy Capture: of the summons, only an Arcane Summon.
 			if tr.get("arcane_summon_only", false) and (not cards.has(int(ev.get("card", -1))) or category(int(ev["card"])) != "arcane"): return false
+			# 2026-11-24 Spirit Capture Jar (225): only the Summon of a Unit of this category ("a Spirit Unit").
+			if tr.has("summon_category") and (not cards.has(int(ev.get("card", -1))) or category(int(ev["card"])) != String(tr["summon_category"])): return false
 			# 2026-11-10 Trap Holes: only a Summon in this Trap's column (column i faces column i).
 			if tr.get("summon_column", false):
 				var sc: int = int(ev.get("card", -1))
@@ -899,6 +952,8 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 		"activate":
 			if ev["player"] == p: return false
 			if tr.get("power_only", false) and category(ev["card"]) != "power": return false
+			# 2026-11-24 Spell Nullification (226): "If your opponent activates a Spell".
+			if tr.get("spell_only", false) and (not cards.has(int(ev.get("card", -1))) or category(int(ev["card"])) != "spell"): return false
 			if tr.get("effect_only", false) and ev.get("play", false): return false
 		"destroyed":
 			if ev["ctl"] != p: return false
@@ -920,6 +975,11 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 				if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): return false
 			elif int(ev.get("self", -1)) == uid:
 				return false
+		"st_would_destroy":
+			# 2026-11-18 Mithral Dome: an opponent's effect is about to destroy this player's Spell/Trap/Power
+			# (another card than the Dome itself).
+			if int(ev.get("ctl", -1)) != p or int(ev.get("player", -1)) == p: return false
+			if ev.get("victims", []).filter(func(v): return int(v) != uid).is_empty(): return false
 	if tr.has("cond") and not eval_cond(f, tr["cond"]):
 		return false
 	if column_summon_blocked(f, tr["ops"]):
@@ -981,11 +1041,22 @@ func activate_trap(uid: int, p: int, ev: Dictionary) -> void:
 	note("trap", {"uid": uid, "p": p})
 	var tr: Dictionary = script_of(uid)["trap"]
 	var ops: Array = tr["ops"].duplicate()
+	# Rewards v2 (design/quick-specs/rewards-v2-upgrades.md): a resolved Trap is "played": its play-time
+	# upgrades fire after its own effect (SpecialOps.fire_play_upgrades).
+	ops.append({"op": "upgrades", "target": uid, "p": p})
 	ops.append({"op": "finish_card", "target": "self"})
 	push_frame(make_frame(uid, p, ops, name_of(uid), ev))
 
 
+## 2026-11-18 (the Gods, Zadus, The Great Leviathan): "This Unit cannot be Tributed or Sacrificed". Such a card is
+## never a Fusion, Arcane or Spirit material (from the Field, Hand or Spent) and is never sacrificed (the sacrifice
+## action or an effect). Read from the card itself wherever it is (has_flag_raw), so it also holds in Spent.
+func cannot_be_tributed(uid: int) -> bool:
+	return cards.has(uid) and has_flag_raw(uid, "no_tribute")
+
+
 ## Script flags that apply regardless of zone (e.g. "if sent from Field to Spent").
+
 func has_flag_raw(uid: int, flag: String) -> bool:
 	# 2026-11-17 (owner): every Spirit Unit is Exhausted whenever it leaves the Field.
 	if flag == "exhaust_on_spent" and category(uid) == "spirit":
@@ -1030,21 +1101,27 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 		var lab := public_label(uid)
 		add_log("%s cannot be destroyed (Snow Tiger Paladin)." % (lab.substr(0, 1).to_upper() + lab.substr(1)))
 		return false
+	# 2026-11-24 Tiger Mage (223): while it is Protected by a Unit, its controller's Powers cannot be Destroyed.
+	if inst["zone"] == "power" and tiger_mage_active(int(inst["ctl"]), "protected"):
+		add_log("%s cannot be destroyed (Tiger Mage)." % name_of(uid))
+		return false
 	if inst["zone"] == "unit":
 		if cause == "battle" and not battle_vs.is_empty():
-			if has_flag(uid, "battle_immune_30atk") and battle_vs["atk"] >= 30:
-				add_log("%s cannot be destroyed by battle with a unit of 30+ ATK." % name_of(uid))
+			if has_flag(uid, "battle_immune_high_atk") and battle_vs["atk"] >= CardScripts.HIGH_ATK_IMMUNE:
+				add_log("%s cannot be destroyed by battle with a unit of %d+ ATK." % [name_of(uid), CardScripts.HIGH_ATK_IMMUNE])
 				return false
 			if has_flag(uid, "battle_immune_lightning") and battle_vs["type"] == "Lightning":
 				add_log("%s cannot be destroyed by battle with a Lightning unit." % name_of(uid))
+				return false
+			# 2026-11-24 Parasitic Carnivore Plant (220): "cannot be Destroyed by Battle with an Earth Unit".
+			if has_flag(uid, "battle_immune_earth") and battle_vs["type"] == "Earth":
+				add_log("%s cannot be destroyed by battle with an Earth unit." % name_of(uid))
 				return false
 		_guardian_replacement(uid)
 		if status_count(uid, "eternal") > 0:
 			decrement_status(uid, "eternal")
 			add_log("Eternal prevents the destruction of %s (Eternal -1)." % name_of(uid))
 			return false
-	if _mithral_replacement(uid):
-		return false
 	var p: int = inst["ctl"]
 	var label := public_label(uid)
 	var was_unit: bool = inst["zone"] == "unit"
@@ -1093,20 +1170,6 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 			"set_turn": int(snap.get("set_turn", -1)), "column": snap["slot"] if snap["zone"] == "backrow" else -1})
 	return true
 
-
-## Mithral Dome (192, 2026-11-10): "If your Spell, Trap or Power would be Destroyed, you can Destroy this
-## card instead." A Dome of the card's controller (not the card itself) is destroyed in its place. The
-## replacement is always taken (a choice cannot be asked inside a destruction); true when it was.
-func _mithral_replacement(uid: int) -> bool:
-	if not (cards[uid]["zone"] in ["backrow", "power"]):
-		return false
-	for dome in power_cards(int(cards[uid]["ctl"])):
-		if dome != uid and has_flag(dome, "mithral_dome"):
-			var lab := public_label(uid)
-			add_log("%s is destroyed instead of %s." % [name_of(dome), lab])
-			destroy(dome, "effect", dome, int(cards[dome]["ctl"]))
-			return true
-	return false
 
 
 ## Man's Best Friend: if your Warrior in its column would be destroyed, give it Eternal and destroy MBF.

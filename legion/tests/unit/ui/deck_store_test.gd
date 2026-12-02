@@ -19,9 +19,11 @@ func after_test() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(DeckStore.PATH))
 
 
+## 2026-11-24: CardDB.all() is in sheet index order and Draw Virus (44, disabled: never addable) is index 1, so
+## the fixtures take the first card that is not disabled.
 func _extra_id() -> int:
 	for d in CardDB.all():
-		if CardDB.is_extra_category(d["category"]):
+		if CardDB.is_extra_category(d["category"]) and not CardDB.is_disabled(int(d["id"])):
 			return int(d["id"])
 	return -1
 
@@ -77,7 +79,7 @@ func test_filters() -> void:
 
 func _main_id() -> int:
 	for d in CardDB.all():
-		if not CardDB.is_extra_category(d["category"]):
+		if not CardDB.is_extra_category(d["category"]) and not CardDB.is_disabled(int(d["id"])):
 			return int(d["id"])
 	return -1
 

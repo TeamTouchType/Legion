@@ -68,7 +68,8 @@ func test_dante_once_per_turn_and_on_field_are_separate_blocks() -> void:
 	assert_array(keys).is_equal(["Materials", "On Summon", "Once per turn", "On Field", "On Destruction"])
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
 	p.show_card(v)
-	assert_int(p.count_text("You can apply 1 Cleanse or 5 Burn to a Unit.")).is_equal(1)
+	assert_int(p.count_text("You can apply 1 Cleanse or 8 Burn to a Unit.")).is_equal(1)   # 8 Burn since 2026-11-24
+
 	assert_int(p.count_text("This Unit gains +2 ATK for each Burn on this Unit.")).is_equal(1)
 
 

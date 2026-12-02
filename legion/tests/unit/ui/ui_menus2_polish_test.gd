@@ -191,10 +191,11 @@ func test_reward_captions_are_section_titles() -> void:
 	assert_str(cap.text).is_equal("REWARDS CHOSEN")
 
 
-func test_reward_sub_panel_title_is_a_section_title() -> void:
-	var pv: Array = GameRewardPanels._reward_panel("Choose a card type", "")
-	auto_free(pv[0])
-	var t: Label = (pv[0] as Node).find_child("PanelTitle", true, false)
+func test_reward_picks_caption_is_a_section_title() -> void:
+	# Rewards v2 (24 Nov): the reward panes have no titles (the lit row names the reward); the
+	# PICKS caption beside the points gems keeps the SECTION style.
+	var picks: Control = auto_free(GameRewardPanels.new(null)._picks_plate(4, 4))
+	var t: Label = picks.find_child("PicksTitle", true, false)
 	assert_int((t.get_meta(&"title_text") as TitleText).tier).is_equal(TitleText.Tier.SECTION)
 
 
@@ -213,7 +214,7 @@ func test_subtitle_cap_tops_sit_16px_under_the_logo_baseline() -> void:
 
 
 func test_subtitle_spans_the_logo_width() -> void:
-	# P batch (owner, 18 Nov): "RISE OF THE ARCANE" is as wide as the LEGION logo (whole-px
+	# P batch (owner, 18 Nov): the subtitle is as wide as the LEGION logo (whole-px
 	# tracking, so within half a px per glyph gap).
 	var tol := float(MainMenu.SUBTITLE_TEXT.length() - 1) / 2.0
 	assert_int(MainMenu.subtitle_spacing()).is_greater(0)

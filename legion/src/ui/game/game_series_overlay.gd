@@ -13,8 +13,10 @@ const HERO_CTA_W := 240.0
 ## Card kinds in list order (CardDB.KIND_ORDER, M8).
 const DECK_SORT := CardDB.KIND_ORDER
 const PAUSE_W := 440.0
-## P batch (owner, 18 Nov): width of the deck-locked-in waiting modal.
+## P batch (owner, 18 Nov): width of the deck-locked-in waiting modal (and of the rewards wait).
 const WAIT_W := 560.0
+## Rewards v2 (owner, 24 Nov): the rewards modal's largest size (it holds the list and the pane).
+const REWARDS_SIZE := Vector2(1260, 880)
 ## Draft offer: scale of a hovered card, and the row height that leaves room for it.
 const DRAFT_HOVER_SCALE := 1.06
 const DRAFT_CARD_ROOM := 400.0
@@ -134,12 +136,13 @@ func layout_pause(w: float, h: float) -> void:
 
 ## Centres the stage modal (and the pile popup) in the left-hand play area. J15 (owner, 22 Oct): its dim
 ## fills the window from the top edge (the top strip's buttons are raised above it in place) and, after a
-## game (rewards, next game, series over), the sidebar too. During the deck choice the sidebar stays live:
-## it holds the draft's "Your draft" list.
+## game (next game, series over), the sidebar too. During the deck choice the sidebar stays live: it holds
+## the draft's "Your draft" list. Playtest 2 Dec 2026 (owner: "the side panel should be interactable during
+## the rewards screen"): so does it while choosing rewards (sidebar_live).
 func place_modals() -> void:
-	var region := Rect2(0, GameScreen.TOP_H, gs.size.x - gs.sidebar_w, gs.size.y - GameScreen.TOP_H)
+	var region := modal_region()
 	overlay_dim.position = Vector2.ZERO
-	overlay_dim.size = Vector2(gs.size.x - gs.sidebar_w, gs.size.y) if String(gs.view.get("stage", "")) == "decks" else gs.size
+	overlay_dim.size = Vector2(gs.size.x - gs.sidebar_w, gs.size.y) if sidebar_live() else gs.size
 	var sz := Vector2(minf(_overlay_want.x, region.size.x - 40.0), minf(_overlay_want.y, region.size.y - 24.0))
 	# F01: the content's minimum width follows the window, so a small window never forces the
 	# modal wider than the play area (it would clip); the content scrolls inside instead.
@@ -151,6 +154,20 @@ func place_modals() -> void:
 	overlay.position = region.position + (region.size - sz) / 2.0
 	pile_popup.position = Vector2(40, GameScreen.TOP_H + 26.0)
 	pile_popup.size = Vector2(maxf(200.0, gs.size.x - gs.sidebar_w - 80.0), maxf(160.0, gs.size.y - GameScreen.TOP_H - GameScreen.HAND_H - 40.0))
+
+
+## The rect the stage modal is centred in: the play area left of the sidebar, under the top strip.
+## Playtest 2 Dec 2026 (owner: "the reward modal moved over to be centred on the field"): the rewards
+## too (they were centred on the whole window, over the sidebar, since rewards v2).
+func modal_region() -> Rect2:
+	return Rect2(0, GameScreen.TOP_H, gs.size.x - gs.sidebar_w, gs.size.y - GameScreen.TOP_H)
+
+
+## True on the series stages whose dim leaves the sidebar uncovered and live: the deck choice and the
+## rewards (playtest 2 Dec 2026). After the rewards (next game, series over) it covers the window.
+func sidebar_live() -> bool:
+	var stage := String(gs.view.get("stage", ""))
+	return stage == "decks" or stage == Series.STAGE_REWARDS
 
 
 ## Shrinks the modal to its content once the layout has settled (two frames).
@@ -174,7 +191,7 @@ func _fit_overlay() -> void:
 
 ## Width of the stage modal in the current window (its stage maximum, narrowed to the play area).
 func modal_width() -> float:
-	return minf(_overlay_max.x, gs.size.x - gs.sidebar_w - 40.0)
+	return minf(_overlay_max.x, modal_region().size.x - 40.0)
 
 
 ## Minimum width of the modal's content for a modal `w` wide (chrome, glow room and slack off).
@@ -305,19 +322,18 @@ class PauseRunes extends Control:
 		draw_circle(c, 2.5, Color(UIStyle.BAD, 0.8), true, -1.0, true)
 
 
-## Your current deck (between games): every card once, with its number of copies.
+## Your current deck (between games): every card once, with its number of copies. Rewards v2 (24 Nov):
+## copies with different upgrades are shown apart, each with its stamps.
 func _show_deck() -> void:
 	GameUi.clear(pile_box)
 	var cards: Array = gs.view.get("deck", [])
-	var counts := {}
-	var order := []
-	for c in cards:
-		if not counts.has(c["id"]):
-			order.append(c)
-		counts[c["id"]] = counts.get(c["id"], 0) + 1
-	# P batch (owner, 18 Nov): Basic units first, then by cost, like the card list.
+	var groups := GameRewardPanels.deck_groups(cards, true)
+	# Owner, 24 Nov: the sheet's index order, like every card list (was by cost, 18 Nov).
 	var rank := CardDB.catalogue_rank()
-	order.sort_custom(func(a, b): return CardBrowser.cost_before(CardDB.get_def(int(a["id"])), CardDB.get_def(int(b["id"])), rank))
+	groups.sort_custom(func(a, b):
+		if a["id"] == b["id"]:
+			return (a["upgrades"] as Array).size() < (b["upgrades"] as Array).size()
+		return int(rank.get(int(a["id"]), 1 << 30)) < int(rank.get(int(b["id"]), 1 << 30)))
 	(pile_popup as HousePanel).set_tag("%d cards" % cards.size())
 	var head := HBoxContainer.new()
 	pile_box.add_child(head)
@@ -332,16 +348,16 @@ func _show_deck() -> void:
 	flow.add_theme_constant_override("h_separation", 10)
 	flow.add_theme_constant_override("v_separation", 10)
 	pile_box.add_child(flow)
-	for c in order:
+	for g in groups:
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
 		flow.add_child(cell)
-		var w := CardWidget.new().setup(MatchView.summary_view(c), "hand")
+		var w := CardWidget.new().setup(GameRewardPanels.card_view(g["card"], g["upgrades"]), "hand")
 		w.auto_hover = true
 		w.right_pressed.connect(gs.inspect.inspect_widget)
 		cell.add_child(w)
-		if int(counts[c["id"]]) > 1:
-			var n := UIStyle.label("×%d" % int(counts[c["id"]]), 15, UIStyle.GOLD_HI, false, true)
+		if int(g["count"]) > 1:
+			var n := UIStyle.label("×%d" % int(g["count"]), 15, UIStyle.GOLD_HI, false, true)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cell.add_child(n)
 	pile_popup.z_index = UiLayers.PILE_POPUP
@@ -369,7 +385,10 @@ func render() -> void:
 	_force_rebuild = false
 	if not forced and stage == "decks" and overlay.visible and not gs.is_spectator() and decks != null and decks.update_in_place():
 		return
+	rewards.park()   # rewards v2: Add a card's list survives the rebuild
 	GameUi.clear(overlay_box)
+	if stage != Series.STAGE_REWARDS:
+		rewards.drop_parked()
 	if stage == "game" or stage == "":
 		overlay.visible = false
 		overlay_dim.visible = false
@@ -393,10 +412,12 @@ func render() -> void:
 	# P batch (owner, 18 Nov): the deck-locked-in wait (a finished draft, or a deck chosen) is a
 	# narrow modal, not the full deck-choice width.
 	var key := "decks_wait" if deck_waiting() else stage
+	if stage == "rewards" and bool(view.get("rewards", {}).get("done", false)):
+		key = "rewards_wait"   # rewards v2: the finished player's wait is narrow too
 	match key:
 		"decks": want = Vector2(1180, 860)
-		"decks_wait": want = Vector2(WAIT_W, 640)
-		"rewards": want = Vector2(740, 900)
+		"decks_wait", "rewards_wait": want = Vector2(WAIT_W, 640)
+		"rewards": want = REWARDS_SIZE
 		"first_player": want = Vector2(660, 640)   # G05: room for the ready plate; fits to content
 		"over": want = Vector2(660, 760)
 	_overlay_max = want
@@ -416,7 +437,7 @@ func render() -> void:
 		return
 	match stage:
 		"decks": _render_decks()
-		"rewards": rewards.render()
+		"rewards": _fixed_height = rewards.render()
 		"first_player": _render_first()
 		"over": _render_over()
 	if stage == "first_player" and view.has("deck"):
@@ -472,7 +493,12 @@ func _stage_header(stage: String) -> Control:
 ## online opponent has pressed Ready up on the next-game screen (it replaced "<name> is ready.").
 ## Never against the bot (it is ready at once) nor in hot-seat (one press counts for both).
 func opponent_ready_tick(seat: int) -> bool:
-	if String(gs.view.get("stage", "")) != "first_player" or not gs.is_network() or gs.is_spectator() or seat == gs.me():
+	if gs.is_spectator() or seat == gs.me():
+		return false
+	if String(gs.view.get("stage", "")) == Series.STAGE_REWARDS:
+		# Rewards v2 (24 Nov): the opponent has finished choosing (was a "has finished choosing" chip).
+		return bool(gs.view.get("rewards", {}).get("opponent_done", false))
+	if String(gs.view.get("stage", "")) != "first_player" or not gs.is_network():
 		return false
 	return bool(gs.view.get("next", {}).get("opponent_ready", false))
 

@@ -36,7 +36,7 @@ func test_view_carries_the_effect_set_base_of_a_copying_unit() -> void:
 	var df := CardDB.get_def(LOAK)
 	assert_that(v["printed_atk"]).is_equal(df["atk"])
 	assert_int(int(v["base_atk"])).is_equal(20)
-	assert_int(int(v["base_def"])).is_equal(14)
+	assert_int(int(v["base_def"])).is_equal(20)                # Solomon, the Captain 20/20 since 2026-11-24
 	assert_int(int(v["atk"])).is_equal(20)
 
 
@@ -66,7 +66,7 @@ func test_hidden_card_view_never_carries_a_base() -> void:
 
 
 func test_details_tile_shows_the_copied_base_of_a_varies_unit() -> void:
-	# Arrange: Loak's printed ATK/DEF vary ("?"); it copied Solomon's 20/14.
+	# Arrange: Loak's printed ATK/DEF vary ("?"); it copied Solomon's 20/20 (2026-11-24).
 	var s := _loak_copying_solomon()
 	var v := MatchView.card_view(s["m"], s["loak"], 0)
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
@@ -76,8 +76,7 @@ func test_details_tile_shows_the_copied_base_of_a_varies_unit() -> void:
 	p.show_card(v)
 	# Assert: the base is the copied stat (not "?"), and the current value equals it, so it is
 	# drawn in the plain text colour (no buff / debuff colour).
-	assert_int(p.count_text("Base:\n20")).is_equal(1)
-	assert_int(p.count_text("Base:\n14")).is_equal(1)
+	assert_int(p.count_text("Base:\n20")).is_equal(2)          # ATK and DEF both 20 (2026-11-24)
 	assert_int(p.count_text("Base: ?")).is_equal(0)
 	var num := _num_label(p, "20")
 	assert_object(num).is_not_null()

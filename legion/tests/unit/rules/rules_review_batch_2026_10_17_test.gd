@@ -210,20 +210,22 @@ func test_review_extra_availability_is_private() -> void:
 	assert_int(int(v0["extra_avail"]["methods"][0]["uid"])).is_equal(tyde)
 
 
-## Magentric tributed through Tag Team - S's On Summon Fusion still gives the Fusion unit its tribute
-## bonus: 1 Cleanse since 2026-11-03 (it was 2 Pierce). 2026-11-17: Tag Team - S fuses only units in its
-## column (itself included), so Magentric (20 ATK) behind it plus Tag Team - S (Earth) make Geolock Colossus.
-func test_review_magentric_bonus_through_tag_team_s_trigger() -> void:
+## Magentric tributed through a triggered (On Summon) Fusion still gives the Fusion unit its tribute bonus:
+## 1 Cleanse since 2026-11-03 (it was 2 Pierce). 2026-11-18: Tag Team - S no longer Fusion Summons, so the
+## trigger is Bronze Salaman's On Summon; Magentric (Beast) + a Basic Dragon (Physical) make Owlbear Druid.
+func test_review_magentric_bonus_through_a_triggered_fusion() -> void:
 	var m := TB.make()
-	var mag := TB.unit(m, 0, 69, 3)                            # Beast, back row column 1
-	TB.unit(m, 0, 116, 1)                                      # Basic Dragon (Physical), column 2: not a material
-	var colossus := TB.card(m, 0, 57, "extra")                 # Geolock Colossus: 20+ ATK-or-DEF unit + Earth unit
-	var tts := TB.summon(m, 0, 8, 0)                           # Tag Team - S (Warrior, Earth) in front of Magentric
-	for v in [1, colossus, mag, tts, 0]:
+	var mag := TB.unit(m, 0, 69, 3)                            # Magentric: Beast, back row column 1
+	var dr := TB.unit(m, 0, 116, 1)                            # Basic Dragon (Physical)
+	var owl := TB.card(m, 0, 189, "extra")                     # Owlbear Druid: Beast Unit + Physical Unit
+	TB.special(m, 0, 186, 0)                                   # Bronze Salaman: On Summon may Fusion Summon
+	for v in [1, owl, mag, dr, 3]:
 		assert_str(_answer(m, v)).is_empty()
-	assert_str(m.cards[colossus]["zone"]).is_equal("unit")
-	assert_int(m.status_count(colossus, "cleanse")).is_equal(1)
-	assert_int(m.status_count(colossus, "pierce")).is_equal(0)
+	assert_str(m.cards[owl]["zone"]).is_equal("unit")
+	assert_str(_answer(m, owl)).is_empty()                     # 2026-11-24: Magentric's Cleanse is optional and targeted
+	assert_int(m.status_count(owl, "cleanse")).is_equal(1)
+	assert_int(m.status_count(owl, "pierce")).is_equal(0)
+
 
 
 ## Chaos Witch's Type carries Mage Fusion materials: a Water Mage under a Fire Witch is a Fire Mage.

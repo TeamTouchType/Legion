@@ -121,9 +121,9 @@ func test_traps_cannot_activate_on_own_turn() -> void:
 ## Kaya's On Destruction (take 10 Damage, then add a card from Spent to Hand) is the ordered effect now.
 func test_own_hp_reaching_zero_in_ordered_loss_ends_before_second_step() -> void:
 	var m := TB.make()
-	var kaya := TB.unit(m, 0, 170, 0)           # Grandmother Kaya: take 10, then add a Spent card to Hand
+	var kaya := TB.unit(m, 0, 170, 0)           # Grandmother Kaya: take 6 (2026-11-18), then add a Spent card to Hand
 	var spent := TB.card(m, 0, TB.WATER, "spent")
-	m.players[0]["hp"] = 10
+	m.players[0]["hp"] = 6
 	m.destroy(kaya, "effect", -1, 1)
 	m.run()
 	assert_str(TB.choose(m, ["Yes"])).is_empty()
@@ -146,13 +146,15 @@ func test_narzyl_destroying_crevasse_resolves_narzyl_rune_before_crevasse_paraly
 	assert_int(m.status_count(narzyl, "rune")).is_equal(1)
 
 
-func test_necrovast_destruction_can_move_exhausted_card_to_draw() -> void:
+## 2026-11-18: Necrovast's Exhaust-to-Draw move happens when it is Sacrificed or Tributed (it was its On
+## Destruction).
+func test_necrovast_sacrificed_can_move_exhausted_card_to_draw() -> void:
 	var m := TB.make()
 	var nv := TB.unit(m, 0, 64, 0)
 	var ex := TB.card(m, 0, 28, "exhaust")
-	m.destroy(nv, "effect", -1, 1)
-	m.run()
+	assert_str(m.submit(0, {"t": "sacrifice", "uid": nv})).is_empty()
 	assert_str(m.pending["kind"]).is_equal("select")
+
 	TB.choose_uids(m, [ex])
 	assert_str(m.cards[ex]["zone"]).is_equal("draw")
 
@@ -239,7 +241,7 @@ func test_hypnotised_unit_can_be_arcane_material_and_goes_to_its_owners_spent() 
 	assert_str(TB.choose_uids(m, [victim])).is_empty()
 	TB.choose(m, ["Front row, column 1"])
 	TB.choose(m, ["Attack"])
-	assert_int(m.atk_of(roma)).is_equal(3 * 10)                # Roma +10 per Rune since 2026-11-03
+	assert_int(m.atk_of(roma)).is_equal(3 * 8)                 # Roma +8 per Rune since 2026-11-24
 	assert_bool(victim in m.players[1]["spent"]).is_true()
 
 
@@ -291,13 +293,13 @@ func test_delayed_gratification_under_snunday_still_gives_plus_one_ap() -> void:
 
 func test_snunday_flips_continuous_aura_while_active_and_restores_after() -> void:
 	var m := TB.make()
-	TB.unit(m, 0, 159, 0)                       # Divine Serpent - Body: adjacent +8 DEF (2026-11-10)
+	TB.unit(m, 0, 159, 0)                       # Divine Serpent - Body: adjacent +6 DEF (2026-11-24)
 	var friend := TB.unit(m, 0, TB.WATER, 1, "atk", 8, 20)
-	assert_int(m.def_of(friend)).is_equal(20 + 8)
+	assert_int(m.def_of(friend)).is_equal(20 + 6)
 	_cast(m, 0, 154)
-	assert_int(m.def_of(friend)).is_equal(20 - 8)
+	assert_int(m.def_of(friend)).is_equal(20 - 6)
 	TB.to_turn2(m)
-	assert_int(m.def_of(friend)).is_equal(20 + 8)
+	assert_int(m.def_of(friend)).is_equal(20 + 6)
 
 
 # L15 (2026-11-05): "all new and ongoing" gains are reversed, so a gain from before Snunday is too.

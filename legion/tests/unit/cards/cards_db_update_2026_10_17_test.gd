@@ -167,14 +167,17 @@ func test_c019_shapeshifter_loak_destroyed_can_give_eternal_to_a_mage_in_its_col
 
 
 func test_c021_c022_c023_c161_divine_units_apply_one_cleanse() -> void:
-	for id in [21, 22, 23, 161]:
+	# 2026-11-18: the shared Eternal + Cleanse On Summon is gone: Shen and Zorath have none, Auric gets 1 Cleanse,
+	# Neva 1 Eternal (cards_db_update_2026_11_18_test). 2026-11-24: Shen gets 1 Cleanse, Auric none.
+	var expect := {21: [1, 0], 22: [0, 0], 23: [0, 0], 161: [0, 1]}
+	for id in expect:
 		var m := TB.make()
 		var u := TB.special(m, 0, id, 0)
-		assert_int(m.status_count(u, "cleanse")).override_failure_message(str(id)).is_equal(1)
-		assert_int(m.status_count(u, "eternal")).override_failure_message(str(id)).is_equal(1)
+		assert_int(m.status_count(u, "cleanse")).override_failure_message(str(id)).is_equal(expect[id][0])
+		assert_int(m.status_count(u, "eternal")).override_failure_message(str(id)).is_equal(expect[id][1])
 	var auric := CardDB.get_def(23)
-	assert_int(auric["atk"]).is_equal(30)
-	assert_int(auric["def"]).is_equal(16)
+	assert_int(auric["atk"]).is_equal(22)                         # 26/20 since 2026-11-18, 22/26 since 2026-11-24
+	assert_int(auric["def"]).is_equal(26)
 
 
 # ---------------------------------------------------------------- Stormcaller, Sweeper, Abysslord
@@ -216,18 +219,17 @@ func test_c059_abysslord_destroys_a_spell_or_trap_without_reveal() -> void:
 
 # ---------------------------------------------------------------- Accio, Dante, Solomon the Captain
 
-func test_c030_accio_sends_a_draw_unit_to_spent_then_retains_a_hand_unit() -> void:
+## 2026-11-24: "You can apply 1 Retain to a Unit in your Hand" (no Draw-to-Spent cost any more).
+func test_c030_accio_retains_a_hand_unit_without_sending_a_draw_unit() -> void:
 	var m := TB.make(7, 0)
 	var du := TB.card(m, 0, BEAST_WATER, "draw")
 	TB.card(m, 0, SACRED_OFFERINGS, "draw")
 	var hu := TB.card(m, 0, BEAST_FIRE, "hand")
 	var hs := TB.card(m, 0, ASSASSINATE, "hand")
 	TB.summon(m, 0, 30, 0)
-	assert_array(_opts(m)).contains_exactly_in_any_order([-1, du])
-	TB.choose_uids(m, [du])
-	assert_str(m.cards[du]["zone"]).is_equal("spent")
-	assert_array(_opts(m)).contains_exactly([hu])                # units in Hand only
+	assert_array(_opts(m)).contains_exactly_in_any_order([-1, hu])   # units in Hand only
 	TB.choose_uids(m, [hu])
+	assert_str(m.cards[du]["zone"]).is_equal("draw")
 	assert_int(m.status_count(hu, "retain")).is_equal(1)
 	assert_int(m.status_count(hs, "retain")).is_equal(0)
 
@@ -243,27 +245,29 @@ func test_c030_accio_skip_sends_nothing_and_retains_nothing() -> void:
 	assert_int(m.status_count(hu, "retain")).is_equal(0)
 
 
-# 2026-11-10: Dante is a Fusion (28 ATK) and gains +2 ATK per Burn on itself (was +1).
-func test_c036_dante_burns_every_unit_and_gains_two_atk_per_own_burn() -> void:
+# 2026-11-10: Dante is a Fusion and gains +2 ATK per Burn on itself (was +1). 2026-11-18: its On Summon Heals
+# 6 HP instead of burning every unit.
+func test_c036_dante_heals_on_summon_and_gains_two_atk_per_own_burn() -> void:
 	var m := TB.make()
 	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	var foe := TB.unit(m, 1, BEAST_WATER, 0)
-	var foe_back := TB.unit(m, 1, MAGE_FIRE, 3)                  # protected units burn too
 	var dante := TB.special(m, 0, 36, 0)
-	for u in [ally, foe, foe_back, dante]:
-		assert_int(m.status_count(u, "burn")).is_equal(6)
-	assert_int(m.atk_of(dante)).is_equal(18 + 6 * 2)                # 18 ATK since 2026-11-17
+	for u in [ally, foe, dante]:
+		assert_int(m.status_count(u, "burn")).is_equal(0)
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP + 6)
+	m.apply_status(dante, "burn", 6)
+	assert_int(m.atk_of(dante)).is_equal(16 + 6 * 2)                # 16 ATK since 2026-11-18
 
 
-# 2026-11-10: the ability's Burn is 5 (was 10).
-func test_c036_dante_manual_five_burn_on_any_unit_once_per_turn() -> void:
+# 2026-11-10: the ability's Burn is 5 (was 10). 2026-11-18: 6. 2026-11-24: 8.
+func test_c036_dante_manual_eight_burn_on_any_unit_once_per_turn() -> void:
 	var m := TB.make()
 	var dante := TB.unit(m, 0, 36, 0)
 	var foe := TB.unit(m, 1, BEAST_WATER, 2)                     # not adjacent: any unit qualifies
 	assert_str(TB.ability(m, dante)).is_empty()
 	TB.choose_uids(m, [foe])
-	assert_str(TB.choose(m, ["5 Burn"])).is_empty()
-	assert_int(m.status_count(foe, "burn")).is_equal(5)
+	assert_str(TB.choose(m, ["8 Burn"])).is_empty()
+	assert_int(m.status_count(foe, "burn")).is_equal(8)
 	assert_str(TB.ability(m, dante)).is_not_empty()               # once per turn
 
 
@@ -272,24 +276,24 @@ func test_c036_dante_burning_itself_raises_its_atk_and_cleanse_lowers_it() -> vo
 	var dante := TB.unit(m, 0, 36, 0)
 	TB.ability(m, dante)
 	TB.choose_uids(m, [dante])
-	assert_str(TB.choose(m, ["5 Burn"])).is_empty()
-	assert_int(m.atk_of(dante)).is_equal(18 + 5 * 2)             # 18 ATK (2026-11-17), +2 per Burn since 2026-11-10
+	assert_str(TB.choose(m, ["8 Burn"])).is_empty()
+	assert_int(m.atk_of(dante)).is_equal(16 + 8 * 2)             # 16 ATK, 8 Burn (2026-11-24), +2 per Burn since 2026-11-10
 	m.turn += 2
 	TB.ability(m, dante)
 	TB.choose_uids(m, [dante])
 	TB.choose(m, ["1 Cleanse"])
 	assert_int(m.status_count(dante, "burn")).is_equal(0)
-	assert_int(m.atk_of(dante)).is_equal(18)
+	assert_int(m.atk_of(dante)).is_equal(16)
 
 
 # 2026-11-03 (rule changed on purpose): +8 ATK while it is Protecting a unit; it used to be +10
-# while Protected by one. The aura still follows the board as units come and go.
-func test_c037_solomon_captain_gains_eight_only_while_protecting() -> void:
+# while Protected by one. The aura still follows the board as units come and go. 2026-11-24: +10.
+func test_c037_solomon_captain_gains_ten_only_while_protecting() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, 37, 0)
 	assert_int(m.atk_of(sol)).is_equal(20)                       # front row, nothing behind
 	var behind := TB.unit(m, 0, MAGE_WATER, 3)
-	assert_int(m.atk_of(sol)).is_equal(28)
+	assert_int(m.atk_of(sol)).is_equal(30)
 	TB.kill(m, behind)
 	assert_int(m.atk_of(sol)).is_equal(20)
 	var m2 := TB.make()
@@ -316,6 +320,9 @@ func test_c069_magentric_tributed_for_a_fusion_gives_it_one_cleanse() -> void:
 	TB.choose(m, ["Front row, column 1"])
 	TB.choose(m, ["Attack"])
 	assert_str(m.cards[wyrm]["zone"]).is_equal("unit")
+	# 2026-11-24: "If this Unit is Sacrificed or Tributed: you can apply 1 Cleanse to a Unit" (chosen; was automatic).
+	assert_bool(_opts(m).has(wyrm)).is_true()
+	TB.choose_uids(m, [wyrm])
 	assert_int(m.status_count(wyrm, "cleanse")).is_equal(1)
 	assert_int(m.status_count(wyrm, "pierce")).is_equal(0)
 
@@ -329,6 +336,7 @@ func test_c069_magentric_tributed_for_an_arcane_gives_it_one_cleanse() -> void:
 	TB.choose_uids(m, [mag])
 	TB.choose(m, ["Front row, column 1"])
 	assert_str(m.cards[nec]["zone"]).is_equal("unit")
+	TB.choose_uids(m, [nec])                                     # 2026-11-24: the Cleanse is chosen
 	assert_int(m.status_count(nec, "cleanse")).is_equal(1)
 	assert_int(m.status_count(nec, "pierce")).is_equal(0)
 
@@ -358,11 +366,12 @@ func test_c069_magentric_exhausted_for_a_spirit_summon_gives_cleanse() -> void:
 	TB.choose_uids(m, [mag])
 	TB.choose(m, ["Front row, column 1"])
 	assert_str(m.cards[cliff]["zone"]).is_equal("unit")
+	TB.choose_uids(m, [cliff])                                   # 2026-11-24: the Cleanse is chosen
 	assert_int(m.status_count(cliff, "pierce")).is_equal(0)
 	assert_int(m.status_count(cliff, "cleanse")).is_equal(1)    # owner, 18 Nov: Spirit materials are Tributes too
 	var df := CardDB.get_def(MAGENTRIC)
-	assert_int(df["atk"]).is_equal(20)                           # 20/20 -> 16/16 on 2026-11-03, 20/16 on 2026-11-10
-	assert_int(df["def"]).is_equal(16)
+	assert_int(df["atk"]).is_equal(16)                           # 20/20 -> 16/16 on 2026-11-03, 20/16 on 2026-11-10, 18/14 on 2026-11-18, 16/10 on 2026-11-24
+	assert_int(df["def"]).is_equal(10)
 
 
 # ---------------------------------------------------------------- Faerie, Wukong, Narzyl, Diggie
@@ -375,7 +384,7 @@ func test_c071_faerie_flight_grants_nimble_to_any_unit() -> void:
 	TB.choose_uids(m, [ally])
 	assert_int(m.status_count(ally, "nimble")).is_equal(1)
 	assert_int(m.status_count(ff, "nimble")).is_equal(0)
-	assert_int(CardDB.get_def(71)["def"]).is_equal(18)           # 16 -> 18 on 2026-11-03
+	assert_int(CardDB.get_def(71)["def"]).is_equal(14)           # 16 -> 18 on 2026-11-03 -> 14 on 2026-11-24
 
 
 func test_c072_myth_wukong_gains_nimble_on_summon() -> void:
@@ -557,36 +566,36 @@ func test_c172_tyde_sacrificed_no_longer_destroys_anything() -> void:
 
 # ---------------------------------------------------------------- Solomon the Tyrannical
 
-# 2026-11-10: Solomon, the Tyrannical destroys the unit it is Protected by (the one in front of it); it
-# used to exhaust the unit it was Protecting.
-func test_c181_solomon_tyrannical_destroys_the_unit_protecting_it() -> void:
+# 2026-11-10: Solomon, the Tyrannical destroyed the unit it was Protected by. 2026-11-18: it Exhausts the unit
+# it is Protecting (the one behind it) for 1 Eternal and a permanent +4 ATK. 2026-11-24 (owner): one of your units
+# in its column, for 1 Eternal and a permanent +6 ATK.
+func test_c181_solomon_tyrannical_exhausts_a_unit_of_yours_in_its_column() -> void:
 	var m := TB.make()
-	var sol := TB.unit(m, 0, 181, 3)
-	var guard := TB.unit(m, 0, MAGE_WATER, 0)
-	TB.unit(m, 0, MAGE_FIRE, 1)                                  # not protecting Solomon
-	var warrior := TB.card(m, 0, WARRIOR_WATER, "spent")         # the old Spent cost is gone
+	var sol := TB.unit(m, 0, 181, 0)
+	var guarded := TB.unit(m, 0, MAGE_WATER, 3)
+	TB.unit(m, 0, MAGE_FIRE, 1)                                  # not in Solomon's column
 	var ap: int = 5
 	m.players[0]["ap"] = ap
 	assert_str(TB.ability(m, sol)).is_empty()
-	assert_array(_opts(m)).contains_exactly([guard])
-	TB.choose_uids(m, [guard])
-	assert_str(m.cards[guard]["zone"]).is_equal("spent")
-	assert_str(m.cards[warrior]["zone"]).is_equal("spent")
+	assert_array(_opts(m)).contains_exactly([guarded])
+	TB.choose_uids(m, [guarded])
+	assert_str(m.cards[guarded]["zone"]).is_equal("exhaust")
 	assert_int(m.status_count(sol, "eternal")).is_equal(1)
-	assert_int(m.players[0]["ap"]).is_equal(ap + 1)
+	assert_int(m.atk_of(sol)).is_equal(24 + 6)
+	assert_int(m.players[0]["ap"]).is_equal(ap)
 	assert_str(TB.ability(m, sol)).is_not_empty()                 # once per turn
 
 
-# 2026-11-10: the ability needs a unit in front of Solomon (Protected by); Protecting one is not enough.
-func test_c181_solomon_tyrannical_needs_to_be_protected() -> void:
+# 2026-11-18: the ability needs a unit behind Solomon (Protecting); being Protected is not enough. 2026-11-24: any
+# unit of yours in its column will do (in front of it too); it needs one.
+func test_c181_solomon_tyrannical_needs_a_unit_of_yours_in_its_column() -> void:
 	var m := TB.make()
-	var sol := TB.unit(m, 0, 181, 0)                             # front row: protecting the unit behind
-	TB.unit(m, 0, MAGE_WATER, 3)
-	TB.card(m, 0, WARRIOR_WATER, "spent")
-	assert_str(TB.ability(m, sol)).is_not_empty()
+	var sol := TB.unit(m, 0, 181, 3)                             # back row, protected by the unit in front
+	TB.unit(m, 0, MAGE_WATER, 0)
+	assert_str(TB.ability(m, sol)).is_empty()
 	var m2 := TB.make()
-	var sol2 := TB.unit(m2, 0, 181, 3)                           # back row, nobody in front of it
-	TB.unit(m2, 0, MAGE_WATER, 1)
+	var sol2 := TB.unit(m2, 0, 181, 0)                           # front row, nobody behind it
+	TB.unit(m2, 0, MAGE_WATER, 4)
 	assert_str(TB.ability(m2, sol2)).is_not_empty()
 
 
@@ -629,8 +638,8 @@ func test_c095_c065_c183_arcane_costs_and_stats_follow_the_new_source() -> void:
 	assert_str(mimic["cost_kind"]).is_equal("arcane")
 	assert_int(mimic["cost"]).is_equal(2)
 	assert_that(mimic["atk"]).is_null()
-	var null_u := CardDB.get_def(65)                             # 2026-11-03 stats
-	assert_int(null_u["atk"]).is_equal(36)
+	var null_u := CardDB.get_def(65)                             # 2026-11-24 stats
+	assert_int(null_u["atk"]).is_equal(34)
 	assert_int(null_u["def"]).is_equal(12)
 	var yam := CardDB.get_def(183)
 	assert_int(yam["cost"]).is_equal(3)
@@ -673,14 +682,20 @@ func test_c183_yamata_spirit_summon_exhausts_three_cost_and_deals_no_start_of_tu
 	assert_int(m.players[0]["hp"]).is_equal(hp0)
 
 
-# 2026-11-10: On Destruction its controller takes 10 (was 12).
-func test_c181_solomon_tyrannical_keeps_summon_pierce_and_takes_ten_on_destruction() -> void:
+# 2026-11-10: On Destruction its controller took 10 (was 12). 2026-11-18: On Summon +1 AP (was 2 Pierce); On
+# Destruction 8 Burn to each of its controller's units (no Damage).
+func test_c181_solomon_tyrannical_gains_ap_on_summon_and_burns_its_side_on_destruction() -> void:
 	var m := TB.make()
+	var ap0: int = m.players[0]["ap"]
 	var sol := TB.special(m, 0, 181, 0)
-	assert_int(m.status_count(sol, "pierce")).is_equal(2)
+	assert_int(m.status_count(sol, "pierce")).is_equal(0)
+	assert_int(m.players[0]["ap"]).is_equal(ap0 + 1)
+	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	var hp0: int = m.players[0]["hp"]
 	TB.kill(m, sol)
-	assert_int(m.players[0]["hp"]).is_equal(hp0 - 10)
+	assert_int(m.players[0]["hp"]).is_equal(hp0)
+	assert_int(m.status_count(ally, "burn")).is_equal(12)        # 12 since 2026-11-24
+
 
 
 ## Review 2026-10-17: "Exhaust this unit: ..." is a cost of the unit on the Field. If Neva leaves
@@ -697,5 +712,5 @@ func test_c161_neva_destroyed_in_response_window_deals_nothing() -> void:
 	m.destroy(neva, "effect", -1, 1)                           # stands in for an opponent's response
 	while not m.pending.is_empty() and TB.pend_kind(m) == "trap_response":
 		TB.choose(m, ["Skip"])
-	assert_str(m.cards[neva]["zone"]).is_equal("exhaust")       # a Spirit leaving the Field
+	assert_str(m.cards[neva]["zone"]).is_equal("spent")         # 2026-11-18: a Unit again (no Exhaust)
 	assert_int(m.players[1]["hp"]).is_equal(hp1)

@@ -26,8 +26,8 @@ const MAGENTRIC := 69
 const ALEISTER := 40
 const NETHER_PORTAL := 89
 const POLY := 82
-const TAG_TEAM_S := 8
-const TAG_TEAM_FUSION := 57 # Geolock Colossus: Tag Team - S (Earth) plus a 20+ unit in its column
+const BRONZE_SALAMAN := 186 # On Summon: "You can Fusion Summon using Units you Control as Tribute"
+
 const UNSTABLE := 137
 const TRAP := 85            # any Trap: a face-down card opens hidden response windows
 
@@ -158,6 +158,9 @@ func test_f04_22_zone_commits_then_pays_and_summons_in_order() -> void:
 				assert_str(TB.pend_kind(m)).is_equal("slot")
 				assert_int(m.log_entries.size()).override_failure_message("%s: nothing logged before the zone" % method).is_equal(log_n)
 			assert_str(_answer(m, answers[i])).override_failure_message("%s step %d" % [method, i]).is_empty()
+		# 2026-11-24: a tributed Magentric asks for its optional Cleanse ("you can apply 1 Cleanse to a Unit").
+		if TB.pend_kind(m) == "select" and String(m.pending.get("prompt", "")).contains("Cleanse"):
+			CF.decline(m)
 		assert_bool(m.pending.is_empty()).override_failure_message("%s pending %s" % [method, m.pending]).is_true()
 		assert_str(m.cards[wyrm]["zone"]).override_failure_message(method).is_equal("unit")
 		assert_str(m.cards[wyrm]["stance"]).override_failure_message(method).is_equal("atk")
@@ -194,44 +197,41 @@ func test_f04_22_sepukku_destroyed_after_the_summon_and_its_zone_is_not_offered(
 	assert_int(TB.log_index(m, "Zeph, Monk of Ancient Wisdom is destroyed")).is_greater(TB.log_index(m, "summons " + WYRM_NAME))
 
 
-## 2026-11-17: Tag Team - S fuses only the units in its own column, itself included, so the flow uses
-## Geolock Colossus (20+ ATK-or-DEF unit + Earth unit, no On Summon): a 20-ATK Beast behind it plus
-## Tag Team - S (Earth). A Physical Dragon in another column is not a material.
-func test_f04_22_tag_team_trigger_cancel_and_stance() -> void:
+## 2026-11-18: Tag Team - S no longer Fusion Summons (it searches a Power), so the triggered Fusion flow uses
+## Bronze Salaman's On Summon ("You can Fusion Summon using Units you Control as Tribute"): Owlbear Druid
+## (Beast Unit + Physical Unit) from a Basic Beast and a Basic Dragon (Physical). Each choice before the
+## committing stance can be cancelled, leaving the board as it was.
+func test_f04_22_triggered_fusion_cancel_and_stance() -> void:
 	for k in 6:
 		var m := TB.make()
-		var b := TB.unit(m, 0, BEAST, 3, "atk", 20, 8)
-		TB.unit(m, 0, DRAGON, 1)
-		var wyrm := TB.card(m, 0, TAG_TEAM_FUSION, "extra")
-		var tt := TB.summon(m, 0, TAG_TEAM_S, 0)
-		assert_str(TB.pend_kind(m)).is_equal("confirm")    # "Fusion Summon using units in this column?"
+		var b := TB.unit(m, 0, BEAST, 3)
+		var dr := TB.unit(m, 0, DRAGON, 1)
+		var wyrm := TB.card(m, 0, WYRM, "extra")
+		var sal := TB.special(m, 0, BRONZE_SALAMAN, 0)
+		assert_str(TB.pend_kind(m)).is_equal("confirm")    # "Fusion Summon using units you control?"
 		var before := _state(m)
-		var answers := [1, wyrm, b, tt, 0]              # zone 0: Tag Team - S's own, freed by the Tribute
+		var answers := [1, wyrm, b, dr, 3]              # zone 3: the Beast's, freed by the Tribute
 		for i in k:
-			assert_int(int(m.pending["source"])).is_equal(tt)
+			assert_int(int(m.pending["source"])).is_equal(sal)
 			assert_str(_answer(m, answers[i])).is_empty()
 		if k == 0:
 			continue                                        # the opt-in itself: "No" declines
 		if k < answers.size():
 			assert_str(_cancel(m)).is_empty()
 			var after := _state(m)
-			assert_dict(after["cards"]).override_failure_message("Tag Team cancel at %d" % k).is_equal(before["cards"])
+			assert_dict(after["cards"]).override_failure_message("triggered Fusion cancel at %d" % k).is_equal(before["cards"])
 			assert_array(after["players"]).is_equal(before["players"])
 	var m2 := TB.make()
-	var b2 := TB.unit(m2, 0, BEAST, 3, "atk", 20, 8)
+	var b2 := TB.unit(m2, 0, BEAST, 3)
 	var dr2 := TB.unit(m2, 0, DRAGON, 1)
-	var wyrm2 := TB.card(m2, 0, TAG_TEAM_FUSION, "extra")
-	var tt2 := TB.summon(m2, 0, TAG_TEAM_S, 0)
-	assert_str(_answer(m2, 1)).is_empty()
-	assert_str(_answer(m2, wyrm2)).is_empty()
-	assert_str(_answer(m2, b2)).is_empty()
-	assert_str(_answer(m2, dr2)).is_equal("Invalid option.")     # another column: not a material
-	for v in [tt2, 0]:
+	var wyrm2 := TB.card(m2, 0, WYRM, "extra")
+	var sal2 := TB.special(m2, 0, BRONZE_SALAMAN, 0)
+	for v in [1, wyrm2, b2, dr2, 3]:
 		assert_str(_answer(m2, v)).is_empty()
 	assert_str(m2.cards[wyrm2]["zone"]).is_equal("unit")
 	assert_str(m2.cards[b2]["zone"]).is_equal("spent")
-	assert_str(m2.cards[tt2]["zone"]).is_equal("spent")
-	assert_str(m2.cards[dr2]["zone"]).is_equal("unit")
+	assert_str(m2.cards[dr2]["zone"]).is_equal("spent")
+	assert_str(m2.cards[sal2]["zone"]).is_equal("unit")
 
 
 func test_f04_22_illegal_and_stale_selections_are_rejected() -> void:

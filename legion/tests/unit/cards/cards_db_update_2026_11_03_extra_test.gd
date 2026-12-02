@@ -245,33 +245,36 @@ func test_c143_simorgh_blinds_the_opponent_twice_on_summon() -> void:
 	assert_int(m.status_count(ally, "blind")).is_equal(0)
 
 
-## 2026-11-10: the switch is your units only (it was every unit on the Field); Simorgh is 20/44.
+## 2026-11-10: the switch is your units only (it was every unit on the Field); Simorgh is 16/38 (2026-11-24).
 func test_c143_simorgh_second_ability_switches_atk_and_def_of_your_units_only_this_turn() -> void:
 	var m := TB.make()
-	var sim := TB.unit(m, 0, SIMORGH, 0)                                  # 20/44
+	var sim := TB.unit(m, 0, SIMORGH, 0)                                  # 16/38
 	var ally := TB.unit(m, 0, MAGE_WATER, 1, "atk", 6, 16)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0, "atk", 4, 18)
 	assert_str(TB.ability(m, sim, 1)).is_empty()
-	assert_int(m.atk_of(sim)).is_equal(44)
-	assert_int(m.def_of(sim)).is_equal(20)
+	assert_int(m.atk_of(sim)).is_equal(38)
+	assert_int(m.def_of(sim)).is_equal(16)
 	assert_int(m.atk_of(ally)).is_equal(16)
 	assert_int(m.atk_of(foe)).is_equal(4)                                 # the opponent's units keep theirs
 	assert_int(m.def_of(foe)).is_equal(18)
 	assert_int(m.status_count(foe, "blind")).is_equal(0)                  # the old Blind ability is gone
 	CF.end_turn(m)
-	assert_int(m.atk_of(sim)).is_equal(20)                                # until the end of this turn
+	assert_int(m.atk_of(sim)).is_equal(16)                                # until the end of this turn
 	assert_int(m.atk_of(ally)).is_equal(6)
 
 
 # ---------------------------------------------------------------- Akiramari
 
-func test_c146_akiramari_needs_three_basic_units() -> void:
+## 2026-11-24 (owner): "3 Basic Units with the same Type".
+func test_c146_akiramari_needs_three_basic_units_of_the_same_type() -> void:
 	var m := TB.make()
 	var b1 := TB.unit(m, 0, MAGE_WATER, 0)
-	var b2 := TB.unit(m, 0, MAGE_FIRE, 1)
+	var b2 := TB.unit(m, 0, DRAGON_WATER, 1)
 	var b3 := TB.unit(m, 0, MAGE_PHYSICAL, 2)
 	var tt := TB.unit(m, 0, TAG_TEAM_L, 3)
-	assert_bool(CF.fusion_mats_ok(m, AKIRAMARI, [b1, b2, b3])).is_true()
+	var b4 := TB.unit(m, 0, BEAST_WATER, 4)
+	assert_bool(CF.fusion_mats_ok(m, AKIRAMARI, [b1, b2, b4])).is_true()
+	assert_bool(CF.fusion_mats_ok(m, AKIRAMARI, [b1, b2, b3])).is_false()   # mixed Types
 	assert_bool(CF.fusion_mats_ok(m, AKIRAMARI, [b1, b2, tt])).is_false()
 	assert_bool(CF.fusion_mats_ok(m, AKIRAMARI, [b1, b3])).is_false()      # the old Basic + Physical pair
 
@@ -279,12 +282,13 @@ func test_c146_akiramari_needs_three_basic_units() -> void:
 func test_c146_akiramari_on_summon_searches_any_card_at_one_ap_less_and_heals_no_one() -> void:
 	var m := TB.make()
 	var b1 := TB.unit(m, 0, MAGE_WATER, 0)
-	var b2 := TB.unit(m, 0, MAGE_FIRE, 1)
-	var b3 := TB.unit(m, 0, MAGE_PHYSICAL, 2)
+	var b2 := TB.unit(m, 0, DRAGON_WATER, 1)                               # 2026-11-24: the same Type
+	var b3 := TB.unit(m, 0, BEAST_WATER, 2)
 	var spell := TB.card(m, 0, SACRED_OFFERINGS, "draw")
 	var aki := TB.card(m, 0, AKIRAMARI, "extra")
 	assert_str(_fuse(m, aki, [b1, b2, b3], "Front row, column 2")).is_not_equal("fusion flow did not finish")
 	assert_str(CF.zone(m, aki)).is_equal("unit")
+	assert_str(m.unit_type(aki)).is_equal("Water")                         # 2026-11-24: the Tributes' Type
 	assert_bool(-1 in _opts(m)).is_true()                                  # optional
 	assert_bool(spell in CF.offered(m)).is_true()                          # any card, not only units
 	TB.choose_uids(m, [spell])
@@ -408,17 +412,16 @@ func test_c188_necro_materials_are_a_monster_and_a_dark_unit() -> void:
 
 # ---------------------------------------------------------------- new cards in the catalogue
 
+## 2026-11-24: the owner's master gives every card (Owlbear Druid and Snow Tiger Paladin included) a sheet index, and
+## CardDB.all() is in sheet index order.
 # @cards 189,190
-func test_new_cards_without_a_sheet_index_sort_last_by_id() -> void:
+func test_new_cards_follow_the_sheet_index_order() -> void:
 	var all := CardDB.all()
 	var ids: Array = all.map(func(d): return int(d["id"]))
 	var unindexed: Array = all.filter(func(d): return d["source"].get("index", null) == null).map(func(d): return int(d["id"]))
-	assert_bool(OWLBEAR in unindexed and SNOW_TIGER in unindexed).is_true()
-	assert_array(ids.slice(ids.size() - unindexed.size())).is_equal(unindexed)
-	var sorted_tail := unindexed.duplicate()
-	sorted_tail.sort()
-	assert_array(unindexed).is_equal(sorted_tail)
-	for i in range(1, all.size() - unindexed.size()):
+	assert_array(unindexed).is_empty()
+	assert_bool(OWLBEAR in ids and SNOW_TIGER in ids).is_true()
+	for i in range(1, all.size()):
 		assert_bool(float(all[i - 1]["source"]["index"]) <= float(all[i]["source"]["index"])).is_true()
 
 
@@ -589,10 +592,10 @@ func test_c063_last_foundation_asks_nothing_with_no_spell_or_trap() -> void:
 
 func test_c063_last_foundation_switches_atk_def_of_all_units_once_per_turn() -> void:
 	var m := TB.make()
-	var lf := TB.unit(m, 0, LAST_FOUNDATION, 0)                            # 12/28
+	var lf := TB.unit(m, 0, LAST_FOUNDATION, 0)                            # 12/22 (2026-11-24)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0, "atk", 2, 16)
 	assert_str(TB.ability(m, lf)).is_empty()
-	assert_int(m.atk_of(lf)).is_equal(28)
+	assert_int(m.atk_of(lf)).is_equal(22)
 	assert_int(m.atk_of(foe)).is_equal(16)
 	assert_str(TB.ability(m, lf)).is_equal("Already used this turn.")
 	CF.end_turn(m)
@@ -623,21 +626,23 @@ func test_c063_last_foundation_destroyed_with_an_empty_spent_does_nothing() -> v
 	assert_int(m.players[0]["exhaust"].size() + m.players[1]["exhaust"].size()).is_equal(0)
 
 
-func test_c064_necrovast_gains_4_per_card_in_exhaust() -> void:
+func test_c064_necrovast_gains_2_per_card_in_exhaust() -> void:
 	var m := TB.make()
-	var nv := TB.unit(m, 0, NECROVAST, 0)                                 # 22/12
+	var nv := TB.unit(m, 0, NECROVAST, 0)                                 # 14/12 (Gatekeeper of the Next World, 2026-11-24)
 	for i in 3:
 		TB.card(m, 0, MAGE_WATER, "exhaust")
-	assert_int(m.atk_of(nv)).is_equal(34)
-	assert_int(m.def_of(nv)).is_equal(24)
+	assert_int(m.atk_of(nv)).is_equal(14 + 6)                             # +2 per card since 2026-11-18
+	assert_int(m.def_of(nv)).is_equal(12 + 6)
 
 
-func test_c065_creeping_null_on_summon_rune_is_optional() -> void:
+## 2026-11-24 (Null, Familiar to Roma): no On Summon; the Rune is a once-per-turn ability.
+func test_c065_null_has_no_on_summon_and_its_rune_is_an_ability() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	var null_u := TB.special(m, 0, CREEPING_NULL, 0)
-	assert_array(_opts(m)).contains_exactly_in_any_order([-1, foe, null_u])
+	assert_bool(m.pending.is_empty()).is_true()
 	assert_int(m.status_count(foe, "paralyse")).is_equal(0)               # the old Paralyse is gone
+	assert_str(TB.ability(m, null_u)).is_empty()
 	TB.choose_uids(m, [foe])
 	assert_int(m.status_count(foe, "rune")).is_equal(1)
 
@@ -667,11 +672,11 @@ func test_c065_creeping_null_destroyed_with_no_rune_on_the_field_does_nothing() 
 	assert_str(CF.zone(m, foe)).is_equal("unit")
 
 
-func test_c096_roma_gains_10_per_rune_used() -> void:
+func test_c096_roma_gains_8_per_rune_used() -> void:
 	var m := TB.make()
 	var roma := _special_with(m, 0, ROMA, 0, {"runes_used": 3})
-	assert_int(m.atk_of(roma)).is_equal(30)
-	assert_int(m.def_of(roma)).is_equal(30)
+	assert_int(m.atk_of(roma)).is_equal(24)                               # +8 per Rune since 2026-11-24
+	assert_int(m.def_of(roma)).is_equal(24)
 
 
 func test_c097_legendary_swordsman_gains_20_atk_while_behind_on_hp() -> void:
@@ -718,15 +723,16 @@ func test_c170_kaya_offers_the_discard_only_while_the_opponent_controls_as_many_
 	assert_int(CF.ap(m2, 0)).is_equal(ap + 1)
 
 
-func test_c173_thunderclap_destroyed_paralyses_everything_then_is_exhausted() -> void:
+func test_c173_thunderclap_destroyed_paralyses_the_opponents_units_then_is_exhausted() -> void:
 	var m := TB.make()
 	var tc := TB.unit(m, 0, THUNDERCLAP, 0)
 	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	TB.kill(m, tc)
 	assert_str(CF.zone(m, tc)).is_equal("exhaust")
-	assert_int(m.status_count(ally, "paralyse")).is_equal(1)
+	assert_int(m.status_count(ally, "paralyse")).is_equal(0)                # 2026-11-18: the opponent's units only
 	assert_int(m.status_count(foe, "paralyse")).is_equal(1)
+
 
 
 func test_c174_cliff_sacrificed_gains_one_more_ap() -> void:

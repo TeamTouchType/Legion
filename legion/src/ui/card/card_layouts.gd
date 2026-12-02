@@ -10,7 +10,8 @@ extends RefCounted
 ##   sit on the art's lower corners so the rules text below the banner gets the whole width.
 ##
 ## Everywhere: cost gem on the art's top left, Type pip on its top right, statuses and Runes as
-## icons over the art's lower edge (CardStatusIcons), the banner right under them.
+## icons over the art's lower edge (CardStatusIcons), the banner right under them, and a copy's
+## upgrade stamps as wax seals stacked down the art's left edge under the gem (CardStamps).
 
 ## Corner radius (base units) of the 85x128 board kinds and of the tall kinds.
 const RADIUS_SMALL := 6.0
@@ -72,6 +73,7 @@ static func draw_square(pt: CardPainter) -> void:
 	CardArt.draw(pt, _r(pt, g["art"]), art_radius(pt, RADIUS_SMALL, g))
 	_art_corners(pt, g)
 	_icons(pt, g["icons"], 0.0)
+	CardStamps.draw_row(pt, g)   # upgrade stamps (24 Nov): wax seals down the art's left edge
 	# H14: the full name on one line, shrunk then condensed to fit (never ellipsised).
 	CardFaceParts.name_plate(pt, _r(pt, g["banner"]), g["f_name"], 0.0, 0.0, pt.accent(), g["f_name_min"], true)
 	if _is_unit(pt):
@@ -90,6 +92,7 @@ static func draw_power(pt: CardPainter) -> void:
 	CardFaceParts.frame(pt, RADIUS_SMALL)
 	CardArt.draw(pt, _r(pt, g["art"]), art_radius(pt, RADIUS_SMALL, g))
 	_icons(pt, g["icons"], 0.0)
+	CardStamps.draw_row(pt, g)
 	CardFaceParts.name_plate(pt, _r(pt, g["banner"]), g["f_name"], 0.0, 0.0, pt.accent(), g["f_name_min"], true)
 	var txt := CardText.card_text(pt.view)
 	if txt != "":
@@ -108,6 +111,7 @@ static func draw_tall(pt: CardPainter, _big: bool = false) -> void:
 	CardArt.draw(pt, _r(pt, g["art"]), art_radius(pt, RADIUS_TALL, g))
 	_art_corners(pt, g)
 	_icons(pt, g["icons_unit"] if is_unit else g["icons"], 0.5)
+	CardStamps.draw_row(pt, g)   # upgrade stamps (24 Nov): wax seals down the art's left edge
 	# Race / Type line (units) or the card kind (Spells, Traps, Powers).
 	var ln: Array = g["line"]
 	var line_fs := pt.fs(g["f_line"])

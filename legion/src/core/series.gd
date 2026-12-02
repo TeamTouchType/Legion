@@ -32,11 +32,26 @@ const DRAFT_LABELS := {"unit": "Unit", "spell": "Spell", "trap": "Trap", "power"
 ## Upper bound per draft category (a sanity limit for the setup steppers, not a deck rule).
 const DRAFT_MAX_PER_CATEGORY := 40
 const EXTRA_CATEGORIES := ["fusion", "arcane", "spirit"]
+## Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): the reward kinds and the
+## points each costs when data/mode_config.json `reward_costs` (or an override) does not say. draft =
+## Draft a card (type, then 1 of 3; was "Add a card"), add = Add a card (any offerable card), duplicate,
+## upgrade, remove, basic = Change basic units, extra_basic = Add a basic unit.
+const REWARD_COST_DEFAULTS := {"draft": 1, "add": 3, "duplicate": 2, "upgrade": 3, "remove": 1, "basic": 1, "extra_basic": 1}
+## The reward kind (its `reward_costs` key) each spending command pays for.
+const REWARD_COST_KEYS := {"reward_type": "draft", "reward_choose": "add", "reward_duplicate": "duplicate",
+	"reward_upgrade": "upgrade", "reward_remove": "remove", "reward_basic": "basic", "reward_extra_basic": "extra_basic"}
+## Refusal of a reward costing more than the points left.
+const NOT_ENOUGH_POINTS := "Not enough reward points."
+## Draft bonus cards (Fusion Configuration, Rune Stone) when mode_config `draft_bonus_cards` is absent.
+const DRAFT_BONUS_DEFAULT := [82, 83]
 
 var cfg: Dictionary = {}
 var names: Array = ["Player 1", "Player 2"]
 var stage: String = STAGE_DECKS
 var decks: Array = [[], []]          # card ids per player: main + extra
+## Rewards v2: per player, an Array parallel to `decks[p]`: deck_upgrades[p][i] is the Array of upgrade
+## keys (CardUpgrades) of the copy decks[p][i]. Every deck mutation keeps the two in lockstep.
+var deck_upgrades: Array = [[], []]
 var deck_names: Array = ["", ""]
 var scores: Array = [0, 0]
 var game_no: int = 0
@@ -300,7 +315,7 @@ func award_game(p: int, reason: String) -> String:
 ## Serializable between-game checkpoint (not mid-game state, per the user's answer).
 func to_save() -> Dictionary:
 	return {"version": 1, "save_id": save_id, "cfg": cfg, "names": names, "stage": stage,
-		"decks": decks, "deck_names": deck_names, "scores": scores, "game_no": game_no,
+		"decks": decks, "deck_upgrades": deck_upgrades, "deck_names": deck_names, "scores": scores, "game_no": game_no,
 		"last_loser": last_loser, "first_player": first_player, "history": history,
 		"rewards": rewards, "series_log": series_log, "forfeit_by": forfeit_by, "first_chosen": first_chosen,
 		"rng_state": str(rng.state), "seat_ids": seat_ids.map(func(x): return str(x)), "client_token": client_token,
@@ -349,6 +364,11 @@ static func from_save(d: Dictionary) -> Series:
 		s.cfg["mode"] = "bot" if String(s.names[1]) == "Bot" else "local"
 	s.stage = d["stage"]
 	s.decks = d["decks"].map(func(dk): return CardDB.sanitize_deck(dk))   # L23: no transformation-only cards
+	# Rewards v2: a save from before deck upgrades has none (every copy plain).
+	var ups = d.get("deck_upgrades", [[], []])
+	for p in 2:
+		s.deck_upgrades[p] = ups[p] if ups is Array and ups.size() == 2 and ups[p] is Array else []
+		s._normalise_upgrades(p)
 	s.deck_names = d["deck_names"]
 	s.scores = d["scores"].map(func(x): return int(x))
 	s.game_no = int(d["game_no"])
@@ -367,6 +387,11 @@ static func from_save(d: Dictionary) -> Series:
 			r["left"] = int(r["left"])
 			r["offer"] = r["offer"].map(func(i): return int(i))
 			r["pending"] = bool(r.get("pending", false))
+			# Rewards v2: a pre-v2 pending offer is always a Draft a card offer.
+			r["pending_kind"] = String(r.get("pending_kind", "draft" if r["pending"] else ""))
+			r["upgrade_offer"] = r.get("upgrade_offer", []).map(func(k): return String(k))
+			r["upgrade_index"] = int(r.get("upgrade_index", -1))
+			r["pending"] = r["pending_kind"] != ""
 	s.series_log = d["series_log"]
 	s.forfeit_by = int(d.get("forfeit_by", -1))
 	s.save_id = d["save_id"]
@@ -416,7 +441,7 @@ func _deck_command(p: int, cmd: Dictionary) -> String:
 			var i := int(cmd.get("index", -1))
 			if i < 0 or i >= starters.size():
 				return "No such starter deck."
-			decks[p] = starters[i]["main"] + starters[i]["extra"]
+			_set_deck(p, starters[i]["main"] + starters[i]["extra"])
 			deck_names[p] = starters[i]["name"]
 			deck_ready[p] = true
 			note("deck_locked", {"p": p, "source": "prebuilt", "name": deck_names[p]})
@@ -443,12 +468,12 @@ func _deck_command(p: int, cmd: Dictionary) -> String:
 			var cap_err := DeckStore.validate(ids)   # F16: Main + Extra <= 99, Extra <= 15
 			if cap_err != "":
 				return cap_err
-			decks[p] = CardDB.sanitize_deck(ids)   # L23: base cards only; Main/Extra placement follows category at game start
+			_set_deck(p, CardDB.sanitize_deck(ids))   # L23: base cards only; Main/Extra placement follows category at game start
 			deck_names[p] = String(cmd.get("name", "Custom deck")).substr(0, 40)
 			deck_ready[p] = true
 			note("deck_locked", {"p": p, "source": "custom", "name": ""})
 			_log("%s locks in a custom deck." % names[p])
-		"draft_category", "draft_pick", "draft_basic", "draft_confirm":
+		"draft_category", "draft_pick", "draft_basic", "draft_confirm", "draft_bonus":
 			if cfg["deck_mode"] != "draft":
 				return "This series uses custom decks, not a draft."
 			var e := _draft_command(p, cmd)
@@ -475,7 +500,7 @@ func _new_draft() -> Dictionary:
 		left[cat] = int(quota[cat])
 		total += int(quota[cat])
 	return {"setup_done": true, "basic": default_basic(), "left": left, "current": cats[0] if not cats.is_empty() else "",
-		"offers": {}, "offer": [], "picked": [], "step": 0, "total": total, "drafted_order": []}
+		"offers": {}, "offer": [], "picked": [], "step": 0, "total": total, "drafted_order": [], "bonus": -1}
 
 
 ## Draft commands of seat p:
@@ -483,6 +508,9 @@ func _new_draft() -> Dictionary:
 ##   {"t": "draft_pick", "index": i}         take card i of the open category's offer
 ##   {"t": "draft_basic", "basic_type": T, "basic_race": R}  change the basic unit (any time)
 ##   {"t": "draft_confirm"}                  J30: lock the drafted deck in (every card drafted)
+##   {"t": "draft_bonus", "card_id": id | -1} rewards v2 (owner, 24 Nov 2026): once every card is drafted
+##                                           and before confirming, add one draft bonus card
+##                                           (draft_bonus_options) to the Main Deck, or -1 to take it back
 ## J30 (owner, 22 Oct): the last pick only completes the draft; the deck locks in on
 ## draft_confirm, so the basic unit can still be changed after every card is drafted.
 func _draft_command(p: int, cmd: Dictionary) -> String:
@@ -509,7 +537,26 @@ func _draft_command(p: int, cmd: Dictionary) -> String:
 			if not draft_complete(p):
 				return "Draft every card first (%d of %d drafted)." % [int(st["step"]), int(st["total"])]
 			_finish_draft(p)
+		"draft_bonus":
+			if not draft_complete(p):
+				return "Draft every card first (%d of %d drafted)." % [int(st["step"]), int(st["total"])]
+			var bid := int(cmd.get("card_id", -1))
+			if bid != -1 and not (bid in draft_bonus_options()):
+				return "That card is not a draft bonus card."
+			# The bonus copy is kept apart from the drafted picks, so -1 never removes a drafted copy.
+			st["bonus"] = bid
 	return ""
+
+
+## Rewards v2: the draft bonus cards a seat may add (mode_config `draft_bonus_cards`, offerable ones only).
+func draft_bonus_options() -> Array:
+	var raw = cfg.get("draft_bonus_cards", DRAFT_BONUS_DEFAULT)
+	var out := []
+	if raw is Array:
+		for x in raw:
+			if (x is int or x is float) and is_offerable(int(x)) and not (int(x) in out):
+				out.append(int(x))
+	return out
 
 
 ## J30: true once seat p has drafted every card (its deck locks in on draft_confirm).
@@ -523,7 +570,10 @@ func _finish_draft(p: int) -> void:
 	var basics := []
 	for i in int(cfg["draft"]["basic_copies"]):
 		basics.append(st["basic"])
-	decks[p] = basics + st["picked"]
+	var cards: Array = basics + st["picked"]
+	if int(st.get("bonus", -1)) != -1:
+		cards.append(int(st["bonus"]))    # rewards v2: the draft bonus card joins the Main Deck as it locks
+	_set_deck(p, cards)
 	deck_names[p] = "Drafted deck"
 	deck_ready[p] = true
 	note("draft_done", {"p": p})
@@ -660,7 +710,10 @@ func _start_game() -> void:
 	game = MatchEngine.new()
 	telemetry_ids["game"] = new_telemetry_id()
 	note("game_create", {})
-	game.setup(decks.duplicate(true), first_player, rng.randi(), {"names": names, "start_hp": int(cfg["start_hp"]), "hidden_response_windows": cfg.get("hidden_response_windows", false), "fatigue_damage": int(cfg.get("fatigue_damage", 2))})
+	for p in 2:
+		_normalise_upgrades(p)            # defensive: a deck set from outside the Series still lines up
+	game.setup(decks.duplicate(true), first_player, rng.randi(), {"names": names, "start_hp": int(cfg["start_hp"]), "hidden_response_windows": cfg.get("hidden_response_windows", false), "fatigue_damage": int(cfg.get("fatigue_damage", 2)),
+		"upgrades": deck_upgrades.duplicate(true)})   # rewards v2: parallel to the decks
 	for p in 2:
 		if trap_prompts[p] != "":
 			game.players[p]["trap_prompts"] = trap_prompts[p]   # J6: the seat's setting carries over
@@ -684,8 +737,11 @@ func _on_game_over() -> void:
 		return
 	stage = STAGE_REWARDS
 	for p in 2:
-		# `pending`: a card type was chosen (its reward already spent) and one of `offer` must be taken.
-		rewards[p] = {"left": int(cfg["rewards_per_game"]), "offer": [], "done": false, "taken": [], "pending": false, "offer_type": ""}
+		# `pending`: an offer was rolled (its cost already spent) and one of it must be taken. Rewards v2:
+		# `pending_kind` says which: "draft" (Draft a card: one of `offer`) or "upgrade" (Upgrade a card:
+		# one of `upgrade_offer` for the copy at `upgrade_index`).
+		rewards[p] = {"left": int(cfg["rewards_per_game"]), "offer": [], "done": false, "taken": [], "pending": false, "offer_type": "",
+			"pending_kind": "", "upgrade_offer": [], "upgrade_index": -1}
 	checkpoint.emit()
 
 
@@ -707,43 +763,107 @@ func _new_add_offer(p: int, cat: String) -> void:
 	rewards[p]["offer"] = _extra_offer(n, extra_pools()) if cat == "extra" else _draw_offer(reward_pool(cat), n)
 
 
+## Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md). Each reward costs
+## reward_costs()[kind] points, refused (NOT_ENOUGH_POINTS) when it costs more than the points left:
+##   {"t": "reward_type", "category"} + {"t": "reward_add", "index"}  Draft a card (spent on the type)
+##   {"t": "reward_choose", "card_id"}       Add a card from choose_pool()
+##   {"t": "reward_duplicate", "deck_index"} one more plain copy of that deck card
+##   {"t": "reward_upgrade", "deck_index"} + {"t": "reward_upgrade_pick", "index"}  Upgrade a card
+##   {"t": "reward_remove", "deck_index"} (or the older "card_id")
+##   {"t": "reward_basic", ...}, {"t": "reward_extra_basic"}, {"t": "reward_finish"}
+## While an offer is pending only its pick command is accepted.
 func _reward_command(p: int, cmd: Dictionary) -> String:
 	var r: Dictionary = rewards[p]
 	if r["done"]:
 		return "You have finished choosing rewards."
 	var t: String = cmd.get("t", "")
-	if r.get("pending", false) and t != "reward_add":
+	var kind := String(r.get("pending_kind", "draft" if r.get("pending", false) else ""))
+	if kind == "draft" and t != "reward_add":
 		return "Pick one of the offered cards first."
-	var spends := t in ["reward_type", "reward_remove", "reward_basic", "reward_extra_basic"]
+	if kind == "upgrade" and t != "reward_upgrade_pick":
+		return "Pick one of the offered upgrades first."
+	var cost := 0
+	if REWARD_COST_KEYS.has(t):
+		cost = int(reward_costs()[REWARD_COST_KEYS[t]])
+		if cost > int(r["left"]):
+			return NOT_ENOUGH_POINTS
+	var noted := cmd.duplicate(true)
 	match t:
 		"reward_type":
-			# Choosing the type spends the reward at once; one of the offered cards must be taken.
+			# Draft a card: choosing the type spends the reward at once; one of the offered cards must be taken.
 			var cat: String = String(cmd.get("category", ""))
 			if not (cat in REWARD_TYPES) or reward_pool(cat).is_empty():
 				return "Choose a card type."
 			_new_add_offer(p, cat)
-			r["pending"] = true
+			r["pending_kind"] = "draft"
 			r["offer_type"] = cat
 		"reward_add":
-			if not r.get("pending", false):
+			if kind != "draft":
 				return "Choose a card type first."
 			var i := int(cmd.get("index", -1))
 			if i < 0 or i >= r["offer"].size():
 				return "Invalid card choice."
 			var id: int = r["offer"][i]
-			decks[p].append(id)
-			r["taken"].append("Added %s" % CardDB.get_def(id)["name"])
+			_append_card(p, id)
+			r["taken"].append("Drafted %s" % CardDB.get_def(id)["name"])
 			r["offer"] = []
-			r["pending"] = false
+			r["pending_kind"] = ""
 			r["offer_type"] = ""
+		"reward_choose":
+			var cid := int(cmd.get("card_id", -1))
+			if not (cid in choose_pool()):
+				return "That card cannot be added."
+			_append_card(p, cid)
+			r["taken"].append("Added %s" % CardDB.get_def(cid)["name"])
+		"reward_duplicate":
+			var di := _deck_index(p, cmd)
+			if di == -1:
+				return "Choose a card in your deck."
+			var did: int = int(decks[p][di])
+			_append_card(p, did)              # a plain copy: the original's upgrades stay with it
+			r["taken"].append("Duplicated %s" % CardDB.get_def(did)["name"])
+		"reward_upgrade":
+			var ui := _deck_index(p, cmd)
+			if ui == -1:
+				return "Choose a card in your deck."
+			var avail := CardUpgrades.available(int(decks[p][ui]), deck_upgrades[p][ui])
+			if avail.is_empty():
+				return "That card has every upgrade it can have."
+			r["upgrade_offer"] = _draw_offer(avail, CardUpgrades.offer_count())
+			r["upgrade_index"] = ui
+			r["pending_kind"] = "upgrade"
+		"reward_upgrade_pick":
+			if kind != "upgrade":
+				return "Choose a card to upgrade first."
+			var j := int(cmd.get("index", -1))
+			if j < 0 or j >= r["upgrade_offer"].size():
+				return "Invalid upgrade choice."
+			var key := String(r["upgrade_offer"][j])
+			var ti := int(r["upgrade_index"])
+			var tid := int(decks[p][ti])
+			deck_upgrades[p][ti] = CardUpgrades.normalise(tid, deck_upgrades[p][ti] + [key])
+			r["taken"].append("Upgraded %s: %s" % [CardDB.get_def(tid)["name"], CardUpgrades.display_name(key)])
+			r["upgrade_offer"] = []
+			r["upgrade_index"] = -1
+			r["pending_kind"] = ""
 		"reward_remove":
-			var id2 := int(cmd.get("card_id", -1))
-			if not (id2 in decks[p]):
-				return "That card is not in your deck."
+			var ri := -1
+			if cmd.has("deck_index"):
+				ri = _deck_index(p, cmd)
+				if ri == -1:
+					return "That card is not in your deck."
+			else:
+				var id2 := int(cmd.get("card_id", -1))
+				if not (id2 in decks[p]):
+					return "That card is not in your deck."
+				ri = _plain_copy_index(p, id2)
 			if decks[p].size() <= 1:
 				return "Your deck cannot be empty."
-			decks[p].erase(id2)
-			r["taken"].append("Removed %s" % CardDB.get_def(id2)["name"])
+			var rid: int = int(decks[p][ri])
+			noted["card_id"] = rid            # telemetry records the removed card either way
+			decks[p].remove_at(ri)
+			deck_upgrades[p].remove_at(ri)
+			r["taken"].append("Removed %s" % CardDB.get_def(rid)["name"])
 		"reward_basic":
 			var eb := _change_basics(p, cmd)
 			if eb != "":
@@ -753,24 +873,87 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 			var bid := deck_basic(decks[p])
 			if bid == -1:
 				return "You have no basic units to add another of."
-			decks[p].append(bid)
+			_append_card(p, bid)
 			r["taken"].append("Added another %s" % basic_label(bid))
 		"reward_finish":
 			r["left"] = 0
 		_:
 			return "Choose a reward."
-	if spends:
-		r["left"] -= 1
-	if r["left"] <= 0 and not r.get("pending", false):
+	r["left"] = int(r["left"]) - cost
+	r["pending"] = String(r["pending_kind"]) != ""
+	if r["left"] <= 0 and not r["pending"]:
 		r["done"] = true
 		_log("%s finishes choosing rewards." % names[p])
-	note("reward", {"p": p, "t": t, "cmd": cmd.duplicate(true), "offer": r["offer"].duplicate(), "deck": decks[p].duplicate(), "done": r["done"]})
+	note("reward", {"p": p, "t": t, "cmd": noted, "offer": r["offer"].duplicate(), "deck": decks[p].duplicate(), "done": r["done"]})
 	if rewards[0]["done"] and rewards[1]["done"]:
 		stage = STAGE_FIRST
 		first_chosen = false
 		duel_ready = [false, false]
 	checkpoint.emit()
 	return ""
+
+
+## Rewards v2: the points each reward kind costs (REWARD_COST_DEFAULTS overridden by cfg `reward_costs`).
+func reward_costs() -> Dictionary:
+	var out := REWARD_COST_DEFAULTS.duplicate()
+	var c = cfg.get("reward_costs", {})
+	if c is Dictionary:
+		for k in out:
+			if c.has(k) and (c[k] is int or c[k] is float):
+				out[k] = maxi(0, int(c[k]))
+	return out
+
+
+## Rewards v2: the cards Add a card may take: every offerable non-basic card, Extra Deck included, in
+## catalogue order (ids only; a client has CardDB).
+static func choose_pool() -> Array:
+	var out := []
+	for d in CardDB.collectible():
+		var id := int(d["id"])
+		if String(d["category"]) != "basic_unit" and is_offerable(id):
+			out.append(id)
+	return out
+
+
+## The command's `deck_index` when it names a copy in seat p's deck, else -1.
+func _deck_index(p: int, cmd: Dictionary) -> int:
+	var raw = cmd.get("deck_index", -1)
+	if not (raw is int or raw is float):
+		return -1
+	var i := int(raw)
+	return i if i >= 0 and i < decks[p].size() else -1
+
+
+## The copy of card `id` a by-id removal takes: the first one without upgrades, else the first.
+func _plain_copy_index(p: int, id: int) -> int:
+	for i in decks[p].size():
+		if int(decks[p][i]) == id and deck_upgrades[p][i].is_empty():
+			return i
+	return decks[p].find(id)
+
+
+## Appends a plain copy (no upgrades) of card `id` to seat p's deck.
+func _append_card(p: int, id: int) -> void:
+	decks[p].append(id)
+	deck_upgrades[p].append([])
+
+
+## Sets seat p's deck (every copy plain unless `ups` says otherwise) and lines the upgrades up with it.
+func _set_deck(p: int, ids: Array, ups: Array = []) -> void:
+	decks[p] = ids.duplicate()
+	deck_upgrades[p] = ups.duplicate(true)
+	_normalise_upgrades(p)
+
+
+## Pads or truncates deck_upgrades[p] to decks[p] and cleans every entry (CardUpgrades.normalise).
+func _normalise_upgrades(p: int) -> void:
+	var src = deck_upgrades[p]
+	if not (src is Array):
+		src = []
+	var out := []
+	for i in decks[p].size():
+		out.append(CardUpgrades.normalise(int(decks[p][i]), src[i] if i < src.size() else []))
+	deck_upgrades[p] = out
 
 
 ## The basic unit an "Add a basic unit" reward copies: the deck's most common basic unit (the
@@ -888,12 +1071,24 @@ func view_for(p: int) -> Dictionary:
 				"offer": r["offer"].map(func(i): return card_summary(i)), "pending": r.get("pending", false),
 				"offer_type": r.get("offer_type", ""), "types": types,
 				"opponent_done": rewards[1 - p]["done"], "basic_types": CardDB.ELEMENTS, "basic_races": races,
-				"basic_options": basic_options()}
+				"basic_options": basic_options(),
+				# Rewards v2 (design/quick-specs/rewards-v2-upgrades.md).
+				"costs": reward_costs(), "choose_ids": choose_pool(), "pending_kind": String(r.get("pending_kind", "")),
+				"upgrade_offer": r.get("upgrade_offer", []).map(func(k): return CardUpgrades.info(String(k))),
+				"upgrade_index": int(r.get("upgrade_index", -1))}
 		STAGE_FIRST:
 			v["next"] = {"first_chosen": first_chosen, "first_player": first_player if first_chosen else -1,
 				"you_ready": duel_ready[p], "opponent_ready": duel_ready[1 - p]}
 	if stage in [STAGE_REWARDS, STAGE_FIRST, STAGE_OVER, STAGE_DECKS]:
-		v["deck"] = decks[p].map(func(i): return card_summary(i))
+		# Rewards v2: each entry names its copy (`deck_index`, what the deck_index commands take) and its
+		# upgrade keys.
+		var dk := []
+		for i in decks[p].size():
+			var e := card_summary(int(decks[p][i]))
+			e["deck_index"] = i
+			e["upgrades"] = (deck_upgrades[p][i] if i < deck_upgrades[p].size() else []).duplicate()
+			dk.append(e)
+		v["deck"] = dk
 	return v
 
 
@@ -940,6 +1135,7 @@ func _draft_view(p: int) -> Dictionary:
 		"quota": quota.duplicate(),
 		"composition": draft_composition_text(quota),
 		"offer": st["offer"].map(func(i): return card_summary(i)), "picked": st["picked"].map(func(i): return card_summary(i)),
+		"bonus": int(st.get("bonus", -1)), "bonus_options": draft_bonus_options(),   # rewards v2: draft bonus card
 		"opponent": {"setup_done": true, "step": opp["step"], "total": opp["total"], "complete": draft_complete(1 - p)}}
 
 

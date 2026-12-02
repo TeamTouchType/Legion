@@ -10,28 +10,19 @@ func test_c006_tag_team_l_does_nothing_without_column_partner() -> void:
 	assert_bool(m.pending.is_empty()).is_true()
 
 
-## 2026-11-17: Tag Team - S fuses only Units in its own column (itself included).
-func test_c008_tag_team_s_fusion_summons_from_its_column() -> void:
+## 2026-11-18: Tag Team - S searches a Power from Draw (1 AP less this turn) while another of its controller's
+## units is in its column (it Fusion Summoned from its column on 2026-11-17).
+func test_c008_tag_team_s_searches_a_power_with_a_unit_in_its_column() -> void:
 	var m := TB.make()
-	# Dante: a Warrior Unit (Tag Team - S itself) + a Fire Unit.
-	var fire := TB.unit(m, 0, TB.FIRE, 3)                 # behind Tag Team - S: same column
-	var outside := TB.unit(m, 0, TB.FIRE, 1)              # another column: never offered
+	TB.unit(m, 0, TB.FIRE, 3)                             # behind Tag Team - S: same column
+	var pw := TB.card(m, 0, 168, "draw")                  # Tactical Arrangements (a 1-AP Power)
 	var dante := TB.card(m, 0, 36, "extra")
-	var tt := TB.summon(m, 0, 8, 0)
-	TB.choose(m, ["Yes"])
-	TB.choose_uids(m, [dante])
-	# F04-22 / F07: materials are picked one by one, then the zone; the stance choice commits.
-	assert_str(TB.choose_uids(m, [tt])).is_empty()
-	var offered: Array = m.pending.get("options", []).map(func(o): return int(o.get("v", -1)))
-	assert_bool(offered.has(fire)).is_true()
-	assert_bool(offered.has(outside)).is_false()
-	assert_str(TB.choose_uids(m, [fire])).is_empty()
-	TB.choose(m, ["Back row, column 2"])
-	TB.choose(m, ["Attack"])
-	assert_str(m.cards[dante]["zone"]).is_equal("unit")
-	assert_str(m.cards[tt]["zone"]).is_equal("spent")
-	assert_str(m.cards[fire]["zone"]).is_equal("spent")
-	assert_str(m.cards[outside]["zone"]).is_equal("unit")
+	TB.summon(m, 0, 8, 0)
+	assert_str(TB.pend_kind(m)).is_equal("select")
+	assert_str(TB.choose_uids(m, [pw])).is_empty()
+	assert_str(m.cards[pw]["zone"]).is_equal("hand")
+	assert_int(m.current_cost(pw)).is_equal(0)
+	assert_str(m.cards[dante]["zone"]).is_equal("extra")   # no Fusion Summon any more
 
 
 func test_c009_tag_team_f_adds_unit_with_partner_cost() -> void:
@@ -43,15 +34,16 @@ func test_c009_tag_team_f_adds_unit_with_partner_cost() -> void:
 	assert_str(m.cards[d]["zone"]).is_equal("hand")
 
 
-func test_c010_tag_team_w_destroy_still_clears_face_down_cards_in_column() -> void:
+## 2026-11-24: Tag Team - W has no On Destruction any more.
+func test_c010_tag_team_w_destroy_no_longer_clears_face_down_cards_in_column() -> void:
 	var m := TB.make()
 	var w := TB.unit(m, 0, 10, 0)
 	var own := TB.set_card(m, 0, 45, 0)
 	var theirs := TB.set_card(m, 1, 45, 0)
 	var other_col := TB.set_card(m, 1, 45, 1)
 	TB.kill(m, w)
-	assert_str(m.cards[own]["zone"]).is_equal("spent")
-	assert_str(m.cards[theirs]["zone"]).is_equal("spent")
+	assert_str(m.cards[own]["zone"]).is_equal("backrow")
+	assert_str(m.cards[theirs]["zone"]).is_equal("backrow")
 	assert_str(m.cards[other_col]["zone"]).is_equal("backrow")
 
 
@@ -104,10 +96,11 @@ func test_c014_avatar_burns_the_unit_that_destroys_it_for_ten() -> void:
 	assert_int(m.status_count(foe, "burn")).is_equal(10)
 
 
-## 2026-11-17: the Pierce ability is gone; a Spell activated by either player gives Da Mage 1 Rune.
-func test_c015_da_mage_gains_a_rune_whenever_a_spell_is_activated() -> void:
+## 2026-11-17: a Spell activated by either player gave Da Mage 1 Rune. 2026-11-24: the two Mages swapped their
+## triggers: Radablast gains a Rune from a Spell, Da Mage from a Trap.
+func test_c077_radablast_gains_a_rune_whenever_a_spell_is_activated() -> void:
 	var m := TB.make()
-	var dm := TB.unit(m, 0, 15, 0)
+	var dm := TB.unit(m, 0, 77, 0)
 	TB.cast(m, 0, 81)                                   # Fog of War: no choices
 	assert_int(m.status_count(dm, "rune")).is_equal(1)
 	TB.to_turn2(m)
@@ -118,13 +111,13 @@ func test_c015_da_mage_gains_a_rune_whenever_a_spell_is_activated() -> void:
 ## 2026-11-17: Loak debilitates the column foe (was Eternal) and copies its ATK/DEF, not its Race.
 func test_c019_shapeshifter_loak_copies_column_foes_stats_and_debilitates_it() -> void:
 	var m := TB.make()
-	var foe := TB.unit(m, 1, 37, 0)            # Solomon, the Captain 20/14 Warrior (2026-11-03)
+	var foe := TB.unit(m, 1, 37, 0)            # Solomon, the Captain 20/20 Warrior (2026-11-24)
 	var loak := TB.summon(m, 0, 19, 0)
 	TB.choose_uids(m, [foe])                   # sole column foe: still chosen by the player
 	assert_int(m.status_count(foe, "debilitate")).is_equal(1)
 	assert_int(m.status_count(foe, "eternal")).is_equal(0)
 	assert_int(m.atk_of(loak)).is_equal(20)
-	assert_int(m.def_of(loak)).is_equal(14)
+	assert_int(m.def_of(loak)).is_equal(20)
 	assert_str(m.unit_race(loak)).is_equal("Mage")
 
 
@@ -142,21 +135,20 @@ func test_c020_courageous_soldier_copies_buffs_and_grows_per_opposing_unit() -> 
 	assert_int(m.def_of(bomb)).is_equal(20 + 4)
 
 
-## 2026-11-17: Shen is a Spirit Unit (placed directly, not Normal Summoned): +8 ATK/DEF per Exhaust card, no
-## "+1 AP cost" on destruction any more, and it is Exhausted when it leaves the Field.
-func test_c021_shen_gains_protection_scales_with_exhaust_and_is_exhausted_when_destroyed() -> void:
+## 2026-11-18: Shen is a transformation-only Unit (from Soul of Thundering Storm): no On Summon (no Eternal or
+## Cleanse), +6 ATK/DEF per card in both players' Exhaust piles, no "+1 AP cost" on destruction, and it goes to
+## Spent like any Unit.
+func test_c021_shen_scales_with_both_exhaust_piles_and_goes_to_spent_when_destroyed() -> void:
 	var m := TB.make()
 	var shen := TB.special(m, 0, 21, 0)
-	assert_int(m.status_count(shen, "eternal")).is_equal(1)
-	assert_int(m.status_count(shen, "cleanse")).is_equal(1)    # 2026-10-17: Cleanse 3 -> 1
+	assert_int(m.status_count(shen, "eternal")).is_equal(0)
+	assert_int(m.status_count(shen, "cleanse")).is_equal(1)     # 2026-11-24: On Summon 1 Cleanse on itself
 	TB.card(m, 0, TB.WATER, "exhaust")
-	TB.card(m, 0, TB.WATER, "exhaust")
-	assert_int(m.atk_of(shen)).is_equal(0 + 2 * 8)            # 0/0 since 2026-11-03, +8 per Exhaust card
-	assert_int(m.def_of(shen)).is_equal(0 + 2 * 8)
+	TB.card(m, 1, TB.WATER, "exhaust")
+	assert_int(m.atk_of(shen)).is_equal(0 + 2 * 4)            # 0/0, +4 per Exhaust card (either player's; 2026-11-24)
+	assert_int(m.def_of(shen)).is_equal(0 + 2 * 4)
 	TB.kill(m, shen)
-	assert_str(m.cards[shen]["zone"]).is_equal("unit")         # Eternal
-	TB.kill(m, shen)
-	assert_str(m.cards[shen]["zone"]).is_equal("exhaust")
+	assert_str(m.cards[shen]["zone"]).is_equal("spent")
 	assert_int(int(m.cards[shen]["cost_p"])).is_equal(0)            # no permanent +1 AP any more
 
 
@@ -174,7 +166,8 @@ func test_c023_auric_pays_eight_hp_for_eight_atk() -> void:
 	var auric := TB.unit(m, 0, 23, 0)
 	TB.ability(m, auric)
 	TB.choose(m, ["gains +8 ATK"])
-	assert_int(m.atk_of(auric)).is_equal(30 + 8)    # 2026-10-17: Auric 30/16
+	TB.choose_uids(m, [auric])                      # 2026-11-24: a Unit, chosen
+	assert_int(m.atk_of(auric)).is_equal(22 + 8)    # 2026-11-24: Auric 22/26
 	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - 8)
 
 
@@ -208,7 +201,8 @@ func test_c025_stormcaller_can_destroy_a_basic_unit() -> void:
 	assert_str(m.cards[foe]["zone"]).is_equal("spent")
 
 
-func test_c026_brinekeeper_adds_zero_cost_card_and_destroy_clears_own_face_down() -> void:
+## 2026-11-24: Tag Team - C's On Destruction is gone: your set cards stay.
+func test_c026_brinekeeper_adds_zero_cost_card_and_destroy_leaves_set_cards() -> void:
 	var m := TB.make()
 	TB.unit(m, 0, TB.WATER, 3)
 	var zero := TB.card(m, 0, 162, "draw")
@@ -218,7 +212,7 @@ func test_c026_brinekeeper_adds_zero_cost_card_and_destroy_clears_own_face_down(
 	var mine := TB.set_card(m, 0, 45, 2)
 	var theirs := TB.set_card(m, 1, 45, 2)
 	TB.kill(m, bk)
-	assert_str(m.cards[mine]["zone"]).is_equal("spent")
+	assert_str(m.cards[mine]["zone"]).is_equal("backrow")
 	assert_str(m.cards[theirs]["zone"]).is_equal("backrow")
 
 
@@ -263,14 +257,18 @@ func test_c030_accio_returns_unit_from_spent_to_draw() -> void:
 	assert_str(m.cards[u]["zone"]).is_equal("draw")
 
 
-func test_c031_cosmic_dragon_pierce_and_medic_on_destruction() -> void:
+## 2026-11-24 (Silver Cosmic Dragon): no On Summon Pierce, no On Destruction Medic; Sacrificed or Tributed it can
+## give a unit 1 Eternal.
+func test_c031_silver_cosmic_dragon_sacrificed_can_apply_eternal() -> void:
 	var m := TB.make()
 	var cd := TB.summon(m, 0, 31, 0)
-	assert_int(m.status_count(cd, "pierce")).is_equal(1)
+	assert_int(m.status_count(cd, "pierce")).is_equal(0)
 	var friend := TB.unit(m, 0, TB.WATER, 1)
-	TB.kill(m, cd)
+	m.cards[cd]["summoned_turn"] = m.turn - 1
+	m.submit(0, {"t": "sacrifice", "uid": cd})
 	TB.choose_uids(m, [friend])
-	assert_int(m.status_count(friend, "medic")).is_equal(6)       # 6 Medic since 2026-11-03 (was 3)
+	assert_int(m.status_count(friend, "eternal")).is_equal(1)
+	assert_int(m.status_count(friend, "medic")).is_equal(0)
 
 
 func test_c032_frost_wyvern_destroys_power_and_chills_column() -> void:
@@ -295,22 +293,24 @@ func test_c033_fledgling_drake_burns_column_unit() -> void:
 	assert_int(m.status_count(foe, "burn")).is_equal(4)
 
 
-## 2026-11-17: Battle Komodo gets its Pierce On Summon; the once-per-turn Pierce moved to Angered Komodo (199).
-func test_c035_battle_komodo_gives_itself_pierce_on_summon() -> void:
+## 2026-11-17: Battle Komodo got its Pierce On Summon. 2026-11-24: its On Summon is gone.
+func test_c035_battle_komodo_has_no_pierce_on_summon() -> void:
 	var m := TB.make()
 	var k := TB.summon(m, 0, 35, 0)
-	assert_int(m.status_count(k, "pierce")).is_equal(1)
+	assert_int(m.status_count(k, "pierce")).is_equal(0)
 	var abs: Array = m.script_of(k).get("abilities", [])
 	assert_int(abs.size()).is_equal(1)
 	assert_bool(abs[0].get("transform", false)).is_true()     # its only ability is the Transformation
 
 
-func test_c199_angered_komodo_gives_itself_pierce_once_per_turn() -> void:
+## 2026-11-18: the Pierce is an On Summon (was a once-per-turn ability).
+func test_c199_angered_komodo_gives_itself_pierce_on_summon() -> void:
 	var m := TB.make()
-	var k := TB.unit(m, 0, 199, 0)
-	assert_str(TB.ability(m, k, 0)).is_empty()
+	var k := TB.special(m, 0, 199, 0)
 	assert_int(m.status_count(k, "pierce")).is_equal(1)
-	assert_str(TB.ability(m, k, 0)).is_equal("Already used this turn.")
+	var abs: Array = m.script_of(k).get("abilities", [])
+	assert_int(abs.filter(func(a): return not a.get("transform", false)).size()).is_equal(0)
+
 
 
 func test_c036_dante_revives_next_turn_for_one_ap() -> void:
@@ -342,14 +342,15 @@ func test_c038_lone_warrior_weakens_four_per_adjacent_ally_and_accepts_buffs() -
 	assert_int(m.status_count(lw, "eternal")).is_equal(1)
 
 
-func test_c039_steadfast_soldier_survives_battle_with_30_atk() -> void:
+## 2026-11-24 (Gord, Monk of Bravery): a Unit with 22 ATK or more (was 30); 14 ATK.
+func test_c039_gord_survives_battle_with_22_atk() -> void:
 	var m := TB.make()
 	TB.p1_battle(m)
-	var big := TB.unit(m, 1, TB.WATER, 0, "atk", 30)
+	var big := TB.unit(m, 1, TB.WATER, 0, "atk", 22)
 	var ss := TB.unit(m, 0, 39, 0)
 	TB.attack(m, big, ss)
 	assert_str(m.cards[ss]["zone"]).is_equal("unit")
-	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - (30 - 16))   # Steadfast Soldier 16 ATK (2026-11-03)
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - (22 - 14))
 
 
 # 2026-11-03: the Fusion Summon comes first, then Void Basilisk is exhausted (it used to be the cost).
@@ -430,49 +431,60 @@ func test_c070_krakeshin_gains_atk_when_moving() -> void:
 	assert_int(m.atk_of(k)).is_equal(16 + 6)                 # 16 ATK (2026-11-10), +6 per move (2026-11-03)
 
 
-func test_c071_faerie_flight_gains_three_medic_when_moving() -> void:
+## 2026-11-24: 4 Medic whenever a Unit moves Zone (was 3, itself).
+func test_c071_faerie_flight_gains_four_medic_when_moving() -> void:
 	var m := TB.make()
 	var ff := TB.unit(m, 0, 71, 0)
 	TB.ability(m, ff)
 	TB.choose_uids(m, [ff])                     # 2026-10-17: Nimble to a unit (itself here)
 	m.submit(0, {"t": "move", "uid": ff})
 	TB.choose(m, ["Front row, column 2"])
-	assert_int(m.status_count(ff, "medic")).is_equal(3)
+	assert_int(m.status_count(ff, "medic")).is_equal(4)
 
 
-func test_c072_myth_wukong_switches_rows_and_bonus_at_end_of_turn() -> void:
+## 2026-11-24: it no longer moves at the end of the turn; the row bonuses stay.
+func test_c072_myth_wukong_keeps_its_row_at_end_of_turn() -> void:
 	var m := TB.make()
 	var wk := TB.unit(m, 0, 72, 0)                         # 16/16, +16 DEF in front, +16 ATK behind (2026-11-03)
 	assert_int(m.def_of(wk)).is_equal(16 + 16)
 	TB.to_turn2(m)
-	assert_int(m.cards[wk]["slot"]).is_equal(3)
-	assert_int(m.atk_of(wk)).is_equal(16 + 16)
-	assert_int(m.def_of(wk)).is_equal(16)
+	assert_int(m.cards[wk]["slot"]).is_equal(0)
+	assert_int(m.atk_of(wk)).is_equal(16)
+	assert_int(m.def_of(wk)).is_equal(16 + 16)
+	var m2 := TB.make()
+	var wk2 := TB.unit(m2, 0, 72, 3)
+	assert_int(m2.atk_of(wk2)).is_equal(16 + 16)
 
 
 ## 2026-11-17: the Warrior search is gone; On Summon it can destroy a card with Reveal (its guard is in
 ## cards_db_update_2026_11_17_test.gd).
-func test_c073_mans_best_friend_can_destroy_a_revealed_card_on_summon() -> void:
+## 2026-11-24: On Summon it can apply Reveal to a Spell/Trap in its column (was: destroy a card with Reveal).
+func test_c073_mans_best_friend_can_reveal_a_spell_trap_in_its_column_on_summon() -> void:
 	var m := TB.make()
 	var revealed := TB.set_card(m, 1, 45, 0)
 	m.apply_status(revealed, "reveal", 1)
 	var hidden := TB.set_card(m, 1, 45, 1)
+	var own := TB.set_card(m, 0, 45, 0)
 	TB.summon(m, 0, 73, 3)
 	var offered: Array = m.pending.get("options", []).map(func(o): return int(o.get("v", -1)))
-	assert_bool(offered.has(revealed)).is_true()
+	assert_bool(offered.has(own)).is_true()
+	assert_bool(offered.has(revealed)).is_false()
 	assert_bool(offered.has(hidden)).is_false()
-	TB.choose_uids(m, [revealed])
-	assert_str(m.cards[revealed]["zone"]).is_equal("spent")
+	TB.choose_uids(m, [own])
+	assert_int(m.status_count(own, "reveal")).is_equal(1)
+	assert_str(m.cards[revealed]["zone"]).is_equal("backrow")
 	assert_str(m.cards[hidden]["zone"]).is_equal("backrow")
 
 
-func test_c074_sparky_gives_infiltrate_when_sacrificed() -> void:
+## 2026-11-24: "you can apply 1 Rune to a Unit" (was a mandatory Infiltrate).
+func test_c074_sparky_gives_a_rune_when_sacrificed() -> void:
 	var m := TB.make()
 	var sp := TB.unit(m, 0, 74, 0)
 	var friend := TB.unit(m, 0, TB.WATER, 1)
 	m.submit(0, {"t": "sacrifice", "uid": sp})
 	TB.choose_uids(m, [friend])                 # sole other unit: still chosen by the player
-	assert_int(m.status_count(friend, "infiltrate")).is_equal(1)
+	assert_int(m.status_count(friend, "rune")).is_equal(1)
+	assert_int(m.status_count(friend, "infiltrate")).is_equal(0)
 
 
 func test_c016_edwin_gains_rune_when_you_destroy_an_opponent_unit() -> void:
@@ -507,10 +519,11 @@ func test_c076_soul_devourer_may_rune_any_unit_when_a_unit_is_sacrificed() -> vo
 	assert_int(m.status_count(sd, "rune")).is_equal(0)
 
 
-func test_c077_radablast_gains_rune_when_trap_activates() -> void:
+## 2026-11-24: Da Mage gains a Rune when a Trap is activated (Radablast's old trigger).
+func test_c015_da_mage_gains_rune_when_trap_activates() -> void:
 	var m := TB.make()
 	TB.p1_battle(m)
-	var rb := TB.unit(m, 1, 77, 3)
+	var rb := TB.unit(m, 1, 15, 3)
 	TB.set_card(m, 0, 50, 0)                              # Emergency Evade (2026-11-17, was Perfect Dodge)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 5)
 	var foe := TB.unit(m, 0, TB.WATER, 0)                 # unprotected, in the Trap's column
@@ -519,14 +532,16 @@ func test_c077_radablast_gains_rune_when_trap_activates() -> void:
 	assert_int(m.status_count(rb, "rune")).is_equal(1)
 
 
-func test_c078_abraxus_cleanses_poisons_and_recovers_dragon() -> void:
+## 2026-11-24: On Summon 5 Medic on itself (was 1 Cleanse); the ability adds 1 Debilitate to the 4 Poison.
+func test_c078_abraxus_medics_debilitates_poisons_and_recovers_dragon() -> void:
 	var m := TB.make()
 	var ab := TB.summon(m, 0, 78, 0)
-	assert_int(m.status_count(ab, "cleanse")).is_equal(1)
+	assert_int(m.status_count(ab, "medic")).is_equal(5)
 	var foe := TB.unit(m, 1, TB.WATER, 0)
 	TB.ability(m, ab)
 	TB.choose_uids(m, [foe])
 	assert_int(m.status_count(foe, "poison")).is_equal(4)
+	assert_int(m.status_count(foe, "debilitate")).is_equal(1)
 	var dragon := TB.card(m, 0, 2, "spent")
 	m.cards[ab]["st"] = {}
 	TB.kill(m, ab)
@@ -534,13 +549,15 @@ func test_c078_abraxus_cleanses_poisons_and_recovers_dragon() -> void:
 	assert_str(m.cards[dragon]["zone"]).is_equal("hand")
 
 
-func test_c079_akakaiju_destroys_a_water_unit() -> void:
+## 2026-11-24: On Summon it can change the Stance of an opponent's Unit in its column (was: destroy a Water Unit).
+func test_c079_akakaiju_changes_the_stance_of_a_column_foe() -> void:
 	var m := TB.make()
 	var water := TB.unit(m, 1, TB.WATER, 0)
 	TB.unit(m, 1, TB.FIRE, 1)
 	TB.summon(m, 0, 79, 0)
-	TB.choose_uids(m, [water])                  # only Water unit: still chosen by the player
-	assert_str(m.cards[water]["zone"]).is_equal("spent")
+	TB.choose_uids(m, [water])                  # only column foe: still chosen by the player
+	assert_str(m.cards[water]["zone"]).is_equal("unit")
+	assert_str(String(m.cards[water]["stance"])).is_equal("def")
 
 
 func test_c099_anduras_moves_unit_from_spent_to_draw() -> void:
@@ -562,6 +579,7 @@ func test_c102_waang_changes_type_and_curses_matching_type() -> void:
 	TB.ability(m, w, 1)
 	if TB.pend_kind(m) == "select":
 		TB.choose_uids(m, [fire_foe])
+	TB.choose(m, ["1 Curse"])                   # 2026-11-24: 1 Curse or 1 Debilitate
 	assert_int(m.status_count(fire_foe, "pierce")).is_equal(0)
 
 
@@ -610,20 +628,21 @@ func test_c157_symbiote_siphonophore_needs_protection_for_its_boost() -> void:
 	assert_int(m.atk_of(far)).is_equal(8)
 
 
-func test_c158_divine_serpent_head_paralyses_column_unit() -> void:
+## 2026-11-24: the Head and the Tail swapped effects: the Head makes an opponent's unit permanently lose 4 ATK.
+func test_c158_divine_serpent_head_weakens_an_opposing_unit() -> void:
 	var m := TB.make()
 	var h := TB.unit(m, 0, 158, 2)
-	var foe := TB.unit(m, 1, TB.WATER, 2)
+	var foe := TB.unit(m, 1, TB.WATER, 0)
 	TB.ability(m, h)
 	TB.choose_uids(m, [foe])
-	assert_int(m.status_count(foe, "paralyse")).is_equal(1)
+	assert_int(m.atk_of(foe)).is_equal(4)
 
 
 func test_c159_divine_serpent_body_adjacent_def_aura() -> void:
 	var m := TB.make()
 	var friend := TB.unit(m, 0, TB.WATER, 1)
 	TB.unit(m, 0, 159, 0)
-	assert_int(m.def_of(friend)).is_equal(8 + 8)              # +8 since 2026-11-10 (was +10)
+	assert_int(m.def_of(friend)).is_equal(8 + 6)              # +8 since 2026-11-10 (was +10), +6 since 2026-11-24
 
 
 ## 2026-11-17: Soul of Crashing Ocean is a Spirit Unit; its Water search is gone and On Summon it applies
@@ -635,6 +654,7 @@ func test_c160_soul_of_crashing_ocean_protects_adjacent_water_units_on_summon() 
 	var far := TB.unit(m, 0, TB.WATER, 2)                      # not adjacent
 	var foe := TB.unit(m, 1, TB.WATER, 0)                      # the opponent's
 	var s := TB.special(m, 0, 160, 0)
+	TB.choose_uids(m, [water])                                 # 2026-11-24: one chosen adjacent Water unit
 	assert_int(m.status_count(water, "eternal")).is_equal(1)
 	assert_int(m.status_count(water, "cleanse")).is_equal(1)
 	for u in [fire, far, foe]:
@@ -645,11 +665,14 @@ func test_c160_soul_of_crashing_ocean_protects_adjacent_water_units_on_summon() 
 	assert_bool(labels.any(func(l): return l.contains("Water unit from Draw"))).is_false()
 
 
-func test_c196_divine_serpent_tail_weakens_opposing_units() -> void:
+## 2026-11-24: the Tail took the Head's old effect, 1 Paralyse to a unit in its column.
+func test_c196_divine_serpent_tail_paralyses_a_column_unit() -> void:
 	var m := TB.make()
 	var t := TB.unit(m, 0, 196, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0)
 	var b := TB.unit(m, 1, TB.WATER, 1)
 	TB.ability(m, t)
-	assert_int(m.atk_of(a)).is_equal(4)
-	assert_int(m.atk_of(b)).is_equal(4)
+	assert_bool(b in CF.offered(m)).is_false()
+	TB.choose_uids(m, [a])
+	assert_int(m.status_count(a, "paralyse")).is_equal(1)
+	assert_int(m.atk_of(b)).is_equal(8)

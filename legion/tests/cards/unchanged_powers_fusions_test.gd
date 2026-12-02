@@ -169,14 +169,16 @@ func test_c060_rotmaw_needs_one_debuffed_and_one_buffed_unit() -> void:
 	assert_bool(CF.fusion_mats_ok(m, 60, [buffed, buffed2])).is_false()
 
 
-func test_c060_rotmaw_poison_is_once_per_turn() -> void:
+## 2026-11-24: its 3 Poison ability became "Once per turn: You can apply 1 of any Debuff to a Unit" (index 1).
+func test_c060_rotmaw_any_debuff_is_once_per_turn() -> void:
 	var m := CF.make()
 	var r := TB.unit(m, 0, 60, 0)
 	var foe := TB.unit(m, 1, TB.WATER, 0)
-	assert_str(TB.ability(m, r)).is_empty()
+	assert_str(TB.ability(m, r, 1)).is_empty()
 	TB.choose_uids(m, [foe])
-	assert_int(m.status_count(foe, "poison")).is_equal(3)
-	assert_str(TB.ability(m, r)).is_equal("Already used this turn.")
+	TB.choose(m, ["1 Poison"])
+	assert_int(m.status_count(foe, "poison")).is_equal(1)
+	assert_str(TB.ability(m, r, 1)).is_equal("Already used this turn.")
 
 
 # ---------------------------------------------------------------- 61 Sanctified Blade (F09)
@@ -288,13 +290,14 @@ func test_c142_gojirun_materials_pierce_and_no_growth_on_opponent_turn() -> void
 	var g := TB.special(m, 0, 142, 3)
 	assert_int(m.status_count(g, "pierce")).is_equal(1)
 	TB.to_turn2(m)                                              # player 1's turn
-	assert_int(m.atk_of(g)).is_equal(26)                       # 2026-11-03: 26/20, no growth
-	assert_int(m.def_of(g)).is_equal(20)
+	assert_int(m.atk_of(g)).is_equal(26)                       # 2026-11-24: 26/18, no growth
+	assert_int(m.def_of(g)).is_equal(18)
 
 
 # ---------------------------------------------------------------- 144 Stone Guardian
 
-func test_c144_stone_guardian_materials_and_optional_cleanse() -> void:
+## 2026-11-24: no On Summon any more (its optional Cleanse moved to On Destruction).
+func test_c144_stone_guardian_materials_and_no_on_summon() -> void:
 	var m := CF.make()
 	var warrior := TB.unit(m, 0, 3, 0)
 	var earth := TB.unit(m, 0, TB.EARTH, 1)
@@ -303,16 +306,17 @@ func test_c144_stone_guardian_materials_and_optional_cleanse() -> void:
 	assert_bool(CF.fusion_mats_ok(m, 144, [warrior, fire])).is_false()
 	m.apply_status(fire, "poison", 2)
 	TB.special(m, 0, 144, 3)
-	assert_str(CF.decline(m)).is_empty()
+	assert_bool(m.pending.is_empty()).is_true()
 	assert_int(m.status_count(fire, "poison")).is_equal(2)
 
 
-func test_c144_stone_guardian_destruction_adds_earth_unit_from_draw() -> void:
+## 2026-11-24: the Earth search is a once-per-turn ability (was its On Destruction).
+func test_c144_stone_guardian_ability_adds_earth_unit_from_draw() -> void:
 	var m := CF.make()
 	var sg := TB.unit(m, 0, 144, 0)
 	var earth := TB.card(m, 0, TB.EARTH, "draw")
 	var fire := TB.card(m, 0, TB.FIRE, "spent")
-	TB.kill(m, sg)
+	assert_str(TB.ability(m, sg)).is_empty()
 	assert_bool(earth in CF.offered(m)).is_true()
 	assert_bool(fire in CF.offered(m)).is_false()
 	TB.choose_uids(m, [earth])

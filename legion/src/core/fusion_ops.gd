@@ -17,7 +17,9 @@ func _fusion_pool(p: int, sources: Array) -> Array:
 		pool += players[p]["spent"].filter(func(u): return is_unit(u))
 	if player_has_flag(p, "hand_fusion"):
 		pool += players[p]["hand"].filter(func(u): return is_unit(u))
-	return pool
+	# 2026-11-18: a unit that "cannot be Tributed or Sacrificed" is never a material, from any source.
+	return pool.filter(func(u): return not cannot_be_tributed(u))
+
 
 
 func _mat_stats(u: int) -> Dictionary:
@@ -43,6 +45,8 @@ func _req_ok(u: int, req: Dictionary, chosen: Array) -> bool:
 			"has_type": if (s["type"] != "") != v: return false
 			"same_type_as":
 				if chosen.size() <= v or s["type"] == "" or s["type"] != _mat_stats(chosen[v])["type"]: return false
+			# 2026-11-24 (Bahatia): "a Unit that is either Dark, Light or Physical".
+			"type_in": if not (s["type"] in v): return false
 	return true
 
 
@@ -229,7 +233,9 @@ func _op_fusion(f: Dictionary, op: Dictionary) -> int:
 	f["vars"].erase("fusion_ready")
 	var fu: int = f["vars"]["fusion"]
 	if not _fusion_plan_valid(f):
-		add_log("The chosen Fusion materials are no longer available, so the Fusion Summon of %s fails." % name_of(fu))
+		# 2026-12-02: the Fusion unit is still in the Extra Deck, unseen by the opponent: named to its owner only.
+		add_log("The chosen Fusion materials are no longer available, so the Fusion Summon fails.",
+			{p: "The chosen Fusion materials are no longer available, so the Fusion Summon of %s fails." % name_of(fu)})
 		return _fusion_fizzle(f)
 	var ops := [{"op": "fusion_tribute"}, {"op": "place", "target": fu, "slot": "$fslot", "stance": "$stance"}, {"op": "tribute_bonus", "target": fu}]
 	ops += op.get("then", [])
@@ -294,6 +300,7 @@ func _req_text(req: Dictionary) -> String:
 			"has_debuff": adj.append("debuffed" if v else "undebuffed")
 			"has_type": tail.append("with a Type" if v else "with no Type")
 			"same_type_as": tail.append("of the same Type")
+			"type_in": adj.append(" or ".join(v))
 	if noun == "Basic Unit" and req.has("race"):
 		noun = "Basic " + String(req["race"])
 	return " ".join(adj + [noun] + tail)

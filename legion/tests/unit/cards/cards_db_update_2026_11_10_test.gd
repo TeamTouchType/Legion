@@ -54,7 +54,7 @@ func _transform_idx(m: MatchEngine, uid: int) -> int:
 func test_new_cards_have_stable_ids_and_transformation_chains() -> void:
 	CardDB.ensure_loaded()
 	assert_str(String(CardDB.get_def(TAIL)["name"])).is_equal("Divine Serpent - Tail")
-	assert_str(String(CardDB.get_def(LEVIATHAN)["name"])).is_equal("The Great Leviathan")
+	assert_str(String(CardDB.get_def(LEVIATHAN)["name"])).is_equal("Great Leviathan, Deity of the End")   # renamed 2026-11-24
 	assert_int(CardDB.transforms_into(EDWIN)).is_equal(AVATAR)
 	assert_int(CardDB.transforms_into(SOLOMON_CAPTAIN)).is_equal(SOLOMON_TYRANNICAL)
 	assert_int(CardDB.transforms_into(SOUL)).is_equal(LEVIATHAN)
@@ -87,7 +87,7 @@ func test_edwin_cannot_transform_until_it_has_burn_and_atk_above_base() -> void:
 func test_transformation_keeps_statuses_and_is_a_summon() -> void:
 	var m := TB.make()
 	TB.unit(m, 1, SHEN, 0)                                          # the opponent's Shen (a Spirit Unit, placed)
-	var target := TB.unit(m, 1, MAGE, 1)                            # for Avatar's On Summon Debilitate (2026-11-17)
+	var target := TB.unit(m, 1, MAGE, 1)                            # 2026-11-24: Avatar has no On Summon any more
 	var edwin := TB.unit(m, 0, EDWIN, 1)
 	m.apply_status(edwin, "burn", 2)
 	m.apply_status(edwin, "rune", 1)
@@ -101,10 +101,11 @@ func test_transformation_keeps_statuses_and_is_a_summon() -> void:
 		else:
 			_answer_all(m, 1)
 	assert_int(int(m.cards[edwin]["id"])).is_equal(AVATAR)
-	assert_int(m.status_count(target, "debilitate")).is_equal(1)    # the transformation is a Summon
+	assert_int(m.status_count(target, "debilitate")).is_equal(0)
 	assert_int(m.status_count(edwin, "burn")).is_equal(2)
 	assert_int(m.status_count(edwin, "rune")).is_equal(1)
-	assert_int(m.atk_of(edwin)).is_equal(20 + 4 - 10)               # Avatar 20 (2026-11-17), kept +4, Shen's -10
+	# The transformation is a Summon: the opponent's Shen makes the summoned unit lose 10 ATK.
+	assert_int(m.atk_of(edwin)).is_equal(18 + 4 - 10)               # Avatar 18 (2026-11-24), kept +4, Shen's -10
 
 
 # @cards 16
@@ -213,18 +214,11 @@ func test_trap_hole_of_suppression_debilitates_their_units_in_its_column() -> vo
 	assert_int(m.status_count(mage, "debilitate")).is_equal(1)
 
 
-# @cards 192
-func test_mithral_dome_is_destroyed_instead_of_a_trap() -> void:
-	var m := TB.make()
-	var dome := TB.power(m, 0, MITHRAL_DOME, 0)
-	var trap := TB.set_card(m, 0, TH_SPIKES, 0)
-	assert_bool(m.destroy(trap, "effect", -1, 1)).is_false()
-	assert_bool(m.on_field(trap)).is_true()
-	assert_bool(m.on_field(dome)).is_false()
+# 2026-11-18: Mithral Dome is a Trap now (cards_db_update_2026_11_18_test covers it).
 
 
 # @cards 193
-func test_a_great_heist_takes_an_opponents_power_for_good() -> void:
+func test_a_great_heist_takes_an_opponents_power() -> void:
 	var m := TB.make()
 	var pw := TB.power(m, 1, ABYSS, 0)
 	TB.cast(m, 0, GREAT_HEIST)
@@ -232,6 +226,8 @@ func test_a_great_heist_takes_an_opponents_power_for_good() -> void:
 	assert_int(int(m.cards[pw]["ctl"])).is_equal(0)
 	assert_bool(m.power_cards(0).has(pw)).is_true()
 	assert_int(int(m.cards[pw]["owner"])).is_equal(1)
+	# 2026-11-18: only until the end of this turn (cards_db_update_2026_11_18_test: the return).
+	assert_int(int(m.cards[pw]["control_until"])).is_equal(m.turn)
 
 
 # ------------------------------------------------------------ changed cards
@@ -304,20 +300,20 @@ func test_tyrants_lantern_burns_and_makes_the_unit_fire_this_turn() -> void:
 	_answer_all(m)
 	assert_str(m.unit_type(mage)).is_equal("Fire")
 	assert_int(m.atk_of(mage)).is_equal(12)
-	assert_int(m.status_count(mage, "burn")).is_equal(1)
+	assert_int(m.status_count(mage, "burn")).is_equal(4)               # 4 Burn since 2026-11-18
 
 
 # @cards 181
-func test_solomon_tyrannical_destroys_its_protector_for_eternal_and_ap() -> void:
+func test_solomon_tyrannical_exhausts_the_unit_it_protects_for_eternal() -> void:
+	# 2026-11-18: it Exhausts the unit it is Protecting (behind it) for Eternal and +4 ATK (was: destroy its
+	# protector for Eternal and +1 AP).
 	var m := TB.make()
-	var guard := TB.unit(m, 0, MAGE, 0)
-	var sol := TB.unit(m, 0, SOLOMON_TYRANNICAL, 3)
-	var ap_before := 5
+	var sol := TB.unit(m, 0, SOLOMON_TYRANNICAL, 0)
+	var guarded := TB.unit(m, 0, MAGE, 3)
 	assert_str(TB.ability(m, sol, 0)).is_equal("")
 	_answer_all(m)
-	assert_bool(m.on_field(guard)).is_false()
+	assert_str(String(m.cards[guarded]["zone"])).is_equal("exhaust")
 	assert_int(m.status_count(sol, "eternal")).is_equal(1)
-	assert_int(int(m.players[0]["ap"])).is_equal(ap_before + 1)
 
 
 # @cards 36
@@ -325,7 +321,8 @@ func test_dante_gains_two_atk_per_burn() -> void:
 	var m := TB.make()
 	var dante := TB.unit(m, 0, DANTE, 0)
 	m.apply_status(dante, "burn", 3)
-	assert_int(m.atk_of(dante)).is_equal(18 + 6)                    # 18 ATK since 2026-11-17
+	assert_int(m.atk_of(dante)).is_equal(16 + 6)                    # 16 ATK since 2026-11-18
+
 
 
 # ------------------------------------------------------------ disabled cards

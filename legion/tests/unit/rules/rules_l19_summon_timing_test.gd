@@ -10,13 +10,14 @@ const FUSION_CEREMONY := 82
 const ABYSSLORD := 59           # Mage + Water; On Summon: "You can Destroy a Spell/Trap."
 const AMBUSH := 42
 const TRAP_HOLE := 49
-const DEFCON_2 := 52            # opponent summons a 2+ cost unit: a 2-cost or lower unit from Spent, this column
+const DEFCON_2 := 52            # Hero Appears (2026-11-24): opponent summons a 20+ ATK unit: a 2-cost or lower unit from Spent, this column
+const HYDRA := 27               # a 2-cost 20/0 unit without an On Summon
 const SWEEPER := 29             # On Summon: you can Reveal a Spell/Trap in this column
 const RADABLAST := 77           # a 2-cost unit
 const SEPPUKU := 68
-const SPARKY := 74              # Mage; if Tributed: apply 1 Infiltrate to a unit
+const SPARKY := 74              # Mage; if Sacrificed or Tributed: you can apply 1 Rune to a unit (2026-11-24)
 const UNSTABLE_FUSIONS := 137   # Units in Hand may be Fusion materials (exhausted)
-const CREEPING_NULL := 65       # Arcane, 3 Runes; On Summon: you can apply 1 Rune to a unit
+const CREEPING_NULL := 172      # Tyde (Arcane, 2 Runes): On Summon you can make a card in your Hand cost 1 AP less (2026-11-24: the Null has no On Summon any more)
 const KAYA := 170               # Spirit 1; On Summon: you can discard a card to gain 1 AP (opponent level or ahead)
 const BASIC_BEAST := 4
 
@@ -123,12 +124,12 @@ func test_a_tributed_materials_own_effect_resolves_after_the_fusion_unit_lands()
 	TB.set_card(m, 1, TRAP_HOLE, 2)
 	TB.cast(m, 0, FUSION_CEREMONY)
 	var first := _drive_fusion(m, fu, [sparky, b])
-	assert_str(first).contains("Infiltrate")                  # Sparky's own effect comes first ...
+	assert_str(first).contains("Rune")                        # Sparky's own effect comes first ...
 	assert_str(CF.zone(m, fu)).is_equal("unit")               # ... once Abysslord is on the Field,
 	assert_bool(fu in CF.offered(m)).is_true()                # so it may pick Abysslord
 	assert_str(CF.zone(m, sparky)).is_equal("spent")
 	assert_str(TB.choose_uids(m, [fu])).is_empty()
-	assert_int(m.status_count(fu, "infiltrate")).is_equal(1)
+	assert_int(m.status_count(fu, "rune")).is_equal(1)
 	assert_str(String(m.pending.get("prompt", ""))).is_equal(DESTROY_PROMPT)   # then its On Summon
 
 
@@ -154,11 +155,12 @@ func test_arcane_material_is_in_spent_before_the_on_summon() -> void:
 	var mat := TB.unit(m, 0, BASIC_BEAST, 0)
 	m.apply_status(mat, "rune", 3)
 	var null_u := TB.card(m, 0, CREEPING_NULL, "extra")
+	TB.card(m, 0, TB.WATER)                                  # a card in Hand for Tyde's On Summon
 	assert_str(m.submit(0, {"t": "arcane_tribute", "uid": mat, "target": null_u})).is_empty()
 	TB.choose(m, ["Front row, column 1"])
 	if TB.pend_kind(m) == "stance":
 		TB.choose(m, ["Attack"])
-	assert_str(String(m.pending.get("prompt", ""))).contains("Rune")
+	assert_str(String(m.pending.get("prompt", ""))).contains("cost")
 	assert_str(CF.zone(m, mat)).is_equal("spent")
 	assert_str(CF.zone(m, null_u)).is_equal("unit")
 
@@ -198,9 +200,9 @@ func test_a_summoning_trap_is_not_offered_to_the_summoned_units_on_summon() -> v
 	var defcon := TB.set_card(m, 1, DEFCON_2, 0)
 	var sweeper := TB.card(m, 1, SWEEPER, "spent")
 	var mine := TB.set_card(m, 0, TRAP_HOLE, 0)               # also in column 1
-	TB.summon(m, 0, RADABLAST, 2)
+	TB.summon(m, 0, HYDRA, 2)
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
-	assert_str(TB.choose(m, ["Activate Saviour"])).is_empty()
+	assert_str(TB.choose(m, ["Activate Hero Appears"])).is_empty()
 	assert_str(TB.choose_uids(m, [sweeper])).is_empty()
 	if TB.pend_kind(m) == "slot":
 		TB.choose(m, ["Front row, column 1"])

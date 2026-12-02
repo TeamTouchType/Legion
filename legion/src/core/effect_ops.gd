@@ -135,10 +135,7 @@ func _op_mode(f: Dictionary, op: Dictionary) -> int:
 		if int(ans[0]) == MODE_SKIP:
 			add_log("%s: skipped." % f["label"])
 			return R.END
-		if op.has("defer"):               # lead mode: applied later by its mode_apply op
-			f["vars"][op["defer"]] = ans[0]
-		else:
-			_splice(f, op["options"][ans[0]]["ops"])
+		_take_mode(f, op, int(ans[0]))
 		return R.CONT
 	# Only options that can actually do something are offered (e.g. Auric's "Destroy a Spell/Trap"
 	# while no Spell/Trap is set), so a cost is never paid for an impossible effect.
@@ -152,7 +149,33 @@ func _op_mode(f: Dictionary, op: Dictionary) -> int:
 	# Owner, 18 Nov: an optional effect's choice ("You can apply 1 of any Buff") offers Skip.
 	if op.get("optional", false):
 		opts.append({"v": MODE_SKIP, "label": "Skip"})
+	# 2026-12-02 (owner: Heretic "brings up confirmation prompt when it doesn't need to, it should just let you
+	# pick a card"): a choice with exactly one available effect and no Skip is not asked; that effect is taken.
+	# A cancellable (lead) choice stays cancellable at the effect's own target choice (see _take_mode).
+	if opts.size() == 1:
+		_take_mode(f, op, int(opts[0]["v"]))
+		return R.CONT
 	return ask(f, f["ctl"], "mode", op.get("prompt", "Choose an effect."), opts, 1, 1, op.get("cancellable", false))
+
+
+## Takes option `i` of mode op `op`. A deferred lead mode (MatchEngine._lead_choices) only records it for its
+## mode_apply op; since 2026-12-02 the option's own leading target choices are asked now, with the mode's
+## cancellability, so its card is picked (and can still be cancelled) before the cost is paid. mode_apply
+## then applies the rest. Any other mode applies its option's ops at once.
+func _take_mode(f: Dictionary, op: Dictionary, i: int) -> void:
+	if not op.has("defer"):
+		_splice(f, op["options"][i]["ops"])
+		return
+	f["vars"][op["defer"]] = i
+	var opt_ops: Array = op["options"][i]["ops"]
+	var lead := []
+	while lead.size() < opt_ops.size() and opt_ops[lead.size()]["op"] == "choose" and not opt_ops[lead.size()].get("random", false):
+		var c: Dictionary = opt_ops[lead.size()].duplicate()
+		c["cancellable"] = op.get("cancellable", false)
+		lead.append(c)
+	if not lead.is_empty():
+		f["vars"][op["defer"] + "_from"] = lead.size()
+		_splice(f, lead)
 
 
 ## The answer value of the Skip option of an optional mode.
@@ -172,7 +195,7 @@ func _option_possible(f: Dictionary, ops: Array) -> bool:
 func _op_mode_apply(f: Dictionary, op: Dictionary) -> int:
 	var i: int = int(f["vars"].get(op["key"], -1))
 	if i >= 0 and i < op["options"].size():
-		_splice(f, op["options"][i]["ops"])
+		_splice(f, (op["options"][i]["ops"] as Array).slice(int(f["vars"].get(op["key"] + "_from", 0))))
 	return R.CONT
 
 
@@ -207,7 +230,7 @@ func _op_unstatus(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
 		if on_field(u) and status_count(u, op["s"]) > 0:
 			decrement_status(u, op["s"], int(op.get("n", 1)))
-			add_log("%s loses %d %s." % [name_of(u), int(op.get("n", 1)), String(op["s"]).capitalize()])
+			card_log(u, "§ loses %d %s." % [int(op.get("n", 1)), String(op["s"]).capitalize()])   # 2026-12-02: a face-down card stays unnamed
 	return R.CONT
 
 
@@ -342,9 +365,21 @@ func _op_move(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
+## Destroys the target cards (`target`, then `and`: two lists destroyed as one, The Great Leviathan's Spells/Traps
+## and Powers).
 func _op_destroy(f: Dictionary, op: Dictionary) -> int:
-	for u in refs(f, op["target"]):
+	var targets := refs(f, op["target"])
+	if op.has("and"):
+		targets += refs(f, op["and"]).filter(func(u): return not (u in targets))
+	if _dome_window(f, targets):
+		return R.STAY                     # the Trap window first; this op then runs again
+	var shield: Array = f["vars"].get("_dome_shield", [])
+	for u in targets:
 		if on_field(u):
+			if cards[u]["zone"] in ["backrow", "power"] and int(cards[u]["ctl"]) in shield:
+				var lab := public_label(u)
+				add_log("%s is not destroyed (Mithral Dome)." % (lab.substr(0, 1).to_upper() + lab.substr(1)))
+				continue
 			var done := destroy(u, "effect", f["src"], f["ctl"])
 			# "Destroy this Unit, ...": if the cost was prevented, nothing else happens. `keep_going`: the
 			# destruction comes last ("..., then Destroy this Unit", Seppuku), so the rest still runs.
@@ -354,7 +389,40 @@ func _op_destroy(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
+## Mithral Dome (192, 2026-11-18, a Trap): "If an Effect is activated that Destroys a Spell/Trap/Power: Destroy
+## this card instead." Owner ruling: when an effect would destroy one or more of its controller's Spells, Traps
+## or Powers, they ALL survive that effect and the Dome is destroyed instead (its controller's cards only).
+## Before a destroy op of frame `f` destroys any Spell/Trap/Power of the Trap responder (the opponent of the
+## active player, as every Trap window), a "st_would_destroy" response window opens for them; again later in
+## the same effect only for cards not offered yet. Activating the Dome there (SpecialOps._op_dome_shield) adds
+## its controller to the frame's `_dome_shield`, which every destroy op of this effect then honours. The window
+## is matched to its frame by `_dome_id` (frames are deep-copied for the bot's look-ahead, so no shared
+## reference is used). True when the window was pushed.
+func _dome_window(f: Dictionary, targets: Array) -> bool:
+	var p := opp(active)
+	if int(f["ctl"]) == p or p in f["vars"].get("_dome_shield", []):
+		return false                      # a Trap answers the opponent's effects only
+	var seen: Array = f["vars"].get("_dome_seen", [])
+	var victims := targets.filter(func(u): return on_field(u) and cards[u]["zone"] in ["backrow", "power"] and int(cards[u]["ctl"]) == p)
+	if victims.filter(func(u): return not (u in seen)).is_empty():
+		return false
+	for u in victims:
+		if not (u in seen):
+			seen.append(u)
+	f["vars"]["_dome_seen"] = seen
+
+	dome_seq += 1
+	f["vars"]["_dome_id"] = dome_seq
+	var src: int = int(f["src"])
+	var who_txt := public_label(src) if cards.has(src) else "An effect"
+	var ev := {"name": "st_would_destroy", "player": int(f["ctl"]), "ctl": p, "card": src, "victims": victims,
+		"dome_id": dome_seq, "text": "%s destroys your Spell/Trap/Power" % (who_txt.substr(0, 1).to_upper() + who_txt.substr(1))}
+	push_frame(make_frame(-1, p, [{"op": "window", "event": ev}], "response window", ev))
+	return true
+
+
 func _op_stance(f: Dictionary, op: Dictionary) -> int:
+
 	for u in refs(f, op["target"]):
 		if unit_on_field(u):
 			_flip_stance(u)

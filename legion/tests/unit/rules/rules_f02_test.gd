@@ -63,6 +63,8 @@ func test_f02_02_summon_attack_pays_once() -> void:
 func test_f02_02_no_defense_unit_cannot_change_to_defense_after_its_summon() -> void:
 	var m := TB.make()
 	var u := TB.summon(m, 0, 150, 0)                      # flag no_defense
+	if TB.pend_kind(m) == "select":
+		CF.decline(m)                                     # 2026-11-24: its optional On Summon (Spent or Draw to top)
 	assert_str(m.cards[u]["stance"]).is_equal("atk")
 	var to_def: Dictionary = _actions(m, 0, u).filter(func(a): return a["t"] == "stance")[0]
 	assert_bool(to_def["ok"]).is_false()

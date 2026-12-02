@@ -69,7 +69,7 @@ func test_paralyse_blocks_attack_and_decrements_at_end_of_controllers_turn() -> 
 
 func test_debilitate_suppresses_aura_but_keeps_earlier_instant_grant() -> void:
 	var m := TB.make()
-	var cave := TB.unit(m, 0, 34, 0)          # Dragon of the Cave: adjacent +6 DEF
+	var cave := TB.unit(m, 0, 159, 0)         # Divine Serpent - Body: adjacent +6 DEF (2026-11-24; was Dragon of the Cave)
 	var friend := TB.unit(m, 0, TB.WATER, 1)
 	m.cards[friend]["mods"].append({"atk": 4, "def": 0, "until": "field", "src": "earlier instant"})
 	assert_int(m.def_of(friend)).is_equal(14)

@@ -20,9 +20,12 @@ const DEFCON_1 := 165
 const SUMMON_TRAPS := [TRAP_HOLE, OVEREXTEND, ALEXANDERS_ARROW, DEFCON_2, DEFCON_1]
 
 # Values as of the 3 Nov 2026 card sheet.
-const COSMIC_DRAGON := 31          # unit 3 AP 26/16 (2026-11-10), On Summon: 1 Pierce to itself
+# 2026-11-24: Silver Cosmic Dragon lost its On Summon Pierce and The Creeping Null its On Summon Rune; Solomon, the
+# Captain (3 AP 20/20, On Summon 1 Pierce to itself; 20 ATK for Hero Appears) and The Legendary Swordsman (Arcane 4R,
+# On Summon 3 Cleanse and 3 Infiltrate to itself) take their places.
+const COSMIC_DRAGON := 37          # Solomon, the Captain (the constant keeps its old name for the B1 test)
 const CHIDORI_MONK := 24           # unit 1 AP 14 ATK (2026-11-10), On Summon: 1 Infiltrate to itself
-const CREEPING_NULL := 65          # Arcane 3R 36/12, On Summon: you can apply 1 Rune to a unit
+const SWORDSMAN := 97              # Arcane 4R 40/40, On Summon: 3 Cleanse and 3 Infiltrate to itself
 const THUNDERCLAP := 173           # Spirit 2, On Summon: the opponent takes 4 Damage per unit they control (Boom until 2026-11-17, an Arcane Unit now)
 const BASTION_WYRM := 93           # Fusion 20+ ATK-or-DEF unit + Physical unit, On Summon: 1 Eternal to itself
 const TAG_TEAM_X := 12             # ability: lose 1 AP, summon a 20-ATK-or-less unit from Spent in this column
@@ -154,12 +157,11 @@ func _start(m: MatchEngine, kind: String) -> Dictionary:
 			return {"unit": u, "answers": [0], "on_summon": func(mm): return mm.status_count(u, "pierce") == 1}
 		"arcane":
 			var mat := TB.unit(m, SUMMONER, BEAST, 0)
-			m.apply_status(mat, "rune", 3)
-			var r := TB.card(m, SUMMONER, CREEPING_NULL, "extra")
-			# 2026-11-03: its On Summon is an optional Rune on a unit (it used to Paralyse); the stance is
-			# given up front so the answers reach material, zone, then the Rune target.
+			m.apply_status(mat, "rune", 4)
+			var r := TB.card(m, SUMMONER, SWORDSMAN, "extra")
+			# The stance is given up front so the answers reach material, then zone.
 			m.submit(SUMMONER, {"t": "arcane", "uid": r, "stance": "atk"})
-			return {"unit": r, "answers": [mat, 0, foe], "on_summon": func(mm): return mm.status_count(foe, "rune") == 1}
+			return {"unit": r, "answers": [mat, 0], "on_summon": func(mm): return mm.status_count(r, "cleanse") == 3}
 		"spirit":
 			var a := TB.card(m, SUMMONER, 28, "spent")           # cost 2 = Thunderclap's 2
 			var clap := TB.card(m, SUMMONER, THUNDERCLAP, "extra")

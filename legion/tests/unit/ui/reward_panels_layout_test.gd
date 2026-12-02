@@ -1,14 +1,49 @@
 extends GdUnitTestSuite
-## Post-duel rewards layout (2026-10-20, E1-E3; P batch 18 Nov: no result plate, Picks heading): the chosen-reward
-## list is one aligned row per reward with an icon per kind, and option tiles are all one size.
+## Rewards screen layout logic. Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md):
+## the rewards are a colour-coded vertical list with gem costs beside one content pane; the pane shows the
+## pending offer, else the open reward while it can be taken, else the first that can; the rewards chosen
+## are chips in their reward's colour. Earlier: the Picks heading (P batch, 18 Nov), select / deselect in
+## the deck list (P batch), equal tiles (E1-E3).
 
 
 func _panels() -> GameRewardPanels:
 	return GameRewardPanels.new(null)
 
 
-func test_picks_heading_sits_above_a_plate_holding_only_the_gems() -> void:
-	# P batch (owner, 18 Nov): "Picks" is a heading over the gem plate, not a caption inside it.
+## A rewards view as the authority sends it (rewards v2 fields), with `left` points.
+func _r(left: int, extra: Dictionary = {}) -> Dictionary:
+	var r := {"left": left, "done": false, "taken": [], "offer": [], "pending": false, "pending_kind": "",
+		"types": ["unit", "spell"], "costs": GameRewardPanels.DEFAULT_COSTS.duplicate(), "choose_ids": [1, 2, 3],
+		"upgrade_offer": [], "upgrade_index": -1}
+	for k in extra:
+		r[k] = extra[k]
+	return r
+
+
+## A deck of card summaries: `ids` with deck_index and the given upgrades per index.
+func _deck(ids: Array, ups: Dictionary = {}) -> Array:
+	var out: Array = []
+	for i in ids.size():
+		var c := Series.card_summary(int(ids[i]))
+		c["deck_index"] = i
+		c["upgrades"] = ups.get(i, [])
+		out.append(c)
+	return out
+
+
+func _unit_id() -> int:
+	for d in CardDB.all():
+		if String(d["category"]) == "unit" and Series.is_offerable(int(d["id"])):
+			return int(d["id"])
+	return -1
+
+
+func _basic_id() -> int:
+	return Series.basic_for("Water", "Mage")
+
+
+func test_picks_heading_sits_beside_a_plate_holding_only_the_gems() -> void:
+	# P batch (owner, 18 Nov): "Picks" is a heading, not a caption inside the gem plate.
 	var picks: Control = auto_free(_panels()._picks_plate(3, 4))
 	assert_str(picks.name).is_equal("Picks")
 	var head: Label = picks.get_child(0)
@@ -22,48 +57,173 @@ func test_picks_heading_sits_above_a_plate_holding_only_the_gems() -> void:
 	assert_int((pips[0] as PickPips).total).is_equal(4)
 
 
-func test_remove_list_click_selects_and_a_second_click_deselects() -> void:
-	# P batch (owner, 18 Nov): clicking the selected card again deselects it.
+func test_deck_pick_click_selects_and_a_second_click_deselects() -> void:
+	# P batch (owner, 18 Nov): clicking the picked copy again puts it back.
 	var p := _panels()
-	assert_int(p.remove_selection()).is_equal(-1)
-	p.toggle_remove(42)
-	assert_int(p.remove_selection()).is_equal(42)
-	p.toggle_remove(7)
-	assert_int(p.remove_selection()).is_equal(7)
-	p.toggle_remove(7)
-	assert_int(p.remove_selection()).is_equal(-1)
+	assert_str(p.remove_selection()).is_equal("")
+	p.toggle_remove("42|")
+	assert_str(p.remove_selection()).is_equal("42|")
+	p.toggle_remove("7|economy")
+	assert_str(p.remove_selection()).is_equal("7|economy")
+	p.toggle_remove("7|economy")
+	assert_str(p.remove_selection()).is_equal("")
 
 
 func test_reward_kind_reads_each_kind_of_taken_sentence() -> void:
-	assert_str(GameRewardPanels.reward_kind("Added Fire Dragon")["kind"]).is_equal("add")
-	assert_str(GameRewardPanels.reward_kind("Added Fire Dragon")["detail"]).is_equal("Fire Dragon")
-	assert_str(GameRewardPanels.reward_kind("Added another Basic Mage (Fire)")["kind"]).is_equal("extra_basic")
-	assert_str(GameRewardPanels.reward_kind("Added another Basic Mage (Fire)")["detail"]).is_equal("Basic Mage (Fire)")
-	assert_str(GameRewardPanels.reward_kind("Removed Hot Stove")["kind"]).is_equal("remove")
-	assert_str(GameRewardPanels.reward_kind("Changed 3 basic units to Basic Beast (Earth)")["kind"]).is_equal("basic")
-	assert_str(GameRewardPanels.reward_kind("Changed 3 basic units to Basic Beast (Earth)")["detail"]).is_equal("3 basic units to Basic Beast (Earth)")
-	assert_str(GameRewardPanels.reward_kind("Something new")["kind"]).is_equal("other")
-
-
-func test_every_kind_has_its_own_icon_and_colour() -> void:
-	var icons := {}
-	for t in ["Added A", "Added another A", "Removed A", "Changed 1 basic unit to A"]:
+	var cases := {"Drafted Fire Dragon": ["draft", "Fire Dragon"], "Added Fire Dragon": ["add", "Fire Dragon"],
+		"Duplicated Hot Stove": ["duplicate", "Hot Stove"], "Upgraded Wolf Rider: Economy": ["upgrade", "Wolf Rider: Economy"],
+		"Removed Hot Stove": ["remove", "Hot Stove"], "Changed 3 basic units to Basic Beast (Earth)": ["basic", "3 basic units to Basic Beast (Earth)"],
+		"Added another Basic Mage (Fire)": ["extra_basic", "Basic Mage (Fire)"], "Something new": ["other", "Something new"]}
+	for t in cases:
 		var k := GameRewardPanels.reward_kind(t)
-		assert_bool(String(k["icon"]) != "").is_true()
-		icons[String(k["kind"])] = k["color"]
-	assert_int(icons.size()).is_equal(4)
+		assert_str(String(k["kind"])).override_failure_message(t).is_equal(cases[t][0])
+		assert_str(String(k["detail"])).override_failure_message(t).is_equal(cases[t][1])
 
 
-func test_ledger_row_never_wraps_and_keeps_the_full_text_as_tooltip() -> void:
+func test_every_reward_has_its_own_icon_and_colour() -> void:
+	# Owner (24 Nov): Draft green, Add yellowish, Duplicate blue, Upgrade dark grey, Remove red, the basics two greys.
+	var cols := {}
+	var icons := {}
+	for rw in GameRewardPanels.REWARDS:
+		var key := String(rw[0])
+		cols[(GameRewardPanels.PALETTE[key][0] as Color).to_html()] = true
+		icons[GameRewardPanels.icon_of(key)] = true
+	assert_int(cols.size()).is_equal(GameRewardPanels.REWARDS.size())
+	assert_int(icons.size()).is_equal(GameRewardPanels.REWARDS.size())
+
+
+func test_every_row_has_light_text() -> void:
+	# Owner (24 Nov): "add a card should not have dark text when the others have white".
+	for key in GameRewardPanels.PALETTE:
+		assert_float((GameRewardPanels.PALETTE[key][3] as Color).v).override_failure_message(key).is_greater(0.9)
+		assert_float((GameRewardPanels.PALETTE[key][0] as Color).get_luminance()).override_failure_message(key).is_less(0.5)
+
+
+func test_add_row_stays_yellowish() -> void:
+	var top: Color = GameRewardPanels.PALETTE["add"][0]
+	assert_float(top.h).is_between(0.09, 0.17)
+	assert_float(top.s).is_greater(0.6)
+
+
+func test_upgrade_row_is_dark_grey_with_light_text() -> void:
+	var pal: Array = GameRewardPanels.PALETTE["upgrade"]
+	assert_float((pal[0] as Color).s).is_less(0.1)
+	assert_float((pal[0] as Color).v).is_less(0.25)
+	assert_float((pal[3] as Color).v).is_greater(0.9)
+
+
+func test_costs_come_from_the_view_else_the_defaults() -> void:
+	assert_int(GameRewardPanels.cost_of("upgrade", {"costs": {"upgrade": 5}})).is_equal(5)
+	assert_int(GameRewardPanels.cost_of("duplicate", {})).is_equal(2)
+	assert_int(GameRewardPanels.cost_of("draft", {})).is_equal(1)
+
+
+func test_a_reward_costing_more_than_the_points_left_is_out_of_reach() -> void:
+	var deck := _deck([_unit_id(), _unit_id(), _basic_id()])
+	assert_bool(GameRewardPanels.available("add", _r(3), deck)).is_true()
+	assert_bool(GameRewardPanels.available("add", _r(2), deck)).is_false()
+	assert_bool(GameRewardPanels.available("duplicate", _r(2), deck)).is_true()
+	assert_bool(GameRewardPanels.available("remove", _r(1), deck)).is_true()
+
+
+func test_a_pending_offer_locks_every_reward() -> void:
+	var deck := _deck([_unit_id(), _basic_id()])
+	var r := _r(3, {"pending": true, "pending_kind": "upgrade"})
+	for rw in GameRewardPanels.REWARDS:
+		assert_bool(GameRewardPanels.available(String(rw[0]), r, deck)).is_false()
+	assert_str(GameRewardPanels.effective_mode("remove", r, deck)).is_equal("upgrade")
+
+
+func test_an_older_hosts_pending_offer_is_a_draft_offer() -> void:
+	assert_str(GameRewardPanels.pending_kind({"pending": true})).is_equal("draft")
+	assert_str(GameRewardPanels.pending_kind({"pending": false})).is_equal("")
+
+
+func test_basic_rewards_need_a_basic_unit_in_the_deck() -> void:
+	var no_basics := _deck([_unit_id(), _unit_id()])
+	assert_bool(GameRewardPanels.applicable("basic", _r(4), no_basics)).is_false()
+	assert_bool(GameRewardPanels.applicable("extra_basic", _r(4), no_basics)).is_false()
+	assert_bool(GameRewardPanels.applicable("basic", _r(4), _deck([_basic_id()]))).is_true()
+
+
+func test_v2_rewards_need_a_v2_host() -> void:
+	var deck := _deck([_unit_id(), _basic_id()])
+	var old := _r(4)
+	old.erase("costs")
+	for k in ["add", "duplicate", "upgrade"]:
+		assert_bool(GameRewardPanels.applicable(k, old, deck)).override_failure_message(k).is_false()
+	assert_bool(GameRewardPanels.applicable("remove", old, deck)).is_true()
+
+
+func test_upgrade_needs_a_copy_with_an_upgrade_left_to_gain() -> void:
+	var all_keys := CardStamps.keys()
+	var full := _deck([_unit_id()], {0: all_keys})
+	assert_bool(GameRewardPanels.applicable("upgrade", _r(4), full)).is_false()
+	var one_short := _deck([_unit_id()], {0: all_keys.slice(1)})
+	assert_bool(GameRewardPanels.applicable("upgrade", _r(4), one_short)).is_true()
+
+
+func test_the_open_reward_stays_open_while_it_can_be_taken() -> void:
+	var deck := _deck([_unit_id(), _unit_id(), _basic_id()])
+	assert_str(GameRewardPanels.effective_mode("remove", _r(4), deck)).is_equal("remove")
+	# Out of reach: the first reward that can be taken opens instead (the pane is never empty).
+	assert_str(GameRewardPanels.effective_mode("add", _r(1), deck)).is_equal("draft")
+	assert_str(GameRewardPanels.effective_mode("", _r(4), deck)).is_equal("draft")
+
+
+func test_deck_groups_stack_copies_and_keep_upgraded_copies_apart() -> void:
+	var u := _unit_id()
+	var deck := _deck([u, u, u, _basic_id()], {1: ["economy"], 2: ["vitality", "innate"]})
+	var g := GameRewardPanels.deck_groups(deck, true)
+	var of_u := g.filter(func(e): return int(e["id"]) == u)
+	assert_int(of_u.size()).is_equal(3)
+	# Plainer copies first; upgrades in the data order (innate before vitality).
+	assert_array(of_u[0]["upgrades"]).is_empty()
+	assert_array(of_u[2]["upgrades"]).is_equal(["innate", "vitality"])
+	assert_int(int(of_u[2]["deck_index"])).is_equal(2)
+	# Duplicate makes plain copies: one entry per card, every copy counted.
+	var plain := GameRewardPanels.deck_groups(deck, false).filter(func(e): return int(e["id"]) == u)
+	assert_int(plain.size()).is_equal(1)
+	assert_int(int(plain[0]["count"])).is_equal(3)
+	assert_int(int(plain[0]["deck_index"])).is_equal(0)
+
+
+func test_deck_entries_without_deck_index_take_their_position() -> void:
+	var u := _unit_id()
+	var deck := [Series.card_summary(_basic_id()), Series.card_summary(u)]
+	var g := GameRewardPanels.deck_groups(deck, true).filter(func(e): return int(e["id"]) == u)
+	assert_int(int(g[0]["deck_index"])).is_equal(1)
+
+
+func test_card_view_carries_the_copys_stamps() -> void:
+	var v := GameRewardPanels.card_view(Series.card_summary(_unit_id()), ["economy"])
+	assert_array(v["upgrades"]).is_equal(["economy"])
+	assert_bool(GameRewardPanels.card_view(Series.card_summary(_unit_id())).has("upgrades")).is_false()
+
+
+func test_ledger_chip_never_wraps_and_keeps_the_full_text_as_tooltip() -> void:
 	var long_text := "Changed 12 basic units to An Extremely Long Basic Unit Name (Lightning)"
-	var row := _panels()._ledger_row(long_text, false)
-	add_child(row)
-	auto_free(row)
-	var labels := row.find_children("*", "Label", true, false)
-	for l in labels:
+	var chip: Control = auto_free(GameRewardPanels.ledger_chip(long_text))
+	add_child(chip)
+	for l in chip.find_children("*", "Label", true, false):
 		assert_int((l as Label).autowrap_mode).is_equal(TextServer.AUTOWRAP_OFF)
-	assert_str(row.tooltip_text).is_equal(long_text)
-	assert_float(row.custom_minimum_size.y).is_equal(GameRewardPanels.LEDGER_ROW_H)
+		assert_float((l as Label).custom_minimum_size.x).is_less_equal(170.0)
+	assert_str(chip.tooltip_text).is_equal(long_text)
+
+
+func test_upgrade_chip_shows_the_upgrades_stamp_and_the_card() -> void:
+	var chip: Control = auto_free(GameRewardPanels.ledger_chip("Upgraded Wolf Rider: Economy"))
+	add_child(chip)
+	var stamps := chip.find_children("*", "Control", true, false).filter(func(n): return n is CardStamps.Icon)
+	assert_int(stamps.size()).is_equal(1)
+	assert_str((stamps[0] as CardStamps.Icon).key).is_equal("economy")
+	var texts := chip.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+	assert_array(texts).is_equal(["Wolf Rider"])
+
+
+func test_points_per_game_comes_from_the_mode_config() -> void:
+	assert_int(GameRewardPanels.points_per_game({})).is_equal(int(Series.load_mode_config()["rewards_per_game"]))
+	assert_int(GameRewardPanels.points_per_game({"total": 6})).is_equal(6)
 
 
 func test_equal_size_is_the_widest_and_the_tallest() -> void:
@@ -71,28 +231,37 @@ func test_equal_size_is_the_widest_and_the_tallest() -> void:
 	assert_vector(sz).is_equal(Vector2(180, 260))
 
 
-func test_equalize_grows_every_tile_to_the_largest_one() -> void:
-	var a := Control.new()
-	a.custom_minimum_size = Vector2(100, 120)
-	var b := Control.new()
-	b.custom_minimum_size = Vector2(140, 210)
-	add_child(a)
-	add_child(b)
-	auto_free(a)
-	auto_free(b)
-	_panels().equalize([a, b])
-	assert_vector(a.custom_minimum_size).is_equal(Vector2(140, 210))
-	assert_vector(b.custom_minimum_size).is_equal(Vector2(140, 210))
-
-
-func test_reward_kind_tiles_are_all_the_same_width() -> void:
-	var row := _panels()._kinds_row()
-	row.custom_minimum_size = Vector2(740, 0)
+func test_reward_row_out_of_reach_is_greyed_and_inert() -> void:
+	var row: RewardRow = auto_free(RewardRow.new("add", "Add a card", "add", 3, GameRewardPanels.PALETTE["add"], 48.0))
 	add_child(row)
-	auto_free(row)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var w0 := (row.get_child(0) as Control).size.x
-	for c in row.get_children():
-		assert_float((c as Control).size.x).is_equal_approx(w0, 1.0)
-		assert_float((c as Control).size.y).is_equal_approx((row.get_child(0) as Control).size.y, 1.0)
+	var fired := [0]
+	row.pressed.connect(func(): fired[0] += 1)
+	row.disabled = true
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	row._gui_input(ev)
+	assert_int(fired[0]).is_equal(0)
+	assert_int(row.focus_mode).is_equal(Control.FOCUS_NONE)
+	assert_float(row.modulate.a).is_less(0.5)
+	row.disabled = false
+	row._gui_input(ev)
+	assert_int(fired[0]).is_equal(1)
+
+
+func test_reward_row_cost_is_that_many_gems() -> void:
+	var row: RewardRow = auto_free(RewardRow.new("duplicate", "Duplicate a card", "duplicate", 2, GameRewardPanels.PALETTE["duplicate"], 48.0))
+	var gems := row.find_child("Cost", true, false) as RewardRow.CostGems
+	assert_int(gems.n).is_equal(2)
+	assert_float(gems.custom_minimum_size.x).is_equal(RewardRow.CostGems.width_for(2))
+	assert_array(row.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)).is_equal(["Duplicate a card"])
+
+
+func test_hovering_a_reward_hollows_the_gems_it_would_spend() -> void:
+	var pips: PickPips = auto_free(PickPips.new())
+	pips.left = 4
+	pips.total = 4
+	pips.spend = 3
+	assert_int(pips.spend).is_equal(3)
+	pips.spend = 0
+	assert_int(pips.spend).is_equal(0)

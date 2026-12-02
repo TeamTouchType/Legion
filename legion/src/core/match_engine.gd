@@ -19,6 +19,9 @@ const PARALYSED_STANCE := "Paralysed units cannot change stance."
 ## Cancel (or Esc) keeps the unit. And the pick's prompt.
 const SACRIFICE_YES := "Sacrifice"
 const SACRIFICE_PICK_PROMPT := "Choose a unit to sacrifice."
+## 2026-11-18: refusal of the sacrifice of a unit that "cannot be Tributed or Sacrificed" (EffectEngine.cannot_be_tributed).
+const NO_TRIBUTE_SACRIFICE := "This unit cannot be Tributed or Sacrificed."
+
 
 var first_turn_player: int = 0
 var command_count: int = 0
@@ -27,33 +30,73 @@ var command_count: int = 0
 # ---------------------------------------------------------------- setup
 
 ## decks: [Array of card ids, Array of card ids]. Extra-deck ids go to the Extra Deck.
+## cfg["upgrades"] (rewards v2, design/quick-specs/rewards-v2-upgrades.md): [Array, Array] parallel to
+## the decks, each entry the upgrade keys of that deck copy (Series.deck_upgrades); optional.
 func setup(decks: Array, first_player: int, seed_value: int, cfg: Dictionary = {}) -> void:
 	CardDB.ensure_loaded()
 	config = cfg
 	rng.seed = seed_value
 	players = [_new_player(0), _new_player(1)]
+	var innate := [[], []]
 	for p in 2:
 		if cfg.has("names"):
 			players[p]["name"] = cfg["names"][p]
+		var ups: Array = _deck_upgrades_cfg(cfg, p)
 		# L23: a transformation-only form never starts a game as its own card (an older saved deck or
 		# series may list one): it is its base card, which can transform into it.
 		# 2026-11-10: a disabled card (CardDB.DISABLED) is left out: the deck plays without it.
-		for id in CardDB.playable_deck(CardDB.sanitize_deck(decks[p])):
-			var uid := _create_instance(int(id), p)
-			if CardDB.is_extra_category(CardDB.get_def(int(id))["category"]):
+		# (Filtered here by index, not with CardDB.playable_deck, so each copy keeps its own upgrades.)
+		var deck: Array = CardDB.sanitize_deck(decks[p])
+		for i in deck.size():
+			var id := int(deck[i])
+			if CardDB.is_disabled(id):
+				continue
+			var uid := _create_instance(id, p)
+			cards[uid]["upgrades"] = CardUpgrades.normalise(id, ups[i] if i < ups.size() else [])
+			if CardDB.is_extra_category(CardDB.get_def(id)["category"]):
 				cards[uid]["zone"] = "extra"
 				players[p]["extra"].append(uid)
 			else:
 				players[p]["draw"].append(uid)
+				if CardUpgrades.INNATE in cards[uid]["upgrades"]:
+					innate[p].append(uid)
 		shuffle_array(players[p]["draw"])
+		_apply_innate(p, innate[p])
 		if cfg.has("start_hp"):
 			players[p]["hp"] = cfg["start_hp"]
 	first_turn_player = first_player
 	active = first_player
 	turn = 0
 	add_log("Game start. %s goes first." % pname(first_player))
+	for p in 2:
+		if not innate[p].is_empty():
+			# Private: the opponent does not learn which cards start on top.
+			add_log("", {p: "Innate: %s start%s on top of your Draw pile." % [", ".join(innate[p].map(func(u): return name_of(u))),
+				"s" if innate[p].size() == 1 else ""]})
 	_start_turn(first_player)
 	run()
+
+
+## Rewards v2: seat p's per-copy upgrade lists from setup config `upgrades` (empty when absent).
+static func _deck_upgrades_cfg(cfg: Dictionary, p: int) -> Array:
+	var all_ups = cfg.get("upgrades", [])
+	if all_ups is Array and p < all_ups.size() and all_ups[p] is Array:
+		return all_ups[p]
+	return []
+
+
+## Rewards v2, Innate: after the shuffle, seat p's Innate cards (`uids`, in deck order) go on top of
+## its Draw pile before the opening hand, the first of them on the very top (the top of Draw is the end
+## of the array), and the stamp is used. Never an Extra Deck card (the caller only lists Draw cards).
+func _apply_innate(p: int, uids: Array) -> void:
+	if uids.is_empty():
+		return
+	var draw: Array = players[p]["draw"]
+	for u in uids:
+		draw.erase(u)
+	for i in range(uids.size() - 1, -1, -1):
+		draw.append(uids[i])
+		cards[uids[i]]["upgrades_used"].append(CardUpgrades.INNATE)
 
 
 # ---------------------------------------------------------------- turn flow
@@ -77,6 +120,12 @@ func _start_turn(p: int) -> void:
 	if player_has_flag(p, "abyss_ap"):
 		ap += 1
 		notes.append("+1 Marked by the Abyss")
+	# 2026-11-24 Shameful Regret (232, the Power Obsessive Gratification 229 becomes): "You start a turn with -1 AP",
+	# only while it is on the Field (lead ruling); each copy counts.
+	var regret := count_flag(p, "shameful_regret")
+	if regret > 0:
+		ap -= regret
+		notes.append("-%d Shameful Regret" % regret)
 	players[p]["ap"] = maxi(ap, 0)
 	# Display-only bookkeeping (F02-06): the turn's starting allowance and the most AP held.
 	players[p]["ap_start"] = players[p]["ap"]
@@ -97,6 +146,11 @@ func _start_turn(p: int) -> void:
 		if cards[du]["zone"] == "spent":
 			push_frame(make_frame(du, p, [{"op": "summon", "target": du, "place": "orig", "stance": "choose"}], "%s returns" % name_of(du)))
 	players[p]["delayed"] = []
+	# 2026-11-24 (Instant Gratification, 228): effects "at the start of your next turn" (SpecialOps._op_delay).
+	var later: Array = players[p].get("delayed_ops", [])
+	players[p]["delayed_ops"] = []
+	for i in range(later.size() - 1, -1, -1):
+		push_frame(make_frame(int(later[i]["src"]), p, later[i]["ops"], String(later[i]["label"])))
 	# L23: Transform prompts come first among the start-of-turn effects, one per transformable unit in Field
 	# order; the "at the start of your turn" effects follow (start_turn_effects), and a unit that just
 	# transformed skips them this turn (its new form's first fire next turn). 2026-11-10: only the cards
@@ -175,6 +229,9 @@ func _advance_phase() -> void:
 			if turn == 1:
 				phase = PHASE_MAIN2
 				add_log("No Battle Phase on the first turn. Recovery Phase.")
+			elif battle_blocked(active):
+				phase = PHASE_MAIN2           # 2026-11-24 Instant Gratification (228)
+				add_log("%s cannot enter the Battle Phase this turn. Recovery Phase." % pname(active))
 			else:
 				phase = PHASE_BATTLE
 				add_log("Battle Phase.")
@@ -249,12 +306,43 @@ func _op_next_turn(f: Dictionary, op: Dictionary) -> int:
 	for u in all_field_units():
 		if cards[u]["control_until"] == turn:
 			_return_control(u)
+	# 2026-11-18 A Great Heist: a Power controlled until the end of this turn goes back.
+	for u in power_cards(0) + power_cards(1):
+		if cards[u]["control_until"] == turn:
+			_return_power(u)
 	stack.erase(f)
 	_start_turn(opp(p))
 	return R.WAIT if not pending.is_empty() else R.STAY
 
 
+## 2026-11-18 (A Great Heist): Power `u`, controlled until the end of this turn, returns to its owner's
+## control in the Power zone it came from (else their first free Power zone; with none free it goes to
+## their Spent).
+func _return_power(u: int) -> void:
+	var inst: Dictionary = cards[u]
+	var owner: int = inst["owner"]
+	inst["control_until"] = -1
+	var home: int = inst.get("control_slot", -1)
+	inst.erase("control_slot")
+	var from := fx_pos(u)
+	if home == -1 or players[owner]["powers"][home] != -1:
+		var free := free_power_slots(owner)
+		home = free[0] if not free.is_empty() else -1
+	if home == -1:
+		add_log("%s cannot return (no free Power zone) and is sent to Spent." % name_of(u))
+		_leave_field(u, "spent", "control")
+		add_fx({"k": "control", "from": from, "to": {}, "p": owner, "id": d(u)["id"], "back": true, "dest": "spent"})
+		return
+	players[inst["ctl"]]["powers"][inst["slot"]] = -1
+	inst["ctl"] = owner
+	inst["slot"] = home
+	players[owner]["powers"][home] = u
+	add_log("%s returns to %s's control." % [name_of(u), pname(owner)])
+	add_fx({"k": "control", "from": from, "to": fx_pos(u), "p": owner, "id": d(u)["id"], "back": true, "dest": "power"})
+
+
 func _return_control(u: int) -> void:
+
 	var inst: Dictionary = cards[u]
 	var owner: int = inst["owner"]
 	inst["control_until"] = -1
@@ -494,6 +582,7 @@ func sacrifice_check(p: int, uid: int) -> String:
 	var inst: Dictionary = cards[uid]
 	if inst["ctl"] != p or inst["zone"] != "unit": return "Not your unit."
 	if not (phase in [PHASE_MAIN1, PHASE_MAIN2]): return "Sacrifice is only allowed in the Setup or Recovery Phase (proposal P-21)."
+	if cannot_be_tributed(uid): return NO_TRIBUTE_SACRIFICE
 	if inst["summoned_turn"] == turn: return "A unit summoned this turn cannot be sacrificed."
 	if is_debilitated(uid): return "Debilitated units cannot be sacrificed."
 	if inst["control_until"] != -1: return "A temporarily controlled unit cannot be sacrificed."
@@ -545,6 +634,10 @@ func _spell_target_check(p: int, uid: int) -> String:
 			break
 		if op["op"] == "require" and op.has("cond") and not eval_cond(f, op["cond"]):
 			return "Condition not met."
+	# 2026-11-24 (Taunt, 231): `spell_cond`: a condition on the whole board the Spell needs (e.g. a target for a
+	# second, later choice), checked like its first target.
+	if entry.has("spell_cond") and not eval_cond(f, entry["spell_cond"]):
+		return String(entry.get("spell_cond_msg", "No legal target."))
 	if column_summon_blocked(f, entry["spell"]):
 		return "No free zone in this column."
 	# Hypnotise needs a zone on your side to put the unit in (ruling 2026-10-16).
@@ -669,6 +762,10 @@ func _execute(p: int, cmd: Dictionary) -> void:
 				# "play": the Power is being played, not its effect activated (Hot Stove, 2026-10-18).
 				{"op": "window", "event": {"name": "activate", "player": p, "card": uid, "play": true, "text": "%s plays Power %s" % [pname(p), name_of(uid)]}},
 				{"op": "check_negated"},
+				# Rewards v2: a placed Power is "played" (a negated play ended the frame above).
+				# 2026-11-24 (Prophecy of FATE, 211): a Power's "On Summon/Play" effects resolve as it is played.
+				{"op": "played", "target": uid},
+				{"op": "upgrades", "target": uid, "p": p},
 			], name_of(uid)))
 		"ability":
 			var idx: int = int(cmd.get("idx", 0))
@@ -842,6 +939,8 @@ func _spell_ops(uid: int, body = null) -> Array:
 		{"op": "window", "event": {"name": "activate", "player": p, "card": uid, "text": "%s casts %s" % [pname(p), name_of(uid)]}},
 		{"op": "check_negated"}]
 	ops += script_of(uid)["spell"] if body == null else body
+	# Rewards v2: a resolved Spell is "played": its play-time upgrades fire after its own effect.
+	ops.append({"op": "upgrades", "target": uid, "p": p})
 	ops.append({"op": "finish_card", "target": "self"})
 	return ops
 
@@ -958,6 +1057,8 @@ func _op_sacrifice_confirm(f: Dictionary, op: Dictionary) -> int:
 func _op_sacrifice(f: Dictionary, op: Dictionary) -> int:
 	var uid: int = f["src"]
 	var p: int = f["ctl"]
+	if not unit_on_field(uid) or cannot_be_tributed(uid):
+		return R.END                      # 2026-11-18: a unit that cannot be Sacrificed never is
 	var label := name_of(uid)
 	# D6: presentation of the sacrifice (a public unit consumed into AP), taken before it leaves the field.
 	var sfx := {"k": "sacrifice", "p": p, "at": fx_pos(uid), "id": d(uid)["id"], "stance": String(cards[uid].get("stance", "atk")),
@@ -968,7 +1069,9 @@ func _op_sacrifice(f: Dictionary, op: Dictionary) -> int:
 	change_ap(p, 1, " (sacrifice)")
 	emit("sacrificed", {"self": uid, "ctl": p, "player": p, "snapshot": snap, "debilitated": snap["st"].get("debilitate", 0) > 0})
 	emit("tribute_or_sacrifice", {"self": uid, "ctl": p, "player": p, "debilitated": snap["st"].get("debilitate", 0) > 0})
-	emit("any_sacrificed", {"unit": uid, "ctl": p, "player": p})
+	# 2026-11-24 Phoenix Golem (217): the sacrificed unit's last zone, Type and Race as it left the Field.
+	emit("any_sacrificed", {"unit": uid, "ctl": p, "player": p, "orig_slot": snap["slot"],
+		"type": String(snap.get("type_now", "")), "race": String(snap.get("race_now", ""))})
 	return R.CONT
 
 
@@ -998,4 +1101,6 @@ func clone_for_sim() -> MatchEngine:
 	m._next_choice_id = _next_choice_id
 	m.first_turn_player = first_turn_player
 	m.command_count = command_count
+	m.dome_seq = dome_seq
+
 	return m

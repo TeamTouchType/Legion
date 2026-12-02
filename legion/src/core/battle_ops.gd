@@ -241,10 +241,12 @@ func battle_values(a: int, target: int) -> Dictionary:
 ## Why battle destruction of `uid` by an opponent with `vs` ({"atk", "type"}) would be
 ## prevented right now ("" = it would not). Mirrors destroy() for previews.
 func _battle_survives(uid: int, vs: Dictionary) -> String:
-	if has_flag(uid, "battle_immune_30atk") and vs["atk"] >= 30:
-		return "%s cannot be destroyed by a unit with 30+ ATK" % name_of(uid)
+	if has_flag(uid, "battle_immune_high_atk") and vs["atk"] >= CardScripts.HIGH_ATK_IMMUNE:
+		return "%s cannot be destroyed by a unit with %d+ ATK" % [name_of(uid), CardScripts.HIGH_ATK_IMMUNE]
 	if has_flag(uid, "battle_immune_lightning") and vs["type"] == "Lightning":
 		return "%s cannot be destroyed by a Lightning unit" % name_of(uid)
+	if has_flag(uid, "battle_immune_earth") and vs["type"] == "Earth":
+		return "%s cannot be destroyed by an Earth unit" % name_of(uid)   # 2026-11-24 Parasitic Carnivore Plant
 	if unit_race(uid) == "Warrior":
 		for g in field_units(cards[uid]["ctl"]):
 			if g != uid and has_flag(g, "warrior_guard") and column_of(g) == column_of(uid):

@@ -42,9 +42,11 @@ func _variants() -> Array:
 	return []
 
 
+## 2026-11-24: CardDB.all() is in sheet index order and Draw Virus (44, disabled: shown but never addable) is
+## index 1, so the fixtures take the first card that is not disabled.
 func _first(extra: bool) -> int:
 	for d in CardDB.all():
-		if CardDB.is_extra_category(d["category"]) == extra:
+		if CardDB.is_extra_category(d["category"]) == extra and not CardDB.is_disabled(int(d["id"])):
 			return int(d["id"])
 	return -1
 
@@ -261,7 +263,7 @@ func test_save_load_rename_round_trip() -> void:
 
 func test_unnamed_save_shows_inline_error_by_name_field() -> void:
 	var db := _builder()
-	db.add_card(int(CardDB.all()[0]["id"]))
+	db.add_card(_first(false))
 	assert_bool(db.save()).is_false()
 	assert_str(db.name_error()).contains("name")
 	assert_bool(db._name_err.is_visible_in_tree()).is_true()
@@ -305,7 +307,7 @@ func test_deck_order_is_catalogue_order_regardless_of_insertion() -> void:
 	var db := _builder()
 	var mains := []
 	for d in CardDB.all():
-		if not CardDB.is_extra_category(d["category"]):
+		if not CardDB.is_extra_category(d["category"]) and not CardDB.is_disabled(int(d["id"])):
 			mains.append(int(d["id"]))
 		if mains.size() == 5:
 			break
@@ -485,6 +487,8 @@ func test_construction_stats_have_no_base_split() -> void:
 	var dyn := -1
 	var plain := -1
 	for d in CardDB.all():
+		if d["category"] in ["spell", "trap", "power"]:
+			continue                      # 2026-11-24: index order puts Spells first; a dynamic stat is a unit's
 		if d["race"] != null and d["atk"] == null and dyn < 0:
 			dyn = int(d["id"])
 		if d["race"] != null and d["atk"] != null and plain < 0:

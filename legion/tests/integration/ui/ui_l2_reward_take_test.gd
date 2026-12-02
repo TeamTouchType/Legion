@@ -118,7 +118,8 @@ func test_l2_reward_kind_opens_when_the_opponent_finishes_during_the_fold() -> v
 	var host := _host(s)
 	var gs := await _screen(host)
 	var rw := gs.overlays.rewards
-	var tiles := gs.overlays.overlay_box.find_children("*", "ChoiceTile", true, false)
+	# Rewards v2 (24 Nov): the reward kinds are the list's rows.
+	var tiles := gs.overlays.overlay_box.find_children("Reward_*", "RewardRow", true, false)
 	assert_bool(tiles.is_empty()).is_false()
 	# Act: choose "Add a card" (the tiles fold away); the opponent finishes meanwhile.
 	rw.choose_mode("add", (tiles[0] as Node).get_parent())

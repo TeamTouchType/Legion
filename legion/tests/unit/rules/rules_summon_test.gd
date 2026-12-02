@@ -106,8 +106,8 @@ func test_extra_deck_unit_does_not_match_ordinary_cost_two() -> void:
 	assert_bool(arc in m.select(f, {"kind": "spent", "side": "self", "cost_max": 2})).is_false()
 
 
-# 2026-11-03: +10 per Rune used (was +12).
-func test_roma_with_three_rune_material_becomes_30() -> void:
+# 2026-11-03: +10 per Rune used (was +12). 2026-11-24: +8.
+func test_roma_with_three_rune_material_becomes_24() -> void:
 	var m := TB.make()
 	var mat := TB.unit(m, 0, TB.WATER, 0)
 	m.apply_status(mat, "rune", 3)
@@ -116,8 +116,8 @@ func test_roma_with_three_rune_material_becomes_30() -> void:
 	TB.choose_uids(m, [mat])
 	TB.choose(m, ["Front row, column 1"])
 	TB.choose(m, ["Attack"])
-	assert_int(m.atk_of(roma)).is_equal(3 * 10)
-	assert_int(m.def_of(roma)).is_equal(3 * 10)
+	assert_int(m.atk_of(roma)).is_equal(3 * 8)
+	assert_int(m.def_of(roma)).is_equal(3 * 8)
 
 
 func test_roma_summoned_without_an_arcane_is_0_0() -> void:

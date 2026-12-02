@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 const SNUNDAY := 154
 const HYPNOTISE := 180
 const SHIMMER_SERUM := 182
-const SERPENT_BODY := 159      # adjacent units +8 DEF (2026-11-10; was +10)
+const SERPENT_BODY := 159      # adjacent units +6 DEF (2026-11-24; +8 on 2026-11-10, was +10)
 const LONE_WARRIOR := 38       # -4/-4 per adjacent unit of yours; can gain ATK/DEF since 2026-11-10
 
 
@@ -80,9 +80,9 @@ func test_continuous_aura_reads_reversed_while_active() -> void:
 	var m := TB.make()
 	TB.unit(m, 0, SERPENT_BODY, 0)
 	var friend := TB.unit(m, 0, TB.WATER, 1, "atk", 8, 20)
-	assert_int(m.def_of(friend)).is_equal(20 + 8)
+	assert_int(m.def_of(friend)).is_equal(20 + 6)                # Body: +6 DEF since 2026-11-24
 	TB.cast(m, 0, SNUNDAY)
-	assert_int(m.def_of(friend)).is_equal(20 - 8)
+	assert_int(m.def_of(friend)).is_equal(20 - 6)
 
 
 func test_both_seats_are_reversed_whoever_casts_it() -> void:

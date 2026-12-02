@@ -180,7 +180,7 @@ func test_transformed_material_is_in_spent_as_its_transformed_form_before_the_fu
 	var mats := [rot, spawn, sick]
 	for i in 10:
 		var pd := m.pending
-		if pd.is_empty() or String(pd["prompt"]).contains("Debilitate"):
+		if pd.is_empty():
 			break
 		if String(pd["kind"]) == "slot":
 			TB.choose(m, ["Front row, column 1"])
@@ -191,8 +191,10 @@ func test_transformed_material_is_in_spent_as_its_transformed_form_before_the_fu
 			assert_bool(pick.is_empty()).override_failure_message(str(pd)).is_false()
 			mats.erase(pick[0])
 			TB.choose_uids(m, [pick[0]])
-	# Assert: Rotmaw's forced On Summon target choice never offers a material.
-	assert_str(String(m.pending.get("prompt", ""))).override_failure_message(TB.log_text(m)).contains("Debilitate")
+	# Assert: the materials are in Spent once Rotmaw is on the Field. 2026-11-24: Rotmaw has no On Summon any more,
+	# so its "1 of any Debuff to a Unit" ability shows the targets: never a material.
+	assert_str(String(m.cards[rot]["zone"])).override_failure_message(TB.log_text(m)).is_equal("unit")
+	assert_str(TB.ability(m, rot, 1)).is_empty()
 	var offered := CF.offered(m)
 	assert_bool(spawn in offered).is_false()
 	assert_bool(sick in offered).is_false()

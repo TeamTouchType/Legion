@@ -85,3 +85,61 @@ static func reward_category(deck: Array, rng: RandomNumberGenerator) -> String:
 	if extras < 4:
 		bag.append("extra")
 	return bag[rng.randi_range(0, bag.size() - 1)]
+
+
+## Rewards v2: the upgrade preference of the bot (Empower makes its board hit harder, Economy pays for
+## a play, Innate draws the card early, Vitality heals). The first offered in this order is taken.
+const UPGRADE_ORDER := ["empower", "economy", "innate", "vitality"]
+
+
+## Index in a reward view's / series' `upgrade_offer` (keys or {key, ...}) of the upgrade to take.
+static func best_upgrade(offer: Array) -> int:
+	var best := 0
+	var best_rank := 1 << 20
+	for i in offer.size():
+		var key := String(offer[i]["key"]) if offer[i] is Dictionary else String(offer[i])
+		var rank := UPGRADE_ORDER.find(key)
+		if rank == -1:
+			rank = UPGRADE_ORDER.size()
+		if rank < best_rank:
+			best_rank = rank
+			best = i
+	return best
+
+
+## Rewards v2, Add a card: the best of a few random candidates from `pool` (best_index), or -1.
+static func choose_card(pool: Array, deck: Array, rng: RandomNumberGenerator) -> int:
+	if pool.is_empty():
+		return -1
+	var cands := []
+	for k in mini(5, pool.size()):
+		var id: int = int(pool[rng.randi_range(0, pool.size() - 1)])
+		if not (id in cands):
+			cands.append(id)
+	return int(cands[best_index(cands, deck, rng)])
+
+
+## Rewards v2, Duplicate: the deck index of the best-rated non-basic Main Deck card, or -1.
+static func best_copy(deck: Array) -> int:
+	var best := -1
+	var best_v := -INF
+	for i in deck.size():
+		var cat := String(CardDB.get_def(int(deck[i]))["category"])
+		if cat == "basic_unit" or CardDB.is_extra_category(cat):
+			continue
+		var v := rating(int(deck[i]))
+		if v > best_v:
+			best_v = v
+			best = i
+	return best
+
+
+## Rewards v2, draft bonus card: a Fusion method (Fusion Configuration in the default config) when the
+## drafted cards hold a Fusion unit, else the last option (Rune Stone in the default config).
+static func draft_bonus(options: Array, picked: Array) -> int:
+	var has_fusion := picked.any(func(id): return String(CardDB.get_def(int(id))["category"]) == "fusion")
+	if has_fusion:
+		for id in options:
+			if JSON.stringify(CardScripts.get_entry(int(id))).contains("\"fusion\""):
+				return int(id)
+	return int(options[-1])

@@ -590,6 +590,9 @@ func confirm_pane(dr: Dictionary) -> Control:
 		change.tooltip_text = "Choose a different Type and Race for your basic units before you confirm."
 		change.pressed.connect(func(): _open_picker(dr))
 		bcol.add_child(change)
+	var bonus := bonus_column(dr)
+	if bonus != null:
+		row.add_child(bonus)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", UIStyle.sp("md"))
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -598,9 +601,8 @@ func confirm_pane(dr: Dictionary) -> Control:
 	var title := UIStyle.label("Your draft is complete", 24, UIStyle.GOLD, false, true)
 	TitleText.apply(title, TitleText.Tier.SECTION, 24)
 	col.add_child(title)
-	var note := UIStyle.label("Review your picks in the list on the right. You can still change your basic unit; confirm to lock your deck in.", 15, UIStyle.TEXT_DIM, true)
-	note.custom_minimum_size.x = 380.0
-	col.add_child(note)
+	# Show, don't tell (24 Nov): no "Review your picks... confirm to lock your deck in" line; the draft
+	# list, the Change / bonus buttons and Confirm selections say it.
 	var chips := HFlowContainer.new()
 	chips.name = "DraftedCounts"
 	chips.add_theme_constant_override("h_separation", UIStyle.sp("sm"))
@@ -616,7 +618,7 @@ func confirm_pane(dr: Dictionary) -> Control:
 		chips.add_child(UIStyle.chip("%d %s" % [copies, String(b["name"])], UIStyle.type_color(String(b.get("type", ""))), 15))
 	col.add_child(chips)
 	col.add_child(Ornate.Rule.new(Color(UIStyle.GOLD, 0.45), true, 10.0))
-	var total := int(dr.get("total", 0)) + copies
+	var total := int(dr.get("total", 0)) + copies + (1 if int(dr.get("bonus", -1)) != -1 else 0)
 	var confirm := UIStyle.size_button(UIStyle.primary_button("Confirm selections", 18), "hero")
 	confirm.name = "ConfirmSelections"
 	confirm.custom_minimum_size.x = CONFIRM_W
@@ -625,6 +627,153 @@ func confirm_pane(dr: Dictionary) -> Control:
 	confirm.pressed.connect(func(): gs.send({"t": "draft_confirm"}))
 	col.add_child(confirm)
 	return center
+
+
+## Draft bonus card (owner, 24 Nov 2026): beside the basic unit, an optional Fusion Configuration or
+## Rune Stone. Empty: a card slot with a plus and "Add bonus card" (both open the choice); taken: that
+## card and "Remove" (only the bonus copy goes; a drafted copy stays). Null when the host offers none.
+func bonus_column(dr: Dictionary) -> Control:
+	var opts: Array = dr.get("bonus_options", [])
+	if opts.is_empty():
+		return null
+	var gs: GameScreen = ov.gs if ov != null else null
+	var bonus := int(dr.get("bonus", -1))
+	var col := VBoxContainer.new()
+	col.name = "DraftBonus"
+	col.add_theme_constant_override("separation", UIStyle.sp("sm"))
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var btn: Button
+	if bonus != -1 and CardDB.has(bonus):
+		var cw := CardWidget.new().setup(MatchView.summary_view(Series.card_summary(bonus)), "big")
+		cw.name = "BonusCard"
+		cw.custom_minimum_size = CONFIRM_CARD
+		cw.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if gs != null:
+			cw.right_pressed.connect(gs.inspect.inspect_widget)
+		col.add_child(cw)
+		btn = UIStyle.size_button(UIStyle.secondary_button("Remove", 14), "small")
+		btn.name = "RemoveBonus"
+		btn.pressed.connect(func(): gs.send({"t": "draft_bonus", "card_id": -1}))
+	else:
+		var slot := BonusSlot.new()
+		slot.name = "BonusSlot"
+		slot.custom_minimum_size = CONFIRM_CARD
+		slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		slot.pressed.connect(func(): _open_bonus_picker(opts))
+		col.add_child(slot)
+		btn = UIStyle.size_button(UIStyle.secondary_button("Add bonus card", 14), "small")
+		btn.name = "AddBonus"
+		btn.pressed.connect(func(): _open_bonus_picker(opts))
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(btn)
+	return col
+
+
+## The bonus card choice over the series modal: the offered cards; clicking one adds it, Cancel / Esc
+## / a click outside leave the draft as it is.
+func _open_bonus_picker(opts: Array) -> void:
+	_close_picker()
+	var gs := ov.gs
+	var dim := ColorRect.new()
+	dim.name = "BonusPicker"
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.z_index = UiLayers.MODAL_PICKER
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gs.add_child(dim)
+	_picker_dim = dim
+	dim.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_close_picker())
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(center)
+	var hp := HousePanel.new("Bonus card", "", Vector2(26, 18), 12)
+	hp.arm = 18.0
+	center.add_child(hp)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 28)
+	hp.body.add_child(row)
+	var first: CardWidget = null
+	for id in opts:
+		if not CardDB.has(int(id)):
+			continue
+		var cid := int(id)
+		var holder := CenterContainer.new()
+		holder.custom_minimum_size = BONUS_PICK_CARD * GameSeriesOverlay.DRAFT_HOVER_SCALE
+		row.add_child(holder)
+		var cw := CardWidget.new().setup(MatchView.summary_view(Series.card_summary(cid)), "big")
+		cw.name = "BonusOption_%d" % cid
+		cw.custom_minimum_size = BONUS_PICK_CARD
+		cw.hover_sound = true
+		cw.focus_mode = Control.FOCUS_ALL
+		cw.pressed.connect(func(_w):
+			Sfx.play("draft_pick")
+			_close_picker()
+			gs.send({"t": "draft_bonus", "card_id": cid}))
+		cw.right_pressed.connect(gs.inspect.inspect_widget)
+		cw.mouse_entered.connect(func(): ov._lift(cw, GameSeriesOverlay.DRAFT_HOVER_SCALE))
+		cw.mouse_exited.connect(func(): ov._lift(cw, 1.0))
+		holder.add_child(cw)
+		if first == null:
+			first = cw
+	hp.body.add_child(Ornate.Rule.new(Color(UIStyle.GOLD, 0.45), true, 10.0))
+	var cancel := UIStyle.button("Cancel", 15)
+	cancel.custom_minimum_size = Vector2(140, 40)
+	cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sc := Shortcut.new()
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	sc.events = [esc]
+	cancel.shortcut = sc
+	cancel.pressed.connect(_close_picker)
+	hp.body.add_child(cancel)
+	hp.appear()
+
+
+## Card size in the bonus card choice.
+const BONUS_PICK_CARD := Vector2(200, 300)
+
+
+## The empty bonus slot: an engraved card outline with a plus; clicking it opens the choice.
+class BonusSlot extends Control:
+	signal pressed
+	var _hover := false
+
+	func _init() -> void:
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(func():
+			_hover = true
+			queue_redraw())
+		mouse_exited.connect(func():
+			_hover = false
+			queue_redraw())
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			pressed.emit()
+			accept_event()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2(2, 2), size - Vector2(4, 4))
+		var col := UIStyle.GOLD_HI if _hover else Color(UIStyle.GOLD, 0.6)
+		draw_colored_polygon(Ornate.rounded_points(r, 10.0, 10.0), Color(0, 0, 0, 0.32 if not _hover else 0.2))
+		# A dashed rim with round corners.
+		var rad := 10.0
+		draw_dashed_line(r.position + Vector2(rad, 0), Vector2(r.end.x - rad, r.position.y), col, 1.6, 8.0, true)
+		draw_dashed_line(Vector2(r.position.x + rad, r.end.y), r.end - Vector2(rad, 0), col, 1.6, 8.0, true)
+		draw_dashed_line(r.position + Vector2(0, rad), Vector2(r.position.x, r.end.y - rad), col, 1.6, 8.0, true)
+		draw_dashed_line(Vector2(r.end.x, r.position.y + rad), r.end - Vector2(0, rad), col, 1.6, 8.0, true)
+		draw_arc(r.position + Vector2(rad, rad), rad, PI, PI * 1.5, 8, col, 1.6, true)
+		draw_arc(Vector2(r.end.x - rad, r.position.y + rad), rad, PI * 1.5, TAU, 8, col, 1.6, true)
+		draw_arc(r.end - Vector2(rad, rad), rad, 0.0, PI * 0.5, 8, col, 1.6, true)
+		draw_arc(Vector2(r.position.x + rad, r.end.y - rad), rad, PI * 0.5, PI, 8, col, 1.6, true)
+		var c := size / 2.0
+		var k := minf(size.x, size.y) * 0.12
+		draw_circle(c, k * 1.6, Color(UIStyle.GOLD, 0.12 if not _hover else 0.22), true, -1.0, true)
+		draw_line(c + Vector2(-k, 0), c + Vector2(k, 0), col, 3.0, true)
+		draw_line(c + Vector2(0, -k), c + Vector2(0, k), col, 3.0, true)
 
 
 ## J30: the number of drafted cards per draft category (Fusion, Arcane and Spirit count as Extra).
