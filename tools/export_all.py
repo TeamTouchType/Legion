@@ -10,6 +10,11 @@ Outputs (what tools/publish_github.py uploads):
     build/windows-dev/Legion-dev.exe + Legion-dev.pck (written by the legion_export editor plugin)
     build/macos/Legion-macos.zip (Legion.app, universal, ad-hoc signed)
 
+macOS signing (2 Dec 2026): Godot 4.7.2's built-in signer writes the entitlements' DER blob in a layout current
+macOS rejects ("codesign: could not validate entitlement data"), so the app is killed at launch. On a Mac this
+script re-signs Legion.app with Apple's codesign (same entitlements as the preset) before checking the zip. On
+other systems codesign is unavailable: the zip is exported as before and a WARNING says it will not launch.
+
 Safety:
 - After a Windows export, rebuilds build/Legion-friends.zip and build/Legion-dev.zip (owner, 17 Nov).
 - Refuses to run while any process named Legion* is running (the game or the dev build): overwriting the
@@ -44,6 +49,10 @@ MACOS_REQUIRED = ["Legion.app/Contents/MacOS/Legion", "Legion.app/Contents/Info.
                   "Legion.app/Contents/Frameworks/libgodotsteam.macos.template_release.universal.dylib",
                   "Legion.app/Contents/Frameworks/libsteam_api.dylib"]
 FORBIDDEN_IN_PCK = ("tests/", "addons/gdUnit4", "addons/legion_export", "reports/")
+# The macOS preset's codesign/entitlements/* switches that are on, as Apple entitlement keys.
+MACOS_ENTITLEMENTS = ["com.apple.security.cs.allow-jit", "com.apple.security.cs.allow-unsigned-executable-memory",
+                      "com.apple.security.cs.allow-dyld-environment-variables",
+                      "com.apple.security.cs.disable-library-validation"]
 
 
 def running_legion(tasklist_csv):
@@ -162,6 +171,51 @@ def export_windows(godot_exe, build_dir):
     return check_windows(build_dir, since)
 
 
+def run(*cmd):
+    """Runs a command. Returns (exit code, output)."""
+    r = subprocess.run(list(cmd), capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
+def resign_macos_zip(zip_path, scratch):
+    """Re-signs Legion.app inside zip_path with Apple's codesign (ad-hoc, hardened runtime, the preset's
+    entitlements) and rezips it in place. macOS only. Returns problems as a list of strings (empty = good)."""
+    unpacked = os.path.join(scratch, "unpacked")
+    app = os.path.join(unpacked, "Legion.app")
+    plist = os.path.join(scratch, "entitlements.plist")
+    with open(plist, "w", encoding="utf-8", newline="\n") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+                '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n')
+        for key in MACOS_ENTITLEMENTS:
+            f.write("\t<key>%s</key><true/>\n" % key)
+        f.write("</dict>\n</plist>\n")
+    code, text = run("ditto", "-x", "-k", zip_path, unpacked)
+    if code != 0:
+        return ["ditto (unzip) exited %d:\n%s" % (code, tail(text))]
+    if not os.path.isdir(app):
+        return ["the zip holds no Legion.app to re-sign"]
+    steps = []
+    frameworks = os.path.join(app, "Contents", "Frameworks")
+    if os.path.isdir(frameworks):   # sign the libraries first: signing the app seals their signatures
+        for name in sorted(os.listdir(frameworks)):
+            if name.endswith(".dylib"):
+                steps.append(["codesign", "-f", "-s", "-", "--options", "runtime", os.path.join(frameworks, name)])
+    steps += [["codesign", "-f", "-s", "-", "--options", "runtime", "--entitlements", plist, app],
+              ["codesign", "-v", "--deep", "--strict", app]]
+    for cmd in steps:
+        code, text = run(*cmd)
+        if code != 0:
+            return ["%s exited %d:\n%s" % (" ".join(cmd[:2]), code, tail(text))]
+    code, text = run("codesign", "-d", "--entitlements", "-", app)
+    if code != 0 or "could not validate" in text or any(k not in text for k in MACOS_ENTITLEMENTS):
+        return ["re-signed entitlements do not validate:\n" + tail(text)]
+    os.remove(zip_path)
+    code, text = run("ditto", "-c", "-k", "--norsrc", "--keepParent", app, zip_path)
+    if code != 0:
+        return ["ditto (rezip) exited %d:\n%s" % (code, tail(text))]
+    return []
+
+
 def export_macos(godot_exe, build_dir):
     scratch = os.path.join(build_dir, "macos", ".export-tmp")
     shutil.rmtree(scratch, ignore_errors=True)
@@ -174,6 +228,16 @@ def export_macos(godot_exe, build_dir):
     if not os.path.exists(tmp_zip):
         shutil.rmtree(scratch, ignore_errors=True)
         return ["godot reported success but wrote no zip:\n" + tail(text)]
+    if sys.platform == "darwin":
+        problems = resign_macos_zip(tmp_zip, scratch)
+        if problems:
+            shutil.rmtree(scratch, ignore_errors=True)
+            return ["re-signing failed: " + p for p in problems]
+        print("Re-signed Legion.app with codesign (entitlements validate).", flush=True)
+    else:
+        print("WARNING macOS: exported on %s, where codesign is unavailable. Godot's built-in signature has "
+              "entitlements current macOS rejects, so this Legion.app is killed at launch. Re-export on a Mac "
+              "(this script re-signs it there)." % sys.platform, flush=True)
     problems = check_macos_zip(tmp_zip)
     if not problems:
         os.replace(tmp_zip, os.path.join(build_dir, "macos", "Legion-macos.zip"))
