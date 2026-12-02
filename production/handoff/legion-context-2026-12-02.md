@@ -14,8 +14,12 @@ Read this first, then `CLAUDE.md` (root). It replaces `legion-context-2026-11-04
   options to pick from (art, sounds), plays the builds and sends screenshot feedback in batches.
 
 ## Repo and tools
-- Repo root `C:\Users\Fergus\Documents\code\RLDB`, branch `build/rldb-game` (the GitHub branch keeps this
-  name; `tools/publish_github.py` publishes `main` + `build/rldb-game` to the PUBLIC repo `Fergmux/Legion`).
+- Repo root `C:\Users\Fergus\Documents\code\RLDB`, branch `build/legion-game` (renamed from `build/rldb-game`
+  on 2 Dec; the Windows checkout needs `git branch -m build/rldb-game build/legion-game` before its next
+  publish); `tools/publish_github.py` publishes `main` + `build/legion-game` to the PUBLIC repo `Fergmux/Legion`.
+- macOS builds must be exported on a Mac (`tools/export_all.py --only macos`): it re-signs Legion.app there,
+  because Godot's built-in signer writes entitlements current macOS rejects. A Windows-exported macOS zip
+  does not launch.
 - Godot 4.7.2 project in `legion/` (GDScript). Code `legion/src/{core,ai,net,ui,tutorial,dev}`, tests
   `legion/tests` (gdUnit4), data `legion/data`, art `legion/assets/art`.
 - An old untracked `rldb/` folder still sits at the repo root (leftover from the rename; safe for the owner

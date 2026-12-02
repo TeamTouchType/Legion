@@ -4,7 +4,7 @@
     python -I tools/publish_github.py release            # sync, then release the current builds as v<version>
     python -I tools/publish_github.py release --clobber  # replace the assets of an existing v<version>
 
-sync: makes a throwaway hardlinked bare clone of this repo with only `main` and `build/rldb-game`,
+sync: makes a throwaway hardlinked bare clone of this repo with only `main` and `build/legion-game`,
 strips `production/qa/evidence/` from all history with git-filter-repo (5.9 GB of screenshots; GitHub
 takes at most 2 GB per push), and pushes both branches. The filter is deterministic, so every sync
 re-creates the same commits and the push is a fast-forward; it is never forced. Commit hashes on
@@ -13,7 +13,7 @@ GitHub therefore differ from local ones.
 release: zips the playtest build (build/windows -> build/Legion-friends.zip) and the dev build
 (build/windows-dev -> build/Legion-dev.zip), adds the macOS build (build/macos/Legion-macos.zip, already a
 zip, exported by tools/export_all.py) as a third asset, and creates the GitHub release
-v<config/version> at the tip of build/rldb-game. Builds must have been exported first; this never
+v<config/version> at the tip of build/legion-game. Builds must have been exported first; this never
 exports. A missing or unreadable macOS zip is a warning (the release goes out without it); a
 missing Windows build is an error.
 
@@ -31,8 +31,8 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = "Fergmux/Legion"
 REMOTE = "https://github.com/%s.git" % REPO
-BRANCHES = ["main", "build/rldb-game"]
-RELEASE_BRANCH = "build/rldb-game"
+BRANCHES = ["main", "build/legion-game"]
+RELEASE_BRANCH = "build/legion-game"
 STRIP_PATHS = ["production/qa/evidence/"]
 MIRROR = os.path.join(os.path.dirname(ROOT), ".legion-github-mirror")
 GH_CANDIDATES = [shutil.which("gh") or "", r"C:\Program Files\GitHub CLI\gh.exe"]
