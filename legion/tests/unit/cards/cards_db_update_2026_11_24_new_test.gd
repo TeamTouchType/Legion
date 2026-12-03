@@ -103,35 +103,42 @@ func test_new_cards_are_implemented_and_offerable() -> void:
 		assert_bool(CardScripts.is_implemented(id)).override_failure_message(str(id)).is_true()
 		assert_str(CardScripts.support_status(id)).override_failure_message(str(id)).is_equal("full")
 		assert_bool(Series.is_offerable(id)).override_failure_message(str(id)).is_true()
-	assert_int(CardDB.all().size()).is_equal(232)
+	assert_int(CardDB.all().size()).is_equal(235)                # 2026-12-03 sheet: 233-235 added
 
 
 # ------------------------------------------------------------ 210 The Old Way
 
 # @cards 210
-func test_c210_your_units_in_hand_cost_one_less() -> void:
+## 2026-12-03 sheet: "Your 2 and 3 Cost Units cost -1 AP" (was every Unit in Hand).
+func test_c210_your_2_and_3_cost_units_in_hand_cost_one_less() -> void:
 	var m := TB.make()
 	TB.power(m, 0, OLD_WAY)
-	var unit := TB.card(m, 0, FIRE_MAGE)
-	var big := TB.card(m, 0, KINGPIN)
+	var unit := TB.card(m, 0, FIRE_MAGE)                      # 1 Cost
+	var big := TB.card(m, 0, KINGPIN)                         # 3 Cost
 	var spell := TB.card(m, 0, SWEEPER)
-	assert_int(m.current_cost(unit)).is_equal(0)
+	assert_int(m.current_cost(unit)).is_equal(1)
 	assert_int(m.current_cost(big)).is_equal(2)
 	assert_int(m.current_cost(spell)).is_equal(1)
-	m.players[0]["ap"] = 0
-	assert_str(m.validate(0, {"t": "summon", "uid": unit})).is_equal("")
+	m.players[0]["ap"] = 2
+	assert_str(m.validate(0, {"t": "summon", "uid": big})).is_equal("")
 
 
 # @cards 210
-func test_c210_off_while_your_extra_deck_holds_an_extra_deck_unit() -> void:
+## 2026-12-03 sheet: "You can only activate this Power if your Extra Deck does not contain cards" (was: the discount
+## was off while the Extra Deck held a Fusion, Arcane or Spirit Unit). Once on the Field, the Extra Deck no longer
+## matters.
+func test_c210_can_only_be_activated_with_an_empty_extra_deck() -> void:
 	var m := TB.make()
-	TB.power(m, 0, OLD_WAY)
-	var unit := TB.card(m, 0, KINGPIN)
+	var ow := TB.card(m, 0, OLD_WAY)
 	var harpie := TB.card(m, 0, HARPIE, "extra")
-	assert_int(m.current_cost(unit)).is_equal(3)
+	m.players[0]["ap"] = 5
+	assert_str(m.validate(0, {"t": "power", "uid": ow})).is_not_empty()
 	m.move_to_pile(harpie, "spent")                           # no longer in the Extra Deck
-	assert_int(m.current_cost(unit)).is_equal(2)
 	TB.card(m, 1, ARTHUR, "extra")                            # the opponent's Extra Deck does not matter
+	assert_str(m.validate(0, {"t": "power", "uid": ow})).is_equal("")
+	_play_power(m, 0, OLD_WAY, 1)
+	var unit := TB.card(m, 0, KINGPIN)
+	TB.card(m, 0, HARPIE, "extra")
 	assert_int(m.current_cost(unit)).is_equal(2)
 
 
@@ -199,7 +206,7 @@ func test_c211_once_per_turn_applies_one_of_four_statuses() -> void:
 # ------------------------------------------------------------ 212 Through the Looking Glass World
 
 # @cards 212
-func test_c212_every_unit_on_the_field_becomes_the_declared_race_permanently() -> void:
+func test_c212_every_unit_on_the_field_becomes_the_declared_race_while_the_power_stays() -> void:
 	var m := TB.make()
 	var pw := TB.power(m, 0, LOOKING_GLASS)
 	var a := TB.unit(m, 0, MAGE, 0)
@@ -712,7 +719,9 @@ func test_c225_the_recovery_is_optional() -> void:
 # ------------------------------------------------------------ 226 Spell Nullification
 
 # @cards 226
-func test_c226_negates_a_cast_spell_exhausts_it_and_gives_one_ap() -> void:
+## 2026-12-03 sheet: just "Negate the activation." The negated Spell goes to Spent (owner ruling: it would have gone
+## there), no AP is refunded and the opponent no longer gains 1 AP.
+func test_c226_negates_a_cast_spell_which_goes_to_spent() -> void:
 	var m := CF.p1_main()
 	TB.set_card(m, 0, NULLIFY, 0)
 	var foe := TB.unit(m, 1, MAGE, 0)
@@ -720,9 +729,9 @@ func test_c226_negates_a_cast_spell_exhausts_it_and_gives_one_ap() -> void:
 	_until_trap(m)
 	assert_str(TB.choose(m, ["Activate Spell Nullification"])).is_equal("")
 	_answer_all(m)
-	assert_str(CF.zone(m, sp)).is_equal("exhaust")
+	assert_str(CF.zone(m, sp)).is_equal("spent")
 	assert_int(m.status_count(foe, "nimble")).is_equal(0)       # the Spell did nothing
-	assert_int(CF.ap(m, 1)).is_equal(21)                        # no refund; +1 AP
+	assert_int(CF.ap(m, 1)).is_equal(20)                        # no refund, no +1 AP
 
 
 # @cards 226
@@ -735,8 +744,8 @@ func test_c226_negates_an_activated_set_spell() -> void:
 	_until_trap(m)
 	assert_str(TB.choose(m, ["Activate Spell Nullification"])).is_equal("")
 	_answer_all(m)
-	assert_str(CF.zone(m, sp)).is_equal("exhaust")
-	assert_int(CF.ap(m, 1)).is_equal(3)
+	assert_str(CF.zone(m, sp)).is_equal("spent")
+	assert_int(CF.ap(m, 1)).is_equal(2)
 
 
 # @cards 226
@@ -754,7 +763,7 @@ func test_c226_does_not_answer_a_power_or_an_ability() -> void:
 	assert_str(TB.pend_kind(m)).is_not_equal("trap_response")
 
 
-# ------------------------------------------------------------ 227 The Ol' Switcheroo
+# ------------------------------------------------------------ 227 Localised Fissure (was The Ol' Switcheroo)
 
 # @cards 227
 func test_c227_switching_the_attacker_to_defense_stops_the_attack() -> void:
@@ -764,7 +773,7 @@ func test_c227_switching_the_attacker_to_defense_stops_the_attack() -> void:
 	var att := TB.unit(m, 1, MAGE, 0, "atk", 20)
 	assert_str(TB.attack(m, att, d)).is_equal("")
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
-	assert_str(TB.choose(m, ["Activate The Ol' Switcheroo"])).is_equal("")
+	assert_str(TB.choose(m, ["Activate Localised Fissure"])).is_equal("")
 	assert_str(TB.choose_uids(m, [att])).is_equal("")
 	_answer_all(m)
 	assert_str(String(m.cards[att]["stance"])).is_equal("def")
@@ -779,7 +788,7 @@ func test_c227_switching_the_defender_to_defense_saves_the_hp() -> void:
 	var d := TB.unit(m, 0, MAGE, 0, "atk", 8, 30)
 	var att := TB.unit(m, 1, MAGE, 0, "atk", 20)
 	assert_str(TB.attack(m, att, d)).is_equal("")
-	assert_str(TB.choose(m, ["Activate The Ol' Switcheroo"])).is_equal("")
+	assert_str(TB.choose(m, ["Activate Localised Fissure"])).is_equal("")
 	assert_str(TB.choose_uids(m, [d])).is_equal("")
 	_answer_all(m)
 	assert_str(String(m.cards[d]["stance"])).is_equal("def")
@@ -936,19 +945,20 @@ func test_c232_each_copy_takes_one_ap_at_the_start_of_your_turn() -> void:
 
 
 # @cards 232
-func test_c232_destroying_it_ends_the_penalty() -> void:
+## 2026-12-03 sheet: "This Power cannot be Destroyed", so the penalty stays (destroying it used to end it).
+func test_c232_cannot_be_destroyed_so_the_penalty_stays() -> void:
 	var m := TB.make()
 	var u := TB.cast(m, 0, OBSESSIVE)
 	_answer_all(m)
 	_to_turn3(m)
 	assert_int(CF.ap(m, 0)).is_equal(GameCore.BASE_AP - 1)
 	TB.kill(m, u)
-	assert_bool(m.on_field(u)).is_false()
+	assert_bool(m.on_field(u)).is_true()
 	CF.end_turn(m)
 	_answer_all(m)
 	CF.end_turn(m)
 	_answer_all(m)
-	assert_int(CF.ap(m, 0)).is_equal(GameCore.BASE_AP)
+	assert_int(CF.ap(m, 0)).is_equal(GameCore.BASE_AP - 1)
 
 
 # ------------------------------------------------------------ 230 Contracted Sweeper

@@ -196,6 +196,8 @@ func test_responding_notice_names_the_opponent_and_clears_after_their_answer() -
 	var o := 1 - me
 	var atk := TB.unit(m, me, TB.FIRE, 1, "atk", 14)
 	TB.unit(m, o, TB.WATER, 1)
+	TB.unit(m, me, TB.WATER, 4, "def", 0, 10)      # 2026-12-03: Dimensional Conversion answers only when the attacker's side has 3 or more Units.
+	TB.unit(m, me, TB.WATER, 5, "def", 0, 10)
 	var tr := m._create_instance(DAMAGE_CONVERSION, o)
 	m.cards[tr]["zone"] = "backrow"
 	m.cards[tr]["slot"] = 1

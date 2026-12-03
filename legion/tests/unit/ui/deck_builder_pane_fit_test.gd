@@ -54,7 +54,7 @@ func test_long_cards_with_many_copies_still_fit() -> void:
 		if n > longest_len:
 			longest_len = n
 			longest = int(d["id"])
-		if d["category"] == "fusion" and String(d["condition"]) != "" and fusion < 0:
+		if d["category"] == "fusion" and String(d["material"]) != "" and fusion < 0:
 			fusion = int(d["id"])
 	for id in [longest, fusion]:
 		db.add_card(id, DeckStore.MAX_EXTRA if DeckStore.is_extra(id) else 40)
@@ -105,7 +105,7 @@ func test_rules_are_split_into_timing_sections() -> void:
 	await _settle()
 	var id := -1
 	for d in CardDB.all():
-		if d["category"] == "fusion" and String(d["condition"]) != "" and String(d["on_summon"]) != "":
+		if d["category"] == "fusion" and String(d["material"]) != "" and String(d["on_summon"]) != "":
 			id = int(d["id"])
 			break
 	db.show_preview(id)

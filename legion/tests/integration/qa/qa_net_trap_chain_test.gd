@@ -78,6 +78,8 @@ func test_column_traps_answer_only_a_direct_attack_from_their_column_over_networ
 	# Arrange: host has no units; Magic Cylinder, Damage Conversion, Magic Cylinder in columns 1-3
 	var m: MatchEngine = await _client_turn2()
 	var atk := TB.unit(m, 1, TB.WATER, 0, "atk", 10)            # attacks from column 1
+	TB.unit(m, 1, TB.WATER, 4, "def")                           # 2026-12-03: 3+ attacker Units
+	TB.unit(m, 1, TB.WATER, 5, "def")
 	var mc := TB.set_card(m, 0, MAGIC_CYLINDER, 0)
 	var dc := TB.set_card(m, 0, DAMAGE_CONVERSION, 1)
 	var mc3 := TB.set_card(m, 0, MAGIC_CYLINDER, 2)

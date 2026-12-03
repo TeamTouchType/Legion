@@ -145,6 +145,8 @@ func test_concede_during_opponent_trap_prompt_ends_game_without_stale_prompt() -
 	# Arrange
 	var m: MatchEngine = await _client_turn2()
 	var atk := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	TB.unit(m, 1, TB.WATER, 4, "def")                   # 2026-12-03: the Trap needs 3+ attacker Units
+	TB.unit(m, 1, TB.WATER, 5, "def")
 	TB.unit(m, 0, TB.WATER, 0)
 	TB.set_card(m, 0, MAGIC_CYLINDER, 0)
 	await _sync()

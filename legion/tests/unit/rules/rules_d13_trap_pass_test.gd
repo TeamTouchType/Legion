@@ -16,6 +16,7 @@ func _board() -> Dictionary:
 	TB.p1_battle(m)
 	var a1 := TB.unit(m, ATTACKER, TB.WATER, 0, "atk", 10, 10)
 	var a2 := TB.unit(m, ATTACKER, TB.WATER, 3, "atk", 10, 10)
+	TB.unit(m, ATTACKER, TB.WATER, 5, "def")                     # 2026-12-03: the Trap needs 3+ attacker Units
 	var wall := TB.unit(m, DEFENDER, TB.WATER, 0, "def", 5, 40)
 	var trap := TB.set_card(m, DEFENDER, DAMAGE_CONVERSION, 0)
 	return {"m": m, "a1": a1, "a2": a2, "wall": wall, "trap": trap}

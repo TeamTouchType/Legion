@@ -68,6 +68,8 @@ func _attack_window(direct: bool = false) -> Array:
 	var rad := TB.unit(m, a, 77, 1, "atk")
 	var mon := -1 if direct else TB.unit(m, b, 5, 1, "atk")
 	var trap := TB.set_card(m, b, 47, 1)
+	TB.unit(m, a, TB.WATER, 4, "def", 0, 10)       # 2026-12-03: Dimensional Conversion answers only when the attacker's side has 3 or more Units.
+	TB.unit(m, a, TB.WATER, 5, "def", 0, 10)
 	m.submit(a, {"t": "attack", "uid": rad})
 	if m.pending.get("kind", "") == "attack_target":
 		TB.choose_uids(m, [mon if not direct else -1])

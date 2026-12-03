@@ -144,27 +144,33 @@ func test_c057_geolock_has_no_on_summon_and_its_new_ability_targets_one_unit() -
 	assert_str(TB.ability(m, geo, 1)).is_equal("Already used this turn.")
 
 
-func test_c058_infernogate_discards_a_card_then_draws_and_burns_nothing() -> void:
+func test_c058_infernogate_draws_a_card_then_discards_and_burns_nothing() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	var ig := TB.unit(m, 0, INFERNOGATE, 0)
 	var hand: Array = m.players[0]["hand"].duplicate()
 	var draw_n: int = m.players[0]["draw"].size()
 	assert_str(TB.ability(m, ig)).is_empty()
-	assert_array(CF.offered(m)).contains_exactly_in_any_order(hand)
+	assert_int(m.players[0]["draw"].size()).is_equal(draw_n - 1)          # 2026-12-03: draw first
+	var offered: Array = CF.offered(m)
+	assert_int(offered.size()).is_equal(hand.size() + 1)                  # the drawn card can be discarded too
+	assert_array(offered).contains(hand)
 	TB.choose_uids(m, [hand[0]])
 	assert_str(CF.zone(m, hand[0])).is_equal("spent")
-	assert_int(m.players[0]["hand"].size()).is_equal(hand.size())        # one out, one in
-	assert_int(m.players[0]["draw"].size()).is_equal(draw_n - 1)
+	assert_int(m.players[0]["hand"].size()).is_equal(hand.size())        # one in, one out
 	assert_int(m.status_count(foe, "burn")).is_equal(0)
 
 
-func test_c058_infernogate_ability_needs_a_card_in_hand() -> void:
+func test_c058_infernogate_with_an_empty_hand_draws_then_discards_the_drawn_card() -> void:
 	var m := TB.make()
 	var ig := TB.unit(m, 0, INFERNOGATE, 0)
 	for h in m.players[0]["hand"].duplicate():
 		m.move_to_pile(h, "spent")
-	assert_str(TB.ability(m, ig)).is_equal("No legal target.")
+	var top: int = m.players[0]["draw"].back()
+	assert_str(TB.ability(m, ig)).is_empty()                              # 2026-12-03: no longer needs a Hand card
+	assert_array(CF.offered(m)).contains_exactly([top])
+	TB.choose_uids(m, [top])
+	assert_str(CF.zone(m, top)).is_equal("spent")
 
 
 func test_c061_sanctified_blade_on_summon_offers_8_medic_to_an_adjacent_ally() -> void:
@@ -279,7 +285,7 @@ func test_c146_akiramari_needs_three_basic_units_of_the_same_type() -> void:
 	assert_bool(CF.fusion_mats_ok(m, AKIRAMARI, [b1, b3])).is_false()      # the old Basic + Physical pair
 
 
-func test_c146_akiramari_on_summon_searches_any_card_at_one_ap_less_and_heals_no_one() -> void:
+func test_c146_akiramari_on_summon_only_takes_the_tributes_type() -> void:
 	var m := TB.make()
 	var b1 := TB.unit(m, 0, MAGE_WATER, 0)
 	var b2 := TB.unit(m, 0, DRAGON_WATER, 1)                               # 2026-11-24: the same Type
@@ -289,14 +295,9 @@ func test_c146_akiramari_on_summon_searches_any_card_at_one_ap_less_and_heals_no
 	assert_str(_fuse(m, aki, [b1, b2, b3], "Front row, column 2")).is_not_equal("fusion flow did not finish")
 	assert_str(CF.zone(m, aki)).is_equal("unit")
 	assert_str(m.unit_type(aki)).is_equal("Water")                         # 2026-11-24: the Tributes' Type
-	assert_bool(-1 in _opts(m)).is_true()                                  # optional
-	assert_bool(spell in CF.offered(m)).is_true()                          # any card, not only units
-	TB.choose_uids(m, [spell])
-	assert_str(CF.zone(m, spell)).is_equal("hand")
-	assert_int(m.current_cost(spell)).is_equal(0)                          # printed 1, -1 this turn
+	assert_bool(m.pending.is_empty()).is_true()                            # 2026-12-03: the search is gone
+	assert_str(CF.zone(m, spell)).is_equal("draw")
 	assert_int(m.status_count(aki, "medic")).is_equal(0)                   # the old 5 Medic is gone
-	CF.end_turn(m)
-	assert_int(m.current_cost(spell)).is_equal(1)
 
 
 func test_c146_akiramari_summons_a_basic_unit_from_draw_beside_it() -> void:

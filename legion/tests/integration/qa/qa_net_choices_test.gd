@@ -53,6 +53,8 @@ func test_trigger_order_prompts_reject_stale_duplicate_out_of_range_and_foreign_
 	# P-24: the host may answer the triggered effect with Energy Dispel
 	assert_bool(await _await_pending(m, 0, "trap_response")).is_true()
 	_host_choose(["Energy Dispel"])
+	assert_bool(await _await_pending(m, 0, "mode")).is_true()
+	_host_choose(["Destroy that card"])                         # 2026-12-03: choose one: negate / destroy
 	# 2026-11-17 Runic Devourer: "you can apply 1 Rune to a Unit" (an optional target pick per trigger).
 	# Energy Dispel destroys the card; both client triggers still resolve, each runes the surviving c0.
 	var last_id := -1

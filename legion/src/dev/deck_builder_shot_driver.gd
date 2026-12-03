@@ -43,8 +43,7 @@ func run(main: Control, dir: String) -> void:
 	await _frames(3)
 	await _shot_to(dir, "03_builder_search_dragon")
 	db.set_filters("")
-	db.browser.cat_opt.select(db.browser.cat_opt.item_count - 1)
-	db.browser.refresh()
+	db.browser.set_filter("category", ["spirit"])   # the shot below is "saved_filter_spirit"
 	db.save()
 	await _frames(3)
 	await _shot_to(dir, "04_builder_saved_filter_spirit")

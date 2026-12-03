@@ -407,8 +407,8 @@ func _matches(f: Dictionary, uid: int, sel: Dictionary) -> bool:
 				# 2026-11-10: a specific card (Divine Serpent - Soul names the Head, Body and Tail).
 				if int(cards[uid]["id"]) != int(want): return false
 			"playable":
-				# A Power put into play by an effect still obeys its own activation limit.
-				if want and has_flag_raw(uid, "abyss_ap") and _deck_has_zero_cost(f["ctl"]): return false
+				# A Power put into play by an effect still obeys its own activation limit (GameCore.power_play_blocked).
+				if want and category(uid) == "power" and power_play_blocked(uid, f["ctl"]) != "": return false
 			"in":
 				if not (uid in refs(f, want)): return false
 			"not_in":
@@ -490,6 +490,14 @@ func eval_num(f: Dictionary, x) -> int:
 				base += def_of(u)
 		elif x.has("value"):
 			base = eval_num(f, x["value"])
+		elif x.has("runes_used"):
+			# Roma (96, 2026-12-03 sheet): "for each Rune used for its Summon" (SummonOps._op_tribute records it;
+			# cleared when the unit leaves the Field).
+			var ru := refs(f, x["runes_used"])
+			base = 0 if ru.is_empty() else int(cards[ru[0]].get("runes_used", 0))
+		elif x.has("event_num"):
+			# A number carried by the frame's event (Bear Sized Murder Crab 233: the event's "battle_damage").
+			base = int(f["event"].get(String(x["event_num"]), 0))
 		elif x.has("cost_of"):
 			var r3 := refs(f, x["cost_of"])
 			base = -99 if r3.is_empty() else current_cost(r3[0])
@@ -540,6 +548,9 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 				if field_units(opp(f["ctl"])).size() < field_units(f["ctl"]).size() + int(v): return false
 			"hp_lower":
 				if (players[f["ctl"]]["hp"] < players[opp(f["ctl"])]["hp"]) != v: return false
+			"opp_hp_more_by":
+				# Soul of Malevolent Destruction (205, 2026-12-03 sheet): "If your opponent has at least 30 HP more than you".
+				if int(players[opp(f["ctl"])]["hp"]) < int(players[f["ctl"]]["hp"]) + int(v): return false
 			"self_has_buff":
 				if has_any_buff(f["src"]) != v: return false
 			"self_has_debuff":
@@ -550,6 +561,12 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 				if vo.is_empty() or cards[vo[0]]["owner"] != f["ctl"]: return false
 			"free_power_zone":
 				if free_power_slots(f["ctl"]).is_empty() == v: return false
+			"event_flag":
+				# 2026-12-03 (owner): the window event's flag `v` is set (Energy Dispel: "negate_only" for the negate
+				# window before an On Summon effect, "after_effect" for the regular window after it).
+				if not bool(f["event"].get(String(v), false)): return false
+			"no_event_flag":
+				if bool(f["event"].get(String(v), false)): return false
 			"event_card_destroyable":
 				# The activated card is still on the Field, or is a Spell resolving in limbo.
 				var ec2: int = f["event"].get("card", -1)
@@ -737,9 +754,19 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 		var win := {"op": "window", "event": {"name": "activate", "player": t["ctl"], "card": t["uid"],
 			"text": "%s's effect" % (name_of(t["uid"]) if not t.get("hidden", false) else "A hidden card")}}
 		if String(t["event"].get("name", "")) == "summoned":
-			# Owner feedback 2026-10-18: a unit's On Summon effects resolve before any Trap answers
-			# them (nothing negates an effect since 2026-10-18), so the window follows them.
-			tops = tops + [win]
+			# Owner feedback 2026-10-18: a unit's On Summon effects resolve before any Trap answers them, so the
+			# regular window follows them. 2026-12-03 (owner): "negate is a special case": before the effect a
+			# window offers only the Traps that negate an effect (Energy Dispel); a negated effect does not
+			# happen (the unit stays), and the regular window still follows. The regular window is its own
+			# frame below the effect's, so a negation (which ends the effect's frame) does not skip it.
+			var neg := {"op": "window", "event": win["event"].duplicate()}
+			neg["event"]["negate_only"] = true
+			var after: Dictionary = win["event"].duplicate()
+			after["after_effect"] = true
+			var post := make_frame(t["uid"], t["ctl"], [{"op": "window", "event": after}], t["label"], t["event"])
+			post["hidden_src"] = t.get("hidden", false)
+			push_frame(post)
+			tops = [neg, {"op": "check_negated"}] + tops
 		else:
 			tops = [win, {"op": "check_negated"}] + tops
 	var tf := make_frame(t["uid"], t["ctl"], tops, t["label"], t["event"])
@@ -862,6 +889,8 @@ func trap_window_plausible(p: int, ev: Dictionary, cols: Array) -> bool:
 		var whens: Array = tr["when"] if tr["when"] is Array else [tr["when"]]
 		if not (ev["name"] in whens):
 			continue
+		if ev.get("negate_only", false) and not tr.get("negates", false):
+			continue
 		match String(ev["name"]):
 			"attack":
 				if ev["player"] == p: continue
@@ -878,6 +907,7 @@ func trap_window_plausible(p: int, ev: Dictionary, cols: Array) -> bool:
 				if tr.get("by_effect", false) and ev["cause"] != "effect": continue
 				if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): continue
 			"st_destroyed":
+				if tr.get("own_only", false) and int(ev.get("ctl", -1)) != p: continue
 				if tr.get("self_destroyed", false):
 					if ev["ctl"] != p or not ev.get("was_set", false) or not (int(ev.get("slot", -9)) in cols): continue
 					if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): continue
@@ -916,6 +946,10 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 		return false
 	var whens: Array = tr["when"] if tr["when"] is Array else [tr["when"]]
 	if not (ev["name"] in whens):
+		return false
+	# 2026-12-03 (owner): the negate window before an opponent's On Summon effect offers only the Traps that can
+	# negate an effect (`negates`).
+	if ev.get("negate_only", false) and not tr.get("negates", false):
 		return false
 	if current_cost(uid) < 0:
 		return false
@@ -968,8 +1002,9 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 			if tr.get("by_effect", false) and ev["cause"] != "effect": return false
 			if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): return false
 		"st_destroyed":
-			# Counter Transmutation answers any Spell/Trap, either side. Do Not Open Box answers only its
-			# own destruction while set, by the opponent.
+			# Counter Transmutation (2026-12-03 sheet: "If your Spell or Trap is Destroyed", `own_only`) answers its
+			# controller's Spell/Trap. Do Not Open Box answers only its own destruction while set, by the opponent.
+			if tr.get("own_only", false) and int(ev.get("ctl", -1)) != p: return false
 			if tr.get("self_destroyed", false):
 				if int(ev.get("self", -1)) != uid or _destroyed_set_card(ev, p) != uid: return false
 				if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): return false
@@ -1105,6 +1140,10 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 	if inst["zone"] == "power" and tiger_mage_active(int(inst["ctl"]), "protected"):
 		add_log("%s cannot be destroyed (Tiger Mage)." % name_of(uid))
 		return false
+	# Shameful Regret (232, 2026-12-03 sheet): "This Power cannot be Destroyed."
+	if inst["zone"] == "power" and has_flag(uid, "indestructible"):
+		add_log("%s cannot be destroyed." % name_of(uid))
+		return false
 	if inst["zone"] == "unit":
 		if cause == "battle" and not battle_vs.is_empty():
 			if has_flag(uid, "battle_immune_high_atk") and battle_vs["atk"] >= CardScripts.HIGH_ATK_IMMUNE:
@@ -1151,8 +1190,10 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 	emit("destroyed", ev)
 	if was_unit:
 		if by_player != -1 and by_player != p:
+			# `battle_damage`: the Damage the destroyed unit's controller takes from this battle (BattleOps._op_battle;
+			# 0 for an effect), read by Bear Sized Murder Crab (233).
 			emit("destroyed_opp_unit", {"self": by_uid, "victim": uid, "ctl": by_player, "cause": cause, "player": active,
-				"debilitated": battle_vs.get("debilitated", false)})
+				"debilitated": battle_vs.get("debilitated", false), "battle_damage": int(battle_vs.get("dmg", 0))})
 		emit("unit_destroyed", {"victim": uid, "ctl": p, "type": snap.get("type_now", ""), "cause": cause, "player": active, "by": by_uid})
 		window_queue.append({"name": "destroyed", "self": uid, "ctl": p, "cause": cause, "by_player": by_player,
 			"by": by_uid, "player": active, "text": "%s destroyed" % label})

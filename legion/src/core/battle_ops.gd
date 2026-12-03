@@ -410,6 +410,11 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 	add_log("Battle: " + summary + ".")
 	_battle_fx(a, target, log_entries.size() - 1)
 	var no_dmg := has_flag(a, "no_battle_damage")
+	# `dmg`: the Damage the defender's controller takes from this battle when the attacker destroys its target
+	# (carried by the "destroyed_opp_unit" event, Bear Sized Murder Crab 233): the excess ATK against an
+	# Attack-stance unit, or the Pierce excess against a Defense-stance one; 0 when the attacks inflict none.
+	if av > dv and not no_dmg and (defending_atk or pierce_before > 0):
+		snap_a["dmg"] = av - dv
 	if defending_atk:
 		if av > dv:
 			destroy(target, "battle", a, p, snap_a)

@@ -17,7 +17,7 @@ func test_card_tooltip_has_one_coloured_block_per_rules_part() -> void:
 	assert_int(rules.size()).is_equal(4)
 	assert_object((rules[0] as PanelContainer).get_theme_stylebox("panel")).is_instanceof(StyleBoxFlat)
 	var bar := ((rules[0] as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat).border_color
-	var want := CardDetailsPanel.timing_color("Materials")
+	var want := CardDetailsPanel.timing_color(MatchView.PART_MATERIALS)
 	assert_float(bar.r).is_equal_approx(want.r, 0.01)
 	assert_float(bar.b).is_equal_approx(want.b, 0.01)
 

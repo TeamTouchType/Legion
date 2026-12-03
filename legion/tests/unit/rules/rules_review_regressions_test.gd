@@ -276,6 +276,7 @@ func test_lead_mode_applies_after_response_window() -> void:
 	assert_int(m.players[1]["hp"]).is_equal(60)               # nothing applied before the window
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
 	TB.choose(m, ["Activate Energy Dispel"])
+	TB.choose(m, ["Destroy that card"])                       # 2026-12-03: choose one: negate / destroy
 	assert_str(m.cards[brew]["zone"]).is_equal("spent")
 	assert_int(m.players[1]["hp"]).is_equal(56)
 	assert_bool(TB.log_index(m, "Shaman's Snunday Brew is destroyed") < TB.log_index(m, "Player 2 takes 4 Damage")).is_true()

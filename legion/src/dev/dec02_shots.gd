@@ -76,10 +76,7 @@ func _card_list() -> void:
 	_check("clicking the linked card selects it", b.selected_id == 156 and cl.shown_id() == 156, str(b.selected_id))
 	await _shot("d_04_card_list_clicked_through_to_larva")
 	# A filter that hides the base: the click clears the filters and goes there.
-	for i in b.race_opt.item_count:
-		if String(b.race_opt.get_item_metadata(i)) == "God":
-			b.race_opt.select(i)
-	b.refresh()
+	b.set_filter("race", ["God"])
 	await _wait(0.6)
 	b.select(203)
 	await _wait(0.6)

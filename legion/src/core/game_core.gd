@@ -426,6 +426,21 @@ func count_flag(p: int, flag: String) -> int:
 
 # ---------------------------------------------------------------- types and stats
 
+## Through the Looking Glass World (212, owner 2026-12-03): continuous. While the Power is on the Field every Unit on
+## the Field (either side, summoned later too) is the Race last declared with it (`glass_race`, set by
+## SpecialOps._op_glass_race); a newer declaration (`glass_at`) replaces an older one, also across copies. When the
+## Power leaves the Field the declaration is gone (_reset_field_state) and Races revert. "" while none applies.
+func looking_glass_race() -> String:
+	var best := ""
+	var at := -1
+	for p in [0, 1]:
+		for pw in power_cards(p):
+			if String(cards[pw].get("glass_race", "")) != "" and has_flag(pw, "looking_glass") and int(cards[pw].get("glass_at", 0)) > at:
+				best = String(cards[pw]["glass_race"])
+				at = int(cards[pw].get("glass_at", 0))
+	return best
+
+
 ## Current type of unit uid.
 func unit_type(uid: int) -> String:
 	var inst: Dictionary = cards[uid]
@@ -441,6 +456,10 @@ func unit_type(uid: int) -> String:
 ## Current race of unit uid.
 func unit_race(uid: int) -> String:
 	var inst: Dictionary = cards[uid]
+	if inst["zone"] == "unit":
+		var glass := looking_glass_race()
+		if glass != "":
+			return glass
 	if inst["race_o"] != null:
 		return inst["race_o"]
 	return d(uid)["race"]
@@ -564,7 +583,7 @@ func stat_breakdown(uid: int) -> Dictionary:
 		if no_gain:
 			ma = mini(ma, 0)
 			md = mini(md, 0)
-		var part := "%s %+d/%+d%s" % [m.get("src", "effect"), ma, md, " (this turn)" if m["until"] == "turn" else ""]
+		var part := "%s %+d/%+d%s" % [m.get("src", "effect"), ma, md, " (this turn)" if m["until"] == "turn" else (" (permanent)" if m["until"] == "game" else "")]
 		if sw and not m.get("pre_swap", false):
 			later_atk += ma
 			later_def += md
@@ -655,6 +674,13 @@ func turn_effect_active(p: int, effect: String) -> bool:
 	return t != -1 and turn >= t and turn < t + 2
 
 
+## Whether a short cost change `m` ({"n", "turn", "until"} in a card's "cost_t") applies now: from its turn
+## through `until` (SpecialOps._op_cost_turn; entries without `until` last their own turn only).
+func cost_t_live(m: Dictionary) -> bool:
+	var t := int(m["turn"])
+	return turn >= t and turn <= int(m.get("until", t))
+
+
 ## Current ordinary AP cost (floored at zero). Extra-deck cards return -1 (no ordinary cost).
 func current_cost(uid: int) -> int:
 	var df := d(uid)
@@ -663,7 +689,7 @@ func current_cost(uid: int) -> int:
 	var inst: Dictionary = cards[uid]
 	var v: int = df["cost"] + inst["cost_p"]
 	for m in inst["cost_t"]:
-		if m["turn"] == turn:
+		if cost_t_live(m):
 			v += m["n"]
 	var p: int = inst["owner"]
 	v += hand_cost_turn(uid)
@@ -674,15 +700,15 @@ func current_cost(uid: int) -> int:
 		v -= 1
 	if cat == "trap" and snow_tiger_active(p, "protecting"):
 		v -= 1                            # Snow Tiger Paladin, Protecting a Unit (stacks with the Guild)
-	# Reinforcements: -1 AP (2026-11-03; it was -2) while only the opponent controls a unit. 2026-11-16
-	# (owner): only the cards in its controller's Hand ("should not affect cards not in hand").
+	# Reinforcements: -1 AP (2026-11-03; it was -2). 2026-11-16 (owner): only the cards in its controller's Hand
+	# ("should not affect cards not in hand"). 2026-12-03 sheet: "If you have no Units: your Units in Hand cost
+	# -1 AP" (was: while only the opponent controlled a unit; the opponent's Field no longer matters).
 	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and player_has_flag(p, "units_cost_less_if_behind") \
-			and field_units(p).is_empty() and not field_units(opp(p)).is_empty():
+			and field_units(p).is_empty():
 		v -= 1
-	# 2026-11-24 The Old Way (210): your Units in Hand cost 1 AP less while your Extra Deck holds no Fusion, Arcane
-	# or Spirit Unit (copies do not stack, as the other cost Powers). Tiger Mage (223): your Powers cost 1 AP less
-	# while it is Protecting a Unit.
-	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and old_way_active(p):
+	# The Old Way (210; copies do not stack, as the other cost Powers). 2026-12-03 sheet: "Your 2 and 3 Cost Units
+	# cost -1 AP" (old_way_applies). Tiger Mage (223): your Powers cost 1 AP less while it is Protecting a Unit.
+	if old_way_applies(uid):
 		v -= 1
 	if cat == "power" and tiger_mage_active(p, "protecting"):
 		v -= 1
@@ -717,7 +743,7 @@ func discount_powers(uid: int) -> Array:
 	var p: int = inst["owner"]
 	var v: int = df["cost"] + inst["cost_p"]
 	for m in inst["cost_t"]:
-		if m["turn"] == turn:
+		if cost_t_live(m):
 			v += m["n"]
 	v += hand_cost_turn(uid)
 	var cat: String = df["category"]
@@ -726,10 +752,10 @@ func discount_powers(uid: int) -> Array:
 		flags.append("spells_cost_less")
 	if cat == "trap":
 		flags.append("traps_cost_less")
-	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and field_units(p).is_empty() and not field_units(opp(p)).is_empty():
+	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and field_units(p).is_empty():
 		flags.append("units_cost_less_if_behind")
-	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and old_way_active(p):
-		flags.append("old_way")               # 2026-11-24 The Old Way (210)
+	if old_way_applies(uid):
+		flags.append("old_way")               # The Old Way (210)
 	var out := []
 	for flag in flags:
 		for pw in power_cards(p):
@@ -754,7 +780,7 @@ func extra_cost(uid: int) -> Variant:
 	var inst: Dictionary = cards[uid]
 	var v: int = int(df["cost"]) + inst["cost_p"]
 	for m in inst["cost_t"]:
-		if m["turn"] == turn:
+		if cost_t_live(m):
 			v += m["n"]
 	return maxi(v, 0)
 
@@ -1012,12 +1038,15 @@ func _remove_from_zone(uid: int) -> void:
 
 
 ## Resets field-only state when a card leaves Field. Persistent cost changes survive.
+## 2026-12-03 (owner): an ATK/DEF change with no stated duration lasts while the card is on the Field (cleared
+## here); one that says "permanently" lasts for the rest of this Duel (`until` "game", e.g. Shen 21, Solomon,
+## the Tyrannical 181) and survives leaving the Field and coming back.
 func _reset_field_state(uid: int) -> void:
 	var inst: Dictionary = cards[uid]
 	swapped.erase(uid)                 # back on the Field later it is a new card
 	inst["st"] = {}
 	inst["runes"] = 0
-	inst["mods"] = []
+	inst["mods"] = inst["mods"].filter(func(m): return String(m.get("until", "")) == "game")
 	inst["opt"] = {}
 	inst["type_o"] = null
 	inst["race_o"] = null
@@ -1030,6 +1059,8 @@ func _reset_field_state(uid: int) -> void:
 	inst["control_until"] = -1
 	inst.erase("control_slot")
 	inst.erase("runes_used")
+	inst.erase("glass_race")            # Through the Looking Glass World (212): its Race lasts while it is on the Field
+	inst.erase("glass_at")
 	# Mirrorflesh / Ultimate Dragon read the Units Tributed for *this* Fusion Summon only.
 	inst.erase("fusion_mats")
 
@@ -1042,9 +1073,11 @@ func move_to_pile(uid: int, dest: String) -> void:
 	var from_zone: String = inst["zone"]
 	if inst["zone"] == "hand" and dest != "hand":
 		inst["st"] = {}
-	# Energy Dispel (2026-10-18): "If this Trap is sent from Field to Spent, this Trap Permanently
-	# costs +1AP" (used or destroyed alike).
-	if was_field and dest == "spent" and CardScripts.get_entry(inst["id"]).get("flags", []).has("cost_up_on_spent"):
+	# Street Venom (182, 2026-12-03 sheet): "If this Spell leaves the Field: this Spell permanently costs +1 AP"
+	# (was: each time it was activated). Any departure from the Field counts: used (from a set zone, or a cast
+	# Spell resolving in limbo), negated or destroyed. (Energy Dispel's old "sent from Field to Spent: +1 AP",
+	# the former `cost_up_on_spent`, is gone: it is Exhausted instead.)
+	if (was_field or from_zone == "limbo") and dest != "limbo" and CardScripts.get_entry(inst["id"]).get("flags", []).has("cost_up_on_leave"):
 		change_cost_perm(uid, 1, inst["zone"] == "backrow" and not is_face_up(uid))
 	if was_field and inst["zone"] == "unit":
 		inst["orig_slot"] = inst["slot"]
@@ -1153,15 +1186,32 @@ func recycle_spent(p: int) -> void:
 
 # ---------------------------------------------------------------- 2026-11-24 new cards (design: data/cards.json 210-231)
 
-## The Old Way (210): true while player p controls an undebilitated The Old Way and their Extra Deck holds no
-## Fusion, Arcane or Spirit Unit ("If you currently have no Fusion, Arcane or Spirit Units in your Extra Deck").
-func old_way_active(p: int) -> bool:
-	if not player_has_flag(p, "old_way"):
+## The Old Way (210). 2026-12-03 sheet: "Your 2 and 3 Cost Units cost -1 AP" while it is on the Field (the old
+## "no Fusion, Arcane or Spirit Units in your Extra Deck" condition became an activation restriction,
+## power_play_blocked). True when AP card `uid` is a Unit in its owner's Hand whose printed Cost is 2 or 3 and its
+## owner has a The Old Way on the Field. Only cards in Hand, as Reinforcements (owner, 2026-11-16: cost Powers
+## "should not affect cards not in hand"); the printed Cost, so other reductions never move a card in or out.
+func old_way_applies(uid: int) -> bool:
+	var df := d(uid)
+	var inst: Dictionary = cards[uid]
+	if not CardDB.is_unit_category(String(df["category"])) or inst["zone"] != "hand" or df["cost_kind"] != "ap":
 		return false
-	for u in players[p]["extra"]:
-		if CardDB.is_extra_category(category(u)):
-			return false
-	return true
+	if not (int(df["cost"]) in [2, 3]):
+		return false
+	return player_has_flag(int(inst["owner"]), "old_way")
+
+
+## Why Power `uid` cannot be activated (played) by player p now, or "" when it can. Each is a card's own
+## activation restriction, read wherever it is (a Power put into play from Spent obeys it too):
+## Marked by the Abyss (149): "only if your Deck does not contain a 0 Cost card"; The Old Way (210, 2026-12-03
+## sheet): "only if your Extra Deck does not contain cards".
+func power_play_blocked(uid: int, p: int) -> String:
+	var flags: Array = CardScripts.get_entry(int(cards[uid]["id"])).get("flags", [])
+	if flags.has("abyss_ap") and _deck_has_zero_cost(p):
+		return "Marked by the Abyss cannot be activated while your deck contains a 0-cost card."
+	if flags.has("old_way") and not players[p]["extra"].is_empty():
+		return "The Old Way can only be activated while your Extra Deck is empty."
+	return ""
 
 
 ## Tiger Mage, Councillor of The Order (223): true while one of player p's undebilitated Tiger Mages is

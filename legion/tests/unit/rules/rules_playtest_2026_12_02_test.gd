@@ -460,3 +460,70 @@ func test_retained_cards_stay_private_at_the_end_of_the_turn() -> void:
 	_answer_all(m)
 	assert_str(CF.zone(m, c)).is_equal("hand")
 	_private_to(m, 0, "Shen")
+
+
+# ------------------------------------------------------------ 5. Off-turn search discounts
+
+# 2026-12-02 (owner: a card searched by Tag Team B "played from a trap on your opponents turn should keep the
+# cheaper cost for your turn, it shouldn't reset when your opponents turn ends"; every "costs less this turn"
+# search follows it: Tag Teams, Akiramari, Drako, Yamata). Searched on the opponent's turn, the discount lasts
+# until the end of the owner's next turn; searched on the owner's own turn, it still ends with that turn.
+
+const YAMATA := 183                # On Destruction: the opponent may add a card from Draw or Spent at 0 AP this turn
+
+
+# @cards 7
+func test_c007_an_off_turn_search_keeps_its_discount_on_your_next_turn() -> void:
+	var m := TB.make()
+	TB.to_turn2(m)                                               # player 1's turn
+	TB.unit(m, 0, MAGE, 3)                                       # the partner in column 1
+	var found := TB.card(m, 0, SWEEPER, "draw")
+	TB.special(m, 0, TAG_B, 0)                                   # as if summoned by a Trap
+	assert_str(TB.choose_uids(m, [found])).is_equal("")
+	_answer_all(m)
+	assert_str(CF.zone(m, found)).is_equal("hand")
+	m.cards[found]["st"]["retain"] = 5
+	assert_int(m.current_cost(found)).is_equal(0)
+	CF.end_turn(m)
+	_answer_all(m)
+	assert_int(m.turn).is_equal(3)
+	assert_int(m.active).is_equal(0)
+	assert_int(m.current_cost(found)).is_equal(0)                # still cheaper on its owner's turn
+	CF.end_turn(m)
+	_answer_all(m)
+	assert_int(m.current_cost(found)).is_equal(1)                # over after that turn
+
+
+# @cards 7
+func test_c007_an_own_turn_search_still_ends_with_the_turn() -> void:
+	var m := TB.make()
+	TB.unit(m, 0, MAGE, 3)
+	var found := TB.card(m, 0, SWEEPER, "draw")
+	TB.summon(m, 0, TAG_B, 0)
+	assert_str(TB.choose_uids(m, [found])).is_equal("")
+	_answer_all(m)
+	m.cards[found]["st"]["retain"] = 5
+	assert_int(m.current_cost(found)).is_equal(0)
+	CF.end_turn(m)
+	_answer_all(m)
+	assert_int(m.current_cost(found)).is_equal(1)
+
+
+# @cards 183
+func test_c183_yamatas_zero_cost_card_stays_free_on_the_takers_next_turn() -> void:
+	var m := TB.make()
+	var yam := TB.unit(m, 0, YAMATA, 0)
+	var taken := TB.card(m, 1, KINGPIN, "draw")
+	TB.kill(m, yam)                                              # destroyed on player 0's turn: player 1 takes
+	assert_int(int(m.pending.get("player", -1))).is_equal(1)
+	assert_str(TB.choose_uids(m, [taken])).is_equal("")
+	_answer_all(m)
+	m.cards[taken]["st"]["retain"] = 5
+	assert_int(m.current_cost(taken)).is_equal(0)
+	CF.end_turn(m)
+	_answer_all(m)
+	assert_int(m.active).is_equal(1)
+	assert_int(m.current_cost(taken)).is_equal(0)
+	CF.end_turn(m)
+	_answer_all(m)
+	assert_int(m.current_cost(taken)).is_equal(3)

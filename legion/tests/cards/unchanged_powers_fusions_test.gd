@@ -36,15 +36,16 @@ func test_c088_elemental_mastery_only_helps_its_controller() -> void:
 
 # ---------------------------------------------------------------- 91 Ritual Sanct
 
-func test_c091_ritual_sanct_is_optional_and_only_on_own_turn() -> void:
+# 2026-12-03 sheet: "Once Per Turn: You can apply 1 Rune to a Unit" (was a start-of-turn prompt).
+func test_c091_arcane_sanct_rune_is_an_ability_with_no_start_of_turn_prompt() -> void:
 	var m := CF.make()
-	TB.power(m, 1, 91)
+	var sanct := TB.power(m, 1, 91)
 	var u := TB.unit(m, 1, TB.WATER, 0)
 	TB.to_turn2(m)
-	assert_str(CF.decline(m)).is_empty()
-	assert_int(m.status_count(u, "rune")).is_equal(0)
-	CF.end_turn(m)                                              # player 0's turn: no prompt for player 1
-	assert_bool(m.pending.is_empty() or int(m.pending["player"]) != 1).is_true()
+	assert_bool(m.pending.is_empty()).is_true()
+	assert_str(TB.ability(m, sanct)).is_empty()
+	TB.choose_uids(m, [u])
+	assert_int(m.status_count(u, "rune")).is_equal(1)
 
 
 # ---------------------------------------------------------------- 92 Preservation Jar

@@ -147,6 +147,15 @@ BASIC_TYPE_SUFFIX = " ("
 # The owner's rulings: a transformation is a Summon (On Summon fires), allowed whenever its condition holds
 # in its controller's own turn outside battle, and the unit keeps its statuses.
 TRANSFORM_PREFIXES = ("Evolution:", "Transformation:")
+# 2026-12-03 (owner): the split layout. The sheet's old "On Summon/Play", "On Field" and "On Destruction"
+# cells became separate columns: "Tribute Materials" (a Fusion's materials, out of `condition`), "On
+# Activation" (Spells, Traps, Powers), four "[On Field] ..." timings and "On Leave" (was On Destruction),
+# plus "Statuses" and "Tags" (stored, not shown). `on_summon` holds On Activation or On Summon,
+# `on_field` the three On Field timings joined (search and older tools), `on_destruction` the On Leave
+# cell; `start_turn`, `once_per_turn` and `ongoing` keep the timings apart for the rules display.
+SPLIT_TIMINGS = (("start_turn", "[On Field] Start of turn"), ("once_per_turn", "[On Field] Once per turn"),
+                 ("ongoing", "[On Field] Ongoing"))
+SPLIT_SUMMON_COLS = ("On Activation", "[On Field] On Summon")
 TRANSFORM_TEXT = "At the start of your turn: you can Transform this Unit."   # a chain card without a sheet condition
 TRANSFORMATIONS = {
     155: 156, 156: 157,   # Symbiote Spawn -> Symbiote Larva -> Symbiote Siphonophore
@@ -275,6 +284,12 @@ def describe(c):
     parts = []
     if c["condition"] and c["category"] not in ("fusion", "arcane", "spirit"):
         parts.append(c["condition"])
+    if any(c.get(k) for k, _ in SPLIT_TIMINGS) or "ongoing" in c:
+        for label, key in (("On Summon: " if unit else "", "on_summon"), ("Start of Turn: ", "start_turn"),
+                           ("Once Per Turn: ", "once_per_turn"), ("", "ongoing"), ("On Leave: ", "on_destruction")):
+            if c.get(key):
+                parts.append(label + c[key])
+        return " ".join(parts)
     for label, key in (("On Summon: " if unit else "", "on_summon"), ("", "on_field"), ("On Destroy: ", "on_destruction")):
         if c[key]:
             parts.append(label + c[key])
@@ -305,6 +320,9 @@ def build(card_csv=None):
     # Transform condition, out of `condition`), `T from` / `T to` (chain ids) and `description` (art notes
     # for image generation: never shown in the game).
     new_layout = bool(rows) and "transformation" in rows[0]
+    split = bool(rows) and "On Activation" in rows[0]
+    summon_col = "On Activation" if split else "On Summon/Play"
+    leave_col = "On Leave" if split else "On Destruction"
     cards = []
     for row in rows:
         raw_name = row["name"]
@@ -326,14 +344,24 @@ def build(card_csv=None):
             cost_cell = COST_CORRECTIONS[cid]
         cost_kind, cost = parse_cost(category, cost_cell)
         condition = row["condition"].strip()
-        on_summon = row["On Summon/Play"].strip()
-        if "material" in row:
-            material = row["material"].strip()
+        timings = {k: row[col].strip() if split else "" for k, col in SPLIT_TIMINGS}
+        if split:
+            summons = [row[col].strip() for col in SPLIT_SUMMON_COLS if row[col].strip()]
+            on_summon = " ".join(summons)
+            material = row["Tribute Materials"].strip()
         else:
-            material = condition if category in ("fusion", "spirit") else ""
+            on_summon = row["On Summon/Play"].strip()
+            if "material" in row:
+                material = row["material"].strip()
+            else:
+                material = condition if category in ("fusion", "spirit") else ""
         if cid in MATERIAL_CORRECTIONS and material != MATERIAL_CORRECTIONS[cid]:
-            raw["condition"] = row["condition"]
-            material = condition = MATERIAL_CORRECTIONS[cid]
+            if split:
+                raw["Tribute Materials"] = row["Tribute Materials"]
+                material = MATERIAL_CORRECTIONS[cid]
+            else:
+                raw["condition"] = row["condition"]
+                material = condition = MATERIAL_CORRECTIONS[cid]
         transform = ""
         transforms_into = TRANSFORMATIONS.get(cid)
         if new_layout:
@@ -355,8 +383,8 @@ def build(card_csv=None):
             transform = TRANSFORM_TEXT
         assert not transform or transforms_into is not None, ("Transform text without a declared target", cid)
         # 2026-11-10: two Spells carry their text in the On Field column; a Spell's text is its On Play.
-        on_field = row["On Field"].strip()
-        if category == "spell" and on_field and not on_summon:
+        on_field = " ".join(v for v in timings.values() if v) if split else row["On Field"].strip()
+        if category == "spell" and on_field and not on_summon and not split:
             raw["On Field"] = row["On Field"]
             raw["On Summon/Play"] = row["On Summon/Play"]
             on_summon, on_field = on_field, ""
@@ -395,8 +423,13 @@ def build(card_csv=None):
             "condition": condition,
             "on_summon": on_summon,
             "on_field": on_field,
-            "on_destruction": row["On Destruction"].strip(),
+            "start_turn": timings["start_turn"],
+            "once_per_turn": timings["once_per_turn"],
+            "ongoing": timings["ongoing"],
+            "on_destruction": row[leave_col].strip(),
             "material": material,
+            "statuses": [x.strip() for x in row.get("Statuses", "").split(",") if x.strip()],
+            "tags": [x.strip() for x in row.get("Tags", "").split(",") if x.strip()],
             "transform": transform,
             "transforms_into": transforms_into,
             "disabled": row.get("disabled", "").strip().upper() in ("Y", "X"),
@@ -407,7 +440,7 @@ def build(card_csv=None):
                        "index": int(row["index"]) if row["index"].strip() else None},
         }
         # The 2026-11-03 export leaves `description` empty: it is rebuilt from the rules texts.
-        rebuild = "On Summon/Play" in raw or not description
+        rebuild = summon_col in raw or not description
         if legacy:
             material_col = "material" if "material" in row else "condition"
             for field, col in (("condition", "condition"), ("on_summon", "On Summon/Play"), ("on_field", "On Field"),
@@ -422,12 +455,25 @@ def build(card_csv=None):
                 if AMBIGUOUS_SPIRIT in c[key].lower() or not c[key]:
                     raw[col] = row.get(col, "")
                     c[key] = SPIRIT_REQUIREMENT
-        for field, col in (("condition", "condition"), ("on_summon", "On Summon/Play"), ("on_field", "On Field"),
-                           ("on_destruction", "On Destruction"), ("description", "description")):
+        if split:
+            case_cols = [("condition", "condition"), ("material", "Tribute Materials"), ("on_destruction", "On Leave")] \
+                + [(k, col) for k, col in SPLIT_TIMINGS]
+        else:
+            case_cols = [("condition", "condition"), ("on_summon", "On Summon/Play"), ("on_field", "On Field"),
+                         ("on_destruction", "On Destruction"), ("description", "description")]
+        for field, col in case_cols:
             fixed = sentence_case(c[field])
             if fixed != c[field]:
                 raw[col] = row[col]
                 c[field] = fixed
+        if split:
+            fixed = sentence_case(c["on_summon"])
+            if fixed != c["on_summon"]:
+                for col in SPLIT_SUMMON_COLS:
+                    if row[col].strip():
+                        raw[col] = row[col]
+                c["on_summon"] = fixed
+            c["on_field"] = " ".join(c[k] for k, _ in SPLIT_TIMINGS if c[k])
         for field, text in (TEXT_CORRECTIONS.get(cid, {}) if legacy else {}).items():
             col = {"on_summon": "On Summon/Play", "on_field": "On Field", "on_destruction": "On Destruction"}.get(field, field)
             if c[field] != text:
@@ -484,7 +530,7 @@ def serialise(data):
 
 NL = "\n"
 STAT_FIELDS = ("name", "category", "race", "type", "cost_kind", "cost", "atk", "def", "keywords")
-TEXT_FIELDS = ("condition", "on_summon", "on_field", "on_destruction", "material")
+TEXT_FIELDS = ("condition", "on_summon", "start_turn", "once_per_turn", "ongoing", "on_destruction", "material")
 
 
 def report(old_cards, new_cards):
@@ -503,7 +549,7 @@ def report(old_cards, new_cards):
             if a[k] != b[k]:
                 lines.append("stat  %d %s: %s %s -> %s" % (i, b["name"], k, a[k], b[k]))
         for k in TEXT_FIELDS:
-            if a[k] != b[k]:
+            if a.get(k, a["on_field"] if k == "ongoing" else "") != b.get(k, ""):
                 lines.append("TEXT  %d %s: %s changed -- check whether the behaviour changed too" % (i, b["name"], k))
     return lines
 

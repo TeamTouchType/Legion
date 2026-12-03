@@ -65,7 +65,7 @@ func test_dante_once_per_turn_and_on_field_are_separate_blocks() -> void:
 	for part in v["text_parts"]:
 		for p in CardDetailsPanel.split_timings(part):
 			keys.append(String(p["k"]))
-	assert_array(keys).is_equal(["Materials", "On Summon", "Once per turn", "On Field", "On Destruction"])
+	assert_array(keys).is_equal(["Tribute Materials", "On Summon", "Once Per Turn", "Ongoing", "On Leave"])   # 2026-12-03 sheet columns
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
 	p.show_card(v)
 	assert_int(p.count_text("You can apply 1 Cleanse or 8 Burn to a Unit.")).is_equal(1)   # 8 Burn since 2026-11-24

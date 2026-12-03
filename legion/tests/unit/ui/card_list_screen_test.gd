@@ -54,13 +54,10 @@ func test_search_and_no_results_state() -> void:
 func test_category_filter_and_sort_by_name() -> void:
 	var s := _screen()
 	var b := s.browser
-	for i in b.cat_opt.item_count:
-		if b.cat_opt.get_item_metadata(i) == "fusion":
-			b.cat_opt.select(i)
-	b.refresh()
+	b.set_filter("category", ["fusion"])
 	for id in b.visible_ids():
 		assert_str(CardDB.get_def(int(id))["category"]).is_equal("fusion")
-	b.cat_opt.select(0)
+	b.set_filter("category", [])
 	b.sort_opt.select(1)   # Name
 	b.refresh()
 	var names: Array = b.visible_ids().map(func(id): return String(CardDB.get_def(int(id))["name"]).to_lower())
@@ -72,7 +69,7 @@ func test_category_filter_and_sort_by_name() -> void:
 func test_search_matches_race_and_type_words() -> void:
 	for d in CardDB.all():
 		if d["type"] != null and String(d["type"]) != "":
-			assert_bool(CardBrowser.matches(d, String(d["type"]), "", "", "", "")).is_true()
+			assert_bool(CardBrowser.matches(d, String(d["type"]), [], [], [], [])).is_true()
 			break
 
 

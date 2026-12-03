@@ -116,6 +116,7 @@ func _build_preview(body: HBoxContainer) -> void:
 	UIStyle.pad(inner, "md")
 	_details = CardDetailsPanel.new()
 	_details.construction = true
+	_details.raised = true       # 2026-12-03: soft shadows on the stat tiles and rule blocks
 	inner.add_child(_details)
 	# Always-shown facts under the stats (design review #77): the Rules placeholder of a vanilla
 	# card, where the player's saved decks use it, and its kind and cost.

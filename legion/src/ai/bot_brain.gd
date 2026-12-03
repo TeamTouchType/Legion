@@ -285,6 +285,8 @@ func choose(m: MatchEngine, depth: int) -> Dictionary:
 		var label := String(opts[i].get("label", ""))
 		if (String(pd["kind"]) == "transform" and label == MatchEngine.TRANSFORM_YES) or label.strip_edges().to_lower().begins_with("transform"):
 			return {"t": "choose", "id": pd["id"], "indices": [i]}
+	if pd.get("declare_name", false):
+		return {"t": "choose", "id": pd["id"], "indices": [_likely_name(m, opts)]}
 	if int(pd["max"]) > 1:
 		return {"t": "choose", "id": pd["id"], "indices": _multi_pick(m, depth)}
 	if n == 1 or depth >= 2 or _sims > HARD_SIMS:
@@ -351,6 +353,24 @@ func _cheap_index(m: MatchEngine, pd: Dictionary) -> int:
 				best2 = i
 		return best2
 	return _first_legal(pd)
+
+
+## An Auspicious Premonition (235): "Declare a card name, then draw a card". The draw order is hidden, so trying each
+## name on a copy only measures a reshuffle; the bot declares the name it is most likely to draw: the one with the
+## most copies in its Draw (its Spent too when the Draw is empty, as that is shuffled back in to draw).
+func _likely_name(m: MatchEngine, opts: Array) -> int:
+	var pool: Array = m.players[me]["draw"]
+	if pool.is_empty():
+		pool = m.players[me]["spent"]
+	var counts := {}
+	for u in pool:
+		var nm := String(m.d(u)["name"])
+		counts[nm] = int(counts.get(nm, 0)) + 1
+	var best := 0
+	for i in opts.size():
+		if int(counts.get(String(opts[i]["label"]), 0)) > int(counts.get(String(opts[best]["label"]), 0)):
+			best = i
+	return best
 
 
 ## First option that is not "Skip for the rest of this turn" (D13).

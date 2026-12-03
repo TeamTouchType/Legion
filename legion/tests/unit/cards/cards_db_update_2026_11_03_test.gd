@@ -199,19 +199,20 @@ func test_c021_debilitated_shen_does_not_weaken_summons() -> void:
 
 # ---------------------------------------------------------------- 23 Auric
 
-## 2026-11-24: "a Unit permanently gains +8 ATK" (any unit, chosen; this one here).
-func test_c023_auric_takes_8_damage_to_give_a_unit_8_atk_permanently() -> void:
+## 2026-11-24: "a Unit permanently gains +8 ATK" (any unit, chosen; this one here). 2026-12-03: "a Unit gains +8 ATK"
+## (no duration: while it stays on the Field).
+func test_c023_auric_takes_8_damage_to_give_a_unit_8_atk() -> void:
 	var m := TB.make()
 	var auric := TB.unit(m, 0, AURIC, 0)
 	assert_str(TB.ability(m, auric)).is_empty()
-	TB.choose(m, ["permanently gains +8 ATK"])
+	TB.choose(m, ["A unit gains +8 ATK"])
 	TB.choose_uids(m, [auric])
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 8)
 	assert_int(m.atk_of(auric)).is_equal(22 + 8)                  # 22 ATK since 2026-11-24
 	CF.end_turn(m)
 	assert_int(m.atk_of(auric)).is_equal(30)
 	var ab: Dictionary = CardScripts.get_entry(AURIC)["abilities"][0]
-	assert_str(String(ab["label"])).is_equal("Take 8 Damage: destroy a Spell/Trap or a unit gains +8 ATK")
+	assert_str(String(ab["label"])).is_equal("Take 8 Damage: destroy a Spell or Trap, or a unit gains +8 ATK")
 	assert_str(CardScripts.short_label(String(ab["label"]))).is_equal("Blood Price")
 
 
@@ -220,7 +221,7 @@ func test_c023_auric_takes_8_damage_to_destroy_a_spell_trap() -> void:
 	var auric := TB.unit(m, 0, AURIC, 0)
 	var foe_set := TB.set_card(m, 1, SACRED_OFFERINGS, 2)
 	TB.ability(m, auric)
-	TB.choose(m, ["Destroy a Spell/Trap"])
+	TB.choose(m, ["Destroy a Spell or Trap"])
 	TB.choose_uids(m, [foe_set])
 	assert_str(CF.zone(m, foe_set)).is_equal("spent")
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 8)
@@ -256,10 +257,13 @@ func test_c037_solomon_gains_10_atk_only_while_protecting_a_unit() -> void:
 
 # ---------------------------------------------------------------- 45 / 47 column traps
 
-## Player 1's Battle Phase with player 0's `trap_id` set in column `col`.
+## Player 1's Battle Phase with player 0's `trap_id` set in column `col`. 2026-12-03: both traps need the opponent
+## to have 3 or more Units, so player 1 gets two back-row Units here (the attacker is the third).
 func _column_trap(trap_id: int, col: int) -> Array:
 	var m := CF.p1_battle()
 	var trap := TB.set_card(m, 0, trap_id, col)
+	TB.unit(m, 1, MAGE_WATER, 4)
+	TB.unit(m, 1, MAGE_WATER, 5)
 	return [m, trap]
 
 
@@ -303,7 +307,7 @@ func test_c045_magic_cylinder_on_a_direct_attack_deals_the_attackers_atk() -> vo
 	TB.choose(m, ["Activate Dimensional Redirect"])
 	assert_int(CF.hp(m, 1)).is_equal(GameCore.START_HP - 12)
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 12)  # the attack still goes through
-	assert_int(m.current_cost(mt[1])).is_equal(2 + 1)          # Dimensional Redirect costs 2 since 10 Nov
+	assert_int(m.current_cost(mt[1])).is_equal(2)              # 2026-12-03: no longer costs +1 once activated
 
 
 func test_c047_damage_conversion_costs_one_and_heals_by_the_attackers_atk() -> void:
@@ -315,7 +319,7 @@ func test_c047_damage_conversion_costs_one_and_heals_by_the_attackers_atk() -> v
 	TB.attack(m, a, far)
 	TB.choose(m, ["Activate Dimensional Conversion"])
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP + 12)
-	assert_int(m.current_cost(mt[1])).is_equal(2)             # 1, then +1 once activated
+	assert_int(m.current_cost(mt[1])).is_equal(1)             # 2026-12-03: no longer +1 once activated
 
 
 # ---------------------------------------------------------------- 67 / 68 Fusion first
@@ -468,13 +472,13 @@ func test_c076_soul_devourer_poison_is_optional() -> void:
 
 # ---------------------------------------------------------------- 84 / 87
 
-func test_c084_assassinate_reaches_16_def_or_less() -> void:
+func test_c084_assassinate_reaches_14_def_or_less() -> void:
 	var m := TB.make()
-	var at16 := TB.unit(m, 1, MAGE_WATER, 0, "atk", 8, 16)
-	TB.unit(m, 1, MAGE_WATER, 1, "atk", 8, 18)                # 18 DEF: out of reach (16 since 2026-11-24)
+	var at14 := TB.unit(m, 1, MAGE_WATER, 0, "atk", 8, 14)
+	TB.unit(m, 1, MAGE_WATER, 1, "atk", 8, 16)                # 16 DEF: out of reach (14 since 2026-12-03)
 	TB.cast(m, 0, ASSASSINATE)
-	assert_array(_opts(m)).contains_exactly([at16])
-	assert_str(String(m.pending["prompt"])).contains("16 DEF or less")
+	assert_array(_opts(m)).contains_exactly([at14])
+	assert_str(String(m.pending["prompt"])).contains("14 DEF or less")
 
 
 func test_c087_shared_fate_destroys_any_opponents_card() -> void:
@@ -756,7 +760,7 @@ func test_c191_do_not_open_box_destroyed_by_an_opponents_card_effect_in_play() -
 	var m: MatchEngine = b[0]
 	var auric := TB.unit(m, 1, AURIC, 0)
 	TB.ability(m, auric)
-	TB.choose(m, ["Destroy a Spell/Trap"])
+	TB.choose(m, ["Destroy a Spell or Trap"])
 	TB.choose_uids(m, [b[1]])
 	TB.choose(m, ["Activate Do Not Open Box"])
 	TB.choose_uids(m, [b[2]])

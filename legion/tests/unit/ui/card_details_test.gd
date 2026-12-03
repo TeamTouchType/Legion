@@ -166,7 +166,7 @@ func test_rebuild_replaces_previous_content() -> void:
 
 func test_once_per_turn_lead_becomes_caption() -> void:
 	var part := CardDetailsPanel.split_once_per_turn({"k": "On Field", "t": "Once per turn: you can Apply 1 Pierce to a Unit."})
-	assert_str(String(part["k"])).is_equal("Once per turn")
+	assert_str(String(part["k"])).is_equal(MatchView.PART_ONCE)
 	assert_str(String(part["t"])).is_equal("You can Apply 1 Pierce to a Unit.")
 	var plain := CardDetailsPanel.split_once_per_turn({"k": "On Summon", "t": "Draw a card."})
 	assert_str(String(plain["k"])).is_equal("On Summon")

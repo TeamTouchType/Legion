@@ -80,6 +80,8 @@ func _setup_battle() -> Dictionary:
 		host.local_seat.send({"t": "next_phase"})
 	assert_bool(await _wait(func(): return m.active == 1)).is_true()
 	var atk := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	TB.unit(m, 1, TB.WATER, 4, "def")          # 2026-12-03: Dimensional Redirect needs 3+ attacker Units
+	TB.unit(m, 1, TB.WATER, 5, "def")
 	var def := TB.unit(m, 0, TB.WATER, 0, "atk", 8)
 	var trap := TB.set_card(m, 0, 45, 0)
 	var secret := TB.card(m, 0, 34, "hand")   # Dragon of the Cave: in no structure deck

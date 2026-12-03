@@ -381,7 +381,9 @@ const DEPTH_MODAL := 4
 const DEPTH := [
 	[0, 0, Color(0, 0, 0, 0.0)],
 	[3, 8, Color(0, 0, 0, 0.5)],
-	[4, 10, Color(0, 0, 0, 0.55)],
+	# 2026-12-03 (owner: buttons, and the content shadows that replace the panel sheen, "less aggressive than
+	# the existing shadow"): was 4 px down, 10 px blur, 55 %. Buttons and raised content inside panels use it.
+	[2, 6, Color(0, 0, 0, 0.35)],
 	[10, 24, Color(0, 0, 0, 0.6)],
 	[16, 40, Color(0, 0, 0, 0.7)],
 ]
@@ -678,7 +680,7 @@ static func button_styles(family: String) -> Dictionary:
 		lift_style(h, hover_glow, hover_glow_px, 0)
 	else:
 		lift(h, DEPTH_RAISED)
-	lift_style(p, Color(0, 0, 0, 0.45), 2, 1)
+	lift_style(p, Color(0, 0, 0, 0.3), 2, 1)   # 2026-12-03: softer (was 45 %), with DEPTH_RAISED
 	return {
 		"normal": UiSurface.box(n, grain_name, grain, BUTTON_SHEEN),
 		"hover": UiSurface.box(h, grain_name, grain, BUTTON_SHEEN),

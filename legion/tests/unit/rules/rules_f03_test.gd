@@ -365,7 +365,7 @@ func test_f03_08_opponent_view_has_no_fusion_information() -> void:
 
 # ---------------------------------------------------------------- F03-19 / F03-18 Overextend
 
-func _overextend_board() -> Dictionary:
+func _overextend_board(pick: String = "big") -> Dictionary:
 	var m := TB.make()
 	TB.to_turn2(m)
 	var trap := TB.set_card(m, 0, OVEREXTEND, 1)
@@ -374,32 +374,35 @@ func _overextend_board() -> Dictionary:
 	var mine := TB.unit(m, 0, TB.WATER, 0, "atk", 12)
 	var third := TB.summon(m, 1, TB.FIRE, 2)
 	assert_str(TB.choose(m, ["Activate Overextend"])).is_empty()
-	return {"m": m, "trap": trap, "big": big, "small": small, "mine": mine, "third": third}
+	var b := {"m": m, "trap": trap, "big": big, "small": small, "mine": mine, "third": third}
+	if pick != "":
+		assert_str(TB.choose_uids(m, [b[pick]])).is_empty()
+	return b
 
 
-## 2026-11-10: Overextend no longer asks for a unit (F03-19's choice of one unit, -20, is gone): it
-## resolves at once on every opposing unit.
-func test_f03_19_overextend_resolves_without_asking_for_a_unit() -> void:
+## 2026-12-03 sheet: "One of your opponent's Units loses -4 ATK for each of your opponent's Units": Overextend asks
+## for one opposing unit again (2026-11-10 to 2026-12-02 it hit every opposing unit for -10 without a choice).
+func test_f03_19_overextend_asks_for_one_opposing_unit() -> void:
+	var b := _overextend_board("")
+	var m: MatchEngine = b["m"]
+	assert_str(TB.pend_kind(m)).is_equal("select")
+	assert_array(CF.offered(m)).contains_exactly_in_any_order([b["big"], b["small"], b["third"]])
+
+
+## 2026-12-03: only the chosen unit loses 4 ATK per opposing unit (3 here); no other unit changes.
+func test_f03_19_overextend_weakens_only_the_chosen_opposing_unit() -> void:
 	var b := _overextend_board()
 	var m: MatchEngine = b["m"]
-	assert_bool(m.pending.is_empty()).override_failure_message(str(m.pending)).is_true()
-	assert_int(m.atk_of(b["big"])).is_equal(30 - 10)
-
-
-## 2026-11-10: every opposing unit permanently loses 10 ATK; no friendly unit does.
-func test_f03_19_overextend_weakens_every_opposing_unit_and_no_friendly_unit() -> void:
-	var b := _overextend_board()
-	var m: MatchEngine = b["m"]
-	assert_int(m.atk_of(b["big"])).is_equal(30 - 10)
-	assert_int(m.atk_of(b["small"])).is_equal(24 - 10)
-	assert_int(m.atk_of(b["third"])).is_equal(0)             # Basic Mage (Fire), 8 ATK: floored at 0
+	assert_int(m.atk_of(b["big"])).is_equal(30 - 12)
+	assert_int(m.atk_of(b["small"])).is_equal(24)
+	assert_int(m.atk_of(b["third"])).is_equal(8)
 	assert_int(m.atk_of(b["mine"])).is_equal(12)
 
 
 func test_f03_19_overextend_reduction_floors_at_zero_and_lasts_on_field() -> void:
-	var b := _overextend_board()
-	var m: MatchEngine = b["m"]                             # no choice since 2026-11-10: every opposing unit
-	assert_int(m.atk_of(b["third"])).is_equal(0)            # Basic Mage (Fire), 8 ATK
+	var b := _overextend_board("third")
+	var m: MatchEngine = b["m"]
+	assert_int(m.atk_of(b["third"])).is_equal(0)            # Basic Mage (Fire), 8 ATK - 12
 	m.submit(1, {"t": "next_phase"})
 	m.submit(1, {"t": "next_phase"})
 	m.submit(1, {"t": "next_phase"})                        # end of turn 2
@@ -407,18 +410,17 @@ func test_f03_19_overextend_reduction_floors_at_zero_and_lasts_on_field() -> voi
 	assert_int(m.atk_of(b["third"])).is_equal(0)            # still reduced on a later turn
 
 
-## 2026-11-10: the sheet states the new rule (all the opponent's units, -10), so the importer's F03-19
-## wording correction is dropped and the effect has no target prompt any more.
-func test_f03_19_overextend_text_names_every_opposing_unit() -> void:
+## 2026-12-03: the sheet's wording; the effect targets one unit (a choice).
+func test_f03_19_overextend_text_names_one_opposing_unit() -> void:
 	var df := CardDB.get_def(OVEREXTEND)
-	assert_str(String(df["on_summon"])).is_equal("Your opponent's Units permanently lose -10 ATK.")   # 2026-11-24 wording
+	assert_str(String(df["on_summon"])).is_equal("One of your opponent's Units loses -4 ATK for each of your opponent's Units.")
 	assert_str(String(df["condition"])).contains("3 or more Units")
-	for op in CardScripts.get_entry(OVEREXTEND)["trap"]["ops"]:
-		assert_str(String(op["op"])).is_not_equal("choose")
+	var ops: Array = CardScripts.get_entry(OVEREXTEND)["trap"]["ops"]
+	assert_str(String(ops[0]["op"])).is_equal("choose")
 
 
 func test_f03_18_chosen_target_stat_event_carries_the_source_for_both_seats() -> void:
-	var b := _overextend_board()                            # no choice since 2026-11-10: every opposing unit
+	var b := _overextend_board()
 	var m: MatchEngine = b["m"]
 	for seat in [0, 1]:
 		var found := {}

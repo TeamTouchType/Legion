@@ -519,9 +519,9 @@ func test_c057_geolock_ability_needs_an_unprotected_foe() -> void:
 
 func test_c063_last_foundation_reveals_spells_traps_and_gains_eternal_even_when_buffed() -> void:
 	var m := TB.make()
-	var own_set := TB.set_card(m, 0, MAGIC_CYLINDER, 1)
-	var foe_set := TB.set_card(m, 1, SACRED_OFFERINGS, 2)
-	var lf := TB.special(m, 0, 63, 0)
+	var own_set := TB.set_card(m, 1, MAGIC_CYLINDER, 1)
+	var foe_set := TB.set_card(m, 0, SACRED_OFFERINGS, 2)
+	var lf := TB.special(m, 1, 63, 0)                              # 2026-12-03: Eternal at the start of its own turn
 	TB.choose(m, ["Yes"])                                          # 2026-11-03: the Reveal is optional
 	assert_int(m.status_count(own_set, "reveal")).is_equal(1)
 	assert_int(m.status_count(foe_set, "reveal")).is_equal(1)

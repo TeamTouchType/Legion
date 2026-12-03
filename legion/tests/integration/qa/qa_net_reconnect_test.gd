@@ -2,7 +2,8 @@ extends "res://tests/integration/qa/qa_net_base.gd"
 ## Adversarial QA: drop/reconnect during an optional trigger choice and during
 ## multi-selects (Spirit materials, Plan B targets); each completes exactly once.
 
-const RITUAL_SANCT := 91
+# 2026-12-03: Arcane Sanct (91) is once per turn now; Wukong (72) keeps a start-of-turn choice.
+const WUKONG := 72
 # 2026-11-17: Flying Sandworm is 1S now; Cliff the Flying Bison (2S, no On Summon) keeps the material total of 2.
 const SPIRIT_2 := 174
 const PLAN_B := 163
@@ -19,17 +20,16 @@ func _drop_and_return() -> void:
 	assert_bool(await _wait(func(): return not client._awaiting_view)).is_true()
 
 
-func test_reconnect_during_optional_start_of_turn_trigger_applies_once() -> void:
+func test_reconnect_during_a_start_of_turn_trigger_choice_applies_once() -> void:
 	# Arrange
 	var m: MatchEngine = await _client_turn2()
 	var u := TB.unit(m, 1, TB.WATER, 0)
-	TB.power(m, 1, RITUAL_SANCT, 0)
+	TB.unit(m, 1, WUKONG, 1)
 	await _end_client_turn(m)
 	for i in 3:
 		host.local_seat.send({"t": "next_phase"})
 	assert_bool(await _await_pending(m, 1, "select")).is_true()
 	var pid: int = m.pending["id"]
-	assert_array(_labels(cpend())).contains(["Skip"])
 	# Act
 	await _drop_and_return()
 	assert_bool(await _wait(func(): return cpend().get("id", -1) == pid)).is_true()
@@ -41,7 +41,7 @@ func test_reconnect_during_optional_start_of_turn_trigger_applies_once() -> void
 	client.local_seat.send({"t": "choose", "id": pid, "indices": [1]}) # stale id, new seq
 	assert_str(await _client_err_after(n)).contains("No such pending choice")
 	# Assert
-	assert_int(m.status_count(u, "rune")).is_equal(1)
+	assert_int(m.status_count(u, "nimble")).is_equal(1)
 
 
 func test_reconnect_during_spirit_material_multiselect_summons_once() -> void:

@@ -543,7 +543,7 @@ static func row_cost(c: Dictionary) -> Dictionary:
 	var kind := String(c.get("cost_kind", "ap"))
 	if kind == "fusion" or String(c.get("category", "")) == "fusion":
 		for part in c.get("text_parts", []):
-			if String(part.get("k", "")) == "Materials" and String(part.get("t", "")) != "":
+			if String(part.get("k", "")) == MatchView.PART_MATERIALS and String(part.get("t", "")) != "":
 				return {"text": String(part["t"]), "kind": "fusion"}
 		return {}
 	var txt := String(c.get("cost_text", ""))

@@ -151,7 +151,7 @@ static func style_dropdown(ob: OptionButton) -> void:
 		sb.content_margin_top = 4
 		sb.content_margin_bottom = 4
 		sb.border_width_top = 1
-	UIStyle.lift_style(n, Color(0, 0, 0, 0.45), 4, 1)
+	UIStyle.lift(n, UIStyle.DEPTH_RAISED)   # 2026-12-03: the softer button shadow (was 45 % / 4 px)
 	UIStyle.lift_style(h, Color(UIStyle.GOLD, 0.25), 6, 0)
 	for st in ["normal", "focus"]:
 		ob.add_theme_stylebox_override(st, n)
@@ -163,6 +163,32 @@ static func style_dropdown(ob: OptionButton) -> void:
 	ob.add_theme_color_override("font_hover_color", UIStyle.GOLD_HI)
 	ob.add_theme_color_override("font_pressed_color", UIStyle.GOLD_HI)
 	ob.add_theme_color_override("font_focus_color", UIStyle.TEXT)
+
+
+## The house dropdown look (style_dropdown) for any button that opens a list, e.g. a MenuButton
+## (CardBrowser.MultiFilter, 2026-12-03): the same ink well, bronze edge, gold hover and text colours.
+static func style_dropdown_button(b: Button) -> void:
+	var n := UIStyle.flat(UIStyle.PANEL_INK, Color(UIStyle.BRONZE, 0.9), 1, 6)
+	var h := UIStyle.flat(UIStyle.PANEL_INK.lightened(0.04), Color(UIStyle.GOLD, 0.95), 1, 6)
+	var p := UIStyle.flat(UIStyle.PANEL_INK.darkened(0.2), UIStyle.GOLD_HI, 1, 6)
+	for sb in [n, h, p]:
+		sb.content_margin_left = UIStyle.sp("md")
+		sb.content_margin_right = UIStyle.sp("md")
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
+		sb.border_width_top = 1
+	UIStyle.lift(n, UIStyle.DEPTH_RAISED)
+	UIStyle.lift_style(h, Color(UIStyle.GOLD, 0.25), 6, 0)
+	for st in ["normal", "focus"]:
+		b.add_theme_stylebox_override(st, n)
+	b.add_theme_stylebox_override("hover", h)
+	b.add_theme_stylebox_override("pressed", p)
+	b.add_theme_stylebox_override("hover_pressed", p)
+	b.add_theme_font_size_override("font_size", 15)
+	for k in ["font_color", "font_focus_color"]:
+		b.add_theme_color_override(k, UIStyle.TEXT)
+	for k in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, UIStyle.GOLD_HI)
 
 
 func _volume_row(text: String, key: String, value: float, muted: bool, set_volume: Callable, set_muted: Callable) -> void:

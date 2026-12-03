@@ -210,17 +210,29 @@ static func _rules_text(df: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## Rules text split by timing (F02-08): [{"k": "On Summon", "t": "..."}, ...] in card order.
+## Rules text split by timing (F02-08): [{"k": "On Summon", "t": "..."}, ...] in the sheet's column
+## order. 2026-12-03 (owner): one titled block per sheet column, no "[On Field]" prefix: Condition,
+## Tribute Materials (Fusion), On Activation (Spell, Trap, Power) or On Summon (Units), Start of Turn,
+## Once Per Turn, Ongoing, On Leave (was On Destruction), then Transform. A definition without the split
+## timings (an older test fixture) keeps its On Field text under "Ongoing".
 static func rules_parts(df: Dictionary) -> Array:
 	var out := []
-	if df["condition"] != "":
-		out.append({"k": "Materials" if df["category"] == "fusion" else ("Activates" if df["category"] == "trap" else "Condition"), "t": df["condition"]})
+	var cat := String(df.get("category", ""))
+	var material := String(df.get("material", ""))
+	if df["condition"] != "" and not (cat == "fusion" and df["condition"] == material):
+		out.append({"k": PART_CONDITION, "t": df["condition"]})
+	if cat == "fusion" and material != "":
+		out.append({"k": PART_MATERIALS, "t": material})
 	if df["on_summon"] != "":
-		out.append({"k": "Effect" if df["category"] in ["spell", "trap"] else "On Summon", "t": df["on_summon"]})
-	if df["on_field"] != "":
-		out.append({"k": "Effect" if df["category"] == "power" else "On Field", "t": df["on_field"]})
+		out.append({"k": PART_ACTIVATION if cat in ["spell", "trap", "power"] else PART_SUMMON, "t": df["on_summon"]})
+	if df.has("ongoing"):
+		for pair in [[PART_START, "start_turn"], [PART_ONCE, "once_per_turn"], [PART_ONGOING, "ongoing"]]:
+			if String(df.get(pair[1], "")) != "":
+				out.append({"k": pair[0], "t": String(df[pair[1]])})
+	elif df["on_field"] != "":
+		out.append({"k": PART_ONGOING, "t": df["on_field"]})
 	if df["on_destruction"] != "":
-		out.append({"k": "On Destruction", "t": df["on_destruction"]})
+		out.append({"k": PART_LEAVE, "t": df["on_destruction"]})
 	# L23: the Transform section, apart from the timings (like a Fusion's Materials), last.
 	if String(df.get("transform", "")) != "":
 		out.append({"k": TRANSFORM_PART, "t": String(df["transform"])})
@@ -229,6 +241,15 @@ static func rules_parts(df: Dictionary) -> Array:
 
 ## L23: the caption of a card's Transform section in text_parts.
 const TRANSFORM_PART := "Transform"
+## 2026-12-03: the rules section captions (rules_parts), one per sheet column.
+const PART_CONDITION := "Condition"
+const PART_MATERIALS := "Tribute Materials"
+const PART_ACTIVATION := "On Activation"
+const PART_SUMMON := "On Summon"
+const PART_START := "Start of Turn"
+const PART_ONCE := "Once Per Turn"
+const PART_ONGOING := "Ongoing"
+const PART_LEAVE := "On Leave"
 
 
 ## Activated abilities with their short button label and full description (F02-04).

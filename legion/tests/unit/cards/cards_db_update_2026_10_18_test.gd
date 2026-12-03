@@ -156,7 +156,7 @@ func test_c023_auric_can_destroy_a_revealed_spell_trap_now() -> void:
 	var revealed := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
 	m.apply_status(revealed, "reveal", 1)
 	TB.ability(m, auric)
-	TB.choose(m, ["Destroy a Spell/Trap"])
+	TB.choose(m, ["Destroy a Spell or Trap"])
 	assert_array(CF.offered(m)).contains_exactly([revealed])
 	TB.choose_uids(m, [revealed])
 	assert_str(CF.zone(m, revealed)).is_equal("spent")
@@ -337,6 +337,8 @@ func test_c049_trap_hole_now_answers_a_one_cost_summon() -> void:
 	assert_int(m.status_count(u, "paralyse")).is_equal(2)      # 2 since 2026-11-10 (was 3), summon in its column
 
 
+## 2026-12-03 sheet: "Choose one: negate the activation; Destroy that card." Destroying does not negate; it is
+## Exhausted when it leaves the Field and no longer raises its own cost.
 func test_c140_energy_dispel_destroys_the_activating_unit_but_does_not_negate() -> void:
 	var m := TB.make()
 	var drake := TB.unit(m, 0, FLEDGLING_DRAKE, 0)
@@ -346,10 +348,11 @@ func test_c140_energy_dispel_destroys_the_activating_unit_but_does_not_negate() 
 	TB.choose_uids(m, [foe])
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
 	TB.choose(m, ["Activate Energy Dispel"])
+	TB.choose(m, ["Destroy that card"])
 	assert_str(CF.zone(m, drake)).is_equal("spent")
 	assert_int(m.status_count(foe, "burn")).is_equal(4)       # the effect still resolves
-	assert_str(CF.zone(m, ed)).is_equal("spent")              # not exhausted any more
-	assert_int(m.current_cost(ed)).is_equal(2)               # Field -> Spent: permanently +1
+	assert_str(CF.zone(m, ed)).is_equal("exhaust")            # 2026-12-03: Exhausted when it leaves the Field
+	assert_int(m.current_cost(ed)).is_equal(1)               # 2026-12-03: no permanent +1 any more
 
 
 func test_c140_energy_dispel_destroys_a_resolving_spell_and_the_spell_still_resolves() -> void:
@@ -359,9 +362,10 @@ func test_c140_energy_dispel_destroys_a_resolving_spell_and_the_spell_still_reso
 	var spell := TB.cast(m, 0, SACRED_OFFERINGS)
 	TB.choose_uids(m, [u])
 	TB.choose(m, ["Activate Energy Dispel"])
+	TB.choose(m, ["Destroy that card"])
 	assert_str(CF.zone(m, spell)).is_equal("spent")
 	assert_int(m.status_count(u, "rune")).is_equal(1)
-	assert_int(m.current_cost(ed)).is_equal(2)
+	assert_int(m.current_cost(ed)).is_equal(1)
 
 
 func test_c140_energy_dispel_is_not_offered_for_a_card_that_already_left_the_field() -> void:
@@ -372,13 +376,16 @@ func test_c140_energy_dispel_is_not_offered_for_a_card_that_already_left_the_fie
 	assert_bool(m.pending.is_empty()).is_true()
 
 
-func test_c140_energy_dispel_destroyed_face_down_keeps_its_name_private() -> void:
+## 2026-12-03: Energy Dispel no longer changes its cost; Street Venom (182) now does when it leaves the Field, so the
+## privacy of a cost line for a card destroyed face down is checked on it.
+# @cards 182
+func test_c182_street_venom_destroyed_face_down_keeps_its_name_private() -> void:
 	var m := TB.make()
-	var ed := TB.set_card(m, 1, ENERGY_DISPEL, 0)
-	TB.kill(m, ed, 0)
-	assert_int(m.current_cost(ed)).is_equal(2)
-	assert_str(TB.log_text(m)).not_contains("Energy Dispel")
-	var priv := m.log_entries.filter(func(e): return String(e["priv"].get(1, "")).contains("Energy Dispel's cost"))
+	var sv := TB.set_card(m, 1, 182, 0)
+	TB.kill(m, sv, 0)
+	assert_int(m.current_cost(sv)).is_equal(1)
+	assert_str(TB.log_text(m)).not_contains("Street Venom")
+	var priv := m.log_entries.filter(func(e): return String(e["priv"].get(1, "")).contains("Street Venom's cost"))
 	assert_int(priv.size()).is_equal(1)
 
 
@@ -403,32 +410,30 @@ func test_c184_counter_transmutation_plays_a_power_from_spent_for_free() -> void
 	assert_bool(m.player_has_flag(1, "spells_cost_less")).is_true()
 
 
-func test_c184_response_panel_names_a_public_destroyed_card_and_hides_a_face_down_one() -> void:
+## 2026-12-03 sheet: Counter Transmutation answers only its controller's own Spell or Trap, so the destroyed card
+## its prompt mentions is always one its player knows: named, even when it was destroyed face down (the public
+## prompt text still says only "a set Spell/Trap").
+func test_c184_response_panel_names_the_responders_own_destroyed_card() -> void:
 	var m := TB.make()
 	TB.set_card(m, 1, COUNTER_TRANSMUTATION, 0)
 	TB.card(m, 1, MAGICAL_COUNCIL, "spent")
-	var hidden := TB.set_card(m, 0, MAGIC_CYLINDER, 2)        # player 0's own Trap, face down
+	var hidden := TB.set_card(m, 1, MAGIC_CYLINDER, 2)        # player 1's own Trap, face down
 	TB.kill(m, hidden, 0)
 	var pv: Dictionary = MatchView.build(m, 1)["pending"]
 	assert_str(String(pv["prompt"])).contains("a set Spell/Trap destroyed")
-	var card: Dictionary = pv["mentions"][0]["card"]
-	assert_bool(card.get("hidden", false)).is_true()
-	assert_str(String(card["zone"])).is_equal("backrow")
-	assert_bool(card.has("name")).is_false()
-	CF.decline(m)
-	var shown := TB.set_card(m, 0, MAGIC_CYLINDER, 1)
-	m.apply_status(shown, "reveal", 1)
-	TB.kill(m, shown, 0)
-	pv = MatchView.build(m, 1)["pending"]
 	assert_str(String(pv["mentions"][0]["card"]["name"])).is_equal("Dimensional Redirect")
 
 
-func test_c184_counter_transmutation_answers_a_destroyed_trap_of_either_side() -> void:
+## 2026-12-03 sheet: "If your Spell or Trap is Destroyed" (it used to answer either side's).
+func test_c184_counter_transmutation_answers_only_its_controllers_destroyed_trap() -> void:
 	var m := TB.make()
 	TB.set_card(m, 1, COUNTER_TRANSMUTATION, 0)
 	TB.card(m, 1, MAGICAL_COUNCIL, "spent")
-	var own := TB.set_card(m, 0, MAGIC_CYLINDER, 2)
-	TB.kill(m, own, 0)                                         # player 0 destroys its own Trap
+	var other := TB.set_card(m, 0, MAGIC_CYLINDER, 2)
+	TB.kill(m, other, 0)                                       # player 0 destroys its own Trap
+	assert_bool(m.pending.is_empty()).is_true()
+	var own := TB.set_card(m, 1, MAGIC_CYLINDER, 2)
+	TB.kill(m, own, 0)                                         # player 0 destroys player 1's Trap
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
 
 
@@ -500,6 +505,7 @@ func test_c169_options_draws_one_card_per_copy_at_the_start_of_your_turn() -> vo
 
 
 # 2026-11-03: the discount is -1 AP (was -2); the Power still costs 2.
+# 2026-12-03 sheet: "If you have no Units: your Units in Hand cost -1 AP" (the opponent's units no longer matter).
 func test_c178_reinforcements_costs_2_and_cuts_unit_costs_by_1() -> void:
 	assert_int(CardDB.get_def(178)["cost"]).is_equal(2)
 	var m := TB.make()
@@ -507,7 +513,7 @@ func test_c178_reinforcements_costs_2_and_cuts_unit_costs_by_1() -> void:
 	var one := TB.card(m, 0, MAGE_WATER)
 	var two := TB.card(m, 0, MAGENTRIC)
 	var three := TB.card(m, 0, 13)
-	assert_int(m.current_cost(three)).is_equal(3)              # nobody controls a unit yet
+	assert_int(m.current_cost(three)).is_equal(2)              # 2026-12-03: nobody has a unit yet: already cheaper
 	TB.unit(m, 1, MAGE_WATER, 0)
 	assert_int(m.current_cost(one)).is_equal(0)
 	assert_int(m.current_cost(two)).is_equal(1)
@@ -538,7 +544,7 @@ func test_renamed_and_recosted_powers_and_spells() -> void:
 # 2026-11-17: Tyde (172) and Boom (175) became Arcane units with new stats; Tritu (176) a plain Unit.
 # @cards 170,172,173,174,175,176
 func test_spirit_and_councillor_units_carry_their_current_stats() -> void:
-	var want := {170: [4, 10], 172: [22, 20], 173: [20, 4], 174: [8, 20], 175: [32, 10]}   # 2026-11-03 / 2026-11-17 / 2026-11-24 stats
+	var want := {170: [4, 10], 172: [22, 20], 173: [18, 4], 174: [8, 20], 175: [30, 16]}   # 2026-11-03 / 2026-11-17 / 2026-11-24 / 2026-12-03 stats
 	for id in want:
 		var d := CardDB.get_def(id)
 		assert_array([d["atk"], d["def"]]).override_failure_message(str(id)).is_equal(want[id])
@@ -835,4 +841,5 @@ func test_c147_demented_apparition_forces_any_attacker_that_can_attack_it() -> v
 	var a := TB.unit(m, 1, MAGE_WATER, 2)
 	m.apply_status(a, "infiltrate", 1)
 	assert_array(m.attack_targets(a)).contains_exactly([app])  # can attack it: must attack it
-	assert_str(CardDB.get_def(147)["on_field"]).contains("Your opponent's Units cannot attack other Units if they can attack this Unit.")
+	# 2026-12-03 sheet wording: the same rule.
+	assert_str(CardDB.get_def(147)["on_field"]).contains("If your opponent's Units can declare an Attack on this Unit: they cannot declare an Attack on other Units.")

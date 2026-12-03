@@ -491,9 +491,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if not main: return "Powers are played in the Setup or Recovery Phase."
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			if free_power_slots(p).is_empty(): return "No free Power zone."
-			if script_of(uid).get("flags", []).has("abyss_ap") and _deck_has_zero_cost(p):
-				return "Marked by the Abyss cannot be activated while your deck contains a 0-cost card."
-			return ""
+			return power_play_blocked(uid, p)   # Marked by the Abyss (149), The Old Way (210)
 		"ability":
 			if inst["ctl"] != p or not (inst["zone"] in ["unit", "power"]): return "Not your card on the Field."
 			if not own_turn_phase: return "Abilities are used during your turn."
@@ -982,15 +980,17 @@ func _op_to_limbo(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
+## 2026-12-03 (owner): a negation cancels the effect only. A card that would have gone to Spent had its effect
+## not been negated (a cast Spell, a set Spell activated) still goes there, as a used card (or to Exhaust if it
+## says so); a card that would have stayed (a Unit or a Power: an ability, a Power being played) stays on the
+## Field. AP already paid is not refunded. (It used to destroy the card.)
 func _op_check_negated(f: Dictionary, op: Dictionary) -> int:
 	note("activation", {"frame": f})
 	if f["negated"]:
 		add_log("%s was negated." % f["label"])
 		var uid: int = f["src"]
-		if on_field(uid):
-			destroy(uid, "effect", -1, opp(f["ctl"]))
-		elif cards[uid]["zone"] == "limbo":
-			move_to_pile(uid, "exhaust" if has_flag_raw(uid, "exhaust_on_spent") else "spent")
+		if cards.has(uid) and (cards[uid]["zone"] == "limbo" or (cards[uid]["zone"] == "backrow" and category(uid) in ["spell", "trap"])):
+			_finish_used_card(uid, f)
 		return R.END
 	emit("effect_activated", {"player": f["ctl"], "card": f["src"]})
 	return R.CONT

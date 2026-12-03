@@ -2,8 +2,8 @@ extends SceneTree
 ## Dev-only windowed evidence + flow check for the Card catalogue screen (F14). Run NOT headless:
 ##   godot --path legion -s res://src/dev/catalogue_flow_shots.gd -- <absolute output dir> [WxH]
 ## Opens the catalogue from the main menu and drives it with real pointer / key events: hover,
-## select, keyboard navigation, search, category filter, sort, no-results, inspect, Esc priority
-## and Esc back. Saves screenshots and quits with the number of failed checks.
+## select, keyboard navigation, search, category filter, sort, no-results, multi-select Type list,
+## Transformed box, inspect, Esc priority and Esc back. Saves screenshots and quits with the number of failed checks.
 
 var out_dir: String = ""
 var main: Node
@@ -138,9 +138,7 @@ func run() -> void:
 	b.search.text = ""
 	b.search.text_changed.emit("")
 	b.search.release_focus()
-	for i in b.cat_opt.item_count:
-		if b.cat_opt.get_item_metadata(i) == "fusion":
-			b.cat_opt.select(i)
+	b.set_filter("category", ["fusion"])
 	b.sort_opt.select(3)   # Highest ATK
 	b.refresh()
 	await _frames(3)
@@ -158,6 +156,43 @@ func run() -> void:
 	await _click_node(clear[0])
 	_check("Clear filters restores everything", b.visible_count() == CardDB.all().size() and not cl.preview_is_empty())
 	b.search.release_focus()
+
+	# 2026-12-03: multi-select filters. Open the Type list with a click and tick two Types with the
+	# keyboard (Down skips the "Any Type" row's separator); the list stays open while ticking.
+	await _click_node(b.type_filter)
+	var pop := b.type_filter.get_popup()
+	_check("Type list opens", pop.visible)
+	for n in [2, 1]:
+		for i in n:
+			await _key(KEY_DOWN)
+		await _key(KEY_ENTER)
+	var two: Array = CardDB.ELEMENTS.slice(0, 2)
+	_check("two Types ticked, list still open", b.filter_values("type") == two and pop.visible)
+	_check("label counts the Types", b.type_filter.text == "2 Types")
+	var either := true
+	for id in b.visible_ids():
+		either = either and two.has(String(CardDB.get_def(int(id))["type"]))
+	_check("cards of either Type shown", either and b.visible_count() > 0)
+	await _shot("08_multiselect_two_types")
+	await _key(KEY_ESCAPE)
+	await _frames(4)
+	_check("Esc closes only the list", not pop.visible and main.menu == cl)
+	await _shot("09_two_types_closed")
+
+	# The Transformed box: only the transformation-only forms (with the Types still ticked: AND).
+	b.set_filter("type", [])
+	await _click_node(b.transformed_check)
+	var only_t := b.visible_count() > 0
+	for id in b.visible_ids():
+		only_t = only_t and CardBrowser.is_transform_only(int(id))
+	_check("Transformed shows only transformation-only cards", b.transformed_only() and only_t)
+	await _shot("10_transformed")
+	var reset: Button = null
+	for btn in b.find_children("*", "Button", true, false):
+		if (btn as Button).text == "Clear filters" and not b._no_match.is_ancestor_of(btn):
+			reset = btn
+	await _click_node(reset)
+	_check("Clear filters unticks Transformed", not b.transformed_only() and b.visible_count() == CardDB.all().size())
 
 	# Inspect, Esc priority, Esc back.
 	var w2 := b.cell_widget(int(b.visible_ids()[2]))

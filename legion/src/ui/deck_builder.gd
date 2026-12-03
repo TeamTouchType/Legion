@@ -197,9 +197,16 @@ static func dominant_types(cards: Array, n: int = 3) -> Array:
 
 # ------------------------------------------------------------ public editing API
 
-## Why one more copy of `id` cannot be added right now ("" when it can).
+## Why one more copy of `id` cannot be added right now ("" when it can). A transformation-only
+## form (listed while searching or with Transformed ticked, 2026-12-03) never goes in a deck.
 func add_block_reason(id: int) -> String:
+	if CardBrowser.is_transform_only(id):
+		return TRANSFORM_ONLY_REASON
 	return DeckStore.add_block_reason(_main_n, _extra_n, id)
+
+
+## add_block_reason() of a transformation-only form (never shown: the card's look says it).
+const TRANSFORM_ONLY_REASON := "A transformed form is not put in a deck."
 
 
 ## Adds up to `n` copies of card `id`, stopping at the deck caps. Returns the copies added.
@@ -418,6 +425,12 @@ func hover_card(id: int) -> void:
 func ui_add(from: Rect2 = Rect2()) -> bool:
 	if _preview_id < 0:
 		return false
+	if CardBrowser.is_transform_only(_preview_id):
+		# View and inspect only: the deny sound and a shake of its cell, no words (show, don't tell).
+		# The cell, not its card widget: moving a hover-lifted CardWidget resets its resting place.
+		Sfx.play("deny")
+		_shake(browser.cell(_preview_id))
+		return false
 	if add_block_reason(_preview_id) != "":
 		Sfx.play("deny")
 		_shake(_facts.gems())
@@ -531,7 +544,9 @@ class Rule extends Control:
 		draw_polyline_colors(pts, cols, 1.5)
 
 
-## A bronze-trimmed, softly shaded plate for one of the columns.
+## A bronze-trimmed leather plate for one of the columns. 2026-12-03 (owner: remove the "light faded square
+## background" between the textures and the content; shadows make things stand out instead): no top sheen. The
+## sheen was a child inside the padding, so it showed as a lighter inset box with hard edges.
 static func plate(color: Color = UIStyle.PANEL) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := UIStyle.panel_style(color, UIStyle.BRONZE, 8)
@@ -539,21 +554,6 @@ static func plate(color: Color = UIStyle.PANEL) -> PanelContainer:
 	sb.shadow_color = Color(0, 0, 0, 0.5)
 	UIStyle.pad(sb, "lg")   # sidebar-panel padding (design review 1.4.2)
 	p.add_theme_stylebox_override("panel", UiSurface.box(sb, UiSurface.LEATHER, UIStyle.PANEL_GRAIN))
-	# Vertical sheen: lighter at the top, gone by the middle.
-	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(1, 0.92, 0.75, 0.07), Color(1, 0.92, 0.75, 0.0)])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	gt.width = 4
-	gt.height = 128
-	var sheen := TextureRect.new()
-	sheen.texture = gt
-	sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sheen.stretch_mode = TextureRect.STRETCH_SCALE
-	sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(sheen)
 	return p
 
 
@@ -597,7 +597,9 @@ static func table_backdrop(host: Control) -> void:
 ## Returns the pill; the value Label is its first HBox child ("Value").
 static func count_chip(caption: String, accent: Color = UIStyle.GOLD_HI) -> PanelContainer:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UIStyle.chip_style(UIStyle.BRONZE.lightened(0.15), 8))
+	var csb := UIStyle.chip_style(UIStyle.BRONZE.lightened(0.15), 8)
+	UIStyle.lift(csb.base, UIStyle.DEPTH_RAISED)   # 2026-12-03: soft shadow instead of the panel sheen
+	pc.add_theme_stylebox_override("panel", csb)
 	pc.custom_minimum_size.y = CHIP_H
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := HBoxContainer.new()
@@ -774,6 +776,9 @@ func _build_catalogue(body: HBoxContainer) -> void:
 	p.add_child(v)
 	v.add_child(heading("Card catalogue"))
 	browser = CardBrowser.new(false, CELL_FOOTER)
+	# 2026-12-03: the transformation-only forms show while searching or with Transformed ticked
+	# (marked, view and inspect only: no count tag, never added).
+	browser.transform_only_on_search = true
 	browser.card_selected.connect(func(id): _select(id, false))
 	browser.card_inspected.connect(func(id): inspect_card(id))
 	browser.card_activated.connect(func(_id): ui_add())
@@ -820,6 +825,7 @@ func _build_preview(body: HBoxContainer) -> void:
 	_details = CardDetailsPanel.new()
 	_details.block_pad = BLOCK_PAD
 	_details.construction = true
+	_details.raised = true       # 2026-12-03: soft shadows on the stat tiles and rule blocks
 	_details.slim_stats = true   # H24: short ATK / DEF tiles, same text size
 	inner.add_child(_details)
 	# Always-shown facts (design review #80): the Rules placeholder of a vanilla card, the copies
@@ -1296,6 +1302,8 @@ func _deck_tile(deck_name: String, cards: Array, loaded: bool, starter: bool) ->
 		UIStyle.pad(sb, "md")   # D5: list-row padding, 12 px on every side (6-8 px before)
 		if k != "normal":
 			UIStyle.lift_style(sb, Color(UIStyle.GOLD, 0.28), 7, 0)
+		else:
+			UIStyle.lift(sb, UIStyle.DEPTH_RAISED)   # 2026-12-03: soft shadow instead of the panel sheen
 		styles[k] = sb
 	var base: String = "loaded" if loaded else "normal"
 	pc.add_theme_stylebox_override("panel", styles[base])

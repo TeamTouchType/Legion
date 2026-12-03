@@ -63,6 +63,8 @@ func test_p23_magic_cylinder_answers_a_direct_attack_from_its_column() -> void:
 	TB.set_card(m, 0, 45, 0)
 	var a := TB.unit(m, 1, 162, 0)                        # Diggie can attack directly
 	TB.unit(m, 0, TB.WATER, 2)
+	TB.unit(m, 1, TB.WATER, 4)                            # 2026-12-03: the attacker's side needs 3+ Units
+	TB.unit(m, 1, TB.WATER, 5)
 	m.submit(1, {"t": "attack", "uid": a})
 	TB.choose(m, ["directly"])
 	assert_str(m.pending["kind"]).is_equal("trap_response")
@@ -81,6 +83,8 @@ func test_c03_damage_conversion_answers_a_direct_attack_from_its_column() -> voi
 	var m := _battle()
 	TB.set_card(m, 0, 47, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	TB.unit(m, 1, TB.WATER, 4)                            # 2026-12-03: the attacker's side needs 3+ Units
+	TB.unit(m, 1, TB.WATER, 5)
 	TB.attack(m, a, -1)
 	TB.choose(m, ["Activate Dimensional Conversion"])
 	assert_int(m.players[0]["hp"]).is_equal(60 + 10 - 10)  # healed 10, then took the direct 10
@@ -146,9 +150,11 @@ func test_s04_magic_cylinder_cost_change_is_not_reversed_by_snunday() -> void:
 	TB.cast(m, 1, 154)                                    # active player's reversal applies this turn
 	m.phase = MatchEngine.PHASE_BATTLE
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	TB.unit(m, 1, TB.WATER, 4)                            # 2026-12-03: the attacker's side needs 3+ Units
+	TB.unit(m, 1, TB.WATER, 5)
 	TB.attack(m, a, TB.unit(m, 0, TB.WATER, 0))
 	TB.choose(m, ["Activate Dimensional Redirect"])
-	assert_int(m.current_cost(mc)).is_equal(2 + 1)        # 2 (since 2026-11-10) + 1: L15, costs are not reversed
+	assert_int(m.current_cost(mc)).is_equal(2)            # 2026-12-03: it no longer costs +1 once activated
 
 
 # P-20: Plan B destroys in selected order, each chain fully resolved, healing last.
@@ -181,9 +187,9 @@ func test_p24_on_summon_trigger_can_be_negated_by_energy_dispel() -> void:
 	TB.set_card(m, 0, 140, 0)                             # Energy Dispel
 	var u := TB.summon(m, 1, 24, 0)                       # Chidori Monk: On Summon Infiltrate
 	assert_str(m.pending["kind"]).is_equal("trap_response")
-	TB.choose(m, ["Activate Energy Dispel"])
-	assert_int(m.status_count(u, "infiltrate")).is_equal(0)
-	assert_str(m.cards[u]["zone"]).is_equal("spent")
+	TB.choose(m, ["Activate Energy Dispel"])               # 2026-12-03 (owner): a negate window opens before the
+	assert_int(m.status_count(u, "infiltrate")).is_equal(0)   # On Summon effect; Energy Dispel negates it there
+	assert_str(m.cards[u]["zone"]).is_equal("unit")       # and the unit stays (negate ruling of 2026-12-03)
 
 
 # P-11/P-20 detail: a destroyed card's own effects resolve before listening Traps.

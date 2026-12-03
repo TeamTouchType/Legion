@@ -161,18 +161,19 @@ func test_transform_prompts_come_one_per_unit_in_field_order() -> void:
 
 
 ## 2026-11-17: Larva's start-of-turn draw/discard (the old "other" effect) is a button now; Sanct of the
-## Arcane's start-of-turn "Apply 1 Rune to a unit?" is the other start-of-turn effect.
+## Arcane's start-of-turn "Apply 1 Rune to a unit?" was the other start-of-turn effect until 2026-12-03 (it is once
+## per turn now); Wukong's start-of-turn Nimble is.
 func test_transform_prompts_come_before_other_start_of_turn_effects() -> void:
 	var m := TB.make()
 	TB.unit(m, 1, LARVA, 0)
 	TB.unit(m, 1, SPAWN, 4)
-	TB.power(m, 1, SANCT, 0)
+	TB.unit(m, 1, 72, 2)                                          # Wukong: start of turn, 1 Nimble to a unit
 	TB.to_turn2(m)
 	assert_str(TB.pend_kind(m)).is_equal("transform")
 	TB.choose(m, ["Skip"])
 	assert_str(TB.pend_kind(m)).is_equal("transform")             # the second unit's prompt, not the Rune
 	TB.choose(m, ["Skip"])
-	assert_str(String(m.pending.get("prompt", ""))).contains("Rune")
+	assert_str(String(m.pending.get("prompt", ""))).contains("Nimble")
 
 
 func test_debilitated_spawn_is_not_offered() -> void:

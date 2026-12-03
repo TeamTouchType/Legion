@@ -57,13 +57,15 @@ func test_c090_chains_of_binding_paralyses() -> void:
 	assert_int(m.status_count(foe, "paralyse")).is_equal(1)
 
 
-func test_c091_ritual_sanct_offers_a_rune_each_turn() -> void:
+# 2026-12-03: "Once Per Turn: You can apply 1 Rune to a Unit" (was offered at the start of each turn).
+func test_c091_arcane_sanct_applies_a_rune_once_per_turn() -> void:
 	var m := TB.make()
-	TB.power(m, 1, 91)
-	var u := TB.unit(m, 1, TB.WATER, 0)
-	TB.to_turn2(m)
-	TB.choose_uids(m, [u])
+	var sanct := TB.power(m, 0, 91)
+	var u := TB.unit(m, 0, TB.WATER, 0)
+	assert_str(TB.ability(m, sanct)).is_equal("")
+	assert_str(TB.choose_uids(m, [u])).is_equal("")
 	assert_int(m.status_count(u, "rune")).is_equal(1)
+	assert_str(TB.ability(m, sanct)).is_not_empty()
 
 
 func test_c092_preservation_jar_retains_a_hand_card() -> void:
@@ -162,13 +164,14 @@ func test_c169_options_draws_five() -> void:
 	assert_int(m.players[1]["hand"].size()).is_equal(5)
 
 
-func test_c178_reinforcements_discounts_units_when_only_opponent_has_units() -> void:
+# 2026-12-03: "If you have no Units" (was: only your opponent has Units).
+func test_c178_reinforcements_discounts_units_while_you_have_no_units() -> void:
 	var m := TB.make()
 	TB.power(m, 0, 178)
 	var u := TB.card(m, 0, 28)
-	assert_int(m.current_cost(u)).is_equal(2)
-	TB.unit(m, 1, TB.WATER, 0)
 	assert_int(m.current_cost(u)).is_equal(1)                  # -1 AP since 2026-11-03 (was -2)
+	TB.unit(m, 0, TB.WATER, 0)
+	assert_int(m.current_cost(u)).is_equal(2)
 
 
 func test_c044_draw_virus_stops_opponent_setting() -> void:
@@ -305,12 +308,12 @@ func test_c145_trigonam_burns_all_and_buys_hp() -> void:
 	assert_int(m.players[0]["hp"]).is_equal(70)
 
 
-# 2026-11-03: the 5 Medic On Summon is gone; it now searches a card (intent updated).
+# 2026-11-03: the 5 Medic On Summon is gone. 2026-12-03: the search is gone too (no prompt on Summon).
 func test_c146_akiramari_no_longer_gives_medic_to_basic_units() -> void:
 	var m := TB.make()
 	var basic := TB.unit(m, 1, TB.WATER, 0)
 	TB.special(m, 0, 146, 0)
-	assert_str(String(m.pending.get("prompt", ""))).contains("Add a card from Draw to Hand")
+	assert_bool(m.pending.is_empty()).is_true()
 	assert_int(m.status_count(basic, "medic")).is_equal(0)
 
 
@@ -397,11 +400,13 @@ func test_c063_last_foundation_reveals_and_exhausts_from_spent_on_death() -> voi
 	assert_str(m.cards[weak]["zone"]).is_equal("unit")
 
 
-func test_c063_last_foundation_gains_eternal_at_end_of_turn_without_buffs() -> void:
+func test_c063_last_foundation_gains_eternal_at_the_start_of_its_turn() -> void:
 	var m := TB.make()
-	var lf := TB.unit(m, 0, 63, 0)
-	TB.to_turn2(m)
+	var lf := TB.unit(m, 1, 63, 0)
+	var mine := TB.unit(m, 0, 63, 1)
+	TB.to_turn2(m)                                                 # player 1's turn starts (2026-12-03: was end of turn)
 	assert_int(m.status_count(lf, "eternal")).is_equal(1)
+	assert_int(m.status_count(mine, "eternal")).is_equal(0)
 
 
 func test_c064_necrovast_grows_with_exhaust() -> void:

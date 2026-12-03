@@ -16,6 +16,8 @@ func _board(set_id: int, mode: String = "") -> Dictionary:
 	var m := TB.make()
 	TB.p1_battle(m)
 	var a := TB.unit(m, ATTACKER, TB.WATER, 0, "atk", 10, 10)
+	TB.unit(m, ATTACKER, TB.WATER, 4, "def")                     # 2026-12-03: Damage Conversion needs the
+	TB.unit(m, ATTACKER, TB.WATER, 5, "def")                     # attacker's side to have 3+ Units
 	var wall := TB.unit(m, DEFENDER, TB.WATER, 0, "def", 5, 40)
 	var card := TB.set_card(m, DEFENDER, set_id, 0) if set_id != -1 else -1
 	if mode != "":

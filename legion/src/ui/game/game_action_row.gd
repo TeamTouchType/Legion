@@ -340,9 +340,10 @@ class ActionButton extends JuicyButton:
 			sb.anti_aliasing = true
 		p.content_margin_top = 3
 		p.content_margin_bottom = 0
-		UIStyle.lift_style(n, Color(0, 0, 0, 0.6), 5, 2)
+		# 2026-12-03 (owner: button shadows less aggressive): was 60 % / 5 px / 2 px down, pressed 50 %.
+		UIStyle.lift_style(n, Color(0, 0, 0, 0.4), 4, 1)
 		UIStyle.lift_style(h, Color(UIStyle.GOLD, 0.42), 9, 0)
-		UIStyle.lift_style(p, Color(0, 0, 0, 0.5), 2, 1)
+		UIStyle.lift_style(p, Color(0, 0, 0, 0.3), 2, 1)
 		if kb_pick:
 			n.border_color = UIStyle.GOLD_HI
 			n.set_border_width_all(2)

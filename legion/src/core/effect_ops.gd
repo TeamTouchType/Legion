@@ -141,6 +141,10 @@ func _op_mode(f: Dictionary, op: Dictionary) -> int:
 	# while no Spell/Trap is set), so a cost is never paid for an impossible effect.
 	var opts := []
 	for i in op["options"].size():
+		# An option may carry its own `cond` (Energy Dispel 140: "Destroy that card" only while that card is still
+		# on the Field or resolving).
+		if op["options"][i].has("cond") and not eval_cond(f, op["options"][i]["cond"]):
+			continue
 		if _option_possible(f, op["options"][i]["ops"]):
 			opts.append({"v": i, "label": op["options"][i]["label"]})
 	if opts.is_empty():
@@ -259,9 +263,12 @@ func _op_stat(f: Dictionary, op: Dictionary) -> int:
 		if has_flag(u, "no_gain"):
 			ua = mini(ua, 0)
 			ud = mini(ud, 0)
+		# `until`: "turn" (until the end of this turn), "field" (no stated duration: while it is on the Field, the
+		# default) or "game" ("permanently": for the rest of this Duel, GameCore._reset_field_state keeps it).
 		cards[u]["mods"].append({"atk": ua, "def": ud, "until": op.get("until", "field"), "src": name_of(f["src"]) if f["src"] != -1 else "effect"})
 		var rev := reversal_active()
-		add_log("%s %+d ATK / %+d DEF%s%s (now %d/%d)." % [name_of(u), ua, ud, " until end of turn" if op.get("until", "") == "turn" else "",
+		var span := " until end of turn" if op.get("until", "") == "turn" else (" permanently" if op.get("until", "") == "game" else "")
+		add_log("%s %+d ATK / %+d DEF%s%s (now %d/%d)." % [name_of(u), ua, ud, span,
 			", reversed by Sneaky Snunday this turn" if rev else "", atk_of(u), def_of(u)])
 		var ev := {"k": "stat", "at": fx_pos(u), "atk": ua, "def": ud}
 		if rev:

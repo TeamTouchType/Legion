@@ -297,32 +297,17 @@ func test_c204_balance_soul_pays_2_ap_to_transform() -> void:
 
 
 # @cards 205,22
-func test_c205_destruction_soul_paralyses_itself_and_exhausts_an_adjacent_dark_unit() -> void:
+func test_c205_destruction_soul_transforms_only_when_30_hp_behind() -> void:
 	var m := TB.make()
 	var soul := TB.unit(m, 0, DESTRUCTION_SOUL, 0)
-	var far_dark := TB.unit(m, 0, DARK_MAGE, 2)                   # not adjacent to slot 0
-	assert_str(_transform(m, soul)).is_not_empty()
 	var dark := TB.unit(m, 0, DARK_MAGE, 1)
-	var not_dark := TB.unit(m, 0, MAGE, 3)
+	m.players[1]["hp"] = int(m.players[0]["hp"]) + 29
+	assert_str(_transform(m, soul)).is_not_empty()                 # 2026-12-03: needs 30 HP behind
+	m.players[1]["hp"] = int(m.players[0]["hp"]) + 30
 	assert_str(_transform(m, soul)).is_equal("")
-	var offered: Array = m.pending["options"].map(func(o): return int(o.get("uid", -1)))
-	assert_bool(offered.has(dark)).is_true()
-	assert_bool(offered.has(far_dark) or offered.has(not_dark)).is_false()
-	assert_str(TB.choose_uids(m, [dark])).is_equal("")
 	_answer_all(m)
 	assert_int(int(m.cards[soul]["id"])).is_equal(ZORATH)
-	assert_str(String(m.cards[dark]["zone"])).is_equal("exhaust")
-	assert_int(m.status_count(soul, "paralyse")).is_equal(1)
-
-
-# @cards 205
-func test_c205_destruction_soul_transform_can_be_cancelled_at_the_choice() -> void:
-	var m := TB.make()
-	var soul := TB.unit(m, 0, DESTRUCTION_SOUL, 0)
-	TB.unit(m, 0, DARK_MAGE, 1)
-	assert_str(_transform(m, soul)).is_equal("")
-	assert_str(m.submit(0, {"t": "cancel", "id": m.pending["id"]})).is_equal("")
-	assert_int(int(m.cards[soul]["id"])).is_equal(DESTRUCTION_SOUL)
+	assert_str(String(m.cards[dark]["zone"])).is_equal("unit")     # no longer Exhausts a Dark unit
 	assert_int(m.status_count(soul, "paralyse")).is_equal(0)
 
 
@@ -508,16 +493,17 @@ func test_c064_necrovast_has_no_on_destruction_any_more() -> void:
 
 
 # @cards 198
-func test_c198_muscle_blinds_itself_and_topples_a_unit_in_its_column() -> void:
+func test_c198_muscle_blinds_itself_and_can_target_a_unit_in_its_column() -> void:
 	var m := TB.make()
 	var mu := TB.special(m, 0, 198, 0)
 	_answer_all(m)
 	assert_int(m.status_count(mu, "blind")).is_equal(1)
-	var foe := TB.unit(m, 1, MAGE, 0)
+	var foe := TB.unit(m, 1, MAGE, 0, "atk", 14, 6)
 	assert_str(TB.ability(m, mu, 0)).is_equal("")
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
 	_answer_all(m)
-	assert_str(String(m.cards[foe]["stance"])).is_equal("def")
+	assert_str(String(m.cards[foe]["stance"])).is_equal("atk")      # 2026-12-03: switches ATK/DEF instead
+	assert_int(m.atk_of(foe)).is_equal(6)
 
 
 # @cards 90
@@ -652,13 +638,14 @@ func _roma(m: MatchEngine, p: int, slot: int, runes: int) -> int:
 
 
 # @cards 96
-func test_c096_roma_sets_its_base_stats_from_runes() -> void:
+func test_c096_roma_gains_eight_atk_def_per_rune_used() -> void:
 	var m := TB.make()
 	var roma := _roma(m, 0, 0, 2)
-	assert_int(m.base_atk(roma)).is_equal(16)                      # +8 per Rune since 2026-11-24
-	assert_int(m.base_def(roma)).is_equal(16)
+	assert_int(m.base_atk(roma)).is_equal(0)                       # 2026-12-03: printed 0/0, Ongoing +8 per Rune
+	assert_int(m.atk_of(roma)).is_equal(16)
+	assert_int(m.def_of(roma)).is_equal(16)
 	m.cards[roma]["mods"].append({"atk": 4, "def": 0, "until": "field", "src": "test"})
-	assert_int(m.atk_of(roma)).is_equal(20)                        # a gain applies on top of the base
+	assert_int(m.atk_of(roma)).is_equal(20)                        # a gain applies on top
 
 
 # @cards 96

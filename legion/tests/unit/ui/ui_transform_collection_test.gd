@@ -76,9 +76,12 @@ func test_deck_builder_hides_the_transformed_forms_card_list_marks_them() -> voi
 	var db := DeckBuilder.new()
 	add_child(db)
 	auto_free(db)
-	assert_object(db.browser.cell(LARVA)).is_null()
-	assert_object(db.browser.cell(SIPHONOPHORE)).is_null()
-	assert_object(db.browser.cell(SPAWN)).is_not_null()
+	# 2026-12-03 (owner): the deck builder holds the forms, marked, but lists them only while a
+	# search is typed or Transformed is ticked (card_browser_filters_test); unsearched they stay out.
+	for id in [LARVA, SIPHONOPHORE]:
+		assert_bool(db.browser.is_shown(id)).is_false()
+		assert_object(db.browser.cell_widget(id).get_node_or_null("TransformOnlyMark")).is_not_null()
+	assert_bool(db.browser.is_shown(SPAWN)).is_true()
 	# Playtest 2 Dec 2026 (owner): the card list shows them, marked as transformation-only.
 	var cl := CardListScreen.new()
 	add_child(cl)

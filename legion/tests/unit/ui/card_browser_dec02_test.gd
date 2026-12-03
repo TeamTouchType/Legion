@@ -122,7 +122,7 @@ func test_search_text_is_cached_and_matches_agree() -> void:
 		assert_str(String(b._hay[int(d["id"])])).is_equal(CardBrowser.search_text(d))
 	var d0: Dictionary = CardDB.collectible()[0]
 	var word := String(d0["name"]).to_lower().split(" ", false)[0]
-	assert_bool(CardBrowser.matches(d0, word.to_upper(), "", "", "", "")).is_true()
+	assert_bool(CardBrowser.matches(d0, word.to_upper(), [], [], [], [])).is_true()
 	assert_bool(CardBrowser.words_match(CardBrowser.search_text(d0), PackedStringArray([word]))).is_true()
 	assert_bool(CardBrowser.words_match(CardBrowser.search_text(d0), PackedStringArray([word, "zzzz-none"]))).is_false()
 

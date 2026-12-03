@@ -77,16 +77,17 @@ func test_c083_sacred_offerings_can_target_an_opponent_unit() -> void:
 
 # ---------------------------------------------------------------- 84 Assassinate
 
-# 2026-11-03: the limit is 20 DEF or less (was 30). 2026-11-24: 16 DEF or less; the boundary is still inclusive.
-func test_c084_assassinate_def_boundary_is_inclusive_at_16() -> void:
+# 2026-11-03: the limit is 20 DEF or less (was 30). 2026-11-24: 16 DEF or less. 2026-12-03: 14 DEF or less; the
+# boundary is still inclusive.
+func test_c084_assassinate_def_boundary_is_inclusive_at_14() -> void:
 	var m := CF.make()
-	var at16 := TB.unit(m, 1, TB.WATER, 0, "atk", null, 16)
-	var at17 := TB.unit(m, 1, TB.WATER, 1, "atk", null, 17)
+	var at14 := TB.unit(m, 1, TB.WATER, 0, "atk", null, 14)
+	var at15 := TB.unit(m, 1, TB.WATER, 1, "atk", null, 15)
 	TB.cast(m, 0, 84)
-	assert_bool(at16 in CF.offered(m)).is_true()
-	assert_bool(at17 in CF.offered(m)).is_false()
-	TB.choose_uids(m, [at16])
-	assert_str(CF.zone(m, at16)).is_equal("spent")
+	assert_bool(at14 in CF.offered(m)).is_true()
+	assert_bool(at15 in CF.offered(m)).is_false()
+	TB.choose_uids(m, [at14])
+	assert_str(CF.zone(m, at14)).is_equal("spent")
 
 
 # ---------------------------------------------------------------- 138 No Hubris
@@ -234,10 +235,11 @@ func test_c140_energy_dispel_destroys_a_unit_using_its_ability_but_the_burn_stil
 	if TB.pend_kind(m) == "select":
 		TB.choose_uids(m, [foe])
 	TB.choose(m, ["Activate Energy Dispel"])
+	TB.choose(m, ["Destroy that card"])                        # 2026-12-03: choose one: negate / destroy
 	assert_int(m.status_count(foe, "burn")).is_equal(4)
 	assert_str(CF.zone(m, drake)).is_equal("spent")
-	assert_str(CF.zone(m, dispel)).is_equal("spent")
-	assert_int(m.current_cost(dispel)).is_equal(2)
+	assert_str(CF.zone(m, dispel)).is_equal("exhaust")         # 2026-12-03: Exhausted when it leaves the Field
+	assert_int(m.current_cost(dispel)).is_equal(1)             # 2026-12-03: no permanent +1
 
 
 # ---------------------------------------------------------------- 153 Hot Stove

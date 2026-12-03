@@ -59,10 +59,11 @@ func test_pad_sets_container_constants() -> void:
 
 
 func test_lift_applies_the_depth_table() -> void:
+	# 2026-12-03 (owner: button shadows less aggressive): DEPTH_RAISED is 2 px down, 6 px blur, 35 %.
 	var sb := UIStyle.lift(StyleBoxFlat.new(), UIStyle.DEPTH_RAISED)
-	assert_int(sb.shadow_size).is_equal(10)
-	assert_float(sb.shadow_offset.y).is_equal(4.0)
-	assert_float(sb.shadow_color.a).is_equal_approx(0.55, 0.001)
+	assert_int(sb.shadow_size).is_equal(6)
+	assert_float(sb.shadow_offset.y).is_equal(2.0)
+	assert_float(sb.shadow_color.a).is_equal_approx(0.35, 0.001)
 	var modal := UIStyle.lift(StyleBoxFlat.new(), UIStyle.DEPTH_MODAL)
 	assert_int(modal.shadow_size).is_equal(40)
 	assert_float(modal.shadow_offset.y).is_equal(16.0)

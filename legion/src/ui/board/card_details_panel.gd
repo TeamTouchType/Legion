@@ -45,6 +45,9 @@ const SLIM_PAD_Y := 4
 ## Override of the rule / status blocks' padding (px; -1 = the D5 default). The deck builder
 ## tightens it when a long card would not otherwise fit its pane.
 var block_pad: int = -1
+## 2026-12-03 (owner: shadows make content stand out instead of the panel sheen): the stat tiles and the
+## rule / status blocks get the soft DEPTH_RAISED drop shadow. The deck builder and the card list set it.
+var raised: bool = false
 ## Section ids in the order they were built by the last show_* call (used by tests).
 var sections: Array[String] = []
 ## L23 follow-up: [name, control] of each named section shown (rule blocks by their timing caption,
@@ -384,6 +387,8 @@ func _stat_tile(cap: String, cur: Variant, printed: Variant, set_base: Variant =
 	var sb := UIStyle.inset_style(UIStyle.PANEL_INK, 6)
 	sb.base.border_color = Color(STAT_EDGE.get(cap, UIStyle.BRONZE), STAT_EDGE_A)
 	sb.base.set_border_width_all(1)
+	if raised:
+		UIStyle.lift(sb.base, UIStyle.DEPTH_RAISED)
 	if compact:
 		UIStyle.pad(sb, "sm", "xs")
 	elif construction and slim_stats:
@@ -577,21 +582,29 @@ static func split_once_per_turn(part: Dictionary) -> Dictionary:
 	var rest := t.substr(13).lstrip(" :,").strip_edges()
 	if rest == "":
 		return part
-	return {"k": "Once per turn", "t": rest.substr(0, 1).to_upper() + rest.substr(1)}
+	return {"k": MatchView.PART_ONCE, "t": rest.substr(0, 1).to_upper() + rest.substr(1)}
 
 
 func _build_abilities(c: Dictionary) -> void:
 	# Abilities the rules text already states are not repeated; any other one gets a block in the
-	# timing style: caption ("Once per turn" or "Activate", plus its cost) over the effect.
+	# timing style: caption ("Once Per Turn" or "Activate", plus its cost) over the effect.
+	# 2026-12-03 (owner: "the same effect shown twice", Bahatia): a once-per-turn ability is never
+	# repeated on a card whose rules have a Once Per Turn section; that section states it.
+	var once_stated := false
+	for p in c.get("text_parts", []):
+		if String(p.get("k", "")) == MatchView.PART_ONCE:
+			once_stated = true
 	var extra := []
 	for a in c["abilities"]:
+		if a.get("opt", false) and once_stated:
+			continue
 		if not _rules_mention(c, String(a.get("label", ""))):
 			extra.append(a)
 	if extra.is_empty():
 		return
 	sections.append("abilities")
 	for a in extra:
-		var cap := "Once per turn" if a.get("opt", false) else "Activate"
+		var cap := MatchView.PART_ONCE if a.get("opt", false) else "Activate"
 		var costs := []
 		if int(a.get("ap", 0)) > 0:
 			costs.append("%d AP" % int(a["ap"]))
@@ -599,7 +612,7 @@ func _build_abilities(c: Dictionary) -> void:
 			costs.append("%d HP" % int(a["hp"]))
 		if not costs.is_empty():
 			cap += " · " + ", ".join(costs)
-		add_child(_rule_block(cap, String(a.get("label", "")), _timing_color("Once per turn")))
+		add_child(_rule_block(cap, String(a.get("label", "")), _timing_color(MatchView.PART_ONCE)))
 
 
 ## Whether the card's rules text already states this ability (most of its words appear there).
@@ -607,7 +620,7 @@ func _rules_mention(c: Dictionary, label: String) -> bool:
 	var rules := String(c.get("text", "")).to_lower()
 	var hit := 0
 	var long_words := 0
-	for w in label.to_lower().replace(":", " ").replace(",", " ").split(" ", false):
+	for w in label.to_lower().replace(":", " ").replace(",", " ").replace("/", " ").replace("(", " ").replace(")", " ").split(" ", false):
 		if w.length() > 3:
 			long_words += 1
 			if rules.contains(w):
@@ -704,12 +717,13 @@ static func caption_icon(cap: Label, k: String, px: float) -> Control:
 static func _timing_color(k: String) -> Color:
 	match k:
 		"Transform": return TransformGlyph.COLOR   # L23: its own colour (and icon, caption_icon)
-		"Condition", "Materials", "Activates": return UIStyle.RUNE_BLUE
-		"On Summon": return UIStyle.GOOD
-		"On Field": return UIStyle.GOLD
-		"On Destruction": return UIStyle.BAD
-		"Effect": return UIStyle.GOLD_HI
-		"Once per turn": return Color("e0b25a")
+		MatchView.PART_CONDITION, MatchView.PART_MATERIALS: return UIStyle.RUNE_BLUE
+		MatchView.PART_SUMMON: return UIStyle.GOOD
+		MatchView.PART_ACTIVATION: return UIStyle.GOLD_HI
+		MatchView.PART_START: return UIStyle.GOLD
+		MatchView.PART_ONGOING: return UIStyle.GOLD
+		MatchView.PART_LEAVE: return UIStyle.BAD
+		MatchView.PART_ONCE: return Color("e0b25a")
 	return UIStyle.MUTED
 
 
@@ -816,7 +830,10 @@ func _block(col: Color, bar_a: float) -> PanelContainer:
 	var pad := UIStyle.CONTENT_FLOOR if not compact else UIStyle.sp("sm")
 	if block_pad >= 0:
 		pad = block_pad
-	pc.add_theme_stylebox_override("panel", block_style(col, bar_a, pad))
+	var sb := block_style(col, bar_a, pad)
+	if raised:
+		UIStyle.lift(sb, UIStyle.DEPTH_RAISED)
+	pc.add_theme_stylebox_override("panel", sb)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 2)
 	pc.add_child(vb)

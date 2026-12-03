@@ -107,13 +107,13 @@ func test_c083_sacred_offerings_adds_a_rune() -> void:
 	assert_int(m.status_count(u, "rune")).is_equal(1)
 
 
-# 2026-11-03: 20 DEF or less (was 30). 2026-11-24: 16 DEF or less.
-func test_c084_assassinate_destroys_unit_with_16_def_or_less_only() -> void:
+# 2026-11-03: 20 DEF or less (was 30). 2026-11-24: 16 DEF or less. 2026-12-03: 14 DEF or less.
+func test_c084_assassinate_destroys_unit_with_14_def_or_less_only() -> void:
 	var m := TB.make()
-	var weak := TB.unit(m, 1, TB.WATER, 0, "atk", 8, 16)
-	var tough := TB.unit(m, 1, TB.WATER, 1, "atk", 8, 17)
+	var weak := TB.unit(m, 1, TB.WATER, 0, "atk", 8, 14)
+	var tough := TB.unit(m, 1, TB.WATER, 1, "atk", 8, 15)
 	TB.cast(m, 0, 84)
-	TB.choose_uids(m, [weak])               # only the 16-DEF unit is legal, but it is still chosen
+	TB.choose_uids(m, [weak])               # only the 14-DEF unit is legal, but it is still chosen
 	assert_str(m.cards[weak]["zone"]).is_equal("spent")
 	assert_str(m.cards[tough]["zone"]).is_equal("unit")
 
@@ -136,11 +136,11 @@ func test_c104_earthquake_flips_unprotected_opposing_units_only() -> void:
 	assert_str(m.cards[back]["stance"]).is_equal("atk")
 
 
-## 2026-11-24: 16 ATK or more (was 20).
-func test_c136_equaliser_destroys_units_with_16_atk_and_exhausts_itself() -> void:
+## 2026-11-24: 16 ATK or more (was 20). 2026-12-03: 20 ATK or more again.
+func test_c136_equaliser_destroys_units_with_20_atk_and_exhausts_itself() -> void:
 	var m := TB.make()
-	var big := TB.unit(m, 1, TB.WATER, 0, "atk", 16)
-	var small := TB.unit(m, 0, TB.WATER, 0, "atk", 15)
+	var big := TB.unit(m, 1, TB.WATER, 0, "atk", 20)
+	var small := TB.unit(m, 0, TB.WATER, 0, "atk", 19)
 	var spell := TB.cast(m, 0, 136)
 	assert_str(m.cards[big]["zone"]).is_equal("spent")
 	assert_str(m.cards[small]["zone"]).is_equal("unit")
@@ -248,15 +248,18 @@ func test_c047_damage_conversion_heals_by_attacker_atk() -> void:
 	TB.to_battle(m)
 	var dc := TB.set_card(m, 0, 47, 1)
 	var a := TB.unit(m, 1, TB.WATER, 1, "atk", 12)          # 2026-11-03: the attacker's column counts
+	TB.unit(m, 1, TB.WATER, 0)                              # 2026-12-03: the opponent has 3 or more Units
+	TB.unit(m, 1, TB.WATER, 2)
 	var d := TB.unit(m, 0, TB.WATER, 1, "def", 0, 40)
 	TB.attack(m, a, d)
 	TB.choose(m, ["Activate Dimensional Conversion"])
 	assert_int(m.players[0]["hp"]).is_equal(72)
-	assert_int(m.current_cost(dc)).is_equal(2)              # costs 1 since 2026-11-03, +1 once used
+	assert_int(m.current_cost(dc)).is_equal(1)              # costs 1 since 2026-11-03; 2026-12-03: no +1 once used
 
 
 ## 2026-11-10: every unit of the opponent permanently loses 10 ATK (it used to be one chosen unit, -20).
-func test_c048_overextend_weakens_every_opposing_unit_by_ten_after_third_unit() -> void:
+## 2026-12-03: ONE of the opponent's units (chosen) loses 4 ATK for each of the opponent's units.
+func test_c048_overextend_one_opposing_unit_loses_four_atk_per_opposing_unit() -> void:
 	var m := _p1_turn()
 	TB.set_card(m, 0, 48, 0)
 	var big := TB.unit(m, 1, TB.WATER, 0, "atk", 30)
@@ -264,10 +267,11 @@ func test_c048_overextend_weakens_every_opposing_unit_by_ten_after_third_unit() 
 	var third := TB.summon(m, 1, TB.FIRE, 2)                # 8 ATK
 	var own := TB.unit(m, 0, TB.WATER, 3)
 	TB.choose(m, ["Activate Overextend"])
-	assert_bool(m.pending.is_empty()).is_true()            # no choice any more
-	assert_int(m.atk_of(big)).is_equal(30 - 10)
-	assert_int(m.atk_of(mid)).is_equal(14 - 10)
-	assert_int(m.atk_of(third)).is_equal(0)
+	assert_bool(CF.offered(m).has(own)).is_false()          # only the opponent's units
+	TB.choose_uids(m, [big])
+	assert_int(m.atk_of(big)).is_equal(30 - 3 * 4)
+	assert_int(m.atk_of(mid)).is_equal(14)
+	assert_int(m.atk_of(third)).is_equal(8)
 	assert_int(m.atk_of(own)).is_equal(8)
 
 
@@ -314,17 +318,20 @@ func test_c103_alexanders_arrow_drains_summoned_unit() -> void:
 	assert_int(m.atk_of(u)).is_equal(20 - 6)
 
 
-func test_c140_energy_dispel_destroys_the_spell_without_negating_and_raises_its_own_cost() -> void:
+## 2026-12-03: "Choose one: negate the activation; Destroy that card"; it is Exhausted when it leaves the Field and no
+## longer raises its own cost. Destroying the Spell does not negate it.
+func test_c140_energy_dispel_destroys_the_spell_without_negating_and_is_exhausted() -> void:
 	var m := _p1_turn()
 	var dispel := TB.set_card(m, 0, 140, 0)
 	var u := TB.unit(m, 1, TB.WATER, 0)
 	var spell := TB.cast(m, 1, 83)
 	TB.choose_uids(m, [u])                                  # target first, then cost, then the trap window
 	TB.choose(m, ["Activate Energy Dispel"])
+	TB.choose(m, ["Destroy that card"])
 	assert_int(m.status_count(u, "rune")).is_equal(1)       # 2026-10-18: no negation
 	assert_str(m.cards[spell]["zone"]).is_equal("spent")
-	assert_str(m.cards[dispel]["zone"]).is_equal("spent")
-	assert_int(m.current_cost(dispel)).is_equal(2)
+	assert_str(m.cards[dispel]["zone"]).is_equal("exhaust")
+	assert_int(m.cards[dispel]["cost_p"]).is_equal(0)
 
 
 ## Owner feedback 2026-10-18: Hot Stove answers a Power's effect being activated, not the Power

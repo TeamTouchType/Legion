@@ -2,6 +2,13 @@ extends GdUnitTestSuite
 ## Responses, trigger ordering, immediate defeat and card-specific acceptance checks.
 
 
+## 2026-12-03 sheet: Dimensional Redirect / Conversion need the attacker's side to have 3 or more Units; two
+## back-row Units (they never attack) make the attacker the third.
+func _two_more_attacker_units(m: MatchEngine) -> void:
+	TB.unit(m, 1, TB.WATER, 4)
+	TB.unit(m, 1, TB.WATER, 5)
+
+
 func _battle_match() -> MatchEngine:
 	var m := TB.make()
 	TB.to_turn2(m)
@@ -13,6 +20,7 @@ func test_trap_prompt_suspends_active_player_indefinitely() -> void:
 	var m := _battle_match()
 	TB.set_card(m, 0, 45, 0)                    # Magic Cylinder, column 1
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	_two_more_attacker_units(m)
 	var d := TB.unit(m, 0, TB.WATER, 0, "atk", 8)
 	TB.attack(m, a, d)
 	assert_str(m.pending["kind"]).is_equal("trap_response")
@@ -27,6 +35,7 @@ func test_magic_cylinder_resolves_hp_loss_first_then_battle_continues() -> void:
 	var m := _battle_match()
 	var mc := TB.set_card(m, 0, 45, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	_two_more_attacker_units(m)
 	var d := TB.unit(m, 0, TB.WATER, 0, "atk", 8)
 	TB.attack(m, a, d)
 	assert_str(TB.choose(m, ["Activate Dimensional Redirect"])).is_empty()
@@ -34,7 +43,7 @@ func test_magic_cylinder_resolves_hp_loss_first_then_battle_continues() -> void:
 	assert_str(m.cards[d]["zone"]).is_equal("spent")
 	assert_int(m.players[0]["hp"]).is_equal(58)
 	assert_str(m.cards[a]["zone"]).is_equal("unit")
-	assert_int(m.current_cost(mc)).is_equal(2 + 1)             # Dimensional Redirect costs 2 since 2026-11-10
+	assert_int(m.current_cost(mc)).is_equal(2)                 # 2026-12-03: no longer +1 once activated
 	assert_bool(TB.log_index(m, "loses 10 HP") < TB.log_index(m, "Battle:")).is_true()
 
 
@@ -43,6 +52,7 @@ func test_magic_cylinder_lethal_ends_game_before_battle() -> void:
 	TB.set_card(m, 0, 45, 0)
 	m.players[1]["hp"] = 10
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	_two_more_attacker_units(m)
 	var d := TB.unit(m, 0, TB.WATER, 0, "atk", 8)
 	TB.attack(m, a, d)
 	TB.choose(m, ["Activate"])
@@ -55,6 +65,7 @@ func test_passing_on_trap_lets_battle_resolve() -> void:
 	var m := _battle_match()
 	TB.set_card(m, 0, 45, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	_two_more_attacker_units(m)
 	var d := TB.unit(m, 0, TB.WATER, 0, "atk", 8)
 	TB.attack(m, a, d)
 	TB.choose(m, ["Skip"])
@@ -95,6 +106,7 @@ func test_trap_owner_orders_multiple_eligible_traps() -> void:
 	TB.set_card(m, 0, 47, 0 + 1)                # Dimensional Conversion, column 2 (neither column)
 	TB.set_card(m, 0, 51, 2)                    # Defensive Rally, column 3: the attacked unit's column
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
+	_two_more_attacker_units(m)
 	var d := TB.unit(m, 0, TB.WATER, 2, "atk", 8)
 	TB.attack(m, a, d)
 	var labels: Array = m.pending["options"].map(func(o): return o["label"])

@@ -235,6 +235,9 @@ static func _spells_traps() -> Dictionary:
 		_c("p_h0", BASIC_MAGE_FIRE, PLAYER, "hand"),
 		_c("p_h1", BASIC_BEAST_FIRE, PLAYER, "hand"),
 		_c("o_warrior", BASIC_WARRIOR_FIRE, OPPONENT, "unit", 1),
+		# 2026-12-03 sheet: Dimensional Redirect needs the Rival to have 3 or more Units.
+		_c("o_back_left", BASIC_MONSTER_DARK, OPPONENT, "unit", 3),
+		_c("o_back_right", BASIC_MONSTER_DARK, OPPONENT, "unit", 5),
 	] + _fill("p_fill", BASIC_MAGE_FIRE, PLAYER, 8) + _fill("o_fill", BASIC_MONSTER_DARK, OPPONENT, 8)
 	return {
 		"id": "spells_traps",
@@ -248,7 +251,7 @@ static func _spells_traps() -> Dictionary:
 			_do("Choose its target", "Click your [type]Water[/type] Warrior to give it a [kw]Rune[/kw].\n\n(Runes are counters used for Arcane summons.)", [{"t": "choose", "opt": {"card": "p_warrior"}}]),
 			_read("Into Spent", "The Spell resolved and went to your [zone]Spent[/zone] pile.\n\nYour Warrior now carries a [kw]Rune[/kw].", [{"pile": ["me", "spent"]}, {"slot": ["me", "unit", 1]}]),
 			_do("Set a Trap", "Click [card]Dimensional Redirect[/card] and click [btn]Set[/btn].\n\nYou pay its [stat]AP[/stat] now, not when it activates.", [{"t": "set", "card": "p_cyl"}]),
-			_do("Same column", "[card]Dimensional Redirect[/card] springs when a Rival unit in its column declares an attack.\n\nSet it in the middle Trap/Spell zone, in the column of the Rival's Warrior.", [{"t": "choose", "opt": {"slot": 1}}]),
+			_do("Same column", "[card]Dimensional Redirect[/card] springs when the Rival has 3 or more units and one in its column declares an attack.\n\nSet it in the middle Trap/Spell zone, in the column of the Rival's Warrior.", [{"t": "choose", "opt": {"slot": 1}}]),
 			_do("End your turn", "Click the phase button until your turn ends:\n[btn]Go to Battle Phase[/btn], [btn]Go to Recovery[/btn], then [btn]End turn[/btn].", [{"t": "next_phase"}], THEIR_TURN),
 			_wait("The Rival attacks", "Watch: the Rival's [type]Fire[/type] Warrior attacks your Warrior.", {"pending_kind": "trap_response", "pending_player": PLAYER}),
 			_do("Spring the Trap", "Your Trap's condition is met.\n\n[btn]Skip[/btn] would let this attack through; [btn]Skip for the rest of this turn[/btn] stops Trap offers until the turn ends.\n\nClick [btn]Activate Dimensional Redirect[/btn].", [{"t": "choose", "opt": {"card": "p_cyl"}}]),

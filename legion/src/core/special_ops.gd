@@ -66,14 +66,20 @@ func _op_let(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-## Cost change limited to this turn (Tag Team searches).
+## Cost change limited to this turn (Tag Team, Akiramari and Drako searches; Yamata's On Destruction).
+## 2026-12-02 (owner: a card searched by Tag Team B "played from a trap on your opponents turn should keep the
+## cheaper cost for your turn"): when the card's owner is not the active player, the change lasts until the end of
+## the owner's next turn (`until`, read by GameCore.cost_t_live). Turns alternate, so that is the next turn.
 func _op_cost_turn(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
 		# `zero`: the card costs 0 AP this turn (Yamata's On Destruction): minus its current cost.
 		var n: int = -maxi(current_cost(u), 0) if op.get("zero", false) else eval_num(f, op["n"])
-		cards[u]["cost_t"].append({"n": n, "turn": turn})
-		add_log("%s costs %+d AP this turn." % [public_label(u) if cards[u]["zone"] != "hand" else "That card", n],
-			{cards[u]["owner"]: "%s costs %+d AP this turn." % [name_of(u), n]})
+		var owner: int = cards[u]["owner"]
+		var off_turn := owner != active
+		cards[u]["cost_t"].append({"n": n, "turn": turn, "until": turn + 1 if off_turn else turn})
+		var span := "until the end of %s's next turn" % pname(owner) if off_turn else "this turn"
+		add_log("%s costs %+d AP %s." % [public_label(u) if cards[u]["zone"] != "hand" else "That card", n, span],
+			{owner: "%s costs %+d AP %s." % [name_of(u), n, span]})
 	return R.CONT
 
 
@@ -136,6 +142,20 @@ func _op_set_race(f: Dictionary, op: Dictionary) -> int:
 		if unit_on_field(u) and race != "":
 			cards[u]["race_o"] = race
 			add_log("%s becomes a %s." % [name_of(u), race])
+	return R.CONT
+
+
+## Through the Looking Glass World (212, owner 2026-12-03): "All Units on the Field become that Race" is continuous
+## while the Power is on the Field (GameCore.looking_glass_race, read live). The declared Race in var `var` replaces
+## any earlier declaration.
+func _op_glass_race(f: Dictionary, op: Dictionary) -> int:
+	var race := String(f["vars"].get(op["var"], ""))
+	var pw: int = f["src"]
+	if race == "" or not cards.has(pw) or not on_field(pw):
+		return R.CONT
+	cards[pw]["glass_race"] = race
+	cards[pw]["glass_at"] = log_entries.size() + 1
+	add_log("%s: every unit on the Field is a %s while it stays on the Field." % [name_of(pw), race])
 	return R.CONT
 
 
@@ -539,17 +559,6 @@ func _op_mirrorflesh(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-## Roma (96): +`per` ATK/DEF for each Rune used for its Arcane summon (10 since 2026-11-03).
-func _op_roma(f: Dictionary, op: Dictionary) -> int:
-	var me: int = f["src"]
-	var per: int = int(op.get("per", 10))
-	var n: int = cards[me].get("runes_used", 0)   # any non-Arcane summon (e.g. from Spent) used no Runes
-	cards[me]["base_atk"] = per * n
-	cards[me]["base_def"] = per * n
-	add_log("Roma uses %d Rune(s): becomes %d/%d." % [n, per * n, per * n])
-	return R.CONT
-
-
 ## QA final: a doubling in place shows like an application of the stacks it added (L8 "status"
 ## presentation event; the rules treat it as no new application).
 func _doubled_fx(u: int, s: String, added: int) -> void:
@@ -710,4 +719,80 @@ func _op_taunt(f: Dictionary, op: Dictionary) -> int:
 		change_hp(opp(int(f["ctl"])), -(dv - av), " (%s)" % f["label"])
 	else:
 		destroy(mine, "effect", int(f["src"]), int(f["ctl"]))
+	return R.CONT
+
+
+# ---------------------------------------------------------------- 2026-12-03 sheet
+
+## Muscle of the Marked Claw (198, 2026-12-03 sheet): "switch the ATK/DEF of one of your opponent's Unprotected Units
+## in this Column until the end of this turn". Freaky Funday's switch (GameCore.stat_breakdown, `swapped`) for the
+## target units only: ATK/DEF in card effects are not switched (swap_count is untouched). A unit switched twice is
+## switched back. Freaky Funday's own bookkeeping starts this turn here, so a later Funday does not clear it.
+func _op_swap_unit(f: Dictionary, op: Dictionary) -> int:
+	if swap_turn != turn:
+		swap_turn = turn
+		swap_count = 0
+	for u in refs(f, op["target"]):
+		if not unit_on_field(u):
+			continue
+		if swapped.has(u):
+			swapped.erase(u)
+			for m in cards[u]["mods"]:
+				m.erase("pre_swap")
+		else:
+			swapped[u] = true
+			for m in cards[u]["mods"]:
+				m["pre_swap"] = true
+		add_log("%s: the ATK and DEF of %s are switched until the end of this turn (now %d/%d)." % [f["label"], name_of(u), atk_of(u), def_of(u)])
+	return R.CONT
+
+
+## The card names player p may declare (An Auspicious Premonition, 235): every name in their own deck that can be
+## drawn (Extra Deck cards are never drawn), each once, in alphabetical order.
+func declarable_names(p: int) -> Array:
+	var seen := {}
+	for u in cards:
+		if int(cards[u]["owner"]) == p and not CardDB.is_extra_category(String(d(u)["category"])):
+			seen[String(d(u)["name"])] = true
+	var out: Array = seen.keys()
+	out.sort()
+	return out
+
+
+## An Auspicious Premonition (235): "Declare a card name". The frame's controller picks one of the names in their
+## own deck (declarable_names) into var `as`. A "mode" prompt (a list of labelled options) marked `declare_name`
+## for the bot (BotBrain.choose). The declared name is public.
+func _op_declare_name(f: Dictionary, op: Dictionary) -> int:
+	var names := declarable_names(int(f["ctl"]))
+	var ans: Variant = take_answer(f)
+	if ans != null:
+		var i := int(ans[0])
+		f["vars"][String(op["as"])] = String(names[i]) if i >= 0 and i < names.size() else ""
+		add_log("%s declares %s." % [pname(int(f["ctl"])), f["vars"][String(op["as"])]])
+		return R.CONT
+	if names.is_empty():
+		f["vars"][String(op["as"])] = ""
+		return R.CONT
+	var opts := []
+	for i in names.size():
+		opts.append({"v": i, "label": String(names[i])})
+	return ask(f, f["ctl"], "mode", String(op.get("prompt", "Declare a card name.")), opts, 1, 1, false, {"declare_name": true})
+
+
+## An Auspicious Premonition (235): "..., then draw a card. If it is the declared card: that card costs -2 AP until
+## the end of this turn. If it is not: discard that card and take -10 HP Damage." The declared name is var `var`;
+## a card with the same name is "the declared card". With no card to draw (fatigue) nothing else happens.
+func _op_premonition(f: Dictionary, op: Dictionary) -> int:
+	var p := int(f["ctl"])
+	var declared := String(f["vars"].get(String(op["var"]), ""))
+	var drawn := draw_cards(p, 1)
+	if drawn.is_empty():
+		return R.CONT
+	var u: int = drawn[0]
+	if declared != "" and String(d(u)["name"]) == declared:
+		add_log("%s draws the declared card, %s." % [pname(p), name_of(u)])
+		_splice(f, [{"op": "cost_turn", "target": u, "n": int(op.get("n", -2))}])
+		return R.CONT
+	add_log("%s does not draw the declared card." % pname(p))
+	_splice(f, [{"op": "move", "target": u, "to": "spent"}, {"op": "hp", "who": "self", "n": int(op.get("hp", -10))}])
 	return R.CONT

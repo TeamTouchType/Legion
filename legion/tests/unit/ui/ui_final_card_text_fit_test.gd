@@ -23,7 +23,9 @@ const READ_SCALE := 1.25
 ## Demented Apparition's new texts make it one of them; Akiramari's new Type sentence makes it longer still, so
 ## it reads in full from the 210 px hover up (and in its tooltip and inspector). Card name -> the scale from
 ## which its whole text must show.
-const LONGEST := {"Akiramari": 1.5, "Demented Apparition": 1.3}
+## 2026-12-03 sheet: Ultimate Dragon's and Bahatia's On Leave now open "If this Unit is Destroyed:", and a
+## Fusion's materials read under "Tribute Materials:"; both read in full from 1.3 (the 168 px offer up).
+const LONGEST := {"Akiramari": 1.5, "Demented Apparition": 1.3, "Ultimate Dragon": 1.3, "Bahatia": 1.3}
 
 
 func _texts() -> Array:

@@ -52,8 +52,8 @@ func _script(label: String, b: CardBrowser) -> void:
 		await _step(label, "type '%s'" % word.substr(0, i + 1), b, func(): b.set_query(word.substr(0, i + 1)), base)
 	for i in range(word.length() - 1, -1, -1):
 		await _step(label, "backspace to '%s'" % word.substr(0, i), b, func(): b.set_query(word.substr(0, i)), base)
-	await _step(label, "category Spell", b, func(): _pick(b, b.cat_opt, 3), base)
-	await _step(label, "cost 2 AP", b, func(): _pick(b, b.cost_opt, 3), base)
+	await _step(label, "category Spell", b, func(): b.set_filter("category", ["spell"]), base)
+	await _step(label, "cost 2 AP", b, func(): b.set_filter("cost", ["ap:2"]), base)
 	await _frames(3)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out_dir.path_join("%s_few_results.png" % label))

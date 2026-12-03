@@ -41,7 +41,7 @@ func test_summary_view_and_def_view_give_identical_rule_sections_for_every_card(
 		assert_array(sv.get("abilities", [])).override_failure_message("abilities differ for card %d" % id).is_equal(dv.get("abilities", []))
 		assert_str(String(sv["text"])).is_equal(String(dv["text"]))
 		n += 1
-	assert_int(n).is_equal(232)                           # 209 + the 23 cards of 2026-11-24
+	assert_int(n).is_equal(235)                           # 209 + the 23 cards of 2026-11-24 + 3 of 2026-12-03
 
 
 func test_spawn_and_larva_both_have_separate_sections() -> void:
@@ -71,8 +71,10 @@ func test_each_god_follows_its_soul_in_catalogue_order() -> void:
 	var rank := CardDB.catalogue_rank()
 	for pair in [[BURNING_SOUL, ZADUS], [204, HERETIC], [205, 22], [208, 161], [209, 21]]:
 		assert_int(int(rank[pair[1]])).override_failure_message("%s" % [pair]).is_equal(int(rank[pair[0]]) + 1)
-	# The Serpent parts sit between Soul of Crashing Ocean and Leviathan; Auric's Disciple before Auric.
-	assert_bool(int(rank[160]) < int(rank[SERPENT_TAIL]) and int(rank[SERPENT_TAIL]) < int(rank[LEVIATHAN])).is_true()
+	# 2026-12-03 sheet: Leviathan follows Soul of Crashing Ocean (the Serpent parts moved up among the Units,
+	# sheet index 86-88); Auric's Disciple before Auric.
+	assert_int(int(rank[LEVIATHAN])).is_equal(int(rank[160]) + 1)
+	assert_bool(int(rank[SERPENT_TAIL]) < int(rank[160])).is_true()
 	assert_int(int(rank[23])).is_equal(int(rank[207]) + 1)
 
 

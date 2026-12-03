@@ -324,7 +324,7 @@ func test_c029_sweeper_destroys_a_revealed_spell() -> void:
 	var sw := TB.unit(m, 0, SWEEPER, 0)
 	var spell := TB.set_card(m, 1, RUNE_STONE, 1)
 	m.cards[spell]["st"]["reveal"] = 1
-	assert_str(TB.ability(m, sw, _abil(m, sw, "Lose 1 AP: destroy a Spell/Trap with Reveal"))).is_equal("")
+	assert_str(TB.ability(m, sw, _abil(m, sw, "Lose 1 AP: destroy a Spell or Trap with Reveal"))).is_equal("")
 	TB.choose_uids(m, [spell])
 	_answer_all(m)
 	assert_str(CF.zone(m, spell)).is_equal("spent")
@@ -684,13 +684,14 @@ func test_c190_snow_tiger_paralyses_and_debilitates_the_unit_it_summons() -> voi
 
 
 # @cards 56
-func test_c056_razeon_reveal_is_optional_and_only_the_opponents() -> void:
+## 2026-12-03 sheet: the Reveal is mandatory again ("Apply Reveal to your opponent's Spells and Traps"); still only the
+## opponent's.
+func test_c056_razeon_reveals_only_the_opponents() -> void:
 	var m := TB.make()
 	var theirs := TB.set_card(m, 1, EMERGENCY_EVADE, 0)
 	var mine := TB.set_card(m, 0, EMERGENCY_EVADE, 0)
 	TB.special(m, 0, RAZEON, 0)
-	assert_str(TB.pend_kind(m)).is_equal("confirm")
-	TB.choose(m, ["Yes"])
+	assert_str(TB.pend_kind(m)).is_not_equal("confirm")
 	_answer_all(m)
 	assert_int(m.status_count(theirs, "reveal")).is_equal(1)
 	assert_int(m.status_count(mine, "reveal")).is_equal(0)
@@ -980,10 +981,11 @@ func test_c052_hero_appears_answers_a_summon_with_20_atk_or_more() -> void:
 
 
 # @cards 84
-func test_c084_assassinate_targets_16_def_or_less() -> void:
+## 2026-12-03 sheet: 14 DEF or less (was 16).
+func test_c084_assassinate_targets_14_def_or_less() -> void:
 	var m := TB.make()
-	var low := TB.unit(m, 1, MAGE, 0, "atk", 8, 16)
-	var high := TB.unit(m, 1, MAGE, 1, "atk", 8, 18)
+	var low := TB.unit(m, 1, MAGE, 0, "atk", 8, 14)
+	var high := TB.unit(m, 1, MAGE, 1, "atk", 8, 16)
 	TB.cast(m, 0, ASSASSINATE)
 	assert_array(CF.offered(m)).contains_exactly([low])
 	TB.choose_uids(m, [low])
@@ -993,11 +995,12 @@ func test_c084_assassinate_targets_16_def_or_less() -> void:
 
 
 # @cards 136
-func test_c136_equaliser_destroys_units_with_16_atk_or_more() -> void:
+## 2026-12-03 sheet: 20 ATK or more (was 16).
+func test_c136_equaliser_destroys_units_with_20_atk_or_more() -> void:
 	var m := TB.make()
-	var at16 := TB.unit(m, 1, MAGE, 0, "atk", 16)
-	var at14 := TB.unit(m, 1, MAGE, 1, "atk", 14)
+	var at20 := TB.unit(m, 1, MAGE, 0, "atk", 20)
+	var at16 := TB.unit(m, 1, MAGE, 1, "atk", 16)
 	TB.cast(m, 0, EQUALISER)
 	_answer_all(m)
-	assert_bool(m.on_field(at16)).is_false()
-	assert_bool(m.on_field(at14)).is_true()
+	assert_bool(m.on_field(at20)).is_false()
+	assert_bool(m.on_field(at16)).is_true()

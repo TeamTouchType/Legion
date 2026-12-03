@@ -43,7 +43,7 @@ func _stove_offered(m: MatchEngine) -> bool:
 # ---------------------------------------------------------------- B1 Hot Stove
 
 func test_b1_hot_stove_answers_a_start_of_turn_power_effect() -> void:
-	for pw_id in [RITUAL_SANCT, OPTIONS]:
+	for pw_id in [OPTIONS]:                                  # 2026-12-03: Arcane Sanct (91) is once per turn now
 		var m := TB.make()                                   # turn 1: player 0
 		TB.set_card(m, RESPONDER, HOT_STOVE, 0)
 		var pw := TB.power(m, SUMMONER, pw_id, 0)

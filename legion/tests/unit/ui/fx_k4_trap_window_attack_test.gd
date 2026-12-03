@@ -56,6 +56,13 @@ func _sounds(tags: Array, name: String) -> int:
 	return tags.filter(func(t): return t == "sfx:" + name).size()
 
 
+## 2026-12-03: Dimensional Conversion answers only when the attacker's side has 3 or more Units: two
+## back-row Units for the attacking player.
+func _crowd(m: MatchEngine) -> void:
+	TB.unit(m, ATTACKER, TB.WATER, 4, "def", 0, 10)
+	TB.unit(m, ATTACKER, TB.WATER, 5, "def", 0, 10)
+
+
 ## Player 1's Battle Phase: an attacker and player 0's sturdy Defense unit with `trap` set in its column.
 func _board(trap: int = DAMAGE_CONVERSION) -> Dictionary:
 	var m := TB.make()
@@ -64,6 +71,7 @@ func _board(trap: int = DAMAGE_CONVERSION) -> Dictionary:
 	var a2 := TB.unit(m, ATTACKER, TB.WATER, 1, "atk", 10, 10)
 	var wall := TB.unit(m, DEFENDER, TB.WATER, 0, "def", 5, 40)
 	var t := TB.set_card(m, DEFENDER, trap, 0)
+	_crowd(m)
 	return {"m": m, "a1": a1, "a2": a2, "wall": wall, "trap": t}
 
 
@@ -192,6 +200,7 @@ func test_direct_attack_waits_for_the_trap_prompt_too() -> void:
 	TB.p1_battle(m)
 	var att := TB.unit(m, ATTACKER, TB.WATER, 0, "atk", 10, 10)
 	TB.set_card(m, DEFENDER, DAMAGE_CONVERSION, 0)        # the attacker's column (Defensive Rally answers only an attack on a unit since 2026-11-10)
+	_crowd(m)
 	var since0 := _since(m)
 	assert_str(TB.attack(m, att, -1)).is_empty()
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
@@ -214,6 +223,7 @@ func test_killing_blow_after_a_trap_prompt_plays_once_after_it() -> void:
 	TB.p1_battle(m)
 	var att := TB.unit(m, ATTACKER, TB.WATER, 0, "atk", 30, 10)
 	TB.set_card(m, DEFENDER, DAMAGE_CONVERSION, 0)        # the attacker's column (Defensive Rally answers only an attack on a unit since 2026-11-10)
+	_crowd(m)
 	m.players[DEFENDER]["hp"] = 12
 	var since0 := _since(m)
 	assert_str(TB.attack(m, att, -1)).is_empty()
@@ -242,6 +252,7 @@ func test_zero_damage_direct_attack_still_strikes_when_it_resolves() -> void:
 	TB.p1_battle(m)
 	var att := TB.unit(m, ATTACKER, TB.WATER, 0, "atk", 0, 10)
 	TB.set_card(m, DEFENDER, DAMAGE_CONVERSION, 0)        # the attacker's column (Defensive Rally answers only an attack on a unit since 2026-11-10)
+	_crowd(m)
 	assert_str(TB.attack(m, att, -1)).is_empty()
 	var since := _since(m)
 	var hp: int = m.players[DEFENDER]["hp"]

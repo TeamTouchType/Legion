@@ -81,15 +81,18 @@ func test_c034_dragon_of_the_cave_bonus_ends_when_it_leaves() -> void:
 
 # ---------------------------------------------------------------- 45 Magic Cylinder
 
-func test_c045_magic_cylinder_reflects_attacker_atk_and_costs_one_more() -> void:
+# 2026-12-03: needs the opponent to have 3 or more Units, and no longer costs +1 once activated.
+func test_c045_magic_cylinder_reflects_attacker_atk_and_keeps_its_cost() -> void:
 	var m := CF.p1_battle()
 	var cyl := TB.set_card(m, 0, 45, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 30)
+	TB.unit(m, 1, TB.WATER, 4)
+	TB.unit(m, 1, TB.WATER, 5)
 	var d := TB.unit(m, 0, TB.WATER, 0)
 	TB.attack(m, a, d)
 	TB.choose(m, ["Activate Dimensional Redirect"])
 	assert_int(CF.hp(m, 1)).is_equal(GameCore.START_HP - 30)
-	assert_int(m.current_cost(cyl)).is_equal(2 + 1)            # Dimensional Redirect costs 2 since 2026-11-10
+	assert_int(m.current_cost(cyl)).is_equal(2)                # Dimensional Redirect costs 2 since 2026-11-10
 
 
 # 2026-11-03 (intent changed on purpose, replaces C-03): the trigger is the attacker's column,
@@ -98,25 +101,29 @@ func test_c045_magic_cylinder_follows_the_attackers_column_direct_attacks_includ
 	var m := CF.p1_battle()
 	TB.set_card(m, 0, 45, 0)
 	var a := TB.unit(m, 1, TB.WATER, 1, "atk", 30)           # attacker in column 2
+	TB.unit(m, 1, TB.WATER, 3)
+	TB.unit(m, 1, TB.WATER, 5)
 	var mine := TB.unit(m, 0, TB.WATER, 0)
 	TB.attack(m, a, mine)                                    # attack on the Trap's column 1
 	assert_bool(CF.labels(m).has("Activate Dimensional Redirect")).is_false()
 	var m2 := CF.p1_battle()
 	TB.set_card(m2, 0, 45, 0)
 	var a2 := TB.unit(m2, 1, TB.WATER, 0, "atk", 30)
+	TB.unit(m2, 1, TB.WATER, 4)                              # 2026-12-03: 3 or more opposing Units
+	TB.unit(m2, 1, TB.WATER, 5)
 	TB.attack(m2, a2, -1)                                    # direct attack from column 1
 	assert_bool(CF.labels(m2).has("Activate Dimensional Redirect")).is_true()
 
 
 # ---------------------------------------------------------------- 46 Mirror Force
 
-func test_c046_mirror_force_destroys_only_attack_stance_units_at_four_cards() -> void:
+# 2026-12-03: "If your opponent has 3 or more Units" (was 4 or more cards on the Field).
+func test_c046_mirror_force_destroys_only_attack_stance_units_at_three_units() -> void:
 	var m := CF.p1_battle()
 	TB.set_card(m, 0, 46, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0)
 	var atk2 := TB.unit(m, 1, TB.WATER, 1)
 	var defender := TB.unit(m, 1, TB.WATER, 2, "def")
-	TB.set_card(m, 1, 49, 0)                                 # 4th opposing card
 	TB.attack(m, a, -1)
 	TB.choose(m, ["Activate Sorcerer's Forcefield"])
 	assert_str(CF.zone(m, a)).is_equal("spent")
@@ -125,12 +132,13 @@ func test_c046_mirror_force_destroys_only_attack_stance_units_at_four_cards() ->
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP)
 
 
-func test_c046_mirror_force_unavailable_with_three_opposing_cards() -> void:
+func test_c046_mirror_force_unavailable_with_two_opposing_units_and_two_powers() -> void:
 	var m := CF.p1_battle()
 	TB.set_card(m, 0, 46, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0)
 	TB.unit(m, 1, TB.WATER, 1)
-	TB.unit(m, 1, TB.WATER, 2)
+	TB.power(m, 1, 92, 0)
+	TB.power(m, 1, 92, 1)
 	TB.attack(m, a, -1)
 	assert_bool(CF.labels(m).has("Activate Sorcerer's Forcefield")).is_false()
 

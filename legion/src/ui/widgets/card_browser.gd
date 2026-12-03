@@ -52,8 +52,9 @@ const FILTER_H := 36.0
 ## Seconds a keyboard / programmatic scroll takes to glide a card into view.
 const SCROLL_TIME := 0.22
 
+## The cost filter's values ([label, value]; the "Any cost" row is the filter's own).
 const COST_OPTIONS := [
-	["Any cost", ""], ["0 AP", "ap:0"], ["1 AP", "ap:1"], ["2 AP", "ap:2"], ["3 AP", "ap:3"],
+	["0 AP", "ap:0"], ["1 AP", "ap:1"], ["2 AP", "ap:2"], ["3 AP", "ap:3"],
 	["4 AP", "ap:4"], ["5+ AP", "ap:5+"], ["Fusion", "kind:fusion"], ["Arcane", "kind:arcane"],
 	["Spirit", "kind:spirit"],
 ]
@@ -76,12 +77,23 @@ var pool: Array = []
 ## in their sheet-index place, marked with mark_transform_only(). Set before build(). Only the card
 ## list sets it; the deck builder and the Add a card reward stay collectible-only.
 var include_transform_only: bool = false
+## 2026-12-03 (owner: "when you search transform it should show units that are transformed into,
+## including medium/final evolutions ... in the deck builder"): the deck builder's catalogue also holds
+## the transformation-only forms (marked like the card list's) but lists them only while a search is
+## typed or the Transformed box is ticked; with neither it lists the collectible cards alone. Set
+## before build(). The owner keeps them out of decks (view and inspect only).
+var transform_only_on_search: bool = false
 
 var search: LineEdit
-var cat_opt: OptionButton
-var type_opt: OptionButton
-var race_opt: OptionButton
-var cost_opt: OptionButton
+## 2026-12-03 (owner: "the filters need to be multi-select"): the category, Type, Race and cost
+## filters tick any number of values (MultiFilter). Set them in code with set_filter().
+var cat_filter: MultiFilter
+var type_filter: MultiFilter
+var race_filter: MultiFilter
+var cost_filter: MultiFilter
+## The "Transformed" check box (2026-12-03): on, only the transformation-only forms are listed. Only
+## a browser that holds them has it (lists_transform_only()); null otherwise.
+var transformed_check: SettingsForm.HouseCheck
 var sort_opt: OptionButton
 var scroll: SmoothScroll
 ## The scroll area around `scroll` (fade masks, track).
@@ -102,6 +114,8 @@ var _search_row: HBoxContainer
 var _def_list: Array = []
 var _pos: Dictionary = {}
 var _hay: Dictionary = {}
+## Card id -> true for the browsed transformation-only forms (the Transformed filter).
+var _transform_only: Dictionary = {}
 ## Card id -> true while its cell is shown (the filters pass it).
 var _shown: Dictionary = {}
 ## The sort the grid's children are in now ("" before build).
@@ -136,6 +150,8 @@ func build() -> void:
 		var d: Dictionary = _def_list[i]
 		_pos[int(d["id"])] = i
 		_hay[int(d["id"])] = search_text(d)
+		if is_transform_only(int(d["id"])):
+			_transform_only[int(d["id"])] = true
 	_build_filters()
 	var stack := Control.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -167,41 +183,75 @@ func build() -> void:
 
 # ------------------------------------------------------------ pure logic (testable)
 
-## True if card def `d` passes the filters. Empty string means "any".
-## cost is "", "ap:N", "ap:5+" or "kind:fusion|arcane|spirit". The search matches every word
-## against the name, rules text, race, type and category name.
-static func matches(d: Dictionary, query: String, category: String, type: String, race: String, cost: String) -> bool:
-	if category != "" and d["category"] != category:
+## True if card def `d` passes the filters. Each filter is an Array of accepted values (empty = any);
+## a card passes a filter when it matches ANY of its values, and must pass EVERY filter (2026-12-03:
+## multi-select). A plain String is still read as one value ("" = any). Cost values are "ap:N",
+## "ap:5+" or "kind:fusion|arcane|spirit". The search matches every word against the name, rules
+## text, race, type and category name.
+static func matches(d: Dictionary, query: String, category: Variant, type: Variant, race: Variant, cost: Variant) -> bool:
+	var cats := _values(category)
+	if not cats.is_empty() and not cats.has(String(d["category"])):
 		return false
-	if type != "" and String(d["type"] if d["type"] != null else "") != type:
+	var types := _values(type)
+	if not types.is_empty() and not types.has(String(d["type"] if d["type"] != null else "")):
 		return false
-	if race != "" and String(d["race"] if d["race"] != null else "") != race:
+	var races := _values(race)
+	if not races.is_empty() and not races.has(String(d["race"] if d["race"] != null else "")):
 		return false
-	if cost != "":
-		var parts := cost.split(":")
-		if parts[0] == "kind":
-			if d["cost_kind"] != parts[1]:
-				return false
-		else:
-			if d["cost_kind"] != "ap" or d["cost"] == null:
-				return false
-			if parts[1].ends_with("+"):
-				if int(d["cost"]) < int(parts[1].trim_suffix("+")):
-					return false
-			elif int(d["cost"]) != int(parts[1]):
-				return false
+	var costs := _values(cost)
+	if not costs.is_empty():
+		var any := false
+		for c in costs:
+			if cost_matches(d, String(c)):
+				any = true
+				break
+		if not any:
+			return false
 	var q := query.strip_edges().to_lower()
 	if q != "":
 		return words_match(search_text(d), q.split(" ", false))
 	return true
 
 
+## True when card def `d` has cost `spec` ("ap:N", "ap:5+" or "kind:fusion|arcane|spirit").
+static func cost_matches(d: Dictionary, spec: String) -> bool:
+	var parts := spec.split(":")
+	if parts.size() < 2:
+		return false
+	if parts[0] == "kind":
+		return d["cost_kind"] == parts[1]
+	if d["cost_kind"] != "ap" or d["cost"] == null:
+		return false
+	if parts[1].ends_with("+"):
+		return int(d["cost"]) >= int(parts[1].trim_suffix("+"))
+	return int(d["cost"]) == int(parts[1])
+
+
+## A filter argument as a list of values: an Array as is, a String as one value ("" = none).
+static func _values(v: Variant) -> Array:
+	if v is Array:
+		return v
+	if v is PackedStringArray:
+		return Array(v)
+	var s := String(v) if v != null else ""
+	return [] if s == "" else [s]
+
+
 ## The lower-case text the search looks in for card def `d`: its name, rules text, race, type and
 ## category name (the browser caches it per card at build()).
+## A transformation-only form also answers to "transformed" (2026-12-03: searching "transform"
+## lists the forms beside the cards whose text mentions Transform).
 static func search_text(d: Dictionary) -> String:
-	return " ".join([String(d["name"]), String(MatchView._rules_text(d)),
+	var parts := [String(d["name"]), String(MatchView._rules_text(d)),
 		String(d["race"] if d["race"] != null else ""), String(d["type"] if d["type"] != null else ""),
-		String(UIStyle.CATEGORY_NAMES.get(d["category"], ""))]).to_lower()
+		String(UIStyle.CATEGORY_NAMES.get(d["category"], ""))]
+	if is_transform_only(int(d["id"])):
+		parts.append(TRANSFORM_ONLY_WORD)
+	return " ".join(parts).to_lower()
+
+
+## The search word every transformation-only form carries (search_text).
+const TRANSFORM_ONLY_WORD := "transformed"
 
 
 ## True when every search word in `words` (lower case) occurs in `hay`.
@@ -267,7 +317,7 @@ func _defs() -> Array:
 	if _built and not _def_list.is_empty():
 		return _def_list
 	if pool.is_empty():
-		if include_transform_only:
+		if lists_transform_only():
 			var every := CardDB.all()
 			every.sort_custom(func(a, b): return CardDB.catalogue_before(a, b))
 			return every
@@ -294,19 +344,65 @@ func set_query(text: String) -> void:
 	refresh()
 
 
+## True when this browser holds the transformation-only forms (include_transform_only: always
+## listed; transform_only_on_search: listed while searching or with the Transformed box ticked).
+func lists_transform_only() -> bool:
+	return pool.is_empty() and (include_transform_only or transform_only_on_search)
+
+
 ## True when card `id` is a transformation-only form (listed only with include_transform_only).
 static func is_transform_only(id: int) -> bool:
 	return CardDB.has(id) and not CardDB.is_collectible(id)
 
 
-## Resets the search, every filter and the sort.
+## Resets the search, every filter (and the Transformed box) and the sort.
 func clear_filters() -> void:
 	search.text = ""
-	for o in [cat_opt, type_opt, race_opt, cost_opt, sort_opt]:
-		if o != null:
-			o.select(0)
+	for f in _filters().values():
+		(f as MultiFilter).set_values([])
+	if transformed_check != null:
+		transformed_check.set_pressed_no_signal(false)
+		transformed_check.tick = 0.0
 	_select_default_sort()
 	refresh()
+
+
+## The multi-select filters by key: "category", "type", "race", "cost".
+func _filters() -> Dictionary:
+	if cat_filter == null:
+		return {}
+	return {"category": cat_filter, "type": type_filter, "race": race_filter, "cost": cost_filter}
+
+
+## Ticks exactly `values` in filter `key` ("category", "type", "race" or "cost"; values as in
+## matches(): category keys, Type / Race names, cost specs) and refreshes. [] = any.
+func set_filter(key: String, values: Array) -> void:
+	var f: MultiFilter = _filters().get(key)
+	assert(f != null, "CardBrowser.set_filter: unknown filter '%s'" % key)
+	if f == null:
+		return
+	f.set_values(values)
+	refresh()
+
+
+## The values ticked in filter `key` ([] = any).
+func filter_values(key: String) -> Array:
+	var f: MultiFilter = _filters().get(key)
+	return [] if f == null else f.values()
+
+
+## Turns the Transformed filter on or off and refreshes (no-op without the box).
+func set_transformed_only(on: bool) -> void:
+	if transformed_check == null:
+		return
+	transformed_check.set_pressed_no_signal(on)
+	transformed_check.tick = 1.0 if on else 0.0
+	refresh()
+
+
+## True while the Transformed box is ticked.
+func transformed_only() -> bool:
+	return transformed_check != null and transformed_check.button_pressed
 
 
 ## Puts the sort selector on `default_sort` (B8).
@@ -435,15 +531,20 @@ func refresh() -> void:
 		return
 	if _search_timer != null:
 		_search_timer.stop()
-	var cat := _sel(cat_opt)
-	var type := _sel(type_opt)
-	var race := _sel(race_opt)
-	var cost := _sel(cost_opt)
+	var cat := cat_filter.values()
+	var type := type_filter.values()
+	var race := race_filter.values()
+	var cost := cost_filter.values()
+	var only_t := transformed_only()
 	var words := search.text.strip_edges().to_lower().split(" ", false)
+	# The deck builder (transform_only_on_search) keeps its forms out of an unsearched list.
+	var forms_on := include_transform_only or only_t or not words.is_empty()
 	var n := 0
 	for d in _def_list:
 		var id := int(d["id"])
-		var show := matches(d, "", cat, type, race, cost) and (words.is_empty() or words_match(String(_hay[id]), words))
+		var form := _transform_only.has(id)
+		var show := ((form and forms_on) or (not form and not only_t)) and matches(d, "", cat, type, race, cost) \
+			and (words.is_empty() or words_match(String(_hay[id]), words))
 		if show != bool(_shown.get(id, false)):
 			_shown[id] = show
 			var c: Dictionary = _cells[id]
@@ -479,9 +580,9 @@ static func style_edit(le: LineEdit, err: bool = false) -> void:
 			sb.border_width_top = 2
 	if not err:
 		n.border_color = Color(UIStyle.BRONZE, 0.85)
-	n.shadow_color = Color(1, 0.85, 0.5, 0.06)
-	n.shadow_size = 1
-	n.shadow_offset = Vector2(0, 1)
+	# 2026-12-03 (owner: shadows make content stand out): the soft DEPTH_RAISED drop shadow (was a 6 %
+	# 1 px gold glow).
+	UIStyle.lift(n, UIStyle.DEPTH_RAISED)
 	f.shadow_color = Color(UIStyle.GOLD, 0.22)
 	f.shadow_size = 6
 	le.add_theme_stylebox_override("normal", n)
@@ -514,19 +615,25 @@ func _build_filters() -> void:
 	var filters := HFlowContainer.new()
 	UIStyle.pad(filters, "sm")
 	add_child(filters)
-	cat_opt = OptionButton.new()
-	cat_opt.add_item("Any category")
-	cat_opt.set_item_metadata(0, "")
+	var cats: Array = []
 	for k in UIStyle.CATEGORY_NAMES:
-		cat_opt.add_item(UIStyle.CATEGORY_NAMES[k])
-		cat_opt.set_item_metadata(cat_opt.item_count - 1, k)
-	type_opt = _opt(CardDB.ELEMENTS, "Any Type")
-	race_opt = _opt(CardDB.RACES, "Any Race")
-	cost_opt = OptionButton.new()
-	for c in COST_OPTIONS:
-		cost_opt.add_item(c[0])
-		cost_opt.set_item_metadata(cost_opt.item_count - 1, c[1])
-	var opts := [cat_opt, type_opt, race_opt, cost_opt]
+		cats.append([UIStyle.CATEGORY_NAMES[k], k])
+	cat_filter = MultiFilter.new("Any category", "Categories", cats)
+	type_filter = MultiFilter.new("Any Type", "Types", _pairs(CardDB.ELEMENTS))
+	race_filter = MultiFilter.new("Any Race", "Races", _pairs(CardDB.RACES))
+	cost_filter = MultiFilter.new("Any cost", "Costs", COST_OPTIONS)
+	for f in [cat_filter, type_filter, race_filter, cost_filter]:
+		f.custom_minimum_size.y = FILTER_H
+		f.changed.connect(refresh)
+		filters.add_child(f)
+	if lists_transform_only():
+		transformed_check = SettingsForm.HouseCheck.new("Transformed")
+		transformed_check.name = "TransformedCheck"
+		transformed_check.custom_minimum_size.y = FILTER_H
+		transformed_check.add_theme_font_size_override("font_size", 15)
+		transformed_check.toggled.connect(func(_on): refresh())
+		filters.add_child(transformed_check)
+	var opts := []
 	if with_sort:
 		sort_opt = OptionButton.new()
 		for c in SORT_OPTIONS:
@@ -588,14 +695,9 @@ func search_pending() -> bool:
 	return _search_timer != null and not _search_timer.is_stopped()
 
 
-func _opt(items: Array, first: String) -> OptionButton:
-	var o := OptionButton.new()
-	o.add_item(first)
-	o.set_item_metadata(0, "")
-	for it in items:
-		o.add_item(String(it))
-		o.set_item_metadata(o.item_count - 1, String(it))
-	return o
+## [label, value] pairs of the names in `items` (label = value).
+static func _pairs(items: Array) -> Array:
+	return items.map(func(it): return [String(it), String(it)])
 
 
 func _sel(o: OptionButton) -> String:
@@ -665,7 +767,7 @@ func _make_cell(d: Dictionary) -> Control:
 	c.add_child(w)
 	if CardDB.is_disabled(id):
 		mark_disabled(w)
-	if include_transform_only and is_transform_only(id):
+	if lists_transform_only() and is_transform_only(id):
 		mark_transform_only(w)
 	if status != "full":
 		var warn := PanelContainer.new()
@@ -871,3 +973,128 @@ class CardGrid extends Container:
 
 	func _init() -> void:
 		child_exiting_tree.connect(_on_child_exiting)
+
+
+## The popup check box icons of a MultiFilter (UIStyle's check box at the popup's row size). Cached.
+static var _box_icons := {}
+
+
+static func box_icon(on: bool) -> Texture2D:
+	if not _box_icons.has(on):
+		var img := UIStyle._check_icon(on).get_image()
+		img.resize(MultiFilter.BOX_PX, MultiFilter.BOX_PX, Image.INTERPOLATE_LANCZOS)
+		_box_icons[on] = ImageTexture.create_from_image(img)
+	return _box_icons[on]
+
+
+## 2026-12-03 (owner: "the filters need to be multi-select"): a filter in the house dropdown look
+## whose list ticks any number of values, staying open while ticking. Its first row ("Any ...")
+## clears the ticks and closes the list. Nothing ticked = any. Its label is the "Any ..." text, the
+## one ticked value's name, or a count ("2 Types"). It is as wide as its longest label, so ticking
+## never moves the row.
+##
+##     var f := CardBrowser.MultiFilter.new("Any Race", "Races", [["Mage", "Mage"], ["God", "God"]])
+##     f.changed.connect(refresh)   # the player ticked or cleared something
+##     f.set_values(["God"])        # in code: no signal
+class MultiFilter extends MenuButton:
+	## The player ticked, unticked or cleared a value (not emitted by set_values()).
+	signal changed
+
+	## Popup check box size (px).
+	const BOX_PX := 18
+	## Popup index of the first value row (row 0 is "Any ...", row 1 a separator).
+	const FIRST := 2
+
+	## Label with nothing ticked ("Any Type").
+	var any_text: String
+	## Count label noun ("Types" -> "2 Types").
+	var plural: String
+	## [label, value] per value row, in list order.
+	var options: Array
+	var _ticked: Array = []
+
+	func _init(any_label: String, plural_noun: String, opts: Array) -> void:
+		any_text = any_label
+		plural = plural_noun
+		options = opts
+		flat = false
+		focus_mode = Control.FOCUS_NONE
+		alignment = HORIZONTAL_ALIGNMENT_LEFT
+		icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		SettingsForm.style_dropdown_button(self)
+		var p := get_popup()
+		p.hide_on_checkable_item_selection = false
+		p.add_radio_check_item(any_label)
+		p.add_separator()
+		for i in opts.size():
+			p.add_check_item(String(opts[i][0]))
+			p.set_item_metadata(FIRST + i, String(opts[i][1]))
+		p.add_theme_icon_override("checked", CardBrowser.box_icon(true))
+		p.add_theme_icon_override("unchecked", CardBrowser.box_icon(false))
+		p.index_pressed.connect(_on_index)
+		_sync()
+
+	## The ticked values, in list order ([] = any).
+	func values() -> Array:
+		return _ticked.duplicate()
+
+	## Ticks exactly `vals` (unknown values are ignored); [] = any. Emits nothing.
+	func set_values(vals: Array) -> void:
+		var want := {}
+		for v in vals:
+			want[String(v)] = true
+		_ticked.clear()
+		for o in options:
+			if want.has(String(o[1])):
+				_ticked.append(String(o[1]))
+		_sync()
+
+	## The button's label for the current ticks.
+	func label_text() -> String:
+		if _ticked.is_empty():
+			return any_text
+		if _ticked.size() == 1:
+			for o in options:
+				if String(o[1]) == _ticked[0]:
+					return String(o[0])
+		return "%d %s" % [_ticked.size(), plural]
+
+	func _on_index(i: int) -> void:
+		var p := get_popup()
+		if i == 0:
+			set_values([])
+			p.hide()
+		elif i >= FIRST:
+			var v := String(p.get_item_metadata(i))
+			var vals := values()
+			if vals.has(v):
+				vals.erase(v)
+			else:
+				vals.append(v)
+			set_values(vals)
+		else:
+			return
+		changed.emit()
+
+	func _sync() -> void:
+		var p := get_popup()
+		p.set_item_checked(0, _ticked.is_empty())
+		for i in options.size():
+			p.set_item_checked(FIRST + i, _ticked.has(String(options[i][1])))
+		text = label_text()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_THEME_CHANGED:
+			# The house dropdown arrow, and room for the longest label beside it.
+			icon = get_theme_icon("arrow", "OptionButton")
+			var f := get_theme_font("font")
+			var fs := get_theme_font_size("font_size")
+			var labels: Array = [any_text, "%d %s" % [options.size(), plural]]
+			for o in options:
+				labels.append(String(o[0]))
+			var w := 0.0
+			for t in labels:
+				w = maxf(w, f.get_string_size(String(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+			var sb := get_theme_stylebox("normal")
+			var iw := icon.get_width() if icon != null else 0
+			custom_minimum_size.x = ceilf(w + sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT) + iw + get_theme_constant("h_separation"))
