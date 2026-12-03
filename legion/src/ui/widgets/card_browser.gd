@@ -1,6 +1,6 @@
 class_name CardBrowser
 extends VBoxContainer
-## Shared card browsing component (F14, used by the Card catalogue screen and the deck builder):
+## Shared card browsing component (F14, used by the Card list screen, the deck builder and the Add a card reward):
 ## a search field and filter row over a responsive, smoothly scrolling grid of 2:3 cards.
 ## Browsing only: it never edits a deck. Owners listen to its signals and decorate cells through
 ## `footer(id)` / `set_marked(id, on)` (the deck builder puts its count tags there).
@@ -52,13 +52,14 @@ const FILTER_H := 36.0
 ## Seconds a keyboard / programmatic scroll takes to glide a card into view.
 const SCROLL_TIME := 0.22
 
-## The cost filter's values ([label, value]; the "Any cost" row is the filter's own).
+## The cost filter's values ([label, value]).
 const COST_OPTIONS := [
 	["0 AP", "ap:0"], ["1 AP", "ap:1"], ["2 AP", "ap:2"], ["3 AP", "ap:3"],
 	["4 AP", "ap:4"], ["5+ AP", "ap:5+"], ["Fusion", "kind:fusion"], ["Arcane", "kind:arcane"],
 	["Spirit", "kind:spirit"],
 ]
-const SORT_OPTIONS := [["Catalogue order", "index"], ["Name", "name"], ["Cost", "cost"], ["Highest ATK", "atk"], ["Highest DEF", "def"]]
+## 2026-12-03 batch 2 (owner FB-3: "Change 'catalog order' to 'Sort'"): the sheet-index entry reads "Sort".
+const SORT_OPTIONS := [["Sort", "index"], ["Name", "name"], ["Cost", "cost"], ["Highest ATK", "atk"], ["Highest DEF", "def"]]
 
 ## Height reserved under each card for the owner's footer content (0 = none).
 var footer_h: int = 0
@@ -72,28 +73,36 @@ var selected_id: int = -1
 ## Rewards v2 (24 Nov): when not empty, only these card ids are browsable (the Add a card reward's
 ## pool); set before build(). Empty: every collectible card.
 var pool: Array = []
-## Playtest 2 Dec 2026 (owner: "Card list should show transformed cards but mark them"): also list
+## Playtest 2 Dec 2026 (owner: "Card list should show transformed cards but mark them"): also hold
 ## the transformation-only forms (CardDB.is_collectible false: the Gods, Leviathan, Symbiote Larva ...)
-## in their sheet-index place, marked with mark_transform_only(). Set before build(). Only the card
-## list sets it; the deck builder and the Add a card reward stay collectible-only.
+## in their sheet-index place, marked with mark_transform_only(), and offer the Transformed / Disabled
+## dropdown (special_filter). Set before build(). The card list and the deck builder set it (the deck
+## builder keeps the forms out of decks: view and inspect only); the Add a card reward does not.
 var include_transform_only: bool = false
-## 2026-12-03 (owner: "when you search transform it should show units that are transformed into,
-## including medium/final evolutions ... in the deck builder"): the deck builder's catalogue also holds
-## the transformation-only forms (marked like the card list's) but lists them only while a search is
-## typed or the Transformed box is ticked; with neither it lists the collectible cards alone. Set
-## before build(). The owner keeps them out of decks (view and inspect only).
-var transform_only_on_search: bool = false
 
 var search: LineEdit
-## 2026-12-03 (owner: "the filters need to be multi-select"): the category, Type, Race and cost
-## filters tick any number of values (MultiFilter). Set them in code with set_filter().
+## 2026-12-03 (owner: "the filters need to be multi-select"; batch 2 FB-1 / FB-4: tick boxes only,
+## all ticked by default): the category, Type, Race and cost filters (MultiFilter). A card passes a
+## filter when its value is ticked; every value ticked = no filtering, none = no card. Set them in
+## code with set_filter() / reset_filter().
 var cat_filter: MultiFilter
 var type_filter: MultiFilter
 var race_filter: MultiFilter
 var cost_filter: MultiFilter
-## The "Transformed" check box (2026-12-03): on, only the transformation-only forms are listed. Only
-## a browser that holds them has it (lists_transform_only()); null otherwise.
-var transformed_check: SettingsForm.HouseCheck
+## 2026-12-03 batch 2 (owner FB-5): the Transformed / Disabled dropdown (a MultiFilter, key "special").
+## "Transformed" (ticked by default) lists the transformation-only forms; "Disabled" (unticked by
+## default) lists the cards switched off in the sheet (CardDB.is_disabled), greyed by mark_disabled.
+## Only a browser that holds the forms has it (lists_transform_only()); null otherwise.
+var special_filter: MultiFilter
+## special_filter's values.
+const SPECIAL_TRANSFORMED := "transformed"
+const SPECIAL_DISABLED := "disabled"
+## special_filter's options and default ticks.
+const SPECIAL_OPTIONS := [["Transformed", SPECIAL_TRANSFORMED], ["Disabled", SPECIAL_DISABLED]]
+const SPECIAL_DEFAULT := [SPECIAL_TRANSFORMED]
+## special_filter's closed labels: both ticked, none ticked (one ticked: its name).
+const SPECIAL_BOTH_TEXT := "Transformed, Disabled"
+const SPECIAL_NONE_TEXT := "Standard cards"
 var sort_opt: OptionButton
 var scroll: SmoothScroll
 ## The scroll area around `scroll` (fade masks, track).
@@ -114,8 +123,10 @@ var _search_row: HBoxContainer
 var _def_list: Array = []
 var _pos: Dictionary = {}
 var _hay: Dictionary = {}
-## Card id -> true for the browsed transformation-only forms (the Transformed filter).
+## Card id -> true for the browsed transformation-only forms (the Transformed option).
 var _transform_only: Dictionary = {}
+## Card id -> true for the browsed disabled cards (the Disabled option).
+var _disabled: Dictionary = {}
 ## Card id -> true while its cell is shown (the filters pass it).
 var _shown: Dictionary = {}
 ## The sort the grid's children are in now ("" before build).
@@ -152,6 +163,8 @@ func build() -> void:
 		_hay[int(d["id"])] = search_text(d)
 		if is_transform_only(int(d["id"])):
 			_transform_only[int(d["id"])] = true
+		if CardDB.is_disabled(int(d["id"])):
+			_disabled[int(d["id"])] = true
 	_build_filters()
 	var stack := Control.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -344,10 +357,9 @@ func set_query(text: String) -> void:
 	refresh()
 
 
-## True when this browser holds the transformation-only forms (include_transform_only: always
-## listed; transform_only_on_search: listed while searching or with the Transformed box ticked).
+## True when this browser holds the transformation-only forms (include_transform_only, no pool).
 func lists_transform_only() -> bool:
-	return pool.is_empty() and (include_transform_only or transform_only_on_search)
+	return pool.is_empty() and include_transform_only
 
 
 ## True when card `id` is a transformation-only form (listed only with include_transform_only).
@@ -355,27 +367,30 @@ static func is_transform_only(id: int) -> bool:
 	return CardDB.has(id) and not CardDB.is_collectible(id)
 
 
-## Resets the search, every filter (and the Transformed box) and the sort.
+## Resets the search, every filter to its default ticks (all ticked; the Transformed / Disabled
+## dropdown to Transformed alone) and the sort.
 func clear_filters() -> void:
 	search.text = ""
 	for f in _filters().values():
-		(f as MultiFilter).set_values([])
-	if transformed_check != null:
-		transformed_check.set_pressed_no_signal(false)
-		transformed_check.tick = 0.0
+		(f as MultiFilter).reset()
 	_select_default_sort()
 	refresh()
 
 
-## The multi-select filters by key: "category", "type", "race", "cost".
+## The tick-box filters by key: "category", "type", "race", "cost", and "special" (the Transformed /
+## Disabled dropdown) when the browser has it.
 func _filters() -> Dictionary:
 	if cat_filter == null:
 		return {}
-	return {"category": cat_filter, "type": type_filter, "race": race_filter, "cost": cost_filter}
+	var out := {"category": cat_filter, "type": type_filter, "race": race_filter, "cost": cost_filter}
+	if special_filter != null:
+		out["special"] = special_filter
+	return out
 
 
-## Ticks exactly `values` in filter `key` ("category", "type", "race" or "cost"; values as in
-## matches(): category keys, Type / Race names, cost specs) and refreshes. [] = any.
+## Ticks exactly `values` in filter `key` ("category", "type", "race", "cost" or "special"; values as
+## in matches(): category keys, Type / Race names, cost specs; SPECIAL_* for "special") and refreshes.
+## [] ticks nothing (no card passes a value filter); reset_filter() ticks the defaults again.
 func set_filter(key: String, values: Array) -> void:
 	var f: MultiFilter = _filters().get(key)
 	assert(f != null, "CardBrowser.set_filter: unknown filter '%s'" % key)
@@ -385,24 +400,31 @@ func set_filter(key: String, values: Array) -> void:
 	refresh()
 
 
-## The values ticked in filter `key` ([] = any).
+## Puts filter `key` back on its default ticks (every value; "special": Transformed) and refreshes.
+func reset_filter(key: String) -> void:
+	var f: MultiFilter = _filters().get(key)
+	if f == null:
+		return
+	f.reset()
+	refresh()
+
+
+## The values ticked in filter `key`, in list order (every value when all are ticked).
 func filter_values(key: String) -> Array:
 	var f: MultiFilter = _filters().get(key)
 	return [] if f == null else f.values()
 
 
-## Turns the Transformed filter on or off and refreshes (no-op without the box).
-func set_transformed_only(on: bool) -> void:
-	if transformed_check == null:
-		return
-	transformed_check.set_pressed_no_signal(on)
-	transformed_check.tick = 1.0 if on else 0.0
-	refresh()
+## True while the transformation-only forms are listed (Transformed ticked). Without the dropdown:
+## true (such a browser holds no form).
+func shows_transformed() -> bool:
+	return special_filter == null or special_filter.values().has(SPECIAL_TRANSFORMED)
 
 
-## True while the Transformed box is ticked.
-func transformed_only() -> bool:
-	return transformed_check != null and transformed_check.button_pressed
+## True while the disabled cards are listed (Disabled ticked). Without the dropdown: true (the reward
+## pools never hold one).
+func shows_disabled() -> bool:
+	return special_filter == null or special_filter.values().has(SPECIAL_DISABLED)
 
 
 ## Puts the sort selector on `default_sort` (B8).
@@ -531,20 +553,23 @@ func refresh() -> void:
 		return
 	if _search_timer != null:
 		_search_timer.stop()
-	var cat := cat_filter.values()
-	var type := type_filter.values()
-	var race := race_filter.values()
-	var cost := cost_filter.values()
-	var only_t := transformed_only()
+	# A filter with nothing ticked lets no card through; one with everything ticked filters nothing.
+	var blocked := false
+	for f in [cat_filter, type_filter, race_filter, cost_filter]:
+		if (f as MultiFilter).none_ticked():
+			blocked = true
+	var cat := cat_filter.active_values()
+	var type := type_filter.active_values()
+	var race := race_filter.active_values()
+	var cost := cost_filter.active_values()
+	var forms_on := shows_transformed()
+	var disabled_on := shows_disabled()
 	var words := search.text.strip_edges().to_lower().split(" ", false)
-	# The deck builder (transform_only_on_search) keeps its forms out of an unsearched list.
-	var forms_on := include_transform_only or only_t or not words.is_empty()
 	var n := 0
 	for d in _def_list:
 		var id := int(d["id"])
-		var form := _transform_only.has(id)
-		var show := ((form and forms_on) or (not form and not only_t)) and matches(d, "", cat, type, race, cost) \
-			and (words.is_empty() or words_match(String(_hay[id]), words))
+		var show := not blocked and (forms_on or not _transform_only.has(id)) and (disabled_on or not _disabled.has(id)) \
+			and matches(d, "", cat, type, race, cost) and (words.is_empty() or words_match(String(_hay[id]), words))
 		if show != bool(_shown.get(id, false)):
 			_shown[id] = show
 			var c: Dictionary = _cells[id]
@@ -618,28 +643,31 @@ func _build_filters() -> void:
 	var cats: Array = []
 	for k in UIStyle.CATEGORY_NAMES:
 		cats.append([UIStyle.CATEGORY_NAMES[k], k])
-	cat_filter = MultiFilter.new("Any category", "Categories", cats)
+	# Closed labels (FB-4): "Any cost" (all ticked), the one ticked value, "Multiple costs", "No costs".
+	cat_filter = MultiFilter.new("Any category", "categories", cats)
 	type_filter = MultiFilter.new("Any Type", "Types", _pairs(CardDB.ELEMENTS))
 	race_filter = MultiFilter.new("Any Race", "Races", _pairs(CardDB.RACES))
-	cost_filter = MultiFilter.new("Any cost", "Costs", COST_OPTIONS)
-	for f in [cat_filter, type_filter, race_filter, cost_filter]:
+	cost_filter = MultiFilter.new("Any cost", "costs", COST_OPTIONS)
+	cat_filter.name = "CategoryFilter"
+	type_filter.name = "TypeFilter"
+	race_filter.name = "RaceFilter"
+	cost_filter.name = "CostFilter"
+	var all_f: Array = [cat_filter, type_filter, race_filter, cost_filter]
+	if lists_transform_only():
+		special_filter = MultiFilter.new(SPECIAL_BOTH_TEXT, "", SPECIAL_OPTIONS, SPECIAL_DEFAULT)
+		special_filter.name = "SpecialFilter"
+		special_filter.set_labels(SPECIAL_BOTH_TEXT, SPECIAL_BOTH_TEXT, SPECIAL_NONE_TEXT)
+		all_f.append(special_filter)
+	for f in all_f:
 		f.custom_minimum_size.y = FILTER_H
 		f.changed.connect(refresh)
 		filters.add_child(f)
-	if lists_transform_only():
-		transformed_check = SettingsForm.HouseCheck.new("Transformed")
-		transformed_check.name = "TransformedCheck"
-		transformed_check.custom_minimum_size.y = FILTER_H
-		transformed_check.add_theme_font_size_override("font_size", 15)
-		transformed_check.toggled.connect(func(_on): refresh())
-		filters.add_child(transformed_check)
 	var opts := []
 	if with_sort:
 		sort_opt = OptionButton.new()
 		for c in SORT_OPTIONS:
 			sort_opt.add_item(c[0])
 			sort_opt.set_item_metadata(sort_opt.item_count - 1, c[1])
-		sort_opt.tooltip_text = "Sort order"
 		_select_default_sort()
 		opts.append(sort_opt)
 	for o in opts:
@@ -987,35 +1015,47 @@ static func box_icon(on: bool) -> Texture2D:
 	return _box_icons[on]
 
 
-## 2026-12-03 (owner: "the filters need to be multi-select"): a filter in the house dropdown look
-## whose list ticks any number of values, staying open while ticking. Its first row ("Any ...")
-## clears the ticks and closes the list. Nothing ticked = any. Its label is the "Any ..." text, the
-## one ticked value's name, or a count ("2 Types"). It is as wide as its longest label, so ticking
-## never moves the row.
+## 2026-12-03 (owner: "the filters need to be multi-select"; batch 2 FB-1 / FB-4: "just tickboxes
+## with them all selected by default, and a button at the bottom to clear all/select all"): a filter in
+## the house dropdown look whose list is one tick box per value, all ticked by default (or `defaults`),
+## then a separator and a button row: "Clear all" while every value is ticked, "Select all" otherwise.
+## The list stays open while ticking and on the button. Closed label: every value ticked = any_text
+## ("Any cost"), one = its name, several = multi_text ("Multiple costs"), none = none_text ("No costs").
+## It is as wide as its longest label, so ticking never moves the row.
 ##
 ##     var f := CardBrowser.MultiFilter.new("Any Race", "Races", [["Mage", "Mage"], ["God", "God"]])
-##     f.changed.connect(refresh)   # the player ticked or cleared something
+##     f.changed.connect(refresh)   # the player ticked, unticked, cleared or selected all
 ##     f.set_values(["God"])        # in code: no signal
 class MultiFilter extends MenuButton:
-	## The player ticked, unticked or cleared a value (not emitted by set_values()).
+	## The player ticked or unticked a value, or pressed the button row (not emitted by set_values()).
 	signal changed
 
 	## Popup check box size (px).
 	const BOX_PX := 18
-	## Popup index of the first value row (row 0 is "Any ...", row 1 a separator).
-	const FIRST := 2
+	## Popup index of the first value row.
+	const FIRST := 0
+	## The button row's labels.
+	const CLEAR_ALL := "Clear all"
+	const SELECT_ALL := "Select all"
 
-	## Label with nothing ticked ("Any Type").
+	## Label with every value ticked ("Any Type").
 	var any_text: String
-	## Count label noun ("Types" -> "2 Types").
-	var plural: String
+	## Label with several (not all) values ticked ("Multiple Types").
+	var multi_text: String
+	## Label with nothing ticked ("No Types").
+	var none_text: String
 	## [label, value] per value row, in list order.
 	var options: Array
+	## The values ticked on reset() (every value unless given).
+	var defaults: Array = []
 	var _ticked: Array = []
 
-	func _init(any_label: String, plural_noun: String, opts: Array) -> void:
+	## `plural_noun` makes the several / none labels ("costs" -> "Multiple costs", "No costs");
+	## `default_vals` (null = every value) are ticked at the start and on reset().
+	func _init(any_label: String, plural_noun: String, opts: Array, default_vals: Variant = null) -> void:
 		any_text = any_label
-		plural = plural_noun
+		multi_text = "Multiple %s" % plural_noun
+		none_text = "No %s" % plural_noun
 		options = opts
 		flat = false
 		focus_mode = Control.FOCUS_NONE
@@ -1024,21 +1064,53 @@ class MultiFilter extends MenuButton:
 		SettingsForm.style_dropdown_button(self)
 		var p := get_popup()
 		p.hide_on_checkable_item_selection = false
-		p.add_radio_check_item(any_label)
-		p.add_separator()
+		p.hide_on_item_selection = false   # the button row keeps the list open too
 		for i in opts.size():
 			p.add_check_item(String(opts[i][0]))
 			p.set_item_metadata(FIRST + i, String(opts[i][1]))
+		p.add_separator()
+		p.add_item(CLEAR_ALL)
 		p.add_theme_icon_override("checked", CardBrowser.box_icon(true))
 		p.add_theme_icon_override("unchecked", CardBrowser.box_icon(false))
 		p.index_pressed.connect(_on_index)
-		_sync()
+		if default_vals == null:
+			for o in opts:
+				defaults.append(String(o[1]))
+		else:
+			for v in default_vals:
+				defaults.append(String(v))
+		set_values(defaults)
 
-	## The ticked values, in list order ([] = any).
+	## Replaces the closed labels (all, several, none ticked); one ticked still shows its name.
+	func set_labels(all_label: String, several_label: String, nothing_label: String) -> void:
+		any_text = all_label
+		multi_text = several_label
+		none_text = nothing_label
+		_sync()
+		notification(NOTIFICATION_THEME_CHANGED)
+
+	## Popup index of the button row ("Clear all" / "Select all").
+	func button_index() -> int:
+		return FIRST + options.size() + 1
+
+	## The ticked values, in list order.
 	func values() -> Array:
 		return _ticked.duplicate()
 
-	## Ticks exactly `vals` (unknown values are ignored); [] = any. Emits nothing.
+	## True while every value is ticked (the filter lets every card through).
+	func all_ticked() -> bool:
+		return _ticked.size() == options.size()
+
+	## True while no value is ticked.
+	func none_ticked() -> bool:
+		return _ticked.is_empty()
+
+	## The values to filter by: [] while every value is ticked (no filtering), else the ticked ones.
+	## Check none_ticked() first: [] then means no card, not any.
+	func active_values() -> Array:
+		return [] if all_ticked() else values()
+
+	## Ticks exactly `vals` (unknown values are ignored). Emits nothing.
 	func set_values(vals: Array) -> void:
 		var want := {}
 		for v in vals:
@@ -1049,22 +1121,34 @@ class MultiFilter extends MenuButton:
 				_ticked.append(String(o[1]))
 		_sync()
 
+	## Ticks the defaults again. Emits nothing.
+	func reset() -> void:
+		set_values(defaults)
+
 	## The button's label for the current ticks.
 	func label_text() -> String:
-		if _ticked.is_empty():
+		if _ticked.size() == options.size():
 			return any_text
+		if _ticked.is_empty():
+			return none_text
 		if _ticked.size() == 1:
 			for o in options:
 				if String(o[1]) == _ticked[0]:
 					return String(o[0])
-		return "%d %s" % [_ticked.size(), plural]
+		return multi_text
+
+	## The button row's label: "Clear all" while every value is ticked, "Select all" otherwise.
+	func button_text() -> String:
+		return CLEAR_ALL if all_ticked() else SELECT_ALL
 
 	func _on_index(i: int) -> void:
 		var p := get_popup()
-		if i == 0:
-			set_values([])
-			p.hide()
-		elif i >= FIRST:
+		if i == button_index():
+			if all_ticked():
+				set_values([])
+			else:
+				set_values(options.map(func(o): return String(o[1])))
+		elif i >= FIRST and i < FIRST + options.size():
 			var v := String(p.get_item_metadata(i))
 			var vals := values()
 			if vals.has(v):
@@ -1078,9 +1162,9 @@ class MultiFilter extends MenuButton:
 
 	func _sync() -> void:
 		var p := get_popup()
-		p.set_item_checked(0, _ticked.is_empty())
 		for i in options.size():
 			p.set_item_checked(FIRST + i, _ticked.has(String(options[i][1])))
+		p.set_item_text(button_index(), button_text())
 		text = label_text()
 
 	func _notification(what: int) -> void:
@@ -1089,7 +1173,7 @@ class MultiFilter extends MenuButton:
 			icon = get_theme_icon("arrow", "OptionButton")
 			var f := get_theme_font("font")
 			var fs := get_theme_font_size("font_size")
-			var labels: Array = [any_text, "%d %s" % [options.size(), plural]]
+			var labels: Array = [any_text, multi_text, none_text]
 			for o in options:
 				labels.append(String(o[0]))
 			var w := 0.0

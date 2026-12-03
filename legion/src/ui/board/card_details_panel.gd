@@ -548,6 +548,8 @@ func _rule_block(caption: String, body: String, col: Color) -> PanelContainer:
 static func split_timings(part: Dictionary) -> Array:
 	var t := String(part.get("t", "")).strip_edges()
 	var k := String(part.get("k", ""))
+	if k == MatchView.PART_ONCE:
+		return split_once_effects(part)
 	if not t.to_lower().contains("once per turn"):
 		return [split_once_per_turn(part)]
 	var out: Array = []
@@ -570,6 +572,33 @@ static func split_timings(part: Dictionary) -> Array:
 
 ## Sentence ends inside a rules part (a full stop followed by space): split_timings' cut points.
 static var _SENTENCE_RE: RegEx = RegEx.create_from_string("(\\.)\\s+")
+
+
+## 2026-12-03 batch 2 (owner FB-10: "Cards with multiple once per turn effects should have separate
+## sections in the rules list"): a Once Per Turn part as one Once Per Turn block per effect. An effect
+## starts at each sentence beginning "You can" (Abysslord the Tidecaller: "You can apply 1 Paralyse to
+## a Unit. You can apply 1 Infiltrate to a Unit." -> two blocks); a sentence that does not begin so
+## stays with the effect before it. A part with one effect is [part].
+static func split_once_effects(part: Dictionary) -> Array:
+	var t := String(part.get("t", "")).strip_edges()
+	var k := String(part.get("k", ""))
+	var out: Array = []
+	var cur := PackedStringArray()
+	for sentence in _SENTENCE_RE.sub(t, "$1\n", true).split("\n", false):
+		var s := String(sentence).strip_edges()
+		if s == "":
+			continue
+		if s.begins_with(EFFECT_START) and not cur.is_empty():
+			out.append({"k": k, "t": " ".join(cur)})
+			cur.clear()
+		cur.append(s)
+	if not cur.is_empty():
+		out.append({"k": k, "t": " ".join(cur)})
+	return out if out.size() > 1 else [part]
+
+
+## The words that begin each effect of a Once Per Turn cell (split_once_effects).
+const EFFECT_START := "You can"
 
 
 ## A rules part whose text starts with "Once per turn" gets that as its caption (user feedback:

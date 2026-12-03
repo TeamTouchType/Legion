@@ -27,7 +27,7 @@ func _run_bot_rewards(s: Series, brain: BotBrain) -> Array:
 	return sent
 
 
-func test_bot_takes_a_three_point_reward_and_finishes() -> void:
+func test_bot_takes_a_multi_point_reward_and_finishes() -> void:
 	# Arrange
 	var s := _rewards_series(3)
 	var brain := BotBrain.new(1, 7)

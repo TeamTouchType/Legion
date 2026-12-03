@@ -14,6 +14,7 @@ static func build(m: MatchEngine, viewer: int) -> Dictionary:
 	var v := {
 		"you": viewer, "turn": m.turn, "active": m.active, "phase": m.phase, "winner": m.winner,
 		"first_turn": m.turn == 1, "reversal": m.reversal_active(), "players": ps,
+		"battle_blocked": m.battle_blocked(m.active),   # FB-11 (3 Dec): Instant Gratification's next turn
 		"pending": _pending_view(m, viewer), "log": log_for(m, viewer),
 		"resolving": not m.stack.is_empty(),
 	}
@@ -38,6 +39,7 @@ static func build_spectator(m: MatchEngine, orient: int, as_seat: int = -1) -> D
 	return {
 		"you": clampi(orient, 0, 1), "turn": m.turn, "active": m.active, "phase": m.phase, "winner": m.winner,
 		"first_turn": m.turn == 1, "reversal": m.reversal_active(), "players": ps,
+		"battle_blocked": m.battle_blocked(m.active),
 		"pending": _spectator_pending(m, vis), "log": log_for(m, vis),
 		"resolving": not m.stack.is_empty(), "actions": [], "extra_avail": {"any": false, "methods": []},
 		"spectator": true, "sees": vis,

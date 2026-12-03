@@ -197,6 +197,7 @@ func build() -> void:
 	ctx_banner = plate
 	ctx_banner.visible = false
 	ctx_banner.z_index = UiLayers.BANNER
+	ctx_banner.add_to_group(GameHoverController.MODAL_GROUP)   # FB-13: nothing behind it hovers
 	gs.add_child(ctx_banner)
 	var bcol := plate.body
 	banner_tag = plate.title_label
@@ -253,6 +254,7 @@ func build() -> void:
 	tray = HousePanel.new("Choose a card", "", Vector2(TRAY_PAD, TRAY_PAD), 8)
 	tray.visible = false
 	tray.z_index = UiLayers.TRAY
+	tray.add_to_group(GameHoverController.MODAL_GROUP)   # FB-13: nothing behind it hovers
 	gs.add_child(tray)
 	var tsc := ScrollContainer.new()
 	tsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

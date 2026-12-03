@@ -16,9 +16,9 @@ points as gems/pips, not text.
 | Reward | Cost | What it does | Row colour |
 |---|---|---|---|
 | Draft a card (was Add a card) | 1 | choose a type, take 1 of 3 random cards (unchanged) | existing green |
-| Add a card (NEW) | 3 | any card from the full offerable list (search + filters) | yellowish gold |
+| Add a card (NEW) | 4 (owner 3 Dec 2026, was 3) | any card from the full offerable list (search + filters) | yellowish gold |
 | Duplicate a card (NEW) | 2 | one more plain copy (no upgrades) of a card already in the deck | blue |
-| Upgrade a card (NEW) | 3 | pick a copy in the deck, then 1 of 3 random upgrades it lacks | dark grey, light text |
+| Upgrade a card (NEW) | 2 (owner 3 Dec 2026, was 3) | pick a copy in the deck, then 1 of 3 random upgrades it lacks | dark grey, light text |
 | Remove a card | 1 | unchanged | existing red |
 | Change basic units | 1 | unchanged | grey (shade A) |
 | Add a basic unit | 1 | unchanged | grey (shade B) |
@@ -53,7 +53,7 @@ normalised (padded/truncated) whenever a deck is set, saved and loaded (old save
 - `{"t": "reward_choose", "card_id"}`: Add a card; `card_id` must be in the choose pool (every offerable
   non-basic card, Extra Deck included).
 - `{"t": "reward_duplicate", "deck_index"}`.
-- `{"t": "reward_upgrade", "deck_index"}` spends 3 at once and rolls the offer (pending, like Draft a
+- `{"t": "reward_upgrade", "deck_index"}` spends its cost (2) at once and rolls the offer (pending, like Draft a
   card); then `{"t": "reward_upgrade_pick", "index"}` applies one. Refused if the copy has no upgrade left
   to gain.
 - `{"t": "reward_remove", "deck_index"}` (the old `card_id` form still accepted).

@@ -637,51 +637,14 @@ func _series_options(v: VBoxContainer) -> void:
 	dm.add_item("Draft")
 	dm.select(0 if opts["deck_mode"] == "starter" else 1)
 	_labelled(v, "Decks", dm)
-	# J26 (owner, 22 Oct): the composition is fixed; while Draft is chosen a short note says what
-	# each player drafts. A stale count from before J26 is dropped, so it is never sent.
+	# J26 (owner, 22 Oct): the draft composition is fixed (Series.default_draft_quota); a stale count
+	# from before J26 is dropped, so it is never sent. 2026-12-03 batch 2 (owner FB-6): no "EACH PLAYER
+	# DRAFTS" note under the picker any more; the draft screen itself shows what is drafted.
 	opts.erase("draft_quota")
-	var dq := _draft_summary_box()
-	dq.visible = opts["deck_mode"] == "draft"
-	v.add_child(dq)
 	dm.item_selected.connect(func(i):
 		opts["deck_mode"] = "starter" if i == 0 else "draft"
-		dq.visible = i == 1
 		series_options_changed.emit())
 	_series_panel_active = true
-
-
-## J26: what a draft gives each player (the fixed composition from mode_config.json and the basic
-## units), as a read-only note under the Decks picker: a section title, one chip per category in its
-## kind colour and a line about the basic unit.
-func _draft_summary_box() -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.name = "DraftSummary"
-	box.add_theme_constant_override("separation", UIStyle.sp("sm"))
-	box.add_child(_gap(UIStyle.sp("xs")))
-	var dh := UIStyle.label("EACH PLAYER DRAFTS", 14, UIStyle.GOLD)
-	box.add_child(dh)
-	TitleText.apply(dh, TitleText.Tier.SECTION, 14)
-	var q := Series.default_draft_quota()
-	var chips := HFlowContainer.new()
-	chips.name = "DraftCounts"
-	chips.add_theme_constant_override("h_separation", UIStyle.sp("sm"))
-	chips.add_theme_constant_override("v_separation", UIStyle.sp("sm"))
-	for cat in Series.DRAFT_CATEGORIES:
-		var n := int(q.get(cat, 0))
-		if n <= 0:
-			continue
-		var col: Color = UIStyle.CATEGORY_COLORS.get(cat, UIStyle.BRONZE)
-		var chip := UIStyle.chip("%d %s" % [n, String(Series.DRAFT_LABELS[cat])], col, 15)
-		chip.custom_minimum_size.y = 28.0
-		chip.name = "Count_%s" % cat
-		chips.add_child(chip)
-	box.add_child(chips)
-	var copies := int(Series.load_mode_config()["draft"].get("basic_copies", 3))
-	var note := UIStyle.label("Plus %d copies of a basic unit each player chooses. Draft the categories in any order." % copies, 13, UIStyle.MUTED, true)
-	note.custom_minimum_size = Vector2(300, 0)
-	box.add_child(note)
-	box.add_child(_gap(UIStyle.sp("xs")))
-	return box
 
 
 ## A secondary "Close" at the bottom right of a centre panel (review #11): 44 px, 12 px above it

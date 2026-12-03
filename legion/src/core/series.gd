@@ -35,8 +35,9 @@ const EXTRA_CATEGORIES := ["fusion", "arcane", "spirit"]
 ## Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): the reward kinds and the
 ## points each costs when data/mode_config.json `reward_costs` (or an override) does not say. draft =
 ## Draft a card (type, then 1 of 3; was "Add a card"), add = Add a card (any offerable card), duplicate,
-## upgrade, remove, basic = Change basic units, extra_basic = Add a basic unit.
-const REWARD_COST_DEFAULTS := {"draft": 1, "add": 3, "duplicate": 2, "upgrade": 3, "remove": 1, "basic": 1, "extra_basic": 1}
+## upgrade, remove, basic = Change basic units, extra_basic = Add a basic unit. Owner 3 Dec 2026
+## (design/owner-feedback-2026-12-03.md FB-8): add 3 -> 4, upgrade 3 -> 2.
+const REWARD_COST_DEFAULTS := {"draft": 1, "add": 4, "duplicate": 2, "upgrade": 2, "remove": 1, "basic": 1, "extra_basic": 1}
 ## The reward kind (its `reward_costs` key) each spending command pays for.
 const REWARD_COST_KEYS := {"reward_type": "draft", "reward_choose": "add", "reward_duplicate": "duplicate",
 	"reward_upgrade": "upgrade", "reward_remove": "remove", "reward_basic": "basic", "reward_extra_basic": "extra_basic"}

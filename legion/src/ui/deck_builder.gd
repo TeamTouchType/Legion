@@ -198,7 +198,7 @@ static func dominant_types(cards: Array, n: int = 3) -> Array:
 # ------------------------------------------------------------ public editing API
 
 ## Why one more copy of `id` cannot be added right now ("" when it can). A transformation-only
-## form (listed while searching or with Transformed ticked, 2026-12-03) never goes in a deck.
+## form (listed while Transformed is ticked, 2026-12-03) never goes in a deck.
 func add_block_reason(id: int) -> String:
 	if CardBrowser.is_transform_only(id):
 		return TRANSFORM_ONLY_REASON
@@ -774,11 +774,12 @@ func _build_catalogue(body: HBoxContainer) -> void:
 	var v := VBoxContainer.new()
 	UIStyle.pad(v, "md")
 	p.add_child(v)
-	v.add_child(heading("Card catalogue"))
+	v.add_child(heading("Card list"))   # 2026-12-03 batch 2 (owner FB-2: was "Card catalogue")
 	browser = CardBrowser.new(false, CELL_FOOTER)
-	# 2026-12-03: the transformation-only forms show while searching or with Transformed ticked
-	# (marked, view and inspect only: no count tag, never added).
-	browser.transform_only_on_search = true
+	# 2026-12-03 batch 2 (owner FB-5): the transformation-only forms are listed while the Transformed /
+	# Disabled dropdown has Transformed ticked (the default), marked, view and inspect only: no count
+	# tag, never added.
+	browser.include_transform_only = true
 	browser.card_selected.connect(func(id): _select(id, false))
 	browser.card_inspected.connect(func(id): inspect_card(id))
 	browser.card_activated.connect(func(_id): ui_add())

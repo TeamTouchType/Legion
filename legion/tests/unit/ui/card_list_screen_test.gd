@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Card catalogue screen (F14) and the shared CardBrowser: search, filters, sort, selection
+## Card list screen (F14) and the shared CardBrowser: search, filters, sort, selection
 ## preview, inspection, no-results state, keyboard navigation and Esc = Back.
 
 
@@ -14,12 +14,39 @@ func _screen() -> CardListScreen:
 	return s
 
 
+## Cards the list shows by default: every card (the transformation-only forms too, playtest 2 Dec
+## 2026) but the disabled ones (2026-12-03 batch 2 FB-5: Disabled unticked by default).
+func _default_count() -> int:
+	return CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"]))).size()
+
+
 func test_opens_with_every_card_and_first_selected() -> void:
 	var s := _screen()
-	# Playtest 2 Dec 2026: the card list also lists the transformation-only forms (every card).
-	assert_int(s.browser.visible_count()).is_equal(CardDB.all().size())
-	assert_int(s.shown_id()).is_equal(int(CardDB.all()[0]["id"]))
+	assert_int(s.browser.visible_count()).is_equal(_default_count())
+	assert_int(s.shown_id()).is_equal(int(s.browser.visible_ids()[0]))
+	assert_bool(CardDB.is_disabled(s.shown_id())).is_false()
 	assert_bool(s.preview_is_empty()).is_false()
+
+
+func test_title_reads_card_list_and_sort_reads_sort() -> void:
+	# 2026-12-03 batch 2 (owner FB-2, FB-3).
+	var s := _screen()
+	assert_str(s.header.title.text.to_lower()).is_equal("card list")
+	assert_str(s.browser.sort_opt.get_item_text(0)).is_equal("Sort")
+	assert_str(String(s.browser.sort_opt.get_item_metadata(0))).is_equal("index")
+	assert_str(s.browser.sort_opt.get_item_text(s.browser.sort_opt.selected)).is_equal("Sort")
+
+
+func test_go_to_a_disabled_card_ticks_disabled() -> void:
+	var s := _screen()
+	var dis: Array = CardDB.all().filter(func(d): return CardDB.is_disabled(int(d["id"])))
+	assert_int(dis.size()).is_greater(0)
+	var id := int(dis[0]["id"])
+	assert_bool(s.browser.is_shown(id)).is_false()
+	await s.go_to_card(id)
+	assert_bool(s.browser.is_shown(id)).is_true()
+	assert_bool(s.browser.shows_disabled()).is_true()
+	assert_int(s.shown_id()).is_equal(id)
 
 
 func test_click_selects_into_preview_and_right_click_inspects() -> void:
@@ -46,7 +73,7 @@ func test_search_and_no_results_state() -> void:
 	assert_bool(s.browser._no_match.visible).is_true()
 	assert_bool(s.preview_is_empty()).is_true()
 	s.browser.clear_filters()
-	assert_int(s.browser.visible_count()).is_equal(CardDB.all().size())
+	assert_int(s.browser.visible_count()).is_equal(_default_count())
 	assert_bool(s.browser._no_match.visible).is_false()
 	assert_bool(s.preview_is_empty()).is_false()
 
@@ -57,7 +84,7 @@ func test_category_filter_and_sort_by_name() -> void:
 	b.set_filter("category", ["fusion"])
 	for id in b.visible_ids():
 		assert_str(CardDB.get_def(int(id))["category"]).is_equal("fusion")
-	b.set_filter("category", [])
+	b.reset_filter("category")
 	b.sort_opt.select(1)   # Name
 	b.refresh()
 	var names: Array = b.visible_ids().map(func(id): return String(CardDB.get_def(int(id))["name"]).to_lower())

@@ -97,7 +97,7 @@ basic Race+Type change, coin flip, discard animation). Checklist:
 - The owner's full brief is logged verbatim in design/owner-feedback-2026-11-05.md, along with clarifications, a
   progress table, extra improvements and deviations. Work unsupervised to production quality; credits authorised.
 - At the end: full verify, version bump, export (Get-Process Legion* first), then the publish-release skill (GitHub).
-- 2026-11-05: project on GitHub (PUBLIC) github.com/Fergmux/Legion, default branch build/legion-game; QA evidence stripped from the uploaded history. Release v0.3.10 (Legion-friends.zip + Legion-dev.zip). Skill /publish-release -> tools/publish_github.py (sync | release [--clobber]). Owner authorised pushing to that repo (supersedes "never push" for it).
+- 2026-11-05: project on GitHub (PUBLIC) github.com/TeamTouchType/Legion (moved from Fergmux on 3 Dec), default branch build/legion-game; QA evidence stripped from the uploaded history. Release v0.3.10 (Legion-friends.zip + Legion-dev.zip). Skill /publish-release -> tools/publish_github.py (sync | release [--clobber]). Owner authorised pushing to that repo (supersedes "never push" for it).
 - Owner is testing match backgrounds: legion/assets/art/background.jpg deleted on disk (uncommitted), candidates background1-4; originals in assets/art/backup (.gdignore).
 
 ## CHECKPOINT 2026-11-10: M batch (owner feedback 9 Nov) — READ FIRST AFTER COMPACTION

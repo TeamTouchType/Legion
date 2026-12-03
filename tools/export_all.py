@@ -8,7 +8,8 @@
 Outputs (what tools/publish_github.py uploads):
     build/windows/Legion.exe + Legion.pck (+ the GodotSteam dll, steam_api64.dll, steam_appid.txt)
     build/windows-dev/Legion-dev.exe + Legion-dev.pck (written by the legion_export editor plugin)
-    build/macos/Legion-macos.zip (Legion.app, universal, ad-hoc signed)
+    build/macos/Legion-macos-<version>.zip (Legion.app, universal, ad-hoc signed)
+    build/macos/Legion.app (on a Mac: unpacked from that zip, ready to play locally; not uploaded)
 
 macOS signing (2 Dec 2026): Godot 4.7.2's built-in signer writes the entitlements' DER blob in a layout current
 macOS rejects ("codesign: could not validate entitlement data"), so the app is killed at launch. On a Mac this
@@ -16,7 +17,8 @@ script re-signs Legion.app with Apple's codesign (same entitlements as the prese
 other systems codesign is unavailable: the zip is exported as before and a WARNING says it will not launch.
 
 Safety:
-- After a Windows export, rebuilds build/Legion-friends.zip and build/Legion-dev.zip (owner, 17 Nov).
+- After a Windows export, rebuilds build/Legion-friends-<version>.zip and build/Legion-dev-<version>.zip
+  (owner, 17 Nov). Zip names carry config/version (owner, 3 Dec); older versions of each zip are removed.
 - Refuses to run while any process named Legion* is running (the game or the dev build): overwriting the
   pck under a live game breaks its art loading. It never kills anything.
 - The macOS zip is exported to a scratch folder, checked, and only then moved into build/macos, so a failed
@@ -35,6 +37,9 @@ import subprocess
 import sys
 import time
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import publish_github  # noqa: E402  (zip names, the version, the Windows zips)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = os.path.join(ROOT, "legion")
@@ -216,6 +221,25 @@ def resign_macos_zip(zip_path, scratch):
     return []
 
 
+def install_local_app(zip_path, build_dir, scratch):
+    """Owner, 3 Dec 2026: every macOS export also leaves a playable build/macos/Legion.app, unpacked from the
+    exact zip that gets published. The new app is unpacked and verified first, then swapped in, so a failure
+    keeps the old app. Returns problems as a list of strings (empty = good)."""
+    staged = os.path.join(scratch, "local")
+    code, text = run("ditto", "-x", "-k", zip_path, staged)
+    if code != 0:
+        return ["unpacking the local Legion.app: ditto exited %d:\n%s" % (code, tail(text))]
+    new_app = os.path.join(staged, "Legion.app")
+    code, text = run("codesign", "-v", "--deep", "--strict", new_app)
+    if code != 0:
+        return ["the local Legion.app does not verify:\n" + tail(text)]
+    app = os.path.join(build_dir, "macos", "Legion.app")
+    shutil.rmtree(app, ignore_errors=True)
+    os.replace(new_app, app)
+    print("Local build ready to play: " + app, flush=True)
+    return []
+
+
 def export_macos(godot_exe, build_dir):
     scratch = os.path.join(build_dir, "macos", ".export-tmp")
     shutil.rmtree(scratch, ignore_errors=True)
@@ -240,7 +264,13 @@ def export_macos(godot_exe, build_dir):
               "(this script re-signs it there)." % sys.platform, flush=True)
     problems = check_macos_zip(tmp_zip)
     if not problems:
-        os.replace(tmp_zip, os.path.join(build_dir, "macos", "Legion-macos.zip"))
+        name = publish_github.asset_file(publish_github.MACOS_BASE, publish_github.version())
+        final_zip = os.path.join(build_dir, "macos", name)
+        os.replace(tmp_zip, final_zip)
+        publish_github.drop_other_versions(os.path.dirname(final_zip), publish_github.MACOS_BASE, name)
+        print("macOS zip: " + final_zip, flush=True)
+        if sys.platform == "darwin":
+            problems = install_local_app(final_zip, build_dir, scratch)
     shutil.rmtree(scratch, ignore_errors=True)
     return problems
 
@@ -294,12 +324,10 @@ def main():
     # Owner, 17 Nov: the friends zip (and the dev zip) are rebuilt on every Windows export, so the file to send
     # to testers is never older than the build. Same packaging as tools/publish_github.py (its zip_build).
     if a.only in (None, "windows") and os.path.normcase(build_dir) == os.path.normcase(os.path.join(ROOT, "build")):
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import publish_github
         for asset, spec in publish_github.BUILDS.items():
             publish_github.zip_build(asset, *spec)
     elif a.only in (None, "windows"):
-        print("NOT RUN zips: --build-dir is not the repo's build/, so build/Legion-friends.zip was NOT rebuilt.")
+        print("NOT RUN zips: --build-dir is not the repo's build/, so the friends and dev zips were NOT rebuilt.")
     print("All requested exports done. Next: python -I -X utf8 tools/publish_github.py release")
 
 

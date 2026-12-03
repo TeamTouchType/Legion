@@ -120,8 +120,11 @@ func test_costs_come_from_the_view_else_the_defaults() -> void:
 
 func test_a_reward_costing_more_than_the_points_left_is_out_of_reach() -> void:
 	var deck := _deck([_unit_id(), _unit_id(), _basic_id()])
-	assert_bool(GameRewardPanels.available("add", _r(3), deck)).is_true()
-	assert_bool(GameRewardPanels.available("add", _r(2), deck)).is_false()
+	# FB-8 (owner, 3 Dec 2026): Add a card costs 4, Upgrade a card 2.
+	assert_bool(GameRewardPanels.available("add", _r(4), deck)).is_true()
+	assert_bool(GameRewardPanels.available("add", _r(3), deck)).is_false()
+	assert_bool(GameRewardPanels.available("upgrade", _r(2), deck)).is_true()
+	assert_bool(GameRewardPanels.available("upgrade", _r(1), deck)).is_false()
 	assert_bool(GameRewardPanels.available("duplicate", _r(2), deck)).is_true()
 	assert_bool(GameRewardPanels.available("remove", _r(1), deck)).is_true()
 

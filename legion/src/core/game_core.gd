@@ -1061,6 +1061,7 @@ func _reset_field_state(uid: int) -> void:
 	inst.erase("runes_used")
 	inst.erase("glass_race")            # Through the Looking Glass World (212): its Race lasts while it is on the Field
 	inst.erase("glass_at")
+	inst.erase("lantern_t")             # FB-15: a Tyrant's Lantern's effect ends when the unit leaves the Field
 	# Mirrorflesh / Ultimate Dragon read the Units Tributed for *this* Fusion Summon only.
 	inst.erase("fusion_mats")
 

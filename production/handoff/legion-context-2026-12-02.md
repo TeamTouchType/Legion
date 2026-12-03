@@ -16,7 +16,7 @@ Read this first, then `CLAUDE.md` (root). It replaces `legion-context-2026-11-04
 ## Repo and tools
 - Repo root `C:\Users\Fergus\Documents\code\RLDB`, branch `build/legion-game` (renamed from `build/rldb-game`
   on 2 Dec; the Windows checkout needs `git branch -m build/rldb-game build/legion-game` before its next
-  publish); `tools/publish_github.py` publishes `main` + `build/legion-game` to the PUBLIC repo `Fergmux/Legion`.
+  publish); `tools/publish_github.py` publishes `main` + `build/legion-game` to the PUBLIC repo `TeamTouchType/Legion` (moved from Fergmux/Legion on 3 Dec 2026; old URLs redirect).
 - macOS builds must be exported on a Mac (`tools/export_all.py --only macos`): it re-signs Legion.app there,
   because Godot's built-in signer writes entitlements current macOS rejects. A Windows-exported macOS zip
   does not launch.
@@ -32,8 +32,8 @@ Read this first, then `CLAUDE.md` (root). It replaces `legion-context-2026-11-04
   Single suite: `-a res://tests/<file>`. Run `$G --headless --path . --import` after adding art.
 - Export: `python -I -X utf8 tools/export_all.py` (Windows playtest + dev + macOS; `--only windows` is
   faster). It refuses while any `Legion*`/`RLDB*` process runs (never export while the game is open: the
-  running game lazily loads textures from the pck). It always rebuilds `build/Legion-friends.zip` (the
-  owner sends this to friends) and `build/Legion-dev.zip`.
+  running game lazily loads textures from the pck). It always rebuilds `build/Legion-friends-<version>.zip` (the
+  owner sends this to friends) and `build/Legion-dev-<version>.zip`. Whole release in one go: skill `build-and-release` (3 Dec).
 - Publish: skill `publish-release` / `tools/publish_github.py release --notes "..."` (needs gh at
   `C:\Program Files\GitHub CLI` and uv on PATH). Only when the owner asks.
 - Bash heredocs mangle `\n`/`\\` in GDScript strings: write Python patch scripts to files, or use the Edit tool.

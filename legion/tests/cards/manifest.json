@@ -418,7 +418,7 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_10_test.gd",
 					"tests": [
-						"test_edwin_cannot_transform_until_it_has_burn_and_atk_above_base",
+						"test_c016_edwin_transforms_while_your_tyrants_lantern_affects_it",
 						"test_new_cards_have_stable_ids_and_transformation_chains",
 						"test_transformation_keeps_statuses_and_is_a_summon"
 					]
@@ -507,7 +507,10 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_10_test.gd",
 					"tests": [
-						"test_edwin_cannot_transform_until_it_has_burn_and_atk_above_base",
+						"test_c016_c037_burn_and_atk_above_base_without_a_lantern_do_not_transform",
+						"test_c016_c037_the_opponents_lantern_does_not_transform",
+						"test_c016_edwin_cannot_transform_on_a_later_turn_after_the_lantern",
+						"test_c016_edwin_transforms_while_your_tyrants_lantern_affects_it",
 						"test_edwin_is_not_asked_at_the_start_of_the_turn",
 						"test_transform_action_is_refused_in_the_battle_phase",
 						"test_transformation_keeps_statuses_and_is_a_summon"
@@ -517,6 +520,12 @@
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
 						"test_c016_edwin_gains_rune_when_you_destroy_an_opponent_unit"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb14_triggered_effect_still_resolves_in_battle"
 					]
 				}
 			]
@@ -1237,6 +1246,13 @@
 					"tests": [
 						"test_c036_dante_revives_next_turn_for_one_ap"
 					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb14_unit_ability_refused_in_battle_allowed_in_setup",
+						"test_fb14_view_marks_unit_ability_unavailable_in_battle"
+					]
 				}
 			]
 		},
@@ -1262,6 +1278,14 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_03_test.gd",
 					"tests": [
 						"test_c037_solomon_gains_10_atk_only_while_protecting_a_unit"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_11_10_test.gd",
+					"tests": [
+						"test_c016_c037_burn_and_atk_above_base_without_a_lantern_do_not_transform",
+						"test_c016_c037_the_opponents_lantern_does_not_transform",
+						"test_c037_solomon_transforms_while_your_tyrants_lantern_affects_it"
 					]
 				},
 				{
@@ -1496,6 +1520,12 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_c045_c047_need_the_opponent_to_have_three_units_and_no_longer_cost_more"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb14_trap_still_springs_in_battle"
 					]
 				}
 			]
@@ -2173,8 +2203,8 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_03_test.gd",
 					"tests": [
+						"test_c067_void_basilisk_can_be_its_own_material",
 						"test_c067_void_basilisk_exhausts_itself_first_and_frees_its_zone",
-						"test_c067_void_basilisk_is_never_its_own_material",
 						"test_c067_void_basilisk_on_a_full_board_frees_its_own_zone"
 					]
 				},
@@ -2194,6 +2224,14 @@
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
 						"test_c067_void_basilisk_exhausts_itself_to_fuse_from_spent"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb9_void_basilisk_on_a_full_board_can_fuse_with_itself",
+						"test_fb9_void_basilisk_tributes_itself_then_ends_exhausted",
+						"test_fb9_void_basilisk_with_a_spent_material_exhausts_both"
 					]
 				}
 			]
@@ -2698,6 +2736,12 @@
 					"tests": [
 						"test_renamed_and_recosted_powers_and_spells"
 					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb14_spells_and_powers_refused_in_battle_allowed_in_setup"
+					]
 				}
 			]
 		},
@@ -2966,6 +3010,13 @@
 					"tests": [
 						"test_c091_arcane_sanct_applies_a_rune_once_per_turn"
 					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb14_power_ability_refused_in_battle_allowed_in_recovery",
+						"test_fb14_spells_and_powers_refused_in_battle_allowed_in_setup"
+					]
 				}
 			]
 		},
@@ -3062,6 +3113,14 @@
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c094_mirrorflesh_combines_material_stats_and_type"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb9_void_basilisk_on_a_full_board_can_fuse_with_itself",
+						"test_fb9_void_basilisk_tributes_itself_then_ends_exhausted",
+						"test_fb9_void_basilisk_with_a_spent_material_exhausts_both"
 					]
 				}
 			]
@@ -5622,6 +5681,10 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_10_test.gd",
 					"tests": [
+						"test_c016_c037_the_opponents_lantern_does_not_transform",
+						"test_c016_edwin_cannot_transform_on_a_later_turn_after_the_lantern",
+						"test_c016_edwin_transforms_while_your_tyrants_lantern_affects_it",
+						"test_c037_solomon_transforms_while_your_tyrants_lantern_affects_it",
 						"test_new_cards_have_stable_ids_and_transformation_chains",
 						"test_tyrants_lantern_burns_and_makes_the_unit_fire_this_turn"
 					]
@@ -5630,6 +5693,12 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_18_test.gd",
 					"tests": [
 						"test_c179_tyrants_lantern_applies_4_burn"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb14_spells_and_powers_refused_in_battle_allowed_in_setup"
 					]
 				}
 			]
@@ -5684,6 +5753,7 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_10_test.gd",
 					"tests": [
+						"test_c037_solomon_transforms_while_your_tyrants_lantern_affects_it",
 						"test_new_cards_have_stable_ids_and_transformation_chains",
 						"test_solomon_tyrannical_exhausts_the_unit_it_protects_for_eternal"
 					]

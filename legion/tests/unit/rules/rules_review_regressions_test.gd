@@ -175,16 +175,25 @@ func test_fusion_zone_prompt_names_the_fusion_unit() -> void:
 
 
 ## The stance prompt, where B3 still asks it (an effect summon in the Battle Phase), names the
-## summoned unit rather than the effect's card.
+## summoned unit rather than the effect's card. FB-14 (owner, 3 Dec 2026): no ability is activated in
+## the Battle Phase any more, so the summon comes from a trigger: Hydra (27), destroyed attacking, summons
+## a Dragon from Spent to its zone.
 func test_stance_prompt_names_the_summoned_unit() -> void:
 	var m := TB.make()
 	TB.p1_battle(m)
-	var tt := TB.unit(m, 1, 12, 3)                       # Tag Team - X: summon from Spent in this column
-	var spent := TB.card(m, 1, TB.WATER, "spent")
-	assert_str(TB.ability(m, tt, 0)).is_empty()
-	TB.choose_uids(m, [spent])
-	if TB.pend_kind(m) == "slot":
-		TB.choose(m, [TB.slot_label(0)])
+	var hydra := TB.unit(m, 1, 27, 0)                    # Hydra 20/0
+	var wall := TB.unit(m, 0, TB.WATER, 0, "atk", 40)
+	var spent := TB.card(m, 1, 2, "spent")               # Basic Dragon (Water), cost 1
+	TB.attack(m, hydra, wall)
+	for i in 4:
+		if TB.pend_kind(m) in ["", "stance"]:
+			break
+		if TB.pend_kind(m) == "slot":
+			TB.choose(m, [TB.slot_label(0)])             # Hydra's zone
+		elif m.pending["options"].any(func(o): return int(o.get("v", -1)) == spent):
+			TB.choose_uids(m, [spent])
+		else:
+			TB.choose(m, ["Skip"])
 	assert_str(TB.pend_kind(m)).is_equal("stance")
 	assert_str(String(m.pending["prompt"])).is_equal("Choose a stance for %s." % m.name_of(spent))
 

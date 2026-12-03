@@ -28,7 +28,8 @@ func test_reward_costs_come_from_mode_config() -> void:
 	# Act
 	var costs: Dictionary = s.reward_costs()
 	# Assert
-	assert_dict(costs).is_equal({"draft": 1, "add": 3, "duplicate": 2, "upgrade": 3, "remove": 1, "basic": 1, "extra_basic": 1})
+	# Owner 3 Dec 2026 (FB-8): Add a card costs 4, Upgrade a card costs 2.
+	assert_dict(costs).is_equal({"draft": 1, "add": 4, "duplicate": 2, "upgrade": 2, "remove": 1, "basic": 1, "extra_basic": 1})
 
 
 func test_reward_costs_override_is_used() -> void:
@@ -40,7 +41,7 @@ func test_reward_costs_override_is_used() -> void:
 	assert_int(int(s.rewards[0]["left"])).is_equal(2)
 
 
-func test_add_a_card_spends_three_and_appends_the_chosen_card() -> void:
+func test_add_a_card_spends_four_and_appends_the_chosen_card() -> void:
 	# Arrange
 	var s := _rewards_series()
 	var size: int = s.decks[0].size()
@@ -48,7 +49,7 @@ func test_add_a_card_spends_three_and_appends_the_chosen_card() -> void:
 	var err := s.submit(0, {"t": "reward_choose", "card_id": CHAOS_WITCH})
 	# Assert
 	assert_str(err).is_empty()
-	assert_int(int(s.rewards[0]["left"])).is_equal(1)
+	assert_int(int(s.rewards[0]["left"])).is_equal(0)
 	assert_int(s.decks[0].size()).is_equal(size + 1)
 	assert_int(int(s.decks[0][-1])).is_equal(CHAOS_WITCH)
 	assert_array(s.deck_upgrades[0][-1]).is_empty()
@@ -78,9 +79,10 @@ func test_add_a_card_accepts_an_extra_deck_card() -> void:
 
 
 func test_reward_costing_more_than_points_left_is_refused() -> void:
-	# Arrange: Add a card (3) leaves 1 point.
+	# Arrange: Duplicate (2) and Remove (1) leave 1 point.
 	var s := _rewards_series()
-	s.submit(0, {"t": "reward_choose", "card_id": CHAOS_WITCH})
+	s.submit(0, {"t": "reward_duplicate", "deck_index": 5})
+	s.submit(0, {"t": "reward_remove", "deck_index": 0})
 	var size: int = s.decks[0].size()
 	# Act
 	var e_add := s.submit(0, {"t": "reward_choose", "card_id": CHAOS_WITCH})
@@ -124,7 +126,7 @@ func test_duplicate_refuses_a_bad_deck_index() -> void:
 	assert_int(int(s.rewards[0]["left"])).is_equal(4)
 
 
-func test_upgrade_spends_three_at_once_and_offers_three_upgrades() -> void:
+func test_upgrade_spends_two_at_once_and_offers_three_upgrades() -> void:
 	# Arrange
 	var s := _rewards_series()
 	# Act
@@ -132,7 +134,7 @@ func test_upgrade_spends_three_at_once_and_offers_three_upgrades() -> void:
 	# Assert
 	assert_str(err).is_empty()
 	var r: Dictionary = s.rewards[0]
-	assert_int(int(r["left"])).is_equal(1)
+	assert_int(int(r["left"])).is_equal(2)
 	assert_str(String(r["pending_kind"])).is_equal("upgrade")
 	assert_bool(bool(r["pending"])).is_true()
 	assert_int(int(r["upgrade_index"])).is_equal(5)
@@ -318,7 +320,7 @@ func test_pending_upgrade_offer_survives_save_and_load() -> void:
 	assert_bool(bool(r.rewards[0]["pending"])).is_true()
 	assert_int(int(r.rewards[0]["upgrade_index"])).is_equal(5)
 	assert_array(r.rewards[0]["upgrade_offer"]).is_equal(offer)
-	assert_int(int(r.rewards[0]["left"])).is_equal(1)
+	assert_int(int(r.rewards[0]["left"])).is_equal(2)
 	assert_str(r.submit(0, {"t": "reward_upgrade_pick", "index": 0})).is_empty()
 	assert_array(r.deck_upgrades[0][5]).is_equal([offer[0]])
 

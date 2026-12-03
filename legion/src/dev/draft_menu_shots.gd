@@ -1,6 +1,7 @@
 extends SceneTree
 ## Dev-only windowed evidence for the draft setup in the menu (J26, owner 22 Oct: a fixed draft
-## composition, no per-category counts): the Play vs Bot panel with Draft chosen. Run NOT headless:
+## composition, no per-category counts; FB-6, 3 Dec 2026: no composition block either): the Play vs Bot
+## panel with Draft chosen. Run NOT headless:
 ##   godot --path legion -s res://src/dev/draft_menu_shots.gd -- <abs out dir> [WxH]
 ## Prints PASS / FAIL checks and quits with the number of failures.
 
@@ -58,7 +59,8 @@ func run() -> void:
 	await _shot("menu_vs_bot_draft")
 	var steppers := mm.find_children("*", "Button", true, false).filter(func(b): return (b as Button).text == "+")
 	_check("J26 no per-category count steppers", steppers.is_empty(), str(steppers.size()))
-	_check("J26 the fixed composition is shown", mm.find_child("DraftSummary", true, false) != null)
+	# FB-6 (owner, 3 Dec 2026): the "each player drafts" summary is removed from the host panels.
+	_check("FB-6 no draft composition block", mm.find_child("DraftSummary", true, false) == null)
 	_check("J26 a stale draft_quota is dropped", not main.opts.has("draft_quota"))
 	print("DRAFT MENU DONE fails=%d" % fails)
 	quit(fails)

@@ -69,10 +69,10 @@ func _contains_text(n: Node, needle: String) -> bool:
 
 func test_grid_has_one_cell_per_catalogue_card() -> void:
 	var db := _builder()
-	# 2026-12-03: the grid also holds the transformation-only forms, listed only while searching or
-	# with Transformed ticked: unsearched, the collectible cards alone show.
+	# 2026-12-03: the grid also holds the transformation-only forms; batch 2 (FB-5) lists them by
+	# default (Transformed ticked) and hides the disabled cards (Disabled unticked).
 	assert_int(db.browser.grid.get_child_count()).is_equal(CardDB.all().size())
-	assert_int(db.visible_cell_count()).is_equal(CardDB.collectible().size())
+	assert_int(db.visible_cell_count()).is_equal(CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"]))).size())
 	db.set_filters("zzzz-no-such-card")
 	assert_int(db.visible_cell_count()).is_equal(0)
 

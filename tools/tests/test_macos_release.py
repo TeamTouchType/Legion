@@ -97,7 +97,7 @@ class PublishMacosTest(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         os.makedirs(os.path.join(self.dir.name, "build", "macos"))
-        self.zip = os.path.join(self.dir.name, publish_github.MACOS_ZIP)
+        self.zip = os.path.join(self.dir.name, publish_github.macos_zip("1.2.3"))
         self._root = publish_github.ROOT
         publish_github.ROOT = self.dir.name
         self.addCleanup(setattr, publish_github, "ROOT", self._root)
@@ -105,7 +105,7 @@ class PublishMacosTest(unittest.TestCase):
     def run_asset(self):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            result = publish_github.macos_asset()
+            result = publish_github.macos_asset("1.2.3")
         return result, buf.getvalue()
 
     def test_missing_zip_warns_and_returns_none(self):
@@ -131,16 +131,17 @@ class PublishMacosTest(unittest.TestCase):
         make_zip(self.zip)
         result, _ = self.run_asset()
         self.assertEqual(result[0], self.zip)
-        self.assertEqual(os.path.basename(result[0]), "Legion-macos.zip")
+        self.assertEqual(os.path.basename(result[0]), "Legion-macos-1.2.3.zip")
 
     def test_release_notes_explain_macos_only_when_shipped(self):
         with_mac = publish_github.release_notes("1.2.3", "abc", "", "- fix", True)
         without = publish_github.release_notes("1.2.3", "abc", "", "- fix", False)
-        self.assertIn("Legion-macos.zip", with_mac)
+        self.assertIn("Legion-macos-1.2.3.zip", with_mac)
         self.assertIn("right-click", with_mac)
         self.assertIn("xattr -cr", with_mac)
-        self.assertNotIn("Legion-macos.zip", without)
-        self.assertIn("Legion-friends.zip", without)
+        self.assertNotIn("Legion-macos", without)
+        self.assertIn("Legion-friends-1.2.3.zip", without)
+        self.assertIn("Legion-dev-1.2.3.zip", without)
         self.assertIn("Legion 1.2.3", with_mac)
 
     def test_release_notes_keep_extra_text_and_log(self):
@@ -148,6 +149,41 @@ class PublishMacosTest(unittest.TestCase):
         self.assertIn("Owner text", notes)
         self.assertIn("- a change", notes)
         self.assertIn("local commit abc", notes)
+
+    def test_a_zip_of_another_version_is_not_used(self):
+        make_zip(os.path.join(self.dir.name, publish_github.macos_zip("1.2.2")))
+        result, out = self.run_asset()
+        self.assertIsNone(result)
+        self.assertIn("Legion-macos-1.2.3.zip not found", out)
+
+
+class VersionedNamesTest(unittest.TestCase):
+    """Owner, 3 Dec 2026: build zips carry the version; only the newest of each is kept."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def touch(self, *names):
+        for n in names:
+            with open(os.path.join(self.dir.name, n), "wb") as f:
+                f.write(b"x")
+
+    def test_asset_file_adds_the_version(self):
+        self.assertEqual(publish_github.asset_file("Legion-friends", "0.8.4"), "Legion-friends-0.8.4.zip")
+        self.assertEqual(publish_github.macos_zip("0.8.4"), "build/macos/Legion-macos-0.8.4.zip")
+
+    def test_drop_other_versions_removes_old_and_unversioned_zips_only(self):
+        self.touch("Legion-friends.zip", "Legion-friends-0.8.3.zip", "Legion-friends-0.8.4.zip",
+                   "Legion-dev-0.8.3.zip", "Legion-friends-notes.zip", "Legion-friends-0.8.3.zip.tmp")
+        removed = publish_github.drop_other_versions(self.dir.name, "Legion-friends", "Legion-friends-0.8.4.zip")
+        self.assertEqual(removed, ["Legion-friends-0.8.3.zip", "Legion-friends.zip"])
+        self.assertEqual(sorted(os.listdir(self.dir.name)),
+                         ["Legion-dev-0.8.3.zip", "Legion-friends-0.8.3.zip.tmp", "Legion-friends-0.8.4.zip",
+                          "Legion-friends-notes.zip"])
+
+    def test_drop_other_versions_on_a_missing_folder_is_a_no_op(self):
+        self.assertEqual(publish_github.drop_other_versions(os.path.join(self.dir.name, "nope"), "Legion-dev", "x"), [])
 
 
 if __name__ == "__main__":

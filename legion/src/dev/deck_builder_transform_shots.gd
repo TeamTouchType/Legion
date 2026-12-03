@@ -1,8 +1,9 @@
 extends SceneTree
 ## Dev-only windowed evidence for the deck builder's transformation-only forms (2026-12-03). Run NOT headless:
 ##   godot --path legion -s res://src/dev/deck_builder_transform_shots.gd -- <absolute output dir> [WxH]
-## Opens the deck builder from the main menu and ticks Transformed with a real click (every form,
-## middle forms included), clicks a form (it is not added), then searches "transform" and "Komodo".
+## Opens the deck builder from the main menu: the "Card list" heading, the transformation-only forms
+## listed by default (2026-12-03 batch 2 FB-5: Transformed ticked), a click on a form (it is not added),
+## then Transformed unticked through the dropdown and a search for "transform".
 ## Saves screenshots and quits with the number of failed checks.
 
 var out_dir: String = ""
@@ -74,27 +75,32 @@ func run() -> void:
 	var db := main.menu as DeckBuilder
 	var b := db.browser
 	var forms: Array = CardDB.all().filter(func(d): return CardBrowser.is_transform_only(int(d["id"]))).map(func(d): return int(d["id"]))
-	_check("unsearched: no forms listed", b.visible_ids().all(func(id): return not forms.has(int(id))))
-
-	await _click(b.transformed_check.get_global_rect().get_center())
-	_check("Transformed lists every form", b.visible_count() == forms.size() and forms.all(func(id): return b.is_shown(int(id))))
+	# 2026-12-03 batch 2 (FB-2): the catalogue's heading reads "Card list".
+	_check("heading reads Card list", db.find_children("*", "Label", true, false).any(func(l): return (l as Label).text.to_lower() == "card list"))
+	# FB-5: Transformed is ticked by default, so the forms are listed (view only).
+	_check("forms listed by default", b.shows_transformed() and forms.all(func(id): return b.is_shown(int(id))))
+	_check("disabled cards hidden by default", not b.shows_disabled() and CardDB.all().all(func(d): return not CardDB.is_disabled(int(d["id"])) or not b.is_shown(int(d["id"]))))
+	await _search(b, "Komodo")
 	var w := b.cell_widget(199)   # Angered Komodo, a middle form
 	await _click(w.get_global_rect().get_center())
 	_check("a click on a form adds nothing", db.counts.is_empty() and db.preview_id() == 199)
 	await create_timer(0.5).timeout
 	_check("the deny shake leaves the card in its place", w.rest_position() == Vector2(CardBrowser.CELL_PAD, CardBrowser.CELL_PAD))
-	await _shot("11_deck_builder_transformed")
-
-	await _frames(10)
-	await _click(b.transformed_check.get_global_rect().get_center())
-	_check("a second click unticks Transformed", not b.transformed_only())
-	await _search(b, "transform")
-	_check("search 'transform' lists every form", forms.all(func(id): return b.is_shown(int(id))))
-	_check("search 'transform' lists collectible cards too", b.visible_ids().any(func(id): return CardDB.is_collectible(int(id))))
-	await _shot("12_deck_builder_search_transform")
-
-	await _search(b, "Komodo")
 	_check("search 'Komodo' lists Battle, Angered and Bloodlust", b.is_shown(35) and b.is_shown(199) and b.is_shown(200))
-	await _shot("13_deck_builder_search_komodo")
+	await _shot("14_deck_builder_card_list_komodo")
+
+	# Untick Transformed with real clicks: the forms leave, a search no longer brings them back.
+	await _search(b, "")
+	await _click(b.special_filter.get_global_rect().get_center())
+	await _frames(4)
+	b.special_filter.get_popup().index_pressed.emit(0)   # the "Transformed" row
+	await _frames(3)
+	b.special_filter.get_popup().hide()
+	await _frames(3)
+	_check("Transformed unticked: no form listed", not b.shows_transformed() and forms.all(func(id): return not b.is_shown(int(id))))
+	await _search(b, "transform")
+	_check("search 'transform' then lists no form", forms.all(func(id): return not b.is_shown(int(id))))
+	_check("search 'transform' lists collectible cards", b.visible_ids().any(func(id): return CardDB.is_collectible(int(id))))
+	await _shot("15_deck_builder_standard_search_transform")
 	print("DONE fails=", fails)
 	quit(fails)

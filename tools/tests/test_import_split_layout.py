@@ -46,8 +46,13 @@ class SplitLayoutTest(unittest.TestCase):
         self.assertEqual(self.by_id[199]["transforms_into"], 200)
         self.assertEqual(self.by_id[229]["transforms_into"], 232)
 
-    def test_active_source_is_the_split_sheet(self):
-        self.assertEqual(ic.CARD_SOURCE, SPLIT_SHEET)
+    def test_active_source_uses_the_split_layout(self):
+        # 3 Dec 2026: later pins (e.g. "(2026-12-03b)") keep the split columns; the exact file name is not the point.
+        with open(os.path.join(ic.SRC, ic.CARD_SOURCE), encoding="utf-8") as f:
+            header = f.readline()
+        self.assertGreaterEqual(ic.CARD_SOURCE, SPLIT_SHEET)
+        self.assertIn("On Activation", header)
+        self.assertIn("[On Field] Once per turn", header)
 
 
 if __name__ == "__main__":

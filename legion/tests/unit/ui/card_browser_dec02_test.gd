@@ -47,7 +47,8 @@ func _settle() -> void:
 
 func test_card_list_lists_every_card_in_catalogue_order() -> void:
 	var s := _list()
-	var want := CardDB.all()
+	# 2026-12-03 batch 2 (FB-5): the disabled cards are hidden until Disabled is ticked.
+	var want := CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"])))
 	want.sort_custom(func(a, b): return CardDB.catalogue_before(a, b))
 	assert_array(s.browser.visible_ids()).is_equal(want.map(func(d): return int(d["id"])))
 	var ids := s.browser.visible_ids()
@@ -103,12 +104,12 @@ func test_clicking_the_linked_card_goes_there_clearing_hiding_filters() -> void:
 	assert_str(s.browser.search.text).is_empty()
 
 
-func test_deck_builder_and_pool_browser_stay_collectible_only() -> void:
+func test_deck_builder_lists_forms_and_plain_browser_stays_collectible_only() -> void:
+	# 2026-12-03 batch 2 (FB-5): the deck builder lists the forms too (Transformed ticked by default).
 	var db: DeckBuilder = auto_free(DeckBuilder.new())
 	add_child(db)
-	assert_int(db.browser.visible_count()).is_equal(CardDB.collectible().size())
-	for id in db.browser.visible_ids():
-		assert_bool(CardDB.is_collectible(int(id))).is_true()
+	assert_bool(db.browser.is_shown(GOD)).is_true()
+	assert_int(db.browser.visible_count()).is_equal(CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"]))).size())
 	var b := _browser()
 	assert_int(b.visible_count()).is_equal(CardDB.collectible().size())
 	assert_bool(b.cell(GOD) == null).is_true()

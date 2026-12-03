@@ -502,6 +502,16 @@ func _op_dome_shield(f: Dictionary, op: Dictionary) -> int:
 
 ## Tyrant's Lantern (179, 2026-11-10): the units become `type` until the end of this turn.
 
+## FB-15 (owner, 3 Dec 2026, sheet 2026-12-03b): Tyrant's Lantern (179) affects its unit until the end of
+## this turn; records the turn and the player whose Lantern it was (`lantern_t`, cleared when the unit
+## leaves the Field) for the "If your 'Tyrant's Lantern' affects this Unit" Transforms (cond self_lantern).
+func _op_lantern_mark(f: Dictionary, op: Dictionary) -> int:
+	for u in refs(f, op["target"]):
+		if unit_on_field(u):
+			cards[u]["lantern_t"] = {"turn": turn, "by": int(f["ctl"])}
+	return R.CONT
+
+
 func _op_type_turn(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
 		if unit_on_field(u):

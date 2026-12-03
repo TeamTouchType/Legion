@@ -51,7 +51,7 @@ func _ready() -> void:
 	margin.add_child(root)
 
 	# Page header (design review #73): SCREEN title, house divider, a 44 px "‹ Back".
-	header = PageHeader.new("Card Catalogue")
+	header = PageHeader.new("Card list")   # 2026-12-03 batch 2 (owner FB-2: was "Card Catalogue")
 	header.back_pressed.connect(_on_back)
 	root.add_child(header)
 
@@ -192,6 +192,9 @@ func go_to_card(id: int) -> void:
 		return
 	if not browser.is_shown(id):
 		browser.clear_filters()
+		if not browser.is_shown(id) and CardDB.is_disabled(id):
+			# A disabled card is hidden by default (FB-5): tick Disabled to reach it.
+			browser.set_filter("special", browser.filter_values("special") + [CardBrowser.SPECIAL_DISABLED])
 		await get_tree().process_frame   # the grid lays the returned cells out
 	browser.select(id)
 	browser.reveal(id)

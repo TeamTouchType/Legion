@@ -615,6 +615,12 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 			"opp_units_at_least_mine":
 				# 2026-11-17 (Grandmother Kaya): "If your opponent Controls the same or more Units".
 				if (field_units(opp(f["ctl"])).size() >= field_units(f["ctl"]).size()) != v: return false
+			"self_lantern":
+				# FB-15 (2026-12-03b, Edwin 16 / Solomon 37): "If your 'Tyrant's Lantern' affects this Unit": a
+				# Lantern played this turn by the unit's controller (the player using the Transform) hit it.
+				var lt: Dictionary = cards[f["src"]].get("lantern_t", {}) if cards.has(f["src"]) else {}
+				var hit: bool = unit_on_field(f["src"]) and int(lt.get("turn", -1)) == turn and int(lt.get("by", -1)) == int(cards[f["src"]]["ctl"])
+				if hit != v: return false
 			"self_atk_above_base":
 				# 2026-11-10 (Edwin / Solomon Transform): "ATK is more than Base".
 				if not unit_on_field(f["src"]) or (atk_of(f["src"]) > base_atk(f["src"])) != v: return false

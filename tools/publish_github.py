@@ -1,4 +1,4 @@
-"""Publish Legion to GitHub (github.com/Fergmux/Legion, PUBLIC).
+"""Publish Legion to GitHub (github.com/TeamTouchType/Legion, PUBLIC).
 
     python -I tools/publish_github.py sync               # upload the source (history without QA evidence)
     python -I tools/publish_github.py release            # sync, then release the current builds as v<version>
@@ -10,12 +10,15 @@ takes at most 2 GB per push), and pushes both branches. The filter is determinis
 re-creates the same commits and the push is a fast-forward; it is never forced. Commit hashes on
 GitHub therefore differ from local ones.
 
-release: zips the playtest build (build/windows -> build/Legion-friends.zip) and the dev build
-(build/windows-dev -> build/Legion-dev.zip), adds the macOS build (build/macos/Legion-macos.zip, already a
-zip, exported by tools/export_all.py) as a third asset, and creates the GitHub release
-v<config/version> at the tip of build/legion-game. Builds must have been exported first; this never
-exports. A missing or unreadable macOS zip is a warning (the release goes out without it); a
-missing Windows build is an error.
+release: zips the playtest build (build/windows -> build/Legion-friends-<version>.zip) and the dev build
+(build/windows-dev -> build/Legion-dev-<version>.zip), adds the macOS build
+(build/macos/Legion-macos-<version>.zip, already a zip, exported by tools/export_all.py) as a third asset, and
+creates the GitHub release v<config/version> at the tip of build/legion-game. Builds must have been exported
+first; this never exports. A missing or unreadable macOS zip of this version is a warning (the release goes
+out without it); a missing Windows build is an error.
+
+Zip names carry the version (owner, 3 Dec 2026). Writing one removes the other versions of the same zip
+in its folder (and the old unversioned name), so build/ holds only the newest of each.
 
 Needs: git, gh (logged in), uv (runs git-filter-repo as a Python module). Credentials stay in gh's keyring.
 """
@@ -29,7 +32,7 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = "Fergmux/Legion"
+REPO = "TeamTouchType/Legion"
 REMOTE = "https://github.com/%s.git" % REPO
 BRANCHES = ["main", "build/legion-game"]
 RELEASE_BRANCH = "build/legion-game"
@@ -38,16 +41,15 @@ MIRROR = os.path.join(os.path.dirname(ROOT), ".legion-github-mirror")
 GH_CANDIDATES = [shutil.which("gh") or "", r"C:\Program Files\GitHub CLI\gh.exe"]
 SHARED_FILES = ["libgodotsteam.windows.template_release.x86_64.dll", "steam_api64.dll", "steam_appid.txt"]
 BUILDS = {
-    # asset name: (folder, exe, pck)
-    "Legion-friends.zip": ("build/windows", "Legion.exe", "Legion.pck"),
-    "Legion-dev.zip": ("build/windows-dev", "Legion-dev.exe", "Legion-dev.pck"),
+    # zip base name (the file is <base>-<version>.zip in build/): (folder, exe, pck)
+    "Legion-friends": ("build/windows", "Legion.exe", "Legion.pck"),
+    "Legion-dev": ("build/windows-dev", "Legion-dev.exe", "Legion-dev.pck"),
 }
-MACOS_ASSET = "Legion-macos.zip"
-MACOS_ZIP = "build/macos/" + MACOS_ASSET   # written by `--export-release "macOS"`; uploaded as it is
+MACOS_BASE = "Legion-macos"   # build/macos/Legion-macos-<version>.zip, written by tools/export_all.py
 MACOS_REQUIRED = ["Legion.app/Contents/MacOS/Legion", "Legion.app/Contents/Info.plist",
                   "Legion.app/Contents/Resources/Legion.pck"]
 MACOS_NOTE = (
-    "- **Legion-macos.zip**: the macOS build (Legion.app, universal: runs on Apple Silicon and Intel Macs; a recent macOS is "
+    "- **%s**: the macOS build (Legion.app, universal: runs on Apple Silicon and Intel Macs; a recent macOS is "
     "recommended). It is ad-hoc signed but **not notarized** (there is no Apple developer "
     "account), so macOS blocks the first launch. Unzip it, move Legion.app to Applications, then **right-click it and "
     "choose Open, then Open again**. If macOS says the app is damaged (the download quarantine flag), run "
@@ -81,6 +83,28 @@ def version():
     if not m:
         sys.exit("No config/version in legion/project.godot.")
     return m.group(1)
+
+
+def asset_file(base, ver):
+    """The versioned zip name: asset_file("Legion-friends", "0.8.4") == "Legion-friends-0.8.4.zip"."""
+    return "%s-%s.zip" % (base, ver)
+
+
+def macos_zip(ver):
+    """Repo-relative path of the macOS zip of version `ver`."""
+    return "build/macos/" + asset_file(MACOS_BASE, ver)
+
+
+def drop_other_versions(folder, base, keep):
+    """Removes <base>.zip and every <base>-<version>.zip in `folder` except `keep` (a file name). These are
+    generated build zips; only the newest of each is kept. Returns the removed names."""
+    pattern = re.compile(re.escape(base) + r"(-\d+(\.\d+)*)?\.zip")
+    removed = []
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if name != keep and pattern.fullmatch(name):
+            os.remove(os.path.join(folder, name))
+            removed.append(name)
+    return removed
 
 
 def missing_branches(root=None):
@@ -129,32 +153,39 @@ def sync():
     return tip
 
 
-def zip_build(asset, folder, exe, pck):
+def zip_build(base, folder, exe, pck, ver=None):
+    """Zips a Windows build folder into build/<base>-<version>.zip and removes the older versions of it."""
+    ver = ver or version()
     src = os.path.join(ROOT, folder)
     files = [exe, pck] + SHARED_FILES
     missing = [f for f in files if not os.path.exists(os.path.join(src, f))]
     if missing:
         sys.exit("%s is missing %s. Export the builds first." % (folder, ", ".join(missing)))
-    out = os.path.join(ROOT, "build", asset)
+    name = asset_file(base, ver)
+    out = os.path.join(ROOT, "build", name)
     tmp = out + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for f in files:
             z.write(os.path.join(src, f), f)
     os.replace(tmp, out)
+    drop_other_versions(os.path.dirname(out), base, name)
     built = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(src, pck)))
-    print("%s: %.0f MB (pck exported %s)" % (asset, os.path.getsize(out) / 1048576, built.strftime("%Y-%m-%d %H:%M")))
+    print("%s: %.0f MB (pck exported %s)" % (name, os.path.getsize(out) / 1048576, built.strftime("%Y-%m-%d %H:%M")))
     return out, built
 
 
-def macos_asset():
-    """Checks build/macos/Legion-macos.zip. Returns (path, exported-time), or None after printing why not.
+def macos_asset(ver=None):
+    """Checks build/macos/Legion-macos-<version>.zip. Returns (path, exported-time), or None after printing
+    why not.
 
     Missing, not a valid zip, or without the .app files is a warning, never an error: the Windows
-    release can still go out. The result is always printed, so a skipped asset is not silent."""
-    path = os.path.join(ROOT, MACOS_ZIP)
+    release can still go out. The result is always printed, so a skipped asset is not silent. A zip of
+    another version is never used (a Windows PC cannot build macOS, so its old zip must not ship)."""
+    rel = macos_zip(ver or version())
+    path = os.path.join(ROOT, rel)
     if not os.path.exists(path):
-        print("WARNING: %s not found; the release goes out WITHOUT the macOS build. Export it first "
-              "(python -I tools/export_all.py)." % MACOS_ZIP)
+        print("WARNING: %s not found; the release goes out WITHOUT the macOS build. Export it on a Mac first "
+              "(python3 -I tools/export_all.py)." % rel)
         return None
     try:
         with zipfile.ZipFile(path) as z:
@@ -165,19 +196,20 @@ def macos_asset():
     missing = [n for n in MACOS_REQUIRED if n not in names]
     if bad or missing:
         print("WARNING: %s is unusable (%s); the release goes out WITHOUT the macOS build."
-              % (MACOS_ZIP, ("bad member: %s" % bad) if bad else "missing " + ", ".join(missing)))
+              % (rel, ("bad member: %s" % bad) if bad else "missing " + ", ".join(missing)))
         return None
     built = datetime.datetime.fromtimestamp(os.path.getmtime(path))
-    print("%s: %.0f MB (exported %s)" % (MACOS_ASSET, os.path.getsize(path) / 1048576, built.strftime("%Y-%m-%d %H:%M")))
+    print("%s: %.0f MB (exported %s)" % (os.path.basename(rel), os.path.getsize(path) / 1048576, built.strftime("%Y-%m-%d %H:%M")))
     return path, built
 
 
 def release_notes(ver, local, notes_extra, log, with_macos):
     """The release body: what each asset is, then the owner's extra text and the recent commits."""
-    notes = ("Legion %s\n\n- **Legion-friends.zip**: the playtest build (Legion.exe). Unzip and run Legion.exe; Steam must be running for online play.\n"
-             "- **Legion-dev.zip**: the dev build (Legion-dev.exe); records telemetry as `dev`.\n" % ver)
+    notes = ("Legion %s\n\n- **%s**: the playtest build (Legion.exe). Unzip and run Legion.exe; Steam must be running for online play.\n"
+             "- **%s**: the dev build (Legion-dev.exe); records telemetry as `dev`.\n"
+             % (ver, asset_file("Legion-friends", ver), asset_file("Legion-dev", ver)))
     if with_macos:
-        notes += MACOS_NOTE
+        notes += MACOS_NOTE % asset_file(MACOS_BASE, ver)
     return notes + "\nBuilt from local commit %s.\n\n%sRecent changes:\n%s" % (
         local, (notes_extra + "\n\n") if notes_extra else "", log)
 
@@ -188,8 +220,8 @@ def release(clobber, notes_extra):
     tag = "v" + ver
     if git("status", "--porcelain", "--untracked-files=no", "--", "legion").stdout.strip():
         print("WARNING: legion/ has uncommitted changes; the builds may not match the uploaded source.")
-    assets = [zip_build(a, *spec) for a, spec in BUILDS.items()]
-    mac = macos_asset()
+    assets = [zip_build(base, *spec, ver=ver) for base, spec in BUILDS.items()]
+    mac = macos_asset(ver)
     if mac:
         assets.append(mac)
     head_time = datetime.datetime.fromtimestamp(int(git("log", "-1", "--format=%ct", "--", "legion", ":!*.uid").stdout.strip()))

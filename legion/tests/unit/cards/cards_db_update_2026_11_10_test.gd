@@ -40,6 +40,14 @@ func _answer_all(m: MatchEngine, n: int = 8) -> void:
 		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
 
 
+## FB-15 (2026-12-03b): player p casts Tyrant's Lantern (179) on `uid` through the real command flow.
+func _lantern(m: MatchEngine, p: int, uid: int) -> void:
+	TB.cast(m, p, LANTERN)
+	if not m.pending.is_empty() and m.pending["options"].any(func(o): return int(o.get("v", -1)) == uid):
+		TB.choose_uids(m, [uid])
+	_answer_all(m)
+
+
 func _transform_idx(m: MatchEngine, uid: int) -> int:
 	var abs: Array = m.script_of(uid).get("abilities", [])
 	for i in abs.size():
@@ -69,18 +77,71 @@ func test_new_cards_have_stable_ids_and_transformation_chains() -> void:
 
 # ------------------------------------------------------------ transformation
 
-# @cards 16,14
-func test_edwin_cannot_transform_until_it_has_burn_and_atk_above_base() -> void:
+# FB-15 (owner, 3 Dec 2026; sheet 2026-12-03b): "If your 'Tyrant's Lantern' affects this Unit: you can
+# Transform this Unit." (was: has Burn applied and ATK above its base).
+# @cards 16,14,179
+func test_c016_edwin_transforms_while_your_tyrants_lantern_affects_it() -> void:
 	var m := TB.make()
 	var edwin := TB.unit(m, 0, EDWIN, 0)
 	var idx := _transform_idx(m, edwin)
 	assert_int(idx).is_not_equal(-1)
-	assert_str(TB.ability(m, edwin, idx)).is_not_empty()            # no Burn
-	m.apply_status(edwin, "burn", 1)
-	assert_str(TB.ability(m, edwin, idx)).is_not_empty()            # Burn, but ATK at base
-	m.cards[edwin]["mods"].append({"atk": 4, "def": 0, "until": "perm", "src": "test"})
+	assert_str(TB.ability(m, edwin, idx)).is_not_empty()            # no Lantern yet
+	_lantern(m, 0, edwin)
 	assert_str(TB.ability(m, edwin, idx)).is_equal("")
 	assert_int(int(m.cards[edwin]["id"])).is_equal(AVATAR)
+
+
+# @cards 37,181,179
+func test_c037_solomon_transforms_while_your_tyrants_lantern_affects_it() -> void:
+	var m := TB.make()
+	var sol := TB.unit(m, 0, SOLOMON_CAPTAIN, 0)
+	var idx := _transform_idx(m, sol)
+	assert_str(TB.ability(m, sol, idx)).is_not_empty()
+	_lantern(m, 0, sol)
+	assert_str(TB.ability(m, sol, idx)).is_equal("")
+	assert_int(int(m.cards[sol]["id"])).is_equal(SOLOMON_TYRANNICAL)
+
+
+# @cards 16,37
+func test_c016_c037_burn_and_atk_above_base_without_a_lantern_do_not_transform() -> void:
+	var m := TB.make()
+	for id in [EDWIN, SOLOMON_CAPTAIN]:
+		var u := TB.unit(m, 0, id, 0 if id == EDWIN else 1)
+		m.apply_status(u, "burn", 4)                                  # Burn from another card
+		m.cards[u]["mods"].append({"atk": 4, "def": 0, "until": "turn", "src": "test"})
+		assert_str(m.validate(0, {"t": "ability", "uid": u, "idx": _transform_idx(m, u)})).override_failure_message(str(id)).is_equal("Condition not met.")
+
+
+# @cards 16,37,179
+func test_c016_c037_the_opponents_lantern_does_not_transform() -> void:
+	# Arrange: player 0's Lantern hits player 1's Edwin and Solomon (player 1 cannot act in player 0's turn,
+	# so the Transform condition itself is read, as the Transform's validation reads it).
+	var m := TB.make()
+	var edwin := TB.unit(m, 1, EDWIN, 0)
+	var sol := TB.unit(m, 1, SOLOMON_CAPTAIN, 1)
+	var mine := TB.unit(m, 0, EDWIN, 2)
+	_lantern(m, 0, edwin)
+	_lantern(m, 0, sol)
+	_lantern(m, 0, mine)
+	# Act / Assert
+	for u in [edwin, sol]:
+		assert_bool(m.eval_cond(m.make_frame(u, 1, [], ""), {"self_lantern": true})).override_failure_message(str(u)).is_false()
+	assert_bool(m.eval_cond(m.make_frame(mine, 0, [], ""), {"self_lantern": true})).is_true()
+
+
+# @cards 16,179
+func test_c016_edwin_cannot_transform_on_a_later_turn_after_the_lantern() -> void:
+	var m := TB.make()
+	var edwin := TB.unit(m, 0, EDWIN, 0)
+	_lantern(m, 0, edwin)
+	assert_str(m.validate(0, {"t": "ability", "uid": edwin, "idx": _transform_idx(m, edwin)})).is_equal("")
+	TB.to_turn2(m)                                                  # player 1's turn
+	m.submit(1, {"t": "next_phase"})
+	m.submit(1, {"t": "next_phase"})
+	m.submit(1, {"t": "next_phase"})                                # turn 3: player 0 again
+	_answer_all(m)
+	assert_int(m.active).is_equal(0)
+	assert_str(m.validate(0, {"t": "ability", "uid": edwin, "idx": _transform_idx(m, edwin)})).is_equal("Condition not met.")
 
 
 # @cards 16,14,21
@@ -89,9 +150,8 @@ func test_transformation_keeps_statuses_and_is_a_summon() -> void:
 	TB.unit(m, 1, SHEN, 0)                                          # the opponent's Shen (a Spirit Unit, placed)
 	var target := TB.unit(m, 1, MAGE, 1)                            # 2026-11-24: Avatar has no On Summon any more
 	var edwin := TB.unit(m, 0, EDWIN, 1)
-	m.apply_status(edwin, "burn", 2)
 	m.apply_status(edwin, "rune", 1)
-	m.cards[edwin]["mods"].append({"atk": 4, "def": 0, "until": "perm", "src": "test"})
+	_lantern(m, 0, edwin)                                           # FB-15: 4 Burn, +4 ATK this turn
 	assert_str(TB.ability(m, edwin, _transform_idx(m, edwin))).is_equal("")
 	for i in 8:
 		if m.pending.is_empty():
@@ -102,19 +162,19 @@ func test_transformation_keeps_statuses_and_is_a_summon() -> void:
 			_answer_all(m, 1)
 	assert_int(int(m.cards[edwin]["id"])).is_equal(AVATAR)
 	assert_int(m.status_count(target, "debilitate")).is_equal(0)
-	assert_int(m.status_count(edwin, "burn")).is_equal(2)
+	assert_int(m.status_count(edwin, "burn")).is_equal(4)
 	assert_int(m.status_count(edwin, "rune")).is_equal(1)
 	# The transformation is a Summon: the opponent's Shen makes the summoned unit lose 10 ATK.
-	assert_int(m.atk_of(edwin)).is_equal(18 + 4 - 10)               # Avatar 18 (2026-11-24), kept +4, Shen's -10
+	assert_int(m.atk_of(edwin)).is_equal(18 + 4 - 10)               # Avatar 18 (2026-11-24), the Lantern's +4 kept, Shen's -10
 
 
 # @cards 16
 func test_transform_action_is_refused_in_the_battle_phase() -> void:
 	var m := TB.make()
 	var edwin := TB.unit(m, 1, EDWIN, 0)
-	m.apply_status(edwin, "burn", 1)
-	m.cards[edwin]["mods"].append({"atk": 4, "def": 0, "until": "perm", "src": "test"})
-	TB.p1_battle(m)
+	TB.to_turn2(m)
+	_lantern(m, 1, edwin)
+	TB.to_battle(m)
 	assert_str(TB.ability(m, edwin, _transform_idx(m, edwin))).is_equal(MatchEngine.TRANSFORM_MAIN_ONLY)
 
 
@@ -135,9 +195,7 @@ func test_symbiote_start_of_turn_transform_is_a_summon_with_a_summon_window() ->
 # @cards 16
 func test_edwin_is_not_asked_at_the_start_of_the_turn() -> void:
 	var m := TB.make()
-	var edwin := TB.unit(m, 1, EDWIN, 0)
-	m.apply_status(edwin, "burn", 1)
-	m.cards[edwin]["mods"].append({"atk": 4, "def": 0, "until": "perm", "src": "test"})
+	TB.unit(m, 1, EDWIN, 0)                                         # FB-15: its Transform is used from the card, never asked
 	TB.to_turn2(m)
 	assert_str(TB.pend_kind(m)).is_not_equal("transform")
 

@@ -33,7 +33,8 @@ func test_fusion_ability_is_refused_in_the_battle_phase_and_allowed_in_setup() -
 	var vb := TB.unit(m, 1, VOID_BASILISK, 0)
 	assert_str(m.validate(1, {"t": "ability", "uid": vb, "idx": 0})).is_empty()
 	TB.to_battle(m)
-	assert_str(m.validate(1, {"t": "ability", "uid": vb, "idx": 0})).is_equal(MatchEngine.NO_EXTRA_IN_BATTLE)
+	# FB-14 (owner, 3 Dec 2026): no Unit ability at all in the Battle Phase (checked before the Extra Deck lock).
+	assert_str(m.validate(1, {"t": "ability", "uid": vb, "idx": 0})).is_equal(MatchEngine.NO_ABILITY_IN_BATTLE)
 	assert_array(m.fusion_methods(1)).is_empty()
 
 

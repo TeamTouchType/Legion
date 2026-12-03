@@ -72,14 +72,14 @@ func test_starter_decks_hold_only_collectible_cards() -> void:
 			assert_bool(CardDB.is_collectible(int(id))).override_failure_message("%s holds %d" % [dk["name"], int(id)]).is_true()
 
 
-func test_deck_builder_hides_the_transformed_forms_card_list_marks_them() -> void:
+func test_deck_builder_and_card_list_mark_the_transformed_forms() -> void:
 	var db := DeckBuilder.new()
 	add_child(db)
 	auto_free(db)
-	# 2026-12-03 (owner): the deck builder holds the forms, marked, but lists them only while a
-	# search is typed or Transformed is ticked (card_browser_filters_test); unsearched they stay out.
+	# 2026-12-03 (owner): the deck builder holds the forms, marked; batch 2 (FB-5) lists them while
+	# Transformed is ticked (the default; card_browser_filters_test), view only.
 	for id in [LARVA, SIPHONOPHORE]:
-		assert_bool(db.browser.is_shown(id)).is_false()
+		assert_bool(db.browser.is_shown(id)).is_true()
 		assert_object(db.browser.cell_widget(id).get_node_or_null("TransformOnlyMark")).is_not_null()
 	assert_bool(db.browser.is_shown(SPAWN)).is_true()
 	# Playtest 2 Dec 2026 (owner): the card list shows them, marked as transformation-only.

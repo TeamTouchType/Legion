@@ -107,15 +107,18 @@ func test_effect_summon_in_setup_phase_enters_attack_without_a_prompt() -> void:
 	assert_str(m.cards[spent]["stance"]).is_equal("atk")
 
 
+## FB-14 (owner, 3 Dec 2026): no ability is activated in the Battle Phase, so the effect summon there
+## comes from a trigger: Hydra (27), destroyed attacking, summons a Dragon from Spent to its zone.
 func test_effect_summon_in_battle_phase_asks_for_a_stance() -> void:
 	var m := TB.make()
 	TB.p1_battle(m)
-	var tt := TB.unit(m, 1, TAG_TEAM_X, 3)
-	var spent := TB.card(m, 1, TB.WATER, "spent")
-	assert_str(TB.ability(m, tt, 0)).is_empty()
+	var hydra := TB.unit(m, 1, 27, 0)                    # Hydra 20/0
+	TB.unit(m, 0, TB.WATER, 0, "atk", 40)
+	var spent := TB.card(m, 1, 2, "spent")               # Basic Dragon (Water), cost 1
+	assert_str(TB.attack(m, hydra, m.players[0]["units"][0])).is_empty()
 	assert_str(TB.choose_uids(m, [spent])).is_empty()
 	if TB.pend_kind(m) == "slot":
-		assert_str(TB.choose(m, [TB.slot_label(0)])).is_empty()
+		assert_str(TB.choose(m, [TB.slot_label(0)])).is_empty()   # Hydra's zone
 	assert_str(TB.pend_kind(m)).is_equal("stance")
 	assert_str(TB.choose(m, ["Defense"])).is_empty()
 	assert_str(m.cards[spent]["stance"]).is_equal("def")

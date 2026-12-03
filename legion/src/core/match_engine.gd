@@ -11,6 +11,8 @@ signal changed
 ## Refusal of a summon command asking for Defense stance (B3).
 const SUMMON_ATTACK_ONLY := "Units summoned in your Setup or Recovery Phase enter in Attack stance; change stance afterwards."
 ## Refusal of a manual stance change outside its timing (B3).
+## FB-14 (owner, 3 Dec 2026): Unit and Power abilities are not used in the Battle Phase.
+const NO_ABILITY_IN_BATTLE := "Unit and Power effects cannot be used in the Battle Phase."
 const STANCE_PHASE_ONLY := "Stance can only be changed in the Setup Phase, or in the Recovery Phase by a unit summoned in it."
 ## J25 (owner feedback 2026-10-22): refusal of a manual stance change by a Paralysed unit. A stance
 ## change forced by a card effect (EffectOps._op_stance) is not prevented.
@@ -495,10 +497,15 @@ func validate(p: int, cmd: Dictionary) -> String:
 		"ability":
 			if inst["ctl"] != p or not (inst["zone"] in ["unit", "power"]): return "Not your card on the Field."
 			if not own_turn_phase: return "Abilities are used during your turn."
+			# Owner 3 Dec 2026 (design/owner-feedback-2026-12-03.md FB-14): no Unit or Power effect is
+			# activated in the Battle Phase (Spells and Powers are already not played there). Traps still
+			# respond and triggered effects (On Summon, On Leave, battle triggers) still resolve.
+			# (A Transform action is a Summon, refused outside the Setup / Recovery Phase as such, below.)
 			if is_debilitated(uid): return "Debilitated: effects suppressed."
 			var abs: Array = script_of(uid).get("abilities", [])
 			var idx: int = int(cmd.get("idx", 0))
 			if idx < 0 or idx >= abs.size(): return "No such ability."
+			if phase == PHASE_BATTLE and not abs[idx].get("transform", false): return NO_ABILITY_IN_BATTLE
 			if abs[idx].get("transform", false):
 				if not main: return TRANSFORM_MAIN_ONLY
 				if not can_transform(uid): return "This unit cannot Transform."
@@ -682,8 +689,7 @@ func fusion_methods(p: int) -> Array:
 				break
 		if fop.is_empty() or validate(p, c) != "":
 			continue
-		var not_self: bool = leaves or (c["t"] == "ability" and fop.get("not_self", false))
-		var targets := fusion_candidates(p, fop["sources"], c["uid"] if not_self else -1, leaves)
+		var targets := _method_fusion_candidates(p, c["uid"], fop, leaves, c["t"] == "ability")
 		if not targets.is_empty():
 			var e: Dictionary = c.duplicate()
 			e["targets"] = targets
@@ -720,9 +726,20 @@ func _ability_check(p: int, uid: int, idx: int, ab: Dictionary) -> String:
 			leaves = true
 		if op["op"] == "fusion" and extra_summons_locked():
 			return NO_EXTRA_IN_BATTLE
-		if op["op"] == "fusion" and fusion_candidates(p, op["sources"], uid if leaves or op.get("not_self", false) else -1, leaves).is_empty():
+		if op["op"] == "fusion" and _method_fusion_candidates(p, uid, op, leaves, true).is_empty():
 			return "No Fusion unit can be summoned."
 	return ""
+
+
+## The Fusion units method card `uid`'s fusion op `fop` could summon for p. `leaves`: an ability that
+## exhausts/destroys its unit before the Fusion (a cost: never a material, its zone is free);
+## `not_self`: never a material, stays until the summon; `self_material` (FB-9, Void Basilisk, owner
+## 3 Dec 2026): it may be a material, and leaves the Field either way (cost or Tribute).
+func _method_fusion_candidates(p: int, uid: int, fop: Dictionary, leaves: bool, ability: bool) -> Array:
+	if ability and fop.get("self_material", false):
+		return fusion_candidates(p, fop["sources"], -1, false, uid)
+	var not_self: bool = leaves or (ability and fop.get("not_self", false))
+	return fusion_candidates(p, fop["sources"], uid if not_self else -1, leaves)
 
 
 func _execute(p: int, cmd: Dictionary) -> void:
@@ -841,6 +858,9 @@ func _fusion_lead(ops: Array, lead: Array, ability: bool) -> Array:
 		if ability and fo["op"] in ["move", "destroy"] and fo.get("target", "") == "self":
 			leaves = true
 		if fo["op"] == "fusion":
+			if ability and fo.get("self_material", false):
+				return [{"op": "fusion_pick", "sources": fo["sources"], "exclude_self": false, "self_material": true,
+					"frees_zone": true, "cancellable": true}]
 			return [{"op": "fusion_pick", "sources": fo["sources"], "exclude_self": leaves or (ability and fo.get("not_self", false)),
 				"frees_zone": leaves, "cancellable": true}]
 	return []

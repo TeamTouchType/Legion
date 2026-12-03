@@ -73,9 +73,13 @@ func _assignable(reqs: Array, pool: Array, chosen: Array, need_field: bool = fal
 
 ## True when p has no free unit zone, so a Fusion summon needs a Field material to free one.
 ## A method unit that leaves the Field before the summon (`exclude` with `exclude_frees`) frees its own
-## zone; one that leaves only after it (Void Basilisk, Seppuku since 2026-11-03) does not.
-func _fusion_needs_field_mat(p: int, exclude: int = -1, exclude_frees: bool = true) -> bool:
+## zone; one that leaves only after it (Seppuku since 2026-11-03) does not. `leaver` (Void Basilisk,
+## owner 3 Dec 2026 FB-9) leaves the Field before the summon either way (as its cost, or as one of the
+## materials), so its zone counts as free while it may still be a material.
+func _fusion_needs_field_mat(p: int, exclude: int = -1, exclude_frees: bool = true, leaver: int = -1) -> bool:
 	if not free_unit_slots(p).is_empty():
+		return false
+	if leaver != -1 and unit_on_field(leaver) and cards[leaver]["ctl"] == p:
 		return false
 	return not (exclude_frees and exclude != -1 and unit_on_field(exclude) and cards[exclude]["ctl"] == p)
 
@@ -92,12 +96,13 @@ func extra_summons_locked() -> bool:
 
 
 ## Fusion units player p could summon now from `sources`; none in the Battle Phase. `exclude` is never
-## a material; `exclude_frees`: it leaves the Field before the summon, freeing its zone.
-func fusion_candidates(p: int, sources: Array, exclude: int = -1, exclude_frees: bool = true) -> Array:
+## a material; `exclude_frees`: it leaves the Field before the summon, freeing its zone. `leaver`: a
+## method unit that may be a material and leaves the Field either way (see _fusion_needs_field_mat).
+func fusion_candidates(p: int, sources: Array, exclude: int = -1, exclude_frees: bool = true, leaver: int = -1) -> Array:
 	if extra_summons_locked():
 		return []
 	var pool := _fusion_pool(p, sources).filter(func(u): return u != exclude)
-	var need_field := _fusion_needs_field_mat(p, exclude, exclude_frees)
+	var need_field := _fusion_needs_field_mat(p, exclude, exclude_frees, leaver)
 	var out := []
 	for u in players[p]["extra"]:
 		if category(u) != "fusion" or _summon_blocked(p, unit_type(u)):
@@ -136,7 +141,8 @@ func _fusion_sources(f: Dictionary, sources: Array) -> Array:
 ## window and the summon follow; `_op_fusion` rechecks the plan before anything is tributed.
 ## Op fields: sources, exclude_self (the method unit is never a material), frees_zone (it leaves the
 ## Field before the summon, so its zone is free for the Fusion unit; defaults to exclude_self),
-## cancellable.
+## self_material (FB-9, Void Basilisk: the method unit may be a material and leaves the Field either
+## way, so its zone counts as free), cancellable.
 func _op_fusion_pick(f: Dictionary, op: Dictionary) -> int:
 	var cancellable: bool = op.get("cancellable", true)
 	var frees: bool = op.get("frees_zone", op.get("exclude_self", false))
@@ -148,7 +154,10 @@ func _op_fusion_pick(f: Dictionary, op: Dictionary) -> int:
 	if op.get("exclude_self", false):
 		f["vars"]["fusion_exclude"] = f["src"]     # the method unit is never its own material
 		f["vars"]["fusion_exclude_frees"] = frees
-	var cands := fusion_candidates(f["ctl"], op["sources"], f["vars"].get("fusion_exclude", -1), f["vars"].get("fusion_exclude_frees", true))
+	elif op.get("self_material", false):
+		f["vars"]["fusion_leaver"] = f["src"]      # FB-9: it may be its own material
+	var cands := fusion_candidates(f["ctl"], op["sources"], f["vars"].get("fusion_exclude", -1), f["vars"].get("fusion_exclude_frees", true),
+		f["vars"].get("fusion_leaver", -1))
 	if cands.is_empty():
 		add_log(NO_EXTRA_IN_BATTLE if extra_summons_locked() else "No Fusion Summon is possible.")
 		return R.END
@@ -254,7 +263,7 @@ func _op_fusion_mat(f: Dictionary, op: Dictionary) -> int:
 		return R.CONT
 	var ex: int = f["vars"].get("fusion_exclude", -1)
 	var pool := _fusion_pool(f["ctl"], f["vars"]["fsources"]).filter(func(u): return u != ex)
-	var need_field := _fusion_needs_field_mat(f["ctl"], ex, f["vars"].get("fusion_exclude_frees", true))
+	var need_field := _fusion_needs_field_mat(f["ctl"], ex, f["vars"].get("fusion_exclude_frees", true), f["vars"].get("fusion_leaver", -1))
 	var ok := []
 	for u in pool:
 		if u in chosen or not _req_ok(u, reqs[op["i"]], chosen):

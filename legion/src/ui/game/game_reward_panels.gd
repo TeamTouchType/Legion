@@ -46,18 +46,23 @@ const COLLAPSE_TIME := 0.24
 const CAPTION_PX := 13
 ## Most chips of chosen rewards shown in the footer before a "+N" chip.
 const LEDGER_CHIPS := 4
-## The rewards in list order: [key, name, icon].
+## The rewards in list order: [key, name, icon]. Owner 3 Dec 2026 (design/owner-feedback-2026-12-03.md
+## FB-12): Draft, Remove, Duplicate, Upgrade, Add; then the basic-unit rewards (BASIC_REWARDS) after a gap.
 const REWARDS := [
 	["draft", "Draft a card", "draft"],
-	["add", "Add a card", "add"],
+	["remove", "Remove a card", "remove"],
 	["duplicate", "Duplicate a card", "duplicate"],
 	["upgrade", "Upgrade a card", "upgrade"],
-	["remove", "Remove a card", "remove"],
+	["add", "Add a card", "add"],
 	["basic", "Change basic units", "swap"],
 	["extra_basic", "Add a basic unit", "extra_basic"],
 ]
-## Costs used when the view carries none (an older host): the spec's defaults.
-const DEFAULT_COSTS := {"draft": 1, "add": 3, "duplicate": 2, "upgrade": 3, "remove": 1, "basic": 1, "extra_basic": 1}
+## The basic-unit rewards: the list puts a gap (BASIC_GAP, BASIC_GAP_COMPACT) before the first of them.
+const BASIC_REWARDS := ["basic", "extra_basic"]
+const BASIC_GAP := 26.0
+const BASIC_GAP_COMPACT := 18.0
+## Costs used when the view carries none (an older host): the spec's defaults (FB-8: add 4, upgrade 2).
+const DEFAULT_COSTS := {"draft": 1, "add": 4, "duplicate": 2, "upgrade": 2, "remove": 1, "basic": 1, "extra_basic": 1}
 ## Row colours (owner, 24 Nov: Draft green, Add yellowish, Duplicate blue, Upgrade dark grey with light
 ## text, Remove red, Change basics and Add basic two shades of grey; every row's text light, owner 24 Nov):
 ## [fill top, fill bottom, rim, text].
@@ -334,6 +339,12 @@ func render() -> bool:
 	var pk := pending_kind(r)
 	for rw in REWARDS:
 		var key := String(rw[0])
+		if key == BASIC_REWARDS[0]:
+			var gap := Control.new()
+			gap.name = "BasicGap"
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			gap.custom_minimum_size.y = BASIC_GAP_COMPACT if compact else BASIC_GAP
+			list.add_child(gap)
 		var row := RewardRow.new(key, String(rw[1]), String(rw[2]), cost_of(key, r), PALETTE[key], ROW_H_COMPACT if compact else ROW_H, 15 if compact else 16)
 		row.selected = key == mode
 		row.disabled = not row.selected and not available(key, r, deck)

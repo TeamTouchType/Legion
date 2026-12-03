@@ -347,13 +347,14 @@ func test_c067_void_basilisk_exhausts_itself_first_and_frees_its_zone() -> void:
 	assert_bool(i_exh >= 0 and i_exh < i_sum).override_failure_message("summon %d exhaust %d" % [i_sum, i_exh]).is_true()
 
 
-## Owner, 16 Nov: exhausted first, Void Basilisk can no longer be one of its own materials.
-func test_c067_void_basilisk_is_never_its_own_material() -> void:
+## Owner, 3 Dec 2026 (FB-9; replaces the 16 Nov "never its own material"): Void Basilisk may be one
+## of its own materials (design/owner-feedback-2026-12-03.md).
+func test_c067_void_basilisk_can_be_its_own_material() -> void:
 	var m := TB.make()
 	var vb := TB.unit(m, 0, VOID_BASILISK, 0)                 # Dark
 	TB.unit(m, 0, MONSTER_DARK, 1)                            # the only other Dark unit
-	TB.card(m, 0, MIRRORFLESH, "extra")                       # would need Basilisk + the Monster
-	assert_str(m.validate(0, {"t": "ability", "uid": vb, "idx": 0})).is_equal("No Fusion unit can be summoned.")
+	TB.card(m, 0, MIRRORFLESH, "extra")                       # needs Basilisk + the Monster
+	assert_str(m.validate(0, {"t": "ability", "uid": vb, "idx": 0})).is_equal("")
 
 
 ## Owner, 3 Nov: Seppuku may be one of its own materials; then the "then Destroy this Unit" does not happen.

@@ -1,9 +1,11 @@
 extends SceneTree
-## Dev-only windowed evidence + flow check for the Card catalogue screen (F14). Run NOT headless:
+## Dev-only windowed evidence + flow check for the Card list screen (F14). Run NOT headless:
 ##   godot --path legion -s res://src/dev/catalogue_flow_shots.gd -- <absolute output dir> [WxH]
-## Opens the catalogue from the main menu and drives it with real pointer / key events: hover,
-## select, keyboard navigation, search, category filter, sort, no-results, multi-select Type list,
-## Transformed box, inspect, Esc priority and Esc back. Saves screenshots and quits with the number of failed checks.
+## Opens the card list from the main menu and drives it with real pointer / key events: hover,
+## select, keyboard navigation, search, category filter, sort, no-results, the tick-box Cost list
+## (Clear all / Select all, closed labels; 2026-12-03 batch 2 FB-1 / FB-4), the Transformed / Disabled
+## dropdown (FB-5), inspect, Esc priority and Esc back; then the Host game panel with Draft chosen
+## (FB-6: no "Each player drafts" block). Saves screenshots and quits with the number of failed checks.
 
 var out_dir: String = ""
 var main: Node
@@ -93,6 +95,11 @@ func _key(code: int) -> void:
 	await _frames(3)
 
 
+## Cards the list shows by default: every card but the disabled ones (FB-5: Disabled unticked).
+func _default_count() -> int:
+	return CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"]))).size()
+
+
 func run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -101,8 +108,10 @@ func run() -> void:
 	await _frames(8)
 	cl = main.menu as CardListScreen
 	var b := cl.browser
-	_check("every card shown", b.visible_count() == CardDB.all().size())
-	_check("first card previewed", cl.shown_id() == int(CardDB.all()[0]["id"]))
+	_check("every enabled card shown", b.visible_count() == _default_count())
+	_check("first card previewed", cl.shown_id() == int(b.visible_ids()[0]))
+	_check("title reads Card list", cl.header.title.text.to_lower() == "card list")
+	_check("sort reads Sort", b.sort_opt.get_item_text(b.sort_opt.selected) == "Sort")
 	await _shot("01_catalogue")
 
 	# Hover and select a unit card in the second row.
@@ -132,7 +141,7 @@ func run() -> void:
 	b.search.text = "dragon"
 	b.search.text_changed.emit("dragon")
 	await _frames(3)
-	_check("search narrows the grid", b.visible_count() > 0 and b.visible_count() < CardDB.all().size())
+	_check("search narrows the grid", b.visible_count() > 0 and b.visible_count() < _default_count())
 	_check("preview follows the visible set", b.visible_ids().has(cl.shown_id()))
 	await _shot("04_search_dragon")
 	b.search.text = ""
@@ -154,45 +163,83 @@ func run() -> void:
 	await _shot("06_no_results")
 	var clear := b._no_match.find_children("*", "Button", true, false)
 	await _click_node(clear[0])
-	_check("Clear filters restores everything", b.visible_count() == CardDB.all().size() and not cl.preview_is_empty())
+	_check("Clear filters restores everything", b.visible_count() == _default_count() and not cl.preview_is_empty())
 	b.search.release_focus()
 
-	# 2026-12-03: multi-select filters. Open the Type list with a click and tick two Types with the
-	# keyboard (Down skips the "Any Type" row's separator); the list stays open while ticking.
-	await _click_node(b.type_filter)
-	var pop := b.type_filter.get_popup()
-	_check("Type list opens", pop.visible)
-	for n in [2, 1]:
-		for i in n:
-			await _key(KEY_DOWN)
-		await _key(KEY_ENTER)
-	var two: Array = CardDB.ELEMENTS.slice(0, 2)
-	_check("two Types ticked, list still open", b.filter_values("type") == two and pop.visible)
-	_check("label counts the Types", b.type_filter.text == "2 Types")
-	var either := true
+	# 2026-12-03 batch 2 (FB-1 / FB-4): the Cost list is tick boxes, all ticked, then a "Clear all"
+	# button row. Open it with a click; work it with the keyboard (Down skips the separator).
+	await _click_node(b.cost_filter)
+	var pop := b.cost_filter.get_popup()
+	var btn_i := b.cost_filter.button_index()
+	_check("Cost list opens", pop.visible)
+	_check("no Any row: the first row is the first cost", pop.get_item_text(0) == String(CardBrowser.COST_OPTIONS[0][0]))
+	_check("every cost ticked by default", b.cost_filter.all_ticked() and b.cost_filter.text == "Any cost")
+	_check("the last row is Clear all", pop.get_item_text(btn_i) == "Clear all" and btn_i == pop.item_count - 1)
+	await _shot("08_cost_list_all_ticked")
+	# Down x2 then Enter: untick "1 AP" (list stays open).
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	_check("one cost unticked, list still open", pop.visible and not b.filter_values("cost").has("ap:1"))
+	_check("several ticked: Multiple costs", b.cost_filter.text == "Multiple costs")
+	_check("button now Select all", pop.get_item_text(btn_i) == "Select all")
+	# Down to the button row, Enter: Select all; Enter again: Clear all.
+	for i in CardBrowser.COST_OPTIONS.size() - 1:
+		await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	_check("Select all ticks every cost", b.cost_filter.all_ticked() and b.cost_filter.text == "Any cost" and pop.visible)
+	await _key(KEY_ENTER)
+	_check("Clear all unticks every cost: No costs, no card", b.cost_filter.none_ticked() and b.cost_filter.text == "No costs" and b.visible_count() == 0)
+	await _shot("09_cost_list_none")
+	# Up skips the separator to Spirit, then Arcane: two costs ticked.
+	await _key(KEY_UP)
+	await _key(KEY_ENTER)
+	await _key(KEY_UP)
+	await _key(KEY_ENTER)
+	var two := ["kind:arcane", "kind:spirit"]
+	_check("two costs ticked", b.filter_values("cost") == two and pop.visible)
+	var either := b.visible_count() > 0
 	for id in b.visible_ids():
-		either = either and two.has(String(CardDB.get_def(int(id))["type"]))
-	_check("cards of either Type shown", either and b.visible_count() > 0)
-	await _shot("08_multiselect_two_types")
+		either = either and ["arcane", "spirit"].has(String(CardDB.get_def(int(id))["cost_kind"]))
+	_check("cards of either cost shown", either)
 	await _key(KEY_ESCAPE)
 	await _frames(4)
 	_check("Esc closes only the list", not pop.visible and main.menu == cl)
-	await _shot("09_two_types_closed")
+	_check("closed label: Multiple costs", b.cost_filter.text == "Multiple costs")
+	await _shot("10_cost_multiple_closed")
+	b.reset_filter("cost")
 
-	# The Transformed box: only the transformation-only forms (with the Types still ticked: AND).
-	b.set_filter("type", [])
-	await _click_node(b.transformed_check)
-	var only_t := b.visible_count() > 0
-	for id in b.visible_ids():
-		only_t = only_t and CardBrowser.is_transform_only(int(id))
-	_check("Transformed shows only transformation-only cards", b.transformed_only() and only_t)
-	await _shot("10_transformed")
+	# FB-5: the Transformed / Disabled dropdown. Transformed ticked, Disabled not, by default.
+	var sp := b.special_filter
+	_check("Transformed / Disabled dropdown present", sp != null)
+	_check("defaults: Transformed on, Disabled off", b.shows_transformed() and not b.shows_disabled() and sp.text == "Transformed")
+	var dis: Array = CardDB.all().filter(func(d): return CardDB.is_disabled(int(d["id"]))).map(func(d): return int(d["id"]))
+	_check("disabled cards hidden by default", dis.all(func(id): return not b.is_shown(int(id))))
+	_check("transformed forms listed by default", CardDB.all().any(func(d): return CardBrowser.is_transform_only(int(d["id"])) and b.is_shown(int(d["id"]))))
+	await _click_node(sp)
+	var sp_pop := sp.get_popup()
+	_check("dropdown opens", sp_pop.visible)
+	await _shot("11_transformed_disabled_open")
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	_check("Disabled ticked: disabled cards listed", b.shows_disabled() and dis.all(func(id): return b.is_shown(int(id))) and sp.text == "Transformed, Disabled")
+	await _key(KEY_UP)
+	await _key(KEY_ENTER)
+	_check("Transformed unticked: no form listed", not b.shows_transformed() and b.visible_ids().all(func(id): return not CardBrowser.is_transform_only(int(id))) and sp.text == "Disabled")
+	await _key(KEY_ESCAPE)
+	await _frames(4)
+	if not dis.is_empty():
+		b.select(int(dis[0]))
+		b.reveal(int(dis[0]))
+		await create_timer(0.4).timeout
+	await _shot("12_disabled_only_closed")
 	var reset: Button = null
 	for btn in b.find_children("*", "Button", true, false):
 		if (btn as Button).text == "Clear filters" and not b._no_match.is_ancestor_of(btn):
 			reset = btn
 	await _click_node(reset)
-	_check("Clear filters unticks Transformed", not b.transformed_only() and b.visible_count() == CardDB.all().size())
+	_check("Clear filters: Transformed on, Disabled off again", b.shows_transformed() and not b.shows_disabled() and b.visible_count() == _default_count())
 
 	# Inspect, Esc priority, Esc back.
 	var w2 := b.cell_widget(int(b.visible_ids()[2]))
@@ -205,5 +252,18 @@ func run() -> void:
 	await _key(KEY_ESCAPE)
 	await create_timer(1.4).timeout
 	_check("Esc goes back to the main menu", main.menu is MainMenu)
+
+	# FB-6: the Host game panel with Draft chosen has no "Each player drafts" block.
+	var mm := main.menu as MainMenu
+	main.opts["deck_mode"] = "draft"
+	mm.pick("@play")
+	await _frames(2)
+	mm.pick("@online")
+	await _frames(2)
+	mm.pick("host_online")
+	await create_timer(0.8).timeout
+	_check("no draft summary on the host panel", mm.find_child("DraftSummary", true, false) == null)
+	_check("no EACH PLAYER DRAFTS text", mm.find_children("*", "Label", true, false).all(func(l): return not (l as Label).text.to_upper().contains("EACH PLAYER DRAFTS")))
+	await _shot("13_host_panel_draft")
 	print("DONE fails=", fails)
 	quit(fails)

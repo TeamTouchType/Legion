@@ -63,4 +63,10 @@ func test_no_card_repeats_a_once_per_turn_ability() -> void:
 			continue
 		var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
 		p.show_card(v)
-		assert_int(p.count_text("ONCE PER TURN")).override_failure_message("%d %s" % [int(d["id"]), d["name"]]).is_less_equal(1)
+		# 2026-12-03 batch 2 (FB-10): a Once Per Turn section with several effects is one block per
+		# effect; never an extra ability block on top of it.
+		var want := 1
+		for part in MatchView.rules_parts(d):
+			if String(part["k"]) == MatchView.PART_ONCE:
+				want = CardDetailsPanel.split_once_effects(part).size()
+		assert_int(p.count_text("ONCE PER TURN")).override_failure_message("%d %s" % [int(d["id"]), d["name"]]).is_less_equal(want)

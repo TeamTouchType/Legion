@@ -33,9 +33,13 @@ func hide_arrow() -> void:
 
 
 ## L22 hook: true while I am choosing a target, zone or card on the board for my pending choice
-## (the crosshair cursor), and it is not yet answered (L7).
+## (the crosshair cursor), and it is not yet answered (L7). FB-13 (owner, 3 Dec 2026): not while the
+## pointer is on a modal (the pile tray, the prompt plate) except on one of its option buttons, so
+## no reticle shows over a card pick list.
 func aiming() -> bool:
-	return not gs.mv.is_empty() and gs.selection.board_targeting() and not gs.selection.answered()
+	if gs.mv.is_empty() or not gs.selection.board_targeting() or gs.selection.answered():
+		return false
+	return hover_opt != -1 or not (gs.is_inside_tree() and gs.hover.over_modal(gs.get_global_mouse_position()))
 
 
 ## L22 hook: true while the pointer is over a legal target of that choice (the locked-on cursor).
@@ -220,6 +224,8 @@ func option_under_pointer() -> int:
 	if hover_opt != -1:
 		return hover_opt
 	var m := gs.get_global_mouse_position()
+	if gs.hover.over_modal(m):
+		return -1              # FB-13: nothing behind a modal is aimed at
 	var sel := gs.selection
 	var slots := gs.board.slots
 	for k in slots.keys():

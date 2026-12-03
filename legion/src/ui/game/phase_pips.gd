@@ -6,6 +6,9 @@ extends Control
 ## travels along the line from the old capsule to the new one (`slide`, 320 ms). The phase change's
 ## sound is the phase banner's ("phase", FxPlayer), so the track stays silent. Static under reduce
 ## motion (no breathing, no travelling light).
+## FB-11 (owner, 3 Dec 2026): while the player cannot enter the Battle Phase this turn (Instant
+## Gratification, 228) the Battle capsule is drawn blocked: a red rim, red label and a red strike
+## across it (`battle_blocked`). No text explains it.
 
 ## Turn phases in order: [phase id, label].
 const PHASES := [["main1", "Setup"], ["battle", "Battle"], ["main2", "Recovery"]]
@@ -40,6 +43,17 @@ var _travel: float = -1.0:
 		queue_redraw()
 var _from: int = -1
 var _tw: Tween
+## FB-11: the Battle capsule is struck out in red (the Battle Phase is skipped this turn).
+var battle_blocked: bool = false:
+	set(v):
+		if v != battle_blocked:
+			battle_blocked = v
+			queue_redraw()
+## Red of the blocked Battle capsule: its rim, label and strike.
+const BLOCKED_COL := Color("e8605a")
+const BLOCKED_TEXT := Color("ff8a7a")
+const BLOCKED_FILL := Color("4a1714")
+const BLOCKED_STRIKE_PX := 2.5
 
 
 func _init() -> void:
@@ -62,6 +76,11 @@ static func index_of(id: String) -> int:
 		if PHASES[i][0] == id:
 			return i
 	return -1
+
+
+## FB-11: true when capsule `i` is drawn blocked (the Battle capsule while `battle_blocked`).
+func is_blocked(i: int) -> bool:
+	return battle_blocked and i >= 0 and i < PHASES.size() and PHASES[i][0] == "battle"
 
 
 ## State of capsule `i` while the current phase is `cur`: "done", "current" or "next".
@@ -96,6 +115,7 @@ func _draw() -> void:
 	for i in n:
 		var r := _rect(i)
 		var st := state_of(i, phase)
+		var blocked := is_blocked(i)
 		var rad := int(r.size.y / 2.0)
 		var sb := StyleBoxFlat.new()
 		sb.set_corner_radius_all(rad)
@@ -116,6 +136,13 @@ func _draw() -> void:
 				sb.shadow_color = Color(0, 0, 0, 0.5)
 				sb.shadow_size = 3
 				sb.shadow_offset = Vector2(0, 1)
+		if blocked:
+			sb.bg_color = Color(BLOCKED_FILL, 0.92)
+			sb.border_color = BLOCKED_COL
+			sb.set_border_width_all(2)
+			sb.shadow_color = Color(BLOCKED_COL, 0.25)
+			sb.shadow_size = 3
+			sb.shadow_offset = Vector2.ZERO
 		draw_style_box(sb, r)
 		# The gem's gloss: a light band over the top half.
 		var gl := StyleBoxFlat.new()
@@ -127,7 +154,7 @@ func _draw() -> void:
 		draw_style_box(gl, Rect2(r.position + Vector2(rad * 0.5, 1.5), Vector2(r.size.x - rad, r.size.y * 0.42)))
 		var txt: String = PHASES[i][1]
 		var fs := 13
-		var tick := st == "done"
+		var tick := st == "done" and not blocked
 		var sz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		var tw := sz.x + (13.0 if tick else 0.0)
 		var x := r.position.x + (r.size.x - tw) / 2.0
@@ -137,9 +164,15 @@ func _draw() -> void:
 			draw_polyline(PackedVector2Array([tc + Vector2(-3.5, 0), tc + Vector2(-1, 2.6), tc + Vector2(4, -3)]), Color(UIStyle.GOOD, 0.9 * DONE_A + 0.2), 1.8, true)
 			x += 13.0
 		var col: Color = UIStyle.ON_GOLD if st == "current" else (Color(UIStyle.MUTED, DONE_A) if tick else UIStyle.MUTED)
-		if st == "current":
+		if blocked:
+			col = BLOCKED_TEXT
+		if st == "current" and not blocked:
 			draw_string(font, Vector2(x, base + 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.35))
 		draw_string(font, Vector2(x, base), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		if blocked:
+			# The strike: one red bar through the label, from rim to rim.
+			var sy := r.get_center().y
+			draw_line(Vector2(r.position.x + rad * 0.6, sy), Vector2(r.end.x - rad * 0.6, sy), BLOCKED_COL, BLOCKED_STRIKE_PX, true)
 	# The light travelling along the line to the new phase.
 	if _travel >= 0.0 and _travel < 1.0 and _from >= 0 and cur > _from:
 		var x0 := _rect(_from).get_center().x

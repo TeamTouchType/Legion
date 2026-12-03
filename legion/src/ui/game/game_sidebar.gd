@@ -42,6 +42,38 @@ var details_panel: PanelContainer
 var log_panel: PanelContainer
 ## Hash of the series summary last rendered (0 forces a re-render).
 var series_sig: int = 0
+## FB-11 (owner, 3 Dec 2026): the red rim drawn over the phase button while it skips the Battle Phase
+## (Instant Gratification, 228). No text explains it.
+var blocked_rim: BlockedRim
+## FB-11: "game:turn:seat" of the turn whose Battle Phase was seen blocked, so the Battle capsule stays
+## struck out in that turn's Recovery Phase.
+var _blocked_key: String = ""
+## The next_phase label of the Setup Phase when the Battle Phase is skipped (MatchView.actions_for).
+const RECOVERY_LABEL := "Go to Recovery"
+
+
+## FB-11: the phase button's red rim (drawn over the button, never takes the mouse).
+class BlockedRim extends Control:
+	const COL := Color("e8605a")
+	const WIDTH := 3
+	const RADIUS := 6
+
+	func _init() -> void:
+		name = "BlockedRim"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		visible = false
+
+	func _draw() -> void:
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.set_border_width_all(WIDTH)
+		sb.border_color = COL
+		sb.set_corner_radius_all(RADIUS)
+		sb.anti_aliasing = true
+		sb.shadow_color = Color(COL, 0.35)
+		sb.shadow_size = 4
+		draw_style_box(sb, Rect2(Vector2.ZERO, size))
 
 
 func _init(screen: GameScreen) -> void:
@@ -93,6 +125,8 @@ func build() -> void:
 	brow.add_child(phase_btn)
 	cta = CtaCue.new()
 	phase_btn.add_child(cta)
+	blocked_rim = BlockedRim.new()
+	phase_btn.add_child(blocked_rim)
 	# Status line (NOT a button, design review #40): shown instead of the phase button while a choice
 	# is pending or it is not this player's move. An engraved F3 inset with italic MUTED text, so a
 	# status never shares the call-to-action's look; when the choice is the player's, a gold arrow
@@ -226,6 +260,10 @@ func render_turnbar() -> void:
 			label = a["label"]
 			ok = a["ok"]
 			tip = a["reason"]
+	var blocked := battle_blocked_now(mv, label)
+	pips.battle_blocked = blocked
+	blocked_rim.visible = blocked and String(mv["phase"]) == "main1"
+	blocked_rim.queue_redraw()
 	var chip := ""
 	var chip_mine := false
 	var spec := gs.is_spectator()
@@ -283,6 +321,27 @@ func render_turnbar() -> void:
 	var note := ""
 	turn_note.text = note
 	turn_note.visible = note != ""
+
+
+## FB-11: true while the local player's own turn skips its Battle Phase (Instant Gratification). Read
+## from the view's `battle_blocked` when the authority sends it, else from the Setup Phase's next_phase
+## label (`next_label`: "Go to Recovery" after turn 1 only when the Battle Phase is blocked), and kept
+## for the rest of that turn (its Recovery Phase). Never for a spectator or the opponent's turn.
+func battle_blocked_now(mv: Dictionary, next_label: String) -> bool:
+	if gs.is_spectator() or mv.is_empty() or int(mv.get("active", -1)) != gs.me():
+		return false
+	var key := "%s:%d:%d" % [str(gs.view.get("game_no", "")), int(mv.get("turn", 0)), int(mv["active"])]
+	var phase := String(mv.get("phase", ""))
+	var now := false
+	if mv.has("battle_blocked"):
+		now = bool(mv["battle_blocked"])
+	elif phase == "main1":
+		now = not bool(mv.get("first_turn", false)) and next_label == RECOVERY_LABEL
+	elif phase == "main2":
+		now = key == _blocked_key
+	if now:
+		_blocked_key = key
+	return now
 
 
 ## The turn panel's chip for my own pending choice of `kind` (not a trap response): a zone choice

@@ -447,8 +447,9 @@ static func _build() -> Dictionary:
 		# 2026-11-03: +8 ATK while it is Protecting a unit (the front unit shielding one behind it);
 		# it used to be +10 while Protected by one.
 		"aura": [{"to": "self", "atk": 10, "cond": {"protecting": true}}],
-		# 2026-11-10: Transform into Solomon, the Tyrannical (181) while it has Burn and ATK above its base.
-		"abilities": [transform_abil({"self_status": "burn", "self_atk_above_base": true})]}
+		# 2026-11-10: Transform into Solomon, the Tyrannical (181). 2026-12-03b sheet (owner, FB-15): "If your
+		# 'Tyrant's Lantern' affects this Unit" (was: has Burn and ATK above its base).
+		"abilities": [transform_abil({"self_lantern": true})]}
 	# 2026-11-10: On Summon Reveal a Spell/Trap (was destroy a revealed card); -4 per adjacent unit; Unaffected
 	# by Trap Effects (was no Buffs / gains); once per turn destroy a card with Reveal.
 	t[38] = {"flags": ["trap_immune"], "on": [trig("summoned", [ch({"kind": "backrow", "not_has_status": "reveal"}, "u", true, "Apply Reveal to a Spell or Trap?"), st("$u", "reveal")])],
@@ -460,8 +461,15 @@ static func _build() -> Dictionary:
 		# zone ("should allow you to summon in the place it is"). An exhaust placed before the fusion is a
 		# cost (F04-22): it is paid with the committing stance, and the unit is then never a material.
 		# 2026-12-03 sheet: once per turn (was unlimited).
-		"abilities": [abil("Exhaust this unit: Fusion Summon (Field and/or Spent)", [{"op": "move", "target": "self", "to": "exhaust", "from_field": true},
-			{"op": "fusion", "sources": ["field", "spent"]}], true)]}
+		# Owner 3 Dec 2026 (design/owner-feedback-2026-12-03.md FB-9): it may use itself as a material.
+		# Rule chosen: Void Basilisk ends Exhausted either way. Not a material: it is exhausted first, as
+		# the cost (16 Nov ruling unchanged, its zone takes the Fusion unit). A material: the cost skips it,
+		# it is Tributed from the Field like any Field material (to Spent, with its tribute / leave
+		# triggers), then "then Exhaust this Unit" moves it from Spent to Exhaust right after the Fusion
+		# unit lands (before the Fusion unit's On Summon).
+		"abilities": [abil("Exhaust this unit: Fusion Summon (Field and/or Spent)", [{"op": "move", "target": "self", "to": "exhaust", "from_field": true, "unless_material": true},
+			{"op": "fusion", "sources": ["field", "spent"], "self_material": true,
+				"then": [{"op": "move", "target": "self", "to": "exhaust", "from_zones": ["spent"]}]}], true)]}
 	# 2026-11-03: Fusion Summon first, then this unit is destroyed. Owner, 3 Nov: it may be one of the
 	# materials itself; then the destruction does not happen.
 	# 2026-12-03 sheet: once per turn (was unlimited).
@@ -487,9 +495,10 @@ static func _build() -> Dictionary:
 	# 2026-11-24: On Summon you can apply Reveal to a Spell/Trap in this Column (was destroy a card with Reveal).
 	t[73] = {"flags": ["warrior_guard"], "on": [trig("summoned", [ch({"kind": "backrow", "spell_trap": true, "column": true, "revealed": false}, "u", true, "Apply Reveal to a Spell or Trap in this column?"), st("$u", "reveal")])]}
 	t[74] = {"on": [tributed_apply("rune")]}   # 2026-11-24: you can apply 1 Rune (was a mandatory Infiltrate)
-	# 2026-11-10: Transform into Avatar of the Flame Spirit (14) while it has Burn and ATK above its base.
+	# 2026-11-10: Transform into Avatar of the Flame Spirit (14). 2026-12-03b sheet (owner, FB-15): "If your
+	# 'Tyrant's Lantern' affects this Unit" (was: has Burn and ATK above its base).
 	t[16] = {"on": [trig("destroyed_opp_unit", [st("self", "rune")], "mine", "you destroyed an opponent's unit")],
-		"abilities": [transform_abil({"self_status": "burn", "self_atk_above_base": true})]}
+		"abilities": [transform_abil({"self_lantern": true})]}
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Pickpocket of the Marked Claw: take 6 Damage to move a Rune.
 	t[17] = {"abilities": [abil("Take 6 Damage: move a Rune", [ch({"kind": "unit", "has_status": "rune"}, "r", false, "Remove a Rune from a unit."),
 		{"op": "unstatus", "target": "$r", "s": "rune", "n": 1}, ch({"kind": "unit"}, "u", false, "Apply 1 Rune to a unit."), st("$u", "rune")], true, {"hp": 6})]}
@@ -702,7 +711,9 @@ static func _build() -> Dictionary:
 	# 2026-11-10: now a Spell (was a Power): Burn to a unit, which gains +4 ATK and is Fire Type this turn.
 	# 2026-11-18: 4 Burn (was 1).
 	t[179] = {"spell": [ch({"kind": "unit"}, "u", false, "Apply 4 Burn to a unit; it gains +4 ATK and is Fire Type this turn."),
-		st("$u", "burn", 4), {"op": "stat", "target": "$u", "atk": 4, "until": "turn"}, {"op": "type_turn", "target": "$u", "type": "Fire"}]}
+		st("$u", "burn", 4), {"op": "stat", "target": "$u", "atk": 4, "until": "turn"}, {"op": "type_turn", "target": "$u", "type": "Fire"},
+		# FB-15 (2026-12-03b): records whose Lantern affects the unit this turn (Edwin 16 / Solomon 37 Transform).
+		{"op": "lantern_mark", "target": "$u"}]}
 	t[44] = {"flags": ["no_set"]}
 	# Muscle of the Marked Claw (new 2026-11-17). 2026-12-03 sheet: once per turn it switches the ATK/DEF of one of the
 	# opponent's Unprotected Units in this Column until the end of this turn (SpecialOps._op_swap_unit; was: change

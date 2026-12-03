@@ -331,6 +331,13 @@ func _op_move(f: Dictionary, op: Dictionary) -> int:
 		# is not pulled out of a pile.
 		if op.get("from_field", false) and not on_field(u):
 			continue
+		# FB-9 (Void Basilisk, owner 3 Dec 2026): `unless_material`: a card chosen as one of the frame's
+		# Fusion materials is not moved here (the Tribute takes it); `from_zones`: only a card in one of
+		# these zones moves (the "then Exhaust this Unit" after it was Tributed to Spent).
+		if op.get("unless_material", false) and u in f["vars"].get("fmats", []):
+			continue
+		if op.has("from_zones") and not (String(cards[u]["zone"]) in op["from_zones"]):
+			continue
 		var from: String = cards[u]["zone"]
 		var was_public := not (from in HIDDEN_PILES)
 		if from == "backrow" and not is_face_up(u):

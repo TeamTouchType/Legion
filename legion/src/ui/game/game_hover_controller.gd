@@ -14,6 +14,10 @@ const HAND_LIFT := -92.0
 const FIELD_SCALE := 1.08
 ## Seconds the pointer may leave a hovered card before it drops.
 const CLOSE_DELAY := 0.12
+## FB-13 (owner, 3 Dec 2026): Controls drawn over the board as a modal (the pile tray, the prompt plate)
+## join this group. While the pointer is over one, nothing behind it hovers, aims or locks on (the
+## Field and the Hand are found by geometry, so the modal must be checked by geometry too).
+const MODAL_GROUP := &"match_modal"
 
 ## The host screen this component works on.
 var gs: GameScreen
@@ -61,9 +65,22 @@ func release_hand(uid: int) -> void:
 		unlift(make_item("h:%d" % uid, it["widget"], it["holder"], uid, "hand", true))
 
 
+## FB-13: true when global point `m` is over a visible modal surface of this screen (MODAL_GROUP).
+func over_modal(m: Vector2) -> bool:
+	if not gs.is_inside_tree():
+		return false
+	for n in gs.get_tree().get_nodes_in_group(MODAL_GROUP):
+		var c := n as Control
+		if c != null and c.is_visible_in_tree() and gs.is_ancestor_of(c) and c.get_global_rect().has_point(m):
+			return true
+	return false
+
+
 ## Visible card under global point m (hand cards topmost first), skipping `exclude_key`.
-## `field`: false leaves the board's cards out (F06 zone choice).
+## `field`: false leaves the board's cards out (F06 zone choice). FB-13: none behind a modal.
 func items_under(m: Vector2, exclude_key: String, field: bool = true) -> Dictionary:
+	if over_modal(m):
+		return {}
 	var hand := gs.hand
 	var placing := placing_hand_uid()
 	# Hand cards: topmost (last) first.
@@ -101,9 +118,7 @@ func update(m: Vector2) -> void:
 	if placing != -1 and not hv.is_empty() and int(hv.get("uid", -9)) == placing:
 		clear()          # D2: the card being summoned shrinks back at once, even under a forced hover
 		return
-	var prompt := gs.prompt
-	var on_row := gs.action_row.stack_rect().grow(3.0).has_point(m) or (prompt.tray.visible and prompt.tray.get_global_rect().has_point(m)) \
-		or (prompt.ctx_banner.visible and prompt.ctx_banner.get_global_rect().has_point(m))
+	var on_row := gs.action_row.stack_rect().grow(3.0).has_point(m) or over_modal(m)
 	var field := not zone_choice()
 	if not hv.is_empty():
 		if not is_instance_valid(hv["w"]) or not (hv["w"] as Node).is_inside_tree():
