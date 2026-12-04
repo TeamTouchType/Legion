@@ -32,8 +32,9 @@ Read this first, then `CLAUDE.md` (root). It replaces `legion-context-2026-11-04
   Single suite: `-a res://tests/<file>`. Run `$G --headless --path . --import` after adding art.
 - Export: `python -I -X utf8 tools/export_all.py` (Windows playtest + dev + macOS; `--only windows` is
   faster). It refuses while any `Legion*`/`RLDB*` process runs (never export while the game is open: the
-  running game lazily loads textures from the pck). It always rebuilds `build/Legion-friends-<version>.zip` (the
-  owner sends this to friends) and `build/Legion-dev-<version>.zip`. Whole release in one go: skill `build-and-release` (3 Dec).
+  running game lazily loads textures from the pck). Build rules (owner, 3-4 Dec, every build; `tools/tests/test_build_rules.py`):
+  all zips go in `build/release/` as `Legion-<windows|macos>-<playtest|dev>-<version>.zip` (four; the playtest
+  Windows zip is the one friends get); a Mac export also leaves `build/macos/Legion.app` and `Legion-dev.app`. Whole release in one go: skill `build-and-release` (3 Dec).
 - Publish: skill `publish-release` / `tools/publish_github.py release --notes "..."` (needs gh at
   `C:\Program Files\GitHub CLI` and uv on PATH). Only when the owner asks.
 - Bash heredocs mangle `\n`/`\\` in GDScript strings: write Python patch scripts to files, or use the Edit tool.

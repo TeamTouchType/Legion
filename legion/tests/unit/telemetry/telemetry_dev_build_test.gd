@@ -21,6 +21,9 @@ func test_dev_executable_names() -> void:
 	assert_bool(TelemetryConfig.is_dev_executable("C:/x/build/windows-dev/Legion.exe")).is_false()
 	assert_bool(TelemetryConfig.is_dev_executable("C:/x/build/windows/Legion.exe")).is_false()
 	assert_bool(TelemetryConfig.is_dev_executable("C:/x/Legion-device.exe")).is_false()
+	# macOS (owner, 4 Dec 2026): the dev app's executable is Legion-dev, without an extension.
+	assert_bool(TelemetryConfig.is_dev_executable("/x/build/macos/Legion-dev.app/Contents/MacOS/Legion-dev")).is_true()
+	assert_bool(TelemetryConfig.is_dev_executable("/x/build/macos/Legion.app/Contents/MacOS/Legion")).is_false()
 
 
 func test_export_copy_renames_exe_and_pack_and_keeps_libraries() -> void:

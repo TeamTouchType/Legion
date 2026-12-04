@@ -34,9 +34,9 @@ def make_pck(paths):
     return header + body
 
 
-def make_zip(path, drop=(), binary=UNIVERSAL, pck_paths=GOOD_PCK_PATHS):
+def make_zip(path, drop=(), binary=UNIVERSAL, pck_paths=GOOD_PCK_PATHS, app="Legion"):
     with zipfile.ZipFile(path, "w") as z:
-        for name in export_all.MACOS_REQUIRED:
+        for name in export_all.macos_required(app):
             if name in drop:
                 continue
             if name.endswith("Contents/MacOS/Legion"):
@@ -96,7 +96,7 @@ class PublishMacosTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
-        os.makedirs(os.path.join(self.dir.name, "build", "macos"))
+        os.makedirs(os.path.join(self.dir.name, "build", "release"))
         self.zip = os.path.join(self.dir.name, publish_github.macos_zip("1.2.3"))
         self._root = publish_github.ROOT
         publish_github.ROOT = self.dir.name
@@ -111,7 +111,7 @@ class PublishMacosTest(unittest.TestCase):
     def test_missing_zip_warns_and_returns_none(self):
         result, out = self.run_asset()
         self.assertIsNone(result)
-        self.assertIn("WITHOUT the macOS build", out)
+        self.assertIn("WITHOUT this macOS build", out)
 
     def test_invalid_zip_warns_and_returns_none(self):
         with open(self.zip, "wb") as f:
@@ -131,17 +131,17 @@ class PublishMacosTest(unittest.TestCase):
         make_zip(self.zip)
         result, _ = self.run_asset()
         self.assertEqual(result[0], self.zip)
-        self.assertEqual(os.path.basename(result[0]), "Legion-macos-1.2.3.zip")
+        self.assertEqual(os.path.basename(result[0]), "Legion-macos-playtest-1.2.3.zip")
 
     def test_release_notes_explain_macos_only_when_shipped(self):
         with_mac = publish_github.release_notes("1.2.3", "abc", "", "- fix", True)
         without = publish_github.release_notes("1.2.3", "abc", "", "- fix", False)
-        self.assertIn("Legion-macos-1.2.3.zip", with_mac)
+        self.assertIn("Legion-macos-playtest-1.2.3.zip", with_mac)
         self.assertIn("right-click", with_mac)
         self.assertIn("xattr -cr", with_mac)
         self.assertNotIn("Legion-macos", without)
-        self.assertIn("Legion-friends-1.2.3.zip", without)
-        self.assertIn("Legion-dev-1.2.3.zip", without)
+        self.assertIn("Legion-windows-playtest-1.2.3.zip", without)
+        self.assertIn("Legion-windows-dev-1.2.3.zip", without)
         self.assertIn("Legion 1.2.3", with_mac)
 
     def test_release_notes_keep_extra_text_and_log(self):
@@ -154,7 +154,7 @@ class PublishMacosTest(unittest.TestCase):
         make_zip(os.path.join(self.dir.name, publish_github.macos_zip("1.2.2")))
         result, out = self.run_asset()
         self.assertIsNone(result)
-        self.assertIn("Legion-macos-1.2.3.zip not found", out)
+        self.assertIn("Legion-macos-playtest-1.2.3.zip not found", out)
 
 
 class VersionedNamesTest(unittest.TestCase):
@@ -170,8 +170,8 @@ class VersionedNamesTest(unittest.TestCase):
                 f.write(b"x")
 
     def test_asset_file_adds_the_version(self):
-        self.assertEqual(publish_github.asset_file("Legion-friends", "0.8.4"), "Legion-friends-0.8.4.zip")
-        self.assertEqual(publish_github.macos_zip("0.8.4"), "build/macos/Legion-macos-0.8.4.zip")
+        self.assertEqual(publish_github.asset_file("Legion-windows-playtest", "0.8.5"), "Legion-windows-playtest-0.8.5.zip")
+        self.assertEqual(publish_github.macos_zip("0.8.5"), "build/release/Legion-macos-playtest-0.8.5.zip")
 
     def test_drop_other_versions_removes_old_and_unversioned_zips_only(self):
         self.touch("Legion-friends.zip", "Legion-friends-0.8.3.zip", "Legion-friends-0.8.4.zip",

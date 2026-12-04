@@ -8,8 +8,15 @@
 Outputs (what tools/publish_github.py uploads):
     build/windows/Legion.exe + Legion.pck (+ the GodotSteam dll, steam_api64.dll, steam_appid.txt)
     build/windows-dev/Legion-dev.exe + Legion-dev.pck (written by the legion_export editor plugin)
-    build/macos/Legion-macos-<version>.zip (Legion.app, universal, ad-hoc signed)
-    build/macos/Legion.app (on a Mac: unpacked from that zip, ready to play locally; not uploaded)
+    build/release/Legion-macos-playtest-<version>.zip (Legion.app, universal, ad-hoc signed)
+    build/release/Legion-macos-dev-<version>.zip (Legion-dev.app: the same build, telemetry `dev`; a Mac only)
+    build/macos/Legion.app, build/macos/Legion-dev.app (on a Mac: unpacked from those zips, ready to play
+    locally; not uploaded)
+
+Build rules (owner, 3-4 Dec 2026; every build must follow them, tools/tests/test_build_rules.py checks):
+    every release zip is build/release/Legion-<windows|macos>-<playtest|dev>-<version>.zip; older versions
+    and the old names (Legion-friends, Legion-dev, Legion-macos) are removed; a macOS export also leaves
+    playable apps in build/macos/.
 
 macOS signing (2 Dec 2026): Godot 4.7.2's built-in signer writes the entitlements' DER blob in a layout current
 macOS rejects ("codesign: could not validate entitlement data"), so the app is killed at launch. On a Mac this
@@ -17,7 +24,8 @@ script re-signs Legion.app with Apple's codesign (same entitlements as the prese
 other systems codesign is unavailable: the zip is exported as before and a WARNING says it will not launch.
 
 Safety:
-- After a Windows export, rebuilds build/Legion-friends-<version>.zip and build/Legion-dev-<version>.zip
+- After a Windows export, rebuilds build/release/Legion-windows-playtest-<version>.zip and
+  Legion-windows-dev-<version>.zip
   (owner, 17 Nov). Zip names carry config/version (owner, 3 Dec); older versions of each zip are removed.
 - Refuses to run while any process named Legion* is running (the game or the dev build): overwriting the
   pck under a live game breaks its art loading. It never kills anything.
@@ -49,10 +57,16 @@ MACOS_PRESET = "macOS"
 WINDOWS_FILES = ["Legion.exe", "Legion.pck", "libgodotsteam.windows.template_release.x86_64.dll", "steam_api64.dll",
                  "steam_appid.txt"]
 DEV_FILES = ["Legion-dev.exe", "Legion-dev.pck"]
-MACOS_REQUIRED = ["Legion.app/Contents/MacOS/Legion", "Legion.app/Contents/Info.plist",
-                  "Legion.app/Contents/Resources/Legion.pck", "Legion.app/Contents/_CodeSignature/CodeResources",
-                  "Legion.app/Contents/Frameworks/libgodotsteam.macos.template_release.universal.dylib",
-                  "Legion.app/Contents/Frameworks/libsteam_api.dylib"]
+def macos_required(app="Legion"):
+    """Members an exported macOS zip of `app` ("Legion" or the dev copy "Legion-dev") must hold."""
+    return ["%s.app/Contents/MacOS/%s" % (app, app), "%s.app/Contents/Info.plist" % app,
+            "%s.app/Contents/Resources/%s.pck" % (app, app), "%s.app/Contents/_CodeSignature/CodeResources" % app,
+            "%s.app/Contents/Frameworks/libgodotsteam.macos.template_release.universal.dylib" % app,
+            "%s.app/Contents/Frameworks/libsteam_api.dylib" % app]
+
+
+MACOS_REQUIRED = macos_required()
+DEV_APP = "Legion-dev"   # owner, 4 Dec 2026: a macOS dev build, like build/windows-dev
 FORBIDDEN_IN_PCK = ("tests/", "addons/gdUnit4", "addons/legion_export", "reports/")
 # The macOS preset's codesign/entitlements/* switches that are on, as Apple entitlement keys.
 MACOS_ENTITLEMENTS = ["com.apple.security.cs.allow-jit", "com.apple.security.cs.allow-unsigned-executable-memory",
@@ -104,8 +118,8 @@ def pck_paths(data):
     return out
 
 
-def check_macos_zip(path):
-    """Problems with an exported macOS zip, as a list of strings (empty = good)."""
+def check_macos_zip(path, app="Legion"):
+    """Problems with an exported macOS zip of `app`, as a list of strings (empty = good)."""
     problems = []
     try:
         with zipfile.ZipFile(path) as z:
@@ -113,14 +127,15 @@ def check_macos_zip(path):
             bad = z.testzip()
             if bad:
                 problems.append("corrupt member " + bad)
-            for n in MACOS_REQUIRED:
+            for n in macos_required(app):
                 if n not in names:
                     problems.append("missing " + n)
             if not problems:
-                head = z.read("Legion.app/Contents/MacOS/Legion")[:8]
+                exe = "%s.app/Contents/MacOS/%s" % (app, app)
+                head = z.read(exe)[:8]
                 if head[:4] != b"\xca\xfe\xba\xbe" or head[4:8] != b"\x00\x00\x00\x02":
-                    problems.append("Legion.app/Contents/MacOS/Legion is not a 2-architecture universal binary")
-                pck = pck_paths(z.read("Legion.app/Contents/Resources/Legion.pck"))
+                    problems.append(exe + " is not a 2-architecture universal binary")
+                pck = pck_paths(z.read("%s.app/Contents/Resources/%s.pck" % (app, app)))
                 leaked = [n for n in pck if any(f in n for f in FORBIDDEN_IN_PCK)]
                 if leaked:
                     problems.append("pck holds excluded paths, e.g. " + leaked[0])
@@ -182,11 +197,9 @@ def run(*cmd):
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 
-def resign_macos_zip(zip_path, scratch):
-    """Re-signs Legion.app inside zip_path with Apple's codesign (ad-hoc, hardened runtime, the preset's
-    entitlements) and rezips it in place. macOS only. Returns problems as a list of strings (empty = good)."""
-    unpacked = os.path.join(scratch, "unpacked")
-    app = os.path.join(unpacked, "Legion.app")
+def sign_app(app, scratch):
+    """Signs the .app at `app` with Apple's codesign (ad-hoc, hardened runtime, the preset's entitlements),
+    libraries first, then verifies it. macOS only. Returns problems as a list of strings (empty = good)."""
     plist = os.path.join(scratch, "entitlements.plist")
     with open(plist, "w", encoding="utf-8", newline="\n") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
@@ -194,11 +207,6 @@ def resign_macos_zip(zip_path, scratch):
         for key in MACOS_ENTITLEMENTS:
             f.write("\t<key>%s</key><true/>\n" % key)
         f.write("</dict>\n</plist>\n")
-    code, text = run("ditto", "-x", "-k", zip_path, unpacked)
-    if code != 0:
-        return ["ditto (unzip) exited %d:\n%s" % (code, tail(text))]
-    if not os.path.isdir(app):
-        return ["the zip holds no Legion.app to re-sign"]
     steps = []
     frameworks = os.path.join(app, "Contents", "Frameworks")
     if os.path.isdir(frameworks):   # sign the libraries first: signing the app seals their signatures
@@ -214,6 +222,32 @@ def resign_macos_zip(zip_path, scratch):
     code, text = run("codesign", "-d", "--entitlements", "-", app)
     if code != 0 or "could not validate" in text or any(k not in text for k in MACOS_ENTITLEMENTS):
         return ["re-signed entitlements do not validate:\n" + tail(text)]
+    return []
+
+
+def zip_app(app, zip_path):
+    """Zips the .app at `app` into zip_path (replacing it) the way macOS expects. Returns problems."""
+    if os.path.exists(zip_path):
+        os.remove(zip_path)
+    code, text = run("ditto", "-c", "-k", "--norsrc", "--keepParent", app, zip_path)
+    if code != 0:
+        return ["ditto (zip) exited %d:\n%s" % (code, tail(text))]
+    return []
+
+
+def resign_macos_zip(zip_path, scratch):
+    """Re-signs Legion.app inside zip_path (see sign_app) and rezips it in place, leaving the signed app in
+    <scratch>/unpacked/Legion.app. macOS only. Returns problems as a list of strings (empty = good)."""
+    unpacked = os.path.join(scratch, "unpacked")
+    app = os.path.join(unpacked, "Legion.app")
+    code, text = run("ditto", "-x", "-k", zip_path, unpacked)
+    if code != 0:
+        return ["ditto (unzip) exited %d:\n%s" % (code, tail(text))]
+    if not os.path.isdir(app):
+        return ["the zip holds no Legion.app to re-sign"]
+    problems = sign_app(app, scratch)
+    if problems:
+        return problems
     os.remove(zip_path)
     code, text = run("ditto", "-c", "-k", "--norsrc", "--keepParent", app, zip_path)
     if code != 0:
@@ -221,19 +255,45 @@ def resign_macos_zip(zip_path, scratch):
     return []
 
 
-def install_local_app(zip_path, build_dir, scratch):
-    """Owner, 3 Dec 2026: every macOS export also leaves a playable build/macos/Legion.app, unpacked from the
+def make_dev_app(app, scratch):
+    """Owner, 4 Dec 2026: the macOS dev build. Copies the signed Legion.app at `app` to <scratch>/dev/Legion-dev.app
+    with its executable and pack renamed "Legion-dev" (the game labels telemetry from an executable whose name
+    ends in "-dev" as `dev`, TelemetryConfig.is_dev_executable; Godot loads <executable>.pck from Resources),
+    a ".dev" bundle id, then signs it again. Returns (path, problems)."""
+    dev = os.path.join(scratch, "dev", DEV_APP + ".app")
+    shutil.rmtree(os.path.dirname(dev), ignore_errors=True)
+    os.makedirs(os.path.dirname(dev))
+    code, text = run("ditto", app, dev)
+    if code != 0:
+        return dev, ["ditto (copy) exited %d:\n%s" % (code, tail(text))]
+    contents = os.path.join(dev, "Contents")
+    os.replace(os.path.join(contents, "MacOS", "Legion"), os.path.join(contents, "MacOS", DEV_APP))
+    os.replace(os.path.join(contents, "Resources", "Legion.pck"), os.path.join(contents, "Resources", DEV_APP + ".pck"))
+    plist = os.path.join(contents, "Info.plist")
+    code, text = run("plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-", plist)
+    if code != 0:
+        return dev, ["Info.plist has no CFBundleIdentifier:\n" + tail(text)]
+    for key, value in (("CFBundleExecutable", DEV_APP), ("CFBundleIdentifier", text.strip() + ".dev"),
+                       ("CFBundleName", DEV_APP), ("CFBundleDisplayName", DEV_APP)):
+        code, text2 = run("plutil", "-replace", key, "-string", value, plist)
+        if code != 0:
+            return dev, ["plutil %s exited %d:\n%s" % (key, code, tail(text2))]
+    return dev, sign_app(dev, scratch)
+
+
+def install_local_app(zip_path, build_dir, scratch, app_name="Legion"):
+    """Owner, 3 Dec 2026: every macOS export also leaves a playable build/macos/<app_name>.app, unpacked from the
     exact zip that gets published. The new app is unpacked and verified first, then swapped in, so a failure
     keeps the old app. Returns problems as a list of strings (empty = good)."""
-    staged = os.path.join(scratch, "local")
+    staged = os.path.join(scratch, "local-" + app_name)
     code, text = run("ditto", "-x", "-k", zip_path, staged)
     if code != 0:
-        return ["unpacking the local Legion.app: ditto exited %d:\n%s" % (code, tail(text))]
-    new_app = os.path.join(staged, "Legion.app")
+        return ["unpacking the local %s.app: ditto exited %d:\n%s" % (app_name, code, tail(text))]
+    new_app = os.path.join(staged, app_name + ".app")
     code, text = run("codesign", "-v", "--deep", "--strict", new_app)
     if code != 0:
-        return ["the local Legion.app does not verify:\n" + tail(text)]
-    app = os.path.join(build_dir, "macos", "Legion.app")
+        return ["the local %s.app does not verify:\n%s" % (app_name, tail(text))]
+    app = os.path.join(build_dir, "macos", app_name + ".app")
     shutil.rmtree(app, ignore_errors=True)
     os.replace(new_app, app)
     print("Local build ready to play: " + app, flush=True)
@@ -241,6 +301,8 @@ def install_local_app(zip_path, build_dir, scratch):
 
 
 def export_macos(godot_exe, build_dir):
+    """Exports the macOS playtest zip (Legion.app) and, on a Mac, the dev zip (Legion-dev.app), checks both,
+    moves them to build/release/ and unpacks both apps into build/macos/ to play locally."""
     scratch = os.path.join(build_dir, "macos", ".export-tmp")
     shutil.rmtree(scratch, ignore_errors=True)
     os.makedirs(scratch)
@@ -252,25 +314,40 @@ def export_macos(godot_exe, build_dir):
     if not os.path.exists(tmp_zip):
         shutil.rmtree(scratch, ignore_errors=True)
         return ["godot reported success but wrote no zip:\n" + tail(text)]
+    zips = [(publish_github.MACOS_BASE, "Legion", tmp_zip)]
     if sys.platform == "darwin":
         problems = resign_macos_zip(tmp_zip, scratch)
         if problems:
             shutil.rmtree(scratch, ignore_errors=True)
             return ["re-signing failed: " + p for p in problems]
         print("Re-signed Legion.app with codesign (entitlements validate).", flush=True)
+        dev_app, problems = make_dev_app(os.path.join(scratch, "unpacked", "Legion.app"), scratch)
+        dev_zip = os.path.join(scratch, "Legion-macos-dev.zip")
+        problems = problems or zip_app(dev_app, dev_zip)
+        if problems:
+            shutil.rmtree(scratch, ignore_errors=True)
+            return ["macOS dev build failed: " + p for p in problems]
+        print("Built and signed Legion-dev.app.", flush=True)
+        zips.append((publish_github.MACOS_DEV_BASE, DEV_APP, dev_zip))
     else:
         print("WARNING macOS: exported on %s, where codesign is unavailable. Godot's built-in signature has "
-              "entitlements current macOS rejects, so this Legion.app is killed at launch. Re-export on a Mac "
-              "(this script re-signs it there)." % sys.platform, flush=True)
-    problems = check_macos_zip(tmp_zip)
+              "entitlements current macOS rejects, so this Legion.app is killed at launch, and no macOS dev "
+              "build is made. Re-export on a Mac (this script re-signs it there)." % sys.platform, flush=True)
+    problems = []
+    for base, app, z in zips:
+        problems += ["%s: %s" % (base, p) for p in check_macos_zip(z, app)]
     if not problems:
-        name = publish_github.asset_file(publish_github.MACOS_BASE, publish_github.version())
-        final_zip = os.path.join(build_dir, "macos", name)
-        os.replace(tmp_zip, final_zip)
-        publish_github.drop_other_versions(os.path.dirname(final_zip), publish_github.MACOS_BASE, name)
-        print("macOS zip: " + final_zip, flush=True)
-        if sys.platform == "darwin":
-            problems = install_local_app(final_zip, build_dir, scratch)
+        ver = publish_github.version()
+        release_dir = os.path.join(build_dir, publish_github.RELEASE_DIR)   # owner, 4 Dec 2026
+        os.makedirs(release_dir, exist_ok=True)
+        for base, app, z in zips:
+            name = publish_github.asset_file(base, ver)
+            final_zip = os.path.join(release_dir, name)
+            os.replace(z, final_zip)
+            publish_github.tidy_zips(build_dir, base, name)
+            print("macOS zip: " + final_zip, flush=True)
+            if sys.platform == "darwin":
+                problems += install_local_app(final_zip, build_dir, scratch, app)
     shutil.rmtree(scratch, ignore_errors=True)
     return problems
 
