@@ -1,0 +1,38 @@
+{
+  "id": 116,
+  "prompt": "A young slate-grey dragon sits upright on a rounded boulder, body in three-quarter view, head turned to the right with a calm, alert gaze from a large amber-gold eye. It has two short ochre horns, a small crest of spikes, a pale cream throat and chest, and a rust-red scarf knotted loosely at its neck. Small wings with dull ochre membranes are folded at its back, a gold spiral marking curls on its shoulder, and ochre-patched tail drapes down the rock to the left. Behind it rise grey mountain peaks and cliffs touched with ochre light under a cloudy grey-blue sky. It is a vertical 2:3 portrait composition, with more cloudy sky and peak tops above and more boulder and rocky slope below. Subdued, cloudy light gives a quiet, steady mood.\n\nThis is a hand-painted 2D digital painting with visible flat brush marks inside every shape, not a 3D render and not flat vector art. The dragon is built from medium-sized, softly squared strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes and the strokes second, with a few crisp edges along contours and a little broken marking only where a surface has texture. The face takes about a dozen strokes, and small detail is sparse, with no fine strands, no cross-hatching, no glossy rendering and no photographic detail. The palette is muted and low-key: cool slate and charcoal greys with dull ochre-gold, and the rust scarf as the one small warm accent. Values sit mostly in the dark-to-middle range, with the deepest shadows near black and highlights stopping at a soft warm mid-light with no bright whites, giving moderate contrast. The mountains, sky and rock are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the dragon. This calm painted backdrop still shows soft brush texture and is not blurred, misty or photographic. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172347-9718",
+      "created": "2026-12-05T17:24:34",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-172347-9718-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A young slate-grey dragon sits upright on a rounded boulder in three-quarter view, head turned right with a calm, alert amber-gold eye. It has short ochre horns, a small spiky crest, a pale cream throat, a rust-red scarf knotted at the neck, small folded wings with dull ochre membranes, a gold spiral on the shoulder, and an ochre-patched tail draping left down the rock. Grey peaks touched with ochre light rise under a cloudy grey-blue sky. In this vertical 2:3 portrait composition the dragon stays centred as it is, with more cloudy sky and peak tops above and more boulder and rocky slope below. The mood is quiet and steady. This is a hand-painted 2D digital painting with visible flat brush marks inside every shape, not a 3D render and not flat vector art. The dragon is built from medium-sized, softly squared strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. It has a few crisp contour edges and a little broken marking only where a surface has texture. The face takes about a dozen strokes, and small detail is sparse, with no fine strands, no cross-hatching and no glossy or photographic detail. The palette is muted slate and charcoal grey with dull ochre-gold, and the scarf is the one warm accent. Values run dark to middle, with shadows near black, soft warm mid-light highlights, no bright whites and moderate contrast. Sky, mountains and rock are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast than the dragon: a calm painted backdrop, not blurred or misty. No text, no frame, no border.",
+      "images": [
+        "20261205-172347-9718-1.png",
+        "20261205-172347-9718-2.png",
+        "20261205-172347-9718-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible flat brush marks inside every shape, not a 3D render and not flat vector art. The subject is built from medium-sized, softly squared strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes and the strokes second, with a few crisp edges along contours and a little broken marking only where a surface has texture; a face takes about a dozen strokes, and small detail is sparse, with no fine strands, no cross-hatching, no glossy rendering and no photographic detail. The palette is muted and low-key: cool slate and charcoal greys with dull ochre-gold, plus one small warm rust accent. Values sit mostly in the dark-to-middle range, the deepest shadows near black, and the highlights stop at a soft warm mid-light with no bright whites, giving moderate contrast under subdued, cloudy light. The background and large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like a calm painted backdrop that still shows soft brush texture and is not blurred, misty or photographic.",
+  "style_from": "116.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

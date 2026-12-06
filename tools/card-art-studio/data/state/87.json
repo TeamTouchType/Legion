@@ -1,0 +1,155 @@
+{
+  "id": 87,
+  "prompt": "A battle-worn captain in dark steel armour and a short navy surcoat, seen in side view from the waist up and filling the middle third of a vertical 2:3 portrait composition. He strides to the left, leading an assault with his sword held forward, but his head is turned back over his shoulder, showing the side of his face, jaw tight and eyes widening as he realises his keep is falling. Behind him on the right, his stone keep breaks apart in one contained burst of red-orange fire, the only strong glow, rimming his cheek and shoulder with warm light. A few dim soldiers charge into darkness on the left. The lower quarter is plain dark ground. The mood is sudden dread. This is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Large strokes blend into neighbours of similar value, with crisp and soft edges. Forms read as solid, lit volumes, with calmer blended passages on skin and metal and sparse small detail: no fine strands, no cross-hatching, no photographic detail. The palette is low-key and saturated, with navy and blue-black shadows dropping to near-black and highlights only reaching mid-light. The night sky and distant land are painted loosely with broad, soft, rounded strokes in muted blue-greys, as a few calm, low-contrast shapes. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:29:14",
+  "rounds": [
+    {
+      "id": "20261204-222711-c4d2",
+      "created": "2026-12-04T22:27:33",
+      "mode": "new",
+      "notes": "A side view of a captain with his keep blowing up behind him on the right, launching an assault to the left, looking over his shoulder, we can see the side of his head as he realises his keep is being destroyed",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        205,
+        225
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A battle-worn captain in dark steel armour and a short navy surcoat, seen in side view from the waist up and filling the middle third of a vertical 2:3 portrait composition. He strides to the left, leading an assault with his sword held forward, but his head is turned back over his shoulder, showing the side of his face, jaw tight and eyes widening as he realises his keep is falling. Behind him on the right, his stone keep breaks apart in one contained burst of red-orange fire, the only strong glow, rimming his cheek and shoulder with warm light. A few dim soldiers charge into darkness on the left. The lower quarter is plain dark ground. The mood is sudden dread. This is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Large strokes blend into neighbours of similar value, with crisp and soft edges. Forms read as solid, lit volumes, with calmer blended passages on skin and metal and sparse small detail: no fine strands, no cross-hatching, no photographic detail. The palette is low-key and saturated, with navy and blue-black shadows dropping to near-black and highlights only reaching mid-light. The night sky and distant land are painted loosely with broad, soft, rounded strokes in muted blue-greys, as a few calm, low-contrast shapes. No text, no frame, no border.",
+      "images": [
+        "20261204-222711-c4d2-1.png",
+        "20261204-222711-c4d2-2.png",
+        "20261204-222711-c4d2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-222536-4a93",
+      "created": "2026-12-04T22:26:03",
+      "mode": "new",
+      "notes": "A captain with his keep blowing up behind him on the right, launching an assault to the left, looking over his shoulder, we can only see the back and some of the side of his head as he realises his keep is being destroyed",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        123,
+        232
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A battle captain seen from behind and slightly to one side, large in the centre of the frame from the waist up. He wears a dark navy cloak over plain armour, his sword arm thrust to the left to drive an assault forward, while his head turns over his right shoulder. Only the back of his head, short dark hair and the edge of his cheek and jaw show as he realises his loss. Far behind him on the right, his stone keep bursts apart in a contained red-orange blast. A few dim soldier shapes surge left. The lower quarter is plain dark ground. The mood is a sudden, bitter realisation.\n\nHand-painted 2D digital painting with visible brush texture, not 3D, not flat vector. On the captain, large strokes blend into neighbours of similar value, with crisp and soft edges, so forms read as solid lit volumes. Detail is sparse: no fine strands, no cross-hatching, no glossy render. The palette is low-key and saturated, with navy and blue-black shadows deepening to near-black and the keep's glow rimming his shoulder. The background is broad, soft, rounded, blending strokes in low-contrast blue-greys. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-222536-4a93-1.png",
+        "20261204-222536-4a93-2.png",
+        "20261204-222536-4a93-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-222254-586c",
+      "created": "2026-12-04T22:23:16",
+      "mode": "new",
+      "notes": "A captain launching an assault as he realises his keep is being blown up behind him",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        232,
+        228
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A battle captain in dark plate and a short navy cloak strides forward through the middle of a vertical 2:3 portrait composition, sword raised ahead to signal the charge, his head half-turned back over his shoulder in a moment of grim realisation. Behind him on a low hill stands his stone keep, its tower bursting with one contained red-orange blast. The lower quarter is plain dark open ground. The mood is resolute and tense, with restrained effects. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the captain, strokes mostly blend into neighbours of similar value, and edges are a mix of crisp and soft, so forms read first as solid, lit volumes. Strokes are large, with a face about a dozen strokes, and small detail is sparse. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The palette is low-key and saturated: navy and blue-black shadows drop to near-black, highlights reach only mid-light, and the small red-orange glow gives sharp contrast. The sky, hill and keep are painted loosely with broad, soft-edged, rounded strokes in muted blue-greys, simplified into a few low-contrast shapes, with no fog or lens effects. No text, no frame, no border.",
+      "images": [
+        "20261204-222254-586c-1.png",
+        "20261204-222254-586c-2.png",
+        "20261204-222254-586c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-221734-44f9",
+      "created": "2026-12-04T22:18:07",
+      "mode": "new",
+      "notes": "Solomon, the Captain launching an assault as a keep blows up behind him",
+      "reference": "",
+      "card_refs": [
+        37
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        232,
+        100
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Solomon, the Captain from reference image 1, a broad-shouldered bearded man with long dark wavy hair, dark steel plate armour, a green-and-gold tabard skirt, a red sash and a red cloak, strides forward at the head of an assault, longsword levelled ahead and his free hand raised to call his men on. His face is set and resolute, and he stands large in the middle third of a vertical 2:3 portrait composition. Behind him a squat stone keep on a low rise bursts apart in one contained red-orange blast that rims his back and cloak with hot light. A few soldiers' silhouettes follow him, and the lower quarter is plain dark trampled ground. The mood is grim and determined.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On Solomon the strokes stay visible but mostly blend into neighbours of similar value and colour. Edges mix crisp and soft, so forms read first as solid, lit volumes. Small broken marks appear only as occasional accents on cloth and hair, with calmer passages on skin and metal. Strokes are large: a face is about a dozen strokes, a hand five or six. Small detail is sparse, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy render. The palette is low-key and strongly saturated, with deep navy and blue-black shadows dropping to near-black, highlights only reaching a mid-light value, and the red-orange blast giving sharp local contrast. The sky, the keep and the ground are painted loosely with broad, soft-edged, rounded strokes blending gently into a few large, low-contrast shapes in muted blue-greys, with soft visible brush texture and no fog or lens effects.\n\nNo text, no frame, no border.",
+      "images": [
+        "20261204-221734-44f9-1.png",
+        "20261204-221734-44f9-2.png",
+        "20261204-221734-44f9-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-220732-bccd",
+      "created": "2026-12-04T22:08:02",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        23,
+        90
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A hooded female fate-binder in a dark navy robe stands calm and upright at the centre, shown from the waist up and large in frame. At chest height she holds two small, identical clay effigies, one in each open palm, and the same single crack splits both at once, a thin red-orange glow seeping from each break. Behind her is an open dusk moor painted loosely with broad, soft-edged, rounded strokes in muted dusky blues that blend gently into a few large low-contrast shapes, with soft visible brush texture. It is not angular or tiled, with no blur, bokeh or fog. The lower quarter is plain dark ground. The mood is quiet, grim and certain. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from angular, hard-edged, shard-like strokes in overlapping planes: a hand is five or six strokes and a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The picture is dark and low-key, in saturated deep navy, indigo and near-black with true black shadows. The red-orange glow rims edges in thin slivers and fades fast. No text, no frame, no border.",
+      "images": [
+        "20261204-220732-bccd-1.png",
+        "20261204-220732-bccd-2.png",
+        "20261204-220732-bccd-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:29:14",
+      "action": "replaced",
+      "round": "20261204-222711-c4d2",
+      "option": 3,
+      "backup": "20261204-222914.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, strokes stay visible but mostly blend into neighbours of similar value and colour, and edges mix crisp and soft, so forms read first as solid, lit volumes and only then as strokes. Small, broken angular marks appear only as occasional accents where a surface has texture, with calmer, more blended passages on skin and large planes. Strokes are large against the whole picture (a face is about a dozen strokes, a hand five or six), and small detail is sparse: no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The palette is low-key and strongly saturated, with deep navy and blue-black shadows dropping to true near-black over most of the image, highlights only reaching a mid-light value, and a few small, intensely saturated red-orange glows giving sharp local contrast against the dark blues. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, simplified into a few large, low-contrast shapes in muted blue-greys with little detail and soft visible brush texture, like the painted backdrop of a fantasy illustration, with no fog, lens effects or depth-of-field softness.",
+  "style_from": "87.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -45,8 +45,8 @@ func _texts(n: Node) -> Array:
 	return n.find_children("*", "Label", true, false).map(func(l): return (l as Label).text).filter(func(t): return t != "")
 
 
-func _view_deck_button(gs: GameScreen) -> Button:
-	var found := gs.overlays.overlay_box.find_children("ViewDeckButton", "Button", true, false)
+func _view_deck_button(gs: GameScreen) -> GiltButton:
+	var found := gs.overlays.overlay_box.find_children("ViewDeckButton", "BaseButton", true, false)
 	return found[0] if not found.is_empty() else null
 
 

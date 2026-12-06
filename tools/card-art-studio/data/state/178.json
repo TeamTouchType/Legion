@@ -1,0 +1,103 @@
+{
+  "id": 178,
+  "prompt": "A wide column of white light falls straight from a break in a dark night sky and strikes the crest of a low, rounded hill in the centre of the frame. Where it lands it spreads outward across the grass in a soft pale pool that thins into a faint glow down the slopes. There are no figures anywhere, only the light. The cloud cover opens in a ragged ring around the beam, and its inner edges are lit near-white. On the hilltop a few weathered standing stones catch rim highlights. A single crimson banner on a tall pole near the crest stirs in the downdraft, the one warm accent beside the cold white. Distant ridgelines and a far, dark forest sit low on the horizon, painted as a few large soft masses. The lower quarter is a simple, dark open slope. The mood is quiet and expectant, a summons answered, with restrained power. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, lit volumes first. Edges mix crisp and soft, with slightly broken marks only on the grass and stone. Small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail. The picture is low-key, with deep near-black navy and slate-blue shadows, strong contrast and saturated colour; only the beam and its rim highlights reach near-white. The sky and land are painted loosely with broad, soft-edged, rounded strokes, with lower contrast and less detail than the subject, never blurred or misted. Vertical 2:3 portrait composition. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:44:38",
+  "rounds": [
+    {
+      "id": "20261205-004101-a2d6",
+      "created": "2026-12-05T00:41:28",
+      "mode": "new",
+      "notes": "The bifrost from thor, a wide white beam of light hitting the ground coming from the sky hitting the top of a hill and spreadingout across the ground somewhat no characters or people shown, just the light",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        47,
+        153
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A wide column of white light falls straight from a break in a dark night sky and strikes the crest of a low, rounded hill in the centre of the frame. Where it lands it spreads outward across the grass in a soft pale pool that thins into a faint glow down the slopes. There are no figures anywhere, only the light. The cloud cover opens in a ragged ring around the beam, and its inner edges are lit near-white. On the hilltop a few weathered standing stones catch rim highlights. A single crimson banner on a tall pole near the crest stirs in the downdraft, the one warm accent beside the cold white. Distant ridgelines and a far, dark forest sit low on the horizon, painted as a few large soft masses. The lower quarter is a simple, dark open slope. The mood is quiet and expectant, a summons answered, with restrained power. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, lit volumes first. Edges mix crisp and soft, with slightly broken marks only on the grass and stone. Small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail. The picture is low-key, with deep near-black navy and slate-blue shadows, strong contrast and saturated colour; only the beam and its rim highlights reach near-white. The sky and land are painted loosely with broad, soft-edged, rounded strokes, with lower contrast and less detail than the subject, never blurred or misted. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261205-004101-a2d6-1.png",
+        "20261205-004101-a2d6-2.png",
+        "20261205-004101-a2d6-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-003919-f3f1",
+      "created": "2026-12-05T00:39:45",
+      "mode": "new",
+      "notes": "The bifrost from thor, a wide white beam of light hitting the ground coming from the sky hitting the top of a hill and spreadingout across the ground somewhat",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        224,
+        48
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A wide column of pure white light pours straight down from a break in the night clouds and strikes the crest of a low grassy hill, its base flaring outward and spreading in a soft glowing sheet across the hilltop and down the slopes. At the heart of the impact, three or four small armoured warriors in dark steel step out of the radiance onto the grass, seen mostly as silhouettes with thin crimson cloak edges catching the light. One has just planted a spear in the turf. The figures are calm and purposeful, a modest, restrained arrival. Around the beam, heavy slate-blue storm clouds curl back in broad rounded masses. Far below in the valley sits a small empty encampment of a few dark tents with no fires lit. Distant ridgelines fade into deep navy. The lower quarter is a simple dark slope of shadowed grass.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Medium-sized strokes mostly blend into neighbours of similar colour and value, and forms read first as solid lit volumes. Edges are a mix of crisp and soft. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail and no glossy render.\n\nThe picture is low-key and dark, with near-black navy shadows and strong contrast. The white beam is the only near-white, with a warm golden glow where it meets the ground and small rich crimson accents. The sky, hills and camp are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject. The mood is quiet, hopeful resolve.\n\nVertical 2:3 portrait composition with the beam's impact in the middle third. No text, no frame, no border.",
+      "images": [
+        "20261205-003919-f3f1-1.png",
+        "20261205-003919-f3f1-2.png",
+        "20261205-003919-f3f1-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-003655-0f55",
+      "created": "2026-12-05T00:37:26",
+      "mode": "new",
+      "notes": "The bifrost from thor, a wide white beam of light hitting the ground coming from the sky with multicoloured streaks through it",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        47,
+        48
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A wide column of white light falls straight down from a break in dark storm clouds and strikes an empty hilltop, with clean bands of red, orange, green, blue and violet running through it like the bifrost. At its base three armoured warriors step out of the glow onto the bare ground, shields raised and calm, their silhouettes rimmed in near-white and warm gold. Nearby a single crimson pennant on a broken spear lies in the grass, the last mark of an army already gone. Behind them a deserted ridge, a few distant enemy campfires and a ring of churning cloud around the beam set a quiet night scene. The lower quarter is plain dark ground. This is a vertical 2:3 portrait composition, with the beam and the figures in the middle third. The mood is steady, hopeful and resolute. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read first as solid, lit volumes. Edges mix crisp and soft, small detail is sparse, and there are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no photographic detail. The picture is low-key, with deep near-black navy and slate-blue shadows, strong contrast and saturated colour. Sky, ridge and ground are painted loosely with broad, soft-edged, rounded strokes at lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261205-003655-0f55-1.png",
+        "20261205-003655-0f55-2.png",
+        "20261205-003655-0f55-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:44:38",
+      "action": "replaced",
+      "round": "20261205-004101-a2d6",
+      "option": 3,
+      "backup": "20261205-004438.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not a 3D render, not flat vector art), built from medium-sized strokes that mostly blend into neighbours of similar colour and value. Forms read first as solid, lit volumes and the strokes second; a hand is five or six strokes and a face about a dozen. Edges mix crisp and soft, with slightly broken, angular marks only as an accent where a surface has texture, and calmer, more blended passages on faces, skin, smooth surfaces and large planes, so small detail stays sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy render. The picture is low-key and dark overall, with deep near-black navy and slate-blue shadows filling most of the frame, strong contrast and strongly saturated colour: rich crimson accents and a warm golden backlight that glows hot against the cold blues, with only the light source and its rim highlights reaching near-white. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration; scene-setting shapes there are a few large soft masses with the brush texture still visible, never blurred, misted or lens-like.",
+  "style_from": "178.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

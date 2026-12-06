@@ -34,12 +34,12 @@ def make_pck(paths):
     return header + body
 
 
-def make_zip(path, drop=(), binary=UNIVERSAL, pck_paths=GOOD_PCK_PATHS, app="Legion"):
+def make_zip(path, drop=(), binary=UNIVERSAL, pck_paths=GOOD_PCK_PATHS, app=export_all.PLAYTEST_APP):
     with zipfile.ZipFile(path, "w") as z:
         for name in export_all.macos_required(app):
             if name in drop:
                 continue
-            if name.endswith("Contents/MacOS/Legion"):
+            if name.endswith("Contents/MacOS/" + app):
                 z.writestr(name, binary)
             elif name.endswith(".pck"):
                 z.writestr(name, make_pck(pck_paths))
@@ -70,7 +70,7 @@ class ExportAllTest(unittest.TestCase):
         self.assertEqual(export_all.check_macos_zip(self.zip), [])
 
     def test_missing_signature_is_reported(self):
-        sig = "Legion.app/Contents/_CodeSignature/CodeResources"
+        sig = "Legion-playtest.app/Contents/_CodeSignature/CodeResources"
         make_zip(self.zip, drop=(sig,))
         self.assertIn("missing " + sig, export_all.check_macos_zip(self.zip))
 
@@ -125,7 +125,7 @@ class PublishMacosTest(unittest.TestCase):
             z.writestr("readme.txt", "x")
         result, out = self.run_asset()
         self.assertIsNone(result)
-        self.assertIn("missing Legion.app/Contents/MacOS/Legion", out)
+        self.assertIn("missing Legion-playtest.app/Contents/MacOS/Legion-playtest", out)
 
     def test_good_zip_is_returned_with_its_time(self):
         make_zip(self.zip)

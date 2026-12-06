@@ -1,0 +1,69 @@
+{
+  "id": 179,
+  "prompt": "An ornate black iron lantern sits alone on bare, dark rocky ground, centred low in a vertical 2:3 portrait composition and seen from a slightly low angle so it looms large. Thorny spikes, curled claw-like brackets and a pointed crown bristle from its frame. Its tall crimson glass panes blaze with fire, and a few jagged red flame-wisps and ember sparks curl upward from it. The background is plain and quiet: an empty, near-black navy and charcoal void with no sky drama, ruins, pillars or chain, softened only by the lantern's glow on the ground around its base. The palette is deep navy, charcoal and slate, cut by saturated red-orange light that rims the iron spikes and nearby stones. Values are low-key and the mood is menacing. The whole image is built from small, hard-edged, angular shards and short diagonal blocky dabs of flat colour, like a chunky faceted mosaic. The lantern's iron is crisp dark silhouette shapes, and the glass is formed from flat orange-red facets. There are no smooth gradients, no fine detail, no cross-hatching, no photographic texture and no glossy 3D render. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded, shadowed tyrant looms at upper left, one fist raised to hold a chain from which hangs an ornate black iron lantern with thorny spikes and a pointed crown, its glass panes blazing crimson. Jagged red fire-tendrils spill from the lantern down into two crouching warriors below. At left, a bearded man in a ragged dark cloak grips a weapon hilt wreathed in red flame. At right, a fierce dark-haired woman with a high topknot glares down, both hands on a sword whose blade glows with crackling red veins. Behind them, crumbling ruined pillars stand against a stormy slate-blue sky. Vertical 2:3 portrait composition: extend upward into dark storm cloud above the hooded figure and downward into the warriors' cloaks and shadowed rocky ground. The palette is deep navy, charcoal and muted slate, cut by saturated red-orange glow that rims faces, hands and fabric, with low-key values and a menacing mood. The style is built from flat, angular, hard-edged shards and blocky palette-knife-like planes of colour. Cloaks, hair and stone are each formed from layered faceted wedges, one flat shape per clump. There are no fine strands, no smooth gradients, no cross-hatching, no photographic detail and no glossy 3D render. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:29:47"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:29:47",
+  "rounds": [
+    {
+      "id": "20261204-192836-1f60",
+      "created": "2026-12-04T19:28:55",
+      "mode": "change",
+      "notes": "It should just be a lantern on the ground, no epic background",
+      "reference": "20261204-192651-d83f/2",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "An ornate black iron lantern sits alone on bare, dark rocky ground, centred low in a vertical 2:3 portrait composition and seen from a slightly low angle so it looms large. Thorny spikes, curled claw-like brackets and a pointed crown bristle from its frame. Its tall crimson glass panes blaze with fire, and a few jagged red flame-wisps and ember sparks curl upward from it. The background is plain and quiet: an empty, near-black navy and charcoal void with no sky drama, ruins, pillars or chain, softened only by the lantern's glow on the ground around its base. The palette is deep navy, charcoal and slate, cut by saturated red-orange light that rims the iron spikes and nearby stones. Values are low-key and the mood is menacing. The whole image is built from small, hard-edged, angular shards and short diagonal blocky dabs of flat colour, like a chunky faceted mosaic. The lantern's iron is crisp dark silhouette shapes, and the glass is formed from flat orange-red facets. There are no smooth gradients, no fine detail, no cross-hatching, no photographic texture and no glossy 3D render. No text, no frame, no border.",
+      "images": [
+        "20261204-192836-1f60-1.png",
+        "20261204-192836-1f60-2.png",
+        "20261204-192836-1f60-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-192651-d83f",
+      "created": "2026-12-04T19:27:19",
+      "mode": "change",
+      "notes": "There should not be any humans or beings/characters in the image, it should just be the lantern",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "An ornate black iron lantern hangs alone at the centre of the image, suspended from a heavy chain that rises straight up and vanishes into dark storm cloud. The lantern bristles with thorny spikes, curled claw-like brackets and a pointed crown, and its glass panes blaze crimson with flame inside. Jagged red fire-tendrils and ember sparks spill from its base and curl outward through the air. Behind it, crumbling ruined pillars stand on a shadowed rocky ledge against a stormy slate-blue sky. The scene is empty of any people, creatures, hands or figures. This is a vertical 2:3 portrait composition, with the lantern slightly above centre, cloud above and broken stone below. The palette is deep navy, charcoal and muted slate, cut by saturated red-orange glow that rims the iron spikes and nearby stone. Values are low-key and the mood is menacing. The style is built from flat, angular, hard-edged shards and blocky palette-knife-like planes of colour, and cloud, stone and flame are each formed from layered faceted wedges. There are no smooth gradients, no fine detail, no cross-hatching, no photographic texture and no glossy 3D render. No text, no frame, no border.",
+      "images": [
+        "20261204-192651-d83f-1.png",
+        "20261204-192651-d83f-2.png",
+        "20261204-192651-d83f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:29:47",
+      "action": "replaced",
+      "round": "20261204-192836-1f60",
+      "option": 2,
+      "backup": "20261204-192947.webp",
+      "prev_prompt": "A hooded, shadowed tyrant looms at upper left, one fist raised to hold a chain from which hangs an ornate black iron lantern with thorny spikes and a pointed crown, its glass panes blazing crimson. Jagged red fire-tendrils spill from the lantern down into two crouching warriors below. At left, a bearded man in a ragged dark cloak grips a weapon hilt wreathed in red flame. At right, a fierce dark-haired woman with a high topknot glares down, both hands on a sword whose blade glows with crackling red veins. Behind them, crumbling ruined pillars stand against a stormy slate-blue sky. Vertical 2:3 portrait composition: extend upward into dark storm cloud above the hooded figure and downward into the warriors' cloaks and shadowed rocky ground. The palette is deep navy, charcoal and muted slate, cut by saturated red-orange glow that rims faces, hands and fabric, with low-key values and a menacing mood. The style is built from flat, angular, hard-edged shards and blocky palette-knife-like planes of colour. Cloaks, hair and stone are each formed from layered faceted wedges, one flat shape per clump. There are no fine strands, no smooth gradients, no cross-hatching, no photographic detail and no glossy 3D render. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

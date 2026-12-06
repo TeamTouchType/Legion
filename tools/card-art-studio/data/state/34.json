@@ -1,0 +1,118 @@
+{
+  "id": 34,
+  "prompt": "A massive stone dragon crouches guardedly in a cave mouth, its back a tortoise-like shell of layered slate-grey plates veined with thin glowing orange-gold cracks. Its blunt head turns right, with one amber eye and a curved horn at the jaw; thick forelegs plant forward on near-black claws over empty rocky ground, with only plain shadowed stone and the dark hollow under its belly beneath them. The cave rocks are plain matte earth-brown stone with no glowing veins or magical light. At right the cave opens onto distant ochre canyon cliffs and pale warm sky. In this vertical 2:3 portrait, the dark rock overhang continues above and the rocky floor below. It is a hand-painted 2D digital painting of small, hard-edged, angular strokes laid side by side like palette-knife dabs, with faint brush texture in each plane: not low-poly 3D, not flat vector, no smooth gradients, no glossy render, no cross-hatching. Detail is moderate and blocky: a foot is a dozen strokes, a claw two or three, and fine detail is sparse. Values are low-key umber and olive with near-black crevices, lights peaking at warm tan, and contrast is firm. Colour is earthy and moderately saturated, with no greyed wash. The cliffs, sky and ground use larger, calmer, softer-contrast strokes with much less detail. The mood is steadfast. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A massive stone dragon crouches protectively in a cave mouth, its back a tortoise-like shell of layered slate-grey plates veined with thin glowing orange-gold cracks. Its blunt head turns right, with one amber eye and a curved horn at the jaw. A thick foreleg reaches forward on near-black claws, shielding a small curled creature flecked with mint green. Mint-green veins glint in the foreground rocks, and at right the cave opens onto distant ochre canyon cliffs and pale warm sky. This is a vertical 2:3 portrait, with the dark rock overhang continuing above and the rocky floor below. It is a hand-painted 2D digital painting of small, hard-edged, angular strokes laid side by side like palette-knife dabs, with faint brush texture in each plane: not low-poly 3D, not flat vector, no smooth gradients, no glossy render, no cross-hatching, no photographic micro-texture. Detail is moderate and blocky: a foot is a dozen strokes, a claw two or three, and fine detail is sparse. Values are low-key, deep umber and olive with near-black crevices and lights peaking at warm tan, and contrast is firm. Colour is earthy and moderately saturated, ochre, sienna, khaki and brown-grey, with no greyed wash. The cliffs, sky and ground use larger, calmer, softer-contrast strokes with much less detail. The mood is steadfast and guarded. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:27:38"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:27:38",
+  "rounds": [
+    {
+      "id": "20261204-202427-273e",
+      "created": "2026-12-04T20:24:53",
+      "mode": "new",
+      "notes": "Not protecting an animal, no arcane glow on the rocks",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A stout earth dragon crouches at the mouth of its cave, one broad stone-plated wing lowered like a shield wall over a small kneeling armored soldier sheltered behind it. Its head turns calmly toward the viewer, the eyes a few strokes of orange-gold. Vertical 2:3 portrait composition: the dragon's head and wing fill the middle third, and the lower quarter is plain cave floor. Soft warm daylight comes in from outside, and the mood is calm and steadfast. A hand-painted 2D digital painting built from small, hard-edged, angular brush strokes laid side by side like palette-knife dabs, with faint brush texture inside each flat plane; not low-poly 3D, not flat vector, no smooth gradients, no glossy render, no cross-hatching, no photographic micro-texture. Detail is moderate and blocky: a clawed foot is a dozen strokes, a claw two or three, and fine detail is sparse. Values are dark and low-key, with umber and olive mid-darks, near-black crevices and lights peaking at warm tan. Contrast is firm. The palette is earthy and moderately saturated (ochres, raw sienna, khaki, brown-greys) with thin orange-gold lines only along the dragon's scale seams and small mint-green accents. Cave walls, floor and the distant opening use larger, calmer, softer-contrast strokes with much less detail, and the rocks have no glow. No text, no frame, no border.",
+      "images": [
+        "20261204-202427-273e-1.png",
+        "20261204-202427-273e-2.png",
+        "20261204-202427-273e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-202143-759b",
+      "created": "2026-12-04T20:22:14",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A broad earth dragon with stone-plated hide crouches low across a cave mouth, one wing lowered like a rampart around a small sleeping hatchling tucked against its chest, head raised and watchful, centred in the middle third. Thin glowing orange-gold lines trace cracks in its plates, and a few small mint-green crystals glint in the cave wall. A pale sky and distant cliffs show beyond; the lower quarter is plain, quiet rock floor. Warm, low outside light sets a calm, protective mood. Vertical 2:3 portrait composition. Hand-painted 2D digital painting of small, hard-edged, angular strokes laid side by side like palette-knife dabs, with faint brush texture inside each flat plane. It is not low-poly 3D or flat vector, and has no smooth gradients, glossy render, cross-hatching or photographic micro-texture. Detail is moderate and blocky: a clawed foot is a dozen strokes, an eye a few, and fine detail is sparse. Values are dark and low-key, deep umber and olive with near-black crevices and lights peaking at warm tan, with firm contrast. The palette is earthy, moderately saturated ochre, raw sienna, khaki and brown-grey, with no greyed wash. The sky, cliffs and floor use larger, calmer, softer-contrast strokes with much less detail, and the dragon keeps the smallest, sharpest strokes. No text, no frame, no border.",
+      "images": [
+        "20261204-202143-759b-1.png",
+        "20261204-202143-759b-2.png",
+        "20261204-202143-759b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-202019-e10a",
+      "created": "2026-12-04T20:20:40",
+      "mode": "change",
+      "notes": "There should not be that animal below him, and no magical arcane glow on the rocks",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-202019-e10a-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A massive stone dragon crouches guardedly in a cave mouth, its back a tortoise-like shell of layered slate-grey plates veined with thin glowing orange-gold cracks. Its blunt head turns right, with one amber eye and a curved horn at the jaw; thick forelegs plant forward on near-black claws over empty rocky ground, with only plain shadowed stone and the dark hollow under its belly beneath them. The cave rocks are plain matte earth-brown stone with no glowing veins or magical light. At right the cave opens onto distant ochre canyon cliffs and pale warm sky. In this vertical 2:3 portrait, the dark rock overhang continues above and the rocky floor below. It is a hand-painted 2D digital painting of small, hard-edged, angular strokes laid side by side like palette-knife dabs, with faint brush texture in each plane: not low-poly 3D, not flat vector, no smooth gradients, no glossy render, no cross-hatching. Detail is moderate and blocky: a foot is a dozen strokes, a claw two or three, and fine detail is sparse. Values are low-key umber and olive with near-black crevices, lights peaking at warm tan, and contrast is firm. Colour is earthy and moderately saturated, with no greyed wash. The cliffs, sky and ground use larger, calmer, softer-contrast strokes with much less detail. The mood is steadfast. No text, no frame, no border.",
+      "images": [
+        "20261204-202019-e10a-1.png",
+        "20261204-202019-e10a-2.png",
+        "20261204-202019-e10a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-201905-6825",
+      "created": "2026-12-04T20:19:55",
+      "mode": "change",
+      "notes": "There should not be that animal below him, and no magical arcane glow on the rocks",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-201905-6825-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A massive stone dragon crouches in a cave mouth, its back a tortoise-like shell of layered slate-grey plates veined with thin glowing orange-gold cracks. Its blunt head turns right, showing one amber eye and a curved horn at the jaw. A thick foreleg reaches forward on near-black claws over empty, shadowed cave floor. The foreground rocks are plain brown-grey stone with no veins and no glow. At right, distant ochre canyon cliffs rise under a pale warm sky. Vertical 2:3 portrait: the dark overhang continues above and rocky floor below. Hand-painted 2D digital painting of small, hard-edged, angular strokes laid like palette-knife dabs, each with faint brush texture. Not low-poly 3D, not flat vector, no smooth gradients, no glossy render, no cross-hatching, no photographic micro-texture. Detail is moderate and blocky: a foot is a dozen strokes, a claw two or three, and fine detail is sparse. Values are low-key umber and olive with near-black crevices, lights peak at warm tan, and contrast is firm. The palette is earthy, moderately saturated ochre, sienna, khaki and brown-grey. Cliffs, sky and ground use larger, calmer, softer strokes with less detail. The mood is steadfast. No text, no frame, no border.",
+      "images": [
+        "20261204-201905-6825-1.png",
+        "20261204-201905-6825-2.png",
+        "20261204-201905-6825-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:27:38",
+      "action": "replaced",
+      "round": "20261204-202019-e10a",
+      "option": 1,
+      "backup": "20261204-202737.webp",
+      "prev_prompt": "A massive stone dragon crouches protectively in a cave mouth, its back a tortoise-like shell of layered slate-grey plates veined with thin glowing orange-gold cracks. Its blunt head turns right, with one amber eye and a curved horn at the jaw. A thick foreleg reaches forward on near-black claws, shielding a small curled creature flecked with mint green. Mint-green veins glint in the foreground rocks, and at right the cave opens onto distant ochre canyon cliffs and pale warm sky. This is a vertical 2:3 portrait, with the dark rock overhang continuing above and the rocky floor below. It is a hand-painted 2D digital painting of small, hard-edged, angular strokes laid side by side like palette-knife dabs, with faint brush texture in each plane: not low-poly 3D, not flat vector, no smooth gradients, no glossy render, no cross-hatching, no photographic micro-texture. Detail is moderate and blocky: a foot is a dozen strokes, a claw two or three, and fine detail is sparse. Values are low-key, deep umber and olive with near-black crevices and lights peaking at warm tan, and contrast is firm. Colour is earthy and moderately saturated, ochre, sienna, khaki and brown-grey, with no greyed wash. The cliffs, sky and ground use larger, calmer, softer-contrast strokes with much less detail. The mood is steadfast and guarded. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from small, hard-edged, angular brush strokes laid side by side like palette-knife dabs, each flat plane carrying faint visible brush texture inside it; it is not low-poly 3D, not flat vector, and has no smooth gradients, no glossy 3D render look, no cross-hatching and no photographic micro-texture. Detail is moderate and blocky: a whole clawed foot reads as a dozen strokes, a claw as two or three, an eye as a few, and fine detail is sparse, carried by the stroke pattern rather than by small lines. The values are dark and low-key, mostly deep umber and olive mid-darks with real near-black in the recesses and crevices, and lights that peak at a warm tan rather than white. Contrast is firm between lit planes and shadow. The palette is earthy and moderately saturated: ochres, raw sienna, khaki and brown-greys, punctuated by thin glowing orange-gold lines and small cool mint-green accents, with no greyed-out wash. The quiet areas, such as distant cliffs, pale sky and open ground, are painted in the same angular technique but with noticeably larger, calmer, softer-contrast strokes and much less detail, so they stay restful behind the subject, which keeps the smallest, sharpest strokes.",
+  "style_from": "34.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

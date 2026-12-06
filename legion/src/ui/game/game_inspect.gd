@@ -73,9 +73,18 @@ func open_pile(zone: String) -> bool:
 	var ps: PileStack = gs.board.piles[1].get(zone)
 	var from := ps.get_global_rect().get_center() if ps != null and ps.is_inside_tree() else Vector2.INF
 	# N batch (owner, 16 Nov): no hint line at the top of the pile viewer.
-	browser = PileBrowser.open(gs, GameDetails.PILE_NAMES[zone], _pile_cards(zone), "", Callable(), from)
+	# Gilt (draw-pile.png): one modal with a tab per pile, opened at this one.
+	browser = PileBrowser.open_piles(gs, _all_piles(), zone, Callable(), from)
 	Sfx.play("select")
 	return true
+
+
+## My four piles as the view lists them: zone -> cards.
+func _all_piles() -> Dictionary:
+	var out := {}
+	for z in PileBrowser.ZONES:
+		out[z] = _pile_cards(z)
+	return out
 
 
 ## Cards of my pile `zone` as the view lists them (Draw: the display order, not the real one).
@@ -112,7 +121,8 @@ func refresh() -> void:
 		close_all()
 		return
 	if _browser_alive():
-		browser.set_cards(_pile_cards(browser_zone))
+		browser.set_piles(_all_piles())
+		browser_zone = browser.zone()
 	elif browser != null:
 		browser = null
 		browser_zone = ""

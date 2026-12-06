@@ -96,8 +96,16 @@ func accent() -> Color:
 	return UIStyle.CATEGORY_COLORS.get(view.get("category", "unit"), UIStyle.BRONZE)
 
 
-## Resting-layout space -> widget space: the lift scale `k` about the widget origin.
+## Horizontal squash of the hover flip (1 = flat, 0 = edge-on), about the card's vertical centre line.
+var flip_sx: float = 1.0
+
+
+## Resting-layout space -> widget space: the lift scale `k` about the widget origin (and the flip squash
+## about the card's centre line).
 func base_xform() -> Transform2D:
+	if flip_sx < 0.999:
+		var cx := cr.get_center().x
+		return Transform2D(0.0, Vector2(k * flip_sx, k), 0.0, Vector2(cx * k * (1.0 - flip_sx), 0.0))
 	return Transform2D(0.0, Vector2(k, k), 0.0, Vector2.ZERO)
 
 

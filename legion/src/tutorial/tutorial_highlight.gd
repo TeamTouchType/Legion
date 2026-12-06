@@ -82,11 +82,17 @@ func _draw() -> void:
 		var rr: Rect2 = (r as Rect2).grow(COMPACT_PAD if compact else RING_PAD + (0.0 if still else 3.0 * pulse))
 		if fl > 0.0 and not still:
 			rr = rr.grow(FLASH_GROW * fl)
-		# Soft outer glow, then the ring itself.
+		# Gilt (UI redesign, 5 Dec 2026): a soft breathing gold glow, a fine dark edge and a 1.5 px pale gold
+		# line with diamonds on its corners.
+		var ga := minf(1.0, 0.28 + 0.3 * pulse + 0.5 * fl)
 		if not compact:
-			draw_rect(rr.grow(5.0), Color(UIStyle.GOLD, minf(1.0, 0.2 + 0.25 * pulse + 0.5 * fl)), false, RING_W + 8.0)
-		draw_rect(rr.grow(1.5), Color(0.12, 0.07, 0.0, 0.85), false, RING_W + 3.0)     # dark edge: reads on gold zones
-		draw_rect(rr, Color(1.0, 0.93, 0.68).lerp(UIStyle.GOLD_HI, 1.0 - pulse).lerp(Color.WHITE, 0.6 * fl), false, RING_W)
+			GiltDraw.shadow(self, rr, Color(Gilt.GOLD, ga * 0.55), 16.0, 0.0, 5.0)
+		GiltDraw.box(self, rr.grow(1.0), Color.TRANSPARENT, Color(0.06, 0.04, 0.0, 0.7), 5.0, 2.5)
+		var line := Gilt.GOLD_L.lerp(Gilt.GOLD_HI, 1.0 - pulse).lerp(Color.WHITE, 0.6 * fl)
+		GiltDraw.box(self, rr, Color.TRANSPARENT, line, 5.0, 1.5)
+		if not compact:
+			for c in [rr.position, Vector2(rr.end.x, rr.position.y), rr.end, Vector2(rr.position.x, rr.end.y)]:
+				GiltDraw.diamond(self, c, 9.0)
 	if arrow and not rects.is_empty():
 		var first: Rect2 = rects[0]
 		# 0 .. 1 over the bob: 0 = the tip at its nearest (ARROW_GAP from the ring).

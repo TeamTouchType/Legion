@@ -256,19 +256,16 @@ func test_picker_marks_the_back_in_use() -> void:
 	# Arrange
 	Customisation.set_card_back("stars")
 	# Act
-	var cp: CustomisationPanel = auto_free(CustomisationPanel.new("card_back"))
-	# Assert: one tile per back, only the one in use marked, and it is in the showcase.
+	var cp: CustomisationPanel = auto_free(CustomisationPanel.new())
+	# Assert: one tile per back (customisation.png), only the one in use marked.
 	assert_int(cp.back_tiles.size()).is_equal(Customisation.CARD_BACKS.size())
 	for id in cp.back_tiles:
 		assert_bool((cp.back_tiles[id] as CustomisationPanel.BackTile).chosen).is_equal(id == "stars")
-	assert_str(cp.back_preview.back_id).is_equal("stars")
-	assert_bool(cp.back_preview.chosen).is_true()
-	assert_str((cp.find_child("CardBackName", true, false) as Label).text).is_equal("Arcane Starfield")
 
 
 func test_picking_a_back_tile_saves_it_and_moves_the_mark() -> void:
 	# Arrange
-	var cp: CustomisationPanel = auto_free(CustomisationPanel.new("card_back"))
+	var cp: CustomisationPanel = auto_free(CustomisationPanel.new())
 	var picked := []
 	cp.card_back_picked.connect(func(id): picked.append(id))
 	# Act
@@ -279,12 +276,11 @@ func test_picking_a_back_tile_saves_it_and_moves_the_mark() -> void:
 	assert_array(picked).is_equal(["grove"])
 	assert_bool((cp.back_tiles["grove"] as CustomisationPanel.BackTile).chosen).is_true()
 	assert_bool((cp.back_tiles["violet"] as CustomisationPanel.BackTile).chosen).is_false()
-	assert_str(cp.back_preview.back_id).is_equal("grove")
 
 
 func test_picking_the_back_in_use_changes_nothing() -> void:
 	# Arrange
-	var cp: CustomisationPanel = auto_free(CustomisationPanel.new("card_back"))
+	var cp: CustomisationPanel = auto_free(CustomisationPanel.new())
 	var picked := []
 	cp.card_back_picked.connect(func(id): picked.append(id))
 	# Act
@@ -294,30 +290,26 @@ func test_picking_the_back_in_use_changes_nothing() -> void:
 	assert_str(Customisation.card_back_id()).is_equal("violet")
 
 
-func test_hovering_a_tile_previews_it_then_shows_the_back_in_use_again() -> void:
+func test_hovering_a_tile_lights_it_without_choosing_it() -> void:
 	# Arrange
-	var cp: CustomisationPanel = auto_free(CustomisationPanel.new("card_back"))
-	var in_use := cp.find_child("InUse", true, false) as Control
-	var preview := cp.find_child("Preview", true, false) as Control
+	var cp: CustomisationPanel = auto_free(CustomisationPanel.new())
+	var tile := cp.back_tiles["wyrm"] as CustomisationPanel.BackTile
 	# Act: the pointer enters the Crimson Wyrm tile.
-	(cp.back_tiles["wyrm"] as Control).mouse_entered.emit()
-	# Assert: previewed, not chosen.
-	assert_str(cp.back_preview.back_id).is_equal("wyrm")
-	assert_bool(cp.back_preview.chosen).is_false()
-	assert_bool(preview.visible).is_true()
-	assert_bool(in_use.visible).is_false()
+	tile.mouse_entered.emit()
+	# Assert: lit, not chosen, nothing saved.
+	assert_float(tile.hover).is_equal(1.0)
+	assert_bool(tile.chosen).is_false()
 	assert_str(Customisation.card_back_id()).is_equal("violet")
 	# Act: it leaves.
-	(cp.back_tiles["wyrm"] as Control).mouse_exited.emit()
-	# Assert: the back in use again.
-	assert_str(cp.back_preview.back_id).is_equal("violet")
-	assert_bool(in_use.visible).is_true()
-	assert_bool(preview.visible).is_false()
+	tile.mouse_exited.emit()
+	# Assert: at rest again; the back in use keeps its mark.
+	assert_float(tile.hover).is_equal(0.0)
+	assert_bool((cp.back_tiles["violet"] as CustomisationPanel.BackTile).chosen).is_true()
 
 
 func test_back_tiles_click_with_the_customise_cue() -> void:
 	# Arrange
-	var cp: CustomisationPanel = auto_free(CustomisationPanel.new("card_back"))
+	var cp: CustomisationPanel = auto_free(CustomisationPanel.new())
 	for id in cp.back_tiles:
 		# Act
 		var cue := Sfx.button_sound(cp.back_tiles[id] as Button)

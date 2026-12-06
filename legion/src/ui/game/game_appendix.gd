@@ -32,17 +32,12 @@ func _init(screen: GameScreen) -> void:
 
 ## Builds the icon button (into the top strip `row`, just before `before`) and the hidden popover.
 func build(row: HBoxContainer, before: Control) -> void:
-	button = UIStyle.secondary_button("", 15)
+	button = FieldButton.tool("book-open")
 	button.name = "AppendixButton"
 	button.custom_minimum_size = GameMenu.MENU_BUTTON
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.tooltip_text = "Appendix"
 	button.pressed.connect(toggle)
-	var glyph := BookGlyph.new()
-	glyph.name = "BookGlyph"
-	button.add_child(glyph)
-	button.mouse_entered.connect(glyph.queue_redraw)
-	button.mouse_exited.connect(glyph.queue_redraw)
 	row.add_child(button)
 	row.move_child(button, before.get_index())
 	panel = HousePanel.new("Appendix", "", Vector2(UIStyle.sp("lg"), UIStyle.sp("lg")), UIStyle.sp("sm"))

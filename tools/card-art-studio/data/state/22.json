@@ -1,0 +1,16 @@
+{
+  "id": 22,
+  "prompt": "Zorath, Shadow of the World, a colossal faceless god towering over a ruined realm, its pale ivory mask crowned by jagged black shard-spikes before a dark eclipse halo rimmed in cold white light. Several translucent, ghostly pale arms unfurl from its sides: one grips an enormous black greatsword, another raises a dark ringed orb, while a smaller orb and a star-shaped spear float nearby. Its vast cloak of black and ivory cascades downward, trimmed with abstract gold circular ornaments, and opens at the chest onto a swirling violet void around a black sphere. Below, gothic cathedral ruins and broken spires hang suspended amid drifting stone fragments over a shadowed plain. Dramatic backlighting, slate, bone and bronze tones with restrained deep violet as the magical accent, simpler darker ground in the lower quarter. Ominous, silent, godlike mood. Painterly digital fantasy illustration, faceted oil-paint brushwork, vertical 2:3 portrait composition, mask centred in the middle third. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "accepted",
+  "status_at": "2026-12-04T19:47:36",
+  "rounds": [],
+  "history": [
+    {
+      "at": "2026-12-04T19:47:36",
+      "action": "accepted current"
+    }
+  ],
+  "last_error": ""
+}

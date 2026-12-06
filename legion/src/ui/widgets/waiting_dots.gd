@@ -2,7 +2,8 @@ class_name WaitingDots
 extends Label
 ## A line of text whose trailing three dots fill in one by one ("Waiting for your opponent",
 ## "…opponent.", "…opponent..", "…opponent..."), the quiet waiting cue of the rewards stage (owner
-## feedback 2026-10-18: no loading plate). Static "…" under reduced motion.
+## feedback 2026-10-18: no loading plate). Static "…" under reduced motion. Gilt (5 Dec 2026): the
+## Cormorant italic label face, muted parchment by default.
 
 ## Seconds per dot step.
 const STEP := 0.45
@@ -12,10 +13,10 @@ var _t := 0.0
 var _n := -1
 
 
-func _init(text_base: String = "", font_size: int = 18, color: Color = UIStyle.MUTED) -> void:
+func _init(text_base: String = "", font_size: int = 18, color: Color = Gilt.MUTED) -> void:
 	base = text_base
 	add_theme_font_size_override("font_size", font_size)
-	add_theme_font_override("font", UIStyle.font_display(400))
+	add_theme_font_override("font", Gilt.label_font(1.0))
 	add_theme_color_override("font_color", color)
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

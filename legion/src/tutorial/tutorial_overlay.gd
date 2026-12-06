@@ -46,11 +46,11 @@ var ring: TutorialHighlight
 ## Lesson-complete card (null while hidden).
 var complete_card: Control
 ## Next button (read steps only).
-var next_btn: Button
+var next_btn: BaseButton
 ## Restart lesson button.
-var restart_btn: Button
+var restart_btn: BaseButton
 ## Exit tutorial button.
-var exit_btn: Button
+var exit_btn: BaseButton
 
 ## The floating off-script hint (null while hidden).
 var hint_plate: PanelContainer
@@ -105,130 +105,127 @@ func _ready() -> void:
 	refresh()
 
 
+## The step card over the game log, Gilt (UI redesign, 5 Dec 2026): the sidebar panel's dark fill and thin
+## gold line, an italic "LESSON n OF 7" eyebrow over the lesson name in Cinzel with the step count in a pill,
+## the progress steps, the step title and text, and a footer with Next (a Gilt button) and the restart / exit
+## icon buttons (their names on hover).
 func _build_panel() -> void:
 	panel = PanelContainer.new()
 	panel.z_index = UiLayers.GAME_MENU - 3     # under the in-game menu and dialogs
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_panel_style = UIStyle.flat(Color(0.075, 0.06, 0.04, 0.98), UIStyle.GOLD, 2, 10)
-	_panel_style.border_width_left = 6
-	# Children sit inside the border, so the bands never paint over the frame's rounded corners.
-	_panel_style.content_margin_left = 6
-	for side in [SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
-		_panel_style.set_content_margin(side, 2)
+	_panel_style = UIStyle.flat(Color(0.063, 0.051, 0.043, 0.97), Color(Gilt.GOLD_HI, 0.7), 1, 4)
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		_panel_style.set_content_margin(side, 1)
 	_panel_style.shadow_color = Color(0, 0, 0, 0.6)
-	_panel_style.shadow_size = 12
+	_panel_style.shadow_size = 14
+	_panel_style.shadow_offset = Vector2(0, 6)
 	panel.add_theme_stylebox_override("panel", _panel_style)
 	add_child(panel)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 0)
 	panel.add_child(outer)
-	# Header band: lesson name and the step counter pill.
+	# Header: lesson eyebrow and name, the step pill on the right, a hairline under it.
 	var head_p := PanelContainer.new()
-	var hs := UIStyle.flat(Color(0.15, 0.11, 0.05, 1.0), Color(UIStyle.GOLD, 0.55), 0, 8)
-	# Inner radius = frame radius (10) minus the border it sits inside.
-	hs.corner_radius_top_left = 4
-	hs.corner_radius_top_right = 8
-	hs.corner_radius_bottom_left = 0
-	hs.corner_radius_bottom_right = 0
+	var hs := StyleBoxFlat.new()
+	hs.bg_color = Color(0.831, 0.686, 0.416, 0.06)
+	hs.border_color = Gilt.LINE
 	hs.border_width_bottom = 1
-	hs.content_margin_left = PANEL_PAD
-	# D5: 12 px floor around the lesson name and the step chip (7 px before).
-	hs.content_margin_right = UIStyle.CONTENT_FLOOR
-	hs.content_margin_top = UIStyle.CONTENT_FLOOR
-	hs.content_margin_bottom = UIStyle.CONTENT_FLOOR
+	hs.corner_radius_top_left = 3
+	hs.corner_radius_top_right = 3
+	hs.content_margin_left = 18
+	hs.content_margin_right = 14
+	hs.content_margin_top = 14
+	hs.content_margin_bottom = 12
 	head_p.add_theme_stylebox_override("panel", hs)
 	outer.add_child(head_p)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	head_p.add_child(head)
-	# Review #98: two lines, "LESSON 1 OF 7" (SECTION, 11 px) over the lesson's name (SCREEN, 18 px,
-	# wrapping rather than trimmed); the step chip on the right.
 	var hv := VBoxContainer.new()
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hv.add_theme_constant_override("separation", 2)
+	hv.add_theme_constant_override("separation", 3)
 	head.add_child(hv)
-	_lesson_label = UIStyle.label("", 11, UIStyle.GOLD, false, true)
+	_lesson_label = Gilt.eyebrow("", 12, Gilt.GOLD, 3.5)
 	_lesson_label.name = "LessonOf"
 	hv.add_child(_lesson_label)
-	var lt := TitleText.apply(_lesson_label, TitleText.Tier.SECTION, 11)
-	lt.show_underline = false
-	TitleText.apply(_lesson_label, TitleText.Tier.SECTION, 11)
-	_name_label = UIStyle.label("", 18, UIStyle.GOLD_HI, true, true)
+	_name_label = Gilt.heading("", 17, Gilt.IVORY, 1.5)
 	_name_label.name = "LessonName"
+	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hv.add_child(_name_label)
-	TitleText.apply(_name_label, TitleText.Tier.SCREEN, 18)
 	var pill := PanelContainer.new()
-	var ps := UIStyle.flat(Color(0.04, 0.03, 0.02, 0.95), Color(UIStyle.GOLD, 0.6), 1, 11)
+	var ps := UIStyle.flat(Color(0.051, 0.043, 0.039, 0.8), Gilt.LINE, 1, 12)
 	ps.content_margin_left = 10
 	ps.content_margin_right = 10
-	ps.content_margin_top = 1
-	ps.content_margin_bottom = 1
+	ps.content_margin_top = 2
+	ps.content_margin_bottom = 2
 	pill.add_theme_stylebox_override("panel", ps)
 	head.add_child(pill)
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_count_label = UIStyle.label("", 13, UIStyle.GOLD_HI, false, true)
+	_count_label = Gilt.eyebrow("", 13, Gilt.PARCH, 1.0)
 	pill.add_child(_count_label)
-	_progress = TutorialDeco.steps(1, 0)
+	_progress = TutorialDeco.steps(1, 0, Gilt.GOLD)
 	outer.add_child(_progress)
-	# Body: step title, flourish, formatted text, refusal hint.
+	# Body: step title, a Gilt rule, formatted text.
 	var body := MarginContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("margin_left", int(PANEL_PAD))
-	body.add_theme_constant_override("margin_right", int(PANEL_PAD))
+	body.add_theme_constant_override("margin_left", 18)
+	body.add_theme_constant_override("margin_right", 16)
 	body.add_theme_constant_override("margin_top", 12)
 	body.add_theme_constant_override("margin_bottom", 10)
 	outer.add_child(body)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 8)
 	body.add_child(v)
 	_step_box = VBoxContainer.new()
-	_step_box.add_theme_constant_override("separation", 6)
+	_step_box.add_theme_constant_override("separation", 8)
 	v.add_child(_step_box)
-	_title_label = UIStyle.label("", 20, UIStyle.GOLD_HI, true, true)
+	_title_label = Gilt.heading("", 18, Gilt.GOLD_L, 1.5)
+	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_step_box.add_child(_title_label)
-	_step_box.add_child(TutorialDeco.divider(UIStyle.GOLD, 10.0))
-	_text_label = TutorialMarkup.rich_label(16)
+	_step_box.add_child(GiltRule.new(false, true, 7.0))
+	_text_label = TutorialMarkup.rich_label(15)
 	_step_box.add_child(_text_label)
-	# Footer: the buttons sit at the bottom of the box (F04-11).
+	# Footer: Next on the left, restart and exit as small square icon buttons on the right.
 	var foot_p := PanelContainer.new()
-	var fs := UIStyle.flat(Color(0.045, 0.036, 0.026, 1.0), Color(UIStyle.BRONZE, 0.8), 0, 8)
-	fs.corner_radius_top_left = 0
-	fs.corner_radius_top_right = 0
-	fs.corner_radius_bottom_left = 4
-	fs.corner_radius_bottom_right = 8
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color(0, 0, 0, 0)
+	fs.border_color = Gilt.LINE_SOFT
 	fs.border_width_top = 1
-	fs.content_margin_left = PANEL_PAD
-	fs.content_margin_right = UIStyle.CONTENT_FLOOR
-	fs.content_margin_top = UIStyle.CONTENT_FLOOR   # D5 (8 px before)
-	fs.content_margin_bottom = UIStyle.CONTENT_FLOOR
+	fs.content_margin_left = 18
+	fs.content_margin_right = 14
+	fs.content_margin_top = 12
+	fs.content_margin_bottom = 12
 	foot_p.add_theme_stylebox_override("panel", fs)
 	outer.add_child(foot_p)
-	# Review #99: Next is the 40 px primary on the left; the two escape hatches are text links at the
-	# right, so a step without Next keeps a balanced row.
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", UIStyle.sp("sm"))
+	row.add_theme_constant_override("separation", 8)
 	foot_p.add_child(row)
-	next_btn = UIStyle.primary_button("Next", 15)
-	next_btn.custom_minimum_size = Vector2(112, 40)
-	next_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	next_btn.pressed.connect(_on_next)
-	row.add_child(next_btn)
+	var nb := GiltButton.new("Next", "secondary", "", 13)
+	nb.height = 38.0
+	nb.pad_x = 22.0
+	nb.text_color = Gilt.GOLD_L
+	nb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nb.pressed.connect(_on_next)
+	next_btn = nb
+	row.add_child(nb)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.custom_minimum_size = Vector2(0, 40)
+	gap.custom_minimum_size = Vector2(0, 38)
 	row.add_child(gap)
-	restart_btn = TextLink.make("Restart lesson", 13)
-	restart_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	restart_btn.tooltip_text = "Start this lesson again from its first step."
-	restart_btn.pressed.connect(_on_restart)
-	row.add_child(restart_btn)
-	exit_btn = TextLink.make("Exit tutorial", 13)
-	exit_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	exit_btn.tooltip_text = "Back to the main menu."
-	exit_btn.set_meta(Sfx.BUTTON_META, "back")
-	exit_btn.pressed.connect(_on_exit)
-	row.add_child(exit_btn)
+	var rb := GiltChips.square_button("rotate-ccw", 34.0, 15.0)
+	rb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rb.tooltip_text = "Restart lesson"
+	rb.pressed.connect(_on_restart)
+	restart_btn = rb
+	row.add_child(rb)
+	var xb := GiltChips.square_button("log-out", 34.0, 15.0)
+	xb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xb.tooltip_text = "Exit tutorial"
+	xb.set_meta(Sfx.BUTTON_META, "back")
+	xb.pressed.connect(_on_exit)
+	exit_btn = xb
+	row.add_child(xb)
 
 
 ## Re-reads the host: step text, buttons, completion card.
@@ -256,7 +253,7 @@ func refresh() -> void:
 			bb += "\n\n[i][color=#%s](The Rival is playing…)[/color][/i]" % UIStyle.TEXT_DIM.to_html(false)
 		_text_label.text = bb
 		next_btn.visible = st.get("kind", "") == "read"
-		next_btn.text = "Finish lesson" if host.step_index == n - 1 else "Next"
+		next_btn.set("text", "Finish lesson" if host.step_index == n - 1 else "Next")
 		_progress.set_current(n, host.step_index)
 	if key != _shown_key:
 		_shown_key = key
@@ -784,28 +781,27 @@ func _show_complete() -> void:
 	fv.add_theme_constant_override("separation", 10)
 	bv.add_child(Control.new())   # a little more air above the buttons
 	bv.add_child(fv)
-	var main_b: Button
+	# Gilt (5 Dec 2026): the gold banner primary, then secondary boxes.
+	var main_b: GiltButton
 	if last:
-		main_b = UIStyle.primary_button("Back to menu", 18)
+		main_b = GiltButton.new("Back to menu", "primary")
 		main_b.pressed.connect(_on_exit)
 	else:
 		var nxt := TutorialLessons.get_lesson(idx + 1)
-		main_b = UIStyle.primary_button("Next: %s" % String(nxt["title"]).get_slice("·", 1).strip_edges(), 18)
+		main_b = GiltButton.new("Next: %s" % String(nxt["title"]).get_slice("·", 1).strip_edges(), "primary")
 		main_b.pressed.connect(func():
 			host.load_lesson(idx + 1))
-	main_b.custom_minimum_size = Vector2(0, 52)
+	main_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	fv.add_child(main_b)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	fv.add_child(row)
-	var replay := UIStyle.button("Replay lesson", 16)
-	replay.custom_minimum_size = Vector2(0, 44)
+	var replay := GiltButton.new("Replay lesson", "secondary", "rotate-ccw")
 	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	replay.pressed.connect(_on_restart)
 	row.add_child(replay)
 	if not last:
-		var ex := UIStyle.button("Exit tutorial", 16)
-		ex.custom_minimum_size = Vector2(0, 44)
+		var ex := GiltButton.new("Exit tutorial", "secondary", "log-out")
 		ex.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ex.pressed.connect(_on_exit)
 		row.add_child(ex)

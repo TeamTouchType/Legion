@@ -82,12 +82,19 @@ func test_pane_links_the_base_card_and_drops_deck_usage() -> void:
 	s.browser.select(GOD)
 	assert_bool(s._from.visible).is_true()
 	assert_int(s._from.base_id).is_equal(SOUL)
-	assert_bool(s._facts._usage.visible).is_false()
 	assert_bool(s._preview_card.get_node_or_null("TransformOnlyMark") != null).is_true()
+	# A transformed form is never in a deck: its details read "Transformed", no owned count or deck use.
+	var ins := s.inspect_card(GOD)
+	assert_str(ins.pips().mode).is_equal("form")
+	assert_str(ins.pips().suffix).is_empty()
+	CardInspector.close_all()
 	s.browser.select(SOUL)
 	assert_bool(s._from.visible).is_false()
-	assert_bool(s._facts._usage.visible).is_true()
+	assert_bool(s._into.visible).is_true()          # the Soul links the God it transforms into
+	assert_int(s._into.base_id).is_equal(GOD)
 	assert_bool(s._preview_card.get_node_or_null("TransformOnlyMark") == null).is_true()
+	var ins2 := s.inspect_card(SOUL)
+	assert_str(ins2.pips().mode).is_equal("owned")
 
 
 func test_clicking_the_linked_card_goes_there_clearing_hiding_filters() -> void:
@@ -96,7 +103,7 @@ func test_clicking_the_linked_card_goes_there_clearing_hiding_filters() -> void:
 	assert_bool(s.browser.is_shown(SOUL)).is_false()
 	s.browser.select(GOD)
 	var w := s._from.base_card()
-	w.pressed.emit(w)
+	w.pressed.emit()
 	await _settle()
 	assert_int(s.browser.selected_id).is_equal(SOUL)
 	assert_int(s.shown_id()).is_equal(SOUL)

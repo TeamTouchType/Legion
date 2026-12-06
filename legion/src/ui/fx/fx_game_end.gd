@@ -201,21 +201,27 @@ func _hgrad(g: Gradient, h: int) -> GradientTexture2D:
 	return gt
 
 
-func _title(won: bool, series: bool, col: Color) -> Label:
-	var text := ("SERIES VICTORY" if series else "VICTORY") if won else ("SERIES LOST" if series else "DEFEAT")
-	var fs := (104 if series else 88) if won else (80 if series else 72)
+## The Gilt result title: a win (or a spectator's "X WINS") in the gilded gradient capitals of the series
+## pages, a loss in ember capitals with the same soft shadow.
+func _title(won: bool, series: bool, col: Color) -> Control:
+	var text := ("Series victory" if series else "Victory") if won else ("Series lost" if series else "Defeat")
+	var fs := (92 if series else 84) if won else (76 if series else 72)
 	if _spectating_winner != "":
-		text = "%s WINS" % _spectating_winner.to_upper()
-		fs = 84 if series else 72
-	var l := UIStyle.label(text, fs, col.lightened(0.15) if won else col, false, true)
+		text = "%s wins" % _spectating_winner
+		fs = 72 if series else 64
+	if won or _spectating_winner != "":
+		var t := SeriesTitle.new(text, fs, 12.0)
+		t.name = "ResultTitle"
+		return t
+	var l := Gilt.heading(text.to_upper(), fs, col.lightened(0.08), 12.0)
+	l.name = "ResultTitle"
+	l.add_theme_constant_override("shadow_offset_y", 4)
+	l.add_theme_constant_override("shadow_outline_size", 6)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# D3: the T1 hero treatment (metal gradient, outline, two shadows, glow, sweep); the ember
-	# palette for a defeat. A spectator's "X WINS" is the gold hero.
-	var hero := won or _spectating_winner != ""
-	TitleText.apply(l, TitleText.Tier.HERO if hero else TitleText.Tier.HERO_DEFEAT, fs)
 	return l
 
 
+## The line under the title: the game (or the series) and its score, in the Gilt label face.
 func _sub_label(won: bool, series: bool, view: Dictionary, col: Color) -> Label:
 	var scores: Array = view.get("scores", [0, 0])
 	var me: int = int(view.get("you", 0))
@@ -223,12 +229,12 @@ func _sub_label(won: bool, series: bool, view: Dictionary, col: Color) -> Label:
 	if _spectating_winner != "":
 		var hi := maxi(int(scores[0]), int(scores[1]))
 		var lo := mini(int(scores[0]), int(scores[1]))
-		text = ("Series won %d - %d" % [hi, lo]) if series else ("Game %d   ·   score %d - %d" % [int(view.get("game_no", 1)), scores[0], scores[1]])
+		text = ("Series won %d — %d" % [hi, lo]) if series else ("Game %d  ·  %d — %d" % [int(view.get("game_no", 1)), scores[0], scores[1]])
 	elif series:
-		text = "You win the series %d - %d" % [scores[me], scores[1 - me]] if won else "Your opponent wins the series %d - %d" % [scores[1 - me], scores[me]]
+		text = "You win the series  ·  %d — %d" % [scores[me], scores[1 - me]] if won else "Your opponent wins the series  ·  %d — %d" % [scores[1 - me], scores[me]]
 	else:
-		text = "You win game %d   ·   score %d - %d" % [int(view.get("game_no", 1)), scores[me], scores[1 - me]] if won else "You lose game %d   ·   score %d - %d" % [int(view.get("game_no", 1)), scores[me], scores[1 - me]]
-	var l := UIStyle.label(text, 24, UIStyle.TEXT, false, true)
+		text = "Game %d  ·  %d — %d" % [int(view.get("game_no", 1)), scores[me], scores[1 - me]]
+	var l := Gilt.eyebrow(text.to_upper(), 20, Gilt.PARCH, 5.0)
+	Gilt.text_shadow(l, 0.9, 2)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	TitleText.apply(l, TitleText.Tier.MENU, 24)   # ivory with the T2 outline and shadows
 	return l

@@ -1,0 +1,53 @@
+{
+  "id": 165,
+  "prompt": "A big, strongly built armoured warrior kneels in a superhero landing pose, one knee down, one gauntleted hand flat on the earth, head bowed, seen almost entirely as a dark silhouette against a column of golden-white light pouring down from the night sky. He sits in the middle third of a vertical 2:3 portrait composition. A soft circle of light spreads on the ground beneath his palm, and the light rims the edges of his pauldrons and helm. The setting is a dark night battlefield. Far behind him, a hulking enemy brute looms as a few large soft shadowy masses, with faint tattered banners and a low ridge, all painted in deep blue-grey. The lower quarter is plain, dark, open ground. The mood is quiet, steadfast rescue, with restrained effects. This is a hand-painted 2D digital painting built from broad, visible brush strokes with brush texture inside each one, not a 3D render and not flat vector art. Forms read first as solid, lit volumes and the strokes second, most strokes blending gently into their neighbours. Edges mix crisp and soft. Detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy rendering. The image is dark and low-key with near-black darks and strong contrast from the saturated golden-white beam. The background is painted loosely in broad, soft-edged, rounded strokes, lower in contrast and detail than the warrior, never blurred and without fog or lens effects. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:05:30",
+  "rounds": [
+    {
+      "id": "20261205-000030-d7c0",
+      "created": "2026-12-05T00:01:00",
+      "mode": "new",
+      "notes": "A silhouette of a big strong armoured warrior appearing on his knees in the superhero pose on one knee with a hand on the ground from a magical golden white beam of light coming down from the heavens",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        95,
+        77
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A big, strongly built armoured warrior kneels in a superhero landing pose, one knee down, one gauntleted hand flat on the earth, head bowed, seen almost entirely as a dark silhouette against a column of golden-white light pouring down from the night sky. He sits in the middle third of a vertical 2:3 portrait composition. A soft circle of light spreads on the ground beneath his palm, and the light rims the edges of his pauldrons and helm. The setting is a dark night battlefield. Far behind him, a hulking enemy brute looms as a few large soft shadowy masses, with faint tattered banners and a low ridge, all painted in deep blue-grey. The lower quarter is plain, dark, open ground. The mood is quiet, steadfast rescue, with restrained effects. This is a hand-painted 2D digital painting built from broad, visible brush strokes with brush texture inside each one, not a 3D render and not flat vector art. Forms read first as solid, lit volumes and the strokes second, most strokes blending gently into their neighbours. Edges mix crisp and soft. Detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy rendering. The image is dark and low-key with near-black darks and strong contrast from the saturated golden-white beam. The background is painted loosely in broad, soft-edged, rounded strokes, lower in contrast and detail than the warrior, never blurred and without fog or lens effects. No text, no frame, no border.",
+      "images": [
+        "20261205-000030-d7c0-1.png",
+        "20261205-000030-d7c0-2.png",
+        "20261205-000030-d7c0-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:05:30",
+      "action": "replaced",
+      "round": "20261205-000030-d7c0",
+      "option": 1,
+      "backup": "20261205-000530.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from broad, visible brush strokes with brush texture inside each one, not a 3D render and not flat vector art. Forms read first as solid, lit volumes and the strokes second: most strokes blend gently into neighbours of similar value and colour, edges mix crisp and soft, and broken, angular marks appear only as an accent where a surface is rough, with calmer, more blended passages on faces, skin, cloth and large planes. Detail is sparse and the strokes are large against the whole picture (a face is about a dozen strokes, a hand five or six), with no fine individual hair strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with most of it in deep shadow and near-black darks. Strong contrast comes from a cold, strongly saturated electric-blue light that glows almost white at its brightest edges, set against muted warm browns and a small, sparing warm accent. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into a deep blue-grey night, lower in contrast and detail than the subject, with any scene-setting shapes kept to a few large soft masses and the soft brush texture still visible, never blurred and without photographic fog or lens effects.",
+  "style_from": "165.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

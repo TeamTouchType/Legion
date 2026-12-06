@@ -1,0 +1,56 @@
+{
+  "id": 222,
+  "prompt": "Noble Arthur, a young warrior with short tousled dark brown hair and a calm, solemn face, kneels on one knee with head bowed and eyes lowered, both hands clasped over the grip of a longsword planted point-down in dark stone ground. The blade glows vivid electric blue, with diamond-shaped runes along its length, crossguard and pommel. Forked arcs of electric-blue lightning crackle along the blade, coil up around his hands and the crossguard, and branch outward across the stone from the tip, lighting his face and tunic from below. He wears a dark grey-blue tunic over long sleeves, a brown leather belt, dark trousers and brown leather boots. The mood is quiet, reverent, noble and charged with power. Vertical 2:3 portrait composition: dark open space above his head, uneven stone floor below, with dark blue diagonal rain strokes behind him. Hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, gently lit volumes, with a few crisp edges on lit contours and slightly broken marks only on cloth and stone. Face and hands stay smoothly blended. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic texture and no glossy render. Very dark and low-key, with near-black darks; only the cold sword and its lightning are bright. Saturated inky blues, muted browns. The background and floor are painted loosely with broad, soft, rounded strokes that blend gently at lower contrast, never blurred. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Noble Arthur, a young warrior with short tousled dark brown hair and a calm, solemn face, kneels on one knee with head bowed and eyes lowered. Both hands are clasped over the grip of a longsword planted point-down in dark stone ground. The blade glows vivid electric blue, with diamond-shaped runes along its length, crossguard and pommel, and a small pool of blue light where the tip meets the stone. He wears a dark grey-blue tunic over long sleeves, a brown leather belt, dark trousers and brown leather boots. The mood is quiet, reverent and noble. Vertical 2:3 portrait composition: dark open space above his head, uneven stone floor below. Behind him are dark blue diagonal strokes like falling rain. Hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, gently lit volumes, with a few crisp edges on lit contours and slightly broken marks only on cloth and stone; face and hands stay smoothly blended. Detail is sparse: a face about a dozen strokes, a hand five or six, no fine strands, no cross-hatching, no photographic texture, no glossy render. Very dark, low-key, with near-black darks; only the cold sword glow is bright. Saturated inky blues, muted browns. Background and floor are painted loosely with broad, soft, rounded strokes blending gently at lower contrast, never blurred. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T02:06:03"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:06:03",
+  "rounds": [
+    {
+      "id": "20261205-015610-060d",
+      "created": "2026-12-05T01:56:55",
+      "mode": "change",
+      "notes": "Make the sword have some more epic lightning effects",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-015610-060d-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Noble Arthur, a young warrior with short tousled dark brown hair and a calm, solemn face, kneels on one knee with head bowed and eyes lowered, both hands clasped over the grip of a longsword planted point-down in dark stone ground. The blade glows vivid electric blue, with diamond-shaped runes along its length, crossguard and pommel. Forked arcs of electric-blue lightning crackle along the blade, coil up around his hands and the crossguard, and branch outward across the stone from the tip, lighting his face and tunic from below. He wears a dark grey-blue tunic over long sleeves, a brown leather belt, dark trousers and brown leather boots. The mood is quiet, reverent, noble and charged with power. Vertical 2:3 portrait composition: dark open space above his head, uneven stone floor below, with dark blue diagonal rain strokes behind him. Hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, gently lit volumes, with a few crisp edges on lit contours and slightly broken marks only on cloth and stone. Face and hands stay smoothly blended. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic texture and no glossy render. Very dark and low-key, with near-black darks; only the cold sword and its lightning are bright. Saturated inky blues, muted browns. The background and floor are painted loosely with broad, soft, rounded strokes that blend gently at lower contrast, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-015610-060d-1.png",
+        "20261205-015610-060d-2.png",
+        "20261205-015610-060d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:06:03",
+      "action": "replaced",
+      "round": "20261205-015610-060d",
+      "option": 2,
+      "backup": "20261205-020603.webp",
+      "prev_prompt": "Noble Arthur, a young warrior with short tousled dark brown hair and a calm, solemn face, kneels on one knee with head bowed and eyes lowered. Both hands are clasped over the grip of a longsword planted point-down in dark stone ground. The blade glows vivid electric blue, with diamond-shaped runes along its length, crossguard and pommel, and a small pool of blue light where the tip meets the stone. He wears a dark grey-blue tunic over long sleeves, a brown leather belt, dark trousers and brown leather boots. The mood is quiet, reverent and noble. Vertical 2:3 portrait composition: dark open space above his head, uneven stone floor below. Behind him are dark blue diagonal strokes like falling rain. Hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, gently lit volumes, with a few crisp edges on lit contours and slightly broken marks only on cloth and stone; face and hands stay smoothly blended. Detail is sparse: a face about a dozen strokes, a hand five or six, no fine strands, no cross-hatching, no photographic texture, no glossy render. Very dark, low-key, with near-black darks; only the cold sword glow is bright. Saturated inky blues, muted browns. Background and floor are painted loosely with broad, soft, rounded strokes blending gently at lower contrast, never blurred. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector: the subject is built from medium-sized strokes that mostly blend into neighbours of similar colour and value, so forms read first as solid, gently lit volumes, with only a few crisp edges where light catches a contour and slightly broken marks kept as a light accent on rougher surfaces, while faces, skin and large planes stay calm and smoothly blended. Detail is sparse and the strokes are large against the picture: a face is about a dozen strokes and a hand five or six, with no fine individual strands, no cross-hatching, no photographic texture and no glossy 3D render. The image is very dark and low-key: most of it sits in deep shadow tones, the darkest areas are near-black, and even the brightest lit passages stay below mid-grey except for one small, intense, cold accent of light that gives strong local contrast against the surrounding darkness. Colour is strongly saturated rather than grey, dominated by deep inky blues and blue-blacks, with muted warm browns on a few surfaces and a vivid electric blue glow as the strongest hue. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes in dark blues that blend gently into one another, at lower contrast and with less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred, foggy or photographic.",
+  "style_from": "222.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

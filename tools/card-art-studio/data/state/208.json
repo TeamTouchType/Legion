@@ -1,0 +1,56 @@
+{
+  "id": 208,
+  "prompt": "A faceless, ghostly earth mage spirit, more an essence than a being: a tall, softly glowing feminine wisp whose head is a smooth pale oval of light with no eyes, nose or mouth. Long pale hair dissolves into vapour around it, beneath a simple spiked crown and a thin glowing halo ring. Faint translucent hands cradle a glowing orb against her chest. Her body has no firm outline; sheer veils flow down and outward and thin into pale mist, so she seems to rise from the fog rather than stand in it. Behind her is a dark forest of a few tall trunks and dim rocks, painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, darker, lower in contrast and less detailed than her, like the painted backdrop of a fantasy illustration, with visible brush texture, never angular and never blurred. This is a vertical 2:3 portrait composition: dim canopy continues above the halo, and misty ground lies below the fading veils. She is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The palette is dark and low-key, with muted blue-greys, slate and deep olive greens and near-black shadows. One pale yellow-green light reaches near-white only at the orb, and a soft luminous bloom lights the mist. Her form is built from broad, gently blended strokes in large simple shapes, with soft edges and only a few crisp ones. Small detail is sparse everywhere, with no fine strands, no cross-hatching, no photographic detail and no glossy rendering. The mood is quiet, protective and serene. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A ghostly earth mage spirit, a tall, serene woman with a pale, calm face and long pale hair, wearing a tall spiked crown backed by a thin glowing halo ring, long earrings and a small crescent pendant at her throat. She stands facing us and cradles a glowing orb marked with a soft star pattern against her chest. Her translucent veils and robes spread wide and sink into pale mist. Behind her is a dark forest of tall trunks, mossy rocks and low leaves. It is painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, darker, lower in contrast and less detailed than her, like the painted backdrop of a fantasy illustration. The brush texture stays visible, never angular and never blurred, with no lens or depth-of-field effects. This is a vertical 2:3 portrait composition: dim canopy continues above her halo, and misty rocky ground lies below her trailing robes. She is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The palette is dark and low-key, with muted, desaturated blue-greys, slate and deep olive greens and near-black shadows. One pale yellow-green light reaches near-white only at the orb. Moderately sized strokes, a face about a dozen and a hand five or six, mostly blend into their neighbours. Edges mix crisp and soft, and a few broken translucent strokes appear only on the veils. A soft luminous bloom lights nearby surfaces. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy rendering. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:45:43"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:45:43",
+  "rounds": [
+    {
+      "id": "20261205-014445-c5b2",
+      "created": "2026-12-05T01:45:28",
+      "mode": "change",
+      "notes": "Make her more ghost like and ethereal, less defined facial features, less detail everywhere, more of an essence than a being, faceless wisp",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-014445-c5b2-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A faceless, ghostly earth mage spirit, more an essence than a being: a tall, softly glowing feminine wisp whose head is a smooth pale oval of light with no eyes, nose or mouth. Long pale hair dissolves into vapour around it, beneath a simple spiked crown and a thin glowing halo ring. Faint translucent hands cradle a glowing orb against her chest. Her body has no firm outline; sheer veils flow down and outward and thin into pale mist, so she seems to rise from the fog rather than stand in it. Behind her is a dark forest of a few tall trunks and dim rocks, painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, darker, lower in contrast and less detailed than her, like the painted backdrop of a fantasy illustration, with visible brush texture, never angular and never blurred. This is a vertical 2:3 portrait composition: dim canopy continues above the halo, and misty ground lies below the fading veils. She is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The palette is dark and low-key, with muted blue-greys, slate and deep olive greens and near-black shadows. One pale yellow-green light reaches near-white only at the orb, and a soft luminous bloom lights the mist. Her form is built from broad, gently blended strokes in large simple shapes, with soft edges and only a few crisp ones. Small detail is sparse everywhere, with no fine strands, no cross-hatching, no photographic detail and no glossy rendering. The mood is quiet, protective and serene. No text, no frame, no border.",
+      "images": [
+        "20261205-014445-c5b2-1.png",
+        "20261205-014445-c5b2-2.png",
+        "20261205-014445-c5b2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:45:43",
+      "action": "replaced",
+      "round": "20261205-014445-c5b2",
+      "option": 1,
+      "backup": "20261205-014542.webp",
+      "prev_prompt": "A ghostly earth mage spirit, a tall, serene woman with a pale, calm face and long pale hair, wearing a tall spiked crown backed by a thin glowing halo ring, long earrings and a small crescent pendant at her throat. She stands facing us and cradles a glowing orb marked with a soft star pattern against her chest. Her translucent veils and robes spread wide and sink into pale mist. Behind her is a dark forest of tall trunks, mossy rocks and low leaves. It is painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, darker, lower in contrast and less detailed than her, like the painted backdrop of a fantasy illustration. The brush texture stays visible, never angular and never blurred, with no lens or depth-of-field effects. This is a vertical 2:3 portrait composition: dim canopy continues above her halo, and misty rocky ground lies below her trailing robes. She is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The palette is dark and low-key, with muted, desaturated blue-greys, slate and deep olive greens and near-black shadows. One pale yellow-green light reaches near-white only at the orb. Moderately sized strokes, a face about a dozen and a hand five or six, mostly blend into their neighbours. Edges mix crisp and soft, and a few broken translucent strokes appear only on the veils. A soft luminous bloom lights nearby surfaces. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy rendering. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art, in a dark, low-key palette of muted, desaturated blue-greys, slate and deep olive greens, with deep shadows sinking to near-black and one pale yellow-green light rising to near-white only at its brightest point. The subject is built from moderately sized, visible strokes, a face taking about a dozen and a hand five or six, that mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes and the brushwork second. Edges mix crisp and soft, and a few longer, more broken translucent strokes appear only as an accent where a surface has texture, with calmer, smoother passages on skin and broad planes. Contrast is strong but local: the subject glows against the gloom with a soft, luminous bloom that lights nearby surfaces, while small detail stays sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy rendering. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, darker, lower in contrast and less detailed than the subject, like the painted backdrop of a fantasy illustration, with the brush texture still visible but never angular, never blurred and with no lens or depth-of-field effects.",
+  "style_from": "208.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

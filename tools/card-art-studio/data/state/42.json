@@ -1,0 +1,57 @@
+{
+  "id": 42,
+  "prompt": "Three young warriors matching the Basic Warrior of reference image 2 spring an ambush from dark forest undergrowth beside a sunlit path. Each has a lean clean-shaven face, dark tousled hair, a quilted khaki-grey tunic over dark sleeves, a red sash and a short iron-headed spear. One crouches at left in the foreground, glaring sideways, spear held diagonally across his body and pointing right over the path, a round wooden shield at his back. The other two peer over a thorny bramble behind him, and a faint ruined castle sits on the hazy horizon. This is a vertical 2:3 portrait, with dark trunks and dusky sky above, and legs and path below. The mood is tense and hushed at evening. It is a hand-painted 2D digital painting of short, flat, angular palette-knife dabs with faint brush texture and hard edges between them; not low-poly 3D, not flat vector, no outlines. Detail is coarse: a face is about a dozen planes, a hand five or six strokes, each leaf one dab. There are no hair strands, cross-hatching, smooth gradients or glossy render. The image is low-key, with near-black darks and muted golden mid-lights. Colour is moderately saturated olive, umber and violet-indigo against ochre gold, with small red sash accents. Sky, distance and ground are painted in larger, calmer, horizontal violet and gold strokes, while busy strokes stay on the figures and nearby foliage. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded, bearded ambusher in a brown cowl crouches in dark foliage at left, glaring sideways, a wooden spear held diagonally across his body, its iron head pointing right over a forest path, a strip of red cloth tied below it. Behind him a second hooded man peers over a thorny bramble; a faint ruined castle sits on the hazy horizon. This is a vertical 2:3 portrait, with dark trunks and dusky sky above and his legs and the sunlit path below. The mood is tense and hushed at evening. It is a hand-painted 2D digital painting of short, flat, angular palette-knife dabs with faint brush texture and hard edges between them; not low-poly 3D, not flat vector, no outlines. Detail is coarse: a face is about a dozen planes, a hand five or six strokes, each leaf one dab. There are no fur strands, cross-hatching, smooth gradients or glossy render. The image is low-key, with near-black darks and muted golden mid-lights. Colour is moderately saturated olive, umber and violet-indigo against ochre gold, with one red accent. Sky, distance and ground use larger, calmer, horizontal violet and gold strokes, while busy strokes stay on the figures and nearby foliage. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:44:41"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:44:41",
+  "rounds": [
+    {
+      "id": "20261204-203853-67ee",
+      "created": "2026-12-04T20:39:34",
+      "mode": "change",
+      "notes": "The characters in the image should be the #117, and there should be three of them",
+      "reference": "current",
+      "card_refs": [
+        117
+      ],
+      "imagination": 3,
+      "sent_reference": "20261204-203853-67ee-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Three young warriors matching the Basic Warrior of reference image 2 spring an ambush from dark forest undergrowth beside a sunlit path. Each has a lean clean-shaven face, dark tousled hair, a quilted khaki-grey tunic over dark sleeves, a red sash and a short iron-headed spear. One crouches at left in the foreground, glaring sideways, spear held diagonally across his body and pointing right over the path, a round wooden shield at his back. The other two peer over a thorny bramble behind him, and a faint ruined castle sits on the hazy horizon. This is a vertical 2:3 portrait, with dark trunks and dusky sky above, and legs and path below. The mood is tense and hushed at evening. It is a hand-painted 2D digital painting of short, flat, angular palette-knife dabs with faint brush texture and hard edges between them; not low-poly 3D, not flat vector, no outlines. Detail is coarse: a face is about a dozen planes, a hand five or six strokes, each leaf one dab. There are no hair strands, cross-hatching, smooth gradients or glossy render. The image is low-key, with near-black darks and muted golden mid-lights. Colour is moderately saturated olive, umber and violet-indigo against ochre gold, with small red sash accents. Sky, distance and ground are painted in larger, calmer, horizontal violet and gold strokes, while busy strokes stay on the figures and nearby foliage. No text, no frame, no border.",
+      "images": [
+        "20261204-203853-67ee-1.png",
+        "20261204-203853-67ee-2.png",
+        "20261204-203853-67ee-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:44:41",
+      "action": "replaced",
+      "round": "20261204-203853-67ee",
+      "option": 2,
+      "backup": "20261204-204441.webp",
+      "prev_prompt": "A hooded, bearded ambusher in a brown cowl crouches in dark foliage at left, glaring sideways, a wooden spear held diagonally across his body, its iron head pointing right over a forest path, a strip of red cloth tied below it. Behind him a second hooded man peers over a thorny bramble; a faint ruined castle sits on the hazy horizon. This is a vertical 2:3 portrait, with dark trunks and dusky sky above and his legs and the sunlit path below. The mood is tense and hushed at evening. It is a hand-painted 2D digital painting of short, flat, angular palette-knife dabs with faint brush texture and hard edges between them; not low-poly 3D, not flat vector, no outlines. Detail is coarse: a face is about a dozen planes, a hand five or six strokes, each leaf one dab. There are no fur strands, cross-hatching, smooth gradients or glossy render. The image is low-key, with near-black darks and muted golden mid-lights. Colour is moderately saturated olive, umber and violet-indigo against ochre gold, with one red accent. Sky, distance and ground use larger, calmer, horizontal violet and gold strokes, while busy strokes stay on the figures and nearby foliage. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from short, flat, angular brushstrokes like palette-knife dabs, each with faint brush texture inside it and hard edges where it meets the next (not low-poly 3D, not flat vector, no outlines or line work). Detail is coarse and economical: a face is about a dozen angular planes of warm and cool flesh, a hand five or six strokes, hooded cloth a set of broad slanted facets, and each leaf of foliage a single flat dab, with no fine hair or fur strands, no cross-hatching, no smooth gradients, no photographic texture and no glossy render. The picture is low-key and dark overall, with most of it sitting in deep shadow and the darkest areas almost black. The lightest areas are a muted golden mid-light rather than white, giving firm contrast between shadowed masses and a few warm-lit planes. Colour is moderately saturated: dark olive greens, umber browns and violet-indigo shadows against ochre and gold light, with a single small accent of strong red. The sky, the distant landscape and the open ground are quieter and less detailed, painted in the same dabbed technique but with larger, calmer, mostly horizontal strokes in soft violet and gold, so they stay restful behind the subjects. The small, busy angular strokes are kept to the figures and the foliage immediately around them.",
+  "style_from": "42.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

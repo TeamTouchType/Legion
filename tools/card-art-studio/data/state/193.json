@@ -1,0 +1,87 @@
+{
+  "id": 193,
+  "prompt": "The pickpocket from reference image 1, a lean young thief with messy dark hair, a pale grey hood, a grey cloth mask over his lower face, a ragged grey cloak, a red scarf and a red sash hung with small bone charms, creeps on tiptoe through a dim stone hall at night. He glances back over his shoulder and cradles against his chest, in bandaged hands, the small brass armillary sphere from reference image 2: gold rings around a dark blue orb on a slender stand. Behind him, painted as a few large soft shapes, stand an empty stone plinth, a tall arched window of moonlight and a guard asleep in a chair with a lantern at his feet. A pale dust ring on the plinth marks where the sphere stood. The view is eye-level and the scale human, with the thief in the middle third and the lower quarter plain dark floor. The only magic is a faint violet glint of the claw mark on his shoulder. Deep blue-violet and blue-black shadows reach near-black, warm lantern-gold light rims him, and the small gold and violet highlights stay short of white. Colour is moderately saturated, never greyed, and the mood is hushed and sly. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. The subject is built from large strokes that mostly blend into neighbours, so forms read as solid lit volumes. Edges are crisp and soft, and detail is sparse, with no fine strands, cross-hatching or glossy render. The background is painted loosely with broad, soft, rounded blending strokes at lower contrast. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded thief in a dark blue-black cloak and cloth mask leans in from the left, eyes narrowed. One gloved hand closes on a glowing gold ring-shaped relic set with violet crystal, rising from a stone reliquary as violet lightning crackles and small violet crystals drift loose. Melting candles line the stone steps beside a gold wheel emblem and a draped violet cloth. Behind is a dim temple hall of pillars, hooded statues and banners, continuing above into dark vaulted shadow and below into more candlelit steps, in a vertical 2:3 portrait composition. The mood is a tense, secretive theft. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Short, flat-ended strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with a mix of crisp and soft edges and broken marks only as an accent on the cloak. Detail is sparse: a hand is six or eight strokes, a face about a dozen. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy 3D render. The picture is low-key, deep blue-violet and blue-black reaching near-black, with small gold-amber and violet highlights well short of white rimming the subject. Colour is moderately saturated and never greyed. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, darker and less detailed, never blurred. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:26:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:26:22",
+  "rounds": [
+    {
+      "id": "20261205-012414-26b6",
+      "created": "2026-12-05T01:24:44",
+      "mode": "new",
+      "notes": "The person stealing this should be the pickpocket #17 and he should be stealing the object that is within the dome in the Mithral Dome (do not include the surrounding dome itself, just the object) and there should be a few less magical effects",
+      "reference": "",
+      "card_refs": [
+        17,
+        192
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        203,
+        34
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "The pickpocket from reference image 1, a lean young thief with messy dark hair, a pale grey hood, a grey cloth mask over his lower face, a ragged grey cloak, a red scarf and a red sash hung with small bone charms, creeps on tiptoe through a dim stone hall at night. He glances back over his shoulder and cradles against his chest, in bandaged hands, the small brass armillary sphere from reference image 2: gold rings around a dark blue orb on a slender stand. Behind him, painted as a few large soft shapes, stand an empty stone plinth, a tall arched window of moonlight and a guard asleep in a chair with a lantern at his feet. A pale dust ring on the plinth marks where the sphere stood. The view is eye-level and the scale human, with the thief in the middle third and the lower quarter plain dark floor. The only magic is a faint violet glint of the claw mark on his shoulder. Deep blue-violet and blue-black shadows reach near-black, warm lantern-gold light rims him, and the small gold and violet highlights stay short of white. Colour is moderately saturated, never greyed, and the mood is hushed and sly. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. The subject is built from large strokes that mostly blend into neighbours, so forms read as solid lit volumes. Edges are crisp and soft, and detail is sparse, with no fine strands, cross-hatching or glossy render. The background is painted loosely with broad, soft, rounded blending strokes at lower contrast. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261205-012414-26b6-1.png",
+        "20261205-012414-26b6-2.png",
+        "20261205-012414-26b6-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-012116-da66",
+      "created": "2026-12-05T01:22:07",
+      "mode": "change",
+      "notes": "The person stealing this should be the pickpocket #17 and he should be stealing the object that is within the Mithral Dome and there should be a few less megical effects",
+      "reference": "current",
+      "card_refs": [
+        17,
+        192
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-012116-da66-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "The pickpocket from reference image 2, a lean young thief with a plain face, shaggy black hair, narrowed dark eyes and a grey cloth mask, leans in from the left at eye level. He wears a mottled grey hood, a ragged layered grey cloak with a faint violet three-claw mark on the shoulder, a red scarf, a red sash hung with small bone charms, and bandage-wrapped forearms and hands. One wrapped hand slips through an opened pane of the silver-ribbed glass dome from reference image 3, which sits on a stone reliquary, and closes on the small gold armillary sphere with its dark blue orb. The only magic is a soft pale glow inside the dome. Candles line the stone steps beside a draped violet cloth, and behind them stands a dim temple hall of pillars and hooded statues that rises into dark vaulted shadow and falls away below into candlelit steps. The vertical 2:3 portrait composition carries a tense, quiet mood of theft. The image is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. Short strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes. Edges are a mix of crisp and soft, with broken marks only as an accent on the cloak. Detail is sparse: a hand is six or eight strokes, a face about a dozen. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The picture is low-key, in deep blue-violet and blue-black reaching near-black, with small gold-amber highlights well short of white. Colour is moderately saturated and never greyed. The background is painted loosely with broad, soft, rounded strokes, darker and less detailed, and never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-012116-da66-1.png",
+        "20261205-012116-da66-2.png",
+        "20261205-012116-da66-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:26:22",
+      "action": "replaced",
+      "round": "20261205-012414-26b6",
+      "option": 3,
+      "backup": "20261205-012622.webp",
+      "prev_prompt": "A hooded thief in a dark blue-black cloak and cloth mask leans in from the left, eyes narrowed. One gloved hand closes on a glowing gold ring-shaped relic set with violet crystal, rising from a stone reliquary as violet lightning crackles and small violet crystals drift loose. Melting candles line the stone steps beside a gold wheel emblem and a draped violet cloth. Behind is a dim temple hall of pillars, hooded statues and banners, continuing above into dark vaulted shadow and below into more candlelit steps, in a vertical 2:3 portrait composition. The mood is a tense, secretive theft. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Short, flat-ended strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with a mix of crisp and soft edges and broken marks only as an accent on the cloak. Detail is sparse: a hand is six or eight strokes, a face about a dozen. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy 3D render. The picture is low-key, deep blue-violet and blue-black reaching near-black, with small gold-amber and violet highlights well short of white rimming the subject. Colour is moderately saturated and never greyed. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, darker and less detailed, never blurred. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from short, flat-ended strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second, with a mix of crisp and soft edges and more broken marks only as an accent where a surface carries texture. Detail is sparse and stroke size is large against the picture, so a hand is six or eight strokes and a face about a dozen, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is low-key and dark: most of it sits in deep blue-violet and blue-black shadow, the darkest areas reach near-black, and the brightest highlights are small warm gold-amber and violet accents that stay well short of white, with contrast concentrated where these warm and cool glows rim the edges of the subject. Colour is moderately saturated, cool indigo and violet across the shadows against warm candle-gold light, never greyed or washed out, and the shadows are not lightened. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, darker, lower in contrast and less detailed than the subject, any recognisable scene elements reduced to a few large soft shapes with soft visible brush texture, not angular or broken up, and never blurred, fogged or photographic.",
+  "style_from": "193.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

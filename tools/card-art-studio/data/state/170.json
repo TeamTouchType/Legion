@@ -1,0 +1,103 @@
+{
+  "id": 170,
+  "prompt": "An old tree of ordinary size stands in a dark forest clearing, its long, willow-like branches falling around it in curtains of hanging, faintly lit tendrils. In the centre of the trunk the bark folds gently into a subtle woman's face, an elderly grandmother with closed eyes, a broad nose and a calm, lined mouth, readable only on a second look. One slender branch hangs down in front of the trunk, near the middle of the picture, holding a single large amber fruit that glows softly. That glow is the only light source and warms the bark-face, the nearby tendrils and the mossy roots. Behind it, dark trunks of other trees and a faint worn footpath recede into slate-blue gloom. A small pile of river stones rests at the roots like a quiet offering. The lower quarter is simple dark mossy ground. The mood is hushed, patient and gently watchful, an everyday forest spirit rather than a grand one. This is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Forms read first as solid, lit volumes built from fairly large strokes that mostly blend into neighbours of similar value. Edges mix crisp and soft, with broken marks only as a light accent on the bark and moss, and calmer, more blended passages on the face and the fruit. There are no fine strands, no cross-hatching and no photographic detail. The palette is dark and low-key, with near-black darks and highlights stopping at a light mid-tone. Colour is moderately saturated: olive greens, ochres, warm browns, slate blues and amber. The background is painted loosely with broad, soft-edged, rounded strokes, with lower contrast and less detail than the tree. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:18:48",
+  "rounds": [
+    {
+      "id": "20261205-001515-42e8",
+      "created": "2026-12-05T00:15:38",
+      "mode": "new",
+      "notes": "A regular sized tree of life like the avatar tree of souls, in a dark forrest with the bark forming subtle female facial features in the center, with one hanging branch in front of the tree with a large glowing amber fruit",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        29,
+        30
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "An old tree of ordinary size stands in a dark forest clearing, its long, willow-like branches falling around it in curtains of hanging, faintly lit tendrils. In the centre of the trunk the bark folds gently into a subtle woman's face, an elderly grandmother with closed eyes, a broad nose and a calm, lined mouth, readable only on a second look. One slender branch hangs down in front of the trunk, near the middle of the picture, holding a single large amber fruit that glows softly. That glow is the only light source and warms the bark-face, the nearby tendrils and the mossy roots. Behind it, dark trunks of other trees and a faint worn footpath recede into slate-blue gloom. A small pile of river stones rests at the roots like a quiet offering. The lower quarter is simple dark mossy ground. The mood is hushed, patient and gently watchful, an everyday forest spirit rather than a grand one. This is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Forms read first as solid, lit volumes built from fairly large strokes that mostly blend into neighbours of similar value. Edges mix crisp and soft, with broken marks only as a light accent on the bark and moss, and calmer, more blended passages on the face and the fruit. There are no fine strands, no cross-hatching and no photographic detail. The palette is dark and low-key, with near-black darks and highlights stopping at a light mid-tone. Colour is moderately saturated: olive greens, ochres, warm browns, slate blues and amber. The background is painted loosely with broad, soft-edged, rounded strokes, with lower contrast and less detail than the tree. No text, no frame, no border.",
+      "images": [
+        "20261205-001515-42e8-1.png",
+        "20261205-001515-42e8-2.png",
+        "20261205-001515-42e8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261205-001353-6bfa",
+      "created": "2026-12-05T00:14:16",
+      "mode": "new",
+      "notes": "A regular sized oak tree of life like the avatar tree of souls, in a dark forrest with the bark forming subtle facial features in the center, with one hanging branch in front of the tree with a large glowing amber gem",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        29,
+        30
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A regular-sized old oak stands alone in a dark forest clearing at dusk, its broad trunk and spreading crown filling the middle of the frame. Thin, drooping strands of moss and slender twigs hang softly from its boughs like a quiet willow veil. In the centre of the trunk, the folds and knots of the bark suggest a gentle elderly face, closed eyes and a calm mouth, subtle enough to read as tree first. One low branch bends down in front of the trunk and holds a single large amber gem that glows softly, the forest's only warm light, catching the nearby bark and moss. A few distant dark trunks, a faint footpath and a small stack of stones at the roots set the scene, with a single fallen acorn on the stones. The lower quarter is plain dark roots and ground. This is a vertical 2:3 portrait composition, quiet, ordinary and patient, with no grandeur.\n\nIt is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Forms read first as solid, lit volumes built from fairly large strokes that blend gently into similar neighbours. Edges are mixed crisp and soft, and a few broken marks appear only on the bark and moss. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The image is dark and low-key, with near-black darks and highlights stopping at a light mid-tone, and strong contrast near the amber glow. The colour is moderately saturated: olive greens, ochres, warm browns and slate blues. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the tree. No text, no frame, no border.",
+      "images": [
+        "20261205-001353-6bfa-1.png",
+        "20261205-001353-6bfa-2.png",
+        "20261205-001353-6bfa-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-001129-607e",
+      "created": "2026-12-05T00:12:00",
+      "mode": "new",
+      "notes": "A regular sized oak tree of life with the bark forming a face like shape in the center, the fruits of the tree should be orange crystal gems",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        34,
+        29
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Grandmother Kaya, an ordinary, regular-sized old oak tree standing alone at the edge of a quiet village meadow, its gnarled trunk centred in the frame with the bark folding into a calm, homely face in the middle: heavy brow ridges, deep-set knot eyes, a broad flat nose and a closed, patient mouth. A modest crown of olive-green leaves spreads above, hung with small orange crystal gems for fruit that catch the light softly, one fallen gem resting in the grass between the roots. Behind it, a low dry-stone wall, a worn footpath and two distant thatched cottages under a cool slate-blue dusk sky with a warm yellow-green glow low on the horizon. Plain grassy ground fills the simple lower quarter. Gentle, still, everyday mood, no grandeur. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Forms read first as solid, lit volumes built from fairly large strokes that mostly blend into neighbours of similar value and colour, with a few broken marks only as an accent on the bark and leaves. Dark and low-key, near-black darks, highlights stopping at a light mid-tone, moderately saturated olive greens, ochres, warm browns and slate blues. No fine strands, no cross-hatching, no photographic detail, no glossy 3D render. The background is painted loosely with broad, soft-edged, rounded strokes, lower contrast and less detail. No text, no frame, no border.",
+      "images": [
+        "20261205-001129-607e-1.png",
+        "20261205-001129-607e-2.png",
+        "20261205-001129-607e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:18:48",
+      "action": "replaced",
+      "round": "20261205-001515-42e8",
+      "option": 1,
+      "backup": "20261205-001848.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Forms read first as solid, lit volumes built from lively, fairly large strokes that mostly blend into neighbours of similar value and colour; a hand takes about six to eight strokes and a face a dozen or so. Edges mix crisp and soft, and a scattering of broken, angular marks appears only as an accent where surfaces have texture, with calmer, more blended passages on faces, skin, cloth and large planes, and no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The picture is dark and low-key: most of it sits in deep mid-to-dark values, the darkest areas go to near-black, and the brightest highlights stop at a light mid-tone, so contrast is strong where a warm yellow-green light source lifts the nearby forms out of the shadow. Colour is moderately saturated rather than grey, mainly olive greens, ochres, warm browns and cool slate blues, while the background and other large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, keeping a soft, visible brush texture with lower contrast and less detail than the subject.",
+  "style_from": "170.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -121,7 +121,7 @@ func test_your_pick_opens_the_bot_deck_screen_and_back_returns() -> void:
 	assert_bool(host.series.deck_ready[0]).is_false()
 	assert_bool(ov.decks.bot_stage()).is_true()
 	assert_str(ov.stage_title("decks")).is_equal("Choose the bot's deck")
-	var back: Button = ov.overlay_box.find_child("BotDeckBack", true, false)
+	var back: BaseButton = ov.overlay_box.find_child("BotDeckBack", true, false)
 	assert_object(back).is_not_null()
 	back.pressed.emit()
 	await await_idle_frame()

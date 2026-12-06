@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## apart from buttons and text links for escape hatches.
 
 
-func _family(b: Button) -> String:
+func _family(b: BaseButton) -> String:
 	return String(b.get_meta(Sfx.FAMILY_META, ""))
 
 
@@ -77,8 +77,11 @@ func test_segmented_choice_emits_the_pressed_index() -> void:
 func test_stance_answers_are_ember_and_steel() -> void:
 	var atk: Button = auto_free(GamePromptBanner.stance_button("Attack stance", "Attack stance"))
 	var def: Button = auto_free(GamePromptBanner.stance_button("Defense stance", "Defense stance"))
-	assert_str(_family(atk)).is_equal("danger")
-	assert_str(_family(def)).is_equal("steel")
+	# Gilt field (owner 5 Dec 2026): both are Gilt secondary boxes told apart by their glyph (sword / shield).
+	assert_str(String(atk.get_meta(&"gilt_kind", ""))).is_equal("secondary")
+	assert_str(String(def.get_meta(&"gilt_kind", ""))).is_equal("secondary")
+	assert_bool((atk.get_child(0) as GamePromptBanner.StanceGlyph).defense).is_false()
+	assert_bool((def.get_child(0) as GamePromptBanner.StanceGlyph).defense).is_true()
 	assert_float(atk.custom_minimum_size.y).is_equal(GamePromptBanner.STANCE_H)
 
 

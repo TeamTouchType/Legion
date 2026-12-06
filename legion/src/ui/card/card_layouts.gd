@@ -317,17 +317,20 @@ static func _now_ms() -> float:
 	return float(clock_ms.call()) if clock_ms.is_valid() else float(Time.get_ticks_msec())
 
 
-## The static recess of an empty zone: recess, tint, inner shadow, rim and lip.
+## The static body of an empty zone, Gilt field (UI redesign, 5 Dec 2026; field.png zoneF): a dark
+## translucent tile (#0B09087a) with a thin gold line (#D4AF6A47), corner radius 5.
+const ZONE_GILT_FILL := Color(0.043, 0.035, 0.031, 0.478)
+const ZONE_GILT_RIM := Color(0.831, 0.686, 0.416, 0.28)
+const ZONE_GILT_RADIUS := 5.0
+## The empty zone's Lucide mark: 18 px, gold at 35% (field.png).
+const ZONE_MARK_PX := 18.0
+const ZONE_MARK_A := 0.349
+
+
 static func draw_empty_base(pt: CardPainter, size: Vector2) -> void:
-	var s := pt.s
-	var tint: Color = UIStyle.ZONE_TINT[_empty_role(pt.size_kind)]
 	var r := Rect2(Vector2.ZERO, size)
-	var rad := 8.0 * s
-	pt.round_rect(r, Color(0, 0, 0, ZONE_RECESS_A), rad)
-	pt.round_rect(r, Color(tint, ZONE_FILL_A), rad)
-	inner_shadow(pt.out(), r, rad, ZONE_SHADOW_PX * s, ZONE_SHADOW_A)
-	pt.ring(ZONE_RIM, 1.0, r, rad)
-	_lip(pt.out(), r, rad, ZONE_LIP)
+	pt.round_rect(r, ZONE_GILT_FILL, ZONE_GILT_RADIUS)
+	pt.ring(ZONE_GILT_RIM, 1.0, r.grow(-0.5), ZONE_GILT_RADIUS)
 
 
 ## The animated zone pick over the recess (#28): target fill, breathing inner glow, gold border and,
@@ -335,7 +338,7 @@ static func draw_empty_base(pt: CardPainter, size: Vector2) -> void:
 static func draw_empty_pick(pt: CardPainter, size: Vector2) -> void:
 	var s := pt.s
 	var r := Rect2(Vector2.ZERO, size)
-	var rad := 8.0 * s
+	var rad := ZONE_GILT_RADIUS
 	var k := UIStyle.breathe(_now_ms() / 1000.0, 0.12)
 	var ga := (PICK_GLOW_HOVER_A if pt.hover else PICK_GLOW_A) * k
 	pt.round_rect(r, Color(UIStyle.TARGET, PICK_FILL_A), rad)
@@ -349,11 +352,18 @@ static func draw_empty_pick(pt: CardPainter, size: Vector2) -> void:
 		pt.ci.draw_circle(mp, 2.0 * s, Color(1.0, 0.95, 0.8, 0.85 * ma), true, -1.0, true)
 
 
-## The engraved kind mark of an empty zone, a little stronger on a zone pick.
+## The empty zone's mark (Gilt field): the Lucide sword (unit), eye (Trap / Spell) or crown (Power) in faint
+## gold at the centre, stronger on a zone pick. Drawn live on the canvas item (a texture; never recorded).
 static func draw_empty_mark(pt: CardPainter, size: Vector2, highlighted: bool) -> void:
-	var r := Rect2(Vector2.ZERO, size)
-	engraved_mark(pt.out(), {"unit": "sword", "trap": "eye", "power": "crown"}[_empty_role(pt.size_kind)], r.get_center(),
-		minf(size.x, size.y) * MARK_K, 1.6 if highlighted else 1.0)
+	if pt.pen != null or pt.ci == null:
+		return
+	var icon := Gilt.icon({"unit": "sword", "trap": "eye", "power": "crown"}[_empty_role(pt.size_kind)])
+	if icon == null:
+		return
+	var px := ZONE_MARK_PX
+	var c := Rect2(Vector2.ZERO, size).get_center()
+	var a := ZONE_MARK_A * (1.8 if highlighted else 1.0)
+	pt.ci.draw_texture_rect(icon, Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false, Color(Gilt.GOLD, minf(1.0, a)))
 
 
 ## D10: a kind mark engraved into the table: a dark cut 1 px above, a lit edge 1 px below and a faint

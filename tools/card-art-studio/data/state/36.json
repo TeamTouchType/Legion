@@ -1,0 +1,139 @@
+{
+  "id": 36,
+  "prompt": "Dante, an epic fire warrior climbing out of a fiery chasm, seen from slightly below. He wears an open-faced crusader helmet over a worn, plain, homely, unglamorous face with a heavy jaw, broad flat nose and small deep-set eyes, and simple dark armour. His left arm is dark lava rock glowing orange from within, and his right hand raises a large flaming sword. Fire fills the chasm below a dark sky. The mood is relentless and unstoppable. Vertical 2:3 portrait composition. Hand-painted 2D digital painting of angular, palette-knife-like strokes with hard, jagged edges, overlapping shards of paint with brush texture inside each; not low-poly 3D, not flat vector. Large simple shapes and big areas of plain colour. On the figure the strokes are small and sharp: a hand is five or six marks, the face about a dozen. Sky and chasm walls are larger, calmer, smoother slabs of muted slate blue-grey, never flat fills or gradients. Low-key and dark, with near-black shadows. Strong contrast comes only where saturated fire reds, oranges and yellow-gold glow against blacks and cool greys, and highlights stop well short of white. No hair strands, no cross-hatching, no airbrushing, no glossy render; sparse detail. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Dante, a bearded fire warrior with shoulder-length black hair and a scarred face, seen from a low angle atop jagged black rock. He wears spiked dark armour with lava-cracked gauntlets and a tattered crimson cloak blowing right, and grips a huge curved flaming sword angled down across the frame. A flame phoenix rises behind his shoulders, its head at upper right, before ruined dark towers and drifting embers. The mood is defiant and unbreakable. Vertical 2:3 portrait composition, extending upward into stormy sky and wingtips and downward into black crag. Hand-painted 2D digital painting of angular, palette-knife-like strokes with hard, jagged edges, overlapping shards of paint with brush texture inside each; not low-poly 3D, not flat vector. On the figure the strokes are small and sharp: a hand is five or six marks, the face about a dozen. Sky, towers and ground are larger, calmer, smoother slabs of muted slate blue-grey, quieter, never flat fills or gradients. Low-key and dark, with near-black shadows; contrast is strong only where saturated fire reds, oranges and gold glow against blacks and cool greys, and highlights stop short of white. No hair strands, no cross-hatching, no airbrushing, no glossy render; sparse detail. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:52:18"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:52:18",
+  "rounds": [
+    {
+      "id": "20261204-205123-ae72",
+      "created": "2026-12-04T20:51:48",
+      "mode": "change",
+      "notes": "No phoenix behind him, an epic warrior emerging from a fiery chasm, large firey sword and lava rock arm, a crusader helmet on top of a worn face, less detail",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Dante, an epic fire warrior climbing out of a fiery chasm, seen from slightly below. He wears an open-faced crusader helmet over a worn, plain, homely, unglamorous face with a heavy jaw, broad flat nose and small deep-set eyes, and simple dark armour. His left arm is dark lava rock glowing orange from within, and his right hand raises a large flaming sword. Fire fills the chasm below a dark sky. The mood is relentless and unstoppable. Vertical 2:3 portrait composition. Hand-painted 2D digital painting of angular, palette-knife-like strokes with hard, jagged edges, overlapping shards of paint with brush texture inside each; not low-poly 3D, not flat vector. Large simple shapes and big areas of plain colour. On the figure the strokes are small and sharp: a hand is five or six marks, the face about a dozen. Sky and chasm walls are larger, calmer, smoother slabs of muted slate blue-grey, never flat fills or gradients. Low-key and dark, with near-black shadows. Strong contrast comes only where saturated fire reds, oranges and yellow-gold glow against blacks and cool greys, and highlights stop well short of white. No hair strands, no cross-hatching, no airbrushing, no glossy render; sparse detail. No text, no frame, no border.",
+      "images": [
+        "20261204-205123-ae72-1.png",
+        "20261204-205123-ae72-2.png",
+        "20261204-205123-ae72-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-204910-bc9a",
+      "created": "2026-12-04T20:49:34",
+      "mode": "change",
+      "notes": "No phoenix behind him, an epic warrior emerging from a fiery chasm, large firey sword and lava rock arm, a crusader helmet on top of a gruff worn face",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Dante, an epic fire warrior climbing out of a glowing fiery chasm, one armoured boot on its rim. An open-faced crusader helmet with a cross-shaped brow and nasal guard sits over a gruff, worn face: heavy jaw, broad flat nose, small deep-set eyes and uneven features, plain, homely and unglamorous. His left arm is lava rock with glowing seams, and his right hand raises a large fiery sword overhead. Firelight rises from below, and the mood is defiant and unstoppable. Vertical 2:3 portrait composition. Hand-painted 2D digital painting of angular, palette-knife-like strokes with hard, jagged edges, overlapping shards of paint with brush texture inside each; not low-poly 3D, not flat vector. On the figure the strokes are small and sharp: a hand is five or six marks, the face about a dozen. Dark sky and chasm walls are larger, calmer, smoother slabs of muted slate blue-grey, quieter, never flat fills or gradients. Low-key and dark with near-black shadows. Contrast is strong only where saturated fire reds, oranges and gold glow against blacks and cool greys, and highlights stop short of white. No hair strands, no cross-hatching, no airbrushing, no glossy render; sparse detail. No text, no frame, no border.",
+      "images": [
+        "20261204-204910-bc9a-1.png",
+        "20261204-204910-bc9a-2.png",
+        "20261204-204910-bc9a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-204602-aa61",
+      "created": "2026-12-04T20:46:24",
+      "mode": "change",
+      "notes": "No phoenix behind him, a warrior emerging from a fiery chasm, less handsome, and less detail",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Dante, a broad, thick-necked fire warrior with a plain, homely, unglamorous face: heavy jaw, broad flat nose, small deep-set eyes, uneven features, short dark hair. He hauls himself up out of a fiery chasm, one hand braced on the rim, the other gripping a plain sword, in simple dark armour. Firelight from below lights his face and chest. Above is a dark, empty sky. Stubborn, relentless mood. Vertical 2:3 portrait composition built from large simple shapes and big areas of plain colour. Hand-painted 2D digital painting of angular, palette-knife-like strokes with hard, jagged edges, overlapping shards of paint with brush texture inside each; not low-poly 3D, not flat vector. On the figure a hand is three or four marks and the face about eight. Sky and chasm walls are larger, calmer, smoother slabs of muted slate blue-grey and dark red in the same painted technique, never flat fills or gradients. Low-key and dark, with near-black shadows. Contrast is strong only where saturated fire reds, oranges and gold glow against blacks and cool greys, and highlights stop short of white. No hair strands, no cross-hatching, no airbrushing, no glossy render. Small detail is sparse. No text, no frame, no border.",
+      "images": [
+        "20261204-204602-aa61-1.png",
+        "20261204-204602-aa61-2.png",
+        "20261204-204602-aa61-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-202513-5111",
+      "created": "2026-12-04T20:25:38",
+      "mode": "change",
+      "notes": "No phoenix behind him, a warrior emerging from hell, less handsome, and less detail",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Dante, a hulking, rough-faced fire warrior with a broken nose, heavy brow, pitted scarred skin and a coarse grey-streaked beard, hauls himself out of a burning chasm in hell. One gauntleted hand braces on the cracked rim and the other grips a notched, glowing greatsword. His scorched plate armour smoulders. There is no phoenix and no creature behind him. A molten pit below throws orange light up onto him beneath a dim, smoky cavern sky. The mood is grim and relentless. Vertical 2:3 portrait composition. Hand-painted 2D digital painting of angular, palette-knife-like strokes with hard, jagged edges, overlapping shards of paint with brush texture inside each; not low-poly 3D, not flat vector. On the figure the strokes are sharp but fairly broad: a hand is four or five marks, the face about ten. Smoke, cavern walls and ground are larger, calmer, smoother slabs of muted slate blue-grey in the same technique, never flat fills or gradients. The image is low-key and dark with near-black shadows. Contrast is strong only where saturated fire reds, oranges and yellow-gold glow against blacks and cool greys, and highlights stop well short of white. No hair strands, no cross-hatching, no airbrushing, no glossy render; very sparse detail. No text, no frame, no border.",
+      "images": [
+        "20261204-202513-5111-1.png",
+        "20261204-202513-5111-2.png",
+        "20261204-202513-5111-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-202248-d30a",
+      "created": "2026-12-04T20:23:31",
+      "mode": "change",
+      "notes": "No phoenix behind him, a warrior emerging from hell",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Dante, a scarred, bearded fire warrior, climbing out of hell: he hauls himself up from a glowing fissure of molten rock, one gauntleted hand braced on the cracked rim, the other gripping a broad burning greatsword. Embers and smoke stream up around him, and his eyes fix upward with grim resolve. Infernal red light rises from below beneath an ash-choked sky. The mood is relentless and unkillable. There is no phoenix and there are no wings. Vertical 2:3 portrait composition. Hand-painted 2D digital painting of angular, palette-knife-like strokes with hard, jagged edges, forms reading as overlapping shards of paint with brush texture inside each; not low-poly 3D, not flat vector. On the figure the strokes are small and sharp: a hand is five or six marks, the face about a dozen. Sky, background and open ground are larger, calmer, smoother slabs of muted slate blue-grey in the same technique, never flat fills or smooth gradients. Low-key and dark, with deep near-black shadows. Contrast is strong only where saturated fire reds, oranges and yellow-gold glow against blacks and cool greys, and highlights stop well short of white. No hair strands, no cross-hatching, no airbrushing, no glossy render; sparse detail. No text, no frame, no border.",
+      "images": [
+        "20261204-202248-d30a-1.png",
+        "20261204-202248-d30a-2.png",
+        "20261204-202248-d30a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:52:18",
+      "action": "replaced",
+      "round": "20261204-205123-ae72",
+      "option": 2,
+      "backup": "20261204-205218.webp",
+      "prev_prompt": "Dante, a bearded fire warrior with shoulder-length black hair and a scarred face, seen from a low angle atop jagged black rock. He wears spiked dark armour with lava-cracked gauntlets and a tattered crimson cloak blowing right, and grips a huge curved flaming sword angled down across the frame. A flame phoenix rises behind his shoulders, its head at upper right, before ruined dark towers and drifting embers. The mood is defiant and unbreakable. Vertical 2:3 portrait composition, extending upward into stormy sky and wingtips and downward into black crag. Hand-painted 2D digital painting of angular, palette-knife-like strokes with hard, jagged edges, overlapping shards of paint with brush texture inside each; not low-poly 3D, not flat vector. On the figure the strokes are small and sharp: a hand is five or six marks, the face about a dozen. Sky, towers and ground are larger, calmer, smoother slabs of muted slate blue-grey, quieter, never flat fills or gradients. Low-key and dark, with near-black shadows; contrast is strong only where saturated fire reds, oranges and gold glow against blacks and cool greys, and highlights stop short of white. No hair strands, no cross-hatching, no airbrushing, no glossy render; sparse detail. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from angular, palette-knife-like strokes with hard, jagged edges, so forms read as overlapping shards of paint with visible brush texture inside each one; it is not low-poly 3D and not flat vector. On the subject the strokes are small and sharp, so a hand is five or six angular marks and a face about a dozen, while the sky, distant background and open ground are laid in with noticeably larger, calmer, smoother slabs of muted slate blue-grey in the same painted technique, quieter and less detailed so they rest behind the figure, never flat fills or smooth gradients. The image is low-key and dark overall, with deep near-black shadows filling much of the frame and most tones in the dark-to-lower-mid range. Contrast is strong only where intensely saturated fire reds, oranges and yellow-gold glow light up against those blacks and cool greys, and even the brightest highlights stop well short of pure white. There are no fine individual hair or cloth strands, no cross-hatching, no soft airbrushed blending, no photographic texture and no glossy 3D render sheen; small detail stays sparse and is carried by the shape of each stroke.",
+  "style_from": "36.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

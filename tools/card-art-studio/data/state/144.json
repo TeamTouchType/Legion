@@ -1,0 +1,59 @@
+{
+  "id": 144,
+  "prompt": "A large stone warrior of dark, moss-covered rock stands upright on a high mountain ledge, both hands resting on the pommel of a great stone sword, head slightly lowered like a watchful sentinel. Small green runes glow in its eyes and chest. Pale cliffs and a slate-blue sky with a few broad clouds lie behind. Cool light from the upper left catches its shoulders and brow. The mood is ancient, steady and protective, strong and imposing. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject's short broken strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes, with edges a mix of crisp and soft and livelier marks only on moss and rough stone. There are no fine strands, no cross-hatching and no glossy render. The painting is dark and low key, with near-black shadows, deep moderately saturated greens, slate blues and olives, and small near-white glowing accents. The background is painted loosely in broad, soft-edged, rounded strokes forming a few low-contrast shapes, with no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A colossal guardian of dark, moss-covered stone rises from a cliff and fills the frame. Floating rocks and a soft green glow circle its head, and green runes shine in its eyes and chest. One vast stone hand reaches left over a translucent green dome of light that shelters four small cloaked travelers on a rocky ledge. Blue-white lightning runs down a carved stone pillar at right, beside a temple doorway at the guardian's base. Waterfall cliffs and a slate-blue sky with pale clouds lie behind. The mood is majestic, ancient and protective. Vertical 2:3 portrait composition, with more sky and drifting rocks above and more dark rocky ground below. A hand-painted 2D digital painting with visible brush texture in every shape, not a 3D render, not flat vector art. The subject's short broken strokes mostly blend into neighbours of similar value, so forms read first as solid lit volumes, with edges a mix of crisp and soft and livelier marks only on moss and rough stone. No fine strands, no cross-hatching, no photographic detail, no glossy render. Dark low key: near-black shadows, deep moderately saturated greens, slate blues and olives, and small near-white glowing accents. The background is painted loosely in broad, soft-edged, rounded strokes forming a few low-contrast shapes, with no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T23:14:50"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:14:50",
+  "rounds": [
+    {
+      "id": "20261204-231248-d7bd",
+      "created": "2026-12-04T23:13:35",
+      "mode": "change",
+      "notes": "Less epic, remove the people in the foreground and the bubble, just a large stone warrior, no lightning effects",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        170,
+        175
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A large stone warrior of dark, moss-covered rock stands upright on a high mountain ledge, both hands resting on the pommel of a great stone sword, head slightly lowered like a watchful sentinel. Small green runes glow in its eyes and chest. Pale cliffs and a slate-blue sky with a few broad clouds lie behind. Cool light from the upper left catches its shoulders and brow. The mood is ancient, steady and protective, strong and imposing. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject's short broken strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes, with edges a mix of crisp and soft and livelier marks only on moss and rough stone. There are no fine strands, no cross-hatching and no glossy render. The painting is dark and low key, with near-black shadows, deep moderately saturated greens, slate blues and olives, and small near-white glowing accents. The background is painted loosely in broad, soft-edged, rounded strokes forming a few low-contrast shapes, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-231248-d7bd-1.png",
+        "20261204-231248-d7bd-2.png",
+        "20261204-231248-d7bd-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:14:50",
+      "action": "replaced",
+      "round": "20261204-231248-d7bd",
+      "option": 2,
+      "backup": "20261204-231449.webp",
+      "prev_prompt": "A colossal guardian of dark, moss-covered stone rises from a cliff and fills the frame. Floating rocks and a soft green glow circle its head, and green runes shine in its eyes and chest. One vast stone hand reaches left over a translucent green dome of light that shelters four small cloaked travelers on a rocky ledge. Blue-white lightning runs down a carved stone pillar at right, beside a temple doorway at the guardian's base. Waterfall cliffs and a slate-blue sky with pale clouds lie behind. The mood is majestic, ancient and protective. Vertical 2:3 portrait composition, with more sky and drifting rocks above and more dark rocky ground below. A hand-painted 2D digital painting with visible brush texture in every shape, not a 3D render, not flat vector art. The subject's short broken strokes mostly blend into neighbours of similar value, so forms read first as solid lit volumes, with edges a mix of crisp and soft and livelier marks only on moss and rough stone. No fine strands, no cross-hatching, no photographic detail, no glossy render. Dark low key: near-black shadows, deep moderately saturated greens, slate blues and olives, and small near-white glowing accents. The background is painted loosely in broad, soft-edged, rounded strokes forming a few low-contrast shapes, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, broken, angled strokes laid side by side, but most of them blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second, with edges a mix of crisp and soft. The livelier broken marks are an accent only where a surface has texture, while smoother planes stay calmer and more blended; a hand is five or six strokes and a face about a dozen, with no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The overall key is dark and low: shadows sink to near-black, the middle values sit in deep, moderately saturated cool greens, slate blues and earthy olives, and the few brightest accents of light reach near-white in small, sharp, glowing touches for strong contrast against the gloom. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes with little detail, like the painted backdrop of a fantasy illustration, with the brush texture visible and soft, never angular, and with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "144.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -1,0 +1,55 @@
+{
+  "id": 37,
+  "prompt": "Solomon, the Captain, a bearded warrior with long dark hair, seen from a low angle standing on dark broken rock, thrusting a sword to the upper right. He wears dark steel plate with a spiked pauldron, a gold-trimmed green tabard, a red sash and a tattered red cape; a torn green banner flies at left, and ranks of helmeted spearmen with green shields stand beyond, before mountains under a cloudy slate sky. In a vertical 2:3 portrait he sits slightly smaller and fully inside the frame, with clear space above his head, the whole sword and its tip within the right edge, and his boots fully on the rock. Broad cloudy sky extends above, and rocky ground and stakes extend below. Hand-painted 2D digital painting of short, angular, hard-edged palette-knife-like strokes, each a small flat plane with slight brush texture (not low-poly 3D, not flat vector), small and dense on the figure: a face about a dozen planes, a hand five or six. Small detail is sparse, with no fine hair strands, no cross-hatching, no smooth gradients and no glossy render. The sky and distant background use larger, calmer, broadly laid strokes. The image is low-key and contrasty, with near-black darks and near-white glints, and moderately saturated deep greens, blood reds and ochre gold against slate blue-grey. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Solomon, the Captain, a bearded warrior with long dark hair, seen from a low angle on dark broken rock, thrusting a sword to the upper right. He wears dark steel plate with a spiked pauldron, a gold-trimmed green tabard, a red sash and a tattered red cape. A torn green banner flies at left, and ranks of helmeted spearmen with green shields stand beyond, before mountains under a cloudy slate sky. The composition is a vertical 2:3 portrait: more sky above, rocky ground and stakes below. It is a hand-painted 2D digital painting of short, angular, hard-edged palette-knife-like strokes, each a small flat plane with slight brush texture (not low-poly 3D, not flat vector). The strokes are small and dense on the figure: a face about a dozen planes, a hand five or six, hair a few jagged dark clumps. Small detail is sparse, with no fine hair strands, no smooth gradients and no glossy render. The sky and distant background use larger, calmer strokes. Low-key and contrasty, near-black darks set off near-white glints, with moderately saturated greens, blood reds and ochre gold. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:29:14"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:29:14",
+  "rounds": [
+    {
+      "id": "20261204-202552-4cd0",
+      "created": "2026-12-04T20:26:38",
+      "mode": "change",
+      "notes": "Fit him to frame a little better",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261204-202552-4cd0-ref.png",
+      "style_ref": false,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Solomon, the Captain, a bearded warrior with long dark hair, seen from a low angle standing on dark broken rock, thrusting a sword to the upper right. He wears dark steel plate with a spiked pauldron, a gold-trimmed green tabard, a red sash and a tattered red cape; a torn green banner flies at left, and ranks of helmeted spearmen with green shields stand beyond, before mountains under a cloudy slate sky. In a vertical 2:3 portrait he sits slightly smaller and fully inside the frame, with clear space above his head, the whole sword and its tip within the right edge, and his boots fully on the rock. Broad cloudy sky extends above, and rocky ground and stakes extend below. Hand-painted 2D digital painting of short, angular, hard-edged palette-knife-like strokes, each a small flat plane with slight brush texture (not low-poly 3D, not flat vector), small and dense on the figure: a face about a dozen planes, a hand five or six. Small detail is sparse, with no fine hair strands, no cross-hatching, no smooth gradients and no glossy render. The sky and distant background use larger, calmer, broadly laid strokes. The image is low-key and contrasty, with near-black darks and near-white glints, and moderately saturated deep greens, blood reds and ochre gold against slate blue-grey. No text, no frame, no border.",
+      "images": [
+        "20261204-202552-4cd0-1.png",
+        "20261204-202552-4cd0-2.png",
+        "20261204-202552-4cd0-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:29:14",
+      "action": "replaced",
+      "round": "20261204-202552-4cd0",
+      "option": 3,
+      "backup": "20261204-202914.webp",
+      "prev_prompt": "Solomon, the Captain, a bearded warrior with long dark hair, seen from a low angle on dark broken rock, thrusting a sword to the upper right. He wears dark steel plate with a spiked pauldron, a gold-trimmed green tabard, a red sash and a tattered red cape. A torn green banner flies at left, and ranks of helmeted spearmen with green shields stand beyond, before mountains under a cloudy slate sky. The composition is a vertical 2:3 portrait: more sky above, rocky ground and stakes below. It is a hand-painted 2D digital painting of short, angular, hard-edged palette-knife-like strokes, each a small flat plane with slight brush texture (not low-poly 3D, not flat vector). The strokes are small and dense on the figure: a face about a dozen planes, a hand five or six, hair a few jagged dark clumps. Small detail is sparse, with no fine hair strands, no smooth gradients and no glossy render. The sky and distant background use larger, calmer strokes. Low-key and contrasty, near-black darks set off near-white glints, with moderately saturated greens, blood reds and ochre gold. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from short, angular, hard-edged palette-knife-like strokes, each a small flat plane of colour with slight visible brush texture inside it (not low-poly 3D, not flat vector). The strokes are small and dense on the figure and its immediate surroundings: a face is about a dozen planes, a hand five or six, hair a few jagged dark clumps. Small detail is sparse, with no fine individual hair strands, no cross-hatching, no smooth gradients, no photographic texture and no glossy render. The sky and distant background use noticeably larger, calmer, broadly laid strokes with less detail, in the same painted technique, so they stay restful behind the subject. Values are low-key and contrasty, with most of the picture sitting in deep shadow: near-black darks fill the armour, cloth folds and foreground, and the few bright notes (pale cloud breaks, metal glints and gold trim) reach close to white. Colour is moderately saturated, dominated by deep forest greens, dark blood reds and muted ochre gold against cool slate blue-grey and steel tones.",
+  "style_from": "37.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

@@ -1,0 +1,55 @@
+{
+  "id": 35,
+  "prompt": "A battle komodo, a hulking charcoal lizard banded with blocky dusty-ochre patches and a row of black dorsal spikes, crouches forward on a dark rock ledge. Its head turns right, jaws open on a red mouth and pale fangs, yellow eye, black claws gripping stone, tail arcing high over its back. Behind: a mountain pass, a rust-red banner with a pale angular emblem on a cliff at right, rust and ochre grass at the lower corners, and overcast sky over blue-grey peaks. Vertical 2:3 portrait composition, the scene unchanged in the middle, extended upward with more overcast sky and the cliff rising, and downward with more dark ledge rock and grass. Hand-painted 2D digital painting of short, flat, angular brush dabs like overlapping paint chips, hard-edged with faint dry-brush scrape. It is not low-poly 3D, not flat vector, and has no outlines. The marks are coarse: a foot is six or seven strokes and the head about a dozen, with no fine scales, strands or cross-hatching. Sky, peaks and rock walls are calmer, broader diagonal sweeps, never gradients or flat fills. Low-key charcoal and slate with near-black crevices and pale grey-cream highlights. Muted blue-greys play against ochre-gold and brick-rust under soft diffuse daylight, with firm contrast and no glow. Tense, predatory mood. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A battle komodo, a hulking charcoal lizard banded with blocky dusty-ochre patches and a row of black dorsal spikes, crouches forward on a dark rock ledge. Its head turns right, jaws open on a red mouth and pale fangs, yellow eye, black claws gripping stone, tail arcing high over its back. Behind it is a mountain pass with a rust-red banner bearing a pale angular emblem on a cliff at right, rust and ochre grass at the lower corners, and overcast sky over blue-grey peaks. Vertical 2:3 portrait composition, with more sky above the tail and more ledge below. Hand-painted 2D digital painting of short, flat, angular brush dabs laid side by side like overlapping paint chips, hard-edged with faint dry-brush scrape; not low-poly 3D, not flat vector, no outlines. Marks are coarse: a foot is six or seven strokes, the head about a dozen, with no fine scales, strands, cross-hatching or crisp small detail. Small strokes stay on the lizard and nearby ground. Sky, peaks and rock walls are calmer, broader diagonal sweeps with fewer value changes, never gradients or flat fills. Low-key, deep charcoal and slate, near-black crevices, lightest notes pale grey-cream; muted blue-greys against ochre-gold and brick-rust, soft diffuse daylight, firm local contrast, no glow. Tense, predatory mood. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:24:42"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:24:42",
+  "rounds": [
+    {
+      "id": "20261204-202206-5a16",
+      "created": "2026-12-04T20:22:54",
+      "mode": "change",
+      "notes": "Fit it to the frame",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261204-202206-5a16-ref.png",
+      "style_ref": false,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A battle komodo, a hulking charcoal lizard banded with blocky dusty-ochre patches and a row of black dorsal spikes, crouches forward on a dark rock ledge. Its head turns right, jaws open on a red mouth and pale fangs, yellow eye, black claws gripping stone, tail arcing high over its back. Behind: a mountain pass, a rust-red banner with a pale angular emblem on a cliff at right, rust and ochre grass at the lower corners, and overcast sky over blue-grey peaks. Vertical 2:3 portrait composition, the scene unchanged in the middle, extended upward with more overcast sky and the cliff rising, and downward with more dark ledge rock and grass. Hand-painted 2D digital painting of short, flat, angular brush dabs like overlapping paint chips, hard-edged with faint dry-brush scrape. It is not low-poly 3D, not flat vector, and has no outlines. The marks are coarse: a foot is six or seven strokes and the head about a dozen, with no fine scales, strands or cross-hatching. Sky, peaks and rock walls are calmer, broader diagonal sweeps, never gradients or flat fills. Low-key charcoal and slate with near-black crevices and pale grey-cream highlights. Muted blue-greys play against ochre-gold and brick-rust under soft diffuse daylight, with firm contrast and no glow. Tense, predatory mood. No text, no frame, no border.",
+      "images": [
+        "20261204-202206-5a16-1.png",
+        "20261204-202206-5a16-2.png",
+        "20261204-202206-5a16-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:24:42",
+      "action": "replaced",
+      "round": "20261204-202206-5a16",
+      "option": 3,
+      "backup": "20261204-202442.webp",
+      "prev_prompt": "A battle komodo, a hulking charcoal lizard banded with blocky dusty-ochre patches and a row of black dorsal spikes, crouches forward on a dark rock ledge. Its head turns right, jaws open on a red mouth and pale fangs, yellow eye, black claws gripping stone, tail arcing high over its back. Behind it is a mountain pass with a rust-red banner bearing a pale angular emblem on a cliff at right, rust and ochre grass at the lower corners, and overcast sky over blue-grey peaks. Vertical 2:3 portrait composition, with more sky above the tail and more ledge below. Hand-painted 2D digital painting of short, flat, angular brush dabs laid side by side like overlapping paint chips, hard-edged with faint dry-brush scrape; not low-poly 3D, not flat vector, no outlines. Marks are coarse: a foot is six or seven strokes, the head about a dozen, with no fine scales, strands, cross-hatching or crisp small detail. Small strokes stay on the lizard and nearby ground. Sky, peaks and rock walls are calmer, broader diagonal sweeps with fewer value changes, never gradients or flat fills. Low-key, deep charcoal and slate, near-black crevices, lightest notes pale grey-cream; muted blue-greys against ochre-gold and brick-rust, soft diffuse daylight, firm local contrast, no glow. Tense, predatory mood. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from short, flat, angular brush dabs laid side by side like overlapping chips of paint, each with hard edges and a faint dry-brush scrape inside it; it is not low-poly 3D, not flat vector, and has no outlines. The marks are coarse against the whole picture: a clawed foot is six or seven strokes, a head about a dozen, and patterns are blocky stroke-shaped patches with no fine scales, strands, cross-hatching or crisp small detail anywhere. The small angular strokes are concentrated on the subject and the ground right around it, while the sky, distant peaks and rock walls are painted with longer, broader, calmer diagonal sweeps in the same scraped technique, with fewer value changes so they stay restful, never smooth gradients or flat fills. The image is low-key and fairly dark overall, with most of it in deep charcoal and slate mid-darks, true near-black accents in crevices and shadowed undersides, and the lightest notes only a pale overcast grey-cream in the sky, not pure white. Colour is muted but not grey: cool blue-greys and charcoal set against dusty ochre-gold and brick-rust reds, under soft diffuse daylight with firm local contrast between dark and ochre strokes, no glow, no glossy highlights and no photographic rendering.",
+  "style_from": "35.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

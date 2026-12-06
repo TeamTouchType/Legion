@@ -1,0 +1,36 @@
+{
+  "id": 132,
+  "prompt": "A young plain-clothed warrior stands in three-quarter view, calm and steady, with short dark tousled hair and a level gaze. He wears a muted grey-brown padded tunic over a dark blue long-sleeved shirt, cinched by a brown leather belt with a hanging tied end. His right hand holds a wooden spear low across his body, its steel head glinting with a small cool blue light. A round dark wooden shield on his left arm is turned nearly edge-on. In this vertical 2:3 portrait composition, open stormy sky continues above his head, and below, his dark trousers and boots stand on dim, barely suggested ground. The mood is modest, quiet and ready. It is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. He reads first as solid, softly lit volumes built from fairly large strokes that mostly blend into neighbours of similar value. His face takes about a dozen strokes and a hand five or six. Edges are mostly soft, with only a few crisp ones at key contours. Small detail is sparse: no fine strands, no cross-hatching, no glossy rendering, no photographic texture. Values are low-key, with near-black shadows and highlights reaching only a muted mid-grey. Colour stays strongly saturated in deep blues and earthy browns under a cool, dim light. The background is broad, soft-edged, rounded strokes of deep saturated blue, with a few lighter blue patches of distant storm light, blending gently and calm, never blurred. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172459-986f",
+      "created": "2026-12-05T17:25:34",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172459-986f-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young plain-clothed warrior stands in three-quarter view at the centre, calm and steady, with short dark tousled hair and a level gaze. He wears a muted grey-brown short-sleeved padded tunic over a dark blue long-sleeved shirt, cinched by a brown leather belt with a hanging tied end. His right hand holds a wooden spear low and diagonally across his body, its steel head at lower right glinting with a small cool blue light. A dark wooden round shield on his left arm is turned nearly edge-on. In this vertical 2:3 portrait composition, he keeps his place and size in the middle, with open stormy sky continuing above his head; below, his dark trousers and plain boots stand on dim, barely suggested ground. The mood is modest, quiet and ready. It is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. He reads first as solid, softly lit volumes built from fairly large strokes that mostly blend into neighbours of similar value. His face takes about a dozen strokes and a hand five or six. Edges are mostly soft, with a few crisp ones at key contours. Small detail is sparse: no fine strands, no cross-hatching, no glossy rendering, no photographic texture. Values are low-key, with near-black shadows and highlights reaching only a muted mid-grey. Colour is strongly saturated deep blues and earthy browns under cool, dim light. The background is broad, soft-edged, rounded strokes of deep saturated blue with a few lighter patches of distant storm light, blending gently and calmly, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-172459-986f-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject reads first as solid, softly lit volumes built from fairly large strokes that mostly blend into neighbours of similar value and colour, with a face taking about a dozen strokes and a hand five or six; edges are mostly soft with only a few crisp ones at key contours, and calmer, more blended passages cover skin and large surfaces. Small detail is sparse: no fine individual strands, no cross-hatching, no glossy rendering, no photographic texture. Values are low-key and dark, with near-black shadows, a midtone mass sitting deep in the lower third of the value range and the brightest highlights reaching only a muted mid-grey. Colour stays strongly saturated in deep blues and warm earthy browns rather than greyed out, lit by a cool, dim light with small cool glints. The background is painted loosely in broad, soft-edged, rounded strokes of deep saturated blue that blend gently into each other, with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration, never blurred and never photographic.",
+  "style_from": "132.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

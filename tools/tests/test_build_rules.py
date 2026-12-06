@@ -3,9 +3,11 @@
 1. Every release zip lives in build/release/.
 2. Names are Legion-<windows|macos>-<playtest|dev>-<version>.zip: four builds, and the non-dev ones say "playtest".
 3. Writing a zip removes its older versions and every zip of the old names (Legion-friends, Legion-dev, Legion-macos).
-4. There is a macOS dev build (Legion-dev.app) next to the playtest one (Legion.app); a dev build's executable
-   ends in "-dev", which is how the game labels its telemetry `dev`.
-5. A macOS export also leaves both apps playable in build/macos/.
+4. Every build has its own folder, named like its zip: build/<platform>-<channel>/Legion-<channel>.<exe|app>
+   (build/windows-playtest/Legion-playtest.exe, build/windows-dev/Legion-dev.exe,
+   build/macos-playtest/Legion-playtest.app, build/macos-dev/Legion-dev.app). A dev build's executable ends in
+   "-dev", which is how the game labels its telemetry `dev`.
+5. A good export removes the old folders build/windows and build/macos; a macOS export leaves both apps playable.
 
 Run from the repo root:  python3 -I -m unittest discover -s tools/tests -p test_build_rules.py
 """
@@ -54,9 +56,30 @@ class BuildRulesTest(unittest.TestCase):
         for base in list(pg.BUILDS) + [pg.MACOS_BASE, pg.MACOS_DEV_BASE]:
             self.assertEqual(pg.release_zip(base, "0.8.5"), "build/release/%s-0.8.5.zip" % base)
 
+    def test_every_build_has_its_own_folder_named_by_platform_and_channel(self):
+        self.assertEqual(pg.BUILDS, {
+            "Legion-windows-playtest": ("build/windows-playtest", "Legion-playtest.exe", "Legion-playtest.pck"),
+            "Legion-windows-dev": ("build/windows-dev", "Legion-dev.exe", "Legion-dev.pck")})
+        self.assertEqual(pg.MACOS_APPS, {"Legion-macos-playtest": "Legion-playtest", "Legion-macos-dev": "Legion-dev"})
+        self.assertEqual([pg.build_folder(b) for b in (pg.MACOS_BASE, pg.MACOS_DEV_BASE)], ["macos-playtest", "macos-dev"])
+        self.assertEqual(export_all.PLAYTEST_APP, "Legion-playtest")
+        self.assertIn("Legion-playtest.app/Contents/MacOS/Legion-playtest", export_all.macos_required())
+
+    def test_a_good_export_removes_the_old_build_folders_only(self):
+        for rel in ["windows/Legion.exe", "macos/Legion.app/Contents/Info.plist", "windows-playtest/Legion-playtest.exe",
+                    "windows-dev/Legion-dev.exe", "macos-dev/Legion-dev.app/Contents/Info.plist", "release/a.zip"]:
+            self.touch(rel)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(export_all.remove_legacy_folder(self.build, "windows"))
+            self.assertTrue(export_all.remove_legacy_folder(self.build, "macos"))
+            self.assertIsNone(export_all.remove_legacy_folder(self.build, "macos"))
+        self.assertEqual(self.listing(), ["macos-dev/Legion-dev.app/Contents/Info.plist", "release/a.zip",
+                                          "windows-dev/Legion-dev.exe", "windows-playtest/Legion-playtest.exe"])
+
     def test_dev_builds_have_a_dev_executable(self):
         self.assertTrue(pg.BUILDS["Legion-windows-dev"][1].endswith("-dev.exe"))
         self.assertTrue(pg.MACOS_APPS[pg.MACOS_DEV_BASE].endswith("-dev"))
+        self.assertFalse(pg.BUILDS["Legion-windows-playtest"][1][:-4].endswith("-dev"))
         self.assertEqual(export_all.DEV_APP, pg.MACOS_APPS[pg.MACOS_DEV_BASE])
         self.assertIn("Legion-dev.app/Contents/MacOS/Legion-dev", export_all.macos_required(export_all.DEV_APP))
         self.assertIn("Legion-dev.app/Contents/Resources/Legion-dev.pck", export_all.macos_required(export_all.DEV_APP))

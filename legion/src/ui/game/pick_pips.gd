@@ -1,10 +1,16 @@
 class_name PickPips
 extends Control
-## Remaining reward picks as faceted amber gems; spent picks are empty bronze sockets.
+## Remaining reward picks (the "PICKS LEFT" wallet of reward-screen.png): the design's gold hex gems
+## (24 x 28, the card cost gem art, 4 px apart); a spent pick is the same gem sunk dark. A hovered reward
+## hollows the gems it would spend. The static draw_gem / draw_socket painters are shared with the field's
+## cost pips and the series widgets (unchanged).
 
-## Distance between gem centres.
+## Distance between gem centres and the radius of the shared painters.
 const STEP := 40.0
 const R := 15.0
+## The wallet's gem size and the gap between gems (design "AP Gem" 24 x 28, gap 4).
+const GEM := Vector2(24, 28)
+const GEM_GAP := 4.0
 
 ## Picks left.
 var left: int = 0
@@ -23,11 +29,11 @@ var spend: int = 0:
 
 ## Width needed for `n` gems.
 static func width_for(n: int) -> float:
-	return maxf(STEP, n * STEP)
+	return maxf(GEM.x, n * GEM.x + maxf(0, n - 1) * GEM_GAP)
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 36)
+	custom_minimum_size = Vector2(0, GEM.y)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -69,19 +75,29 @@ static func _hex(c: Vector2, r: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
-	var amber: Color = UIStyle.COST_COLORS["ap"]
+	var t := Gilt.part("cost_gem")
 	for i in total:
-		var c := Vector2(STEP / 2.0 + i * STEP, size.y / 2.0)
+		var r := Rect2(Vector2(i * (GEM.x + GEM_GAP), (size.y - GEM.y) / 2.0), GEM)
 		if i < left:
 			var k := float(_pop[i]) if i < _pop.size() else 1.0
+			var rr := Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
 			if i >= left - spend:
-				draw_socket(self, c, R)
-				draw_gem(self, c, R * k * 0.8, amber, 0.45)
-				draw_arc(c, R + 2.0, 0.0, TAU, 24, Color(UIStyle.GOLD_HI, 0.8), 1.5, true)
+				# Would be spent by the hovered reward: hollowed, ringed in pale gold.
+				_gem(t, r, Color(0.32, 0.25, 0.17, 1.0))
+				_gem(t, rr.grow(-4.0), Color(1, 1, 1, 0.5))
+				draw_arc(r.get_center(), GEM.y / 2.0 + 1.5, 0.0, TAU, 28, Color(Gilt.GOLD_L, 0.8), 1.2, true)
 			else:
-				draw_gem(self, c, R * k, amber, clampf(k * 1.5, 0.0, 1.0))
+				_gem(t, rr, Color(1, 1, 1, clampf(k * 1.5, 0.0, 1.0)))
 		else:
-			draw_socket(self, c, R)
+			_gem(t, r, Color(0.32, 0.25, 0.17, 1.0))
+
+
+## The cost gem art in `r` (a dark hex drawn when the art is missing), tinted `mod`.
+func _gem(t: Texture2D, r: Rect2, mod: Color) -> void:
+	if t != null:
+		draw_texture_rect(t, r, false, mod)
+	else:
+		draw_colored_polygon(_hex(r.get_center(), r.size.x / 2.0), Color(Gilt.GOLD * mod, mod.a))
 
 
 ## A faceted gold hex gem of radius `r` at `c` in `col` (bright crown, dark pavilion, dark rim, a

@@ -1,0 +1,53 @@
+{
+  "id": 140,
+  "prompt": "A dark energy core, a sphere of near-black force about the size of a man's head, hangs in the middle of a plain stone chamber at eye level, bursting with power. Forked arcs of pale cyan-white lightning lash out from it, and curved bands of warped gravity pull a few loose stones and dust inward. A thin bright rim outlines the black core, and it is the single strong light source, casting saturated cool light and firm contrast across the scene. The lower quarter is a simple dark floor. Deep blues and intense violets fill the shadows, with true near-black darks and highlights bright but never white. The mood is volatile and ominous. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. Broad, lively strokes mostly blend into neighbours of similar value, so forms read as solid lit volumes first, with mixed crisp and soft edges and sparse detail. The walls and background are painted loosely with soft, rounded, low-contrast strokes, with no blur or bokeh. Vertical 2:3 portrait composition, focal point centred. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:11:00",
+  "rounds": [
+    {
+      "id": "20261204-230758-c907",
+      "created": "2026-12-04T23:08:30",
+      "mode": "new",
+      "notes": "A dark energy core emanating with great energy, exploding with lightning and magical gravity lashing out from it, epic crazy effects",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        199,
+        204
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A dark energy core, a sphere of near-black force about the size of a man's head, hangs in the middle of a plain stone chamber at eye level, bursting with power. Forked arcs of pale cyan-white lightning lash out from it, and curved bands of warped gravity pull a few loose stones and dust inward. A thin bright rim outlines the black core, and it is the single strong light source, casting saturated cool light and firm contrast across the scene. The lower quarter is a simple dark floor. Deep blues and intense violets fill the shadows, with true near-black darks and highlights bright but never white. The mood is volatile and ominous. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. Broad, lively strokes mostly blend into neighbours of similar value, so forms read as solid lit volumes first, with mixed crisp and soft edges and sparse detail. The walls and background are painted loosely with soft, rounded, low-contrast strokes, with no blur or bokeh. Vertical 2:3 portrait composition, focal point centred. No text, no frame, no border.",
+      "images": [
+        "20261204-230758-c907-1.png",
+        "20261204-230758-c907-2.png",
+        "20261204-230758-c907-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:11:00",
+      "action": "replaced",
+      "round": "20261204-230758-c907",
+      "option": 3,
+      "backup": "20261204-231100.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector: the subject is built from lively, broad strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second, with a mix of crisp and soft edges. Broken, angular marks appear only as an accent where a surface has texture, while faces, skin, cloth and large planes stay calmer and more blended; detail is sparse and the strokes are large against the picture, a face about a dozen strokes and a hand five or six, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The palette is dark and low-key, with most of the image in deep shadow, true near-black darks, and highlights that stop at a bright but not white tone. The colour is strongly saturated, with deep blues and intense violets against a few cool pale lights, and a single strong glowing light source casts saturated coloured light and firm contrast on the subject. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, simplified into a few large low-contrast shapes with little detail and visible soft brush texture, like a painted fantasy backdrop: never angular, never photographic, with no depth-of-field blur, bokeh, realistic fog or lens effects.",
+  "style_from": "140.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

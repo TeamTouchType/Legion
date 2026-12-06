@@ -39,6 +39,16 @@ func _run() -> void:
 		if screen.client != host.seats[p]:
 			screen.attach(host.seats[p])
 		var cmd := _decide(p)
+		if cmd.is_empty():
+			# Between games both seats must ready up (first_player): let the other seat act when the
+			# acting one has nothing to do, else the probe waits forever.
+			var q := 1 - p
+			var other := _decide(q)
+			if not other.is_empty():
+				p = q
+				cmd = other
+				if screen.client != host.seats[p]:
+					screen.attach(host.seats[p])
 		if not cmd.is_empty():
 			host.handle(p, cmd)
 			sent += 1

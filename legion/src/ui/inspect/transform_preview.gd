@@ -1,159 +1,188 @@
 class_name TransformPreview
-extends PanelContainer
-## L23 (owner feedback 2026-11-05): the card inspector's "Transforms into" section. For a card with an
-## Transform section it shows the card it transforms into: a live card preview (click it to inspect that
-## card in its own inspector, so Spawn -> Larva -> Siphonophore can be walked), its name, kind line and
-## rules, and the whole transformation chain with this card highlighted. Hidden for any other card.
+extends VBoxContainer
+## The Card Details modal's TRANSFORMATION LINE (card-details.png; L23, owner feedback 2026-11-05): every
+## form of the card's transformation chain as a stage tile (art, CURRENT / NEXT / FINAL, name, stats) with
+## pink chevrons between them. The inspected card is CURRENT; the form it transforms into is NEXT, warmed
+## in the Transform pink. Clicking another stage opens that card's details on top (so Spawn -> Larva ->
+## Siphonophore can be walked and each one closes back to the last). Hidden for a card in no chain.
 ## Display only: it reads CardDB definitions and never touches game state.
 
-## Emitted when the preview is clicked: the definition view of the next card and the preview's
-## global rect (the new inspector's card flies out of it).
+## Emitted when a stage is clicked: the definition view of that card and the stage's global rect.
 signal open_requested(view: Dictionary, from: Rect2)
 
-## Text sizes (px) of the caption, the name, the kind / rules lines and the chain.
-const CAPTION_PX := 15
-const NAME_PX := 21
-const BODY_PX := 15
-const CHAIN_PX := 14
-## The preview card's size (2:3) and its hover lift.
-const CARD := Vector2(104, 156)
-const HOVER_SCALE := 1.06
-
-## The id shown (the card the inspected one transforms into), -1 when hidden.
+## The id the inspected card transforms into (-1 when none).
 var next_id: int = -1
-var _card: CardWidget
-var _name: Label
-var _kind: Label
-var _rules: Label
-var _chain: RichTextLabel
+## The inspected card's id and the chain's ids, base first.
+var current_id: int = -1
+var chain: Array = []
+var _row: HBoxContainer
+var _stages: Array = []
 
 
 func _init() -> void:
+	name = "TransformLine"
 	visible = false
+	add_theme_constant_override("separation", 14)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mouse_filter = Control.MOUSE_FILTER_PASS
-	var sb := CardDetailsPanel.block_style(TransformGlyph.COLOR, 0.85, UIStyle.CONTENT_FLOOR)
-	sb.bg_color = Color(0.075, 0.05, 0.085, 0.92)       # a faint violet ink under the blossom colour
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = Color(TransformGlyph.COLOR, 0.5)
-	sb.border_width_left = CardDetailsPanel.BLOCK_BAR_W
-	add_theme_stylebox_override("panel", sb)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(v)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 7)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(head)
-	head.add_child(TransformGlyph.new(18.0))
-	var cap := UIStyle.label("TRANSFORMS INTO", CAPTION_PX, TransformGlyph.COLOR)
-	cap.add_theme_font_override("font", UIStyle.font_bold())
-	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(cap)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(row)
-	var holder := Control.new()
-	holder.custom_minimum_size = CARD * HOVER_SCALE
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(holder)
-	_card = CardWidget.new()
-	_card.auto_hover = false
-	_card.show_tooltip = false
-	_card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_card.tooltip_text = ""
-	holder.add_child(_card)
-	_card.pressed.connect(func(_w): _open())
-	_card.mouse_entered.connect(_hover.bind(true))
-	_card.mouse_exited.connect(_hover.bind(false))
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(col)
-	_name = UIStyle.label("", NAME_PX, UIStyle.GOLD_HI, true, true)
-	_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_name)
-	_kind = UIStyle.label("", BODY_PX - 1, UIStyle.MUTED, true)
-	_kind.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_kind)
-	_rules = UIStyle.label("", BODY_PX, UIStyle.TEXT, true)
-	_rules.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rules.custom_minimum_size.x = 40.0
-	col.add_child(_rules)
-	var hint := UIStyle.label("Click the card to inspect it.", BODY_PX - 2, UIStyle.TEXT_DIM, true)
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(hint)
-	_chain = RichTextLabel.new()
-	_chain.bbcode_enabled = true
-	_chain.fit_content = true
-	_chain.scroll_active = false
-	_chain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_chain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chain.add_theme_font_override("normal_font", UIStyle.font_body())
-	_chain.add_theme_font_override("bold_font", UIStyle.font_bold())
-	_chain.add_theme_font_size_override("normal_font_size", CHAIN_PX)
-	_chain.add_theme_font_size_override("bold_font_size", CHAIN_PX)
-	_chain.add_theme_color_override("default_color", UIStyle.TEXT_DIM)
-	v.add_child(_chain)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(GiltSection.new("Transformation line"))
+	_row = HBoxContainer.new()
+	_row.name = "Stages"
+	_row.add_theme_constant_override("separation", 14)
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_row)
 
 
-## Shows the section for inspected card view `c`; hides it (and returns false) when the card does
-## not transform.
-func show_for(c: Dictionary) -> bool:
-	var id := int(c.get("id", -1)) if c.get("id") != null else -1
-	next_id = CardDB.transforms_into(id) if id >= 0 else -1
-	visible = next_id != -1
-	if not visible:
-		return false
-	var nv := MatchView.def_view(next_id)
-	_card.setup(nv, "mini")
-	GameUi.resize_card(_card, CARD)
-	_card.position = (CARD * HOVER_SCALE - CARD) / 2.0
-	_name.text = String(nv["name"])
-	_kind.text = StatusHelp.tip_kind_line(nv)
-	_rules.text = CardText.card_text(nv)
-	_chain.text = chain_text(id)
-	return true
-
-
-## The transformation chain of card `id` as BBCode: every form from the base card on, joined by arrows,
-## with `id` itself bold in the Transform colour ("Symbiote Spawn > [b]Symbiote Larva[/b] > ...").
-static func chain_text(id: int) -> String:
-	var parts := []
+## The chain of card `id`: every form from its base card on (one id when it is in no chain).
+static func chain_of(id: int) -> Array:
+	var out := []
 	var cur := CardDB.transformation_base(id)
 	var guard := 0
 	while cur != -1 and guard < 8:
-		var nm := String(CardDB.get_def(cur)["name"])
-		parts.append("[b][color=#%s]%s[/color][/b]" % [TransformGlyph.COLOR.to_html(false), nm] if cur == id else nm)
+		out.append(cur)
 		cur = CardDB.transforms_into(cur)
 		guard += 1
-	return ("[color=#%s]  ›  [/color]" % TransformGlyph.DEEP.lightened(0.35).to_html(false)).join(parts)
+	return out
 
 
-## The preview card (tests and dev drivers).
-func preview_card() -> CardWidget:
-	return _card
+## The transformation chain of card `id` as plain text, the card itself in brackets
+## ("Symbiote Spawn > [Symbiote Larva] > Symbiote Siphonophore").
+static func chain_text(id: int) -> String:
+	var parts := []
+	for c in chain_of(id):
+		var nm := String(CardDB.get_def(int(c))["name"])
+		parts.append("[%s]" % nm if int(c) == id else nm)
+	return "  ›  ".join(parts)
 
 
+## The stage word of chain position `i` when the inspected card is at `cur` of `n` forms.
+static func stage_word(i: int, cur: int, n: int) -> String:
+	if i == cur:
+		return "Current"
+	if i == cur + 1:
+		return "Next" if i < n - 1 or n == 2 else "Final"
+	if i == n - 1:
+		return "Final"
+	if i == 0:
+		return "Base"
+	return "Stage %d" % (i + 1)
+
+
+## Shows the line for inspected card view `c`; hides it (and returns false) for a card in no chain.
+func show_for(c: Dictionary) -> bool:
+	var id := int(c.get("id", -1)) if c.get("id") != null else -1
+	current_id = id
+	next_id = CardDB.transforms_into(id) if id >= 0 else -1
+	chain = chain_of(id) if id >= 0 and CardDB.has(id) else []
+	for s in _stages:
+		s.queue_free()
+	_stages.clear()
+	for ch in _row.get_children():
+		_row.remove_child(ch)
+		ch.queue_free()
+	visible = chain.size() > 1
+	if not visible:
+		return false
+	var cur := chain.find(id)
+	for i in chain.size():
+		if i > 0:
+			var arrow := Gilt.icon_rect("chevrons-right", 14.0, Color(TransformGlyph.COLOR, 0.85))
+			arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_row.add_child(arrow)
+		var st := Stage.new(int(chain[i]), stage_word(i, cur, chain.size()), i == cur + 1, i == cur)
+		st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sid := int(chain[i])
+		st.pressed.connect(func(): _open_id(sid, st))
+		_row.add_child(st)
+		_stages.append(st)
+	return true
+
+
+## The NEXT stage tile (null when the card transforms into nothing): tests and dev drivers.
+func preview_card() -> Control:
+	for s in _stages:
+		if (s as Stage).card_id == next_id:
+			return s
+	return null
+
+
+## The stage tiles in chain order.
+func stages() -> Array:
+	return _stages.duplicate()
+
+
+## Opens the next form's details (the NEXT stage).
 func _open() -> void:
 	if next_id == -1:
 		return
-	Sfx.play("select")
-	open_requested.emit(MatchView.def_view(next_id), _card.get_global_rect())
+	_open_id(next_id, preview_card())
 
 
-func _hover(on: bool) -> void:
-	if not is_instance_valid(_card):
+func _open_id(id: int, from: Control) -> void:
+	if id == current_id or id == -1:
 		return
-	var tw := _card.create_tween()
-	tw.set_parallel(true)
-	var glow := Color(TransformGlyph.COLOR, 0.85 if on else 0.0)
-	tw.tween_property(_card, "fx_glow", glow, UIStyle.motion("hover"))
-	if not UIStyle.reduce_motion:
-		tw.tween_property(_card, "scale", Vector2.ONE * (HOVER_SCALE if on else 1.0), UIStyle.motion("hover")) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	Sfx.play("select")
+	open_requested.emit(MatchView.def_view(id), from.get_global_rect() if from != null else Rect2())
+
+
+## One stage tile (card-details.png "Stage"): 96 px, the art in a gold-edged 54 x 76 frame, the stage word
+## (pink for NEXT), the name in Cinzel and the stats in EB Garamond. Click: the card's details.
+class Stage extends BaseButton:
+	var card_id := -1
+	var word := ""
+	var next := false
+	var current := false
+	var _name: Label
+	var _stats: Label
+	var _art: Texture2D
+	var _hover := false
+
+	func _init(id: int, p_word: String, p_next: bool, p_current: bool) -> void:
+		card_id = id
+		word = p_word
+		next = p_next
+		current = p_current
+		name = "Stage%d" % id
+		custom_minimum_size = Vector2(150, 96)
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_ARROW if current else Control.CURSOR_POINTING_HAND
+		var v := MatchView.def_view(id)
+		_art = CardArt.texture_for(v)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 4)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.anchor_right = 1.0
+		col.anchor_bottom = 1.0
+		col.offset_left = 10 + 54 + 12
+		col.offset_right = -8
+		col.offset_top = 8
+		col.offset_bottom = -8
+		add_child(col)
+		var w := Gilt.eyebrow(word.to_upper(), 11, TransformGlyph.COLOR if next else Gilt.DIM, 2.5)
+		col.add_child(w)
+		_name = Gilt.heading(String(v["name"]), 13, Gilt.IVORY, 0.0, false)
+		_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_name.add_theme_constant_override("line_spacing", -2)
+		col.add_child(_name)
+		_stats = Gilt.body(CollectionUi.stat_line(v), 13, Gilt.MUTED)
+		col.add_child(_stats)
+		mouse_entered.connect(func(): _hover = true; queue_redraw())
+		mouse_exited.connect(func(): _hover = false; queue_redraw())
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var pink := TransformGlyph.COLOR
+		if next:
+			GiltDraw.box(self, r, Color(pink, 0.08 + (0.05 if _hover else 0.0)), Color(pink, 0.47 if not _hover else 0.75), 3.0)
+		else:
+			var edge := Color(0.788, 0.631, 0.369, 0.2)
+			if _hover and not current:
+				edge = Color(Gilt.GOLD_HI, 0.6)
+			GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.7), edge, 3.0)
+		var ar := Rect2(10, (size.y - 76.0) / 2.0, 54, 76)
+		GiltDraw.shadow(self, ar, Color(0, 0, 0, 0.7), 10.0, 4.0, 4.0)
+		draw_rect(ar, Color("0f0c0b"))
+		if _art != null:
+			GiltDraw.tex_cover(self, _art, ar, Color.WHITE, Vector2(0.5, 0.3))
+		GiltDraw.box(self, ar, Color.TRANSPARENT, Color(0.831, 0.686, 0.416, 0.6), 4.0)

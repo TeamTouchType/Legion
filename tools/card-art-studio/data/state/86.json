@@ -1,0 +1,53 @@
+{
+  "id": 86,
+  "prompt": "A small, worn wooden medic's box sits alone on a bare plank floor inside a quiet field tent, lid propped half open over two rolled linen bandages, a plain red cross on its front. It is ordinary and at everyday scale, centred in the middle third of a vertical 2:3 portrait composition, with plain dark floor filling the lower quarter. Warm amber lantern light from the left catches its edges. The mood is quiet and practical. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The box is built from crisp, hard-edged, angular strokes laid as overlapping flat facets and short wedge-shaped dabs, large against the picture, with sparse small detail, no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy 3D rendering. The image is dark and low-key, mostly deep shadow, with small pale, never pure-white, accents and strong contrast where light catches edges. Colour stays saturated (deep blues, warm browns). The tent behind is painted loosely in broad, soft-edged, rounded blending strokes, a few large dark low-contrast shapes, not angular or mosaic, with no blur, bokeh or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:14:21",
+  "rounds": [
+    {
+      "id": "20261204-220608-3bff",
+      "created": "2026-12-04T22:06:42",
+      "mode": "new",
+      "notes": "A medical box",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        148,
+        130
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small, worn wooden medic's box sits alone on a bare plank floor inside a quiet field tent, lid propped half open over two rolled linen bandages, a plain red cross on its front. It is ordinary and at everyday scale, centred in the middle third of a vertical 2:3 portrait composition, with plain dark floor filling the lower quarter. Warm amber lantern light from the left catches its edges. The mood is quiet and practical. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The box is built from crisp, hard-edged, angular strokes laid as overlapping flat facets and short wedge-shaped dabs, large against the picture, with sparse small detail, no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy 3D rendering. The image is dark and low-key, mostly deep shadow, with small pale, never pure-white, accents and strong contrast where light catches edges. Colour stays saturated (deep blues, warm browns). The tent behind is painted loosely in broad, soft-edged, rounded blending strokes, a few large dark low-contrast shapes, not angular or mosaic, with no blur, bokeh or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-220608-3bff-1.png",
+        "20261204-220608-3bff-2.png",
+        "20261204-220608-3bff-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:14:21",
+      "action": "replaced",
+      "round": "20261204-220608-3bff",
+      "option": 3,
+      "backup": "20261204-221420.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from crisp, hard-edged, angular brush strokes laid as overlapping flat facets and short wedge-shaped dabs, each clump of hair or fold of a surface one or two slanted planes rather than many strands. Strokes are large against the whole picture (a face is about a dozen planes, a hand five or six), so small detail is sparse, with no fine individual strands, no cross-hatching, no smooth gradients on the subject, no photographic detail and no glossy 3D rendering. The picture is dark and low-key, with most of it in deep shadow between near-black and dim mid-tones and only small accents of light reaching a pale, never pure-white high value; contrast is strong where a single saturated glow catches edges, and colour stays strongly saturated even in the shadows (deep blues, rich greens, warm browns) rather than greyed out. The background and every large quiet area is painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other, simplified into a few large dark shapes with low contrast and little detail like the painted backdrop of a fantasy illustration, the brush texture visible and soft, not angular, faceted or mosaic-like, and with no depth-of-field blur, bokeh, realistic fog or lens effects.",
+  "style_from": "86.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

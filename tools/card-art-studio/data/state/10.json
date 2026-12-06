@@ -1,0 +1,45 @@
+{
+  "id": 10,
+  "prompt": "A gaunt shadow-monster in a tattered, shard-like black cloak stands half-turned beside a towering dark stone pillar. Its faceted, helm-like hood hides a void with two glowing violet eyes. Jagged slate-grey plates form a shoulder pauldron trailing torn violet wisps. A worn leather belt with a bronze buckle crosses its chest. Both long, thin arms hang calmly at its sides, hands open and empty. A frayed red cord with a small bronze clasp wraps one wrist. Behind it, a distant gothic citadel of spires and bridges fades under a dusky violet sky with a faint crescent moon. The pillar is plain, cracked, weathered and unmarked. Cool moonlight falls on slate, umber and muted bronze, with restrained violet accents. The mood is eerie and quiet. Painterly digital fantasy illustration with angular, faceted oil-paint brushwork and minimal effects. Vertical 2:3 portrait composition, hooded face centred in the middle third, simple dark lower quarter. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A gaunt shadow-monster in a tattered, shard-like black cloak stands half-turned beside a towering dark stone pillar. Its hood is hard-edged, faceted and helm-like, with two glowing violet eyes in the void beneath. Jagged slate-grey plates form a shoulder pauldron trailing torn violet wisps. A worn leather belt with a bronze buckle crosses its chest. One long, thin arm rises calmly, holding up a pale porcelain mask with serene closed eyes. A frayed red cord and a small bronze clasp are wound around its wrist. Behind it, a distant gothic citadel of spires and bridges fades under a dusky violet sky with a faint crescent moon. The pillar is plain, cracked and weathered. Cool moonlit light falls on a palette of slate, umber and muted bronze, with restrained violet accents. The mood is eerie and quiet. Painterly digital fantasy illustration with angular, faceted oil-paint brushwork and minimal effects. Vertical 2:3 portrait composition, with the face and mask centred in the middle third and a simple, dark lower quarter. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:15:13"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:15:13",
+  "rounds": [
+    {
+      "id": "20261204-191356-2d77",
+      "created": "2026-12-04T19:14:10",
+      "mode": "change",
+      "notes": "He shouldn't be holding anything",
+      "reference": "current",
+      "card_refs": [],
+      "prompt": "A gaunt shadow-monster in a tattered, shard-like black cloak stands half-turned beside a towering dark stone pillar. Its faceted, helm-like hood hides a void with two glowing violet eyes. Jagged slate-grey plates form a shoulder pauldron trailing torn violet wisps. A worn leather belt with a bronze buckle crosses its chest. Both long, thin arms hang calmly at its sides, hands open and empty. A frayed red cord with a small bronze clasp wraps one wrist. Behind it, a distant gothic citadel of spires and bridges fades under a dusky violet sky with a faint crescent moon. The pillar is plain, cracked, weathered and unmarked. Cool moonlight falls on slate, umber and muted bronze, with restrained violet accents. The mood is eerie and quiet. Painterly digital fantasy illustration with angular, faceted oil-paint brushwork and minimal effects. Vertical 2:3 portrait composition, hooded face centred in the middle third, simple dark lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-191356-2d77-1.png",
+        "20261204-191356-2d77-2.png",
+        "20261204-191356-2d77-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:15:13",
+      "action": "replaced",
+      "round": "20261204-191356-2d77",
+      "option": 3,
+      "backup": "20261204-191513.webp",
+      "prev_prompt": "A gaunt shadow-monster in a tattered, shard-like black cloak stands half-turned beside a towering dark stone pillar. Its hood is hard-edged, faceted and helm-like, with two glowing violet eyes in the void beneath. Jagged slate-grey plates form a shoulder pauldron trailing torn violet wisps. A worn leather belt with a bronze buckle crosses its chest. One long, thin arm rises calmly, holding up a pale porcelain mask with serene closed eyes. A frayed red cord and a small bronze clasp are wound around its wrist. Behind it, a distant gothic citadel of spires and bridges fades under a dusky violet sky with a faint crescent moon. The pillar is plain, cracked and weathered. Cool moonlit light falls on a palette of slate, umber and muted bronze, with restrained violet accents. The mood is eerie and quiet. Painterly digital fantasy illustration with angular, faceted oil-paint brushwork and minimal effects. Vertical 2:3 portrait composition, with the face and mask centred in the middle third and a simple, dark lower quarter. No text, no frame, no border.",
+      "prev_source": "described"
+    }
+  ],
+  "last_error": ""
+}

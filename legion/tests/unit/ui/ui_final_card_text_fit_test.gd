@@ -1,68 +1,53 @@
 extends GdUnitTestSuite
-## Final review #13 (design/review-final-2026-11-05.md): on mini cards, long rules text touched the
-## bottom rim (Raging Inferno in the Extra Deck offer). The rules paragraph was fitted to within 1.5
-## base units of its well, 2.7 units from the frame's gold filet. Checked for every card (all 191) at
-## every size that shows rules text: the tall layout (hand 120, mini 90 / 150 / 210, big 224 wide) and
-## the field Power / Trap (85 wide on the board, larger in windows that scale up).
+## Rules text fit on the Gilt card (UI redesign, owner 5 Dec 2026; replaces the final review #13 checks of the
+## old tall face, which printed rules on the front). The rules now live on the flipped back
+## (GiltCardFace.draw_rules_back): for every card, at every size that flips, the whole text fits the back's
+## content box (the layout steps the type down until it does), and at the reading sizes it stays readable.
 
-## Least room (base units) between the last line's box and the frame's inner filet (the sides keep
-## 4.2 to the ink; the bottom needs more to look as clear). It was 2.7 for the longest texts.
-const RIM_ROOM := 6.0
-## Card scales (face width / base width) that show rules text.
-const TALL_SCALES := [0.75, 1.0, 1.25, 1.4, 1.75, 224.0 / 120.0]
-const FIELD_SCALES := [1.0, 1.2, 1.5]
-## CardTextLayout.fit_para lets a paragraph overrun its box by half a pixel.
-const FIT_SLACK := 0.51
-## From this scale up (the 150 px Extra Deck offer, the 210 px hover, the 224 px inspector) the whole
-## text must show. A hand card at rest (120) draws at the 6 px floor and may end in an ellipsis: its
-## hover grows it to 210 px to read in full (owner feedback 2026-10-18).
-const READ_SCALE := 1.25
-## The cards with the longest rules text: on the 150 px Extra Deck offer card they end in an ellipsis and
-## read in full from 168 px up (and in their tooltip and the inspector). Mirrorflesh Construct joined
-## Akiramari on 2026-11-17 (its new once-per-turn Debilitate). 2026-11-24 sheet: Mirrorflesh lost that ability;
-## Demented Apparition's new texts make it one of them; Akiramari's new Type sentence makes it longer still, so
-## it reads in full from the 210 px hover up (and in its tooltip and inspector). Card name -> the scale from
-## which its whole text must show.
-## 2026-12-03 sheet: Ultimate Dragon's and Bahatia's On Leave now open "If this Unit is Destroyed:", and a
-## Fusion's materials read under "Tribute Materials:"; both read in full from 1.3 (the 168 px offer up).
-const LONGEST := {"Akiramari": 1.5, "Demented Apparition": 1.3, "Ultimate Dragon": 1.3, "Bahatia": 1.3}
+## Card widths (px) that show the rules back: the deck builder / collection grid, the browser mini, the
+## big details views.
+const WIDTHS := [110.0, 152.8, 206.3, 240.0]
+## From this width up the body text must stay at a readable size.
+const READ_WIDTH := 206.3
+## Smallest body size (px) allowed at READ_WIDTH and up.
+const READ_PX := 8
 
 
-func _texts() -> Array:
-	var out := []
+## The rules back's content box for a card `w` px wide (as draw_rules_back lays it out).
+func _content(v: Dictionary, w: float) -> Vector2:
+	var m := w / GiltCardFace.W
+	var unit := GiltCardFace.is_unit(v)
+	return Vector2(616.0 * m, (GiltCardFace.H - 82.0 - (250.0 if unit else 90.0)) * m)
+
+
+func test_every_rules_back_fits_its_box_at_every_size() -> void:
+	var bad := []
 	for d in CardDB.all():
 		var v := MatchView.def_view(int(d["id"]))
-		var txt := CardText.card_text(v)
-		if txt != "":
-			out.append([int(d["id"]), String(d["name"]), txt])
-	return out
+		for w in WIDTHS:
+			var plan := GiltCardFace.back_plan(v, Vector2(w, w / GiltCardFace.ASPECT))
+			var box: Rect2 = plan["rect"]
+			if float(plan["lay"]["h"]) > box.size.y + 0.5:
+				bad.append("%s @%d: %.1f > %.1f" % [d["name"], int(w), float(plan["lay"]["h"]), box.size.y])
+	assert_array(bad).override_failure_message("rules back overflows:\n%s" % "\n".join(bad.slice(0, 12))).is_empty()
 
 
-func test_tall_rules_text_keeps_clear_of_the_bottom_rim_for_every_card_and_size() -> void:
-	var bad := []
-	for s in TALL_SCALES:
-		var rim: float = (CardWidget.SIZES["hand"].y - CardLayouts.FRAME_W) * s
-		for e in _texts():
-			var tp := CardLayouts.tall_rules_para(e[2], s)
-			var bottom := CardLayouts.tall_text_rect(s).position.y + tp.get_size().y
-			if rim - bottom < RIM_ROOM * s - FIT_SLACK:
-				bad.append("%s @%.2f: %.1f px from the rim" % [e[1], s, rim - bottom])
-	assert_array(bad).override_failure_message("text too near the rim:\n%s" % "\n".join(bad.slice(0, 12))).is_empty()
-
-
-func test_tall_rules_text_is_never_cut_at_reading_sizes() -> void:
-	var cut := []
-	for s in TALL_SCALES:
-		if s < READ_SCALE:
-			continue
-		for e in _texts():
-			var tp := CardLayouts.tall_rules_para(e[2], s)
-			# The one exception: Akiramari's 391 characters (the next longest is 308) cannot fit the 150 px
-			# offer card even at the 6 px floor with the tightest leading; it ends in an ellipsis there and
-			# reads in full from 168 px up (and in its tooltip and inspector).
-			if CardTextLayout.shown_text(tp, e[2]) != e[2] and not (LONGEST.has(e[1]) and s < float(LONGEST[e[1]])):
-				cut.append("%s @%.2f" % [e[1], s])
-	assert_array(cut).override_failure_message("cut:\n%s" % "\n".join(cut.slice(0, 12))).is_empty()
+func test_rules_back_body_stays_readable_at_reading_sizes() -> void:
+	var small := []
+	for d in CardDB.all():
+		var v := MatchView.def_view(int(d["id"]))
+		for w in WIDTHS:
+			if w < READ_WIDTH:
+				continue
+			var lay: Dictionary = GiltCardFace.back_plan(v, Vector2(w, w / GiltCardFace.ASPECT))["lay"]
+			for it in lay["items"]:
+				if String(it["kind"]) == "text":
+					var tp: TextParagraph = it["tp"]
+					var fs := tp.get_line_size(0).y
+					if fs < float(READ_PX):
+						small.append("%s @%d: %.1f px lines" % [d["name"], int(w), fs])
+					break
+	assert_array(small).override_failure_message("rules back text too small:\n%s" % "\n".join(small.slice(0, 12))).is_empty()
 
 
 func test_a_status_word_at_a_line_start_never_redraws_the_whole_line() -> void:
@@ -74,13 +59,13 @@ func test_a_status_word_at_a_line_start_never_redraws_the_whole_line() -> void:
 		.is_equal([Vector2(-1, 10), Vector2(20, 30), Vector2(40, -1)])
 
 
-func test_field_power_text_keeps_clear_of_the_bottom_rim() -> void:
-	var bad := []
-	for s in FIELD_SCALES:
-		var rim: float = (CardWidget.SIZES["power"].y - CardLayouts.FRAME_W) * s
-		for e in _texts():
-			var tp := CardLayouts.power_rules_para(e[2], s)
-			var bottom := CardLayouts.power_text_rect(s).position.y + tp.get_size().y
-			if rim - bottom < RIM_ROOM * s - FIT_SLACK:
-				bad.append("%s @%.2f: %.1f px from the rim" % [e[1], s, rim - bottom])
-	assert_array(bad).override_failure_message("power text too near the rim:\n%s" % "\n".join(bad.slice(0, 12))).is_empty()
+func test_rules_back_keeps_the_card_wording_verbatim() -> void:
+	# Every section of the card's text_parts appears on the back word for word.
+	for id in [36, 146, 13]:
+		var v := MatchView.def_view(id)
+		var lay := GiltCardFace._layout_at(v, GiltRulesBlock.sections_of(v), 500.0, 1.0, 1.0)
+		var shown := []
+		for it in lay["items"]:
+			if String(it["kind"]) == "text":
+				shown.append(it)
+		assert_int(shown.size()).is_equal((v.get("text_parts", []) as Array).size())

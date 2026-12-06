@@ -1,0 +1,95 @@
+{
+  "id": 27,
+  "prompt": "A three-headed fire hydra stands in a dusk swamp, its massive body scaled in charcoal and maroon. One thick shared neck rises from the chest and forks partway up into three necks. The central head is highest and the side heads turn outward, all three fully inside the frame with dusky sky around them. Open fanged jaws glow orange and trail grey smoke, orange-red seams run down the neck and chest, and a clawed foreleg steps into still dark water between cattail reeds. Vertical 2:3 portrait composition, extending upward into sky and downward into dark water, reflections and reed bases. A hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. The subject is small, sharp-edged, knife-like strokes laid like overlapping shards, each a flat plane with slight brush grain; a claw is a dozen strokes, a face about fifteen, and small detail is sparse. Sky, distant ground and water use larger, looser, calmer diagonal strokes and soft scumbled smoke-like passages, never flat, smooth or tiled. Very dark and low-key: near-black charcoal and plum darks, moderately saturated crimson, maroon and smoky violet-grey, and ember-orange glows reaching only mid-value. No fine scales, no cross-hatching, no smooth gradients, no glossy render. Menacing. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A three-headed fire hydra stands in a dusk swamp, its massive body dark with charcoal and maroon scales. The central head rises highest and the left and right heads turn outward, each with open fanged jaws glowing orange inside and trailing grey smoke. Glowing orange-red seams run down the necks and chest, and one clawed foreleg steps into still dark water. Cattail reeds frame the left and right foreground, and a faint red-lit marsh horizon lies behind. Vertical 2:3 portrait composition: more dusky sky above the heads, and more dark water, reflections and reed bases below. It is a hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. The subject is built from short, hard-edged, angular strokes like small pointed facets, one flat dark shape per scale or spike, with detail concentrated on the heads. The palette is low-key and moderately saturated: charcoal, maroon and deep crimson, with small warm orange-red inner glows giving local contrast. Quiet areas are calmer. The sky uses larger, looser diagonal strokes of dusky red and purple-grey, the water is broad dark strokes with simple reflections, and the reeds are simple dark blades, none of it faceted or tiled. There are no fine scale textures, no cross-hatching, no smooth gradients and no glossy rendering. The mood is menacing. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:15:05"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:15:05",
+  "rounds": [
+    {
+      "id": "20261204-201232-6881",
+      "created": "2026-12-04T20:12:57",
+      "mode": "change",
+      "notes": "Fit the heads into the frame, and the heads should be splitting out from the same base neck, not separated",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-201232-6881-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra stands in a dusk swamp, its massive charcoal and maroon body seamed with glowing ember-orange cracks. One thick shared neck rises from its shoulders and forks into three heads. The central head rises highest and the side heads curve outward, each with fanged jaws glowing orange and trailing grey smoke. All three heads sit fully inside the frame, with dusky sky around them. One clawed foreleg steps into still dark water, and cattail reeds frame both sides. Vertical 2:3 portrait composition, extending up into sky and down into dark water, reflections and reed bases. A hand-painted 2D digital painting with visible brush texture inside every mark, not low-poly 3D and not flat vector. The subject is built from small, sharp-edged, angular knife-like strokes laid like overlapping shards, each one flat plane with slight brush grain, and small detail is sparse. Sky, water and distant ground use larger, looser, calmer diagonal strokes and soft scumbled smoke-like passages, never flat, fractured or tiled. The image is very dark and low-key, with near-black charcoal and plum darks and moderately saturated crimson and smoky violet-grey, lit only by ember glows. There are no fine scales, no cross-hatching, no smooth gradients and no glossy render. The mood is menacing. No text, no frame, no border.",
+      "images": [
+        "20261204-201232-6881-1.png",
+        "20261204-201232-6881-2.png",
+        "20261204-201232-6881-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-200216-1e0a",
+      "created": "2026-12-04T20:02:49",
+      "mode": "change",
+      "notes": "Fit the heads into the frame, and the heads should be splitting out from the same base neck, not separated",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-200216-1e0a-ref.png",
+      "style_ref": false,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra stands in a dusk swamp, its massive body scaled in charcoal and maroon. One thick shared neck rises from the chest and forks partway up into three necks. The central head is highest and the side heads turn outward, all three fully inside the frame with dusky sky around them. Open fanged jaws glow orange and trail grey smoke, orange-red seams run down the neck and chest, and a clawed foreleg steps into still dark water between cattail reeds. Vertical 2:3 portrait composition, extending upward into sky and downward into dark water, reflections and reed bases. A hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. The subject is small, sharp-edged, knife-like strokes laid like overlapping shards, each a flat plane with slight brush grain; a claw is a dozen strokes, a face about fifteen, and small detail is sparse. Sky, distant ground and water use larger, looser, calmer diagonal strokes and soft scumbled smoke-like passages, never flat, smooth or tiled. Very dark and low-key: near-black charcoal and plum darks, moderately saturated crimson, maroon and smoky violet-grey, and ember-orange glows reaching only mid-value. No fine scales, no cross-hatching, no smooth gradients, no glossy render. Menacing. No text, no frame, no border.",
+      "images": [
+        "20261204-200216-1e0a-1.png",
+        "20261204-200216-1e0a-2.png",
+        "20261204-200216-1e0a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-200011-8ad2",
+      "created": "2026-12-04T20:00:51",
+      "mode": "change",
+      "notes": "Fit the heads into the frame, and the heads should be splitting out from the same base neck, not separate",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "style_ref": true,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra with charcoal and maroon scales rears half out of a dark swamp, seen from a low three-quarter angle. One thick neck rises from its chest and forks at mid-height into three shorter necks, each ending in a head with open fanged jaws glowing orange inside and trailing grey smoke. All three heads fit fully inside the frame, with dusky sky above them. Orange-red seams glow down the shared neck and chest, and its claws grip a muddy bank. Vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every mark, not low-poly 3D and not flat vector. The subject is built from short, hard-edged, angular strokes like small pointed facets, one flat dark shape per scale or spike, with fine detail on the heads. The palette is low-key and moderately saturated, mostly charcoal, maroon and deep crimson, with small orange-red glows from within that give strong local contrast. Quiet areas are calmer: the sky uses larger, looser diagonal strokes of dusky red and purple-grey, the water is a few broad dark strokes with simple reflections, and the reeds are simple dark blades, none of it faceted or tiled. There are no fine scale textures, no cross-hatching, no smooth gradients and no glossy surfaces. The mood is menacing. No text, no frame, no border.",
+      "images": [
+        "20261204-200011-8ad2-1.png",
+        "20261204-200011-8ad2-2.png",
+        "20261204-200011-8ad2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:15:05",
+      "action": "replaced",
+      "round": "20261204-200216-1e0a",
+      "option": 1,
+      "backup": "20261204-201505.webp",
+      "prev_prompt": "A three-headed fire hydra stands in a dusk swamp, its massive body dark with charcoal and maroon scales. The central head rises highest and the left and right heads turn outward, each with open fanged jaws glowing orange inside and trailing grey smoke. Glowing orange-red seams run down the necks and chest, and one clawed foreleg steps into still dark water. Cattail reeds frame the left and right foreground, and a faint red-lit marsh horizon lies behind. Vertical 2:3 portrait composition: more dusky sky above the heads, and more dark water, reflections and reed bases below. It is a hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. The subject is built from short, hard-edged, angular strokes like small pointed facets, one flat dark shape per scale or spike, with detail concentrated on the heads. The palette is low-key and moderately saturated: charcoal, maroon and deep crimson, with small warm orange-red inner glows giving local contrast. Quiet areas are calmer. The sky uses larger, looser diagonal strokes of dusky red and purple-grey, the water is broad dark strokes with simple reflections, and the reeds are simple dark blades, none of it faceted or tiled. There are no fine scale textures, no cross-hatching, no smooth gradients and no glossy rendering. The mood is menacing. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every mark, not low-poly 3D and not flat vector: the subject is built from small, sharp-edged, angular knife-like strokes laid like overlapping shards, each stroke one flat plane of colour with slight brush grain, so a scaled surface or a clawed hand is a dozen or so dagger-shaped strokes and a face is perhaps fifteen. Edges are hard and crisp on the subject, and small detail is sparse even there, carried by the stroke shapes rather than by fine rendering, with no fine individual strands or scales, no cross-hatching, no smooth gradients, no photographic texture and no glossy 3D render. The large quiet areas (sky, distant ground, still water) are painted with noticeably larger, looser, calmer diagonal strokes and soft scumbled smoke-like passages, in the same brushy technique but restful, neither flat fills nor smooth gradients, and never fractured or tiled. The image is very dark and low-key: most of it sits in deep shadow tones, the darks are true near-black charcoal and plum, and even the brightest accents reach only a glowing mid-value rather than white, with strong local contrast where warm light cuts against black. The colour is moderately saturated, with deep crimson, maroon and smoky violet-grey throughout, and the only light comes from ember-orange inner glows that bleed softly out of the darkest planes, never washed out or greyed.",
+  "style_from": "27.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

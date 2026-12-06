@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Rewards v2 on the real series and match screen (owner, 24 Nov 2026; design/quick-specs/
-## rewards-v2-upgrades.md): the colour-coded reward list beside one pane, every pane fitting the modal
+## rewards-v2-upgrades.md): the reward list beside one centre column, every reward fitting the page
 ## without it scrolling (1600x900 and 1280x720), Add a card's list holding exactly the pool, and the
 ## Duplicate, Upgrade (copy, roll, pick) and Add flows reaching the deck. Also the draft bonus card's
 ## slot / card states and the deck popup's stamps.
@@ -56,19 +56,18 @@ func _rows(gs: GameScreen) -> Array:
 	return gs.overlays.overlay_box.find_children("Reward_*", "RewardRow", true, false)
 
 
-func _confirm(gs: GameScreen) -> Button:
-	return gs.overlays.overlay_box.find_child("RewardConfirm", true, false) as Button
+func _confirm(gs: GameScreen) -> BaseButton:
+	return gs.overlays.overlay_box.find_child("RewardConfirm", true, false) as BaseButton
 
 
 func _deck_cells(gs: GameScreen) -> Array:
 	return gs.overlays.overlay_box.find_children("*", "CardWidget", true, false).filter(func(w): return w.has_meta("deck_group"))
 
 
-## True when the modal's content fits it (the modal itself never scrolls).
+## True when the open reward fits the page's centre column (the page itself never scrolls).
 func _fits(gs: GameScreen) -> bool:
-	var wrap := gs.overlays.overlay_box.get_parent() as Control
-	var sc := wrap.get_parent() as Control
-	return wrap.get_combined_minimum_size().y <= sc.size.y + 1.0
+	var stage := gs.overlays.overlay_box.find_child("RewardStage", false, false) as Control
+	return stage != null and stage.get_combined_minimum_size().y <= stage.size.y + 1.0
 
 
 func test_rewards_list_is_every_reward_in_order_with_draft_open() -> void:
@@ -113,25 +112,25 @@ func test_every_pane_fits_the_modal_at_both_window_sizes() -> void:
 		await _settle()
 
 
-func test_draft_card_types_are_a_list_filling_the_pane_at_both_window_sizes() -> void:
-	# Owner (24 Nov): a list of the card types, no dead space around it.
+func test_draft_card_categories_are_banners_side_by_side_at_both_window_sizes() -> void:
+	# Gilt (5 Dec 2026, reward-screen.png): the card categories are tall banners in one row, the first chosen.
 	for sz in [Vector2(1600, 900), Vector2(1280, 720)]:
 		# Arrange
 		var s := _series_at_rewards()
 		var gs := await _screen(_host(s), sz)
 		# Act
 		var pane := gs.overlays.overlay_box.find_child("RewardPane", true, false) as Control
-		var list := pane.find_child("DraftTypes", true, false) as Control
-		var rows := list.get_children()
-		# Assert: one full-width row per type, sharing the pane's height evenly.
-		assert_int(rows.size()).is_equal((gs.view["rewards"]["types"] as Array).size())
-		assert_bool(rows.all(func(r): return r is RewardRow)).is_true()
-		assert_float(list.size.x).override_failure_message(str(sz)).is_greater(pane.size.x - 40.0)
-		assert_float(list.size.y).override_failure_message(str(sz)).is_greater(pane.size.y - 40.0)
-		var h0 := (rows[0] as Control).size.y
-		for r in rows:
-			assert_float((r as Control).size.y).is_equal_approx(h0, 1.5)
-			assert_float((r as Control).size.x).is_equal_approx(list.size.x, 1.0)
+		var banners := pane.find_children("Type_*", "", true, false)
+		# Assert: one banner per type, same size, side by side inside the centre, the first lit.
+		assert_int(banners.size()).is_equal((gs.view["rewards"]["types"] as Array).size())
+		assert_bool(banners.all(func(b): return b is CategoryBanner)).is_true()
+		assert_bool((banners[0] as CategoryBanner).selected).is_true()
+		for k in banners.size():
+			var r := (banners[k] as Control).get_global_rect()
+			assert_bool(pane.get_global_rect().grow(1.0).encloses(Rect2(r.position.x, pane.get_global_rect().position.y, r.size.x, 1))).override_failure_message(str(sz)).is_true()
+			if k > 0:
+				assert_float(r.position.x).is_greater((banners[k - 1] as Control).get_global_rect().end.x)
+				assert_vector(r.size).is_equal((banners[0] as Control).size)
 		gs.queue_free()
 		await _settle()
 
@@ -140,9 +139,9 @@ func test_choosing_a_card_type_offers_three_cards() -> void:
 	# Arrange
 	var s := _series_at_rewards()
 	var gs := await _screen(_host(s))
-	var row := gs.overlays.overlay_box.find_child("Type_unit", true, false) as RewardRow
-	# Act
-	row.pressed.emit()
+	var banner := gs.overlays.overlay_box.find_child("Type_unit", true, false) as CategoryBanner
+	# Act: Draft Unit (the banner's double click / the primary).
+	banner.activated.emit()
 	await _settle()
 	# Assert
 	assert_str(String(s.rewards[0]["pending_kind"])).is_equal("draft")
@@ -220,7 +219,7 @@ func test_upgrade_a_card_rolls_three_stamps_and_the_pick_reaches_the_copy() -> v
 	var choices := gs.overlays.overlay_box.find_children("Stamp_*", "", true, false)
 	assert_int(choices.size()).is_equal(3)
 	assert_bool(_rows(gs).all(func(r): return (r as RewardRow).selected or (r as RewardRow).disabled)).is_true()
-	assert_bool((gs.overlays.overlay_box.find_child("FinishRewards", true, false) as Button).disabled).is_true()
+	assert_bool((gs.overlays.overlay_box.find_child("FinishRewards", true, false) as BaseButton).disabled).is_true()
 	var key := String((choices[1] as Node).name).trim_prefix("Stamp_")
 	choices[1].emit_signal("pressed")
 	await _settle()
@@ -274,8 +273,8 @@ func test_draft_bonus_column_offers_a_slot_then_the_card_with_remove() -> void:
 	var taken: Control = auto_free(v.bonus_column(dr))
 	# Assert
 	assert_object(empty.find_child("BonusSlot", true, false)).is_not_null()
-	assert_str((empty.find_child("AddBonus", true, false) as Button).text).is_equal("Add bonus card")
+	assert_str((empty.find_child("AddBonus", true, false) as GiltButton).text).is_equal("Add bonus card")
 	assert_object(taken.find_child("BonusCard", true, false)).is_not_null()
 	assert_object(taken.find_child("AddBonus", true, false)).is_null()
-	assert_str((taken.find_child("RemoveBonus", true, false) as Button).text).is_equal("Remove")
+	assert_str((taken.find_child("RemoveBonus", true, false) as GiltButton).text).is_equal("Remove")
 	assert_object(v.bonus_column({})).is_null()

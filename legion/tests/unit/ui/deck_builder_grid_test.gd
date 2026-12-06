@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## DeckBuilder (F03-24 grid, F15-F24 production pass): one cell per card, a catalogue click selects
-## and adds a copy, a deck-tile click selects and removes one, preview Add / Remove, caps, canonical order, Delete visibility, Esc.
+## DeckBuilder (F03-24 grid, F15-F24 production pass; Gilt redesign 5 Dec 2026, deck-builder.png): one
+## cell per card, a catalogue click selects and adds a copy, a deck-row click selects and removes one,
+## + / - on the shown card, caps, canonical order, the deck panel's count / curve / Types, Esc.
 ## Backs up and restores the player's saved decks.
 
 var _backup: String = ""
@@ -109,7 +110,7 @@ func test_keys_add_and_remove_edit_the_shown_card() -> void:
 	db.ui_add()
 	assert_int(int(db.counts.get(v[1], 0))).is_equal(2)
 	assert_int(int(db.counts.get(v[0], 0))).is_equal(0)
-	assert_str(db.cell_count_text(v[1])).is_equal("x2")
+	assert_str(db.cell_count_text(v[1])).is_equal("2 in deck")
 	db.ui_remove()
 	assert_int(int(db.counts.get(v[1], 0))).is_equal(1)
 	db.ui_remove()
@@ -118,53 +119,46 @@ func test_keys_add_and_remove_edit_the_shown_card() -> void:
 	assert_str(db.cell_count_text(v[1])).is_equal("")
 
 
-## F2 (2026-10-20): the details pane has no Add / Remove buttons any more.
-func test_details_pane_has_no_add_or_remove_buttons() -> void:
+## F2 (2026-10-20): no Add / Remove buttons on the builder (a click adds, a row click removes; Add To Deck
+## lives only in the Card Details).
+func test_builder_has_no_add_or_remove_buttons() -> void:
 	var db := _builder()
-	for b in db.find_children("*", "Button", true, false):
-		var t := (b as Button).text
-		assert_bool(t == "Add to deck" or t == "Remove one" or t == "Add one").is_false()
+	for b in db.find_children("*", "BaseButton", true, false):
+		var t := String(b.get("text")) if b.get("text") != null else ""
+		assert_bool(t.to_lower() in ["add to deck", "remove one", "add one"]).is_false()
 
 
-## The ATK / DEF tile row of a details panel and its value labels (font sizes).
-func _stat_row(p: CardDetailsPanel) -> Array:
-	var row: HBoxContainer = null
-	for c in p.get_children():
-		if c is HBoxContainer and c.get_child_count() == 2 and c.get_child(0) is PanelContainer:
-			row = c
-	var sizes := []
-	for l in row.find_children("*", "Label", true, false):
-		sizes.append((l as Label).get_theme_font_size("font_size"))
-	return [row, sizes]
-
-
-## H24 (21 Oct, "atk/def section should be smaller, text is fine"): the deck builder's ATK / DEF
-## tiles are much shorter than the construction default, with the same text sizes.
-func test_stat_tiles_are_short_with_the_same_text() -> void:
+## Gilt redesign: the deck panel's AP CURVE counts the deck's AP cards per cost (0-3, 4+) and TYPES its
+## copies per Type, most common first.
+func test_curve_and_types_follow_the_deck() -> void:
+	# Arrange: a 1 AP card and the dearest AP card of another Type.
 	var db := _builder()
-	var id := -1
-	for d in CardDB.all():
-		if d["race"] != null and d["atk"] != null:
-			id = int(d["id"])
+	var a := -1
+	var b := -1
+	for d in CardDB.collectible():
+		if not CardDB.is_disabled(int(d["id"])) and d["cost_kind"] == "ap" and d["cost"] != null and d["type"] != null and int(d["cost"]) == 1:
+			a = int(d["id"])
 			break
-	db.show_preview(id)
-	var view := MatchView.summary_view(Series.card_summary(id))
-	var wide: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	wide.construction = true
-	add_child(wide)
-	wide.show_card(view)
-	await get_tree().process_frame
-	var slim := _stat_row(db._details)
-	var old := _stat_row(wide)
-	var slim_h: float = (slim[0] as Control).get_combined_minimum_size().y
-	var old_h: float = (old[0] as Control).get_combined_minimum_size().y
-	assert_float(slim_h).is_less_equal(old_h * 0.6)
-	assert_array(slim[1]).is_equal(old[1])
+	for d in CardDB.collectible():
+		if CardDB.is_disabled(int(d["id"])) or d["cost_kind"] != "ap" or d["cost"] == null or d["type"] == null:
+			continue
+		if d["type"] != CardDB.get_def(a)["type"] and (b < 0 or int(d["cost"]) > int(CardDB.get_def(b)["cost"])):
+			b = int(d["id"])
+	# Act
+	db.add_card(a, 3)
+	db.add_card(b, 1)
+	# Assert
+	var want := [0, 3, 0, 0, 0]
+	want[mini(int(CardDB.get_def(b)["cost"]), 4)] += 1
+	assert_array(db.curve_values()).is_equal(want)
+	var types := db.type_values()
+	assert_array(types[0]).is_equal([String(CardDB.get_def(a)["type"]), 3])
+	assert_array(types[1]).is_equal([String(CardDB.get_def(b)["type"]), 1])
+	assert_str(db.count_text()).is_equal("4")
 
 
-## H26 (21 Oct): no "In your deck" / "Not in your deck" tag under the card image; the copy gems
-## below say how many copies the deck holds.
-func test_details_pane_has_no_in_your_deck_tag() -> void:
+## H26 (21 Oct): no "In your deck" text tag; the pips under the card show the copies (lit diamonds).
+func test_copies_show_as_pips_not_a_text_tag() -> void:
 	var db := _builder()
 	var id := _first(false)
 	db.show_preview(id)
@@ -172,7 +166,8 @@ func test_details_pane_has_no_in_your_deck_tag() -> void:
 	assert_bool(_contains_text(db, "In your deck")).is_false()
 	db.ui_add()
 	assert_bool(_contains_text(db, "In your deck")).is_false()
-	assert_int(db._facts.copies_shown()).is_equal(1)
+	assert_int(db.browser.pips(id).lit).is_equal(1)
+	assert_bool(db.browser.pips(id).dim).is_false()
 
 
 ## F2: hovering a catalogue card shows it in the details pane without selecting or editing.
@@ -219,18 +214,17 @@ func test_no_plus_minus_buttons_on_entries() -> void:
 			assert_bool((c as Control).is_visible_in_tree()).is_false()
 
 
-func test_quantity_tag_sits_below_the_card() -> void:
+func test_quantity_reads_on_the_row_and_pips_sit_below_the_card() -> void:
 	var db := _builder()
 	var id := _first(false)
 	db.add_card(id, 3)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var w := db.deck_widget(id)
-	var tag := db.deck_tag(id)
-	assert_str((tag.get_node("Text") as Label).text).is_equal("x3")
-	assert_float(tag.get_global_rect().position.y).is_greater_equal(w.get_global_rect().end.y)
-	var ctag: Control = db.browser.cell(id).get_meta("tag")
-	assert_float(ctag.get_global_rect().position.y).is_greater_equal(db.cell_widget(id).get_global_rect().end.y)
+	var row := db.deck_widget(id)
+	assert_str(row.count_text()).is_equal("×3")
+	var pips: Control = db.browser.pips(id)
+	assert_float(pips.get_global_rect().position.y).is_greater_equal(db.cell_widget(id).get_global_rect().end.y)
+	assert_str(db.cell_count_text(id)).is_equal("3 in deck")
 
 
 func test_right_click_inspects_without_changing_deck() -> void:
@@ -300,8 +294,9 @@ func test_main_and_extra_sections_and_catalogue_mark() -> void:
 	assert_bool(db._sections["main"]["box"].visible).is_true()
 	assert_bool(db._sections["extra"]["box"].visible).is_true()
 	assert_str((db._sections["extra"]["value"] as Label).text).is_equal("3")
-	assert_bool(db.browser._cells[extra]["glow"].visible).is_true()
-	assert_str(db.cell_count_text(extra)).is_equal("x3")
+	assert_int(db.browser.pips(extra).lit).is_equal(3)
+	assert_str(db.cell_count_text(extra)).is_equal("3 in deck")
+	assert_object(db.deck_widget(extra).get_parent()).is_equal(db._sections["extra"]["list"])
 
 
 ## F17: deck tiles follow canonical catalogue order, not insertion order, across edits and loads.
@@ -315,15 +310,15 @@ func test_deck_order_is_catalogue_order_regardless_of_insertion() -> void:
 			break
 	for id in [mains[4], mains[1], mains[3], mains[0], mains[2]]:
 		db.add_card(id)
-	var flow: HFlowContainer = db._sections["main"]["flow"]
-	var order := flow.get_children().map(func(t): return int(t.get_meta("card_id")))
+	var flow: VBoxContainer = db._sections["main"]["list"]
+	var order := flow.get_children().map(func(t): return int(t.card_id))
 	assert_array(order).is_equal(mains)
 	db.remove_card(mains[2])
 	db.add_card(mains[2])
-	order = flow.get_children().map(func(t): return int(t.get_meta("card_id")))
+	order = flow.get_children().map(func(t): return int(t.card_id))
 	assert_array(order).is_equal(mains)
 	db.set_filters("zzzz")   # filtering the catalogue never reorders the deck
-	order = flow.get_children().map(func(t): return int(t.get_meta("card_id")))
+	order = flow.get_children().map(func(t): return int(t.card_id))
 	assert_array(order).is_equal(mains)
 
 
@@ -366,18 +361,22 @@ func test_oversized_save_loads_intact_and_save_waits_until_legal() -> void:
 	assert_int(DeckStore.list()[0]["cards"].size()).is_equal(99)
 
 
-## F16: summary values sit in fixed-width slots (room for 99) so the pills never change width.
-func test_summary_chip_width_is_stable() -> void:
+## F16: a growing count never moves the deck's name (the count sits at the panel's right end).
+func test_count_growth_never_moves_the_name() -> void:
 	var db := _builder()
+	db.deck_name_edit.text = "Stable"
 	await get_tree().process_frame
-	var chip: Control = db._chip_vals["total"].get_parent().get_parent()
-	var w0 := chip.get_combined_minimum_size().x
+	await get_tree().process_frame
+	var x0 := db.deck_name_edit.get_global_rect().position.x
 	db.add_card(_first(false), 9)
-	var w1 := chip.get_combined_minimum_size().x
+	await get_tree().process_frame
+	var x1 := db.deck_name_edit.get_global_rect().position.x
 	db.add_card(_first(false), 50)
-	var w2 := chip.get_combined_minimum_size().x
-	assert_float(w1).is_equal(w0)
-	assert_float(w2).is_equal(w0)
+	await get_tree().process_frame
+	var x2 := db.deck_name_edit.get_global_rect().position.x
+	assert_str(db.count_text()).is_equal("59")
+	assert_float(x1).is_equal(x0)
+	assert_float(x2).is_equal(x0)
 
 
 ## F15: no catalogue count and no "Click to..." instructions.
@@ -388,42 +387,23 @@ func test_no_count_or_instruction_clutter() -> void:
 	assert_bool(_contains_text(db, "Click to")).is_false()
 
 
-## F20: tab labels carry no counts.
-func test_deck_tabs_have_no_counts() -> void:
+## F23 (Gilt redesign): the saved / structure lists, Delete and Copy live on the Decks page
+## (deck_list_screen_test); the builder edits one deck: a saved one, a copy, or a new one.
+func test_open_saved_copy_and_new_set_what_is_loaded() -> void:
 	var db := _builder()
-	DeckStore.save_deck("One", [1])
-	db._refresh_saved()
-	assert_str(db.deck_tabs().tab("saved").title).is_equal("Saved Decks")
-	assert_str(db.deck_tabs().tab("starters").title).is_equal("Structure Decks")
-
-
-## F3: the saved / Structure choice is a folder-tab strip; choosing a tab swaps the list.
-func test_deck_tabs_switch_the_list() -> void:
-	var db := _builder()
-	DeckStore.save_deck("One", [1])
-	db._refresh_saved()
-	assert_str(db.deck_tabs().selected).is_equal("saved")
-	assert_object(db.saved_row("One")).is_not_null()
-	db.deck_tabs().tab("starters").pressed.emit()
-	assert_str(db.deck_tabs().selected).is_equal("starters")
-	assert_object(db.saved_row("One")).is_null()
-
-
-## F23: Delete only while an actual saved deck is loaded.
-func test_delete_visible_only_for_loaded_saved_deck() -> void:
-	var db := _builder()
-	assert_bool(db.delete_button().visible).is_false()
 	db.add_card(_first(false))
-	assert_bool(db.delete_button().visible).is_false()
 	db.deck_name_edit.text = "Mine"
-	db.save()
-	assert_bool(db.delete_button().visible).is_true()
+	assert_bool(db.save()).is_true()
 	db.new_deck()
-	assert_bool(db.delete_button().visible).is_false()
-	db._load_named("Mine")
-	assert_bool(db.delete_button().visible).is_true()
-	db._copy_starter_cards("Starter", [1, 2])
-	assert_bool(db.delete_button().visible).is_false()
+	assert_bool(db.has_saved_deck_loaded()).is_false()
+	assert_bool(db.open_saved("Mine")).is_true()
+	assert_bool(db.has_saved_deck_loaded()).is_true()
+	assert_bool(db.save_button().disabled).is_true()      # nothing to save
+	db.start_copy("Starter (copy)", [1, 2])
+	assert_bool(db.has_saved_deck_loaded()).is_false()
+	assert_bool(db.dirty).is_true()
+	assert_bool(db.save_button().disabled).is_false()
+	assert_bool(db.open_saved("No such deck")).is_false()
 
 
 func _esc() -> InputEventKey:
@@ -482,8 +462,8 @@ func test_dominant_types_ranks_by_frequency() -> void:
 	assert_array(DeckBuilder.dominant_types([fire, water, water])).is_equal(["Water", "Fire"])
 
 
-## F19: deck-construction stats show one prominent value per stat, no Base / Current split;
-## a dynamic stat reads "?"; live-match panels keep the Base line.
+## F19: deck-construction stats show the value with its base (equal outside a match), a dynamic stat
+## reads "?"; live-match panels keep the Base line.
 func test_construction_stats_have_no_base_split() -> void:
 	var db := _builder()
 	var dyn := -1
@@ -495,12 +475,13 @@ func test_construction_stats_have_no_base_split() -> void:
 			dyn = int(d["id"])
 		if d["race"] != null and d["atk"] != null and plain < 0:
 			plain = int(d["id"])
-	db.show_preview(plain)
-	assert_int(db._details.count_text("Base:")).is_equal(0)
-	assert_bool(db._details.all_text().contains(str(CardDB.get_def(plain)["atk"]))).is_true()
-	db.show_preview(dyn)
-	assert_int(db._details.count_text("Base:")).is_equal(0)
-	assert_int(db._details.count_text("?")).is_greater(0)
+	var ins := db.inspect_card(plain)
+	var info := ins.details()
+	assert_bool(info.all_text().contains("ATK %s Base %s" % [str(CardDB.get_def(plain)["atk"]), str(CardDB.get_def(plain)["atk"])])).is_true()
+	assert_int(info.count_text("Base:")).is_equal(0)
+	CardInspector.close_all()
+	var ins2 := db.inspect_card(dyn)
+	assert_int(ins2.details().count_text("ATK ?")).is_equal(1)
 	var live: CardDetailsPanel = auto_free(CardDetailsPanel.new())
 	live.show_card(MatchView.summary_view(Series.card_summary(plain)))
 	assert_int(live.count_text("Base:")).is_equal(2)

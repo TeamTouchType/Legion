@@ -1,0 +1,105 @@
+{
+  "id": 73,
+  "prompt": "A large, rangy wolfish dog with a thick grey-brown and tawny coat stands pressed against the leg of its owner, a plain soldier seen only from the knee down at the frame's edge. Its head is turned up toward him in calm, steady devotion. It wears a simple leather collar and nothing else. The setting is a quiet dirt track by a field at dusk, with a low hill and a few dark trees behind and one small cool accent of pale blue-grey evening sky. Soft warm light comes from the left. The scene is ordinary and everyday in scale, and the mood is quiet and faithful. It is a vertical 2:3 portrait composition. The image is a hand-painted 2D digital painting with soft, visible brush texture, not low-poly 3D, not flat vector. The dog reads first as a solid, warmly lit volume: short, mid-sized strokes mostly blend into similar neighbours, with a few crisper marks only in the fur. Small detail is sparse, with no fine strands and no glossy render. The palette is earthy and moderately saturated, the picture dark and low-key with near-black shadows and only mid-light highlights. The background is broad, soft-edged, rounded, gently blended strokes in a few low-contrast shapes, with no blur, glow or symbols. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A scruffy, wiry-coated terrier mutt in warm brown, rust and pale grey-tan sits loyally on earthy ground beside a soldier's leg in dark olive trousers and a worn brown leather boot, cropped at the right edge. The dog's head tilts slightly, floppy ears, dark soulful eyes gazing at the viewer. A braided rope collar holds a small charm glowing with a faint pale green light, the one cool accent. This is a vertical 2:3 portrait: above, the leg rises out of frame against a calm backdrop; below, more mottled umber ground. Muted tall grass sits at the left edge. Soft light falls from the upper left; the mood is quiet and faithful. The image is a hand-painted 2D digital palette-knife painting, not low-poly 3D, not flat vector. The subject is built from short, flat, angular slabs of opaque colour with hard edges and faint brush texture, so fur reads as clusters of angular dabs, not fine strands. A face is two or three dozen dabs and fine detail is sparse. The picture is low-key, with near-black shadows, muted ochre highlights and no bright whites. The background is loose, soft, rounded, blended strokes in dark olive and ochre, with low contrast, no blur or bokeh. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:13:05"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:13:05",
+  "rounds": [
+    {
+      "id": "20261204-220952-9369",
+      "created": "2026-12-04T22:10:24",
+      "mode": "change",
+      "notes": "This should be a wolf or large dog not a little terrrier, who is loyal to its owner still, no arcane symbols/glow",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        120,
+        162
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A large, rangy wolfish dog with a thick grey-brown and tawny coat stands pressed against the leg of its owner, a plain soldier seen only from the knee down at the frame's edge. Its head is turned up toward him in calm, steady devotion. It wears a simple leather collar and nothing else. The setting is a quiet dirt track by a field at dusk, with a low hill and a few dark trees behind and one small cool accent of pale blue-grey evening sky. Soft warm light comes from the left. The scene is ordinary and everyday in scale, and the mood is quiet and faithful. It is a vertical 2:3 portrait composition. The image is a hand-painted 2D digital painting with soft, visible brush texture, not low-poly 3D, not flat vector. The dog reads first as a solid, warmly lit volume: short, mid-sized strokes mostly blend into similar neighbours, with a few crisper marks only in the fur. Small detail is sparse, with no fine strands and no glossy render. The palette is earthy and moderately saturated, the picture dark and low-key with near-black shadows and only mid-light highlights. The background is broad, soft-edged, rounded, gently blended strokes in a few low-contrast shapes, with no blur, glow or symbols. No text, no frame, no border.",
+      "images": [
+        "20261204-220952-9369-1.png",
+        "20261204-220952-9369-2.png",
+        "20261204-220952-9369-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-215621-ee1c",
+      "created": "2026-12-04T21:57:04",
+      "mode": "change",
+      "notes": "This should be a wolf or large dog not a little terrrier, who is loyal to its owner still, no arcane symbols/glow",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        78,
+        208
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A large, rangy wolfhound with a thick grey-brown and rust coat stands guard in the foreground and fills much of the frame. Its head is low, its amber eyes are steady on the viewer, and it wears a plain leather collar. It leans loyally against the leg of a warrior whose gauntleted hand rests on its shoulder; his armoured figure is cropped at the top edge. The setting is earthy hillside ground at dusk, with soft light from the upper left and a mood of watchful, unshakable loyalty, in a vertical 2:3 portrait composition. Hand-painted 2D digital palette-knife painting, not low-poly 3D, not flat vector: the subject is built from short, flat, angular slabs of opaque colour with hard edges and faint brush texture, so fur reads as clusters of angular dabs, not fine strands. A face is two or three dozen dabs, a hand five or six, and fine detail is sparse. The picture is low-key, with near-black shadows, muted ochre highlights and no bright whites, in moderately saturated ochre, umber, rust and dull olive. There is no glow and no magical symbol. The background is loosely painted in broad, soft-edged, rounded, blended strokes in a few low-contrast shapes, with no blur. No text, no frame, no border.",
+      "images": [
+        "20261204-215621-ee1c-1.png",
+        "20261204-215621-ee1c-2.png",
+        "20261204-215621-ee1c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-201430-6456",
+      "created": "2026-12-04T20:15:02",
+      "mode": "new",
+      "notes": "This should be a bit more intimidating, maybe a wolf or large dog not a little terrrier, who is loyal to its owner still",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A huge grey-brown wolfhound stands square in the centre of a vertical 2:3 portrait composition, head lowered, hackles raised, lips drawn back in a quiet snarl, amber eyes on the viewer. A warrior's armoured hand rests on its shoulder, the figure lost in shadow behind. At its forepaws one small pale-green rune glows softly in the earth, sniffed out. The setting is a dim forest edge, and the lower quarter is plain bare ground. The mood is guarded, loyal and menacing. It is a hand-painted 2D digital painting of angular, knife-like strokes of flat colour with faint dry-brush texture in each mark, not low-poly 3D, not flat vector. On the dog, small hard-edged strokes form fur as overlapping wedge-shaped clumps, one flat shape per clump. The face takes about a dozen strokes and a paw five or six, with sparse small detail and no fine strands, cross-hatching, smooth gradients, photographic texture or glossy render. Trees and ground use larger, calmer, lower-contrast slabs of the same brushwork, restful and never fractured or tiled. The picture is dark and low-key, with near-black recesses and highlights only to warm mid-light ochre, never white, giving firm but not harsh contrast. The colour is earthy, moderately saturated umber, sienna, ochre and olive under dim diffuse warm light, with the rune the only luminous note. No text, no frame, no border.",
+      "images": [
+        "20261204-201430-6456-1.png",
+        "20261204-201430-6456-2.png",
+        "20261204-201430-6456-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:13:05",
+      "action": "replaced",
+      "round": "20261204-220952-9369",
+      "option": 1,
+      "backup": "20261204-221305.webp",
+      "prev_prompt": "A scruffy, wiry-coated terrier mutt in warm brown, rust and pale grey-tan sits loyally on earthy ground beside a soldier's leg in dark olive trousers and a worn brown leather boot, cropped at the right edge. The dog's head tilts slightly, floppy ears, dark soulful eyes gazing at the viewer. A braided rope collar holds a small charm glowing with a faint pale green light, the one cool accent. This is a vertical 2:3 portrait: above, the leg rises out of frame against a calm backdrop; below, more mottled umber ground. Muted tall grass sits at the left edge. Soft light falls from the upper left; the mood is quiet and faithful. The image is a hand-painted 2D digital palette-knife painting, not low-poly 3D, not flat vector. The subject is built from short, flat, angular slabs of opaque colour with hard edges and faint brush texture, so fur reads as clusters of angular dabs, not fine strands. A face is two or three dozen dabs and fine detail is sparse. The picture is low-key, with near-black shadows, muted ochre highlights and no bright whites. The background is loose, soft, rounded, blended strokes in dark olive and ochre, with low contrast, no blur or bokeh. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector art. The subject reads first as a solid, warmly lit volume. Its strokes are short, mid-sized and mostly blended into neighbours of similar value and colour, with a few crisper, slightly broken marks only where a surface has texture, and calmer, smoother passages elsewhere; a face is built from a dozen or so strokes, and small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The palette is earthy and moderately saturated (ochre, umber, olive and dusky green, plus one small cool accent of light), and the picture is dark and low-key: the shadows sink to near-black, most of the image sits in deep-to-middle tones, and even the brightest highlights stay only mid-light, with soft warm light from one side giving moderate contrast. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes with little detail, like the painted backdrop of a fantasy illustration, the brush texture still visible but never angular, with no blur, bokeh, fog or lens effects.",
+  "style_from": "73.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

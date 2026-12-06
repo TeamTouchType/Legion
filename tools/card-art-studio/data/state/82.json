@@ -1,0 +1,49 @@
+{
+  "id": 82,
+  "prompt": "A cube-shaped magic puzzle device with interlocking geometric faces rests alone on a plain dark table, centred in the middle third of a vertical 2:3 portrait composition, with the empty table top forming a simple lower quarter. A few simple inlaid line patterns run across its sides. Its seams glow softly, amber-orange on one side and violet-purple on the other, meeting at the top. The mood is quiet and mysterious, with minimal effects. Hand-painted 2D digital painting built from small angular, straight-edged brush strokes that read as faceted planes, each with visible brush texture (not low-poly 3D, not flat vector, no glossy 3D render). The planes meet at hard edges, with no cross-hatching, no smooth gradients and no photographic detail. Facets are tightest and sharpest on the device. The dark background wall, shadowy space and plain table surface are painted with larger, calmer, looser angular strokes and much less detail. Very dark and low-key: deep navy, slate and truly black shadow. Strong contrast and strongly saturated colour, with cool indigo-blue shadows against glowing amber-orange and violet-purple rim highlights. The rest stays dark, not greyed out. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:35:02",
+  "rounds": [
+    {
+      "id": "20261204-203407-2d33",
+      "created": "2026-12-04T20:34:36",
+      "mode": "new",
+      "notes": "A magic device with a geometric shape, like the configuration puzzlebox, on a table, with detailing on the side",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A cube-shaped magic puzzle device with interlocking geometric faces rests alone on a plain dark table, centred in the middle third of a vertical 2:3 portrait composition, with the empty table top forming a simple lower quarter. A few simple inlaid line patterns run across its sides. Its seams glow softly, amber-orange on one side and violet-purple on the other, meeting at the top. The mood is quiet and mysterious, with minimal effects. Hand-painted 2D digital painting built from small angular, straight-edged brush strokes that read as faceted planes, each with visible brush texture (not low-poly 3D, not flat vector, no glossy 3D render). The planes meet at hard edges, with no cross-hatching, no smooth gradients and no photographic detail. Facets are tightest and sharpest on the device. The dark background wall, shadowy space and plain table surface are painted with larger, calmer, looser angular strokes and much less detail. Very dark and low-key: deep navy, slate and truly black shadow. Strong contrast and strongly saturated colour, with cool indigo-blue shadows against glowing amber-orange and violet-purple rim highlights. The rest stays dark, not greyed out. No text, no frame, no border.",
+      "images": [
+        "20261204-203407-2d33-1.png",
+        "20261204-203407-2d33-2.png",
+        "20261204-203407-2d33-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:35:02",
+      "action": "replaced",
+      "round": "20261204-203407-2d33",
+      "option": 1,
+      "backup": "20261204-203501.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "Hand-painted 2D digital painting built from small angular, straight-edged brush strokes that read as faceted planes, each with visible brush texture inside it (not low-poly 3D, not flat vector, no glossy 3D render). The strokes are small against the whole picture: a hand takes about half a dozen strokes and a face a dozen or so, with hard edges between planes and no fine strands in hair or fur, no cross-hatching, no smooth gradients and no photographic detail. The facets are tightest and sharpest on the subject and the objects right around it, while the quiet areas (dark background walls, open shadowy space and the plain foreground surface) are painted with larger, calmer, looser angular strokes and much less detail, in the same technique so they stay restful behind the subject. The image is very dark and low-key: most of it sits in deep navy, slate and near-black shadow, with the darkest darks truly black and only small areas reaching bright light. The contrast is strong and the colour strongly saturated, with cool indigo-blue shadows against intense glowing amber-orange and violet-purple light that throws rim highlights onto nearby facets but leaves the rest of the picture dark, not lightened or greyed out.",
+  "style_from": "82.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

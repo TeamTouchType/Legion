@@ -1,0 +1,77 @@
+{
+  "id": 101,
+  "prompt": "The gatekeeper from reference image 1, seen from behind, has already passed through the tall half-open dark stone gates. He walks unhurried down the dim passage beyond, small in the middle distance. He is a hooded figure in a long, ragged, feathered indigo cloak with a small spiked crown, one bony hand holding a long key-shaped staff with a ring head and a violet gem. The gates frame both sides of the foreground, their narrow arched windows lit dim violet, and plain flat stone floor fills the lower quarter. Vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Fairly large strokes mostly blend into similar neighbours, with broken marks only as an accent on the feathers. Edges are mixed crisp and soft, forms read as solid lit volumes, and small detail is sparse: no fine strands, no cross-hatching, no glossy render. The painting is low-key, with near-black darks, mid-light highlights and saturated violet, indigo and cold blue with small ochre accents. Violet light rims the cloak crisply, then falls off into darkness. The gates and passage are loose, broad, soft-edged rounded strokes in a few large low-contrast shapes, with no blur and no fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:53:56",
+  "rounds": [
+    {
+      "id": "20261204-225226-3f5a",
+      "created": "2026-12-04T22:52:49",
+      "mode": "change",
+      "notes": "He should have already passed through the gates and be walking off into the distance smaller",
+      "reference": "20261204-225050-96f2/2",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-225226-3f5a-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "The gatekeeper from reference image 1, seen from behind, has already passed through the tall half-open dark stone gates. He walks unhurried down the dim passage beyond, small in the middle distance. He is a hooded figure in a long, ragged, feathered indigo cloak with a small spiked crown, one bony hand holding a long key-shaped staff with a ring head and a violet gem. The gates frame both sides of the foreground, their narrow arched windows lit dim violet, and plain flat stone floor fills the lower quarter. Vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Fairly large strokes mostly blend into similar neighbours, with broken marks only as an accent on the feathers. Edges are mixed crisp and soft, forms read as solid lit volumes, and small detail is sparse: no fine strands, no cross-hatching, no glossy render. The painting is low-key, with near-black darks, mid-light highlights and saturated violet, indigo and cold blue with small ochre accents. Violet light rims the cloak crisply, then falls off into darkness. The gates and passage are loose, broad, soft-edged rounded strokes in a few large low-contrast shapes, with no blur and no fog. No text, no frame, no border.",
+      "images": [
+        "20261204-225226-3f5a-1.png",
+        "20261204-225226-3f5a-2.png",
+        "20261204-225226-3f5a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-225050-96f2",
+      "created": "2026-12-04T22:51:26",
+      "mode": "new",
+      "notes": "the gates from #64 Gatekeeper with the gatekeeper walking away from camera through them",
+      "reference": "",
+      "card_refs": [
+        64
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        135,
+        64
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "The gatekeeper from reference image 1 walks away from the viewer through the tall gates from reference image 1: a robed figure seen from behind in a long, ragged, feathered indigo cloak, with a hood and a small spiked crown, one bony hand holding a long key-shaped staff. The towering dark stone gates stand half open, with narrow arched windows lit dim violet, and a plain dim passage lies beyond. The figure is centred in the middle third at ordinary human scale, unhurried and quiet, with no magic. Plain flat stone floor fills the simple lower quarter. Vertical 2:3 portrait composition.\n\nThis is a hand-painted 2D digital painting with brush texture visible inside every shape, not low-poly 3D and not flat vector. The strokes on the figure are fairly large and mostly blend into similar neighbours, with broken marks only as an accent on the feathers. Edges are mixed crisp and soft, the forms read as solid lit volumes, and small detail is sparse. There are no fine strands, no cross-hatching and no glossy render. The painting is low-key, with near-black darks, mid-light highlights and saturated violet, indigo and cold blue with small ochre accents. Violet light rims the cloak crisply and then falls off quickly into darkness. The gates and background are loose, broad, soft-edged rounded strokes, simplified into a few large low-contrast shapes, with no blur and no fog.\n\nNo text, no frame, no border.",
+      "images": [
+        "20261204-225050-96f2-1.png",
+        "20261204-225050-96f2-2.png",
+        "20261204-225050-96f2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:53:56",
+      "action": "replaced",
+      "round": "20261204-225226-3f5a",
+      "option": 3,
+      "backup": "20261204-225355.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. On the subject, the strokes are lively and clearly visible, with broken marks as an accent where a surface has texture, but most strokes blend into neighbours of a similar value and colour, edges are a mix of crisp and soft, and forms read first as solid, lit volumes and the strokes second. The strokes are fairly large: a hand is five or six strokes and a face about a dozen, and small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. Values are dark and low-key: most of the picture sits in deep shadow, the darkest areas are true near-black, and the brightest highlights reach only a mid-light level, so the strong contrast comes from saturated glowing light set against black, not from white; colour is strongly saturated deep violet, indigo and cold blue with small warm ochre accents, never greyed or washed out, and the light rims forms with crisp bright edges before falling off quickly into darkness. The background and every large quiet area is painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other, simplified into a few large dark shapes with low contrast and little detail, like the painted backdrop of a fantasy illustration, with the brush texture visible and soft, not angular or broken up, and not photographic, with no depth-of-field blur, no bokeh and no realistic fog.",
+  "style_from": "101.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -1,0 +1,55 @@
+{
+  "id": 182,
+  "prompt": "A basic warrior from reference image 1, the same young man with short messy brown hair, a plain brown tunic, a leather belt, a round wooden shield and a simple spear, has just gulped a back-alley serum. His body is swollen far past its natural size: shoulders bulging, a thick neck, a chest straining the torn tunic, and neon green veins pumping across his arms, neck and face. He stands hunched mid-street with clenched fists, teeth bared, his eyes clouded a dull milky green, the shield and spear dropped at his feet, with an empty glass vial in one hand. He is shown at eye level in a narrow night alley. Behind him, soft dark walls and a few distant rooftops are painted as large calm masses, and a hooded dealer slips away far off. The lower quarter is plain, dark street ground. The veins give off a small saturated neon-green glow, the main light, at a mid-light value and never white, set against deep near-black blues, charcoal and true black shadows. The mood is grim and ordinary. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from broad, flat-ish strokes that mostly blend into neighbours, so the forms read as solid, lit volumes. Edges are mostly soft, with a few crisp accents. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy finish. The colour is rich and saturated. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, in dark blues at low contrast, with no depth-of-field blur, bokeh or fog. Vertical 2:3 portrait composition, with the subject in the middle third. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:18:21",
+  "rounds": [
+    {
+      "id": "20261204-235804-8347",
+      "created": "2026-12-04T23:58:45",
+      "mode": "new",
+      "notes": "A basic warrior that as taken a serum that has enraged and filled him with magical bane juice looking like a huge man on steroid with neon green veins pumping through him",
+      "reference": "",
+      "card_refs": [
+        3
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        235,
+        228
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A basic warrior from reference image 1, the same young man with short messy brown hair, a plain brown tunic, a leather belt, a round wooden shield and a simple spear, has just gulped a back-alley serum. His body is swollen far past its natural size: shoulders bulging, a thick neck, a chest straining the torn tunic, and neon green veins pumping across his arms, neck and face. He stands hunched mid-street with clenched fists, teeth bared, his eyes clouded a dull milky green, the shield and spear dropped at his feet, with an empty glass vial in one hand. He is shown at eye level in a narrow night alley. Behind him, soft dark walls and a few distant rooftops are painted as large calm masses, and a hooded dealer slips away far off. The lower quarter is plain, dark street ground. The veins give off a small saturated neon-green glow, the main light, at a mid-light value and never white, set against deep near-black blues, charcoal and true black shadows. The mood is grim and ordinary. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from broad, flat-ish strokes that mostly blend into neighbours, so the forms read as solid, lit volumes. Edges are mostly soft, with a few crisp accents. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy finish. The colour is rich and saturated. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, in dark blues at low contrast, with no depth-of-field blur, bokeh or fog. Vertical 2:3 portrait composition, with the subject in the middle third. No text, no frame, no border.",
+      "images": [
+        "20261204-235804-8347-1.png",
+        "20261204-235804-8347-2.png",
+        "20261204-235804-8347-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:18:21",
+      "action": "replaced",
+      "round": "20261204-235804-8347",
+      "option": 3,
+      "backup": "20261205-001821.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art: the subject is built from broad, flat-ish strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones kept as accents where a surface has texture. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no photographic or glossy rendered finish. The picture is low-key and very dark, with most of it in deep near-black blues and charcoal and true blacks in the shadows. The brightest accents reach only a mid-light value, never white, in a small saturated violet-magenta glow that is the main light source and casts strong local contrast against the dark, with colour throughout kept rich and saturated rather than greyed. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, in dark saturated blues at lower contrast and with less detail than the subject. Any scene-setting shapes there are a few large soft masses with the brush texture still visible, not angular and not photographic, with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "182.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

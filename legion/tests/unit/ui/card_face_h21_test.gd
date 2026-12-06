@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## 21 Oct owner batch, card face (design/owner-feedback-2026-10-21.md H10, H12, H14, H16, H17, H19,
-## H20, H21): rules text never runs past its well, selection brackets draw above the zones, card
-## names stay on one line at a shrunk size, and the face parts keep their places.
+## H20, H21), updated for the Gilt card (5 Dec 2026): no rules text on a front, selection brackets draw
+## above the zones, card names stay whole on one line inside the banner, the category word is centred.
 
 ## Dante (#36): the longest unit rules text in the database.
 const LONG_TEXT_ID := 36
@@ -55,16 +55,13 @@ func test_fit_para_text_that_fits_is_shown_whole() -> void:
 	assert_str(CardTextLayout.shown_text(tp, "")).is_equal("Draw a card.")
 
 
-func test_left_pane_card_rules_text_stays_inside_its_well() -> void:
+## Gilt card (owner, 5 Dec 2026): the front shows art, name and category only; the rules live on the
+## flipped back and in the side panel, so no rules paragraph is ever drawn on a front.
+func test_gilt_front_draws_no_rules_paragraph() -> void:
 	for id in [LONG_TEXT_ID, 147, 45, 182, 185]:
 		var w := _widget(_view(id), "mini", PANE)
-		var s := PANE.x / CardWidget.SIZES["hand"].x
-		var t: Array = CardLayouts.TALL["text"]
-		var well_bottom := (float(t[1]) + float(t[3])) * s
 		var paras := (await _trace(w)).filter(func(r): return r[0] == "para")
-		assert_int(paras.size()).is_equal(1)
-		var r: Array = paras[0]
-		assert_float((r[2] as Vector2).y + float(r[4])).override_failure_message("card %d text runs past its well" % id).is_less_equal(well_bottom + 0.5)
+		assert_int(paras.size()).override_failure_message("card %d draws rules on its front" % id).is_equal(0)
 
 
 # ---------------------------------------------------------------- H12 selection brackets
@@ -93,15 +90,18 @@ func _name_lines(trace: Array, nm: String) -> Array:
 # ---------------------------------------------------------------- H14 / H19 one-line names
 
 func test_long_names_show_whole_on_one_line_on_every_kind() -> void:
-	# Anduras (#99), Drako (#185), Saviour Appears (#165), Infernogate (#58).
+	# Anduras (#99), Drako (#185), Saviour Appears (#165), Infernogate (#58). Field tokens carry no name
+	# (the Gilt compact face); every full face prints the whole name once, inside the banner.
 	for id in [99, 185, 165, 58]:
-		for kind in ["board", "hand", "big"]:
-			var v := _view(id, "unit" if kind == "board" else "hand")
+		for kind in ["mini", "hand", "big"]:
+			var v := _view(id, "hand")
 			var nm := String(v["name"])
 			var w := _widget(v, kind)
-			var lines := _name_lines(await _trace(w), nm)
+			var lines := (await _trace(w)).filter(func(r): return r[0] == "line" and r.size() > 7 and r[7] == "name")
 			assert_int(lines.size()).override_failure_message("%s on %s: %d name lines" % [nm, kind, lines.size()]).is_equal(1)
 			assert_str(String(lines[0][1])).is_equal(nm)
+			var banner: Rect2 = lines[0][8]
+			assert_float(float(lines[0][4])).override_failure_message("%s overruns the banner on %s" % [nm, kind]).is_less_equal(banner.size.x * 520.0 / 570.0 + 0.5)
 
 
 func test_name_fit_shrinks_first_then_condenses_within_the_plate() -> void:
@@ -114,17 +114,19 @@ func test_name_fit_shrinks_first_then_condenses_within_the_plate() -> void:
 	assert_float(font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fit[0])).x * float(fit[1])).is_less_equal(75.01)
 
 
-# ---------------------------------------------------------------- H21 kind line on the left
+# ---------------------------------------------------------------- Gilt category line
 
-func test_spell_trap_and_power_kind_line_is_left_aligned_like_the_race() -> void:
-	# Shimmer Serum (Spell), Magic Cylinder (Trap), Marked by the Abyss (Power).
-	for id in [182, 45, 149]:
+func test_category_word_is_centred_under_the_name() -> void:
+	# Shimmer Serum (Spell), Magic Cylinder (Trap), Marked by the Abyss (Power), a Unit.
+	for id in [182, 45, 149, 1]:
 		var v := _view(id)
-		var kind_name := String(UIStyle.CATEGORY_NAMES[v["category"]])
 		var w := _widget(v, "hand")
-		var rows := (await _trace(w)).filter(func(r): return r[0] == "line" and String(r[1]) == kind_name)
+		var tr: Array = await _trace(w)
+		var rows := tr.filter(func(r): return r[0] == "line" and r.size() > 7 and r[7] == "category")
 		assert_int(rows.size()).is_equal(1)
-		assert_int(int(rows[0][5])).is_equal(HORIZONTAL_ALIGNMENT_LEFT)
+		assert_str(String(rows[0][1])).is_equal(GiltCardFace.category_word(v))
+		var mid := (rows[0][3] as Vector2).x + float(rows[0][4]) / 2.0
+		assert_float(mid).is_equal_approx(w.size.x / 2.0, 1.0)
 
 
 # ---------------------------------------------------------------- H16 rounded art window

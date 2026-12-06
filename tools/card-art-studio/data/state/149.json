@@ -1,0 +1,134 @@
+{
+  "id": 149,
+  "prompt": "A single human forearm and clenched fist rise from the lower left into the centre of the frame, held out over the edge of a dark abyss at night. Set into the inner wrist is the gem from reference image 1: a small elongated amber crystal with a pointed tip, bound in thin dark bronze wire, now sunk flush into the skin. The wire is drawn through the flesh like rough stitches. It pours out a bright, strongly saturated amber glow that lights the fist and casts warm light a short way up the arm, where faint lines of light follow the veins. Behind, a vast chasm opens into blue-black depths with a faint cold violet shimmer far below, broken cliffs on either side and a lone ruined watchtower on the far rim. The lower quarter is a plain dark rock ledge. The mood is a quiet, restrained oath of power. Vertical 2:3 portrait composition.\n\nThis is a hand-painted 2D digital painting with soft, visible brush texture; not 3D, not flat vector, not photographic. On the arm, strokes stay visible but blend into neighbours of similar value, with crisp and soft edges, so forms read as solid, lit volumes. The hand is about a dozen strokes, with sparse detail and no fine strands, cross-hatching or glossy rendering. Values are very dark and low-key, with near-black, saturated blue-black darks that are never greyed. The background is painted loosely in broad, soft, rounded strokes blending into a few large, dark, low-contrast shapes. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:55:46",
+  "rounds": [
+    {
+      "id": "20261205-025341-b29b",
+      "created": "2026-12-05T02:54:07",
+      "mode": "new",
+      "notes": "A human arm with the gem from Delayed Gratification embedded into the wrist emanating a bright powerful magical glow",
+      "reference": "",
+      "card_refs": [
+        41
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        133,
+        119
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A single human forearm and clenched fist rise from the lower left into the centre of the frame, held out over the edge of a dark abyss at night. Set into the inner wrist is the gem from reference image 1: a small elongated amber crystal with a pointed tip, bound in thin dark bronze wire, now sunk flush into the skin. The wire is drawn through the flesh like rough stitches. It pours out a bright, strongly saturated amber glow that lights the fist and casts warm light a short way up the arm, where faint lines of light follow the veins. Behind, a vast chasm opens into blue-black depths with a faint cold violet shimmer far below, broken cliffs on either side and a lone ruined watchtower on the far rim. The lower quarter is a plain dark rock ledge. The mood is a quiet, restrained oath of power. Vertical 2:3 portrait composition.\n\nThis is a hand-painted 2D digital painting with soft, visible brush texture; not 3D, not flat vector, not photographic. On the arm, strokes stay visible but blend into neighbours of similar value, with crisp and soft edges, so forms read as solid, lit volumes. The hand is about a dozen strokes, with sparse detail and no fine strands, cross-hatching or glossy rendering. Values are very dark and low-key, with near-black, saturated blue-black darks that are never greyed. The background is painted loosely in broad, soft, rounded strokes blending into a few large, dark, low-contrast shapes. No text, no frame, no border.",
+      "images": [
+        "20261205-025341-b29b-1.png",
+        "20261205-025341-b29b-2.png",
+        "20261205-025341-b29b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261205-025304-d7b8",
+      "created": "2026-12-05T02:53:32",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        73,
+        152
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A lean, bare-headed warrior woman with cropped dark hair kneels upright on a rock ledge at the rim of a vast chasm at night, her left hand pressed flat over her collarbone where a small amber sigil glows through her open leather collar. Her steady gaze is turned down into the abyss, and faint violet light rising from below lights her jaw and hands. A cracked copper coin lies dropped by her knee. Behind her, a broken stone bridge reaches into the dark, a ruined watchtower stands on the far cliff and a few crows circle. The figure sits in the middle third of a vertical 2:3 portrait composition, and the lower quarter is a plain dark ledge. The mood is quiet, resolved and ominous. It is a hand-painted 2D digital painting with visible, soft brush texture inside every shape; not a 3D render, not flat vector, not photographic. On the subject, strokes mostly blend into neighbours of similar value and colour, with mixed crisp and soft edges, so forms read as solid, lit volumes. Broken strokes are only a light accent, and the face stays calm. Detail is sparse and the strokes are fairly large, with no fine strands, no cross-hatching and no glossy rendering. Values are very dark and low-key, with near-black darks, and small pools of saturated violet and amber glow against deep blue-black shadows. The background is painted loosely in broad, soft-edged, rounded strokes that blend into a few large dark shapes, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-025304-d7b8-1.png",
+        "20261205-025304-d7b8-2.png",
+        "20261205-025304-d7b8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-235350-72d2",
+      "created": "2026-12-04T23:54:18",
+      "mode": "new",
+      "notes": "A human arm with the gem from Delayed Gratification embedded into the wrist emanating a magical glow",
+      "reference": "",
+      "card_refs": [
+        41
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        152,
+        81
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A bare, lean human forearm rises from the lower left into the centre of the picture, fingers half-closed. Set into the inside of the wrist is the gem from reference image 1: a small, elongated, six-sided amber crystal bound in thin dark wire, now sunk into the skin and glowing warm amber. Thin lines of light run a short way up the veins, and a faint violet glow seeps from the skin around it like a bruise. Behind the arm, at dusk, a wide dark chasm opens beyond a rocky ledge. A broken stone stair descends into it and a few crows circle far off. The lower quarter is plain dark rock. The mood is quiet and ominous, with the gem as the strongest light. Vertical 2:3 portrait composition, focal point in the middle third. Hand-painted 2D digital painting with visible, soft brush texture inside every shape; not a 3D render, not flat vector art, not photographic. On the arm, strokes stay visible but mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. Detail is sparse and strokes fairly large: the hand is about a dozen strokes, with no fine strands, no cross-hatching and no glossy rendering. Values are very dark and low-key, with near-black, saturated blue-black darks that are never greyed. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, dark, low-contrast shapes, never blurred or misted. No text, no frame, no border.",
+      "images": [
+        "20261204-235350-72d2-1.png",
+        "20261204-235350-72d2-2.png",
+        "20261204-235350-72d2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-232715-bad5",
+      "created": "2026-12-04T23:27:48",
+      "mode": "new",
+      "notes": "A human arm with the gem from Delayed Gratification embedded into the wrist emanating a magical glow",
+      "reference": "",
+      "card_refs": [
+        41
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        119,
+        169
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A bare human forearm rises upright through the centre of the frame, hand loosely open with fingers slightly curled, palm toward the viewer. Set into the inner wrist, as in reference image 1, is a small elongated amber crystal with a pointed tip, its top bound in thin coppery wire, now sunk into the skin as if it grew there. It gives off a warm amber glow that lights the palm and fingers, with faint violet light in the veins around it. A dark, ragged sleeve covers the lower forearm and fades into shadow, keeping the lower quarter simple and near-black. Behind it is a deep blue-black abyss, painted loosely in broad, soft, rounded strokes that blend into a few large, dark, low-contrast shapes. The mood is quiet and ominous, a mark of earned power, restrained rather than grand. This is a hand-painted 2D digital painting with soft, visible brush texture in every shape, not a 3D render, not flat vector art, not photographic. The fairly large strokes mostly blend into neighbours of similar value, with crisp and soft edges mixed, so the arm reads first as a solid, lit volume, and the skin stays calm and blended. Detail is sparse: the hand is about a dozen strokes, with no fine detail, no cross-hatching and no glossy rendering. The values are very dark and low-key, with near-black saturated shadows, highlights only at a dim middle value, and one small pool of vivid amber glow. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261204-232715-bad5-1.png",
+        "20261204-232715-bad5-2.png",
+        "20261204-232715-bad5-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:55:46",
+      "action": "replaced",
+      "round": "20261205-025341-b29b",
+      "option": 2,
+      "backup": "20261205-025545.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible, soft brush texture inside every shape; not a 3D render, not flat vector art, not photographic. On the subject, strokes stay visible but mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the marks second; broken strokes appear only as a light accent where a surface has texture, while faces, skin and large planes stay calmer and more blended. Detail is sparse and the strokes are fairly large against the picture: a hand is about a dozen strokes and a face not many more, with no fine individual strands, no cross-hatching, no glossy rendering and no photographic detail. The values are very dark and low-key, with most of the image in deep shadow, the darkest areas near-black and even the brightest highlights only reaching a dim middle value; contrast comes from small pools of strongly saturated glowing light (vivid violet and warm amber) set against saturated deep blue-black shadows, with no greying or lifting of the darks. The background and every large quiet area is painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, dark, low-contrast shapes with little detail, like the painted backdrop of a fantasy illustration, the brush texture still visible and soft, never blurred, misted or photographic.",
+  "style_from": "149.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

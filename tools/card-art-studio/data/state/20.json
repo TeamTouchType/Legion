@@ -1,0 +1,91 @@
+{
+  "id": 20,
+  "prompt": "A courageous armoured soldier strides forward on a windswept hilltop, seen from a low angle, a glowing gold two-handed greatsword nearly his own height resting over his shoulder. He wears a horned dark helm, white-and-black angular pauldrons and a black robe with white panels and gold sigils, and deep red sashes stream in the wind. Low broken stones and a dim dusk sky lie behind him, with no portal. The mood is steady and resolute. Vertical 2:3 portrait composition. Painted in small, flat, angular strokes with mostly hard edges, so cloth and armour are built from short overlapping planes of colour rather than blended modelling, with the finest marks kept on the figure and the glowing blade. The sky, distant stones and open ground are broad, calm areas of a few large, softly blocky shapes with little texture, restful behind the subject. Limited palette of muted slate blue-grey, near-black and off-white, accented with saturated deep red and warm yellow-gold as the main light, in moderate backlit contrast from deep darks to bright highlights. No fine strands, no cross-hatching, no smooth airbrushed gradients, no photographic texture, no glossy 3D-render sheen. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A courageous armored soldier stands tall on a dark stone ledge, seen from a low angle, both gauntleted hands clasped on a long glowing gold blade held upright before him. He wears a horned dark helm, white-and-black angular pauldrons and a black robe with white panels and gold sigils, while deep red sashes stream sideways in the wind. Behind his head blazes a huge golden sun-disc holding faint faces of ancestral heroes, ringed by arcing gold flame wisps, set against ruined gothic towers and stormy slate clouds. The mood is resolute and solemn. This is a vertical 2:3 portrait composition: above, more storm sky and the top of the glowing disc; below, the robe's hem and crumbling stone steps. Forms are built from many small, flat, angular strokes laid side by side, so cloth, stone and sky read as loosely fractured patches of colour with crisp, slightly jagged edges. The mark size stays fairly even everywhere, so architecture and clouds carry the same broken surface as the figure, while faces and hands are lightly suggested by a few planes. The palette is restricted to cool slate blues and greys, near-black, off-white, a deep red and a warm yellow-gold. Value contrast is high, and the glowing light brightens nearby strokes rather than producing soft bloom. There are no smooth gradients, no fine line work or hatching, no individually rendered strands or micro-detail, and no glossy or photographic rendering. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:57:16"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:57:16",
+  "rounds": [
+    {
+      "id": "20261204-195522-e59b",
+      "created": "2026-12-04T19:55:47",
+      "mode": "change",
+      "notes": "Sword should be longer more like a greatsword and there should be no portal behind him",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A courageous armoured soldier strides forward on a windswept hilltop, seen from a low angle, a glowing gold two-handed greatsword nearly his own height resting over his shoulder. He wears a horned dark helm, white-and-black angular pauldrons and a black robe with white panels and gold sigils, and deep red sashes stream in the wind. Low broken stones and a dim dusk sky lie behind him, with no portal. The mood is steady and resolute. Vertical 2:3 portrait composition. Painted in small, flat, angular strokes with mostly hard edges, so cloth and armour are built from short overlapping planes of colour rather than blended modelling, with the finest marks kept on the figure and the glowing blade. The sky, distant stones and open ground are broad, calm areas of a few large, softly blocky shapes with little texture, restful behind the subject. Limited palette of muted slate blue-grey, near-black and off-white, accented with saturated deep red and warm yellow-gold as the main light, in moderate backlit contrast from deep darks to bright highlights. No fine strands, no cross-hatching, no smooth airbrushed gradients, no photographic texture, no glossy 3D-render sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-195522-e59b-1.png",
+        "20261204-195522-e59b-2.png",
+        "20261204-195522-e59b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-195253-92b5",
+      "created": "2026-12-04T19:53:17",
+      "mode": "change",
+      "notes": "There should not be people in the golden portal above him, and should be a bit less epic, in a fighting stance that make shim look brave",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A courageous armoured soldier braces in a low fighting stance on cracked flagstones of a quiet ruined courtyard, seen at eye level in three-quarter view, left foot forward, knees bent, both gauntleted hands gripping a glowing gold blade angled forward in a guard toward an unseen foe. He wears a horned dark helm, white-and-black angular pauldrons and a black robe with white panels and gold sigils, with deep red sashes swinging behind him. Behind his shoulder hangs a modest, plain golden portal of empty light, with no figures or faces in it, low over a few broken walls under an overcast dusk sky. The mood is steady and brave rather than grand. Vertical 2:3 portrait composition. Painted in small, flat, angular strokes with mostly hard edges, so forms like cloth and armour are built from short overlapping planes of colour rather than blended modelling, with the finest and most broken marks kept on the figure and the glowing shapes right around it. The sky, distant ruins and open ground are painted as broad, calm areas of a few large, softly blocky shapes with little texture, so they stay restful behind the subject. The palette is a limited set of muted slate blue-grey, near-black and off-white, accented with saturated deep red and a warm yellow-gold that serves as the main light source. Values run from deep darks to bright highlights in moderate, backlit contrast. There are no fine strands or threads, no cross-hatching, no smooth airbrushed gradients, no photographic texture and no glossy 3D-render sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-195253-92b5-1.png",
+        "20261204-195253-92b5-2.png",
+        "20261204-195253-92b5-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-194655-9530",
+      "created": "2026-12-04T19:47:28",
+      "mode": "change",
+      "notes": "There should not be people in the golden portal above him, and should be a bit less epic",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A courageous armored soldier in a horned dark helm, white-and-black angular pauldrons and a black robe with white panels and gold sigils walks steadily along a quiet ruined courtyard, seen at eye level in three-quarter view, his long glowing gold blade resting on one shoulder and deep red sashes hanging with only a light breeze. Above and behind him floats a modest, empty golden ring of light, plain and calm, casting a warm rim along his armor beneath overcast slate dusk. Low broken walls and a few columns frame him, and the mood is calm, steady and quietly determined. Vertical 2:3 portrait composition. Forms are built from many small, flat, angular strokes laid side by side, so cloth, stone and sky read as loosely fractured patches of colour rather than blended shading, with crisp, slightly jagged edges throughout. The mark size stays fairly even across the whole picture, so the background architecture and clouds carry the same broken, textured surface as the figure, while faces and hands are only lightly suggested by a few planes. The palette is restricted to cool slate blues and greys, near-black, off-white, a deep red and a warm yellow-gold. Value contrast is high, with the glowing ring brightening nearby strokes rather than producing soft bloom. There are no smooth gradients, no fine line work or hatching, no individually rendered strands or micro-detail, and no glossy or photographic rendering. No text, no frame, no border.",
+      "images": [
+        "20261204-194655-9530-1.png",
+        "20261204-194655-9530-2.png",
+        "20261204-194655-9530-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:57:16",
+      "action": "replaced",
+      "round": "20261204-195522-e59b",
+      "option": 3,
+      "backup": "20261204-195716.webp",
+      "prev_prompt": "A courageous armored soldier stands tall on a dark stone ledge, seen from a low angle, both gauntleted hands clasped on a long glowing gold blade held upright before him. He wears a horned dark helm, white-and-black angular pauldrons and a black robe with white panels and gold sigils, while deep red sashes stream sideways in the wind. Behind his head blazes a huge golden sun-disc holding faint faces of ancestral heroes, ringed by arcing gold flame wisps, set against ruined gothic towers and stormy slate clouds. The mood is resolute and solemn. This is a vertical 2:3 portrait composition: above, more storm sky and the top of the glowing disc; below, the robe's hem and crumbling stone steps. Forms are built from many small, flat, angular strokes laid side by side, so cloth, stone and sky read as loosely fractured patches of colour with crisp, slightly jagged edges. The mark size stays fairly even everywhere, so architecture and clouds carry the same broken surface as the figure, while faces and hands are lightly suggested by a few planes. The palette is restricted to cool slate blues and greys, near-black, off-white, a deep red and a warm yellow-gold. Value contrast is high, and the glowing light brightens nearby strokes rather than producing soft bloom. There are no smooth gradients, no fine line work or hatching, no individually rendered strands or micro-detail, and no glossy or photographic rendering. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "Painted in small, flat, angular strokes with mostly hard edges, so forms like cloth and armour are built from short overlapping planes of colour rather than blended modelling, with the finest and most broken marks kept on the figure and the glowing shapes right around it. The sky, distant ruins and open ground are painted as broad, calm areas of a few large, softly blocky shapes with little texture, so they stay restful behind the subject. The palette is a limited set of muted slate blue-grey, near-black and off-white, accented with saturated deep red and a warm yellow-gold that serves as the main light source; values run from deep darks to bright highlights in moderate, backlit contrast. There are no fine strands or threads, no cross-hatching, no smooth airbrushed gradients, no photographic texture and no glossy 3D-render sheen.",
+  "style_from": "20.webp",
+  "prompt_v": 2,
+  "style_v": 2
+}

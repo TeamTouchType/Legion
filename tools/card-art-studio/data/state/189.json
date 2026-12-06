@@ -1,0 +1,78 @@
+{
+  "id": 189,
+  "prompt": "A towering owlbear druid fills a vertical 2:3 portrait composition, alone, legendary and very epic, seen from slightly below: an owl-headed figure with fierce amber eyes and a heavy mantle of brown and umber feathers over a deep olive robe marked with pale cream spirals and hung with bone charms. One furred bear paw grips a plain, gnarled wooden staff whose top splits into a few bare, twisting branches. His other arm reaches forward, ending in a slate-blue scaled taloned claw that trails a curl of pale cream light, the one glow in the gloom. Behind him rise a dark forest canopy and towering trunks. Below, the robe falls to mossy ground among a few plain, weathered standing stones with bare, unmarked faces. The mood is dark, mystical and majestic. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Lively, fairly large strokes build the subject, a hand in five or six marks and a face in a dozen. Most strokes blend into similar neighbours, so forms read as solid lit volumes, with broken tapering marks only as an accent on feathers and fur, and calmer, blended passages on the face and robe. Edges mix crisp and soft. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with near-black darks and pale cream highlights giving strong contrast. Colour is moderately saturated in earthy browns, deep olive greens and muted slate blue-greys. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail, its trees and stones a few large dim masses. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A towering owlbear druid stands in a vertical 2:3 portrait composition, an owl-headed figure with fierce amber eyes and a heavy mantle of brown and umber feathers over a deep olive robe marked with pale cream spirals and hung with bone charms. One furred bear paw grips a gnarled staff crowned with stacked carved owl masks; the other arm reaches forward ending in a scaled slate-blue taloned claw trailing pale light. Behind him rise glowing cream spirits of a great owl and a scaled serpent-bird, their wings sweeping around him. Above, the scene continues into dark forest canopy and the spirits' upper wings; below, the robe falls to mossy ground among rune-carved standing stones and silent hooded owl-headed followers. The mood is dark, mystical and very epic. Hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Lively, fairly large strokes build the subject, a hand in five or six marks and a face in a dozen. Most strokes blend into similar neighbours, so forms read as solid lit volumes, with broken tapering marks only as an accent on feathers and fur. Edges mix crisp and soft. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is low-key with near-black darks and pale cream glow highlights giving strong contrast, in moderately saturated earthy browns, deep olive greens and muted slate blue-greys. The background is painted loosely with broad, soft-edged, rounded strokes blending gently, lower in contrast and detail, its trees and stones a few large dim masses, never blurred or fogged. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:14:30"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:14:30",
+  "rounds": [
+    {
+      "id": "20261205-011329-15fc",
+      "created": "2026-12-05T01:13:49",
+      "mode": "change",
+      "notes": "Remove the arcane symbols from the rocks in the background and remove the owl engravings from the staff",
+      "reference": "20261205-010937-ee3a/0",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-011329-15fc-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A towering owlbear druid fills a vertical 2:3 portrait composition, alone, legendary and very epic, seen from slightly below: an owl-headed figure with fierce amber eyes and a heavy mantle of brown and umber feathers over a deep olive robe marked with pale cream spirals and hung with bone charms. One furred bear paw grips a plain, gnarled wooden staff whose top splits into a few bare, twisting branches. His other arm reaches forward, ending in a slate-blue scaled taloned claw that trails a curl of pale cream light, the one glow in the gloom. Behind him rise a dark forest canopy and towering trunks. Below, the robe falls to mossy ground among a few plain, weathered standing stones with bare, unmarked faces. The mood is dark, mystical and majestic. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Lively, fairly large strokes build the subject, a hand in five or six marks and a face in a dozen. Most strokes blend into similar neighbours, so forms read as solid lit volumes, with broken tapering marks only as an accent on feathers and fur, and calmer, blended passages on the face and robe. Edges mix crisp and soft. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with near-black darks and pale cream highlights giving strong contrast. Colour is moderately saturated in earthy browns, deep olive greens and muted slate blue-greys. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail, its trees and stones a few large dim masses. No text, no frame, no border.",
+      "images": [
+        "20261205-011329-15fc-1.png",
+        "20261205-011329-15fc-2.png",
+        "20261205-011329-15fc-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-010937-ee3a",
+      "created": "2026-12-05T01:10:17",
+      "mode": "change",
+      "notes": "Remove the floating golden spritis from above him, and remove any background characters, just focus on the druid himself",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-010937-ee3a-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A towering owlbear druid fills a vertical 2:3 portrait composition, alone and very epic: an owl-headed figure with fierce amber eyes and a heavy mantle of brown and umber feathers over a deep olive robe marked with pale cream spirals and hung with bone charms. One furred bear paw grips a gnarled staff crowned with stacked carved owl masks; his other arm reaches forward, ending in a slate-blue scaled taloned claw that trails a single curl of pale cream light, the one glow in the gloom. Above him, dark forest canopy and towering trunks; below, the robe falls to mossy ground among a few rune-carved standing stones. The mood is dark, mystical and majestic. Hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Lively, fairly large strokes build the subject, a hand in five or six marks, a face in a dozen. Most strokes blend into similar neighbours, so forms read as solid lit volumes, with broken tapering marks only as an accent on feathers and fur. Edges mix crisp and soft. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is low-key with near-black darks and pale cream highlights giving strong contrast, in moderately saturated earthy browns, deep olive greens and muted slate blue-greys. The background is painted loosely with broad, soft-edged, rounded strokes blending gently, lower in contrast and detail, its trees and stones a few large dim masses. No text, no frame, no border.",
+      "images": [
+        "20261205-010937-ee3a-1.png",
+        "20261205-010937-ee3a-2.png",
+        "20261205-010937-ee3a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:14:30",
+      "action": "replaced",
+      "round": "20261205-011329-15fc",
+      "option": 3,
+      "backup": "20261205-011429.webp",
+      "prev_prompt": "A towering owlbear druid stands in a vertical 2:3 portrait composition, an owl-headed figure with fierce amber eyes and a heavy mantle of brown and umber feathers over a deep olive robe marked with pale cream spirals and hung with bone charms. One furred bear paw grips a gnarled staff crowned with stacked carved owl masks; the other arm reaches forward ending in a scaled slate-blue taloned claw trailing pale light. Behind him rise glowing cream spirits of a great owl and a scaled serpent-bird, their wings sweeping around him. Above, the scene continues into dark forest canopy and the spirits' upper wings; below, the robe falls to mossy ground among rune-carved standing stones and silent hooded owl-headed followers. The mood is dark, mystical and very epic. Hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Lively, fairly large strokes build the subject, a hand in five or six marks and a face in a dozen. Most strokes blend into similar neighbours, so forms read as solid lit volumes, with broken tapering marks only as an accent on feathers and fur. Edges mix crisp and soft. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is low-key with near-black darks and pale cream glow highlights giving strong contrast, in moderately saturated earthy browns, deep olive greens and muted slate blue-greys. The background is painted loosely with broad, soft-edged, rounded strokes blending gently, lower in contrast and detail, its trees and stones a few large dim masses, never blurred or fogged. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector): the subject is built from lively, fairly large strokes, so a hand takes about five or six marks and a face a dozen. Most strokes blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Broken, tapering marks appear as an accent only where a surface is textured, with calmer, more blended passages on faces, skin, cloth and large planes, and edges are a mix of crisp and soft. Small detail is sparse: no fine individual strands, no cross-hatching, no photographic detail, no glossy 3D render. The picture is dark and low-key, mostly deep shadow with near-black darks, and a few pale cream highlights from a soft glow give strong contrast against the gloom. Colour is moderately saturated in earthy browns, deep olive greens and muted slate blue-greys, never greyed out or washed light. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject. Any scene-setting shapes in it are a few large, soft, dim masses with the brush texture still visible, never blurred, fogged or photographic.",
+  "style_from": "189.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

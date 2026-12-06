@@ -1,0 +1,36 @@
+{
+  "id": 133,
+  "prompt": "A lean wild dog, coyote-like, with large upright pointed ears and calm amber eyes, stands squarely on a low rocky rise in three-quarter view, body angled to the right and head turned toward the viewer, bushy tail hanging low behind it. Its coat is mottled warm ochre and tan over dark slate-blue, and a small bright cyan crackle of lightning flickers at its shoulder. Behind it, a stormy night sky of deep blues and indigo with one pale streak of cyan light, distant crags as a few large soft shapes, and dark grass tufts at the lower corners. This is a vertical 2:3 portrait composition: the stormy sky continues above the ears and the dark rocky ground extends below the paws. A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector art. On the subject, medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes; the face takes about a dozen strokes, small detail is sparse, edges are mostly soft with a few crisp ones at the silhouette, and slightly broken marks are only a light accent in the fur. There are no fine fur strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with near-black shadows, highlights stopping at mid-light, and strongly saturated colour under cool, moonlit-like light. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail than the wild dog, with no blur, bokeh or fog. The mood is quiet and watchful. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172503-b8dd",
+      "created": "2026-12-05T17:25:39",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172503-b8dd-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A lean wild dog, coyote-like, with large upright pointed ears and calm amber eyes, stands squarely on a low rocky rise in three-quarter view, body angled to the right, head turned toward the viewer, bushy tail hanging low behind it. Its coat is mottled warm ochre and tan over dark slate-blue, with a small bright cyan crackle of lightning at its shoulder. Behind it is a stormy night sky of deep blues and indigo, one pale cyan streak at upper left, distant crags as a few large soft shapes, and dark grass tufts at both lower corners. Vertical 2:3 portrait composition: the dog stays centred at its current size, more stormy sky extends above the ears and dark rocky ground extends below the paws. This is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D, not flat vector. On the dog, medium-sized strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes. The face is about a dozen strokes, small detail is sparse, and edges are mostly soft with a few crisp ones at the silhouette. Slightly broken marks are only a light accent in the fur. There are no fine fur strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with near-black shadows, highlights stopping at mid-light, and strongly saturated colour under cool moonlit light. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail than the dog, with no blur, bokeh or fog. The mood is quiet and watchful. No text, no frame, no border.",
+      "images": [
+        "20261205-172503-b8dd-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector art. On the subject, the strokes are medium-sized and mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the brushwork second; a face takes about a dozen strokes, and small detail is sparse. Edges are mostly soft with a few crisp ones at the silhouette, and slightly broken marks appear only as a light accent where a surface has texture; there is no fine strand-by-strand texture, no cross-hatching, no photographic detail and no glossy 3D render. The picture is dark and low-key, with near-black shadows, most values in the deep-dark range and highlights stopping at mid-light. Colour is strongly saturated: deep cool blues and indigo dominate, set against warm ochre and tan on the subject, with a few small bright cyan-blue highlights from cool, moonlit-like light. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject. Any scene-setting forms there are a few large soft shapes, calm and still clearly painted, with no blur, bokeh or fog effects.",
+  "style_from": "133.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

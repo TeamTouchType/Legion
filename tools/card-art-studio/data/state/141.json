@@ -1,0 +1,169 @@
+{
+  "id": 141,
+  "prompt": "Bahatia, a great dragon of white, grey and black scales, crouches low and broad-chested, compact rather than tall, filling the frame. Sturdy forelegs grow from its shoulders and stand wide, claws resting on two stone columns. Graceful wings spread in front of two dark obelisks. Its horned head is raised proudly beneath three overlapping rings of gold, pale silver-blue and violet-sheened black. Their warm golden light catches its brow, chest and claws against a deep blue twilight sky. The mood is majestic and awe-inspiring. Vertical 2:3 portrait composition. Hand-painted 2D digital painting with visible brush texture inside every shape, not 3D render, not flat vector. On the dragon, short lively strokes mostly blend into neighbours of similar value. Edges are crisp and soft, so forms read as solid lit volumes. A few angular accents sit on the scales, with calmer passages on chest and wings. Strokes are large and small detail is sparse: no fine strands, no cross-hatching, no glossy render. Values are dark and low-key, with near-black shadows and a few near-white golden highlights. Colour is moderately saturated, deep blues against gold. Sky, obelisks and ground are painted loosely in broad, soft, rounded strokes as a few large low-contrast shapes. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A colossal black-and-silver dragon sits upright and frontal on a dark stone dais, vast gold-edged wings spread behind it, its horned head crowned with golden spikes and lit by green eyes. A glowing golden seam splits its pale silver chest, and a dark crimson tail coils at its clawed feet in a pool of golden light. Behind its head hang a golden halo, a pale icy-blue ring and a black crescent, interlocked. Two dark gold-lined stone towers flank it. An icy blue dragon head rises at left and a violet shadow dragon head at right, against a cloudy blue sky with floating rock islands. The mood is majestic and very epic. It is a vertical 2:3 portrait composition, with wingtips and sky continuing above and the stone floor below. It is a hand-painted 2D digital painting with visible brush texture in every shape, not 3D, not flat vector. On the subject, short, lively strokes mostly blend into neighbours of similar value. Edges mix crisp and soft, and forms read as solid, lit volumes, with angular marks only as accents on the scales. The strokes are large and small detail is sparse: no fine strands, no cross-hatching, no glossy render. Values are dark and low-key, with near-black shadows and a few near-white golden highlights. Moderately saturated cool blues stand against warm gold, with notes of crimson and violet. The background is painted loosely in broad, soft-edged, rounded strokes, a few large low-contrast shapes with soft, visible brush texture. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T23:20:59"
+    },
+    {
+      "prompt": "A colossal dragon of dark grey and silver-white scales crouches low and wide, broad and massive rather than tall, its thick forelegs growing from heavy shoulders and braced in a sturdy stance, each great clawed foot planted on top of a squat stone column. Its wings spread wide and sweep forward in front of two dark obelisks. Its horned head juts forward with burning green eyes, and three rings hover behind it: gold, pale blue and violet-black. A ruined plateau lies under a deep dusk sky, with warm golden light from the rings catching scale edges. The mood is overwhelming majesty and dread. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. Short, lively strokes mostly blend into neighbours of similar value. Crisp and soft edges mix, so forms read as solid, lit volumes, with angular accents on the scales. Strokes are large, detail sparse, no fine strands, no cross-hatching, no glossy render. Near-black shadows and a few near-white highlights. Moderately saturated deep blues against gold. Broad, soft-edged, rounded, low-contrast background strokes. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-04T23:24:23"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:24:23",
+  "rounds": [
+    {
+      "id": "20261204-232206-a29f",
+      "created": "2026-12-04T23:22:33",
+      "mode": "change",
+      "notes": "Not as tall, legs coming out from shoulders not waist and resting on the columns, wings in front of the obelisks, and legs in a more sturdy pose, graceful and majestic, scales are white grey and black, three overlapping rings above its head",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        72,
+        200
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Bahatia, a great dragon of white, grey and black scales, crouches low and broad-chested, compact rather than tall, filling the frame. Sturdy forelegs grow from its shoulders and stand wide, claws resting on two stone columns. Graceful wings spread in front of two dark obelisks. Its horned head is raised proudly beneath three overlapping rings of gold, pale silver-blue and violet-sheened black. Their warm golden light catches its brow, chest and claws against a deep blue twilight sky. The mood is majestic and awe-inspiring. Vertical 2:3 portrait composition. Hand-painted 2D digital painting with visible brush texture inside every shape, not 3D render, not flat vector. On the dragon, short lively strokes mostly blend into neighbours of similar value. Edges are crisp and soft, so forms read as solid lit volumes. A few angular accents sit on the scales, with calmer passages on chest and wings. Strokes are large and small detail is sparse: no fine strands, no cross-hatching, no glossy render. Values are dark and low-key, with near-black shadows and a few near-white golden highlights. Colour is moderately saturated, deep blues against gold. Sky, obelisks and ground are painted loosely in broad, soft, rounded strokes as a few large low-contrast shapes. No text, no frame, no border.",
+      "images": [
+        "20261204-232206-a29f-1.png",
+        "20261204-232206-a29f-2.png",
+        "20261204-232206-a29f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-231946-615f",
+      "created": "2026-12-04T23:20:10",
+      "mode": "change",
+      "notes": "Not as tall, legs coming out from shoulders not waist and resting on the columns, wings in front of the obelisks, and legs in a more sturdy pose",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        185,
+        200
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A colossal dragon of dark grey and silver-white scales crouches low and wide, broad and massive rather than tall, its thick forelegs growing from heavy shoulders and braced in a sturdy stance, each great clawed foot planted on top of a squat stone column. Its wings spread wide and sweep forward in front of two dark obelisks. Its horned head juts forward with burning green eyes, and three rings hover behind it: gold, pale blue and violet-black. A ruined plateau lies under a deep dusk sky, with warm golden light from the rings catching scale edges. The mood is overwhelming majesty and dread. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. Short, lively strokes mostly blend into neighbours of similar value. Crisp and soft edges mix, so forms read as solid, lit volumes, with angular accents on the scales. Strokes are large, detail sparse, no fine strands, no cross-hatching, no glossy render. Near-black shadows and a few near-white highlights. Moderately saturated deep blues against gold. Broad, soft-edged, rounded, low-contrast background strokes. No text, no frame, no border.",
+      "images": [
+        "20261204-231946-615f-1.png",
+        "20261204-231946-615f-2.png",
+        "20261204-231946-615f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-231550-d625",
+      "created": "2026-12-04T23:16:18",
+      "mode": "change",
+      "notes": "Not as tall, wings in front of the obelisks, and legs in a more sturdy pose",
+      "reference": "20261204-231413-8528/1",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-231550-d625-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A massive dragon of grey, black and white scales sits frontal on a dark stone dais. Its body is compact and broad, with a deep, wide chest and its head held lower, crowned with golden-spiked horns and lit by green eyes. Its thick front legs are planted wide apart with claws gripping the steps, and its haunches sit low and braced in a heavy, grounded stance. Its gold-edged wings spread wide in front of two dark, gold-lined stone towers, overlapping and partly hiding them. A soft golden seam glows down its pale chest, and its tail coils at its feet in golden light. Above its head hang three interlocked rings: a golden halo, an icy-blue ring and a black crescent with a violet sheen. Behind them is a cloudy blue sky with distant floating rocks. The mood is majestic and powerful, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. On the dragon, large, lively strokes mostly blend into neighbours of similar value. Edges mix crisp and soft, so forms read as solid, lit volumes. Small detail is sparse, with no fine strands and no glossy render. The values are dark, with near-black shadows and a few near-white golden highlights, and the colour is moderately saturated, cool blues against warm gold. The sky and towers are painted loosely in broad, soft, rounded strokes as a few large low-contrast shapes. No text, no frame, no border.",
+      "images": [
+        "20261204-231550-d625-1.png",
+        "20261204-231550-d625-2.png",
+        "20261204-231550-d625-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-231413-8528",
+      "created": "2026-12-04T23:14:34",
+      "mode": "change",
+      "notes": "a bit less epic, no extra creatures just focus on the one dragon, who's scales are made of grey, black, and white colours, keeping the three rings above his head",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-231413-8528-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A large dragon of grey, black and white scales sits upright and frontal on a dark stone dais. Its wings spread wide behind it with gold-trimmed edges, and its horned head is crowned with golden spikes, with green eyes. A soft golden seam glows down its pale white-grey chest, and its grey-black tail coils at its clawed feet in a pool of golden light. Above its head hang three interlocked rings: a golden halo, a pale icy-blue ring and a black crescent with a faint violet sheen. Two dark gold-lined stone towers flank it against a cloudy blue sky with distant floating rocks. The mood is majestic and powerful, with the one dragon as the clear focus. This is a vertical 2:3 portrait composition, with sky and wingtips extending above and the stone floor extending below.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the dragon, short, lively strokes mostly blend into neighbours of similar value. Edges mix crisp and soft, so forms read first as solid, lit volumes, with angular marks only as accents on the scales. Strokes are large and small detail is sparse: no fine strands, no cross-hatching, no glossy render. Values are dark and low-key, with near-black shadows and a few near-white golden highlights. Colour is moderately saturated, with cool blues against warm gold. The background is painted loosely in broad, soft-edged, rounded strokes as a few large low-contrast shapes with soft, visible brush texture.\n\nNo text, no frame, no border.",
+      "images": [
+        "20261204-231413-8528-1.png",
+        "20261204-231413-8528-2.png",
+        "20261204-231413-8528-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-231048-2e56",
+      "created": "2026-12-04T23:11:35",
+      "mode": "change",
+      "notes": "Less epic, no extra creatures just focus on the one dragon, who has grey black and gold colours coursing through him",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        72,
+        185
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A great dragon of charcoal grey and black scales stands on a high rocky outcrop, chest lifted, wings half-raised and head turned toward the viewer with calm, commanding golden eyes. Veins of glowing gold course through his dark hide along neck, ribs and wing bones, with paler grey on his belly and horns. Behind him lies a quiet dusk sky of deep blue-grey clouds over distant mountains. Warm golden light from the veins and a low sun catches his horns, claws and wing edges. The mood is powerful, regal and quietly menacing. It is a vertical 2:3 portrait composition, with the dragon filling most of the frame. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, short, lively strokes mostly blend into neighbouring strokes of similar value and colour. Edges mix crisp and soft, so forms read first as solid, lit volumes, with livelier marks only as accents on the scales. The strokes are large and small detail is sparse: no fine strands, no cross-hatching, no glossy render. Values are dark and low-key, with near-black shadows and a few near-white golden highlights giving strong contrast. Moderately saturated greys, blacks and deep blues stand against warm gold. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, a few large low-contrast shapes with soft, visible brush texture. No text, no frame, no border.",
+      "images": [
+        "20261204-231048-2e56-1.png",
+        "20261204-231048-2e56-2.png",
+        "20261204-231048-2e56-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:24:23",
+      "action": "replaced",
+      "round": "20261204-232206-a29f",
+      "option": 3,
+      "backup": "20261204-232423.webp",
+      "prev_prompt": "A colossal dragon of dark grey and silver-white scales crouches low and wide, broad and massive rather than tall, its thick forelegs growing from heavy shoulders and braced in a sturdy stance, each great clawed foot planted on top of a squat stone column. Its wings spread wide and sweep forward in front of two dark obelisks. Its horned head juts forward with burning green eyes, and three rings hover behind it: gold, pale blue and violet-black. A ruined plateau lies under a deep dusk sky, with warm golden light from the rings catching scale edges. The mood is overwhelming majesty and dread. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. Short, lively strokes mostly blend into neighbours of similar value. Crisp and soft edges mix, so forms read as solid, lit volumes, with angular accents on the scales. Strokes are large, detail sparse, no fine strands, no cross-hatching, no glossy render. Near-black shadows and a few near-white highlights. Moderately saturated deep blues against gold. Broad, soft-edged, rounded, low-contrast background strokes. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-04T23:20:59",
+      "action": "replaced",
+      "round": "20261204-231946-615f",
+      "option": 2,
+      "backup": "20261204-232059.webp",
+      "prev_prompt": "A colossal black-and-silver dragon sits upright and frontal on a dark stone dais, vast gold-edged wings spread behind it, its horned head crowned with golden spikes and lit by green eyes. A glowing golden seam splits its pale silver chest, and a dark crimson tail coils at its clawed feet in a pool of golden light. Behind its head hang a golden halo, a pale icy-blue ring and a black crescent, interlocked. Two dark gold-lined stone towers flank it. An icy blue dragon head rises at left and a violet shadow dragon head at right, against a cloudy blue sky with floating rock islands. The mood is majestic and very epic. It is a vertical 2:3 portrait composition, with wingtips and sky continuing above and the stone floor below. It is a hand-painted 2D digital painting with visible brush texture in every shape, not 3D, not flat vector. On the subject, short, lively strokes mostly blend into neighbours of similar value. Edges mix crisp and soft, and forms read as solid, lit volumes, with angular marks only as accents on the scales. The strokes are large and small detail is sparse: no fine strands, no cross-hatching, no glossy render. Values are dark and low-key, with near-black shadows and a few near-white golden highlights. Moderately saturated cool blues stand against warm gold, with notes of crimson and violet. The background is painted loosely in broad, soft-edged, rounded strokes, a few large low-contrast shapes with soft, visible brush texture. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject the brushwork is lively and broken, built from short, decisive, slightly angular strokes, but most blend into neighbouring strokes of similar value and colour. Edges mix crisp and soft, so forms read first as solid, lit volumes and the strokes second, with more angular marks kept as accents where surfaces are textured and calmer, more blended passages elsewhere. Strokes are large against the picture: a face would take about a dozen, a hand five or six. Small detail is sparse, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The values are dark and low-key, with true near-black shadows over much of the image and a few concentrated highlights rising almost to white where a warm, glowing light catches edges, giving strong contrast. Colour is moderately saturated rather than greyed: deep cool blues and blue-greys against warm golden light, with smaller notes of dark crimson and violet. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, simplified into a few large low-contrast shapes with little detail and soft, visible brush texture. They are never blurred, never photographic and never broken into angular pieces.",
+  "style_from": "141.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

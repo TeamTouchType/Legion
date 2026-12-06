@@ -1,0 +1,112 @@
+{
+  "id": 85,
+  "prompt": "A worn, ordinary hand seen from the side holds a small blank Rune Stone at the centre of the picture, gripped between thumb and fingers. The stone is a smooth, flat grey disc like the one in reference image 2. A thin, faint thread of violet light drifts into it, and the first lines of a simple rune glow softly on its face. Far behind, on a dark plain, stands the dim silhouette of the Last Foundation from reference image 1, a huge hunched stone colossus with a pale mask-like face, inside a faint ring of ritual light. The lower quarter is plain dark ground. The mood is quiet and the scale everyday, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with soft, visible brush texture, not a 3D render and not flat vector art. Forms read as solid, lit volumes built from fairly broad, blending strokes (the hand a dozen or so), with a gentle mix of crisp and soft edges and sparse small detail: no fine strands, no cross-hatching, no photographic detail. The picture is low-key, with near-black darks, mid-value lights and saturated blue-indigo, violet and copper-orange. The background is loose, broad, soft-edged rounded strokes in a few low-contrast dark-blue shapes, not angular, no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:27:55",
+  "rounds": [
+    {
+      "id": "20261204-222608-9d16",
+      "created": "2026-12-04T22:26:37",
+      "mode": "new",
+      "notes": "The dark black silhouette of the last foundation in the background being summoned by a magical ritual, and a hand wielding a blank Rune Stone capturing the energy to imbue the blank with the runic symbol",
+      "reference": "",
+      "card_refs": [
+        63,
+        83
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        133,
+        149
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A plain human hand at the centre of the picture holds up a small blank Rune Stone between thumb and fingers: a flat, rounded grey stone like the one in reference image 2, its face smooth. A thin thread of violet light reaches it from far away, and the first lines of a simple runic symbol are just starting to glow on its face. Far behind, small and low on the horizon, stands the near-black silhouette of the Last Foundation from reference image 1, a hunched mound of rock with tower-like spires on its back, inside a dim ring of ritual light. The lower quarter is plain dark ground. The mood is quiet and ordinary, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with soft, visible brush texture, not a 3D render and not flat vector art. Forms read as solid, lit volumes built from fairly broad strokes that blend gently, and small detail is sparse, with no fine strands and no cross-hatching. The picture is low-key, with true near-black darks and mid-value lights gathered at the stone. Saturated violet light falls on the fingers, set against deep indigo shadows with copper-orange accents. The background is painted in broad, soft, rounded, low-contrast dark-blue strokes like a painted backdrop, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-222608-9d16-1.png",
+        "20261204-222608-9d16-2.png",
+        "20261204-222608-9d16-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-222428-b0e8",
+      "created": "2026-12-04T22:24:56",
+      "mode": "new",
+      "notes": "The silhouette of the last foundation in the background being summoned by a magical ritual, and a hand wielding a blank Rune Stone capturing the energy to imbue the blank with the runic symbol",
+      "reference": "",
+      "card_refs": [
+        63,
+        83
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        5,
+        55
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A worn, ordinary hand seen from the side holds a small blank Rune Stone at the centre of the picture, gripped between thumb and fingers. The stone is a smooth, flat grey disc like the one in reference image 2. A thin, faint thread of violet light drifts into it, and the first lines of a simple rune glow softly on its face. Far behind, on a dark plain, stands the dim silhouette of the Last Foundation from reference image 1, a huge hunched stone colossus with a pale mask-like face, inside a faint ring of ritual light. The lower quarter is plain dark ground. The mood is quiet and the scale everyday, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with soft, visible brush texture, not a 3D render and not flat vector art. Forms read as solid, lit volumes built from fairly broad, blending strokes (the hand a dozen or so), with a gentle mix of crisp and soft edges and sparse small detail: no fine strands, no cross-hatching, no photographic detail. The picture is low-key, with near-black darks, mid-value lights and saturated blue-indigo, violet and copper-orange. The background is loose, broad, soft-edged rounded strokes in a few low-contrast dark-blue shapes, not angular, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-222428-b0e8-1.png",
+        "20261204-222428-b0e8-2.png",
+        "20261204-222428-b0e8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-222201-5186",
+      "created": "2026-12-04T22:22:37",
+      "mode": "new",
+      "notes": "Bronze Salaman in the background being summoned by a ritual, and a hand wielding a blank Rune Stone capturing the energy to imbue the blank with the runic symbol",
+      "reference": "",
+      "card_refs": [
+        186,
+        83
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        55,
+        155
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A plain human hand, seen close in the foreground, holds up a small blank rune stone at the centre of the picture. The stone is the flat, oval grey river stone from reference image 2, its face still smooth except for a faint violet symbol just beginning to appear. A thin, quiet thread of violet light drifts from behind and sinks into the stone. In the background, a little way off on a dark stone floor, the small bronze creature from reference image 1 takes shape inside a simple chalk circle: a slender, bronze-brown scaled lizard with folded wings, a pale cream throat and swept-back horns. It is half-formed, softly lit and at an everyday scale. The lower quarter is plain dark floor. The mood is quiet and furtive, and the composition is a vertical 2:3 portrait.\n\nThis is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Forms read first as solid, lit volumes built from fairly broad strokes, so the hand takes a dozen or so, and the strokes mostly blend into neighbours of similar value and colour. Edges are a gentle mix of crisp and soft. Small detail is sparse, with no fine strands, no cross-hatching and no photographic detail.\n\nThe picture is low-key and dark, with true near-black darks. The lights stay around mid-value, gathered in the small violet glow at the stone, which casts saturated violet light onto the fingers. The palette is deep blue-indigo with warm copper-orange accents on the creature, never greyed. The background and floor are painted loosely in broad, soft-edged, rounded strokes that blend into a few large, low-contrast dark-blue shapes, with no blur, bokeh or fog.\n\nNo text, no frame, no border.",
+      "images": [
+        "20261204-222201-5186-1.png",
+        "20261204-222201-5186-2.png",
+        "20261204-222201-5186-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:27:55",
+      "action": "replaced",
+      "round": "20261204-222428-b0e8",
+      "option": 1,
+      "backup": "20261204-222754.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Forms read first as solid, lit volumes built from fairly broad strokes (a hand takes a dozen or so) that mostly blend into neighbours of similar value and colour. Edges are a gentle mix of crisp and soft, with a few firmer, broken marks only as accents where the subject has rough texture; small detail is sparse, with no fine strands, no cross-hatching and no photographic detail. The picture is low-key and dark: most of it sits in deep shadow, the darkest areas are true near-black, and the brightest lights stay around mid-value rather than white, gathered in a small glowing focal area that throws strongly saturated coloured light onto nearby surfaces. Colour stays strongly saturated even in the shadows, with deep blue-indigo darks, an intense violet glow and warm copper-orange accents, never greyed or washed out, and the background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast dark-blue shapes, like a painted backdrop with soft visible brush texture, not angular, not photographic, and with no blur, bokeh or realistic fog.",
+  "style_from": "85.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -8,7 +8,7 @@ over Steam (lobbies + friend invites).
 
 | What | How |
 | --- | --- |
-| Exported Windows build | `build/windows/Legion.exe` (re-export: see *Build* below; `build/` is git-ignored) |
+| Exported Windows build | `build/windows-playtest/Legion-playtest.exe` (re-export: see *Build* below; `build/` is git-ignored) |
 | From source | Open `legion/project.godot` in Godot 4.7.2, press Play (main scene `res://main.tscn`) |
 | Headless/CLI | `godot --path legion -- --local` (hot-seat), `-- --bot` (vs bot), `-- --host=24680`, `-- --join=127.0.0.1:24680` |
 
@@ -45,9 +45,9 @@ Extra command-line flags (after `--`): `--no-steam`, `--seed=N`, `--draft`, `--b
 **Two-account test (not yet run).** Single-account checks pass (init, lobbies, host socket, search:
 `production/qa/evidence/2026-10-15-steam/`). To test two clients you need two PCs (or a PC + VM), each
 logged into a different Steam account, the accounts being Steam friends. Copy the whole
-`build/windows/` folder (Legion.exe, Legion.pck, steam_api64.dll, libgodotsteam…dll, steam_appid.txt) to both.
+`build/windows-playtest/` folder (Legion-playtest.exe, Legion-playtest.pck, steam_api64.dll, libgodotsteam…dll, steam_appid.txt) to both.
 
-1. Both: start Steam, log in, run `Legion.exe`.
+1. Both: start Steam, log in, run `Legion-playtest.exe`.
 2. B: keep Legion open on the main menu (with dev App ID 480 an invite cannot launch Legion — Steam would start Spacewar).
 3. A: *Play → Play online → Host game* (tick *List my lobby publicly* as a fallback) → *Host and invite* → invite B from the overlay (Shift+Tab if it does not open).
 4. B: accept the invite in the Steam overlay/chat → B joins. Fallback: B → *Play → Play online → Join game → Browse public lobbies*.
@@ -118,4 +118,4 @@ Host migration and recovering a series after the host process exits are not impl
 ## Build
 
 Export templates for 4.7.2 must be installed (Editor → Manage Export Templates). Then:
-`godot --headless --path legion --export-release "Windows Desktop" ../build/windows/Legion.exe`
+`godot --headless --path legion --export-release "Windows Desktop" ../build/windows-playtest/Legion-playtest.exe`

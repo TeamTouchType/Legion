@@ -1,0 +1,58 @@
+{
+  "id": 4,
+  "prompt": "A lean, wild jackal-like dog with tall pointed ears stands on a dark rocky coastal outcrop at dusk, facing right as in reference image 2. Its body is in three-quarter view toward the right edge, head on the right side of the frame, muzzle pointing right with amber eyes glancing calmly toward the viewer, and its bushy tail hangs low toward the left. Its neck and ears are bare, with no charm, jewellery, runes or magical marks. The coat is a mottled warm brown with dark patches and a paler chest. A strand of washed-up kelp lies on the rock near one paw. Behind it, a dark sea glints with small cyan touches, distant headlands stretch away, and an overcast teal sky fills the upper frame. This is a vertical 2:3 portrait composition, with more cloudy sky above the ears and more dark rock below the paws, seen at eye level. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Broad, slightly squarish strokes mostly blend softly into neighbours of similar value, so the dog reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few broken marks only in the fur. Detail is sparse: the face is about a dozen strokes, with no fine strands, no cross-hatching and no airbrushed gradients on the subject. The image is dark and low-key, with near-black darks, moderate contrast, soft middle-light highlights and saturated deep blues and teals under dim, cool light. The sky, sea and rocks are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or fog. The mood is quiet and watchful. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A lean, wild jackal-like dog with tall pointed ears stands on a dark rocky coastal outcrop in three-quarter view. Its body is angled to the right, its head turned toward the viewer with calm amber eyes, and a small glowing cyan charm hangs at its neck. The mottled warm-brown coat has dark patches and a bushy tail hanging low. Behind it, a dark sea glints with cyan, distant headlands stretch away, and a streaked, overcast teal sky fills the upper frame. This is a vertical 2:3 portrait: more stormy sky continues above the ears and more dark rock below the paws. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. Broad, slightly squarish strokes mostly blend softly into neighbours of similar value, so the dog reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few broken marks only in the fur. Detail is sparse: the face is about a dozen strokes, with no fine strands, no cross-hatching and no airbrushed gradients on the subject. The image is dark and low-key, with near-black darks, moderate contrast and saturated deep blues and teals. The sky, sea and rocks are painted loosely in broad, soft, rounded, gently blended strokes with lower contrast, and no blur or fog. The mood is quiet and watchful. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T17:18:04"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T17:18:04",
+  "rounds": [
+    {
+      "id": "20261205-171614-8565",
+      "created": "2026-12-05T17:16:55",
+      "mode": "change",
+      "notes": "He should be facing the right like #108, remove the ear ring, no arcane symbols",
+      "reference": "current",
+      "card_refs": [
+        108
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-171614-8565-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A lean, wild jackal-like dog with tall pointed ears stands on a dark rocky coastal outcrop at dusk, facing right as in reference image 2. Its body is in three-quarter view toward the right edge, head on the right side of the frame, muzzle pointing right with amber eyes glancing calmly toward the viewer, and its bushy tail hangs low toward the left. Its neck and ears are bare, with no charm, jewellery, runes or magical marks. The coat is a mottled warm brown with dark patches and a paler chest. A strand of washed-up kelp lies on the rock near one paw. Behind it, a dark sea glints with small cyan touches, distant headlands stretch away, and an overcast teal sky fills the upper frame. This is a vertical 2:3 portrait composition, with more cloudy sky above the ears and more dark rock below the paws, seen at eye level. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Broad, slightly squarish strokes mostly blend softly into neighbours of similar value, so the dog reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few broken marks only in the fur. Detail is sparse: the face is about a dozen strokes, with no fine strands, no cross-hatching and no airbrushed gradients on the subject. The image is dark and low-key, with near-black darks, moderate contrast, soft middle-light highlights and saturated deep blues and teals under dim, cool light. The sky, sea and rocks are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or fog. The mood is quiet and watchful. No text, no frame, no border.",
+      "images": [
+        "20261205-171614-8565-1.png",
+        "20261205-171614-8565-2.png",
+        "20261205-171614-8565-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T17:18:04",
+      "action": "replaced",
+      "round": "20261205-171614-8565",
+      "option": 2,
+      "backup": "20261205-171804.webp",
+      "prev_prompt": "A lean, wild jackal-like dog with tall pointed ears stands on a dark rocky coastal outcrop in three-quarter view. Its body is angled to the right, its head turned toward the viewer with calm amber eyes, and a small glowing cyan charm hangs at its neck. The mottled warm-brown coat has dark patches and a bushy tail hanging low. Behind it, a dark sea glints with cyan, distant headlands stretch away, and a streaked, overcast teal sky fills the upper frame. This is a vertical 2:3 portrait: more stormy sky continues above the ears and more dark rock below the paws. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. Broad, slightly squarish strokes mostly blend softly into neighbours of similar value, so the dog reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few broken marks only in the fur. Detail is sparse: the face is about a dozen strokes, with no fine strands, no cross-hatching and no airbrushed gradients on the subject. The image is dark and low-key, with near-black darks, moderate contrast and saturated deep blues and teals. The sky, sea and rocks are painted loosely in broad, soft, rounded, gently blended strokes with lower contrast, and no blur or fog. The mood is quiet and watchful. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), built from broad, slightly squarish strokes of colour that mostly blend softly into neighbours of similar value, so the subject reads first as a solid, lit volume and the strokes second; edges are a gentle mix of crisp and soft, with a few broken marks only as an accent on textured surfaces and calmer, more blended passages on the face and larger planes. Detail is sparse and large-scale: a face is about a dozen strokes and a hand five or six, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, mostly deep shadow and lower midtones, with true near-black darks, moderate contrast, and highlights that rise only to soft middle-light values. The colour stays strongly saturated rather than greyed: deep cool blues and teals dominate, warm earthy browns set the subject apart, and a few small, brighter cyan touches act as the only glow, under dim, cool, overcast light. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, any scene-setting elements rendered as a few large soft shapes with the brush texture still visible, never angular or broken up, and with no depth-of-field blur, bokeh, realistic fog or lens effects.",
+  "style_from": "4.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -1,0 +1,59 @@
+{
+  "id": 145,
+  "prompt": "Trigonam, a huge fire mammoth of dark volcanic rock veined with glowing orange lava, with a mane of flame along its high back, three curved tusks glowing hot at the tips and small fierce ember eyes. It strides heavily toward the viewer at a three-quarter angle, trunk raised, heat rising around it, large and imposing and filling most of the frame. Behind it lie a dim volcanic plain and a smoky dusk sky. Light comes from its lava veins and flaming mane. Vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short directional strokes that mostly blend into neighbours of similar value and colour, with rougher marks only as an accent on the rocky hide. Edges mix crisp and soft, and forms read first as solid, lit volumes. The strokes are large against the whole picture, with the face about a dozen marks. Small detail is sparse, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy render. The palette is dark, low-key and strongly saturated, with near-black shadows, hot oranges, reds and yellows, cool slate blue-greys, strong contrast and small near-white highlights. The background is painted loosely with broad, soft-edged, rounded strokes blending gently, in a few large low-contrast shapes, not angular and not photographic. The mood is menacing and majestic. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Trigonam, a colossal fire beast like a great crouching cat, its body of dark volcanic rock split by glowing lava cracks. A blazing orange flame mane sweeps over its shoulders, and three tall flame horns rise from its brow. It has glowing orange eyes, thin whiskers and a white-hot crystal heart on its chest. It crouches low toward the viewer, one huge forepaw with burning claws thrust forward onto cracked lava rock. Behind it lies a volcanic wasteland of dark spires and floating rocks under a stormy slate sky, with flame swirling around the beast. Vertical 2:3 portrait, with more flame and sky above the horns and more glowing ground below the paws. It is a hand-painted 2D digital painting, not a 3D render, not flat vector art, with visible brush texture in every shape. Large directional strokes mostly blend into neighbours of similar value, edges mix crisp and soft, and forms read first as solid lit volumes. The face is about a dozen marks. Small detail is sparse: no fine strands, no cross-hatching, no glossy render. The palette is dark and strongly saturated, with near-black shadows, hot oranges and reds, cool slate blue-greys, strong contrast and a near-white glow at the chest. The background is broad, soft, rounded strokes blending gently in low contrast. The mood is menacing and majestic. no text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T23:20:28"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:20:28",
+  "rounds": [
+    {
+      "id": "20261204-231816-b5f6",
+      "created": "2026-12-04T23:19:03",
+      "mode": "change",
+      "notes": "A fire mammoth type creature, large and imposing but not as epic",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        183,
+        58
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Trigonam, a huge fire mammoth of dark volcanic rock veined with glowing orange lava, with a mane of flame along its high back, three curved tusks glowing hot at the tips and small fierce ember eyes. It strides heavily toward the viewer at a three-quarter angle, trunk raised, heat rising around it, large and imposing and filling most of the frame. Behind it lie a dim volcanic plain and a smoky dusk sky. Light comes from its lava veins and flaming mane. Vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short directional strokes that mostly blend into neighbours of similar value and colour, with rougher marks only as an accent on the rocky hide. Edges mix crisp and soft, and forms read first as solid, lit volumes. The strokes are large against the whole picture, with the face about a dozen marks. Small detail is sparse, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy render. The palette is dark, low-key and strongly saturated, with near-black shadows, hot oranges, reds and yellows, cool slate blue-greys, strong contrast and small near-white highlights. The background is painted loosely with broad, soft-edged, rounded strokes blending gently, in a few large low-contrast shapes, not angular and not photographic. The mood is menacing and majestic. No text, no frame, no border.",
+      "images": [
+        "20261204-231816-b5f6-1.png",
+        "20261204-231816-b5f6-2.png",
+        "20261204-231816-b5f6-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:20:28",
+      "action": "replaced",
+      "round": "20261204-231816-b5f6",
+      "option": 3,
+      "backup": "20261204-232027.webp",
+      "prev_prompt": "Trigonam, a colossal fire beast like a great crouching cat, its body of dark volcanic rock split by glowing lava cracks. A blazing orange flame mane sweeps over its shoulders, and three tall flame horns rise from its brow. It has glowing orange eyes, thin whiskers and a white-hot crystal heart on its chest. It crouches low toward the viewer, one huge forepaw with burning claws thrust forward onto cracked lava rock. Behind it lies a volcanic wasteland of dark spires and floating rocks under a stormy slate sky, with flame swirling around the beast. Vertical 2:3 portrait, with more flame and sky above the horns and more glowing ground below the paws. It is a hand-painted 2D digital painting, not a 3D render, not flat vector art, with visible brush texture in every shape. Large directional strokes mostly blend into neighbours of similar value, edges mix crisp and soft, and forms read first as solid lit volumes. The face is about a dozen marks. Small detail is sparse: no fine strands, no cross-hatching, no glossy render. The palette is dark and strongly saturated, with near-black shadows, hot oranges and reds, cool slate blue-greys, strong contrast and a near-white glow at the chest. The background is broad, soft, rounded strokes blending gently in low contrast. The mood is menacing and majestic. no text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art; the subject is built from short, broken, directional strokes across most of its surface, but many blend into neighbouring strokes of similar value and colour, edges mix crisp and soft, and forms read first as solid, lit volumes. The strokes are large against the whole picture: a face is about a dozen marks, a hand five or six. Small detail is sparse, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The palette is dark, low-key and strongly saturated: deep near-black shadows fill much of the image, hot oranges, reds and yellows carry the light, and cool slate blue-greys sit in the shadows, with strong contrast and only small, intense highlights reaching near-white where the light glows brightest. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, simplified into a few large shapes with low contrast and little detail, the brush texture visible but soft, not angular and not photographic, with no blur, bokeh or lens effects; any broken brushwork stays on the subject and what it touches.",
+  "style_from": "145.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

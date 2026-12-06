@@ -1,45 +1,44 @@
 class_name ApGemRow
 extends Control
-## Faceted topaz AP gems (D4 "AP gems", design review findings #20 and #21), matching the HP vial.
-## Drop-in for PlayerPlate.ApGems: the same fields (ap, ap_start, ap_peak), the same
-## set_values(ap, start, peak, snap) call and the same F02-06 slot policy (capacity_for /
-## filled_for / spent_for), so the plate keeps its inputs. (PlayerPlate uses it as `ap_gems`.)
-##
-## Each AP is a 16 px faceted topaz (radial #fff1b0 -> #f2b544 -> #9a6416, dark outline, white glint
-## top-left) in a 20 px bronze socket. A spent gem leaves a dark cracked socket with a 1 px inner
-## rim. Before the first turn (capacity 0) two dark, uncracked sockets show.
-## Gaining: the gem pops in (scale 0 -> 1.15 -> 1, 260 ms BACK OUT, 60 ms stagger), `gem_gained`.
-## Spending: it dims through amber to dark (200 ms) with a 3-particle puff, `gem_spent`.
-## No "AP x/y" text (owner, 21 Oct: the gems are enough); the count is the row's tooltip.
-## Reduce motion: changes snap (no pop or puff) but the signals still fire, so the
-## sounds play. A `snap` update (a new player / game) is silent. Time comes from `clock`.
+## The AP gems of a player plate (Gilt field, owner 5 Dec 2026; fieldlib `hpBar` AP row): one gold cost gem
+## (card part cost_gem, 24 x 28) per Action Point, 6 px apart; a spent AP is the same gem at 30 %
+## (the design's opacity 0.3). Before the first turn (capacity 0) two spent gems show. Keeps the same
+## fields (ap, ap_start, ap_peak), set_values(ap, start, peak, snap) and the F02-06 slot policy
+## (capacity_for / filled_for / spent_for), so the plate keeps its inputs.
+## No "x / y AP" text: the lit and dim gems already show it (CLAUDE.md, show don't tell); the count is the
+## row's tooltip.
+## Gaining: the gem pops in (scale 0 -> 1.15 -> 1, 260 ms BACK OUT, 60 ms stagger) with a gold ring,
+## `gem_gained`. Spending: it fades to 30 % (200 ms) with a 3-particle puff, `gem_spent`.
+## Reduce motion: changes snap (no pop or puff) but the signals still fire, so the sounds play. A `snap`
+## update (a new player / game) is silent. Time comes from `clock`.
 
 ## A gem was gained at slot `index` (the moment its pop starts: the chime hook, D6).
 signal gem_gained(index: int)
 ## A gem was spent at slot `index` (the crack hook, D6).
 signal gem_spent(index: int)
 
-const SOCKET := 20.0
-const GEM := 16.0
-const GAP := 4.0
+## Gem width (the slot pitch's base), gem height and the gap between gems (px).
+const SOCKET := 24.0
+const GEM := 28.0
+const GAP := 6.0
+## Opacity of a spent gem.
+const SPENT_A := 0.3
 ## Sockets shown before the first turn.
 const IDLE_SLOTS := 2
 ## Width budget for the gem row; above it the gems shrink (never below MIN_SCALE).
-const MAX_ROW_W := 170.0
+const MAX_ROW_W := 210.0
 const MIN_SCALE := 0.35
 const GAIN_T := 0.26
 const SPEND_T := 0.2
 const STAGGER := 0.06
 const PUFF_T := 0.35
 const POP_PEAK := 1.15
-## Palette (review D4).
+## The topaz palette (kept for the card painters that draw an AP jewel).
 const TOPAZ_HI := Color("fff1b0")
 const TOPAZ := Color("f2b544")
 const TOPAZ_LO := Color("9a6416")
-const GEM_EDGE := Color("2a1606")
-## Alpha of the ghost gem in a pending (next-turn) socket.
+## Alpha of the ghost gem of a pending (next-turn) AP.
 const PENDING_A := 0.5
-const SOCKET_INK := Color("0d0906")
 
 var ap: int = 0
 var ap_start: int = 0
@@ -59,7 +58,7 @@ var _emitted: Dictionary = {}
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, SOCKET + 2.0)
+	custom_minimum_size = Vector2(0, GEM)
 	# PASS: the tooltip (the count, since the "AP x/y" label is gone) without taking the plate's clicks.
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	set_process(false)
@@ -244,94 +243,54 @@ func _draw() -> void:
 	var s := row_scale(total_slots())
 	for i in n:
 		var c := _slot_centre(i)
-		var spent := cap > 0 and i >= full
-		_draw_socket(c, s, spent and not _spend_t0.has(i), cap > 0)
 		if i < full:
 			var g := 1.0
 			if _gain_t0.has(i):
 				g = pop_scale(t - float(_gain_t0[i]), UIStyle.dur(GAIN_T))
+				var e := clampf((t - float(_gain_t0[i])) / UIStyle.dur(GAIN_T), 0.0, 1.0)
+				if e > 0.0 and e < 1.0:
+					draw_arc(c, GEM * s * (0.4 + 0.4 * e), 0.0, TAU, 28, Color(Gilt.GOLD_HI, 0.7 * (1.0 - e)), 1.5, true)
+				_draw_gold_gem(c, s, SPENT_A, 0.0)
 			if g > 0.0:
-				if _gain_t0.has(i) and g < 1.0:
-					var e := clampf((t - float(_gain_t0[i])) / UIStyle.dur(GAIN_T), 0.0, 1.0)
-					draw_arc(c, SOCKET * s * (0.5 + 0.45 * e), 0.0, TAU, 28, Color(UIStyle.GOLD_HI, 0.75 * (1.0 - e)), 1.5, true)
-				_draw_gem(c, GEM * s * 0.5 * g, 0.0, 1.0)
+				_draw_gold_gem(c, s * g, 1.0, 1.0)
 		elif _spend_t0.has(i):
 			var k := clampf((t - float(_spend_t0[i])) / UIStyle.dur(SPEND_T), 0.0, 1.0)
-			_draw_socket(c, s, true, true, k)
-			_draw_gem(c, GEM * s * 0.5 * lerpf(1.0, 0.8, k), k, 1.0 - k * k)
-	# N batch: next turn's promised AP, as extra sockets holding a dim ghost gem.
+			_draw_gold_gem(c, s * lerpf(1.0, 0.92, k), lerpf(1.0, SPENT_A, k), 1.0)
+		else:
+			_draw_gold_gem(c, s, SPENT_A if cap > 0 else SPENT_A * 0.8, 0.0)
+	# N batch: next turn's promised AP, as extra ghost gems after the row.
 	for i in range(n, total_slots()):
-		var c := _slot_centre(i)
-		_draw_socket(c, s, false, true)
-		_draw_gem(c, GEM * s * 0.5 * 0.82, 0.0, PENDING_A)
+		_draw_gold_gem(_slot_centre(i), s * 0.82, PENDING_A, 0.0)
 	for p in _puffs:
 		var e: float = (t - float(p[2])) / UIStyle.dur(PUFF_T)
 		var pos: Vector2 = p[0] + (p[1] as Vector2) * e
 		draw_circle(pos, 1.5 + 2.5 * e, Color(0.85, 0.62, 0.3, 0.45 * (1.0 - e)), true, -1.0, true)
 
 
-## The bronze socket: a gilded ring, an ink well and a 1 px inner rim; `cracked` adds the spent
-## crack (faded in by `crack_a`); `lit` false = the dark idle socket before the first turn.
-func _draw_socket(c: Vector2, s: float, cracked: bool, lit: bool, crack_a: float = 1.0) -> void:
-	var r := SOCKET * s * 0.5
-	draw_circle(c + Vector2(0, 1), r + 0.5, Color(0, 0, 0, 0.45), true, -1.0, true)
-	var ring := PackedVector2Array()
-	var cols := PackedColorArray()
-	for k in 24:
-		var a := TAU * float(k) / 24.0
-		var q := c + Vector2(cos(a), sin(a)) * r
-		ring.append(q)
-		var ty := clampf((q.y - (c.y - r)) / (2.0 * r), 0.0, 1.0)
-		cols.append(UIStyle.GOLD_HI.lerp(UIStyle.GOLD, minf(1.0, ty * 2.0)).lerp(UIStyle.BRONZE, maxf(0.0, ty * 2.0 - 1.0)))
-	draw_polygon(ring, cols)
-	draw_arc(c, r, 0.0, TAU, 24, Color("1a1006"), 1.0, true)
-	draw_circle(c, r - 2.0 * maxf(s, 0.6), SOCKET_INK, true, -1.0, true)
-	draw_arc(c, r - 2.5 * maxf(s, 0.6), PI * 0.15, PI * 0.85, 12, Color(TOPAZ, 0.22 if lit else 0.1), 1.0, true)
-	draw_arc(c, r - 2.0 * maxf(s, 0.6), PI * 1.1, PI * 1.9, 12, Color(0, 0, 0, 0.6), 1.0, true)
-	if cracked and r >= 4.5:
-		var ir := r - 2.5
-		var line := PackedVector2Array([c + Vector2(-0.15, -0.8) * ir, c + Vector2(0.12, -0.2) * ir,
-			c + Vector2(-0.18, 0.22) * ir, c + Vector2(0.1, 0.8) * ir])
-		draw_polyline(line, Color(TOPAZ, 0.45 * crack_a), 1.0, true)
-		draw_polyline(PackedVector2Array([c + Vector2(0.12, -0.2) * ir, c + Vector2(0.5, -0.05) * ir]), Color(TOPAZ, 0.3 * crack_a), 1.0, true)
-
-
-## One faceted topaz of girdle radius `r`: an outlined octagon with eight shaded crown facets
-## around a radial-gradient table and a white glint. `dim` 0..1 runs it through amber to dark.
-func _draw_gem(c: Vector2, r: float, dim: float, alpha: float) -> void:
-	if r <= 0.3 or alpha <= 0.0:
+## One gold cost gem centred on `c` at scale `s`, at opacity `alpha`; `glow` 0..1 adds a soft warm halo
+## behind a lit gem.
+func _draw_gold_gem(c: Vector2, s: float, alpha: float, glow: float) -> void:
+	if s <= 0.01 or alpha <= 0.0:
 		return
-	var light := Vector2(-0.6, -0.8).normalized()
-	var dark_to := Color("2a1a0c")
-	var hi := TOPAZ_HI.lerp(TOPAZ, dim * 0.8).lerp(dark_to, maxf(0.0, dim * 1.6 - 0.6))
-	var mid := TOPAZ.lerp(Color("e08a2a"), dim).lerp(dark_to, maxf(0.0, dim * 1.6 - 0.6))
-	var lo := TOPAZ_LO.lerp(dark_to, dim)
-	var girdle := PackedVector2Array()
-	var table := PackedVector2Array()
-	var outer := PackedVector2Array()
-	for k in 8:
-		var a := TAU * (float(k) + 0.5) / 8.0
-		var d := Vector2(cos(a), sin(a))
-		girdle.append(c + d * r)
-		table.append(c + d * r * 0.52)
-		outer.append(c + d * (r + 1.0))
-	draw_colored_polygon(outer, Color(GEM_EDGE, alpha))
-	for k in 8:
-		var k2 := (k + 1) % 8
-		var mid_dir := ((girdle[k] + girdle[k2]) / 2.0 - c).normalized()
-		var lit := clampf(0.5 + 0.5 * mid_dir.dot(light), 0.0, 1.0)
-		var fc := lo.lerp(mid, minf(1.0, lit * 1.6)).lerp(hi, maxf(0.0, lit * 1.6 - 0.9))
-		draw_colored_polygon(PackedVector2Array([girdle[k], girdle[k2], table[k2], table[k]]), Color(fc, alpha))
-	# The table: a radial gradient, brightest a little towards the light.
-	var hot := c + light * r * 0.12
-	var rim_c := Color(mid.lerp(hi, 0.35), alpha)
-	for k in 8:
-		draw_polygon(PackedVector2Array([hot, table[k], table[(k + 1) % 8]]), PackedColorArray([Color(hi, alpha), rim_c, rim_c]))
-	draw_polyline(table + PackedVector2Array([table[0]]), Color(lo, 0.35 * alpha), 1.0, true)
-	if r >= 3.0:
-		var g := c + light * r * 0.5
-		draw_circle(g, maxf(1.0, r * 0.14), Color(1, 1, 1, 0.95 * alpha * (1.0 - dim)), true, -1.0, true)
-		draw_line(g + Vector2(-r * 0.22, 0), g + Vector2(r * 0.22, 0), Color(1, 1, 1, 0.55 * alpha * (1.0 - dim)), 1.0, true)
+	var sz := Vector2(SOCKET, GEM) * s
+	var r := Rect2(c - sz / 2.0, sz)
+	if glow > 0.0:
+		draw_circle(c, sz.x * 0.62, Color(Gilt.GOLD_HI, 0.1 * glow), true, -1.0, true)
+	var tex := Gilt.part("cost_gem")
+	if tex != null:
+		draw_texture_rect(tex, r, false, Color(1, 1, 1, alpha))
+	else:
+		GiltDraw.diamond(self, c, sz.x, sz.y, alpha)
+
+
+## Kept for subclasses drawing their own rows (PreviewFacts.CopyGems): an empty slot at scale `s` (a dim gem).
+func _draw_socket(c: Vector2, s: float, _cracked: bool, lit: bool, _crack_a: float = 1.0) -> void:
+	_draw_gold_gem(c, s, SPENT_A if lit else SPENT_A * 0.8, 0.0)
+
+
+## Kept for subclasses: a gem of half-height `r` dimmed by `dim` (0..1) at opacity `alpha`.
+func _draw_gem(c: Vector2, r: float, dim: float, alpha: float) -> void:
+	_draw_gold_gem(c, r * 2.0 / GEM, alpha * lerpf(1.0, SPENT_A, dim), 1.0 - dim)
 
 
 ## X (local px) where the gem row ends: the free space for the "+N AP" floater starts here.

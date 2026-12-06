@@ -1,0 +1,82 @@
+{
+  "id": 69,
+  "prompt": "A massive dark grey-blue wolf beast stalks toward the viewer in a low crouch, one clawed forepaw gripping a dark rocky ledge, bushy tail curled up behind, pale eyes glowing. Black crystal shards jut from its shoulders; it wears a muted copper collar and a steel muzzle plate with ivory tusks. Across its fur run glowing lines in the pattern of the cube in reference image 2: interlocking angular channels forming nested squares, diamonds and chevrons, shining warm amber-orange on its near side and shifting to violet-purple toward its far side. To the right, three floating copper-banded steel spearheads crackle with electric-blue lightning. Stormy sky above, jagged slate mountains behind, more ledge below. The mood is menacing. Vertical 2:3 portrait composition. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the subject is built from flat, sharp-edged, angular strokes like jagged tapering slivers, each clump one flat shape in two or three tones, with dry brush texture inside every stroke. Marks are large, with a face about a dozen strokes, and small detail is sparse. No fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render. The palette is low-key and moderately saturated, with deep cool blues and slate greys, amber and violet glow lines and small points of electric blue. Darks are near-black, highlights pale grey-blue, and contrast on the subject is firm. The background is painted loosely in broad, soft-edged, rounded, gently blending strokes, as a few large low-contrast shapes, never faceted, with no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A massive dark grey-blue wolf beast stalks toward the viewer in a low crouch. One clawed forepaw grips a dark rocky ledge and its bushy tail curls up behind. Black crystal shards with a faint blue inner glow jut from its shoulders, and it wears a muted copper collar and a steel muzzle plate with ivory tusks. Its pale eyes glow. To the right, three floating copper-banded steel spearheads crackle with electric-blue lightning among drifting rock chips. Behind it are a stormy sky and jagged slate mountains. The mood is menacing. Vertical 2:3 portrait, with more storm sky above and more ledge below. A hand-painted 2D digital painting, not low-poly 3D, not flat vector. The subject is built from flat, sharp-edged, angular strokes laid side by side like jagged tapering slivers, each fur clump one flat shape in two or three tones, with dry brush texture inside every stroke. Strokes are large, a face about a dozen, and small detail is sparse. No fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render. The palette is low-key and moderately saturated: deep cool blues and slate greys, small muted-orange accents and tiny points of electric-blue glow. Darks sink to near-black, highlights stop at pale grey-blue, and contrast on the subject is firm. The background is painted loosely in broad, soft-edged, rounded, gently blending strokes, as a few large low-contrast shapes, never faceted, with no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:48:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:48:22",
+  "rounds": [
+    {
+      "id": "20261204-214659-1d66",
+      "created": "2026-12-04T21:47:26",
+      "mode": "change",
+      "notes": "We want his fur to be glowing with the same patterns and colour that are on the fusion configuration cube",
+      "reference": "current",
+      "card_refs": [
+        82
+      ],
+      "imagination": 3,
+      "sent_reference": "20261204-214659-1d66-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A massive dark grey-blue wolf beast stalks toward the viewer in a low crouch, one clawed forepaw gripping a dark rocky ledge, bushy tail curled up behind, pale eyes glowing. Black crystal shards jut from its shoulders; it wears a muted copper collar and a steel muzzle plate with ivory tusks. Across its fur run glowing lines in the pattern of the cube in reference image 2: interlocking angular channels forming nested squares, diamonds and chevrons, shining warm amber-orange on its near side and shifting to violet-purple toward its far side. To the right, three floating copper-banded steel spearheads crackle with electric-blue lightning. Stormy sky above, jagged slate mountains behind, more ledge below. The mood is menacing. Vertical 2:3 portrait composition. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the subject is built from flat, sharp-edged, angular strokes like jagged tapering slivers, each clump one flat shape in two or three tones, with dry brush texture inside every stroke. Marks are large, with a face about a dozen strokes, and small detail is sparse. No fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render. The palette is low-key and moderately saturated, with deep cool blues and slate greys, amber and violet glow lines and small points of electric blue. Darks are near-black, highlights pale grey-blue, and contrast on the subject is firm. The background is painted loosely in broad, soft-edged, rounded, gently blending strokes, as a few large low-contrast shapes, never faceted, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-214659-1d66-1.png",
+        "20261204-214659-1d66-2.png",
+        "20261204-214659-1d66-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-214445-e67d",
+      "created": "2026-12-04T21:45:30",
+      "mode": "change",
+      "notes": "We want a fusion configuration cube embedded in the beasts head",
+      "reference": "current",
+      "card_refs": [
+        82
+      ],
+      "imagination": 3,
+      "sent_reference": "20261204-214445-e67d-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A massive dark grey-blue wolf beast stalks toward the viewer in a low crouch on a dark rocky ledge, clawed forepaw gripping the edge, bushy tail curled behind. Set into its forehead between its pale glowing eyes is a stone cube from reference image 2: grey stone carved in interlocking geometric relief, its seams glowing orange on one side and violet on the other. Black crystal shards jut from its shoulders. It wears a copper collar and a steel muzzle plate with ivory tusks. To the right, three copper-banded spearheads float, crackling with blue lightning. Behind are a stormy sky and slate mountains. The mood is menacing. Vertical 2:3 portrait, with more sky above and more ledge below. A hand-painted 2D digital painting, not low-poly 3D, not flat vector. The subject is built from flat, sharp-edged, angular strokes like jagged tapering slivers, with dry brush texture in every stroke. Strokes are large and small detail is sparse. No fine strands, no smooth gradients on the subject. Low-key deep blues and slate greys, muted-orange accents, near-black darks, firm contrast. The background is painted in broad, soft, rounded, blending low-contrast strokes, never faceted, no blur. No text, no frame, no border.",
+      "images": [
+        "20261204-214445-e67d-1.png",
+        "20261204-214445-e67d-2.png",
+        "20261204-214445-e67d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:48:22",
+      "action": "replaced",
+      "round": "20261204-214659-1d66",
+      "option": 1,
+      "backup": "20261204-214822.webp",
+      "prev_prompt": "A massive dark grey-blue wolf beast stalks toward the viewer in a low crouch. One clawed forepaw grips a dark rocky ledge and its bushy tail curls up behind. Black crystal shards with a faint blue inner glow jut from its shoulders, and it wears a muted copper collar and a steel muzzle plate with ivory tusks. Its pale eyes glow. To the right, three floating copper-banded steel spearheads crackle with electric-blue lightning among drifting rock chips. Behind it are a stormy sky and jagged slate mountains. The mood is menacing. Vertical 2:3 portrait, with more storm sky above and more ledge below. A hand-painted 2D digital painting, not low-poly 3D, not flat vector. The subject is built from flat, sharp-edged, angular strokes laid side by side like jagged tapering slivers, each fur clump one flat shape in two or three tones, with dry brush texture inside every stroke. Strokes are large, a face about a dozen, and small detail is sparse. No fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render. The palette is low-key and moderately saturated: deep cool blues and slate greys, small muted-orange accents and tiny points of electric-blue glow. Darks sink to near-black, highlights stop at pale grey-blue, and contrast on the subject is firm. The background is painted loosely in broad, soft-edged, rounded, gently blending strokes, as a few large low-contrast shapes, never faceted, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector, in which the subject is built from flat, sharp-edged, angular brush strokes laid side by side like jagged tapering slivers, each clump of surface a single flat shape in one of two or three tones, with visible dry brush texture inside every stroke. The marks are large against the picture: a hand would take five or six strokes and a face about a dozen, small detail is sparse and kept to a few crisp accents at focal points, and there are no fine individual strands, no cross-hatching, no smooth gradients on the subject, no photographic detail and no glossy 3D render. The palette is low-key and moderately saturated, dominated by deep cool blues and slate greys with a few small warm muted-orange accents and tiny points of intense cold electric-blue glow. The darks sink to near-black, most of the image sits in dark-to-mid values, and the highlights stop at a pale grey-blue rather than white, giving firm contrast on the subject without brightening the whole. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into one another, simplified into a few large low-contrast shapes with little detail and soft visible brush texture, like a calm painted fantasy backdrop that is never angular, faceted, shard-like or tiled and has no blur, bokeh or realistic fog.",
+  "style_from": "69.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

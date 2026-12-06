@@ -1,0 +1,193 @@
+{
+  "id": 153,
+  "prompt": "A small square steampunk time bomb sits buried in the dirt of a quiet battlefield at dusk, seen from a low eye level just above the ground. Most of its iron body is hidden by earth; only the top is uncovered where a shallow patch of soil has been brushed away, showing its face: a round brass analogue timer with a single needle, two or three short coiled wires, and a dark metal panel marked with small blue arcane symbols that glow faintly. Beside it lies one small clump of loose soil. Behind it, the open field fades into the distance: a leaning war banner, a broken wagon wheel, low smoke and the soft orange-gold glow of far-off fires under a dark slate sky. No people or figures appear anywhere. The fires' warm light catches the brass rim of the timer, and the blue symbols are a small cool accent. The mood is still, ordinary and tense. Vertical 2:3 portrait composition, with the bomb large and centred in the middle third and a simple lower quarter of plain dark earth. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft. A few sharper broken marks appear only on the rough soil, with calmer, more blended passages on the metal and brass and sparse small detail. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and hot orange-gold light glowing intensely against them for strong local contrast. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently into one another, lower in contrast and detail than the subject. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or lens effects, no glossy 3D render, and no greying of the deep shadows. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A dark stone egg-shaped relic split open on a square carved stone pedestal, its seams and simple rune patterns glowing orange around a blazing molten core, while a hand in a black sleeve with gold trim reaches in from the left, fingers spread, just short of touching it. A ribbon of fire curls up out of the relic and arcs across to a hooded, robed figure standing on rocks in the upper right, one arm outstretched with a small flame in the palm. A few flecks of flame drift around the relic. Behind them rise dark crags and a ruined stone arch under a stormy night sky, and the scene continues upward into more sky and cliffs and downward to the pedestal's base on rocky ground: a vertical 2:3 portrait composition. Mood: a tense, sprung trap. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second. A hand takes about eight to ten strokes, edges are a mix of crisp and soft, and a few sharper broken marks appear only as accents on the rough stone. Small detail is sparse. The palette is low-key and strongly saturated, with deep blue-black and slate shadow and near-black darks. Hot orange-gold firelight glows intensely and throws warm rim light onto the hand, the sleeve and the pedestal. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently, with lower contrast and less detail than the subject. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no lens effects and no glossy render. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:10:11"
+    },
+    {
+      "prompt": "A dark slate egg-shaped cluster bomb sits on a square dark stone pedestal. It is built from a tight cluster of smaller rounded bomblets held by plain iron bands, and the gaps between them and a few simple runes glow a light, cool blue. A hand in a black sleeve with gold trim reaches in from the left, fingers spread, just short of touching it, caught at the moment before the trap springs. The bomb is the only light source; there is no figure and no trail of light anywhere. Behind rise dark crags and a ruined stone arch under a cloudy night sky, with quiet empty cliffs and cloud on the upper right, and rocky ground below the pedestal. Vertical 2:3 portrait composition, eye level, modest and quiet, tense. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. A hand takes about eight to ten strokes, edges mix crisp and soft, and small detail is sparse. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and the blue glow throws cool rim light on the hand, sleeve and pedestal. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently, lower in contrast and detail. No fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-05T16:34:26"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T16:34:26",
+  "rounds": [
+    {
+      "id": "20261205-163325-61d4",
+      "created": "2026-12-05T16:33:51",
+      "mode": "new",
+      "notes": "A smallish square fantasy steampunk style time bomb with an analogue timer, some wires and metal with the bomb section infused with blue arcane symbols. Object is mostly buried in the ground, the top layer of diret exposed to reveal the face of the bomb, most of the body hidden by the earth. Put it on a battlefield or battleground background, with no discernable characters visible",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        213,
+        52
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small square steampunk time bomb sits buried in the dirt of a quiet battlefield at dusk, seen from a low eye level just above the ground. Most of its iron body is hidden by earth; only the top is uncovered where a shallow patch of soil has been brushed away, showing its face: a round brass analogue timer with a single needle, two or three short coiled wires, and a dark metal panel marked with small blue arcane symbols that glow faintly. Beside it lies one small clump of loose soil. Behind it, the open field fades into the distance: a leaning war banner, a broken wagon wheel, low smoke and the soft orange-gold glow of far-off fires under a dark slate sky. No people or figures appear anywhere. The fires' warm light catches the brass rim of the timer, and the blue symbols are a small cool accent. The mood is still, ordinary and tense. Vertical 2:3 portrait composition, with the bomb large and centred in the middle third and a simple lower quarter of plain dark earth. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft. A few sharper broken marks appear only on the rough soil, with calmer, more blended passages on the metal and brass and sparse small detail. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and hot orange-gold light glowing intensely against them for strong local contrast. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently into one another, lower in contrast and detail than the subject. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or lens effects, no glossy 3D render, and no greying of the deep shadows. No text, no frame, no border.",
+      "images": [
+        "20261205-163325-61d4-1.png",
+        "20261205-163325-61d4-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261205-163134-62fe",
+      "created": "2026-12-05T16:31:58",
+      "mode": "new",
+      "notes": "A smallish fantasy steampunk style time bomb with an analogue timer with the bomb section infused with blue arcane symbols. Object is semi-buried in the ground",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        216,
+        178
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small steampunk time bomb sits half-buried in a dirt road at dusk, seen at eye level in the middle of the picture. It is a squat round iron canister no larger than a kettle, tilted slightly and sunk to its middle in dark packed earth. A simple brass analogue timer with a plain white dial and one thin needle sits on top, the needle close to the end. The iron body carries a few softly glowing blue arcane symbols, small and faint. One fresh boot print in the dirt beside it points toward the bomb. Behind it the road runs back past a leaning wooden fence post toward a distant farmhouse whose single window glows warm orange-gold. Low evening clouds hang above. The lower quarter is plain, simple dark earth. The mood is quiet and ordinary, with the danger understated.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The bomb is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so it reads first as a solid, lit volume. Edges are a mix of crisp and soft, with calm, blended passages on the metal and brass and sparse small detail. The palette is low-key and saturated, with deep blue-black and slate shadow and near-black darks. A warm orange-gold dusk light rims the brass and the canister's edge, and the blue symbols give only a small cool accent. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently into one another, lower in contrast and detail than the bomb. There are no fine textures, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or lens effects, no glossy 3D render, and no greying of the shadows. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261205-163134-62fe-1.png",
+        "20261205-163134-62fe-2.png",
+        "20261205-163134-62fe-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-162619-f062",
+      "created": "2026-12-05T16:26:47",
+      "mode": "new",
+      "notes": "A briefcase sized fantasy time bomb with an analogue timer with the bomb section infused with blue arcane symbols. Object is semi-buried in the ground.",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        47,
+        52
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A briefcase-sized fantasy time bomb lies half-buried at a slant in packed dirt at the edge of a quiet farm track, seen at eye level and filling the middle of the frame. It is a plain iron case with worn leather corners and a carrying handle. A round brass analogue timer with a single needle sits on its upper face, and a small wind-up key is still in it. The exposed bomb section carries a few softly glowing blue arcane symbols. Its iron seams glow a hot orange-gold like a stove plate, warming the soil around it. Behind it, a few large soft shapes set the scene: a low stone wall, a leaning fence post and a distant farmhouse window under a dusky cloudy sky. Near the case, one shallow boot print in the dirt hints at whoever left it.\n\nThe mood is still and quietly tense, modest and unheroic. The composition is a vertical 2:3 portrait, with a simple lower quarter of plain earth.\n\nIt is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes. Edges are a mix of crisp and soft, with a few sharper broken marks only on the rough soil and sparse small detail. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and the hot orange-gold glow throws warm rim light onto nearby edges. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently, with lower contrast and detail than the subject. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or lens effects, no glossy 3D render, and no greying of the shadows.\n\nNo text, no frame, no border.",
+      "images": [
+        "20261205-162619-f062-1.png",
+        "20261205-162619-f062-2.png",
+        "20261205-162619-f062-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-010848-37c8",
+      "created": "2026-12-05T01:09:08",
+      "mode": "change",
+      "notes": "Remove the person in the background and remove the glowing trail of light",
+      "reference": "20261205-010641-97d8/1",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-010848-37c8-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A dark slate egg-shaped cluster bomb sits on a square dark stone pedestal. It is built from a tight cluster of smaller rounded bomblets held by plain iron bands, and the gaps between them and a few simple runes glow a light, cool blue. A hand in a black sleeve with gold trim reaches in from the left, fingers spread, just short of touching it, caught at the moment before the trap springs. The bomb is the only light source; there is no figure and no trail of light anywhere. Behind rise dark crags and a ruined stone arch under a cloudy night sky, with quiet empty cliffs and cloud on the upper right, and rocky ground below the pedestal. Vertical 2:3 portrait composition, eye level, modest and quiet, tense. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. A hand takes about eight to ten strokes, edges mix crisp and soft, and small detail is sparse. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and the blue glow throws cool rim light on the hand, sleeve and pedestal. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently, lower in contrast and detail. No fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render. No text, no frame, no border.",
+      "images": [
+        "20261205-010848-37c8-1.png",
+        "20261205-010848-37c8-2.png",
+        "20261205-010848-37c8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261205-010641-97d8",
+      "created": "2026-12-05T01:07:20",
+      "mode": "change",
+      "notes": "An arcane egg shaped cluster bomb, with a light blue glow",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-010641-97d8-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "An arcane egg-shaped cluster bomb sits on a square dark stone pedestal: a dark slate egg built from a tight cluster of smaller rounded bomblets held by plain iron bands, with the gaps between them and a few simple runes glowing a light, cool blue. A hand in a black sleeve with gold trim reaches in from the left, fingers spread, just short of touching it. A hooded, robed figure stands on rocks in the upper right, one arm out, a thin thread of pale blue light running from the palm to the bomb. Behind rise dark crags and a ruined stone arch under a night sky, continuing upward into sky and cliffs and downward to the pedestal's base on rocky ground. This is a vertical 2:3 portrait composition, at eye level, modest and quiet, with the mood of a tense trap about to spring. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Medium flat strokes blend into neighbours of similar value, so forms read as solid, lit volumes first. A hand takes eight to ten strokes, and edges mix crisp and soft. Small detail is sparse. The palette is low-key and saturated: deep blue-black and slate shadow with near-black darks, and the light blue glow throws cool rim light on the hand, sleeve and pedestal. The background is painted loosely in broad, soft, rounded, gently blending strokes of muted blue, with lower contrast. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail and no glossy render. No text, no frame, no border.",
+      "images": [
+        "20261205-010641-97d8-1.png",
+        "20261205-010641-97d8-2.png",
+        "20261205-010641-97d8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-010439-c20f",
+      "created": "2026-12-05T01:05:13",
+      "mode": "new",
+      "notes": "An arcane egg like cluster bomb about to explode",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        52,
+        16
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A clutch of five smooth, egg-shaped arcane bombs bundled together with twine, about to burst, sits in a black iron skillet on top of an old squat kitchen stove. Thin lines of hot orange-gold light split open across their dark shells, and a faint wisp of heat rises above them. A small wooden spoon lies tipped on the stove beside the skillet. The view is eye-level and modest, in a cramped cottage kitchen at night. In the background, a shelf of jars, a hanging pot and a small night window are each painted as a few large soft shapes. The stove front fills a simple, dark lower quarter. The glowing cluster sits in the middle third. The mood is quiet tension in an ordinary room. Vertical 2:3 portrait composition.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes. Edges are a mix of crisp and soft, and small detail is sparse. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and the orange-gold glow throwing warm rim light onto the nearby edges. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently, lower in contrast and detail than the subject. There are no fine textures, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy 3D render, and no brightening of the shadows. No text, no frame, no border.",
+      "images": [
+        "20261205-010439-c20f-1.png",
+        "20261205-010439-c20f-2.png",
+        "20261205-010439-c20f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T16:34:26",
+      "action": "replaced",
+      "round": "20261205-163325-61d4",
+      "option": 1,
+      "backup": "20261205-163425.webp",
+      "prev_prompt": "A dark slate egg-shaped cluster bomb sits on a square dark stone pedestal. It is built from a tight cluster of smaller rounded bomblets held by plain iron bands, and the gaps between them and a few simple runes glow a light, cool blue. A hand in a black sleeve with gold trim reaches in from the left, fingers spread, just short of touching it, caught at the moment before the trap springs. The bomb is the only light source; there is no figure and no trail of light anywhere. Behind rise dark crags and a ruined stone arch under a cloudy night sky, with quiet empty cliffs and cloud on the upper right, and rocky ground below the pedestal. Vertical 2:3 portrait composition, eye level, modest and quiet, tense. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. A hand takes about eight to ten strokes, edges mix crisp and soft, and small detail is sparse. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and the blue glow throws cool rim light on the hand, sleeve and pedestal. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently, lower in contrast and detail. No fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-05T01:10:11",
+      "action": "replaced",
+      "round": "20261205-010848-37c8",
+      "option": 2,
+      "backup": "20261205-011011.webp",
+      "prev_prompt": "A dark stone egg-shaped relic split open on a square carved stone pedestal, its seams and simple rune patterns glowing orange around a blazing molten core, while a hand in a black sleeve with gold trim reaches in from the left, fingers spread, just short of touching it. A ribbon of fire curls up out of the relic and arcs across to a hooded, robed figure standing on rocks in the upper right, one arm outstretched with a small flame in the palm. A few flecks of flame drift around the relic. Behind them rise dark crags and a ruined stone arch under a stormy night sky, and the scene continues upward into more sky and cliffs and downward to the pedestal's base on rocky ground: a vertical 2:3 portrait composition. Mood: a tense, sprung trap. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second. A hand takes about eight to ten strokes, edges are a mix of crisp and soft, and a few sharper broken marks appear only as accents on the rough stone. Small detail is sparse. The palette is low-key and strongly saturated, with deep blue-black and slate shadow and near-black darks. Hot orange-gold firelight glows intensely and throws warm rim light onto the hand, the sleeve and the pedestal. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently, with lower contrast and less detail than the subject. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no lens effects and no glossy render. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "1 of 3 options failed: OpenAI 400: Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID req_72a881d3d4164703863aeb6f51958e16. safety_violations=[violence].",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second. A hand takes about eight to ten strokes, edges are a mix of crisp and soft, and a few sharper broken marks appear only as accents on rough, textured surfaces, with calmer, more blended passages elsewhere and sparse small detail. The palette is low-key and strongly saturated: most of the picture sits in deep blue-black and slate shadow with near-black darks, and a hot orange-gold light glows intensely against them, throwing warm rim light onto nearby edges for strong local contrast without lifting the overall darkness. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently into one another, lower in contrast and detail than the subject, with any scene-setting shapes reduced to a few large soft forms; there are no fine strands or texture, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or lens effects, no glossy 3D render, and no greying or brightening of the deep shadows.",
+  "style_from": "153.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

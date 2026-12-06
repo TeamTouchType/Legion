@@ -1,0 +1,49 @@
+{
+  "id": 39,
+  "prompt": "Gord, a broad-shouldered, powerfully built monk in plain moss-green robes, stands in a wide, planted stance with bare forearms crossed, head shaved and calm eyes forward, centred in the middle third of a vertical 2:3 portrait composition. Distant rock forms rise behind him under a dusky sky, and the lower quarter is plain open ground. Warm low side light catches his shoulders and face, and the mood is steady and fearless. This is a hand-painted 2D digital painting in the manner of palette-knife work, not low-poly 3D and not flat vector. It is built from short, flat, hard-edged angular daubs with a dry, scraped texture inside each stroke: a face is about a dozen planes, a hand five or six strokes, and each robe fold one flat jagged shape. Values are dark and low-key, with true near-black creases, small patches of warm pale ochre light and firm, crisp contrast. Colour is moderately saturated olive and moss green, rusty brown and ochre-gold. Sky, rocks and ground use larger, calmer, broader brushed strokes, never fractured, tiled, flat or smoothly graded. No fine hairs, no cross-hatching, no airbrushed blending, no photographic texture, no glossy sheen. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:35:25",
+  "rounds": [
+    {
+      "id": "20261204-203130-1a12",
+      "created": "2026-12-04T20:32:07",
+      "mode": "new",
+      "notes": "This should be a strong monk in green robes",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Gord, a broad-shouldered, powerfully built monk in plain moss-green robes, stands in a wide, planted stance with bare forearms crossed, head shaved and calm eyes forward, centred in the middle third of a vertical 2:3 portrait composition. Distant rock forms rise behind him under a dusky sky, and the lower quarter is plain open ground. Warm low side light catches his shoulders and face, and the mood is steady and fearless. This is a hand-painted 2D digital painting in the manner of palette-knife work, not low-poly 3D and not flat vector. It is built from short, flat, hard-edged angular daubs with a dry, scraped texture inside each stroke: a face is about a dozen planes, a hand five or six strokes, and each robe fold one flat jagged shape. Values are dark and low-key, with true near-black creases, small patches of warm pale ochre light and firm, crisp contrast. Colour is moderately saturated olive and moss green, rusty brown and ochre-gold. Sky, rocks and ground use larger, calmer, broader brushed strokes, never fractured, tiled, flat or smoothly graded. No fine hairs, no cross-hatching, no airbrushed blending, no photographic texture, no glossy sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-203130-1a12-1.png",
+        "20261204-203130-1a12-2.png",
+        "20261204-203130-1a12-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:35:25",
+      "action": "replaced",
+      "round": "20261204-203130-1a12",
+      "option": 3,
+      "backup": "20261204-203525.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting in the manner of palette-knife work, not low-poly 3D and not flat vector: every form is built from short, flat, hard-edged angular daubs with a dry, scraped texture inside each stroke, so a face reads as about a dozen planes, a gloved hand as five or six strokes, and cloth or foliage as one flat jagged shape per clump rather than many strands. The value structure is dark and low-key, with most of the picture sitting in deep mid-to-dark tones, true near-black in the shadows and creases, and only small patches of light reaching a warm pale ochre; contrast between these lit edges and the shadows is firm and crisp, not hazy. Colour is moderately saturated and earthy: olive and moss greens, rusty browns, ochre-gold and cool weathered steel greys, with a few small accents of luminous emerald glow that stay sharp-edged and restrained rather than blooming. The small angular strokes and fine breakup concentrate on the subject and its gear, while the sky, distant rock forms and open ground are painted with larger, calmer, broader strokes of related warm tones and less detail, still visibly brushed but restful, never fractured or tiled and never flat fills or smooth gradients. There are no fine individual hairs or fibres, no cross-hatching, no soft airbrushed blending, no photographic texture and no glossy rendered sheen.",
+  "style_from": "39.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

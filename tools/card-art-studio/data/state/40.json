@@ -1,0 +1,103 @@
+{
+  "id": 40,
+  "prompt": "Aleister the Inventor, a young darker-skinned man inspired by Jayce from Arcane: square-jawed, broad-shouldered, with longer dark wavy hair swept back to his collar. He stands three-quarter view, confidently holding up in both hands the Fusion Configuration box from reference image 1, a stone-grey cube of interlocking carved geometric channels faintly lit amber on one side and violet on the other. Nothing comes out of the box. He wears a long high-collared slate coat over a cream shirt, with a brick-red sash. Behind him is a dim workshop with a plain wall, a workbench and a tall window. Vertical 2:3 portrait composition, flat overcast window light, proud and thoughtful mood. Hand-painted 2D gouache-like digital painting of flat angular planes with hard edges and dry scumbled brush texture in every shape; not low-poly 3D, not flat vector, no outlines. The figure and box are cut into small crisp facets at a coarse scale: a face about a dozen planes, a hand five or six strokes, hair a few jagged clumps, cloth a handful of folded slabs, so small detail is sparse. The wall and floor are painted in much larger, calmer diagonal dry-brush strokes, not flat fills, gradients or mosaic. Low-key charcoal greys, near-black shadows, highlights stopping at dull cream. Muted slate, ochre and cream, with restrained brick red and violet. No bloom, no fine strands, no cross-hatching, no glossy finish. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Aleister the Inventor, a slender young mage with messy jagged black hair and downcast eyes, stands three-quarter view, both hands raised palms-up. Above them swirl violet spectral beasts: two pale lavender leaping hares and a larger dusky violet wolf shape fusing behind them. He wears a high-collared charcoal robe, a cream mantle with brick-red concentric-circle sigils, wide red-and-cream-trimmed sleeves, and a red sash with a cord holding three round wooden tokens. Behind him stand ruined stone pillars, a slab with a red abstract sigil, and a tattered red banner on a pole. Vertical 2:3 portrait: overcast sky above his head, robe hem and rubble ground below. Flat overcast light, quiet arcane mood. Hand-painted 2D gouache-like digital painting, flat angular planes with hard edges and dry scumbled texture in every shape, not low-poly 3D, not flat vector, no outlines. Figure in small crisp coarse facets (face a dozen planes, hand five or six strokes), sparse detail. Sky, ruins and ground in larger, calmer diagonal dry-brush strokes, not flat fills or mosaic. Low-key charcoal greys, near-black shadows, dull cream highlights. Muted slate, ochre and cream, restrained brick red and soft violet, no glow, no fine strands. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:46:38"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:46:38",
+  "rounds": [
+    {
+      "id": "20261204-204528-2e58",
+      "created": "2026-12-04T20:45:57",
+      "mode": "change",
+      "notes": "A young darker skinned man, inspired by Jayce Tails from Arcane. Aleister is a mage Inventor who invented the technology seen in Fusion Configuration. He can be seen holding a Fusion Configuration Box, with longer hair, and no spirits coming from the box",
+      "reference": "",
+      "card_refs": [
+        82
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Aleister the Inventor, a young darker-skinned man inspired by Jayce from Arcane: square-jawed, broad-shouldered, with longer dark wavy hair swept back to his collar. He stands three-quarter view, confidently holding up in both hands the Fusion Configuration box from reference image 1, a stone-grey cube of interlocking carved geometric channels faintly lit amber on one side and violet on the other. Nothing comes out of the box. He wears a long high-collared slate coat over a cream shirt, with a brick-red sash. Behind him is a dim workshop with a plain wall, a workbench and a tall window. Vertical 2:3 portrait composition, flat overcast window light, proud and thoughtful mood. Hand-painted 2D gouache-like digital painting of flat angular planes with hard edges and dry scumbled brush texture in every shape; not low-poly 3D, not flat vector, no outlines. The figure and box are cut into small crisp facets at a coarse scale: a face about a dozen planes, a hand five or six strokes, hair a few jagged clumps, cloth a handful of folded slabs, so small detail is sparse. The wall and floor are painted in much larger, calmer diagonal dry-brush strokes, not flat fills, gradients or mosaic. Low-key charcoal greys, near-black shadows, highlights stopping at dull cream. Muted slate, ochre and cream, with restrained brick red and violet. No bloom, no fine strands, no cross-hatching, no glossy finish. No text, no frame, no border.",
+      "images": [
+        "20261204-204528-2e58-1.png",
+        "20261204-204528-2e58-2.png",
+        "20261204-204528-2e58-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-204034-c53e",
+      "created": "2026-12-04T20:40:59",
+      "mode": "change",
+      "notes": "A young darker skinned man, inspired by Jayce Tails from Arcane. Aleister is a mage Inventor who invented the technology seen in Fusion Configuration. He can be seen holding a Fusion Configuration Box, with longer hair.",
+      "reference": "current",
+      "card_refs": [
+        82
+      ],
+      "imagination": 3,
+      "sent_reference": "20261204-204034-c53e-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Aleister the Inventor, a confident young mage with warm deep-brown skin, a strong square jaw, straight brows and shoulder-length black hair swept back in a few jagged clumps. He holds the Fusion Configuration box from reference image 2 in one raised palm: a stone-grey cube carved with interlocking geometric channels lit faintly amber on one side and violet on the other. Pale lavender spectral hares and a dusky violet wolf rise from it and fuse. He wears a high-collared charcoal robe, a cream mantle with brick-red concentric-circle sigils, wide red-trimmed sleeves and a red sash with three round wooden tokens. Ruined pillars, a sigil slab and a tattered red banner stand behind him. This is a vertical 2:3 portrait: overcast sky above, robe hem and rubble ground below. The light is flat and overcast, and the mood quietly arcane. The art is a hand-painted 2D gouache-like digital painting with flat angular planes, hard edges and dry scumbled texture in every shape, not low-poly 3D, not flat vector, no outlines. The figure is built from small crisp facets at a coarse scale: a face is about a dozen planes, a hand five or six strokes, and detail is sparse. The sky, ruins and ground are painted in larger, calmer diagonal dry-brush strokes, not flat fills, gradients or mosaic. Values are low-key charcoal with near-black shadows and dull cream highlights. Colour is muted slate, ochre and cream, with restrained brick red and soft violet, no bloom and no fine strands. No text, no frame, no border.",
+      "images": [
+        "20261204-204034-c53e-1.png",
+        "20261204-204034-c53e-2.png",
+        "20261204-204034-c53e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-203721-ea3d",
+      "created": "2026-12-04T20:38:11",
+      "mode": "change",
+      "notes": "A young darker skinned man, inspired by Jayce Tails from Arcane. Aleister is a brilliant Inventor who invented the technology seen in Fusion Configuration. He can be seen holding a Fusion Configuration Box.",
+      "reference": "",
+      "card_refs": [
+        82
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Aleister the Inventor, a tall young man with dark brown skin, inspired by Jayce from Arcane: broad shoulders, square jaw, short dark hair swept up and back, a confident half-smile. He stands in three-quarter view, raising in one hand the Fusion Configuration box from reference image 1. It is a fist-sized grey stone cube carved with interlocking angular grooves, its seams lit amber on one side and violet on the other, with no bloom or haze. He wears a fitted charcoal coat with rolled sleeves and a brick-red waistcoat. Behind him is a plain workshop wall and floor. Vertical 2:3 portrait composition, flat overcast light, a brilliant, self-assured mood. Hand-painted 2D gouache-like digital painting of flat angular planes with hard edges and dry scumbled texture in every shape, not low-poly 3D, not flat vector, no outlines. The figure and box are cut into small crisp facets (a face about a dozen planes, a hand five or six strokes, hair a few jagged clumps), with sparse detail. The wall and floor are painted in much larger, calmer diagonal dry-brush strokes, not flat fills, gradients or mosaic. Low-key charcoal greys, near-black shadows, dull cream highlights; muted slate, ochre and cream with restrained brick red and soft violet; no fine strands, no glossy finish. No text, no frame, no border.",
+      "images": [
+        "20261204-203721-ea3d-1.png",
+        "20261204-203721-ea3d-2.png",
+        "20261204-203721-ea3d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:46:38",
+      "action": "replaced",
+      "round": "20261204-204528-2e58",
+      "option": 3,
+      "backup": "20261204-204637.webp",
+      "prev_prompt": "Aleister the Inventor, a slender young mage with messy jagged black hair and downcast eyes, stands three-quarter view, both hands raised palms-up. Above them swirl violet spectral beasts: two pale lavender leaping hares and a larger dusky violet wolf shape fusing behind them. He wears a high-collared charcoal robe, a cream mantle with brick-red concentric-circle sigils, wide red-and-cream-trimmed sleeves, and a red sash with a cord holding three round wooden tokens. Behind him stand ruined stone pillars, a slab with a red abstract sigil, and a tattered red banner on a pole. Vertical 2:3 portrait: overcast sky above his head, robe hem and rubble ground below. Flat overcast light, quiet arcane mood. Hand-painted 2D gouache-like digital painting, flat angular planes with hard edges and dry scumbled texture in every shape, not low-poly 3D, not flat vector, no outlines. Figure in small crisp coarse facets (face a dozen planes, hand five or six strokes), sparse detail. Sky, ruins and ground in larger, calmer diagonal dry-brush strokes, not flat fills or mosaic. Low-key charcoal greys, near-black shadows, dull cream highlights. Muted slate, ochre and cream, restrained brick red and soft violet, no glow, no fine strands. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting in an opaque, gouache-like manner, built from flat angular planes of colour with hard edges and a dry, scumbled brush texture visible inside every shape; it is not low-poly 3D, not flat vector art, and has no outlines. The figure and the objects right around it are cut into small, crisp facets at a coarse scale: a face is about a dozen planes, a hand five or six strokes, hair a few jagged flat clumps, and cloth a handful of folded slabs, so small detail is sparse throughout. The sky, ruins and open ground behind are painted in much larger, calmer, loosely diagonal dry-brush strokes with little detail, so they stay restful, in the same textured technique and never as flat fills, smooth gradients or a tiled mosaic. Values are dark and low-key, with mid-dark charcoal greys dominating, true near-black in the deepest folds and shadows, and highlights that stop at a dull cream or pale lavender, never bright white. Colour is muted overall (slate grey, black, dusty ochre and cream), with only a restrained brick red and a soft violet accent standing out, under flat overcast light with no bloom or glowing haze, no fine strands, no cross-hatching, no photographic texture and no glossy rendered finish.",
+  "style_from": "40.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

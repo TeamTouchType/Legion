@@ -1,0 +1,36 @@
+{
+  "id": 130,
+  "prompt": "A young woman mage stands in a three-quarter view from the waist up, wearing a deep navy hooded robe with the hood up, her dark shoulder-length hair framing a calm, alert face as she glances off to the right. Her right hand grips a tall, gnarled brown wooden staff that rises past her shoulder, and her open left hand rests near her chest, palm up, with a small bright blue lightning spark hovering above it. A brown cord ties the collar and a brown sash wraps her waist. She is a modest, quietly capable figure. This is a vertical 2:3 portrait composition: above, more of the dark background rises over the hood; below, the robe falls toward her knees and the staff continues down. The backdrop is navy and brighter blue, painted loosely with broad, soft-edged, rounded diagonal strokes that blend gently into each other, with lower contrast and less detail than the subject. It is never blurred, misty or photographic. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from broad, flat-ish strokes that mostly blend into neighbours of similar value and colour, with a gentle mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second. A hand is five or six strokes and a face about a dozen, and small detail is sparse. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The picture is dark and low-key, with near-black shadows, lights around mid-value and firm contrast. Colour is strongly saturated cool blues against muted warm earth tones, under cool, low light with the small blue glow as the accent. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172446-5939",
+      "created": "2026-12-05T17:25:24",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172446-5939-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young woman mage in a deep navy hooded robe stands in three-quarter view, shown from above the hood down to her knees, the hood up and her dark shoulder-length hair framing a calm, alert face as she glances off to the right. Her right hand grips a tall, gnarled brown wooden staff that rises past her shoulder. Her open left hand rests near her chest, palm up, with a small bright blue lightning spark hovering above it. A brown cord ties the collar, and a brown sash wraps her waist with its ends hanging down. She is a modest, quietly capable figure. This is a vertical 2:3 portrait composition with the figure kept exactly as she is in the middle. Above, more of the dark blue backdrop rises over the hood and the top of the staff. Below, the robe falls in long folds toward her knees, the sash ends hang down, and the staff continues toward the ground. The backdrop is navy with brighter blue, painted loosely with broad, soft-edged, rounded diagonal strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred, misty or photographic. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from broad, flat-ish strokes that mostly blend into neighbours of similar value and colour, with a gentle mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second. A hand is five or six strokes and a face about a dozen, and small detail is sparse. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key, with deep near-black shadows, most of it in dark to lower-mid tones, the brightest lights around mid-value and firm contrast. Colour is strongly saturated deep cool blues against a few muted warm earth tones, under cool, low light with the small blue glow as the accent. No text, no frame, no border.",
+      "images": [
+        "20261205-172446-5939-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from broad, flat-ish strokes that mostly blend into neighbours of similar value and colour, with a gentle mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second; a hand is five or six strokes and a face about a dozen, small detail is sparse, and there are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key: deep near-black shadows, most of the image in dark to lower-mid tones, and even the brightest lights stay around mid-value, with firm contrast. Colour is strongly saturated, deep cool blues and navies against a few muted warm earthy tones, under cool, low light with a small brighter cool accent glow. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred, misty or photographic.",
+  "style_from": "130.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

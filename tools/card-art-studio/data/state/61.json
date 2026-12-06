@@ -1,0 +1,16 @@
+{
+  "id": 61,
+  "prompt": "",
+  "prompt_source": "",
+  "prompt_history": [],
+  "status": "accepted",
+  "status_at": "2026-12-04T21:31:58",
+  "rounds": [],
+  "history": [
+    {
+      "at": "2026-12-04T21:31:58",
+      "action": "accepted current"
+    }
+  ],
+  "last_error": ""
+}

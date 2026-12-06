@@ -1,74 +1,68 @@
 class_name LobbyListPanel
-extends Control
-## Join game (P batch: opened straight from the menu item): a centred dialog over the dimmed menu. Shows "Searching…" until
-## `show_lobbies` gives the results, then a Join button per lobby. Back (or clicking the dim)
-## closes it and leaves the menu as it was. Frees itself before emitting either choice.
+extends MenuLeaf
+## Join game (Play > Join game): the public Steam lobbies in a Gilt panel where the menu's content
+## panels sit, over the menu (which stays as it is). A turning loader while Steam searches, then one row
+## per lobby: the host's name, the two seats (a gold figure per player, an empty ring for an open seat),
+## the spectators (eye and count) and a Join / Watch button. Back, the close button, Esc or a click
+## outside the panel closes it and leaves the menu as it was. Frees itself before emitting either choice.
 
 ## Emitted when a lobby is chosen.
 signal join_chosen(lobby_id: int)
-## Emitted when Back is chosen (or the dim is clicked).
+## Emitted when Back is chosen (or Esc / a click outside the panel).
 signal back_chosen
 
-const PANEL_W := 520.0
+const RECT := Rect2(700, 150, 780, 700)
 ## Seconds without an answer from Steam before the search is reported as failed.
 const SEARCH_TIMEOUT := 12.0
+const ROW_H := 76.0
 
 var _list: VBoxContainer
 var _status: Label
+var _loader: Loader
 var _done := false
-var _panel: HousePanel
-var _dots: Control
-## The SCREEN-tier headline (D3).
-var headline: TitleText
 
 
 func _init() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	super("Play online  ·  Steam lobbies", "Join Game", RECT)
+	name = "LobbyListPanel"
 	z_index = UiLayers.CONFIRM_DIALOG
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: _back())
-	add_child(dim)
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(cc)
-	_panel = HousePanel.new("Play · online", "Steam", Vector2(28, 24), UIStyle.sp("md"))
-	_panel.arm = 18.0
-	_panel.custom_minimum_size = Vector2(PANEL_W, 0)
-	cc.add_child(_panel)
-	var v := _panel.body
-	headline = TitleText.apply(_panel.add_headline("Public Legion lobbies", 26, true, 12.0), TitleText.Tier.SCREEN, 26)
-	# Status line: animated dots while searching (WaitingDots), then the result.
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	close_requested.connect(_back)
 	var srow := HBoxContainer.new()
-	srow.alignment = BoxContainer.ALIGNMENT_CENTER
-	UIStyle.pad(srow, "sm")
-	v.add_child(srow)
-	_status = UIStyle.label("", 16, UIStyle.MUTED, true)
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	srow.name = "Status"
+	srow.add_theme_constant_override("separation", 12)
+	body.add_child(srow)
+	_loader = Loader.new()
+	_loader.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	srow.add_child(_loader)
+	_status = Gilt.eyebrow("Searching", 15, Gilt.MUTED, 1.0)
+	_status.name = "StatusLabel"
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status.visible = false
+	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(_status)
-	_dots = WaitingDots.new("Searching for lobbies", 16, UIStyle.MUTED)
-	srow.add_child(_dots)
+	var sa := ScrollContainer.new()
+	sa.name = "Scroll"
+	sa.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sa.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(sa)
 	_list = VBoxContainer.new()
-	UIStyle.pad(_list, "sm")
-	v.add_child(_list)
-	var back := UIStyle.size_button(UIStyle.secondary_button("Back", 15), "standard")
-	back.custom_minimum_size.x = 160
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(_back)
-	v.add_child(back)
+	_list.name = "Lobbies"
+	_list.add_theme_constant_override("separation", 8)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sa.add_child(_list)
+	add_footer_spacer()
+	add_close("Back")
 
 
 func _ready() -> void:
-	_panel.appear()
-	headline.play_sweep()
+	_place()
+	if not UIStyle.reduce_motion:
+		modulate.a = 0.0
+		create_tween().tween_property(self, "modulate:a", 1.0, UIStyle.dur(0.16))
 	get_tree().create_timer(SEARCH_TIMEOUT).timeout.connect(func():
 		if is_instance_valid(self) and not _done:
-			_dots.visible = false
-			_status.visible = true
+			_loader.visible = false
 			_status.text = "Steam did not answer the search. Check that Steam is online and try again.")
 
 
@@ -84,65 +78,49 @@ static func lobby_label(host: String, members: int) -> String:
 ## Lists `lobbies` (dicts with id, host, members); an empty list says none were found.
 func show_lobbies(lobbies: Array) -> void:
 	_done = true
-	_dots.visible = false
-	_status.visible = true
+	_loader.visible = false
 	for c in _list.get_children():
 		c.queue_free()
 	if lobbies.is_empty():
-		_status.text = "No public lobbies found. The host must tick \"List my lobby publicly\"; friends-only lobbies are joined through Steam invites."
+		_status.text = "No public lobbies."
+		_status.get_parent().visible = true
 		return
-	_status.text = "%d public %s found." % [lobbies.size(), "lobby" if lobbies.size() == 1 else "lobbies"]
+	_status.get_parent().visible = false
 	for l in lobbies:
 		_list.add_child(_row(l))
 
 
-## One lobby (design review WP-8 lobby-list check): an F2-style row with the host's name, the
-## table's state and a Join / Watch button; the row lights its rim on hover (ui_hover). The button
-## text is lobby_label(), its tooltip explains spectating.
+## One lobby: the host, the seats and spectators drawn, and Join (open seat) or Watch (full table).
 func _row(l: Dictionary) -> Control:
 	var host := String(l["host"]) if String(l["host"]) != "" else "Unknown"
 	var members := int(l["members"])
 	var full := members >= 2
-	var pc := PanelContainer.new()
-	pc.name = "LobbyRow"
-	var n := UIStyle.flat(Color(0.06, 0.05, 0.04, 0.92), Color(UIStyle.BRONZE, 0.75), 1, 8)
-	UIStyle.pad(n, "lg", "md")
-	UIStyle.lift(n, UIStyle.DEPTH_PLATE)
-	var h := n.duplicate() as StyleBoxFlat
-	h.border_color = Color(UIStyle.GOLD, 0.95)
-	h.bg_color = Color(0.1, 0.08, 0.055, 0.95)
-	UIStyle.lift_style(h, Color(UIStyle.GOLD, 0.3), 10, 0)
-	pc.add_theme_stylebox_override("panel", UiSurface.box(n, UiSurface.LEATHER, UIStyle.PANEL_GRAIN * 0.5))
-	var hover := UiSurface.box(h, UiSurface.LEATHER, UIStyle.PANEL_GRAIN * 0.5)
-	var rest: StyleBox = pc.get_theme_stylebox("panel")
-	pc.mouse_entered.connect(func(): pc.add_theme_stylebox_override("panel", hover); Sfx.hover_at(Time.get_ticks_msec()))
-	pc.mouse_exited.connect(func(): pc.add_theme_stylebox_override("panel", rest))
-	var row := HBoxContainer.new()
-	UIStyle.pad(row, "md")
-	pc.add_child(row)
-	var dot := WaitPlate.StatusDot.new(full)   # an open seat pulses; a full table rests
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(dot)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 2)
-	row.add_child(col)
-	var nm := UIStyle.label(host, 17, UIStyle.GOLD_HI)
-	nm.add_theme_font_override("font", UIStyle.font_display(600))
-	nm.clip_text = true
-	col.add_child(nm)
-	var watching := maxi(members - 2, 0)
-	var state := ("Open seat · %d/2 players" % maxi(members, 1)) if not full else ("Table full · %s" % ("%d watching" % watching if watching > 0 else "no spectators yet"))
-	col.add_child(UIStyle.label(state, 13, UIStyle.MUTED))
-	var b := UIStyle.size_button(UIStyle.secondary_button("Join" if not full else "Watch", 15), "small")
+	var row := LobbyRow.new(host, mini(maxi(members, 1), 2), maxi(members - 2, 0))
+	row.name = "LobbyRow"
+	var b := GiltButton.new("Join" if not full else "Watch", "secondary", "user-plus" if not full else "eye")
 	b.name = "LobbyButton"
-	b.custom_minimum_size.x = 110
-	b.tooltip_text = lobby_label(host, members) + ("\nBoth seats are taken: you join as a spectator and can chat." if full else "")
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if not full:
+		b.set_meta(Sfx.FAMILY_META, "primary")
+	b.tooltip_text = lobby_label(host, members)
+	b.anchor_left = 1.0
+	b.anchor_right = 1.0
+	b.anchor_top = 0.5
+	b.anchor_bottom = 0.5
+	b.offset_left = -18.0 - b.custom_minimum_size.x
+	b.offset_right = -18.0
+	b.offset_top = -b.custom_minimum_size.y / 2.0
+	b.offset_bottom = b.custom_minimum_size.y / 2.0
 	var id: int = l["id"]
 	b.pressed.connect(func(): queue_free(); join_chosen.emit(id))
 	row.add_child(b)
-	return pc
+	return row
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+		if not panel.get_global_rect().has_point((e as InputEventMouseButton).global_position):
+			accept_event()
+			_back()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -157,3 +135,65 @@ func _back() -> void:
 	Sfx.play("back")   # F22: Back button and Esc alike (one sound: coalesced with the button's)
 	queue_free()
 	back_chosen.emit()
+
+
+## A lobby row: a dark well, the host's name, the two seats (gold figure = a player, ring = open)
+## and the spectators (eye and count). The rim warms on hover.
+class LobbyRow extends Control:
+	var host := ""
+	var players := 1
+	var watching := 0
+	var _hover := false
+
+	func _init(p_host: String, p_players: int, p_watching: int) -> void:
+		host = p_host
+		players = p_players
+		watching = p_watching
+		custom_minimum_size = Vector2(0, ROW_H)
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		mouse_entered.connect(func(): _hover = true; queue_redraw(); Sfx.hover_at(Time.get_ticks_msec()))
+		mouse_exited.connect(func(): _hover = false; queue_redraw())
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		GiltDraw.box(self, r, Gilt.INK, Gilt.LINE.lerp(Color(Gilt.GOLD_HI, 0.85), 1.0 if _hover else 0.0), 4.0)
+		var hf := Gilt.heading_font(1.0)
+		var fit := MenuSeriesPanel.fit_text(hf, host, 16, size.x - 240.0)
+		GiltDraw.text(self, hf, Vector2(20, 14 + hf.get_ascent(16)), fit[0], fit[1], Gilt.IVORY, 0.6, HORIZONTAL_ALIGNMENT_LEFT, size.x - 240.0)
+		var x := 20.0
+		var y := size.y - 22.0
+		var user := Gilt.icon("user")
+		for i in 2:
+			var rr := Rect2(Vector2(x, y - 8), Vector2(16, 16))
+			if i < players and user != null:
+				draw_texture_rect(user, rr, false, Gilt.GOLD)
+			else:
+				draw_arc(rr.get_center(), 6.5, 0.0, TAU, 24, Gilt.DIM, 1.0, true)
+			x += 22.0
+		if watching > 0:
+			var eye := Gilt.icon("eye")
+			x += 10.0
+			if eye != null:
+				draw_texture_rect(eye, Rect2(Vector2(x, y - 7), Vector2(14, 14)), false, Gilt.MUTED)
+			var lf := Gilt.label_font(0.5)
+			draw_string(lf, Vector2(x + 20.0, y + 5), str(watching), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Gilt.MUTED)
+
+
+## A turning loader icon (still under reduce motion).
+class Loader extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(20, 20)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_d: float) -> void:
+		if visible and not UIStyle.reduce_motion:
+			queue_redraw()
+
+	func _draw() -> void:
+		var ic := Gilt.icon("loader")
+		if ic == null:
+			return
+		var a := 0.0 if UIStyle.reduce_motion else fmod(Time.get_ticks_msec() / 1000.0 * TAU * 0.8, TAU)
+		draw_set_transform(size / 2.0, a, Vector2.ONE)
+		draw_texture_rect(ic, Rect2(-Vector2(9, 9), Vector2(18, 18)), false, Gilt.GOLD)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

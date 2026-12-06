@@ -115,5 +115,8 @@ func test_b9_catalogue_facts_have_no_kind_line() -> void:
 		assert_str(String(l)).not_contains("Fusion summon")
 
 
-func test_b9_card_list_details_pane_is_wider() -> void:
-	assert_int(CardListScreen.PREVIEW_W).is_greater_equal(460)
+## B9 asked for a wider pane (was 380); the Gilt redesign (card-list.png) sets the Selected Card panel
+## at the design's 356 px with the grid's cards at 206 px, the panel's card the same size.
+func test_b9_card_list_details_pane_matches_the_design() -> void:
+	assert_int(CardListScreen.PREVIEW_W).is_equal(356)
+	assert_vector(CardListScreen.PANEL_CARD).is_equal(Vector2(206.3, 291.6))

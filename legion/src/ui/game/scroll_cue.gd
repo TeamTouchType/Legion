@@ -11,7 +11,7 @@ const FADE_S := 0.18
 ## its lower part.
 const H := 34.0
 ## Colour the content fades into under the caption (the side panel's slate).
-const TINT := Color(0.085, 0.075, 0.068, 0.97)
+const TINT := Color(0.067, 0.055, 0.047, 0.97)   # the Gilt panel fill (UI redesign, 5 Dec 2026)
 
 ## True while the cue is meant to be showing (it may still be fading in or out).
 var shown: bool = false
@@ -83,7 +83,7 @@ func text() -> String:
 ## The caption for hidden sections `names` in a cue `width` px wide: all of them, else the first
 ## "and more", else the plain "Scroll for more" (the arrows beside it need 40 px).
 static func caption_for(names: PackedStringArray, width: float) -> String:
-	var font := UIStyle.font_bold()
+	var font := Gilt.label_font(1.0)
 	var tries: Array[String] = []
 	if not names.is_empty():
 		tries.append("Scroll for %s" % ", ".join(names))
@@ -123,7 +123,8 @@ static func fade(c: CanvasItem, on: bool) -> void:
 		tw.tween_callback(func(): c.visible = false)
 
 func _draw() -> void:
-	var font := UIStyle.font_bold()
+	# Gilt (5 Dec 2026): the caption in the italic label face, gold, between two small chevrons.
+	var font := Gilt.label_font(1.0)
 	var txt := text()
 	var px := PX
 	var sz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
@@ -132,10 +133,10 @@ func _draw() -> void:
 	var mid := size.y * 0.42
 	Ornate.vgradient(self, Rect2(0, 0, size.x, mid), Color(TINT, 0.0), TINT)
 	draw_rect(Rect2(0, mid, size.x, size.y - mid), TINT)
-	var base := size.y - 8.0
-	draw_string(font, Vector2(cx - sz.x / 2.0, base + 1.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0, 0, 0, 0.6))
-	draw_string(font, Vector2(cx - sz.x / 2.0, base), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, px, UIStyle.GOLD_HI)
-	var cy := base - sz.y * 0.3
-	for dx in [-sz.x / 2.0 - 14.0, sz.x / 2.0 + 14.0]:
-		var c := Vector2(cx + dx, cy)
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -3), c + Vector2(5, -3), c + Vector2(0, 4)]), UIStyle.GOLD_HI)
+	var base := size.y - 9.0
+	draw_string(font, Vector2(cx - sz.x / 2.0, base), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Gilt.GOLD)
+	var ic := Gilt.icon("chevron-down")
+	if ic != null:
+		var cy := base - sz.y * 0.32
+		for dx in [-sz.x / 2.0 - 13.0, sz.x / 2.0 + 13.0]:
+			draw_texture_rect(ic, Rect2(Vector2(cx + dx - 6.0, cy - 6.0), Vector2(12, 12)), false, Gilt.GOLD)

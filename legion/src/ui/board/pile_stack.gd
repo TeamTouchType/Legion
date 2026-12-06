@@ -1,74 +1,59 @@
 class_name PileStack
 extends Control
-## A card pile drawn as a stack of card backs whose height grows with the number of cards. The
-## bottom card fills the whole rect (the same size as a Power zone); extra layers rise a few
-## pixels above it. Used for Draw, Extra, Spent and Exhaust beside the unit zones. Clicking emits
-## `pressed` when `clickable`.
-##
-## Design review #24: the count sits on a struck bronze medallion (an embossed number on a coin). H4
-## (owner feedback 2026-10-21): it is centred on the top card itself, ignoring the name plate, and is
-## exactly the size of the ring on the card back (CardBack.draw_art), so it sits in that ring. H15: the
-## pile's name is on the same plate as the name of a face-down set card (CardFaceParts.name_plate), at
-## the pile's foot. An empty pile is an inlaid recess with the engraved, dashed outline of a card back;
-## H18: its medallion keeps the size and place it has on a full pile (only toned down), showing 0.
-## The number counts to a new value (`count` token) and the medallion pulses when it changes.
+## A card pile of the Gilt field (owner 5 Dec 2026; fieldlib `pileZ`), drawn in its 98 x 134 zone: the
+## zone (the empty-zone fill and line), for the Draw and Extra piles a short stack of card backs (88 x 122,
+## up to three, each 1.5 px up and right of the one under it), the count in a round 40 px well (gold line,
+## brighter over a stack) at the zone's centre, and the pile's name on a small plate at its foot (Cormorant
+## italic capitals). Spent and Exhaust show no backs (their cards lie face up). Clicking emits `pressed`
+## when `clickable`. The number counts to a new value (`count` token) and the well pulses when it changes.
 
 signal pressed(zone: String)
 
-## Most back layers drawn, the rise (px) per layer and how many cards one layer stands for.
-const MAX_LAYERS := 6
-const LAYER_STEP := 1.2
-const CARDS_PER_LAYER := 3.0
-## Card corner radius (px) of every layer and of the empty-pile outline.
-const RADIUS := 6
-## Base width the card-back art is authored at (CardWidget "back" kind).
-const BACK_BASE_W := 90.0
-## Count font size as a share of the medallion radius.
-const COUNT_FS_K := 1.1
-## The card back's ring around its emblem (CardBack.draw_art): the art inset (base px), the emblem
-## size as a share of the inset art's short side and the ring's share of that size.
-const BACK_INSET := 5.0
-const BACK_EMBLEM_K := 0.34
-const BACK_RING_K := 0.8
-## The medallion's bronze: face (top-lit to bottom), rim and the dark number struck into it.
-const MEDAL_TOP := Color("c79a52")
-const MEDAL_BOTTOM := Color("6e4f26")
-const MEDAL_RIM := Color("f0cf7a")
-const MEDAL_INK := Color("2a1a08")
-## Name plate (H15: the face-down set card's, CardLayouts.draw_set_name): its height and side inset
-## and the gap below it (base px), its largest / smallest label font size (base px) and the bronze stripe.
-const PLATE_H := 22.0
-const PLATE_INSET := 5.0
+## Most backs drawn, and the step (px) between them.
+const MAX_LAYERS := 3
+const LAYER_STEP := 1.5
+## Cards one drawn back stands for.
+const CARDS_PER_LAYER := 1.0
+## The back card (88 x 122 at 4, 6 in the zone) and its corner radius.
+const BACK := Vector2(88, 122)
+const BACK_AT := Vector2(4, 6)
+const RADIUS := 4
+## Base width of the zone the geometry is authored on (a side zone).
+const BACK_BASE_W := 98.0
+## The count well: diameter 40 at (29, 40) on the 98 x 134 zone.
+const WELL_D := 40.0
+const WELL_AT := Vector2(29, 40)
+const COUNT_FS := 17
+## The name plate: 80 x 20 at (9, 106).
+const PLATE_H := 20.0
+const PLATE_W := 80.0
+const PLATE_AT := Vector2(9, 106)
+const PLATE_INSET := 9.0
 const PLATE_FS := 10.5
-const PLATE_FS_MIN := 9.0
-## Empty pile: the engraved dashed outline (bronze 30%), its dash and gap (px).
-const OUTLINE := Color(0.478, 0.353, 0.188, 0.3)
-const DASH := 6.0
-const DASH_GAP := 4.0
+## Zones whose stack shows card backs.
+const BACK_ZONES := ["draw", "extra"]
 
-## Zone id emitted by `pressed` ("draw", "extra", "spent", "exhaust").
+## Pile zone id ("draw", "extra", "spent", "exhaust").
 var zone: String = "draw"
-## Label on the name plate and in the tooltip.
+## Name on the plate.
 var title: String = "Deck"
 var count: int = 0
-## Whether clicking opens the pile (local player's inspectable piles).
+## Clicks open the pile (my own piles only).
 var clickable: bool = false
-## Steady "summon ready" glow around the top card (same look as a ready CardWidget).
+## The pale blue "can act" glow (an Arcane / Spirit summon or a Fusion is available from it).
 var ready_mark: bool = false
-## Its list is open in the side panel: drawn with the selected-card corner brackets (2026-10-18).
+## Selected brackets while this pile's list is open in the side panel.
 var selected: bool = false
-## The number on the medallion, counting towards `count` (presentation only).
+## The number shown (counts towards `count`).
 var shown_count: float = 0.0:
 	set(v):
 		shown_count = v
 		queue_redraw()
 var _hover: bool = false
-## 1 -> 0 after the count changes: the medallion pops a little (presentation only).
+## Change pulse 1 -> 0.
 var _pop: float = 0.0: set = _set_pop
 var _pop_tw: Tween
 var _count_tw: Tween
-## Drawing context for the shared card-part painters (the name plate).
-var _pt: CardPainter
 
 
 func _init() -> void:
@@ -77,7 +62,6 @@ func _init() -> void:
 	set_process(false)   # only while the ready glow animates
 	mouse_entered.connect(func() -> void: _hover = true; queue_redraw())
 	mouse_exited.connect(func() -> void: _hover = false; queue_redraw())
-	_pt = CardPainter.new(self)
 
 
 ## Updates the count, clickability and ready glow; a changed count counts up or down on the medallion and
@@ -150,110 +134,119 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Centre of the top card (where cards fly to/from).
 func top_center() -> Vector2:
-	return get_global_rect().get_center() - Vector2(0, maxi(_layers() - 1, 0) * LAYER_STEP)
+	return get_global_transform() * top_rect().get_center()
 
 
-## Scale of the card-back geometry for a pile `w` px wide (the back art's base width).
+## Scale of the zone geometry for a pile `w` px wide.
 static func back_scale(w: float) -> float:
 	return w / BACK_BASE_W
 
 
-## Radius of the ring on a card back drawn in `card` (CardBack.draw_art): the medallion's radius.
+## Radius of the count well in a pile drawn in `card` (the zone rect).
 static func medal_radius(card: Rect2) -> float:
-	var inner := card.grow(-BACK_INSET * back_scale(card.size.x))
-	return minf(inner.size.x, inner.size.y) * BACK_EMBLEM_K * BACK_RING_K
+	return WELL_D / 2.0 * back_scale(card.size.x)
 
 
-## The top card's rect: the pile rect raised by every back layer above the first (the pile rect
-## itself for an empty pile and a one-layer pile).
+## The zone rect.
+func zone_rect() -> Rect2:
+	return Rect2(Vector2.ZERO, size)
+
+
+## The top card's rect: the topmost back of a stack, or the zone itself (no backs).
 func top_rect() -> Rect2:
-	var r := Rect2(Vector2.ZERO, size)
-	r.position.y -= float(maxi(_layers() - 1, 0)) * LAYER_STEP
-	return r
+	var n := _layers()
+	var k := back_scale(size.x)
+	if n <= 0:
+		return zone_rect()
+	var i := float(n - 1)
+	return Rect2((BACK_AT + Vector2(i * LAYER_STEP, -i * LAYER_STEP)) * k, BACK * k)
 
 
-## Local centre and radius of the count medallion: {"c": Vector2, "r": float}. Always the centre of the
-## top card and the back's ring radius, full or empty (H4 / H18).
+## Local centre and radius of the count well: {"c": Vector2, "r": float}. Always the zone's own place
+## (WELL_AT), full or empty.
 func medal_geometry() -> Dictionary:
-	var top := top_rect()
-	return {"c": top.get_center(), "r": medal_radius(top)}
+	var k := back_scale(size.x)
+	var r := WELL_D / 2.0 * k
+	return {"c": WELL_AT * k + Vector2(r, r), "r": r}
 
 
-## Local rect of the name plate at the foot of the top card (H15).
+## Local rect of the name plate at the foot of the zone.
 func plate_rect() -> Rect2:
-	var top := top_rect()
-	var s := back_scale(top.size.x)
-	var h := PLATE_H * s
-	return Rect2(top.position.x + PLATE_INSET * s, top.end.y - h - PLATE_INSET * s, top.size.x - 2.0 * PLATE_INSET * s, h)
+	var k := back_scale(size.x)
+	return Rect2(PLATE_AT * k, Vector2(PLATE_W, PLATE_H) * k)
 
 
-## Number of back layers drawn for the current count (0 = empty pile).
+## Number of backs drawn for the current count (0: none; Spent and Exhaust never show backs).
 func _layers() -> int:
-	if count <= 0:
+	if count <= 0 or not (zone in BACK_ZONES):
 		return 0
-	return clampi(int(ceil(float(count) / CARDS_PER_LAYER)), 1, MAX_LAYERS)
+	return clampi(count, 1, MAX_LAYERS)
 
 
 func _draw() -> void:
-	var card := Rect2(Vector2.ZERO, size)
+	var zr := zone_rect()
+	var k := back_scale(size.x)
+	GiltDraw.box(self, zr, FieldGeo.ZONE_FILL, Color.TRANSPARENT, FieldGeo.ZONE_R)
+	GiltDraw.box(self, zr, Color.TRANSPARENT, FieldGeo.ZONE_LINE.lerp(Color(Gilt.GOLD_HI, 0.8), 1.0 if (_hover and clickable) else 0.0), FieldGeo.ZONE_R)
 	var n := _layers()
-	if n == 0:
-		_draw_empty(card)
-	for i in n:
-		var r := card
-		r.position.y -= float(i) * LAYER_STEP
-		var b := StyleBoxFlat.new()
-		b.bg_color = CardBack.body_color()   # the chosen back (L31)
-		b.border_color = CardBack.border_color()
-		b.set_border_width_all(1 if i < n - 1 else 2)
-		b.set_corner_radius_all(RADIUS)
-		if i == 0:
-			b.shadow_color = Color(0, 0, 0, 0.45)
-			b.shadow_size = 4
-		draw_style_box(b, r)
-		if i == n - 1:
-			CardBack.draw_art(self, r, r.size.x / BACK_BASE_W)   # the same back as every card
+	var t := CardBack.texture()
+	for i in range(n - 1, -1, -1):
+		var j := float(n - 1 - i)
+		var r := Rect2((BACK_AT + Vector2(j * LAYER_STEP, -j * LAYER_STEP)) * k, BACK * k)
+		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.6), 4.0, 2.0, RADIUS)
+		GiltDraw.box(self, r, Color("0f0c0b"), Color.TRANSPARENT, RADIUS)
+		if t != null:
+			_cover(t, r.grow(-1.0))
+		GiltDraw.box(self, r, Color.TRANSPARENT, Color(0.831, 0.686, 0.416, 0.6), RADIUS)
 	var top := top_rect()
-	if _hover and clickable:
-		var h := StyleBoxFlat.new()
-		h.draw_center = false
-		h.border_color = UIStyle.GOLD_HI
-		h.set_border_width_all(2)
-		h.set_corner_radius_all(7)
-		draw_style_box(h, top.grow(2))
 	if selected:
 		# The same breathing corner brackets as a selected card (CardOverlays).
 		var ph := 0.0
 		if not UIStyle.reduce_motion:
 			ph = sin(float(Time.get_ticks_msec()) / CardOverlays.SELECT_PERIOD_MS * TAU)
-		CardOverlays._corner_brackets(self, top.grow(6.0 + 2.2 * ph), 9.0, UIStyle.SELECT.lightened(0.3), 2.4, RADIUS + 6.0 + 2.2 * ph)
+		CardOverlays._corner_brackets(self, top.grow(5.0 + 2.0 * ph), 9.0, Gilt.GOLD_HI, 2.0, RADIUS + 5.0 + 2.0 * ph)
 	if ready_mark:
-		# Same animated glow and breathing badge as a ready CardWidget (F03-21, #25).
-		CardOverlays.ready_glow(self, top, 9.0, 1.0, CardOverlays.ready_pulse())
-		CardOverlays.ready_badge_draw(self, top, 1.0, CardOverlays.ready_pulse())
+		CardOverlays.ready_glow(self, top, 6.0, 1.0, CardOverlays.ready_pulse())
 	var mg := medal_geometry()
-	var mr: float = mg["r"]
-	medallion(self, mg["c"], mr, displayed_count(), roundi(mr * COUNT_FS_K), 1.0 + 0.16 * _pop, n == 0)
+	medallion(self, mg["c"], mg["r"], displayed_count(), roundi(COUNT_FS * k), 1.0 + 0.16 * _pop, n == 0)
 	_draw_plate()
 
 
-# An empty pile: an inlaid recess (as an empty zone, #22) with the engraved dashed outline of a card.
-func _draw_empty(card: Rect2) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0.24)
-	sb.set_corner_radius_all(RADIUS)
-	sb.anti_aliasing = true
-	draw_style_box(sb, card)
-	CardLayouts.inner_shadow(self, card, RADIUS, 7.0, 0.42)
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.draw_center = false
-	sb.set_border_width_all(1)
-	sb.border_color = CardLayouts.ZONE_RIM
-	draw_style_box(sb, card)
-	var o := card.grow(-7.0)
-	for seg in dashed_rect(o, DASH, DASH_GAP):
-		draw_line(seg[0] + Vector2(0, 1), seg[1] + Vector2(0, 1), Color(CardLayouts.MARK_LIT, 0.08), 1.0, true)
-		draw_line(seg[0], seg[1], OUTLINE, 1.0, true)
+## `tex` cover-fitted into `r` (the back art fills the card).
+func _cover(tex: Texture2D, r: Rect2) -> void:
+	GiltDraw.tex_cover(self, tex, r, CardBack.style().get("tint", Color.WHITE))
+
+
+## The round count well of radius `r` centred on `c` with `num` at `fs` px, scaled by `k` (the change
+## pulse). `quiet` (no backs under it) uses the softer fill and line of fieldlib's empty pile.
+static func medallion(ci: CanvasItem, c: Vector2, r: float, num: int, fs: int, k: float = 1.0, quiet: bool = false) -> void:
+	ci.draw_set_transform(c, 0.0, Vector2.ONE * k)
+	var fill := Color(0.051, 0.043, 0.039, 0.6 if quiet else 0.9)
+	var line := Color(0.788, 0.631, 0.369, 0.4) if quiet else Gilt.GOLD_HI
+	ci.draw_circle(Vector2.ZERO, r, fill, true, -1.0, true)
+	ci.draw_arc(Vector2.ZERO, r - 0.75, 0.0, TAU, 48, line, 1.5, true)
+	var font := Gilt.heading_font(2.0, 700)
+	var txt := str(num)
+	var f := fs
+	while f > 9 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f).x > r * 2.0 - 8.0:
+		f -= 1
+	var tsz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f)
+	var pos := Vector2(-tsz.x / 2.0 + 1.0, (font.get_ascent(f) - font.get_descent(f)) / 2.0)
+	ci.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f, Gilt.GOLD_L if num > 0 else Gilt.MUTED)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The name plate at the zone's foot: a dark plate with a gold line and the name in Cormorant italic capitals.
+func _draw_plate() -> void:
+	var pr := plate_rect()
+	GiltDraw.box(self, pr, Color(0.051, 0.043, 0.039, 0.95), Color(0.788, 0.631, 0.369, 0.5), 2.0)
+	var k := back_scale(size.x)
+	var fs := maxi(8, roundi(PLATE_FS * k))
+	var f := Gilt.label_font(2.0)
+	var txt := title.to_upper()
+	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var y := pr.position.y + (pr.size.y - (f.get_ascent(fs) + f.get_descent(fs))) / 2.0 + f.get_ascent(fs)
+	draw_string(f, Vector2(pr.get_center().x - tw / 2.0 + 1.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Gilt.PARCH)
 
 
 ## Dash segments [[a, b], ...] along the four edges of `r` (each edge starts on a dash).
@@ -270,40 +263,3 @@ static func dashed_rect(r: Rect2, dash: float, gap: float) -> Array:
 			out.append([a + d * x, a + d * minf(x + dash, ln)])
 			x += dash + gap
 	return out
-
-
-## A struck bronze medallion of radius `r` centred on `c` with `num` embossed on it at `fs` px, scaled
-## by `k` (the change pulse). `quiet` (an empty pile) tones it down. Shared by the pile counts.
-static func medallion(ci: CanvasItem, c: Vector2, r: float, num: int, fs: int, k: float = 1.0, quiet: bool = false) -> void:
-	ci.draw_set_transform(c, 0.0, Vector2.ONE * k)
-	var a := 0.78 if quiet else 1.0
-	ci.draw_circle(Vector2(0, 1.5), r + 1.5, Color(0, 0, 0, 0.55 * a), true, -1.0, true)
-	ci.draw_circle(Vector2.ZERO, r, Color(MEDAL_BOTTOM, a), true, -1.0, true)
-	# Top-lit face: smaller, lighter discs drifting up (a soft vertical gradient on a round face).
-	var steps := 6
-	for i in steps:
-		var t := float(i + 1) / float(steps)
-		ci.draw_circle(Vector2(0, -r * 0.18 * t), r * (1.0 - 0.1 * t), Color(MEDAL_BOTTOM.lerp(MEDAL_TOP, t), a * 0.55), true, -1.0, true)
-	ci.draw_arc(Vector2.ZERO, r - 0.75, 0.0, TAU, 40, Color(MEDAL_RIM, 0.85 * a), 1.5, true)
-	ci.draw_arc(Vector2.ZERO, r - 3.2, 0.0, TAU, 40, Color(0, 0, 0, 0.35 * a), 1.0, true)
-	ci.draw_arc(Vector2.ZERO, r - 3.2, PI * 1.1, PI * 1.9, 16, Color(1, 0.95, 0.8, 0.3 * a), 1.0, true)
-	var font := UIStyle.font_display(700)
-	var txt := str(num)
-	var f := fs
-	while f > 9 and font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f).x > r * 2.0 - 9.0:
-		f -= 1
-	var tsz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f)
-	var pos := Vector2(-tsz.x / 2.0, (font.get_ascent(f) - font.get_descent(f)) / 2.0)
-	# Embossed: a lit edge below, the dark face of the number, a faint top highlight.
-	ci.draw_string(font, pos + Vector2(0, 1.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f, Color(1, 0.93, 0.75, 0.45 * a))
-	ci.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f, Color(MEDAL_INK, 0.95 * a))
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-# H15: the face-down set card's name plate (dark metal plate, gold rim, bronze stripe, Cinzel name) at
-# the foot of the top card, scaled like the back art.
-func _draw_plate() -> void:
-	var pr := plate_rect()
-	_pt.s = back_scale(size.x)
-	_pt.view = {"name": title}
-	CardFaceParts.name_plate(_pt, pr, PLATE_FS, 0.0, 0.0, UIStyle.CATEGORY_COLORS.get("", UIStyle.BRONZE), PLATE_FS_MIN, true)

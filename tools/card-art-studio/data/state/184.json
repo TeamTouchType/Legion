@@ -1,0 +1,53 @@
+{
+  "id": 184,
+  "prompt": "A plain wooden chest, about knee height, sits on the floor of a dim cellar storeroom, seen straight on at eye level and placed in the middle of the picture. Thick iron chains wrap it several times, crossing over the lid and held by four heavy padlocks. A thin violet light leaks from the keyhole and the seam under the lid. It is small and faint, and it casts a soft violet rim light along the chains and the chest's corners. One padlock lies snapped open on the floor beside the chest, the small telling detail. Behind it, a few stacked crates, a narrow stone stair rising into darkness and a small barred window with a hint of cold night are painted as large dim shapes. The lower quarter is plain, empty floor in shadow. The mood is quiet, ordinary and watchful, with nothing heroic in it.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The chest reads first as a solid, lit volume and only second as strokes. Most marks blend into neighbours of similar value, edges mix crisp and soft, and short broken strokes appear only as an accent on the wood grain. Detail is sparse and the strokes are fairly large. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy rendering.\n\nThe picture is dark and low-key, with near-black darks, deep indigo and navy shadows, and warm copper and amber on the lit edges, all in strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, in lower contrast and with less detail than the chest. It is never blurred or foggy.\n\nVertical 2:3 portrait composition. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:53:25",
+  "rounds": [
+    {
+      "id": "20261205-005108-4f3f",
+      "created": "2026-12-05T00:51:43",
+      "mode": "new",
+      "notes": "A locked chest, wreathed in thick chains and padlocks",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        88,
+        160
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A plain wooden chest, about knee height, sits on the floor of a dim cellar storeroom, seen straight on at eye level and placed in the middle of the picture. Thick iron chains wrap it several times, crossing over the lid and held by four heavy padlocks. A thin violet light leaks from the keyhole and the seam under the lid. It is small and faint, and it casts a soft violet rim light along the chains and the chest's corners. One padlock lies snapped open on the floor beside the chest, the small telling detail. Behind it, a few stacked crates, a narrow stone stair rising into darkness and a small barred window with a hint of cold night are painted as large dim shapes. The lower quarter is plain, empty floor in shadow. The mood is quiet, ordinary and watchful, with nothing heroic in it.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The chest reads first as a solid, lit volume and only second as strokes. Most marks blend into neighbours of similar value, edges mix crisp and soft, and short broken strokes appear only as an accent on the wood grain. Detail is sparse and the strokes are fairly large. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy rendering.\n\nThe picture is dark and low-key, with near-black darks, deep indigo and navy shadows, and warm copper and amber on the lit edges, all in strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, in lower contrast and with less detail than the chest. It is never blurred or foggy.\n\nVertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261205-005108-4f3f-1.png",
+        "20261205-005108-4f3f-2.png",
+        "20261205-005108-4f3f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:53:25",
+      "action": "replaced",
+      "round": "20261205-005108-4f3f",
+      "option": 1,
+      "backup": "20261205-005325.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not a 3D render, not flat vector art), in which the subject reads first as solid, lit volumes and only second as strokes: the marks are visible but most blend into neighbours of similar value and colour, edges mix crisp and soft, and short broken strokes appear only as an accent where a surface has texture, while faces, skin, cloth and larger planes stay calmer and more blended. Detail is sparse and the strokes are fairly large against the whole picture: a hand takes about five or six strokes and a face about a dozen, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy rendering. The picture is dark and low-key, with most of it in deep shadow around 7–20% brightness, near-black darks, and highlights that rarely climb past the upper-middle values, so contrast comes from small warm lit areas against a large cool dark mass rather than from a bright image. Colour is strongly saturated, not greyed: deep indigo and navy blues fill the shadows, warm copper and amber pick out the lit edges, and an intense violet glow acts as the light source, casting coloured rim light onto nearby surfaces. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into one another, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, so scene elements read as a few large dim shapes with soft visible brush texture, never blurred, foggy or photographic.",
+  "style_from": "184.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

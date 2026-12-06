@@ -1,0 +1,78 @@
+{
+  "id": 188,
+  "prompt": "Necro, the Loathsome, a towering, gaunt, pale mage with a hollow chest, a thin, plain, homely face, small sunken eyes and a crown of dark thorny spikes, hovers high above a circular stone dais in a ruined city, arms spread wide, filling the frame. A ragged black cloak hangs from his bare shoulders and spreads like vast torn wings. His bony chest and the cloak's dark folds are unadorned, with nothing hanging from them. Thorny violet tendrils pour from his clawed hands and coil around a hunched, hooded figure kneeling lower right, violet light draining from him up into the mage. A green halo glows behind Necro's head. Broken towers and arches rise behind, and two crows circle under a dark green sky. Vertical 2:3 portrait composition seen from below. The mood is menacing, loathsome and overwhelming. Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Short tapering strokes mostly blend into similar-valued neighbours, so forms read as solid, lit volumes, with livelier broken accents on cloak and tendrils and calmer passages on skin and face. A hand is five or six strokes, a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key, with near-black shadows and a saturated green and violet glow and backlight, never greyed. Ruins and sky are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Necro, the Loathsome, a gaunt, pale, hollow-chested mage with a thin, homely face and a crown of dark thorny spikes, floats high above a ruined city with arms flung wide. A vast ragged black cloak spreads like tattered wings behind him, hung with small pale masks on chains. Thorny violet tendrils pour from his clawed hands and coil down to bind a hunched, hooded figure in the lower right corner, who strains upward. Dark crows circle at the edges. A ring of luminous green light glows behind his head and shoulders. Below, broken towers and arches stand around a circular stone dais. The composition is a vertical 2:3 portrait: above, more dark green sky and cloak tips; below, the dais and rubble-strewn ground. The mood is very epic, menacing and loathsome.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, broken, tapering strokes that mostly blend into similar-valued neighbours, so forms read first as solid, lit volumes. Crisper broken accents appear on the cloak and tendrils, with calmer, blended passages on the skin and face. The strokes are large: a hand is five or six strokes and a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The image is dark and low-key, with near-black shadows and saturated green and violet glow. The background ruins and sky are painted loosely in broad, soft-edged, rounded, gently blending strokes, with lower contrast and no blur or fog.\n\nNo text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:14:07"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:14:07",
+  "rounds": [
+    {
+      "id": "20261205-011224-c3e5",
+      "created": "2026-12-05T01:12:51",
+      "mode": "change",
+      "notes": "Remove the masks hanging from his body",
+      "reference": "20261205-010905-cfd6/2",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-011224-c3e5-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Necro, the Loathsome, a towering, gaunt, pale mage with a hollow chest, a thin, plain, homely face, small sunken eyes and a crown of dark thorny spikes, hovers high above a circular stone dais in a ruined city, arms spread wide, filling the frame. A ragged black cloak hangs from his bare shoulders and spreads like vast torn wings. His bony chest and the cloak's dark folds are unadorned, with nothing hanging from them. Thorny violet tendrils pour from his clawed hands and coil around a hunched, hooded figure kneeling lower right, violet light draining from him up into the mage. A green halo glows behind Necro's head. Broken towers and arches rise behind, and two crows circle under a dark green sky. Vertical 2:3 portrait composition seen from below. The mood is menacing, loathsome and overwhelming. Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Short tapering strokes mostly blend into similar-valued neighbours, so forms read as solid, lit volumes, with livelier broken accents on cloak and tendrils and calmer passages on skin and face. A hand is five or six strokes, a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key, with near-black shadows and a saturated green and violet glow and backlight, never greyed. Ruins and sky are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-011224-c3e5-1.png",
+        "20261205-011224-c3e5-2.png",
+        "20261205-011224-c3e5-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-010905-cfd6",
+      "created": "2026-12-05T01:09:49",
+      "mode": "change",
+      "notes": "Make them less epic and remove the masks and floating debris",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-010905-cfd6-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Necro, the Loathsome, a gaunt, pale, hollow-chested mage with a thin, plain, homely face, small sunken eyes and a crown of dark thorny spikes, hovers a little above a circular stone dais in a ruined city with his arms spread. A ragged black cloak hangs from his bare shoulders and spreads behind him like torn wings. Thorny violet tendrils flow from his clawed hands and coil around a hunched, hooded figure in the lower right, who strains upward as faint violet light drains out of him into the mage. A soft ring of green light glows behind Necro's head and shoulders. Two or three crows circle far off, and the dark green sky around him is open and calm. Broken towers and arches stand behind him. In this vertical 2:3 portrait composition, more sky and cloak tips fill the top, and the dais and stony ground fill the bottom. The mood is menacing, loathsome and quietly powerful. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. Most strokes blend into similar-valued neighbours, so forms read as solid, lit volumes, with livelier broken accents on the cloak and tendrils and calmer passages on skin and face. A hand is five or six strokes and a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key, with near-black shadows and saturated green and violet glow. The ruins and sky are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-010905-cfd6-1.png",
+        "20261205-010905-cfd6-2.png",
+        "20261205-010905-cfd6-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:14:07",
+      "action": "replaced",
+      "round": "20261205-011224-c3e5",
+      "option": 3,
+      "backup": "20261205-011407.webp",
+      "prev_prompt": "Necro, the Loathsome, a gaunt, pale, hollow-chested mage with a thin, homely face and a crown of dark thorny spikes, floats high above a ruined city with arms flung wide. A vast ragged black cloak spreads like tattered wings behind him, hung with small pale masks on chains. Thorny violet tendrils pour from his clawed hands and coil down to bind a hunched, hooded figure in the lower right corner, who strains upward. Dark crows circle at the edges. A ring of luminous green light glows behind his head and shoulders. Below, broken towers and arches stand around a circular stone dais. The composition is a vertical 2:3 portrait: above, more dark green sky and cloak tips; below, the dais and rubble-strewn ground. The mood is very epic, menacing and loathsome.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, broken, tapering strokes that mostly blend into similar-valued neighbours, so forms read first as solid, lit volumes. Crisper broken accents appear on the cloak and tendrils, with calmer, blended passages on the skin and face. The strokes are large: a hand is five or six strokes and a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The image is dark and low-key, with near-black shadows and saturated green and violet glow. The background ruins and sky are painted loosely in broad, soft-edged, rounded, gently blending strokes, with lower contrast and no blur or fog.\n\nNo text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, broken, tapering brush strokes almost everywhere. Most strokes blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the marks second, with crisper broken accents only where surfaces carry texture and calmer, more blended passages on skin, faces and large planes. Strokes are large against the picture: a hand is five or six strokes, a face about a dozen. Small detail is sparse, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key, with deep near-black shadows filling most of it, mid-tones held low, and a strong saturated glow of cool green and violet light that rises only in a few bright accents and a luminous backlight behind the subject, never greyed or washed out. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, with lower contrast and less detail than the subject. Anything that sets the scene is rendered as a few large soft shapes with soft visible brush texture, with no blur, bokeh, realistic fog or lens effects.",
+  "style_from": "188.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -1,0 +1,36 @@
+{
+  "id": 107,
+  "prompt": "Young human warrior, a plain basic soldier, standing in a relaxed three-quarter pose, seen slightly from below, with dark tousled hair and a calm, steady expression gazing off to the side. He wears a grey-blue quilted gambeson with a high collar, tied at the waist with a rust-brown cloth sash, and dark trousers. His right hand holds a short spear low and angled down, its small pale spearhead catching a faint glint. His left arm carries a round wooden plank shield with an iron boss. Vertical 2:3 portrait composition: above his head the dark backdrop continues, and below, his legs and boots stand on dim, dark-blue ground. The mood is quiet and modest. Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, flat-ended strokes that mostly blend into neighbours of similar value and colour, so forms read as solid, softly lit volumes. Edges are a gentle mix of a few crisp contours and many soft ones. A face is about a dozen strokes, small detail is sparse, and there are no fine strands, no outlines and no glossy rendering. The picture is dark and low-key, with near-black darks, moderate highlights and firm, restrained contrast. Colour is strongly saturated deep indigo and navy with muted rose, plum and red-brown accents, and cool dim rim light falls on the subject. The background is painted loosely in broad, soft-edged, rounded sweeping strokes of deep blue with dusky plum streaks, blending gently, calm and never blurred. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172222-5514",
+      "created": "2026-12-05T17:22:57",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172222-5514-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Young human warrior, a plain basic soldier, standing in a relaxed three-quarter pose, seen slightly from below, with dark tousled hair and a calm, steady expression gazing off to the side. He wears a grey-blue quilted gambeson with a high collar, tied at the waist with a rust-brown cloth sash, and dark trousers. His right hand holds a short spear low and angled down to the left, its small pale spearhead catching a faint glint. His left arm carries a round wooden plank shield with an iron boss. Vertical 2:3 portrait composition: the figure keeps the same size and place in the middle of the frame. Above his head the dark backdrop continues in the same sweeping strokes. Below, his legs continue down to plain dark boots standing on dim, dark-blue ground, painted as a few broad soft shapes. The mood is quiet and modest. Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, flat-ended strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes. Edges are a gentle mix of a few crisp contours and many soft ones. A face is about a dozen strokes and a hand five or six. Small detail is sparse, with no fine strands, no cross-hatching, no outlines and no glossy rendering. The picture is dark and low-key, with near-black darks, moderate highlights and firm, restrained contrast. Colour is strongly saturated deep indigo and navy with muted rose, plum and red-brown accents, and a cool, dim rim light catches the subject. The background and ground are painted loosely in broad, soft-edged, rounded sweeping strokes of deep blue with a few dusky plum streaks. They blend gently, calm, with lower contrast than the subject, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-172222-5514-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, flat-ended strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes; edges are a gentle mix of a few crisp contours and many soft ones, a face is about a dozen strokes and a hand five or six, small detail is sparse, and there are no fine individual strands, no cross-hatching, no outlines and no photographic or glossy rendering. The picture is dark and low-key: most of it sits in deep shadow tones around 10–18% brightness, the darks fall to near-black, and even the brightest highlights reach only moderate values (about 44%), with firm but restrained contrast and no washed-out or greyed shadows. Colour is strongly saturated: a dominant deep indigo and navy blue fills shadows and the background, warmed by muted rose, plum and earthy red-brown accents, with a cool, dim light catching the edges of the subject and a faint pale glint as the only bright accent. The background is painted loosely in broad, soft-edged, rounded sweeping strokes of deep blue with a few dusky plum streaks, blending gently into one another with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration, never blurred, with no bokeh, fog or lens effects.",
+  "style_from": "107.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

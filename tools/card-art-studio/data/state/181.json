@@ -1,0 +1,56 @@
+{
+  "id": 181,
+  "prompt": "Solomon, the Tyrannical, as the long-haired, full-bearded, broad-shouldered warrior from reference image 1, now a crowned tyrant. He wears a plain blackened iron crown with short points, dark plate armour and a deep crimson sash. On a heavy chain round his neck hangs the tall, spiked black iron lantern from reference image 2, its panes glowing red-orange against his chest and lighting his beard from below. He stands at the top of a castle stair in a menacing low-angle view, filling the middle of the frame. His longsword is raised in one hand and wreathed in roaring orange-gold fire. Two exhausted soldiers kneel on the steps beneath him with bowed heads, and a removed helmet rests on the stone beside one of them. Behind him, a burning city glows under a smoky night sky. The lower quarter is simple dark stone steps.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Its lively, large strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes. Edges are crisp and soft, a face is about a dozen strokes, and small detail is sparse. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The image is low-key, with near-black darks, small near-white highlights in the fire, and strongly saturated crimson and orange-gold against slate blue-grey. The city and sky are painted in broad, soft, rounded, gently blended strokes with lower contrast, and there is no blur. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:48:54",
+  "rounds": [
+    {
+      "id": "20261205-004709-f1d4",
+      "created": "2026-12-05T00:47:48",
+      "mode": "new",
+      "notes": "The character from #37 but with the lantern from #179 hanging round his neck on a chain,  his sword on fire, and a crown",
+      "reference": "",
+      "card_refs": [
+        37,
+        179
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        96,
+        183
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Solomon, the Tyrannical, as the long-haired, full-bearded, broad-shouldered warrior from reference image 1, now a crowned tyrant. He wears a plain blackened iron crown with short points, dark plate armour and a deep crimson sash. On a heavy chain round his neck hangs the tall, spiked black iron lantern from reference image 2, its panes glowing red-orange against his chest and lighting his beard from below. He stands at the top of a castle stair in a menacing low-angle view, filling the middle of the frame. His longsword is raised in one hand and wreathed in roaring orange-gold fire. Two exhausted soldiers kneel on the steps beneath him with bowed heads, and a removed helmet rests on the stone beside one of them. Behind him, a burning city glows under a smoky night sky. The lower quarter is simple dark stone steps.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Its lively, large strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes. Edges are crisp and soft, a face is about a dozen strokes, and small detail is sparse. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The image is low-key, with near-black darks, small near-white highlights in the fire, and strongly saturated crimson and orange-gold against slate blue-grey. The city and sky are painted in broad, soft, rounded, gently blended strokes with lower contrast, and there is no blur. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261205-004709-f1d4-1.png",
+        "20261205-004709-f1d4-2.png",
+        "20261205-004709-f1d4-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:48:54",
+      "action": "replaced",
+      "round": "20261205-004709-f1d4",
+      "option": 1,
+      "backup": "20261205-004854.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art: the subject is built from lively, clearly visible brushstrokes, many of them broken, but most blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second, with edges a mix of crisp and soft. Strokes are large against the whole picture (a face is about a dozen strokes, a hand five or six), small detail is sparse, and the busier broken marks are an accent on textured surfaces while smoother, calmer passages carry skin, smooth surfaces and large planes, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key, mostly deep shadow with true near-black darks, set against small, intense highlights that reach almost white where the light is hottest, giving strong contrast. Colour is strongly saturated rather than greyed: deep crimsons and warm orange-gold light against cool slate and blue-grey shadow. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene-setting shapes are each a few large soft masses with the brush texture still visible, never angular, never photographic, with no blur, bokeh or realistic fog.",
+  "style_from": "181.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -1,0 +1,120 @@
+{
+  "id": 11,
+  "prompt": "A lynx-like beast with slate blue-grey and near-black fur, long black-tufted ears and two jagged copper horns stalks forward and slightly down toward the viewer, glaring with pale icy eyes, one heavy clawed forepaw gripping the edge of a dark rock ledge flecked with olive moss. Its fur is plain and unmarked, with no lightning, glow or markings anywhere on its body or around its horns, and its neck is bare with no collar or pendant. Behind it rise jagged grey mountain peaks with snow patches and a small dark pine under a turbulent indigo storm sky. The vertical 2:3 portrait composition keeps the beast centred, continues churning cloud above the horns and ears, and extends the mossy rock outcrop below. Cool blues, greys and near-black dominate, with pale cold highlights and copper accents only on the horns. The style uses flat, hard-edged angular shards like palette-knife strokes. Each fur clump is one pointed facet of flat colour, and the sky and rocks use streaky diagonal slabs of the same chunky mark-making. It has no fine individual hairs, smooth gradients, cross-hatching, photographic detail or glossy 3D rendering. The mood is tense and menacing. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A large lynx-like beast with dense slate-grey and charcoal fur, tufted ears, and two jagged copper horns rising from its brow stalks forward toward the viewer, head low and pale ice-blue eyes fixed ahead. One massive foreleg reaches over the edge of a dark, moss-flecked rock outcrop, its claws gripping the stone. A braided red cord hangs at its throat with a small blank bronze pendant. Thin arcs of pale blue lightning trace its shoulder, foreleg and horns, restrained and clean. Behind it rise jagged snow-dusted mountain peaks under a stormy blue-grey sky, with a lone pine on a distant ridge, all kept soft and simple. Cool overcast light falls from above with subtle rim light on the fur. The palette is slate, charcoal and umber with copper and electric-blue accents. The mood is tense, poised and predatory. Painterly digital fantasy illustration with bold, angular palette-knife brushstrokes and rich oil texture. Vertical 2:3 portrait composition, face centred in the middle third, uncluttered lower quarter. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:25:47"
+    },
+    {
+      "prompt": "A lynx-like storm beast with slate blue-grey fur, long black-tufted ears, two jagged copper horns and a crackling ring of white-blue lightning arcing between them stalks forward and slightly down toward the viewer. It glares with pale icy eyes, one heavy clawed forepaw gripping the edge of a dark mossy rock ledge. Glowing lightning-bolt markings run across its shoulder, flank and foreleg, and a frayed red cord collar hangs a small square copper pendant. Behind it rise jagged grey mountain peaks with patches of snow under a turbulent indigo storm sky. The image is a vertical 2:3 portrait composition: more churning cloud continues above the halo, and the rocky outcrop extends below. Cool blues, greys and near-black dominate, with hard electric-white highlights and small accents of rust red and copper. The style is built from flat, hard-edged angular shards, like palette-knife strokes. Each fur clump is one pointed facet of flat colour, with the same chunky mark-making in the sky and rocks. There are no fine individual hairs, no smooth gradients, no cross-hatching, no photographic detail and no glossy 3D rendering. The mood is tense and menacing. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:27:15"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:27:15",
+  "rounds": [
+    {
+      "id": "20261204-192540-3374",
+      "created": "2026-12-04T19:26:08",
+      "mode": "change",
+      "notes": "He should not have lightning effects on him, and no collar",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-192540-3374-ref.png",
+      "prompt_v": 2,
+      "prompt": "A lynx-like beast with slate blue-grey and near-black fur, long black-tufted ears and two jagged copper horns stalks forward and slightly down toward the viewer, glaring with pale icy eyes, one heavy clawed forepaw gripping the edge of a dark rock ledge flecked with olive moss. Its fur is plain and unmarked, with no lightning, glow or markings anywhere on its body or around its horns, and its neck is bare with no collar or pendant. Behind it rise jagged grey mountain peaks with snow patches and a small dark pine under a turbulent indigo storm sky. The vertical 2:3 portrait composition keeps the beast centred, continues churning cloud above the horns and ears, and extends the mossy rock outcrop below. Cool blues, greys and near-black dominate, with pale cold highlights and copper accents only on the horns. The style uses flat, hard-edged angular shards like palette-knife strokes. Each fur clump is one pointed facet of flat colour, and the sky and rocks use streaky diagonal slabs of the same chunky mark-making. It has no fine individual hairs, smooth gradients, cross-hatching, photographic detail or glossy 3D rendering. The mood is tense and menacing. No text, no frame, no border.",
+      "images": [
+        "20261204-192540-3374-1.png",
+        "20261204-192540-3374-2.png",
+        "20261204-192540-3374-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-192224-247e",
+      "created": "2026-12-04T19:22:39",
+      "mode": "change",
+      "notes": "He is now a physical type so he should not have lightning effects on him, and no collar",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "prompt": "A large lynx-like beast with slate-grey and charcoal fur, long black-tufted ears and two jagged copper horns rising from its brow stalks forward toward the viewer, head low and pale ice-blue eyes fixed ahead. One massive foreleg reaches over the edge of a dark, moss-flecked rock outcrop, claws gripping the stone. Its neck and chest are bare fur with no collar, cord or pendant. There is no lightning, glow or energy on its body or horns, so its power reads as muscle and weight. Behind it rise jagged snow-dusted peaks under a stormy blue-grey sky, with a lone pine on a distant ridge. Cool overcast light falls from above with a soft rim on the fur. The palette is slate, charcoal, navy and umber with copper accents and touches of mossy olive. The mood is tense and predatory. The style is built from flat, hard-edged angular shards of colour like splintered palette-knife strokes. Fur is jagged overlapping flat flakes rather than strands, and the sky and rocks break into the same streaky facets, with no smooth gradients, no fine detail and no glossy render. Vertical 2:3 portrait composition, face in the middle third, uncluttered lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-192224-247e-1.png",
+        "20261204-192224-247e-2.png",
+        "20261204-192224-247e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-191721-f75e",
+      "created": "2026-12-04T19:17:34",
+      "mode": "change",
+      "notes": "He is now a physical type so he should not have lightning effects on him, and no collar",
+      "reference": "current",
+      "card_refs": [],
+      "prompt": "A large lynx-like beast with dense slate-grey and charcoal fur, tufted ears, and two jagged copper horns rising from its brow stalks forward toward the viewer, head low and pale ice-blue eyes fixed ahead. One massive foreleg reaches over the edge of a dark, moss-flecked rock outcrop, its claws gripping the stone. Its thick throat ruff is bare, with no collar or pendant, and no lightning or glow touches its body, only raw muscle and natural fur. Behind it rise soft, simple snow-dusted mountain peaks under a stormy blue-grey sky, with a lone pine on a distant ridge. Cool overcast light falls from above, with subtle rim light on the fur. The palette is slate, charcoal and umber, with copper horns and ice-blue eyes as the only accents. The mood is tense, poised and predatory. Painterly digital fantasy illustration with bold, angular palette-knife brushstrokes and rich oil texture. Vertical 2:3 portrait composition, face centred in the middle third, uncluttered lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-191721-f75e-1.png",
+        "20261204-191721-f75e-2.png",
+        "20261204-191721-f75e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-191640-0ac4",
+      "created": "2026-12-04T19:16:55",
+      "mode": "change",
+      "notes": "He is now a physical type so he should not have lightning effects on him, and no collar",
+      "reference": "current",
+      "card_refs": [],
+      "prompt": "A large lynx-like beast with dense slate-grey and charcoal fur, tufted ears, and two jagged copper horns rising from its brow stalks forward toward the viewer, head low and pale ice-blue eyes fixed ahead. One massive foreleg reaches over the edge of a dark, moss-flecked rock outcrop, its claws gripping the stone. Its throat is bare, showing only a thick natural ruff of fur with no collar, cord or pendant. Its body is purely physical, with plain fur, muscle and horn and no lightning, glow or magical energy anywhere. Behind it rise jagged snow-dusted mountain peaks under a stormy blue-grey sky, with a lone pine on a distant ridge, all kept soft and simple. Cool overcast light falls from above with subtle rim light on the fur. The palette is slate, charcoal and umber, with copper horns and pale ice-blue eyes as the only accents. The mood is tense, poised and predatory. Painterly digital fantasy illustration with bold, angular palette-knife brushstrokes and rich oil texture. Vertical 2:3 portrait composition, face centred in the middle third, uncluttered lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-191640-0ac4-1.png",
+        "20261204-191640-0ac4-2.png",
+        "20261204-191640-0ac4-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-191558-d768",
+      "created": "2026-12-04T19:16:13",
+      "mode": "change",
+      "notes": "He is now a physical type so he should not have lightning effects on him, and no collar",
+      "reference": "current",
+      "card_refs": [],
+      "prompt": "A large lynx-like beast with dense slate-grey and charcoal fur, tufted ears, and two jagged copper horns rising from its brow stalks forward toward the viewer, head low and pale ice-blue eyes fixed ahead. One massive foreleg reaches over the edge of a dark, moss-flecked rock outcrop, its claws gripping the stone. Its thick ruff and bare throat show only natural fur, and its raw muscular power carries the scene with no lightning, glow or magical effects anywhere on its body. Behind it rise jagged snow-dusted mountain peaks under a stormy blue-grey sky, with a lone pine on a distant ridge, all kept soft and simple. Cool overcast light falls from above with subtle rim light on the fur. The palette is slate, charcoal and umber with copper horns and pale ice-blue eyes as the only accents. The mood is tense, poised and predatory. Painterly digital fantasy illustration with bold, angular palette-knife brushstrokes and rich oil texture. Vertical 2:3 portrait composition, face centred in the middle third, uncluttered lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-191558-d768-1.png",
+        "20261204-191558-d768-2.png",
+        "20261204-191558-d768-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:27:15",
+      "action": "replaced",
+      "round": "20261204-192540-3374",
+      "option": 1,
+      "backup": "20261204-192714.webp",
+      "prev_prompt": "A lynx-like storm beast with slate blue-grey fur, long black-tufted ears, two jagged copper horns and a crackling ring of white-blue lightning arcing between them stalks forward and slightly down toward the viewer. It glares with pale icy eyes, one heavy clawed forepaw gripping the edge of a dark mossy rock ledge. Glowing lightning-bolt markings run across its shoulder, flank and foreleg, and a frayed red cord collar hangs a small square copper pendant. Behind it rise jagged grey mountain peaks with patches of snow under a turbulent indigo storm sky. The image is a vertical 2:3 portrait composition: more churning cloud continues above the halo, and the rocky outcrop extends below. Cool blues, greys and near-black dominate, with hard electric-white highlights and small accents of rust red and copper. The style is built from flat, hard-edged angular shards, like palette-knife strokes. Each fur clump is one pointed facet of flat colour, with the same chunky mark-making in the sky and rocks. There are no fine individual hairs, no smooth gradients, no cross-hatching, no photographic detail and no glossy 3D rendering. The mood is tense and menacing. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

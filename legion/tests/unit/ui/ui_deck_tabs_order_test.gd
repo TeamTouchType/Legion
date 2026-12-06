@@ -11,7 +11,7 @@ func test_deck_tabs_custom_tab_comes_first() -> void:
 	var v: DeckSelectView = View.new(null)
 	v.tab = "custom"
 	# Act
-	var ft: FolderTabs = auto_free(v.deck_tabs(true, 12, 3))
+	var ft: DeckSelectView.SegTabs = auto_free(v.deck_tabs(true, 12, 3))
 	# Assert
 	assert_int(ft.tab("custom").get_index()).is_less(ft.tab("structured").get_index())
 
@@ -19,7 +19,7 @@ func test_deck_tabs_custom_tab_comes_first() -> void:
 func test_deck_tabs_draft_has_only_structure() -> void:
 	var v: DeckSelectView = View.new(null)
 	v.tab = "structured"
-	var ft: FolderTabs = auto_free(v.deck_tabs(false, 12, 0))
+	var ft: DeckSelectView.SegTabs = auto_free(v.deck_tabs(false, 12, 0))
 	assert_object(ft.tab("custom")).is_null()
 	assert_object(ft.tab("structured")).is_not_null()
 

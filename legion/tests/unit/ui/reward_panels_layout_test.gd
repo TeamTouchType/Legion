@@ -42,16 +42,15 @@ func _basic_id() -> int:
 	return Series.basic_for("Water", "Mage")
 
 
-func test_picks_heading_sits_beside_a_plate_holding_only_the_gems() -> void:
-	# P batch (owner, 18 Nov): "Picks" is a heading, not a caption inside the gem plate.
+func test_picks_wallet_holds_its_caption_and_only_the_gems() -> void:
+	# Gilt (5 Dec 2026, reward-screen.png "PICKS LEFT"): the caption and the gems; show, don't tell: no number.
 	var picks: Control = auto_free(_panels()._picks_plate(3, 4))
 	assert_str(picks.name).is_equal("Picks")
-	var head: Label = picks.get_child(0)
-	assert_str(head.name).is_equal("PicksTitle")
-	assert_str(head.text).is_equal("PICKS")
-	var plate: Control = picks.get_child(1)
-	assert_array(plate.find_children("*", "Label", true, false)).is_empty()
-	var pips := plate.find_children("*", "PickPips", true, false)
+	var head := picks.find_child("PicksTitle", true, false) as Label
+	assert_str(head.text).is_equal("PICKS LEFT")
+	var labels := picks.find_children("*", "Label", true, false)
+	assert_int(labels.size()).is_equal(1)
+	var pips := picks.find_children("*", "PickPips", true, false)
 	assert_int(pips.size()).is_equal(1)
 	assert_int((pips[0] as PickPips).left).is_equal(3)
 	assert_int((pips[0] as PickPips).total).is_equal(4)

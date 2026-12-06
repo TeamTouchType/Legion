@@ -1,103 +1,114 @@
 class_name RewardRow
 extends Control
-## One reward of the rewards list (rewards v2, owner 24 Nov 2026), or one card type of Draft a card's
-## list (no cost of its own): a colour-coded bar with the
-## reward's icon, its name and its cost as amber gems. The open reward is lit with a gold rim and
-## points into the content pane beside the list with a notch; a reward that cannot be taken now (too
-## few points, nothing to apply it to, or an offer waiting to be picked) is greyed out and inert.
-## Clicks, Enter / the accept button and the pointer are its input; `hovered` drives the points
-## preview (the gems it would spend).
+## One reward of the "SPEND YOUR PICKS" list (reward-screen.png): a 56 px row with the reward's round icon
+## chip (the gold type ring; the glyph keeps the reward's colour, owner 24 Nov), its name in Cinzel and its
+## cost as small gold diamonds at the right. The open reward is lit (warm fill, pale gold line), a hovered
+## one warms, a reward out of reach (too few picks, nothing to apply it to, an offer pending) is faded and
+## inert. Clicking opens the reward; `hovered` lets the picks wallet preview what it would spend.
 
 signal pressed
 signal hovered(on: bool)
 
-## Width of the notch pointing into the pane (px).
-const NOTCH := 12.0
-## Corner radius of the bar.
-const RADIUS := 8.0
-## Cost gem radius and the step between gem centres.
-const GEM_R := 7.5
-const GEM_STEP := 18.0
+const PAD_X := 12.0
+const CHIP := 34.0
+const GLYPH := 17.0
 
 ## The reward key ("draft", "add", ...).
 var key: String = ""
-## Points the reward costs.
+## Its cost in picks.
 var cost: int = 1
-## [fill top, fill bottom, rim, text] (GameRewardPanels.PALETTE).
+## [fill top, fill bottom, rim, text] of the reward (GameRewardPanels.PALETTE): the glyph takes the rim.
 var palette: Array = []
 var selected: bool = false:
 	set(v):
 		selected = v
-		queue_redraw()
+		_apply_state()
 var disabled: bool = false:
 	set(v):
 		disabled = v
 		_apply_state()
-var _hover := false
+var icon_name := "layers"
+var _hover := 0.0
 var _title: Label
-var _icon: ChoiceTile.Icon
-var _gems: Control
+var _icon_px := GLYPH
+var _chip_px := CHIP
+var _gems: CostGems
+var _tw: Tween
 
 
-func _init(k: String, title: String, icon_kind: String, points: int, pal: Array, h: float, font_px: int = 16) -> void:
+func _init(k: String, title: String, icon_kind: String, points: int, pal: Array, h: float, font_px: int = 14) -> void:
 	key = k
 	cost = points
 	palette = pal
+	icon_name = icon_kind
 	name = "Reward_" + k
 	custom_minimum_size = Vector2(0, h)
-	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var hb := HBoxContainer.new()
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_theme_constant_override("separation", 10)
-	hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hb.offset_left = 10
-	hb.offset_right = -NOTCH - 10
-	add_child(hb)
-	_icon = ChoiceTile.Icon.new(icon_kind, (pal[2] as Color), h - 10.0)
-	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hb.add_child(_icon)
-	_title = UIStyle.label(title, font_px, pal[3], false, true)
+	focus_mode = Control.FOCUS_ALL
+	_title = Gilt.heading(title, font_px, Gilt.IVORY, 2.0, false)
 	_title.name = "Title"
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title.uppercase = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title.clip_text = true
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(_title)
+	add_child(_title)
 	_gems = CostGems.new(points)
-	_gems.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_gems.visible = points > 0   # a row without a cost of its own (Draft a card's card types)
-	hb.add_child(_gems)
+	_gems.name = "Cost"
+	_gems.visible = points > 0
+	add_child(_gems)
 	mouse_entered.connect(func():
-		_hover = true
-		queue_redraw()
 		if not disabled:
 			Sfx.hover_item()
-			hovered.emit(true))
+		_ease(1.0)
+		hovered.emit(true))
 	mouse_exited.connect(func():
-		_hover = false
-		queue_redraw()
+		_ease(0.0)
 		hovered.emit(false))
-	focus_entered.connect(queue_redraw)
-	focus_exited.connect(queue_redraw)
+	resized.connect(_layout)
+	_apply_state()
 
 
-## Overrides the icon's size (rows taller than their content, e.g. Draft a card's card types).
+## The round chip's size (the glyph scales with it).
 func set_icon_size(px: float) -> void:
-	_icon.custom_minimum_size = Vector2(px, px)
+	_chip_px = px
+	_icon_px = px * 0.5
+	_layout()
 
 
-## The reward's name as shown.
+## The reward's name as listed.
 func title() -> String:
 	return _title.text
 
 
+func _ease(to: float) -> void:
+	if _tw != null and _tw.is_valid():
+		_tw.kill()
+	if UIStyle.reduce_motion or not is_inside_tree():
+		_hover = to
+		queue_redraw()
+		return
+	_tw = create_tween()
+	_tw.tween_method(func(v): _hover = v; queue_redraw(), _hover, to, UIStyle.dur(0.12 if to > 0.0 else 0.18))
+
+
 func _apply_state() -> void:
-	modulate = Color(1, 1, 1, 0.38) if disabled else Color.WHITE
-	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
+	modulate.a = 0.4 if disabled else 1.0
 	focus_mode = Control.FOCUS_NONE if disabled else Control.FOCUS_ALL
-	(_gems as CostGems).dim = disabled
+	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
+	if _title != null:
+		_title.add_theme_color_override("font_color", Gilt.GOLD_L if selected else Gilt.IVORY)
+	if _gems != null:
+		_gems.dim = disabled
+	queue_redraw()
+
+
+func _layout() -> void:
+	var gw := _gems.custom_minimum_size.x if _gems.visible else 0.0
+	_gems.size = _gems.custom_minimum_size
+	_gems.position = Vector2(size.x - PAD_X - gw, (size.y - _gems.size.y) / 2.0)
+	var tx := PAD_X + _chip_px + 12.0
+	var th := _title.get_combined_minimum_size().y
+	_title.position = Vector2(tx, (size.y - th) / 2.0)
+	_title.size = Vector2(maxf(0.0, size.x - tx - PAD_X - gw - 10.0), th)
 	queue_redraw()
 
 
@@ -106,39 +117,40 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	if click or (has_focus() and event.is_action_pressed("ui_accept")):
-		Sfx.play("click_primary", 0.0, 0.03)
-		pressed.emit()
 		accept_event()
+		pressed.emit()
 
 
 func _draw() -> void:
-	var body := Rect2(Vector2(0, 0), Vector2(size.x - NOTCH, size.y))
-	var top: Color = palette[0]
-	var bot: Color = palette[1]
-	var rim: Color = palette[2]
-	var lit := 0.12 if (_hover and not disabled) else 0.0
+	var r := Rect2(Vector2.ZERO, size)
+	var hv := 0.0 if disabled else _hover
 	if selected:
-		lit = 0.16
-	if selected:
-		# The notch pointing into the pane, in the bar's colour with the gold rim.
-		var cy := size.y / 2.0
-		var tri := PackedVector2Array([Vector2(body.end.x - 2.0, cy - NOTCH), Vector2(size.x, cy), Vector2(body.end.x - 2.0, cy + NOTCH)])
-		draw_colored_polygon(tri, top.lerp(bot, 0.5).lightened(lit))
-		draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2]]), UIStyle.GOLD_HI, 2.0, true)
-		# A soft glow around the lit bar.
-		draw_colored_polygon(Ornate.rounded_points(body.grow(4.0), RADIUS + 4.0, RADIUS + 4.0), Color(UIStyle.GOLD, 0.16))
-	Ornate.rounded_gradient(self, body, RADIUS, RADIUS, top.lightened(lit), bot.lightened(lit))
-	# A sheen along the top edge.
-	Ornate.rounded_gradient(self, Rect2(body.position, Vector2(body.size.x, minf(16.0, body.size.y * 0.4))), RADIUS, 0.0, Color(1, 1, 1, 0.1), Color(1, 1, 1, 0))
-	var edge := Ornate.rounded_points(body, RADIUS, RADIUS)
-	edge.append(edge[0])
-	draw_polyline(edge, UIStyle.GOLD_HI if selected else Color(rim, 0.85 if _hover else 0.6), 2.0 if selected else 1.2, true)
-	if has_focus() and not selected:
-		Ornate.round_frame(self, body.grow(-3.0), RADIUS - 2.0, Color(UIStyle.GOLD_HI, 0.9), 1.5)
+		GiltDraw.box(self, r, Color("2a1f12"), Color.TRANSPARENT, 3.0)
+		_wash(r, 0.19, 0.03)
+		GiltDraw.box(self, r, Color.TRANSPARENT, Gilt.GOLD_HI, 3.0)
+	else:
+		GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.5), Color.TRANSPARENT, 3.0)
+		if hv > 0.0:
+			_wash(r, 0.10 * hv, 0.02 * hv)
+		GiltDraw.box(self, r, Color.TRANSPARENT, Color(0.788, 0.631, 0.369, 0.2 + 0.35 * hv), 3.0)
+	var cc := Vector2(PAD_X + _chip_px / 2.0, size.y / 2.0)
+	GiltDraw.tex(self, Gilt.part("type_ring"), Rect2(cc - Vector2(_chip_px, _chip_px) / 2.0, Vector2(_chip_px, _chip_px)))
+	var ic := Gilt.icon(icon_name)
+	if ic != null:
+		var col: Color = (palette[2] as Color) if palette.size() > 2 else Gilt.GOLD
+		col = col.lerp(Gilt.GOLD_L, 0.25 if selected else 0.0)
+		draw_texture_rect(ic, Rect2(cc - Vector2(_icon_px, _icon_px) / 2.0, Vector2(_icon_px, _icon_px)), false, col)
 
 
-## The cost of a reward as a row of small amber gems (greyed sockets when the reward is out of reach).
+func _wash(r: Rect2, a0: float, a1: float) -> void:
+	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	draw_polygon(pts, PackedColorArray([Color(Gilt.GOLD, a0), Color(Gilt.GOLD, a1), Color(Gilt.GOLD, a1), Color(Gilt.GOLD, a0)]))
+
+
+## The cost: `n` small gold diamonds (8 px, 6 px apart).
 class CostGems extends Control:
+	const PX := 8.0
+	const STEP := 14.0
 	var n := 1
 	var dim := false:
 		set(v):
@@ -147,18 +159,13 @@ class CostGems extends Control:
 
 	func _init(points: int) -> void:
 		n = maxi(points, 0)
-		name = "Cost"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(width_for(n), RewardRow.GEM_R * 2.0 + 4.0)
+		custom_minimum_size = Vector2(CostGems.width_for(n), PX + 2.0)
 
-	## Width of `points` gems.
+	## Width of `n` diamonds.
 	static func width_for(points: int) -> float:
-		return RewardRow.GEM_STEP * float(maxi(points, 1)) - (RewardRow.GEM_STEP - RewardRow.GEM_R * 2.0) + 2.0
+		return maxf(0.0, points * PX + maxf(0, points - 1) * (STEP - PX))
 
 	func _draw() -> void:
 		for i in n:
-			var c := Vector2(1.0 + RewardRow.GEM_R + RewardRow.GEM_STEP * float(i), size.y / 2.0)
-			if dim:
-				PickPips.draw_socket(self, c, RewardRow.GEM_R)
-			else:
-				PickPips.draw_gem(self, c, RewardRow.GEM_R, UIStyle.COST_COLORS["ap"])
+			GiltDraw.diamond(self, Vector2(PX / 2.0 + i * STEP, size.y / 2.0), PX)

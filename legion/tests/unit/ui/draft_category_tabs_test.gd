@@ -1,33 +1,36 @@
 extends GdUnitTestSuite
-## Owner feedback 2026-10-18: draft categories are tabs drafted in any order; a tab shows its picks
-## left and is disabled once its picks are all made.
+## Owner feedback 2026-10-18: draft categories are drafted in any order; each shows its picks left and is
+## disabled once its picks are all made. Gilt (5 Dec 2026): the categories are rows of the draft's left
+## panel, the picks left as diamonds.
 
 const View := preload("res://src/ui/game/deck_select_view.gd")
 
 
-func _tabs(left: Dictionary, current: String) -> FolderTabs:
+func _tabs(left: Dictionary, current: String) -> DeckSelectView.CategoryList:
 	var v: DeckSelectView = View.new(null)
 	var dr := {"categories": ["unit", "spell", "trap"], "labels": {"unit": "Unit", "spell": "Spell", "trap": "Trap"},
 		"left": left, "category": current}
-	var ft: FolderTabs = auto_free(v.category_tabs(dr))
+	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(dr))
 	add_child(ft)
 	return ft
 
 
-func test_a_tab_with_picks_left_is_enabled_and_says_how_many() -> void:
-	var ft := _tabs({"unit": 1, "spell": 3, "trap": 0}, "unit")
-	var b := ft.tab("spell")
+func test_a_row_with_picks_left_is_enabled_and_shows_them() -> void:
+	var ft := _tabs({"unit": 2, "spell": 3, "trap": 1}, "unit")
+	var b := ft.tab("spell") as RewardRow
 	assert_bool(b.disabled).is_false()
-	assert_str(b.tooltip_text).is_equal("Draft Spell cards: 3 picks left.")
+	assert_int((b.find_child("Cost", true, false) as RewardRow.CostGems).n).is_equal(3)
 
 
-func test_a_finished_category_tab_is_disabled() -> void:
-	var ft := _tabs({"unit": 1, "spell": 3, "trap": 0}, "unit")
-	var b := ft.tab("trap")
+func test_a_finished_category_row_is_disabled() -> void:
+	var ft := _tabs({"unit": 0, "spell": 3, "trap": 1}, "spell")
+	var b := ft.tab("unit") as RewardRow
 	assert_bool(b.disabled).is_true()
-	assert_str(b.tooltip_text).contains("all picks made")
+	assert_object(b.find_child("DoneTick", true, false)).is_not_null()
 
 
-func test_the_current_category_is_the_open_tab() -> void:
-	var ft := _tabs({"unit": 1, "spell": 3, "trap": 0}, "spell")
+func test_the_current_category_is_the_open_row() -> void:
+	var ft := _tabs({"unit": 2, "spell": 3, "trap": 1}, "spell")
 	assert_str(ft.selected).is_equal("spell")
+	assert_bool((ft.tab("spell") as RewardRow).selected).is_true()
+	assert_bool((ft.tab("unit") as RewardRow).selected).is_false()

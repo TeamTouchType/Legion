@@ -34,9 +34,9 @@ const STATUS_LINK := Color("c3a2ff")
 ## The same hue, darkened for light (parchment) surfaces.
 const STATUS_LINK_ON_LIGHT := Color("5e3aa8")
 const RUNE_BLUE := Color("5aa2ff")
-## "This card can act now" highlight (user feedback 2026-10-16: warm yellow with a soft glow, not green).
-## Distinct from TARGET by behaviour: TARGET pulses with a fill, READY is a steady outer glow + chevron badge.
-const READY := Color("f5c542")
+## "This card can act now" highlight. Owner, 5 Dec 2026 (UI redesign): pale blue, not yellow (was
+## f5c542 since 16 Oct). Distinct from TARGET (yellow, pulsing) by colour and behaviour.
+const READY := Color("9fd8ff")
 ## Provisional combat-preview stat styling (F02-12): cyan, distinct from committed buff green / debuff red.
 const HOVER_GLOW := Color("fff6e4")
 const PREVIEW := Color("7fe6ff")
@@ -1094,6 +1094,8 @@ static func make_theme() -> Theme:
 	th.set_font("bold_italics_font", "RichTextLabel", font_bold_italic())
 	th.set_font("mono_font", "RichTextLabel", font_body())
 	apply_popup_theme(th)
+	# UI redesign (owner, 5 Dec 2026): the Gilt look over the house defaults.
+	GiltTheme.apply(th)
 	return th
 
 

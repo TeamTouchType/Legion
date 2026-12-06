@@ -1,0 +1,156 @@
+"""Builds the Gilt card-part textures (UI redesign, owner 5 Dec 2026) from the owner's card-elements.
+
+Run:  uv run --no-project --with pillow --with numpy python -I tools/card_parts/build_card_parts.py \
+          [--src ~/Pictures/legion/card-elements] [--pennant <crimson pennant png>]
+
+Writes legion/assets/art/card_parts/:
+- trimmed parts (alpha bounding box): border, name_bg, category_line, cost_gem, cost_gem_fusion,
+  cost_gem_spirit, atk_badge, def_badge, type_ring, pennant (crimson), pennant_plain (grey, no race);
+- tinted variants of the parts that follow the card category (border, name_bg, category_line):
+  <part>_<category>.png for spell, trap, power, fusion, arcane, spirit (units/basics stay gold);
+- race/<race>.png and type/<type>.png icons, trimmed and fitted into a square.
+
+The tint is a gradient map applied only to warm, saturated (gold) pixels, so the dark band of the
+name banner stays dark while its gold lines take the category colour.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "legion", "assets", "art", "card_parts")
+
+# Owner, 5 Dec 2026: Spell green, Trap red, Power light blue, Fusion dark blue, Arcane purple, Spirit white.
+# Values are the existing UIStyle.CATEGORY_COLORS lifted for thin gilt lines (a 1 px line in 2747a8 vanishes).
+TINTS = {
+    "spell": (63, 179, 96),
+    "trap": (208, 72, 60),
+    "power": (110, 198, 240),
+    "fusion": (70, 104, 222),
+    "arcane": (155, 95, 230),
+    "spirit": (232, 234, 240),
+}
+TINTED_PARTS = ["border", "name_bg", "category_line"]
+
+# Part name -> (source file, longest side in px after trimming).
+PARTS = {
+    "border": ("card-parts/card-border.png", 1480),
+    "name_bg": ("card-parts/name-background.png", 1400),
+    "category_line": ("card-parts/category-lines.png", 1400),
+    "cost_gem": ("card-parts/cost-gem.png", 512),
+    "cost_gem_fusion": ("card-parts/fusion-cost-gem.png", 512),
+    "cost_gem_spirit": ("card-parts/spirit-cost-gem.png", 512),
+    "atk_badge": ("card-parts/atk-icon.png", 512),
+    "def_badge": ("card-parts/def-icon.png", 512),
+    "type_ring": ("card-parts/type-icon.png", 384),
+    "pennant_plain": ("card-parts/race-pennant.png", 512),
+}
+RACES = ["beast", "dragon", "god", "mage", "monster", "warrior"]
+TYPES = ["dark", "earth", "fire", "light", "lightning", "physical", "water"]
+
+
+def trim(im: Image.Image, pad: int = 2) -> Image.Image:
+    im = im.convert("RGBA")
+    a = np.asarray(im)[:, :, 3]
+    ys, xs = np.where(a > 8)
+    if len(xs) == 0:
+        return im
+    x0, x1 = max(0, xs.min() - pad), min(im.width, xs.max() + 1 + pad)
+    y0, y1 = max(0, ys.min() - pad), min(im.height, ys.max() + 1 + pad)
+    return im.crop((x0, y0, x1, y1))
+
+
+def fit(im: Image.Image, longest: int) -> Image.Image:
+    k = longest / max(im.width, im.height)
+    if k >= 1.0:
+        return im
+    return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+
+
+def square(im: Image.Image, side: int) -> Image.Image:
+    im = fit(im, side)
+    out = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    out.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+    return out
+
+
+def strip_halo(im: Image.Image) -> Image.Image:
+    """Removes a dark soft backdrop around a light glyph (god.png ships with a grey disc behind it):
+    alpha follows brightness, so only the light glyph stays."""
+    arr = np.asarray(im.convert("RGBA")).astype(np.float32) / 255.0
+    lum = arr[:, :, :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    keep = np.clip((lum - 0.35) / 0.3, 0.0, 1.0)
+    arr[:, :, 3] = arr[:, :, 3] * keep
+    return Image.fromarray((arr * 255.0 + 0.5).astype(np.uint8), "RGBA")
+
+
+def tint(im: Image.Image, rgb: tuple[int, int, int]) -> Image.Image:
+    arr = np.asarray(im.convert("RGBA")).astype(np.float32) / 255.0
+    rgbv = arr[:, :, :3]
+    mx = rgbv.max(axis=2)
+    mn = rgbv.min(axis=2)
+    sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0.0)
+    warm = (rgbv[:, :, 0] >= rgbv[:, :, 2]).astype(np.float32)
+    w = np.clip((sat - 0.12) / 0.22, 0.0, 1.0) * np.clip(mx / 0.22, 0.0, 1.0) * warm
+    # Bright gold highlights are almost white: treat them as gilt too.
+    w = np.maximum(w, np.clip((mx - 0.82) / 0.12, 0.0, 1.0) * np.clip(1.0 - sat * 0.0, 0.0, 1.0) * warm)
+    lum = rgbv @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    v = np.clip(lum / 0.72, 0.0, 1.4)   # 0.72 ~ luminance of the mid gold (#D4AF6A)
+    t = np.array(rgb, dtype=np.float32) / 255.0
+    low = t[None, None, :] * np.clip(v, 0.0, 1.0)[:, :, None]
+    hi_k = np.clip(v - 1.0, 0.0, 0.4)[:, :, None] / 0.4 * 0.75
+    mapped = low * (1.0 - hi_k) + hi_k
+    out = rgbv * (1.0 - w[:, :, None]) + mapped * w[:, :, None]
+    arr[:, :, :3] = np.clip(out, 0.0, 1.0)
+    return Image.fromarray((arr * 255.0 + 0.5).astype(np.uint8), "RGBA")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--src", default=os.path.expanduser("~/Pictures/legion/card-elements"))
+    ap.add_argument("--pennant", default="", help="crimson race pennant (the design's unit pennant)")
+    ap.add_argument("--override", default="", help="folder of already-trimmed parts, by source file name, that "
+                    "replace the originals (the exact crops the design HTML uses, so the design rects fit)")
+    a = ap.parse_args()
+    os.makedirs(os.path.join(OUT, "race"), exist_ok=True)
+    os.makedirs(os.path.join(OUT, "type"), exist_ok=True)
+    built: dict[str, Image.Image] = {}
+    for name, (rel, longest) in PARTS.items():
+        ov = os.path.join(a.override, os.path.basename(rel)) if a.override else ""
+        if ov and os.path.exists(ov):
+            im = fit(Image.open(ov).convert("RGBA"), longest)
+        else:
+            im = fit(trim(Image.open(os.path.join(a.src, rel))), longest)
+        built[name] = im
+        im.save(os.path.join(OUT, name + ".png"), optimize=True)
+    if a.pennant:
+        im = trim(Image.open(a.pennant))
+        # Same frame as the plain pennant so either drops into one rect.
+        im = im.resize(built["pennant_plain"].size, Image.LANCZOS)
+        im.save(os.path.join(OUT, "pennant.png"), optimize=True)
+    for part in TINTED_PARTS:
+        for cat, rgb in TINTS.items():
+            tint(built[part], rgb).save(os.path.join(OUT, f"{part}_{cat}.png"), optimize=True)
+    for r in RACES:
+        p = os.path.join(a.src, "race-icons", r + ".png")
+        if not os.path.exists(p):
+            print("missing race icon", r, file=sys.stderr)
+            continue
+        im = Image.open(p)
+        if r == "god":
+            im = strip_halo(im)
+        square(trim(im), 256).save(os.path.join(OUT, "race", r + ".png"), optimize=True)
+    for t in TYPES:
+        im = Image.open(os.path.join(a.src, "type-icons", t + ".png"))
+        square(trim(im), 256).save(os.path.join(OUT, "type", t + ".png"), optimize=True)
+    print("wrote", OUT)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

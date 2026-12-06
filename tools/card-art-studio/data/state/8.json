@@ -1,0 +1,181 @@
+{
+  "id": 8,
+  "prompt": "A young earth warrior with tousled dark brown hair and a stern, focused gaze crouches on a mossy boulder at a forest's edge, seen slightly from below. He holds a straight, plain wooden spear upright beside him, with a dark iron spearhead and no carvings or decoration. He wears a cloak of layered green leaves, a veined leaf pauldron, a red cord with a bronze ring across his chest and dark forearm wraps. Behind him, slate-blue cliffs fade into misty morning light, and a few soft green glowing motes drift near his hand. The mood is alert, poised to spring, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting of short, angular, flat-edged dabs like small palette-knife strokes, with slight brush texture in each mark (not low-poly 3D, not flat vector, not pixel art). Hair, foliage and cloth are one flat angular shape per clump, with no fine strands, line work, cross-hatching or smooth gradients. The palette is earthy and moderately muted in mossy greens, bark browns and slate blues, with mid-to-dark values. The sky, cliffs and ground use larger, calmer, looser strokes with less detail in the same brushed technique. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young forest warrior with tousled brown hair and a stern, watchful face, turned in three-quarter view and gazing off to the right, wearing a layered cloak of overlapping green leaves with a broad leaf pauldron, a red cord strap fastened by a bronze ring, and dark wrapped leather bracers. He grips a long wooden spear diagonally across his body; its shaft is carved with a small fox and a perched bird, bound in red cord, and twined with a faintly glowing green vine beneath a dark iron spearhead. Behind him, a massive mossy tree trunk fills one side while a dirt path winds through dense undergrowth into a hazy blue mountain gorge. Soft, diffuse daylight. Palette of moss green, umber, bark brown and slate blue, with the vine's restrained green glow as the only accent. Calm, alert mood. Painterly digital fantasy illustration with chunky palette-knife oil strokes. Vertical 2:3 portrait composition, face in the middle third, simple lower quarter. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:27:40"
+    },
+    {
+      "prompt": "A young earth warrior with tousled dark brown hair and a stern sidelong gaze stands three-quarter turned to the right, gripping a long wooden spear diagonally across his body with both hands. He wears a cloak of layered green leaves, a large veined leaf pauldron, a red cord with a bronze ring across his chest, and dark wrapped forearm bindings. Carved fox and bird figures sit along the shaft, wound with a softly glowing lime-green vine below a dark iron spearhead. A massive bark-streaked trunk fills the left; to the right a dirt path winds into a valley of jagged blue-grey peaks under hazy light. The palette is moss green, ochre, umber and slate blue, with warm skin tones and the vine as the only bright accent. The mood is watchful and ready. The style is built from short, blocky, angular strokes like faceted mosaic tiles, with hard edges and one flat chip of colour per leaf or hair clump. There are no fine strands, smooth gradients, line work or glossy render. This is a vertical 2:3 portrait composition: canopy and sky extend above, and his legs, boots and mossy ground continue below. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:32:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:32:22",
+  "rounds": [
+    {
+      "id": "20261204-200052-d572",
+      "created": "2026-12-04T20:01:17",
+      "mode": "change",
+      "notes": "Make the spear straight, and remove the magical staff carvings from the spear, it should just be a plain spear",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "style_ref": true,
+      "prompt_v": 2,
+      "prompt": "A young earth warrior with tousled dark brown hair and a stern, focused gaze crouches on a mossy boulder at a forest's edge, seen slightly from below. He holds a straight, plain wooden spear upright beside him, with a dark iron spearhead and no carvings or decoration. He wears a cloak of layered green leaves, a veined leaf pauldron, a red cord with a bronze ring across his chest and dark forearm wraps. Behind him, slate-blue cliffs fade into misty morning light, and a few soft green glowing motes drift near his hand. The mood is alert, poised to spring, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting of short, angular, flat-edged dabs like small palette-knife strokes, with slight brush texture in each mark (not low-poly 3D, not flat vector, not pixel art). Hair, foliage and cloth are one flat angular shape per clump, with no fine strands, line work, cross-hatching or smooth gradients. The palette is earthy and moderately muted in mossy greens, bark browns and slate blues, with mid-to-dark values. The sky, cliffs and ground use larger, calmer, looser strokes with less detail in the same brushed technique. No text, no frame, no border.",
+      "images": [
+        "20261204-200052-d572-1.png",
+        "20261204-200052-d572-2.png",
+        "20261204-200052-d572-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-195904-a8ad",
+      "created": "2026-12-04T19:59:29",
+      "mode": "change",
+      "notes": "Make the spear straight",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "style_ref": true,
+      "prompt_v": 2,
+      "prompt": "A young earth warrior with tousled dark brown hair and a stern, watchful gaze kneels on one knee atop a mossy boulder, seen slightly from below. His spear stands upright beside him: a perfectly straight, unbent wooden shaft with carved fox and bird figures, wound with a softly glowing lime-green vine below a dark iron spearhead. He wears a cloak of layered green leaves, a large veined leaf pauldron, a red cord with a bronze ring and dark wrapped forearm bindings. Behind him a misty ridge opens onto slate-blue peaks in low morning sun. The mood is calm readiness. The image is a hand-painted 2D digital painting built from short, angular, flat-edged brush dabs like small palette-knife strokes, with slight brush texture (not low-poly 3D, not flat vector, not pixel art). Hair, foliage and cloth are one flat angular shape per clump, with no fine strands, no line work, no cross-hatching and no smooth gradients. The palette is earthy and moderately muted, with mossy greens, bark browns and slate blues in a mid-to-dark value range. The sky, peaks and ground use larger, calmer, looser strokes. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-195904-a8ad-1.png",
+        "20261204-195904-a8ad-2.png",
+        "20261204-195904-a8ad-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-194400-7e0d",
+      "created": "2026-12-04T19:44:26",
+      "mode": "change",
+      "notes": "Make the spear straight",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A young earth warrior with tousled dark brown hair and a stern, watchful gaze stands on a mossy rock ledge, seen slightly from below. He holds a perfectly straight wooden spear upright beside him, its butt planted and its dark iron tip rising above his head. He wears a cloak of layered green leaves, a large leaf pauldron, a red cord with a bronze ring and dark wrapped forearms. Carved fox and bird figures on the shaft are wound with a softly glowing lime vine. Misty slate-blue peaks and a hazy valley lie behind him in gentle morning light. The mood is calm and ready, in a vertical 2:3 portrait composition. It is painted with short, flat, slightly angular dabs of colour laid side by side like small palette-knife strokes, blending loosely into a coherent image rather than a geometric pattern. Edges read soft overall, the face and hands use a few simple planes, hair is a handful of clumped strokes, and foliage is scattered leaf-like patches. The palette is muted olive and moss greens, earthy browns and slate blue-greys with small muted red and lime accents, in mostly mid-to-dark values under diffuse daylight. There are no outlines, fine strands, leaf veins, smooth gradients, cross-hatching or glossy 3D detail. No text, no frame, no border.",
+      "images": [
+        "20261204-194400-7e0d-1.png",
+        "20261204-194400-7e0d-2.png",
+        "20261204-194400-7e0d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-192732-d738",
+      "created": "2026-12-04T19:27:59",
+      "mode": "change",
+      "notes": "Make the spear stright",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A young earth warrior with tousled dark brown hair and a stern sidelong gaze stands three-quarter turned to the right, gripping a long spear with both hands. The spear is perfectly straight, one rigid unbroken shaft running in a clean diagonal from his lower left up past his shoulder. He wears a cloak of layered green leaves, a large veined leaf pauldron, a red cord with a bronze ring across his chest, a red binding at his upper grip and dark wrapped forearms. Carved fox and bird figures sit along the upper shaft, wound with a softly glowing lime-green vine below a dark iron spearhead. A massive bark-streaked trunk fills the left; to the right a dirt path winds into a valley of jagged blue-grey peaks under hazy light. Moss green, ochre, umber and slate blue dominate, with warm skin and the vine as the only bright accent; the mood is watchful and ready. Short blocky angular strokes form faceted mosaic tiles with hard edges, one flat chip per leaf or hair clump; no fine strands, smooth gradients, outlines or glossy render. Vertical 2:3 portrait composition, canopy above, legs and mossy ground below. No text, no frame, no border.",
+      "images": [
+        "20261204-192732-d738-1.png",
+        "20261204-192732-d738-2.png",
+        "20261204-192732-d738-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-191145-0c12",
+      "created": "2026-12-04T19:11:57",
+      "mode": "change",
+      "notes": "Make the spear stright",
+      "reference": "20261204-190315-bfdd/0",
+      "card_refs": [],
+      "prompt": "A young forest warrior with tousled brown hair and a stern, watchful face, turned three-quarter and gazing right, wearing a layered leaf cloak with a broad leaf pauldron, a red cord strap with a bronze ring, and dark wrapped leather bracers. He grips a plain war spear diagonally across his body in a ready hold. The worn ash-wood shaft is perfectly straight, one unbroken line from butt to tip with no kink at the hands. It has a red-cord-bound grip and a broad leaf-shaped iron spearhead aligned with the shaft. Behind him a massive mossy trunk fills one side, and a dirt path winds through undergrowth into a hazy blue gorge. Soft, diffuse daylight. Palette of moss green, umber, bark brown and slate blue, with a faint green glow in the trunk's moss as the sole accent. Calm, alert mood. Painterly digital fantasy illustration with chunky palette-knife oil strokes. Vertical 2:3 portrait composition, face in the middle third, simple lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-191145-0c12-1.png",
+        "20261204-191145-0c12-2.png",
+        "20261204-191145-0c12-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-190908-af10",
+      "created": "2026-12-04T19:09:21",
+      "mode": "change",
+      "notes": "Make the spear stright",
+      "reference": "20261204-190315-bfdd/0",
+      "card_refs": [],
+      "prompt": "A young forest warrior with tousled brown hair and a stern, watchful face, in three-quarter view gazing off to the right, wearing a layered cloak of overlapping green leaves with a broad leaf pauldron, a red cord strap with a bronze ring, and dark leather bracers. He holds a plain war spear diagonally across his body, ready to fight; the perfectly straight, rigid shaft runs as one unbroken line from butt to tip, both hands on the same axis, no bend or kink: worn ash-wood shaft, red-cord-bound leather grip, broad leaf-shaped iron spearhead on a sturdy socket. Behind him, a massive mossy trunk on one side and a dirt path winding into a hazy blue mountain gorge. Soft diffuse daylight; moss green, umber, bark brown and slate blue, with faint green glowing moss as the only accent. Calm, alert mood. Painterly digital fantasy illustration, chunky palette-knife oil strokes. Vertical 2:3 portrait composition, face in middle third, simple lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-190908-af10-1.png",
+        "20261204-190908-af10-2.png",
+        "20261204-190908-af10-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-190737-0977",
+      "created": "2026-12-04T19:07:49",
+      "mode": "change",
+      "notes": "Make the spear straight",
+      "reference": "",
+      "card_refs": [],
+      "prompt": "A young forest warrior with tousled brown hair and a stern, watchful face, in three-quarter view gazing right, wearing a layered cloak of overlapping green leaves with a broad leaf pauldron, a red cord strap with a bronze ring, and dark wrapped leather bracers. He grips a plain war spear diagonally across his body in a ready fighting hold. Both hands hold one perfectly straight, rigid ash-wood shaft forming a single unbroken line from butt to tip through both fists, with no bend or kink. It has a leather-wrapped grip bound with red cord and a long, broad leaf-shaped iron spearhead aligned with the shaft. Behind him, a massive mossy trunk fills one side while a dirt path winds through undergrowth into a hazy blue mountain gorge. Soft, diffuse daylight. Palette of moss green, umber, bark brown and slate blue, with faint green luminescence in the trunk's moss as the only accent. Calm, alert mood. Painterly digital fantasy illustration with chunky palette-knife oil strokes. Vertical 2:3 portrait composition, face in the middle third, simple lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-190737-0977-1.png",
+        "20261204-190737-0977-2.png",
+        "20261204-190737-0977-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-190315-bfdd",
+      "created": "2026-12-04T19:03:29",
+      "mode": "change",
+      "notes": "This guy is a warrior, his staff should look more like a spear not a magical implement",
+      "reference": "current",
+      "card_refs": [],
+      "prompt": "A young forest warrior with tousled brown hair and a stern, watchful face, turned in three-quarter view and gazing off to the right, wearing a layered cloak of overlapping green leaves with a broad leaf pauldron, a red cord strap fastened by a bronze ring, and dark wrapped leather bracers. He grips a plain, practical war spear diagonally across his body in a ready fighting hold: a straight, worn ash-wood shaft with no carvings or vines, a leather-wrapped grip bound with red cord, and a long, broad leaf-shaped iron spearhead on a sturdy socket. Behind him, a massive mossy tree trunk fills one side while a dirt path winds through dense undergrowth into a hazy blue mountain gorge. Soft, diffuse daylight. Palette of moss green, umber, bark brown and slate blue, with a faint green luminescence in the moss on the tree trunk as the only accent. Calm, alert mood. Painterly digital fantasy illustration with chunky palette-knife oil strokes. Vertical 2:3 portrait composition, face in the middle third, simple lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-190315-bfdd-1.png",
+        "20261204-190315-bfdd-2.png",
+        "20261204-190315-bfdd-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:32:22",
+      "action": "replaced",
+      "round": "20261204-200052-d572",
+      "option": 2,
+      "backup": "20261204-223222.webp",
+      "prev_prompt": "A young earth warrior with tousled dark brown hair and a stern sidelong gaze stands three-quarter turned to the right, gripping a long wooden spear diagonally across his body with both hands. He wears a cloak of layered green leaves, a large veined leaf pauldron, a red cord with a bronze ring across his chest, and dark wrapped forearm bindings. Carved fox and bird figures sit along the shaft, wound with a softly glowing lime-green vine below a dark iron spearhead. A massive bark-streaked trunk fills the left; to the right a dirt path winds into a valley of jagged blue-grey peaks under hazy light. The palette is moss green, ochre, umber and slate blue, with warm skin tones and the vine as the only bright accent. The mood is watchful and ready. The style is built from short, blocky, angular strokes like faceted mosaic tiles, with hard edges and one flat chip of colour per leaf or hair clump. There are no fine strands, smooth gradients, line work or glossy render. This is a vertical 2:3 portrait composition: canopy and sky extend above, and his legs, boots and mossy ground continue below. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2,
+  "style": "A hand-painted 2D digital painting built from short, angular, flat-edged brush dabs, like small palette-knife strokes, with slight brush texture inside each mark (not low-poly 3D, not flat vector, not pixel art). Forms are modelled with a few hard-edged planes of colour; hair, foliage and cloth are built as one flat angular shape per clump, with no fine individual strands, no outlines or line work, no cross-hatching and no smooth gradients. The palette is earthy and moderately muted, with mossy greens, bark browns and slate blues, a mid-to-dark value range, and soft daylight warming the skin, plus one small accent of soft green glow. The small angular strokes concentrate on the subject and its immediate surroundings, while the sky, distant cliffs, tree trunks and open ground are painted with larger, calmer, looser strokes and less detail in the same brushed technique, so they stay restful behind the subject.",
+  "style_from": "8.webp",
+  "style_v": 3
+}

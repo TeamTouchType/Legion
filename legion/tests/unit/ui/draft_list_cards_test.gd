@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Owner feedback 22 Oct. J28: the draft list's rows carry what the duel's pile rows do (full card
 ## views: kind, cost, Race and Type, a Fusion's materials, keywords). J29: the "cards you have
-## drafted so far" grid shows the drafted cards themselves, with the duel's card tooltip.
+## drafted so far" grid shows the drafted cards themselves, which flip to their rules on hover.
 ## Story: design/owner-feedback-2026-10-22.md J28 J29.
 
 ## A Fusion unit (Razeon Storm), a unit (Dante) and a spell (Fog of War) from data/cards.json.
@@ -46,17 +46,16 @@ func test_j29_grid_holds_the_drafted_cards() -> void:
 	assert_bool(bool(w.view["face_up"])).is_true()
 	assert_vector(w.size).is_equal(DraftSlots.SLOT)
 	assert_vector(w.position).is_equal(s.slot_pos(0))
-	assert_str(w.tooltip_text).is_not_empty()
 
 
-func test_j29_grid_card_has_the_coloured_card_tooltip() -> void:
+## Owner (5 Dec 2026): the card tooltip is gone; a drafted card turns to its rules back on hover instead.
+func test_j29_grid_card_flips_to_its_rules_on_hover() -> void:
 	var vs := GameDetails.draft_views(_summaries([FUSION]))
 	var s: DraftSlots = auto_free(DraftSlots.new().setup(12, vs))
 	add_child(s)
 	var w: CardWidget = s.cards[0]
-	var tip = auto_free(w._make_custom_tooltip(w.tooltip_text))
-	assert_object(tip).is_not_null()
-	assert_bool(tip is Label).is_false()
+	assert_bool(w.flip_on_hover).is_true()
+	assert_bool(w._can_flip()).is_true()
 
 
 func test_j29_kind_only_picks_stay_drawn_slots() -> void:

@@ -1,0 +1,54 @@
+{
+  "id": 106,
+  "prompt": "A young slate-blue dragon stands alert on a rocky outcrop in the middle of the frame, body angled to the right and head turned in three-quarter profile. It has a pale cream throat and chest, one large rose-pink eye, small ivory horns, a rose-tinged spiky frill and two small half-raised wings with dusky pink membranes. Its long tail curls down toward the lower left, and glowing warm-white swirl markings sit on its shoulder, foreleg and tail. Pale claws grip the rock edge. This is a vertical 2:3 portrait composition: the dark cavern-like night backdrop of deep navy and indigo continues calmly above the dragon, and the outcrop's rocky base extends downward below it into darker rock and a faint dusky rose glow at the lower left. The mood is calm and curious, with quiet presence. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium, slightly broad strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. The face takes about a dozen strokes, small detail is sparse, and edges mix soft and crisp. The picture is dark and low-key in saturated navy, indigo and blue-violet. Lit planes reach only a muted grey-blue under cool moonlike side light, with a rose-pink rim light, and the glowing markings are the only strong contrast. The background and rock base are painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render and no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young slate-blue dragon stands alert on a rocky outcrop, body angled to the right with its head turned in three-quarter profile. It has a pale cream throat and chest, one large rose-pink eye, small ivory horns and a rose-tinged spiky frill, and two small wings half-raised behind its shoulders with dusky pink membranes. Its long tail curls down toward the lower left. Glowing warm-white swirl markings mark its shoulder, foreleg and tail. Pale claws grip the rock edge. Behind it is a dark cavern-like night backdrop of deep navy and indigo; the vertical 2:3 portrait composition continues with more dark backdrop above and the outcrop's rocky base below. The mood is calm and curious, with quiet presence. The style is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium, slightly broad strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. The face takes about a dozen strokes, small detail is sparse, and edges mix soft and crisp. The palette is dark, low-key and saturated navy, indigo and blue-violet, with lit planes only a muted grey-blue, cool moonlike side light, a rose-pink rim light, and the glowing markings as the only strong contrast. The background is loose, broad, soft-edged rounded strokes blending gently, lower in contrast. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render and no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T17:26:51"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T17:26:51",
+  "rounds": [
+    {
+      "id": "20261205-172218-466c",
+      "created": "2026-12-05T17:22:52",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172218-466c-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young slate-blue dragon stands alert on a rocky outcrop in the middle of the frame, body angled to the right and head turned in three-quarter profile. It has a pale cream throat and chest, one large rose-pink eye, small ivory horns, a rose-tinged spiky frill and two small half-raised wings with dusky pink membranes. Its long tail curls down toward the lower left, and glowing warm-white swirl markings sit on its shoulder, foreleg and tail. Pale claws grip the rock edge. This is a vertical 2:3 portrait composition: the dark cavern-like night backdrop of deep navy and indigo continues calmly above the dragon, and the outcrop's rocky base extends downward below it into darker rock and a faint dusky rose glow at the lower left. The mood is calm and curious, with quiet presence. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium, slightly broad strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. The face takes about a dozen strokes, small detail is sparse, and edges mix soft and crisp. The picture is dark and low-key in saturated navy, indigo and blue-violet. Lit planes reach only a muted grey-blue under cool moonlike side light, with a rose-pink rim light, and the glowing markings are the only strong contrast. The background and rock base are painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render and no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-172218-466c-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T17:26:51",
+      "action": "replaced",
+      "round": "20261205-172218-466c",
+      "option": 1,
+      "backup": "20261205-172651.webp",
+      "prev_prompt": "A young slate-blue dragon stands alert on a rocky outcrop, body angled to the right with its head turned in three-quarter profile. It has a pale cream throat and chest, one large rose-pink eye, small ivory horns and a rose-tinged spiky frill, and two small wings half-raised behind its shoulders with dusky pink membranes. Its long tail curls down toward the lower left. Glowing warm-white swirl markings mark its shoulder, foreleg and tail. Pale claws grip the rock edge. Behind it is a dark cavern-like night backdrop of deep navy and indigo; the vertical 2:3 portrait composition continues with more dark backdrop above and the outcrop's rocky base below. The mood is calm and curious, with quiet presence. The style is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium, slightly broad strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. The face takes about a dozen strokes, small detail is sparse, and edges mix soft and crisp. The palette is dark, low-key and saturated navy, indigo and blue-violet, with lit planes only a muted grey-blue, cool moonlike side light, a rose-pink rim light, and the glowing markings as the only strong contrast. The background is loose, broad, soft-edged rounded strokes blending gently, lower in contrast. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render and no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized, slightly broad strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second. A face takes about a dozen strokes, small detail is sparse, and edges mix soft and crisp, with a little more broken marking only where a surface has texture. The picture is dark and low-key, with most of it in deep, saturated navy, indigo and blue-violet shadow close to black. The lit planes rise only to a muted mid-grey-blue, with cool moonlike light from one side, a warm rose-pink rim light along the edges, and a few small, sharp, warm-white points of light as the brightest accents and the only strong contrast. The background is painted loosely with broad, soft-edged, rounded strokes in dark blues and violets that blend gently into each other, lower in contrast and detail than the subject, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy render, and no blur or fog effects.",
+  "style_from": "106.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

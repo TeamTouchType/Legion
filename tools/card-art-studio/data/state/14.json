@@ -1,0 +1,47 @@
+{
+  "id": 14,
+  "prompt": "Edwin, Initiatus of the Order, as shown in reference image 1: a young woman with dark hair and a stern face under a deep crimson hood, wearing a dark layered robe, a banded copper collar and a copper-wrapped staff. She is now darkened and corrupted, with ember-red veins creeping up her jaw and faintly glowing eyes. At her waist hangs the Tyrant's Lantern from reference image 2, a black spiked iron lantern with faceted glass that burns red-orange. Its glow lights her robe and face from below. She stands still and upright, gripping the staff and glancing down at the lantern, with her face and the lantern in the middle third. Behind her is a muted dusk of dark maroon haze with one faint tower silhouette, and the lower quarter is plain shadowed robe and dark ground. The style uses flat, angular, shard-like facets of colour with hard edges and blocky planar brush marks. There are no fine hair strands, no smooth gradients, no glossy render and no photographic detail. The palette is deep reds, charcoal and ember orange with high contrast, and the mood is calm and ominous. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:44:53",
+  "rounds": [
+    {
+      "id": "20261204-193317-6c8f",
+      "created": "2026-12-04T19:33:38",
+      "mode": "new",
+      "notes": "This character is edwin, initiatus of the order, but more corrupted by the tyrant's lantern which is attached to their waist",
+      "reference": "",
+      "card_refs": [
+        16,
+        179
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "Edwin, Initiatus of the Order, as shown in reference image 1: a young woman with dark hair and a stern face under a deep crimson hood, wearing a dark layered robe, a banded copper collar and a copper-wrapped staff. She is now darkened and corrupted, with ember-red veins creeping up her jaw and faintly glowing eyes. At her waist hangs the Tyrant's Lantern from reference image 2, a black spiked iron lantern with faceted glass that burns red-orange. Its glow lights her robe and face from below. She stands still and upright, gripping the staff and glancing down at the lantern, with her face and the lantern in the middle third. Behind her is a muted dusk of dark maroon haze with one faint tower silhouette, and the lower quarter is plain shadowed robe and dark ground. The style uses flat, angular, shard-like facets of colour with hard edges and blocky planar brush marks. There are no fine hair strands, no smooth gradients, no glossy render and no photographic detail. The palette is deep reds, charcoal and ember orange with high contrast, and the mood is calm and ominous. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261204-193317-6c8f-1.png",
+        "20261204-193317-6c8f-2.png",
+        "20261204-193317-6c8f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:44:53",
+      "action": "replaced",
+      "round": "20261204-193317-6c8f",
+      "option": 3,
+      "backup": "20261204-194453.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

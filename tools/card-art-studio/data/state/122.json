@@ -1,0 +1,36 @@
+{
+  "id": 122,
+  "prompt": "A young forest warrior stands in a calm three-quarter view: a slim man with tousled dark brown hair, a plain, serious face and a steady gaze. He wears a long moss-green tunic with a small leaf clasp at the collar, a brown leather belt, dark brown undersleeves and dark trousers. His right hand holds a simple wooden spear angled down across his body, its iron point near the lower edge. A dark wooden shield with a green leaf emblem rests on his left arm.\n\nThe composition is a vertical 2:3 portrait. Above him the scene continues into dim tree trunks and canopy, and below it reaches his boots among ferns on the forest floor. Behind him, teal-blue shadowy woods, ochre-lit trunks and green ferns are painted loosely with broad, soft-edged, rounded strokes that blend gently. The background has lower contrast and less detail than the warrior and is never blurred.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Broad, flat-ish strokes mostly blend into neighbours of a similar value, with mixed crisp and soft edges, so forms read first as solid, lit volumes. Face and hands stay calm and blended, a hand being five or six strokes, and small detail is sparse. The picture is dark and low-key, with near-black deepest shadows and highlights rising only to soft mid values. Colour is moderately saturated deep greens, teal-blues and muted ochres under a gentle directional light with no glow. The mood is quiet and modest. There are no fine strands, no cross-hatching, no airbrushed gradients on him, no photographic detail and no glossy 3D render.\n\nNo text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172414-ee49",
+      "created": "2026-12-05T17:25:00",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172414-ee49-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young forest warrior stands in a calm three-quarter view, kept in the middle of a vertical 2:3 portrait composition. He is a slim man with tousled dark brown hair, a plain, serious face and a steady gaze. He wears a long moss-green tunic with a small leaf clasp, a brown leather belt with a hanging end, dark brown undersleeves and dark trousers. His right hand holds a simple wooden spear angled down across his body, its iron point near his knees, and a dark wooden shield with a green leaf emblem rests on his left arm. Above him the scene continues into dim tree trunks and a dark canopy, and below it reaches his legs and boots among ferns on the forest floor. Teal-blue shadowy woods, ochre-lit trunks and green ferns are painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail than him and never blurred. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Broad, flat-ish strokes mostly blend into similar neighbours, with mixed crisp and soft edges, so forms read as solid, lit volumes, and small detail is sparse. The picture is dark and low-key, with near-black shadows and soft mid-value highlights. Colour is moderately saturated deep greens, teal-blues and muted ochres under a gentle directional light with no glow. The mood is quiet and modest. There are no fine strands, no cross-hatching, no airbrushed gradients on him and no glossy 3D render. No text, no frame, no border.",
+      "images": [
+        "20261205-172414-ee49-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from broad, flat-ish strokes that mostly blend into neighbours of a similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second; slightly broken marks appear only as an accent where a surface has texture, while faces, skin and large planes stay calmer and more blended, a hand being five or six strokes and a face about a dozen, with small detail sparse. The picture is dark and low-key, mostly deep shadowy mid-darks with true near-black in the deepest shadows and highlights that rise only to soft mid values, giving firm but restrained contrast and moderately saturated colour: deep forest greens, cool teal-blues and muted warm ochres and browns, lit by a gentle, directional light with no glow. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, any scene-setting elements reduced to a few large soft shapes, like the painted backdrop of a fantasy illustration, never blurred and with no depth-of-field, bokeh or realistic fog. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render.",
+  "style_from": "122.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

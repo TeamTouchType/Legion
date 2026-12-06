@@ -50,29 +50,36 @@ func _field_right(gs: GameScreen) -> float:
 	return gs.size.x - gs.sidebar_w
 
 
-func _check_rewards_in_field(gs: GameScreen) -> void:
-	var r := gs.overlays.overlay.get_rect()
-	assert_float(r.position.x).is_greater_equal(0.0)
-	assert_float(r.end.x).is_less_equal(_field_right(gs) + 0.5)
-	assert_float(r.get_center().x).is_equal_approx(_field_right(gs) / 2.0, 1.0)
-	assert_float(gs.overlays.overlay_dim.size.x).is_equal_approx(_field_right(gs), 0.5)
-	var wrap := gs.overlays.overlay_box.get_parent() as Control
-	var sc := wrap.get_parent() as Control
-	assert_float(wrap.get_combined_minimum_size().y).is_less_equal(sc.size.y + 1.0)
+## Owner ruling (5 Dec 2026, UI redesign "Gilt"): the rewards are a full-screen page (no longer a modal
+## centred on the field): the page covers the window, every panel of it lies inside its frame.
+func _check_rewards_page(gs: GameScreen) -> void:
+	var ov := gs.overlays
+	assert_bool(ov.overlay.visible).is_true()
+	assert_str(ov.overlay.mode).is_equal("page")
+	assert_bool(ov.overlay_dim.visible).is_false()
+	assert_bool(ov.overlay.get_global_rect().is_equal_approx(gs.get_global_rect())).is_true()
+	var frame := ov.overlay.frame_size()
+	for c in ov.overlay_box.get_children():
+		var r := (c as Control).get_rect()
+		assert_float(r.position.x).override_failure_message(c.name).is_greater_equal(0.0)
+		assert_float(r.end.x).override_failure_message(c.name).is_less_equal(frame.x + 0.5)
+		assert_float(r.end.y).override_failure_message(c.name).is_less_equal(frame.y + 0.5)
+	var stage := ov.overlay_box.find_child("RewardStage", false, false) as Control
+	assert_float(stage.get_combined_minimum_size().y).is_less_equal(stage.size.y + 1.0)
 
 
-func test_rewards_modal_centred_on_field_at_1777x1000() -> void:
+func test_rewards_page_fills_the_window_at_1777x1000() -> void:
 	# Arrange: 1600x900 and 1280x720 windows both stretch to this logical size.
 	var s := _series_at_rewards()
 	# Act
 	var gs := await _screen(_host(s), Vector2(1777, 1000))
 	# Assert
 	assert_str(String(gs.view.get("stage", ""))).is_equal(Series.STAGE_REWARDS)
-	_check_rewards_in_field(gs)
+	_check_rewards_page(gs)
 
 
-func test_rewards_modal_shrinks_into_a_narrow_field() -> void:
-	# Arrange: a 1280-wide screen leaves a 920 px field, narrower than the modal's 1260.
+func test_rewards_page_scales_into_a_small_window() -> void:
+	# Arrange: a rect smaller than the 1600 x 1000 design lays the page out at the design size, scaled down.
 	var s := _series_at_rewards()
 	var gs := await _screen(_host(s), Vector2(1280, 720))
 	# Act
@@ -80,19 +87,18 @@ func test_rewards_modal_shrinks_into_a_narrow_field() -> void:
 	for i in 4:
 		await await_idle_frame()
 	# Assert
-	_check_rewards_in_field(gs)
-	assert_float(gs.overlays.overlay.size.x).is_less_equal(_field_right(gs) - 40.0 + 0.5)
+	_check_rewards_page(gs)
+	assert_bool(gs.overlays.overlay.frame_size().x >= 1600.0 and gs.overlays.overlay.frame_size().y >= 1000.0).is_true()
 
 
-func test_sidebar_takes_the_pointer_during_rewards() -> void:
+func test_rewards_page_covers_the_sidebar() -> void:
 	# Arrange
 	var s := _series_at_rewards()
 	var gs := await _screen(_host(s), Vector2(1777, 1000))
 	var p := Vector2(_field_right(gs) + gs.sidebar_w / 2.0, gs.size.y / 2.0)
-	# Act / Assert: the dim does not cover a point of the sidebar, the modal is not there either.
-	assert_bool(gs.overlays.overlay_dim.get_global_rect().has_point(p)).is_false()
-	assert_bool(gs.overlays.overlay.get_global_rect().has_point(p)).is_false()
-	assert_bool(gs.overlays.sidebar_live()).is_true()
+	# Act / Assert: the full page takes the whole window, the sidebar included.
+	assert_bool(gs.overlays.overlay.get_global_rect().has_point(p)).is_true()
+	assert_bool(gs.overlays.sidebar_live()).is_false()
 
 
 func test_next_game_modal_still_dims_the_whole_window() -> void:
@@ -107,6 +113,8 @@ func test_next_game_modal_still_dims_the_whole_window() -> void:
 		await await_idle_frame()
 	# Assert
 	assert_str(String(gs.view.get("stage", ""))).is_equal("first_player")
-	assert_bool(gs.overlays.sidebar_live()).is_false()
+	assert_str(gs.overlays.overlay.mode).is_equal("modal")
+	assert_bool(gs.overlays.overlay_dim.visible).is_true()
 	assert_float(gs.overlays.overlay_dim.size.x).is_equal_approx(gs.size.x, 0.5)
-	assert_float(gs.overlays.overlay.get_rect().end.x).is_less_equal(_field_right(gs) + 0.5)
+	var pr := gs.overlays.overlay.modal_panel.get_global_rect()
+	assert_bool(gs.get_global_rect().encloses(pr)).is_true()

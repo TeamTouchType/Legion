@@ -162,14 +162,9 @@ func test_details_empty_art_breathes_without_redrawing() -> void:
 		assert_bool(absf(layer.modulate.a - a0) > 0.0001).is_true()
 
 
-func test_draft_pips_breathe_without_redrawing_the_row() -> void:
-	# J31: only the current pip breathes; it redraws on its own layer, not the row of 12.
-	var p: Control = auto_free(DeckSelectView.DraftPips.new(3, 12))
+func test_draft_pips_rest_without_redrawing() -> void:
+	# Gilt (5 Dec 2026): the draft progress is static diamond pips; an idle row never redraws.
+	var p: Control = auto_free(GiltPips.new(12, 3, 9.0, 5.0))
 	await _settle(p)
-	var pip: Control = p.get_child(0, true)
-	var pn := [0]
-	pip.draw.connect(func(): pn[0] += 1)
 	var row: int = await _idle_draws(p)
 	assert_int(row).is_equal(0)
-	if not UIStyle.reduce_motion:
-		assert_int(pn[0]).is_greater_equal(FRAMES - 1)

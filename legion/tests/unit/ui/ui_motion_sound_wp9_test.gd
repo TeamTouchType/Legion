@@ -75,25 +75,20 @@ func test_card_widget_hover_sound_is_opt_in() -> void:
 
 # ---------------------------------------------------------------- tiles (#52, #62)
 
-func test_deck_tile_rests_flat_and_lifts_in_whole_pixels() -> void:
+func test_deck_tile_hover_warms_its_line_without_moving_its_content() -> void:
+	# Gilt (5 Dec 2026, deck-select.png): a hovered tile's gold line warms; nothing lifts or reflows.
 	var t: DeckTile = auto_free(DeckTile.new({"title": "Embers", "main": [], "extra": []}))
-	assert_float(t.lift_px()).is_equal(0.0)
-	t._lift = 1.0
-	assert_float(t.lift_px()).is_equal(DeckTile.LIFT_PX)
-	t._lift = 0.5
-	assert_float(fmod(t.lift_px(), 1.0)).is_equal(0.0)
-
-
-func test_deck_tile_lift_moves_frame_and_content_together() -> void:
-	var t: DeckTile = auto_free(DeckTile.new({"title": "Embers", "main": [], "extra": []}))
-	t._lift = 1.0
-	t._apply_rim()
-	var sb := t.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_float(sb.expand_margin_top).is_equal(DeckTile.LIFT_PX)
-	assert_float(sb.expand_margin_bottom).is_equal(-DeckTile.LIFT_PX)
-	# The content keeps its total padding (no reflow), shifted up by the lift.
-	assert_float(sb.content_margin_top + sb.content_margin_bottom).is_equal(DeckTile.PAD_V * 2.0)
-	assert_float(sb.content_margin_top).is_equal(DeckTile.PAD_V - DeckTile.LIFT_PX)
+	t.size = Vector2(555, 304)
+	add_child(t)
+	await await_idle_frame()
+	var before: Rect2 = t._root.get_rect()
+	UIStyle.reduce_motion = true
+	t._ease(1.0)
+	UIStyle.reduce_motion = false
+	t.queue_sort()
+	await await_idle_frame()
+	assert_bool(t._root.get_rect().is_equal_approx(before)).is_true()
+	assert_float(t._hover).is_equal(1.0)
 
 
 func test_choice_tile_lift_is_zero_at_rest() -> void:
@@ -156,8 +151,8 @@ func test_stats_rows_count_up_from_zero_on_open() -> void:
 	await await_millis(int((UIStyle.motion("count") + UIStyle.motion("stagger") * 2.0 + 0.2) * 1000.0))
 	assert_str((vals[0] as Label).text).is_equal("12")
 	assert_str((vals[1] as Label).text).is_equal("50%")
-	# The headline fact wears its gem.
-	assert_int(d.find_children("Gem", "", true, false).size()).is_equal(1)
+	# The win rate tile wears its ring (statistics.png).
+	assert_int(d.find_children("WinRing", "", true, false).size()).is_equal(1)
 
 
 func test_stats_show_final_values_under_reduce_motion() -> void:

@@ -1,0 +1,172 @@
+{
+  "id": 59,
+  "prompt": "A colossal deep-sea leviathan, half whale and half dragon, glides out of the black abyss toward the viewer in a slow, sweeping curve. Its massive blunt head and long dragon jaw sit in the middle of the frame, and its heavy whale body and broad fins trail back into darkness, filling the picture with dread and majesty. Rows of small bioluminescent spots along its jaw, throat and flanks glow pale cyan-white, the only light in the very dark ocean. Below lies simple, empty water sinking to near-black. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. The creature is built from short, softly broken strokes that mostly blend into neighbours, so it reads first as a solid, lit volume. Edges mix crisp and soft, and the belly and fins are calmer. Strokes are large and small detail is sparse, with no fine strands and no photographic detail. Saturated deep ultramarine, teal and cyan with small warm muted brown accents, low-key, with darks near-black. The water is painted loosely in broad, soft, rounded, gently blending dark-blue strokes, low contrast, no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A colossal serpentine sea dragon rises from a churning ocean, its long neck coiling upward and its head turned to the right in profile, crowned with dark branching coral-like horns, long whisker tendrils trailing from its jaw, glowing electric-blue rune lines down its pale chest, and concentric rings of blue light behind its head. One clawed hand reaches right, clutching a tangled fishing net of small wooden ships. A towering wave curls around it; sunken gothic cathedral spires rise softly in the middle distance, and small sailing boats rock in the foreground. The vertical 2:3 portrait composition extends the dark glowing sky above and more surging sea below. The mood is ominous and awe-struck. A hand-painted 2D digital painting, not low-poly 3D and not flat vector, the dragon built from crisp, angular, shard-like hard-edged strokes with visible brush texture; a head is about a dozen strokes, a hand five or six, with sparse small detail, no fine scales, no cross-hatching, no glossy 3D render. Strongly saturated deep navy, cobalt, teal and icy cyan with small muted brown accents; dark, low-key values, near-black navy shadows, strong contrast from narrow pale-cyan highlights and glowing light lines. The background is smooth, soft, low-contrast and out of focus. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:28:20"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:28:20",
+  "rounds": [
+    {
+      "id": "20261204-221851-9cec",
+      "created": "2026-12-04T22:19:10",
+      "mode": "new",
+      "notes": "a deep sea dragon whale type leviathan creature underwater in a very dark ocean with a bioluminescent glow",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        176,
+        197
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A colossal deep-sea leviathan, half whale and half dragon, glides out of the black abyss toward the viewer in a slow, sweeping curve. Its massive blunt head and long dragon jaw sit in the middle of the frame, and its heavy whale body and broad fins trail back into darkness, filling the picture with dread and majesty. Rows of small bioluminescent spots along its jaw, throat and flanks glow pale cyan-white, the only light in the very dark ocean. Below lies simple, empty water sinking to near-black. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. The creature is built from short, softly broken strokes that mostly blend into neighbours, so it reads first as a solid, lit volume. Edges mix crisp and soft, and the belly and fins are calmer. Strokes are large and small detail is sparse, with no fine strands and no photographic detail. Saturated deep ultramarine, teal and cyan with small warm muted brown accents, low-key, with darks near-black. The water is painted loosely in broad, soft, rounded, gently blending dark-blue strokes, low contrast, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-221851-9cec-1.png",
+        "20261204-221851-9cec-2.png",
+        "20261204-221851-9cec-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-221215-df7f",
+      "created": "2026-12-04T22:12:57",
+      "mode": "new",
+      "notes": "a deep sea dragon whale type leviathan creature underwater in a very dark ocean with a bioluminescent glow",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        176,
+        197
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A colossal deep-sea leviathan, half whale and half dragon, glides out of the black abyss toward the viewer in a slow, sweeping curve. Its massive blunt head and long dragon jaw sit in the middle of the frame, and its heavy whale body and broad fins trail back into darkness, filling the picture with dread and majesty. Rows of small bioluminescent spots along its jaw, throat and flanks glow pale cyan-white, the only light in the very dark ocean. Below lies simple, empty water sinking to near-black. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. The creature is built from short, softly broken strokes that mostly blend into neighbours, so it reads first as a solid, lit volume. Edges mix crisp and soft, and the belly and fins are calmer. Strokes are large and small detail is sparse, with no fine strands and no photographic detail. Saturated deep ultramarine, teal and cyan with small warm muted brown accents, low-key, with darks near-black. The water is painted loosely in broad, soft, rounded, gently blending dark-blue strokes, low contrast, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-221215-df7f-1.png",
+        "20261204-221215-df7f-2.png",
+        "20261204-221215-df7f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-220154-006d",
+      "created": "2026-12-04T22:02:36",
+      "mode": "change",
+      "notes": "Needs to be less epic, not as large and powerful looking, no cathedral or building, a deep sea creature underwater in a very dark ocean with a bioluminescent glow, no hands",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        158,
+        176
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Abysslord the Tidecaller, a limbless serpentine deep-sea dragon coiling through a very dark ocean abyss, head lowered toward the viewer, jaw parted, branching coral horns and fin-like frills along its neck, bioluminescent cyan spots and lines glowing along its body, its only light source. It fills the middle of the vertical 2:3 portrait composition with dark open water around it. The mood is cold, menacing dread. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the dragon is built from angular, shard-like strokes laid as flat planes with crisp hard edges and visible brush texture, reading as overlapping blade-shaped facets. Strokes are large, a head about a dozen facets, and small detail is sparse; no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render. The palette is strongly saturated navy, ultramarine and teal rising to cyan, with small rust-brown accents. Darks are near-black and stay truly black, and the glow has hard bright cores and a soft halo. The water is painted loosely in broad, soft, rounded, gently blending strokes, a few low-contrast deep blue shapes, not faceted, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-220154-006d-1.png",
+        "20261204-220154-006d-2.png",
+        "20261204-220154-006d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-213455-649b",
+      "created": "2026-12-04T21:35:19",
+      "mode": "change",
+      "notes": "Needs to be less epic, not as large and powerful looking, no cathedral or building, a deep sea creature underwater in a very dark ocean with a bioluminescent glow, no hands",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A lean, sinuous deep-sea dragon drifts through a very dark ocean: an eel-like body with no limbs or hands, a narrow head with small coral-like horn nubs, a few trailing whisker tendrils, and bioluminescent cyan spots glowing along its jaw and flanks. It glides calmly in a gentle S-curve through open black water, modest in size with empty space around it, quiet and watchful. The mood is eerie and hushed. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. The dragon is built from flat, hard-edged, angular strokes like splintered shards with visible brush texture. Each clump of scales is one or two wedge-shaped strokes, a head reads in a dozen marks and small detail stays sparse. The surrounding water is painted loosely in broad, soft-edged, rounded strokes blending into a few large, low-contrast dark shapes, not faceted or tiled, with no blur, bokeh or fog. Values are low-key with true near-black shadows and small crisp pale cyan-white accents. The colour is strongly saturated cobalt, ultramarine and teal with a few muted rust-brown notes. There are no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy 3D sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-213455-649b-1.png",
+        "20261204-213455-649b-2.png",
+        "20261204-213455-649b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-213258-0cec",
+      "created": "2026-12-04T21:33:32",
+      "mode": "change",
+      "notes": "Needs to be less epic, not as large and powerful looking, no cathedral or building, a deep sea creature underwater in a very dark ocean with a bioluminescent glow",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-213258-0cec-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A lean serpentine sea dragon of modest size drifts through a very dark deep ocean, its slender neck curving upward and its head turned right in profile. It has dark branching coral-like horns, long whisker tendrils trailing from its jaw, and bioluminescent cyan rune lines glowing faintly down its pale chest, with a soft ring of blue glow behind its head. One clawed hand reaches right, holding a drifting tangled fishing net. A few glowing specks float nearby, black-blue water fills the space above, and dim dark rocks lie below, in a vertical 2:3 portrait composition. The mood is quiet, eerie and secretive. This is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. The dragon and the net are built from flat, hard-edged, angular strokes like splintered shards, with visible brush texture in every shape. Each clump of scales is one or two wedge-shaped strokes, a head is about a dozen marks, and small detail is sparse. The open water is painted loosely with broad, soft-edged, rounded strokes that blend gently into a few large low-contrast shapes, not faceted or tiled, with no photographic blur, bokeh or fog. Values are dark and low-key, with near-black shadows, small crisp pale cyan-white accents and strong contrast. The colour is strongly saturated cobalt, ultramarine and teal with a few muted rust-brown notes. There are no fine strands, no cross-hatching, no airbrushed gradients on the dragon and no glossy 3D sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-213258-0cec-1.png",
+        "20261204-213258-0cec-2.png",
+        "20261204-213258-0cec-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-212900-d4a8",
+      "created": "2026-12-04T21:29:42",
+      "mode": "change",
+      "notes": "Needs to be less epic, not as large and powerful looking, no cathedral or building, just rocks and water, a deep sea creature with a bioluminescent glow",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-212900-d4a8-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A lean serpentine deep-sea dragon coils among dark jagged rocks in deep water. Its neck curves upward and its head is turned right in profile, crowned with small dark branching coral-like horns. Thin whisker tendrils drift from its jaw, faint glowing cyan rune lines run down its pale chest, and small bioluminescent spots dot its body. One clawed hand rests on a rock. It is a modest, wary creature, not a towering titan. The vertical 2:3 portrait composition extends dark water above and a rocky seabed below. The mood is eerie, quiet and mysterious. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the creature is built from crisp, angular, shard-like brush strokes with mostly hard edges and visible brush texture. A head is about a dozen strokes and a hand five or six, with sparse small detail, no fine scales, no cross-hatching and no glossy 3D render. Strongly saturated deep navy, cobalt, teal and icy cyan with a few muted brown accents. Values are dark and low-key with near-black navy shadows, and strong contrast comes from narrow pale-cyan highlights and a soft bioluminescent glow. The background is smooth, softly blended, low-contrast deep blue and out of focus. No text, no frame, no border.",
+      "images": [
+        "20261204-212900-d4a8-1.png",
+        "20261204-212900-d4a8-2.png",
+        "20261204-212900-d4a8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:28:20",
+      "action": "replaced",
+      "round": "20261204-221851-9cec",
+      "option": 1,
+      "backup": "20261204-222819.webp",
+      "prev_prompt": "A colossal serpentine sea dragon rises from a churning ocean, its long neck coiling upward and its head turned to the right in profile, crowned with dark branching coral-like horns, long whisker tendrils trailing from its jaw, glowing electric-blue rune lines down its pale chest, and concentric rings of blue light behind its head. One clawed hand reaches right, clutching a tangled fishing net of small wooden ships. A towering wave curls around it; sunken gothic cathedral spires rise softly in the middle distance, and small sailing boats rock in the foreground. The vertical 2:3 portrait composition extends the dark glowing sky above and more surging sea below. The mood is ominous and awe-struck. A hand-painted 2D digital painting, not low-poly 3D and not flat vector, the dragon built from crisp, angular, shard-like hard-edged strokes with visible brush texture; a head is about a dozen strokes, a hand five or six, with sparse small detail, no fine scales, no cross-hatching, no glossy 3D render. Strongly saturated deep navy, cobalt, teal and icy cyan with small muted brown accents; dark, low-key values, near-black navy shadows, strong contrast from narrow pale-cyan highlights and glowing light lines. The background is smooth, soft, low-contrast and out of focus. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from short, broken, slightly angular strokes across most of its surfaces, but most strokes blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft, the most broken marks are kept as accents where a surface has texture, and smoother areas get calmer, more blended passages. Strokes are large against the whole picture (a hand is five or six marks, a face about a dozen), small detail is sparse, and there are no fine individual strands, no cross-hatching and no photographic detail. The palette is strongly saturated, dominated by deep ultramarine, teal and cyan with small accents of warm muted brown, and the image is dark and low-key: most of it sits in deep, dark-to-mid blues, the darkest accents reach near-black, and the brightest highlights are pale cyan-white glows from a cool light, giving strong local contrast where the light strikes the subject rather than an overall bright picture. The background and every large quiet area are painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other, simplified into a few large dark-blue shapes with low contrast and little detail, like the painted backdrop of a fantasy illustration, with the brush texture visible but soft, and with no photographic blur, no bokeh and no realistic fog.",
+  "style_from": "59.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

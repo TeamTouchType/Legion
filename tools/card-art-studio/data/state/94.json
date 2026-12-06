@@ -1,0 +1,81 @@
+{
+  "id": 94,
+  "prompt": "A tall Monster construct of pale, mirror-smooth plating stands upright in a quiet ruined hall. It has two arms hanging at its sides and a blank, serene mask face tilted slightly down. A round machine core is set in its chest, split down the middle: the left half glows pale cyan and the right half warm gold. The construct fills most of the frame, strong, uncanny and coldly majestic, lit mainly by its own core. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject reads as solid, lit volumes of short strokes that mostly blend into neighbours, with mixed crisp and soft edges and calm passages on face and plating. Strokes are large, so a face is about a dozen strokes. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy rendering. The palette is saturated navy, cobalt, pale cyan and muted gold, with near-black shadows and strong but not harsh contrast. Arches and sky are painted loosely in broad, soft, rounded, low-contrast strokes like a painted backdrop, with no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A towering crystal Monster construct rises from between two split stone pedestals marked with faint gold runes, its pale, serene mask face crowned by a thin gold halo ring with several smaller pale masks floating around its head. Its translucent cobalt torso glows from within, showing many faint human silhouettes. Two tall navy-and-gold banner-like wing panels flank it, and long pale-cyan crystal blades hang from its many arms. Ribbons of glowing cyan energy curl around its body and pour down into a luminous pool below. Behind it, ruined towers drift among soft clouds in a deep blue sky. Above the halo the sky continues upward, and below the pedestals dark rocky ground fills the frame. The mood is majestic, uncanny and very epic. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The construct reads first as solid, lit volumes, built from short strokes that mostly blend gently into neighbours of similar value and colour. Edges are a mix of crisp and soft, with angular marks only as an accent on the crystal and rock and calmer, blended passages on the face and larger planes. The strokes are large against the picture: the face is about a dozen strokes. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no photographic or glossy rendering. The palette is strongly saturated, with deep navy and cobalt blues, glowing pale cyan light and warm muted gold. The image is mid-key, with near-black shadows and a few near-white highlights, giving strong but not harsh contrast. The sky, clouds and ruins are painted loosely in broad, soft-edged, rounded strokes that blend into a few large, low-contrast shapes with soft visible brush texture, like a painted fantasy backdrop, with no blur, bokeh or fog. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:44:18"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:44:18",
+  "rounds": [
+    {
+      "id": "20261204-224241-8d4f",
+      "created": "2026-12-04T22:43:08",
+      "mode": "change",
+      "notes": "Much less epic, only two arms, no people in his core, machine core with different coloured sides",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        59,
+        56
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A tall Monster construct of pale, mirror-smooth plating stands upright in a quiet ruined hall. It has two arms hanging at its sides and a blank, serene mask face tilted slightly down. A round machine core is set in its chest, split down the middle: the left half glows pale cyan and the right half warm gold. The construct fills most of the frame, strong, uncanny and coldly majestic, lit mainly by its own core. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject reads as solid, lit volumes of short strokes that mostly blend into neighbours, with mixed crisp and soft edges and calm passages on face and plating. Strokes are large, so a face is about a dozen strokes. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy rendering. The palette is saturated navy, cobalt, pale cyan and muted gold, with near-black shadows and strong but not harsh contrast. Arches and sky are painted loosely in broad, soft, rounded, low-contrast strokes like a painted backdrop, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-224241-8d4f-1.png",
+        "20261204-224241-8d4f-2.png",
+        "20261204-224241-8d4f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-223548-549f",
+      "created": "2026-12-04T22:36:34",
+      "mode": "change",
+      "notes": "Less epic, only two arms, no people in his core, machine core with different coloured sides",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-223548-549f-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A tall crystal Monster construct stands between two split stone pedestals. Its pale, serene mask face wears a thin gold halo ring, with a few small pale masks floating beside its head. It has two arms, each lowering a long pale-cyan crystal blade, and navy-and-gold banner-like wing panels flank it. In its translucent cobalt chest sits a machine core of interlocking gold plates and gears, its left side glowing pale cyan and its right side warm amber. Ribbons of cyan light curl down into a luminous pool. Ruined towers drift among soft clouds in a deep blue sky rising above the halo, and dark rocky ground fills the bottom. The mood is majestic, uncanny and epic. This is a hand-painted 2D digital painting with visible brush texture, not a 3D render, not flat vector art. The construct reads as solid, lit volumes of large strokes blending gently into similar neighbours. Edges mix crisp and soft, with angular accents only on crystal and rock. Small detail is sparse, with no fine strands and no glossy rendering. The colour is saturated navy, cobalt, cyan and muted gold, with near-black shadows and strong but not harsh contrast. The sky and ruins are painted loosely in broad, soft, rounded, low-contrast strokes, with no blur or fog. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-223548-549f-1.png",
+        "20261204-223548-549f-2.png",
+        "20261204-223548-549f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:44:18",
+      "action": "replaced",
+      "round": "20261204-224241-8d4f",
+      "option": 3,
+      "backup": "20261204-224417.webp",
+      "prev_prompt": "A towering crystal Monster construct rises from between two split stone pedestals marked with faint gold runes, its pale, serene mask face crowned by a thin gold halo ring with several smaller pale masks floating around its head. Its translucent cobalt torso glows from within, showing many faint human silhouettes. Two tall navy-and-gold banner-like wing panels flank it, and long pale-cyan crystal blades hang from its many arms. Ribbons of glowing cyan energy curl around its body and pour down into a luminous pool below. Behind it, ruined towers drift among soft clouds in a deep blue sky. Above the halo the sky continues upward, and below the pedestals dark rocky ground fills the frame. The mood is majestic, uncanny and very epic. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The construct reads first as solid, lit volumes, built from short strokes that mostly blend gently into neighbours of similar value and colour. Edges are a mix of crisp and soft, with angular marks only as an accent on the crystal and rock and calmer, blended passages on the face and larger planes. The strokes are large against the picture: the face is about a dozen strokes. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no photographic or glossy rendering. The palette is strongly saturated, with deep navy and cobalt blues, glowing pale cyan light and warm muted gold. The image is mid-key, with near-black shadows and a few near-white highlights, giving strong but not harsh contrast. The sky, clouds and ruins are painted loosely in broad, soft-edged, rounded strokes that blend into a few large, low-contrast shapes with soft visible brush texture, like a painted fantasy backdrop, with no blur, bokeh or fog. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not a 3D render, not flat vector art), where the subject reads first as solid, lit volumes built from many short, broken strokes that mostly blend into neighbours of similar value and colour. Edges mix crisp and soft, and angular marks appear only as an accent where a surface has texture, with calmer, more blended passages on larger planes. Strokes are large against the picture, so a face is about a dozen strokes and a hand five or six; small detail is sparse, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no photographic or glossy rendering. The palette is strongly saturated, with deep navy and cobalt blues, glowing pale cyan light and warm muted gold accents in a mid-key image whose shadows sink to near-black and whose few highlights reach near-white, giving strong but not harsh contrast. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes with little detail and visible, soft brush texture, like the painted backdrop of a fantasy illustration, never angular and never photographic, with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "94.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

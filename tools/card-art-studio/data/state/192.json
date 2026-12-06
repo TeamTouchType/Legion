@@ -1,0 +1,56 @@
+{
+  "id": 192,
+  "prompt": "A modest protective dome of clear, pale-blue crystal, braced by slender curving silver mithral ribs, sits on a low stepped dais of dark stone at eye level. Alone at its centre stands a small gold armillary sphere on a slim stand, its rings circling a deep blue orb, with empty stone floor around it. A thin streak of red magic falls from the upper right and strikes the dome's crown, breaking into a small near-white and red flare with a few glinting crystal fragments, while the dome holds firm. Ruined gothic towers and arches stand behind under a dark night sky. The mood is tense and quietly defiant. This is a vertical 2:3 portrait composition: the dark sky and the descending red streak continue above, and broad dark stone steps continue below. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Clearly visible strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with calm blended passages on crystal and metal, a few broken marks only on rough stone, and edges that mix crisp and soft. Strokes are fairly large, with no fine detail, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The palette is dark and low-key, in deep blue-black and slate with near-black darks, saturated cool blues, small gold accents and one near-white and red glow rimming the dome. The towers and sky are painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail, with no blur, bokeh or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A protective dome of clear, pale-blue crystal braced by curving silver mithral ribs stands on a stepped dais of dark stone. Inside it sit a parchment tablet with a red wax seal, a gold armillary sphere around a deep blue orb, and violet crystals in a small bowl. A streak of violet magic strikes the dome's crown from the upper right and bursts into a near-white starburst, throwing small glinting crystal fragments outward while the dome holds. Ruined gothic towers and arches rise behind under a dark night sky. The mood is tense and defiant. Vertical 2:3 portrait composition: dark sky and the descending violet streak continue above, and broad dark stone steps continue below.\n\nHand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Lively visible strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Broken marks are only accents on rough stone, with calmer blended passages on crystal and metal, and edges mix crisp and soft. Strokes are fairly large. There is no fine detail, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render.\n\nThe palette is dark and low-key, deep blue-black and slate with near-black darks, strongly saturated cool blues and intense violets, and small gold accents. Contrast is strong, with one near-white and violet glow rimming the dome. Towers and sky are painted loosely with broad, soft-edged, rounded strokes blending gently, lower in contrast and detail, with no blur, bokeh or fog.\n\nNo text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:19:27"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:19:27",
+  "rounds": [
+    {
+      "id": "20261205-011812-8371",
+      "created": "2026-12-05T01:18:57",
+      "mode": "change",
+      "notes": "Within the dome just keep the middle object, remove the other two on the side of it, change the incoming magical damage from purple to red",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-011812-8371-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A modest protective dome of clear, pale-blue crystal, braced by slender curving silver mithral ribs, sits on a low stepped dais of dark stone at eye level. Alone at its centre stands a small gold armillary sphere on a slim stand, its rings circling a deep blue orb, with empty stone floor around it. A thin streak of red magic falls from the upper right and strikes the dome's crown, breaking into a small near-white and red flare with a few glinting crystal fragments, while the dome holds firm. Ruined gothic towers and arches stand behind under a dark night sky. The mood is tense and quietly defiant. This is a vertical 2:3 portrait composition: the dark sky and the descending red streak continue above, and broad dark stone steps continue below. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Clearly visible strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with calm blended passages on crystal and metal, a few broken marks only on rough stone, and edges that mix crisp and soft. Strokes are fairly large, with no fine detail, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The palette is dark and low-key, in deep blue-black and slate with near-black darks, saturated cool blues, small gold accents and one near-white and red glow rimming the dome. The towers and sky are painted loosely with broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail, with no blur, bokeh or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-011812-8371-1.png",
+        "20261205-011812-8371-2.png",
+        "20261205-011812-8371-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:19:27",
+      "action": "replaced",
+      "round": "20261205-011812-8371",
+      "option": 3,
+      "backup": "20261205-011927.webp",
+      "prev_prompt": "A protective dome of clear, pale-blue crystal braced by curving silver mithral ribs stands on a stepped dais of dark stone. Inside it sit a parchment tablet with a red wax seal, a gold armillary sphere around a deep blue orb, and violet crystals in a small bowl. A streak of violet magic strikes the dome's crown from the upper right and bursts into a near-white starburst, throwing small glinting crystal fragments outward while the dome holds. Ruined gothic towers and arches rise behind under a dark night sky. The mood is tense and defiant. Vertical 2:3 portrait composition: dark sky and the descending violet streak continue above, and broad dark stone steps continue below.\n\nHand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Lively visible strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Broken marks are only accents on rough stone, with calmer blended passages on crystal and metal, and edges mix crisp and soft. Strokes are fairly large. There is no fine detail, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render.\n\nThe palette is dark and low-key, deep blue-black and slate with near-black darks, strongly saturated cool blues and intense violets, and small gold accents. Contrast is strong, with one near-white and violet glow rimming the dome. Towers and sky are painted loosely with broad, soft-edged, rounded strokes blending gently, lower in contrast and detail, with no blur, bokeh or fog.\n\nNo text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from lively, clearly visible strokes, but most blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Broken, angular marks appear only as an accent where a surface has texture, with calmer, more blended passages on smooth surfaces, and edges mix crisp and soft. Strokes are fairly large against the whole picture, so a hand would be five or six strokes, and there is no fine strand work, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The palette is dark and low-key, with most of the image in deep blue-black and slate shadow and the darkest areas truly near-black, and the colour is strongly saturated in cool blues and intense violets with small warm gold accents. Contrast is strong, with a single focal glow of near-white and violet light that rims the subject, while everything else stays dark. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, any scene-setting forms rendered as a few large soft dark shapes with lower contrast and less detail than the subject. The brush texture stays visible and soft there, never angular, and it has no blur, bokeh, realistic fog or lens effects.",
+  "style_from": "192.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

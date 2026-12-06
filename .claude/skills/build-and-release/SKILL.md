@@ -1,6 +1,6 @@
 ---
 name: build-and-release
-description: "One command from finished work to a public GitHub release: bump the version, run the tests, commit, export the builds this computer can make (the Windows playtest and dev zips everywhere; on a Mac also the macOS playtest and dev zips and playable Legion.app and Legion-dev.app; all zips in build/release/), push the filtered source and publish v<version> on github.com/TeamTouchType/Legion. Use when the owner says build and publish, ship it, release it, or commit build and publish."
+description: "One command from finished work to a public GitHub release: bump the version, run the tests, commit, export the builds this computer can make (the Windows playtest and dev zips everywhere; on a Mac also the macOS playtest and dev zips and playable Legion-playtest.app and Legion-dev.app; each build in build/<platform>-<channel>/, all zips in build/release/), push the filtered source and publish v<version> on github.com/TeamTouchType/Legion. Use when the owner says build and publish, ship it, release it, or commit build and publish."
 argument-hint: "[next | <MAJOR.MINOR.PATCH> | same] [--skip-tests] [--notes \"text\"]"
 user-invocable: true
 allowed-tools: Read, Glob, Grep, Bash, PowerShell, AskUserQuestion
@@ -23,15 +23,17 @@ only when the owner asked for it. `--notes` is the owner's release text; without
 
 `tools/tests/test_build_rules.py` fails if a script change breaks one; run it with the other tool tests.
 
-1. Every release zip lives in `build/release/`, never loose in `build/` or `build/macos/`.
-2. Four builds, named `Legion-<windows|macos>-<playtest|dev>-<version>.zip`:
+1. Every build has its own folder, named like its zip: `build/<platform>-<channel>/Legion-<channel>.<exe|app>`,
+   channel `playtest` or `dev`: `build/windows-playtest/Legion-playtest.exe`, `build/windows-dev/Legion-dev.exe`,
+   `build/macos-playtest/Legion-playtest.app`, `build/macos-dev/Legion-dev.app`. Non-dev builds always say `playtest`.
+2. Every release zip lives in `build/release/` as `Legion-<platform>-<channel>-<version>.zip`:
    `Legion-windows-playtest-X.Y.Z.zip`, `Legion-windows-dev-X.Y.Z.zip`, `Legion-macos-playtest-X.Y.Z.zip`,
-   `Legion-macos-dev-X.Y.Z.zip`. The non-dev builds always say `playtest`.
+   `Legion-macos-dev-X.Y.Z.zip`. No zip sits loose in `build/` or a build folder.
 3. Writing a zip removes its older versions and every zip of the old names (`Legion-friends*`, `Legion-dev-*`,
-   `Legion-macos-*`).
-4. The dev builds' executables end in `-dev` (`Legion-dev.exe`, `Legion-dev.app`): the game labels their
-   telemetry `dev` from that name. The macOS dev app is the signed playtest app renamed, with bundle id `+ .dev`.
-5. A Mac export leaves both apps playable locally: `build/macos/Legion.app` and `build/macos/Legion-dev.app`.
+   `Legion-macos-*`); a good export removes the old folders `build/windows` and `build/macos`.
+4. The dev builds' executables end in `-dev`: the game labels their telemetry `dev` from that name. Both macOS
+   apps are Godot's exported `Legion.app` renamed and signed with codesign; the dev app's bundle id adds `.dev`.
+5. A Mac export leaves both macOS apps playable locally, unpacked from the exact zips that get published.
 
 ## 0. Which computer
 
@@ -41,7 +43,7 @@ Run `uname -s` (Bash) or check `$IsWindows` (PowerShell). Use the matching colum
 |---|---|---|
 | Python | `python3 -I -X utf8` | `python -I -X utf8` (Python 3.13, see handoff) |
 | Godot | `/Applications/Godot.app/Contents/MacOS/Godot` | `~/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe` |
-| Builds made | all four zips + local `build/macos/Legion.app` and `Legion-dev.app` | the two Windows zips only |
+| Builds made | all four builds and zips | the two Windows builds and zips only |
 | gh / uv | Homebrew (`/opt/homebrew/bin`) | `C:\Program Files\GitHub CLI\gh.exe`, uv via WinGet |
 
 - A Mac makes all four builds. Its Windows export needs the 4.7.2 Windows templates in
@@ -97,17 +99,20 @@ Run `uname -s` (Bash) or check `$IsWindows` (PowerShell). Use the matching colum
   - `build/release/Legion-windows-playtest-X.Y.Z.zip` (the file the owner sends to friends)
   - `build/release/Legion-windows-dev-X.Y.Z.zip`
   - `build/release/Legion-macos-playtest-X.Y.Z.zip` and `build/release/Legion-macos-dev-X.Y.Z.zip` (Mac only)
-  - `build/macos/Legion.app` and `build/macos/Legion-dev.app`: playable locally, unpacked from those zips (Mac only)
-  - `build/windows/Legion.exe`: playable locally (Windows)
+  - `build/macos-playtest/Legion-playtest.app` and `build/macos-dev/Legion-dev.app`: playable locally, unpacked
+    from those zips (Mac only)
+  - `build/windows-playtest/Legion-playtest.exe` and `build/windows-dev/Legion-dev.exe`
 - Any `FAILED` line in the summary: stop; do not publish.
 
 ## 5. Check the builds
 
-- Mac, local apps: for `Legion.app` and `Legion-dev.app`, `codesign -v --deep --strict build/macos/<app>` passes and
-  `plutil -extract CFBundleShortVersionString raw -o - build/macos/<app>/Contents/Info.plist` prints X.Y.Z.
-- `ls build/release` shows exactly the four zips of X.Y.Z (two on Windows); no zip is left in `build/` or `build/macos/`.
+- Mac, local apps: for `build/macos-playtest/Legion-playtest.app` and `build/macos-dev/Legion-dev.app`,
+  `codesign -v --deep --strict <app>` passes and
+  `plutil -extract CFBundleShortVersionString raw -o - <app>/Contents/Info.plist` prints X.Y.Z.
+- `ls build` shows `macos-dev`, `macos-playtest`, `release`, `windows-dev`, `windows-playtest` (no `windows` or
+  `macos`), and `ls build/release` exactly the four zips of X.Y.Z (two on Windows).
 - Windows pck from a Mac (cannot run the exe): from `legion/`,
-  `<godot> --headless --main-pack ../build/windows/Legion.pck --quit-after 300` prints no `ERROR`/`SCRIPT ERROR`.
+  `<godot> --headless --main-pack ../build/windows-playtest/Legion-playtest.pck --quit-after 300` prints no `ERROR`/`SCRIPT ERROR`.
 - **Do not run the Windows exe** (owner, 3 Dec: a friend tests it). Do not launch the game unless the owner
   asks. In the report, what was not run is "NOT RUN", never "works".
 
@@ -127,8 +132,8 @@ Run `uname -s` (Bash) or check `$IsWindows` (PowerShell). Use the matching colum
 Start with one verdict: **COMPLETE** (released, every step ran), **COMPLETE WITH GAPS** (released, but
 something is NOT RUN or NOT BUILT, each named) or **BLOCKED at step N: <reason>** (nothing after step N ran;
 say whether a commit or push already happened). Then, short, in this order: the release URL; the commit; each asset's name and size, or which is missing and why
-(e.g. "macOS: NOT BUILT, released from Windows"); the local build to play (`build/macos/Legion.app`, `build/macos/Legion-dev.app` or
-`build/windows/Legion.exe`) and the `build/release/` zip paths; tests result or NOT RUN; any `WARNING` lines the
+(e.g. "macOS: NOT BUILT, released from Windows"); the local build to play (`build/macos-playtest/Legion-playtest.app`, `build/macos-dev/Legion-dev.app` or
+`build/windows-playtest/Legion-playtest.exe`) and the `build/release/` zip paths; tests result or NOT RUN; any `WARNING` lines the
 scripts printed. Remind the owner the release is public.
 
 ## Next step

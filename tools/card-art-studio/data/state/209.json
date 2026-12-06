@@ -1,0 +1,56 @@
+{
+  "id": 209,
+  "prompt": "A ghostly storm dragon spirit, more an essence than a creature, rises in a tall S-curve out of a sea of night clouds as a faceless wisp of pale blue-white light. Its long serpentine body is a translucent, flowing ribbon of soft inner glow. The head turns right and is only the suggestion of a dragon's profile: a smooth, swept curl of light with a few trailing spine-like plumes, and no eyes, mouth or features. Broad, flame-like veils stream back and upward to the left like wind-blown mist. A faint thread of muted gold light runs down its length. Behind it, a dark navy stormy night sky with billowing clouds is faintly rimmed with warm light at the right. The mood is calm, majestic and charged with quiet power. Vertical 2:3 portrait composition, with dark sky and the fading tips of the plumes above, and the tail thinning into soft cloud below.\n\nA hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The spirit reads first as a softly lit, glowing volume built from large overlapping strokes that blend into neighbours of similar value. Edges are mostly soft, with a few crisper rims at the brightest highlights, and small detail is very sparse. The picture is dark and low-key, with deep near-black navy shadows, pale silvery-white highlights and strong contrast. Colour is moderately saturated, cool blues and slate with sparse muted gold. The sky and clouds are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, darker and lower in contrast than the spirit. No fine strands, no cross-hatching, no photographic detail, no glossy 3D render, no blur, bokeh or lens effects. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A spectral storm dragon spirit rises in a tall S-curve out of a sea of night clouds, its long serpentine neck and body made of pale, translucent blue-white scales that glow from within. Its head turns to the right in profile, small glowing blue eyes under a crown of swept-back pale spines and fin-like horns, with frilled spikes along the jaw. Broad, flame-like fins and wing-shapes stream back and upward to the left like wind-blown light, and a thin line of muted gold rune circles runs down the length of its neck and body. Behind it is a dark navy stormy night sky with billowing clouds, faintly rimmed with warm light at the right. The mood is calm, majestic and charged with quiet power. A vertical 2:3 portrait composition: more dark sky and the tips of the crest above, and below, the tail curling down and dissolving into soft clouds.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The dragon reads first as a solid, softly lit volume. It is built from many small, overlapping strokes that mostly blend into neighbours of similar value, with a few crisper marks as an accent only on the scales and spines and calmer, smoother passages elsewhere. Edges are a mix of crisp and soft. The picture is dark and low-key: deep near-black navy shadows fill much of the frame, while pale silvery-white highlights and a cool inner glow give strong contrast. The colour is moderately saturated, dominated by cool blues and slate with sparse, muted gold accents, and small detail stays sparse. The clouds and sky are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, darker, lower in contrast and less detailed than the dragon. There are no fine strands, no cross-hatching, no photographic detail, no glossy 3D render, and no blur, bokeh or lens effects. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:49:21"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:49:21",
+  "rounds": [
+    {
+      "id": "20261205-014651-ec9f",
+      "created": "2026-12-05T01:47:36",
+      "mode": "change",
+      "notes": "Make her more ghost like and ethereal, less defined facial features, less detail everywhere, more of an essence than a being, faceless wisp",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-014651-ec9f-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A ghostly storm dragon spirit, more an essence than a creature, rises in a tall S-curve out of a sea of night clouds as a faceless wisp of pale blue-white light. Its long serpentine body is a translucent, flowing ribbon of soft inner glow. The head turns right and is only the suggestion of a dragon's profile: a smooth, swept curl of light with a few trailing spine-like plumes, and no eyes, mouth or features. Broad, flame-like veils stream back and upward to the left like wind-blown mist. A faint thread of muted gold light runs down its length. Behind it, a dark navy stormy night sky with billowing clouds is faintly rimmed with warm light at the right. The mood is calm, majestic and charged with quiet power. Vertical 2:3 portrait composition, with dark sky and the fading tips of the plumes above, and the tail thinning into soft cloud below.\n\nA hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The spirit reads first as a softly lit, glowing volume built from large overlapping strokes that blend into neighbours of similar value. Edges are mostly soft, with a few crisper rims at the brightest highlights, and small detail is very sparse. The picture is dark and low-key, with deep near-black navy shadows, pale silvery-white highlights and strong contrast. Colour is moderately saturated, cool blues and slate with sparse muted gold. The sky and clouds are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, darker and lower in contrast than the spirit. No fine strands, no cross-hatching, no photographic detail, no glossy 3D render, no blur, bokeh or lens effects. No text, no frame, no border.",
+      "images": [
+        "20261205-014651-ec9f-1.png",
+        "20261205-014651-ec9f-2.png",
+        "20261205-014651-ec9f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:49:21",
+      "action": "replaced",
+      "round": "20261205-014651-ec9f",
+      "option": 2,
+      "backup": "20261205-014921.webp",
+      "prev_prompt": "A spectral storm dragon spirit rises in a tall S-curve out of a sea of night clouds, its long serpentine neck and body made of pale, translucent blue-white scales that glow from within. Its head turns to the right in profile, small glowing blue eyes under a crown of swept-back pale spines and fin-like horns, with frilled spikes along the jaw. Broad, flame-like fins and wing-shapes stream back and upward to the left like wind-blown light, and a thin line of muted gold rune circles runs down the length of its neck and body. Behind it is a dark navy stormy night sky with billowing clouds, faintly rimmed with warm light at the right. The mood is calm, majestic and charged with quiet power. A vertical 2:3 portrait composition: more dark sky and the tips of the crest above, and below, the tail curling down and dissolving into soft clouds.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The dragon reads first as a solid, softly lit volume. It is built from many small, overlapping strokes that mostly blend into neighbours of similar value, with a few crisper marks as an accent only on the scales and spines and calmer, smoother passages elsewhere. Edges are a mix of crisp and soft. The picture is dark and low-key: deep near-black navy shadows fill much of the frame, while pale silvery-white highlights and a cool inner glow give strong contrast. The colour is moderately saturated, dominated by cool blues and slate with sparse, muted gold accents, and small detail stays sparse. The clouds and sky are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, darker, lower in contrast and less detailed than the dragon. There are no fine strands, no cross-hatching, no photographic detail, no glossy 3D render, and no blur, bokeh or lens effects. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject reads first as a solid, softly lit volume. It is built from many small, overlapping strokes that mostly blend into neighbours of similar value, with a few crisper, more angular marks as an accent only where a surface is textured, and calmer, smoother passages elsewhere; edges are a mix of crisp and soft, and a hand would take about six or eight strokes. The picture is dark and low-key: deep near-black navy shadows fill much of the frame, while pale silvery-white highlights and a cool inner glow on the subject give strong contrast. The colour is moderately saturated, dominated by cool blues and slate with only sparse, muted warm gold accents, and small detail stays sparse. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, darker, lower in contrast and less detailed than the subject. It has no fine individual strands, no cross-hatching, no photographic detail, no glossy 3D render, and no blur, bokeh or lens effects.",
+  "style_from": "209.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

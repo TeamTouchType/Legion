@@ -1,0 +1,61 @@
+{
+  "id": 218,
+  "prompt": "A crime-lord warrior strides toward the viewer down a rain-wet night street, seen from a slightly low angle in a wider view that shows both bear-man guards whole, head to feet, standing close at his left and right. He is tall and broad-shouldered, with slicked-back black hair and a confident smirk. He wears a dark pinstripe suit with a red tie and gold watch chain under a long black coat with a soft, rounded fur collar and deep red lining; the coat hangs in smooth, flowing folds. His right forearm is in a dark armoured gauntlet with smooth, rounded plates, clenched into a fist, and his left hand is in his pocket. The bears wear leather harnesses and red bandanas, arms crossed, with a violet claw mark glowing on each chest. Behind rise a wooden hall with amber lanterns, steps and a red banner bearing three pale claw slashes, with lit gothic houses to the left. This is a vertical 2:3 portrait composition: night sky and rooftops continue above, and wet cobbles reflecting lamplight, with barrels and crates, continue below. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Strokes are readable but mostly blend into neighbours of similar value, so forms read as solid, lit, rounded volumes. Edges are mostly soft, with gentle livelier marks only on fur and calm, blended passages on the face, cloth and armour. Small detail is sparse, with no fine strands and no photographic detail. The picture is dark and low-key, with near-black shadows and small amber-orange glows against cool blue-grey, and rich deep reds and golds. The background is painted loosely in broad, soft, rounded, blended strokes with lower contrast. The mood is menacing and commanding. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A broad-shouldered crime-lord warrior with slicked-back black hair, a sly confident smirk and a dark pinstripe three-piece suit, red tie and gold watch chain, striding toward the viewer from a low angle, one hand in his pocket and the other arm encased in a heavy studded steel gauntlet clenched into a fist, a long black fur-collared coat with crimson lining flaring behind him. He is flanked by two hulking bear-headed enforcers in leather harnesses and red bandanas, arms folded, each with a faint violet claw-slash glowing on the chest. Behind them stands a rain-dark timber hall with amber lanterns and a tattered crimson banner bearing three pale claw marks. Night rain, wet cobblestones reflecting warm lantern light, a simple dark lower quarter. Palette of slate, umber, bronze and deep red with a restrained violet accent. Menacing, composed underworld mood. Painterly digital fantasy illustration with rich oil-paint texture and dramatic restrained lighting. Vertical 2:3 portrait composition, face in the middle third. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:53:55"
+    },
+    {
+      "prompt": "A crime-lord warrior strides toward the viewer down a rain-wet night street, seen from a low angle. He is tall and broad-shouldered, with slicked-back black hair and a confident smirk. He wears a dark pinstripe suit with a red tie and gold watch chain under a long black coat with a ruffled fur collar and deep red lining. His right forearm is in a dark armoured gauntlet clenched into a fist, his left hand in his pocket. Two bear-man guards in leather harnesses and red bandanas stand arms crossed on either side, a violet claw mark glowing on each chest. Behind rise a wooden hall with amber lanterns, steps and a red banner bearing three pale claw slashes, and lit gothic houses to the left. It is a vertical 2:3 portrait: night sky and rooftops continue above, and wet cobbles reflecting lamplight, with barrels and crates, continue below. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Readable strokes mostly blend into neighbours, so forms read as solid lit volumes. Edges are mixed, with livelier marks only on fur and calmer passages on face and cloth. There are no fine strands and no photographic detail. The image is dark and low-key, with near-black shadows and small amber-orange glows against cool blue-grey, with rich deep reds and golds. The background is painted in broad, soft, rounded, blended strokes. The mood is menacing and commanding. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:54:37"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:54:37",
+  "rounds": [
+    {
+      "id": "20261205-015332-db0e",
+      "created": "2026-12-05T01:54:17",
+      "mode": "change",
+      "notes": "Reframe to get the bears in, also it should have less sharp angles and ridges in the image",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-015332-db0e-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A crime-lord warrior strides toward the viewer down a rain-wet night street, seen from a slightly low angle in a wider view that shows both bear-man guards whole, head to feet, standing close at his left and right. He is tall and broad-shouldered, with slicked-back black hair and a confident smirk. He wears a dark pinstripe suit with a red tie and gold watch chain under a long black coat with a soft, rounded fur collar and deep red lining; the coat hangs in smooth, flowing folds. His right forearm is in a dark armoured gauntlet with smooth, rounded plates, clenched into a fist, and his left hand is in his pocket. The bears wear leather harnesses and red bandanas, arms crossed, with a violet claw mark glowing on each chest. Behind rise a wooden hall with amber lanterns, steps and a red banner bearing three pale claw slashes, with lit gothic houses to the left. This is a vertical 2:3 portrait composition: night sky and rooftops continue above, and wet cobbles reflecting lamplight, with barrels and crates, continue below. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Strokes are readable but mostly blend into neighbours of similar value, so forms read as solid, lit, rounded volumes. Edges are mostly soft, with gentle livelier marks only on fur and calm, blended passages on the face, cloth and armour. Small detail is sparse, with no fine strands and no photographic detail. The picture is dark and low-key, with near-black shadows and small amber-orange glows against cool blue-grey, and rich deep reds and golds. The background is painted loosely in broad, soft, rounded, blended strokes with lower contrast. The mood is menacing and commanding. No text, no frame, no border.",
+      "images": [
+        "20261205-015332-db0e-1.png",
+        "20261205-015332-db0e-2.png",
+        "20261205-015332-db0e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:54:37",
+      "action": "replaced",
+      "round": "20261205-015332-db0e",
+      "option": 2,
+      "backup": "20261205-015437.webp",
+      "prev_prompt": "A crime-lord warrior strides toward the viewer down a rain-wet night street, seen from a low angle. He is tall and broad-shouldered, with slicked-back black hair and a confident smirk. He wears a dark pinstripe suit with a red tie and gold watch chain under a long black coat with a ruffled fur collar and deep red lining. His right forearm is in a dark armoured gauntlet clenched into a fist, his left hand in his pocket. Two bear-man guards in leather harnesses and red bandanas stand arms crossed on either side, a violet claw mark glowing on each chest. Behind rise a wooden hall with amber lanterns, steps and a red banner bearing three pale claw slashes, and lit gothic houses to the left. It is a vertical 2:3 portrait: night sky and rooftops continue above, and wet cobbles reflecting lamplight, with barrels and crates, continue below. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Readable strokes mostly blend into neighbours, so forms read as solid lit volumes. Edges are mixed, with livelier marks only on fur and calmer passages on face and cloth. There are no fine strands and no photographic detail. The image is dark and low-key, with near-black shadows and small amber-orange glows against cool blue-grey, with rich deep reds and golds. The background is painted in broad, soft, rounded, blended strokes. The mood is menacing and commanding. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from lively, readable strokes, with a hand taking five or six and a face about a dozen. Most strokes blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the marks second. Edges are a mix of crisp and soft, and broken, livelier marks are kept as an accent on textured surfaces, with calmer, more blended passages on faces, skin and large planes; small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The picture is dark and low-key throughout: most of it sits in deep shadow tones, the darkest areas are near-black, and even the brightest highlights stay at about middle brightness, appearing as small warm points of amber-orange light that glow against cool blue-grey and brown-black darks, with strong local contrast where the light falls. Colour is moderately saturated, with deep reds and warm golds held rich rather than greyed. The background and other large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene elements are a few large soft shapes with soft visible brush texture, never blurred, never angular, and never photographic.",
+  "style_from": "218.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

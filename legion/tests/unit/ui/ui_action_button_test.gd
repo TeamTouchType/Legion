@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-## H2 (owner feedback 21 Oct 2026): the card action buttons are forged gold-and-metal plates with
-## distinct hover, press and disabled states, a glyph per action and the shared sounds.
+## H2 (owner feedback 21 Oct 2026; Gilt field 5 Dec 2026): the card action buttons are Gilt boxes with
+## distinct hover, press and disabled states, an icon per action and the shared sounds.
 
 const Btn := GameActionRow.ActionButton
 
@@ -12,14 +12,12 @@ func test_action_button_states_differ_by_face_and_rim() -> void:
 	var h := UiSurface.flat_of(st["hover"])
 	var p := UiSurface.flat_of(st["pressed"])
 	var d := UiSurface.flat_of(st["disabled"])
-	# Assert: hover is warmer with a gold glow, pressed is darker and sits lower, disabled is plain
+	# Assert: hover is warmer with a gold glow and a gold line, pressed is the warm gold face, disabled fades
 	assert_bool(h.bg_color.v > n.bg_color.v).is_true()
-	assert_bool(p.bg_color.v < n.bg_color.v).is_true()
+	assert_bool(p.bg_color.v > n.bg_color.v).is_true()
 	assert_bool(h.shadow_color.r > h.shadow_color.b).is_true()
-	assert_float(p.content_margin_top).is_greater(n.content_margin_top)
-	assert_bool(st["disabled"] is UiSurface.SurfaceBox).is_false()
-	assert_bool(st["normal"] is UiSurface.SurfaceBox).is_true()
-	assert_object(d).is_not_null()
+	assert_bool(h.border_color.a > n.border_color.a).is_true()
+	assert_bool(d.bg_color.a < n.bg_color.a).is_true()
 
 
 func test_action_button_reports_its_plate_state() -> void:
@@ -36,7 +34,8 @@ func test_action_button_reports_its_plate_state() -> void:
 func test_keyboard_pick_wears_the_hover_rim() -> void:
 	var b: Btn = auto_free(Btn.new("Attack", "attack", "", true))
 	assert_str(b.plate_state()).is_equal("hover")
-	assert_int(UiSurface.flat_of(b.get_theme_stylebox("normal")).border_width_top).is_equal(2)
+	var nb := UiSurface.flat_of(b.get_theme_stylebox("normal"))
+	assert_bool(nb.border_color.a > Gilt.LINE.a).is_true()   # the hover line on the resting box
 
 
 func test_action_button_keeps_its_label_and_leaves_the_click_to_run_action() -> void:

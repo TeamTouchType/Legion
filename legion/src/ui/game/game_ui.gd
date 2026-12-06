@@ -29,6 +29,18 @@ static func side_panel(color: Color = Color(UIStyle.PANEL, 0.96)) -> PanelContai
 	return p
 
 
+## A Gilt sidebar panel (field.png Game Log / Card Details / Turn Panel): the framed GiltPanel with
+## 20 / 18 px padding and the top and bottom ornament diamonds.
+static func gilt_panel() -> GiltPanel:
+	var p := GiltPanel.new(Vector4(20, 18, 20, 18), true)
+	return p
+
+
+## The Gilt section header of a sidebar panel: Cormorant italic capitals, gold, 4 px tracking (13 px).
+static func gilt_header(text: String) -> Label:
+	return Gilt.eyebrow(text.to_upper(), 13, Gilt.GOLD, 4.0)
+
+
 ## Section header size (T3, design review 1.4.1: 16-20 px with +1.5 px tracking).
 const HEADER_PX := 16
 

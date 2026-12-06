@@ -1,0 +1,38 @@
+{
+  "id": 115,
+  "prompt": "A young woman mage in a hooded khaki-grey robe stands in three-quarter view, waist-up and extending to her knees, glancing calmly off to the right with a quiet, watchful expression. Short dark brown hair frames her face beneath the deep hood. A muted warm red scarf is knotted at her throat and hangs down her chest, and a dark brown cloth sash is tied at her waist. Her right hand grips a tall, gnarled wooden staff that runs from above her head down to the ground. Her left hand, held low and open, cradles a small dark grey crystal stone. It is a vertical 2:3 portrait composition. Above the hood the backdrop continues, and below the sash the robe falls in long folds to the lower edge. Behind her is a calm backdrop of slate blue and dull ochre, painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the figure. It is visibly brushed, not blurred and not photographic. The light is dim and even, with no glow, and the mood is modest and steady. The art is a hand-painted 2D digital painting on a matte, canvas-like surface, with soft brush texture visible inside every shape; not a 3D render, not low-poly 3D, not flat vector art. The figure is built from broad, flat strokes that mostly blend into neighbours of similar value, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. Strokes are large: the face is about a dozen strokes and a hand five or six. Small detail is sparse, with no fine hair strands, no cross-hatching, no airbrushed gradients on the figure and no glossy rendering. The palette is low-key and muted, with deep near-black darks and highlights that stop at a soft mid-light. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172342-dfa1",
+      "created": "2026-12-05T17:24:21",
+      "mode": "change",
+      "notes": "Reframe, the rock should be floating and broken into smaller stones",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-172342-dfa1-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A young woman mage in a hooded khaki-grey robe stands in three-quarter view, glancing calmly off to the right with a quiet, watchful expression. Short dark brown hair frames her face beneath the deep hood. A muted warm red scarf is knotted at her throat, and a dark brown cloth sash is tied at her waist. Her right hand grips a tall, gnarled wooden staff that reaches from above her head to the ground. Her left hand is held low and open, palm up. Just above it, five or six small dark grey stones float apart in loose formation, as if a single rock had split into pieces, each a simple rounded lump with small gaps of air between them. The picture is a vertical 2:3 portrait composition, with the figure kept in the middle as it is. Above the hood the backdrop continues, and below the sash the robe falls in long folds to her knees and the staff's lower end. The backdrop is slate blue and dull ochre, painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the figure. It is calm and visibly brushed, not blurred and not photographic. The light is dim and even, with no glow, and the mood is modest and steady. The image is a hand-painted 2D digital painting on a matte, canvas-like surface, with soft brush texture visible inside every shape; it is not a 3D render and not flat vector art. The figure is built from broad brush strokes that mostly blend into neighbours of a similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. The strokes are large: the face is about a dozen strokes and a hand five or six. Small detail is sparse, with no fine hair strands, no cross-hatching, no airbrushed gradients on the figure and no glossy rendering. The palette is low-key and muted, with deep near-black darks and highlights that stop at a soft mid-light. No text, no frame, no border.",
+      "images": [
+        "20261205-172342-dfa1-1.png",
+        "20261205-172342-dfa1-2.png",
+        "20261205-172342-dfa1-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting on a matte, canvas-like surface, with soft brush texture visible inside every shape; it is not a 3D render and not flat vector art. The subject is built from broad, flat brush strokes that mostly blend into neighbours of a similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second. Strokes are large against the whole picture: a face is about a dozen strokes and a hand five or six. Small detail is sparse, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy rendering. The palette is low-key and muted (slate blue-grey, dull ochre, khaki and warm browns, with one small accent of a warm, muted red), with deep near-black darks, highlights that stop at a soft mid-light rather than white, and most of the picture held in dark-to-middle values under dim, even light with no glow. The background is painted loosely in broad, soft-edged, rounded strokes of slate blue and dull ochre that blend gently into each other, with lower contrast and less detail than the subject: a calm, visibly brushed backdrop, not blurred and not photographic.",
+  "style_from": "115.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

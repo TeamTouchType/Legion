@@ -25,7 +25,8 @@ const CHEVRON := Color(0.17, 0.10, 0.02)
 static func draw(pt: CardPainter, w: CardWidget) -> void:
 	var s := pt.s
 	var rect := pt.cr
-	var rad := (8.0 if pt.size_kind in CardWidget.BIG_KINDS else 6.0) * s
+	# The Gilt card's corner (24 on the 764 master), whatever the size or turn.
+	var rad := maxf(3.0, 24.0 * minf(rect.size.x, rect.size.y) / GiltCardFace.W)
 	if w.fx_flash > 0.001:
 		pt.round_rect(rect, Color(1, 1, 1, clampf(w.fx_flash, 0.0, 1.0) * 0.75), rad)
 	var glow := w.fx_glow
@@ -42,7 +43,7 @@ static func draw(pt: CardPainter, w: CardWidget) -> void:
 		_ready_glow(pt, rect, rad, ready_pulse())
 	if pt.hover and not empty:
 		# Soft ivory glow entirely OUTSIDE the card, no ring on it: the kind-coloured frame stays visible.
-		_outer_glow(pt, rect, rad, UIStyle.HOVER_GLOW, 1.0)
+		_outer_glow(pt, rect, rad, Color("e8b45a"), 0.85)   # the design's warm hover glow (#E8B45A99, 20 px)
 	if w.selected:
 		# Only the corner brackets, breathing slowly in and out (~1.6 s period); no ring, fill or
 		# glow around the card (user feedback).
@@ -58,9 +59,7 @@ static func draw(pt: CardPainter, w: CardWidget) -> void:
 		# D9: the hover preview of an effect's targets shares the target frame, toned down: a steady thin
 		# border and a faint glow, no dash shimmer, no brackets and no pulse.
 		target_frame(pt.ci, rect, rad, s, PREVIEW_GLOW, false)
-	# Badges last so combined states (ready + selected, etc.) stay legible.
-	if ready:
-		_ready_badge(pt.ci, rect, s, ready_pulse())
+	# Owner, 5 Dec 2026: an available action is the pale blue glow alone (no chevron badge).
 	if w.order_no > 0:
 		_order_badge(pt, rect, w.order_no)
 

@@ -1,0 +1,78 @@
+{
+  "id": 197,
+  "prompt": "Great Leviathan, Deity of the End: a colossal blue-grey sea serpent with overlapping scales, a thin red line along its body, pale icy fins and whiskers, and a near-white glowing eye, crowned with large branching red antlers. It rises in looping S-coils from the centre of a dark, calm open ocean, head lowered and thrust forward to the right, jaws open in a snarl with bared fangs, glaring down with aggressive menace from a low, imposing angle. The ocean is deep, near-black blue with a few small waves and low spray only around the coils, and a handful of plain dark stone ruins sink into it. Above stretches a black storm sky; below, dark water fills the frame. Vertical 2:3 portrait composition; apocalyptic, regal menace. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. On the serpent, short broken strokes mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes; livelier marks are an accent on fins and antlers, and the face takes about a dozen strokes. Dark and low-key, near-black shadows, strong contrast where cool light glows near-white along edges. Strongly saturated deep blues and teals with small vivid red accents. Sea, sky and ruins are loose, broad, soft-edged rounded strokes blending gently, lower in contrast and detail. No fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render, no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Great Leviathan, Deity of the End: a colossal blue-grey sea serpent with overlapping scales, a thin red line along its body, a red coral crown, pale icy fins and whiskers, and a near-white glowing eye. A halo of icy water spikes rings its head. It rises in looping S-coils from the centre of a vast whirlpool, head turned right and gazing down. Around it, dark stone towers, ruined arches and blocks bearing red wax seals tumble into the churning waves under a black storm sky. Above, more storm sky and arcs of spray; below, the vortex sinks into darkness. Vertical 2:3 portrait composition; the mood is apocalyptic, regal menace. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. On the serpent, short broken strokes mostly blend into neighbours of similar value, with a mix of crisp and soft edges, so forms read first as solid, lit volumes; livelier marks are an accent on fins and spray. It is dark and low-key, with near-black shadows and strong contrast where cool light glows near-white along edges. Colour is strongly saturated deep blues and teals with small vivid red accents. Waves, sky and ruins are loose, broad, soft-edged rounded strokes, lower in contrast and detail. There are no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render, blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:26:42"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:26:42",
+  "rounds": [
+    {
+      "id": "20261205-012559-7e78",
+      "created": "2026-12-05T01:26:20",
+      "mode": "change",
+      "notes": "The water should have less debris, what little debris remains should not have the wax seals on them, the water should be splashing much less high in the frame it should be more like a regular ocean with a few small waves, the water should be darker, he should look more aggressive with bigger antlers and, no water crown above his head",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-012559-7e78-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Great Leviathan, Deity of the End: a colossal blue-grey sea serpent with overlapping scales, a thin red line along its body, pale icy fins and whiskers, and a near-white glowing eye, crowned with large branching red antlers. It rises in looping S-coils from the centre of a dark, calm open ocean, head lowered and thrust forward to the right, jaws open in a snarl with bared fangs, glaring down with aggressive menace from a low, imposing angle. The ocean is deep, near-black blue with a few small waves and low spray only around the coils, and a handful of plain dark stone ruins sink into it. Above stretches a black storm sky; below, dark water fills the frame. Vertical 2:3 portrait composition; apocalyptic, regal menace. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. On the serpent, short broken strokes mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes; livelier marks are an accent on fins and antlers, and the face takes about a dozen strokes. Dark and low-key, near-black shadows, strong contrast where cool light glows near-white along edges. Strongly saturated deep blues and teals with small vivid red accents. Sea, sky and ruins are loose, broad, soft-edged rounded strokes blending gently, lower in contrast and detail. No fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-012559-7e78-1.png",
+        "20261205-012559-7e78-2.png",
+        "20261205-012559-7e78-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261205-012326-15b1",
+      "created": "2026-12-05T01:24:04",
+      "mode": "change",
+      "notes": "The water should have less debris and be splashing less high in the frame, the water should be darker, he should look more aggressive with bigger antlers and more angular features, no water crown above his head",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-012326-15b1-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Great Leviathan, Deity of the End: a colossal blue-grey sea serpent with overlapping scales, a thin red line along its body, pale icy fins and whiskers and a near-white glowing eye, rising in looping S-coils from a vast whirlpool at the centre of the frame. Large branching red coral antlers sweep back from its head, with open dark sky above them. It looks aggressive, with a long narrow wedge of a skull, a heavy sharp brow ridge over a narrowed eye and a jaw opening on long fangs as it lunges down and right. The whirlpool is dark navy and near-black water, its spray kept low around the coils. A few dark ruined towers bearing red wax seals sink in the waves. Above is a black storm sky; below, the vortex sinks into darkness. Vertical 2:3 portrait composition, low angle, apocalyptic and menacing.\n\nA hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. On the serpent, short broken strokes mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. Livelier marks appear only on the fins, with calmer, blended passages on the large planes, and the face takes about a dozen strokes. It is dark and low-key, with near-black shadows and strong contrast where cool light glows near-white along edges. The colour is strongly saturated deep blues and teals with small vivid red accents. Sky, waves and ruins are painted loosely in broad, soft-edged, rounded strokes, lower in contrast and detail. There are no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-012326-15b1-1.png",
+        "20261205-012326-15b1-2.png",
+        "20261205-012326-15b1-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:26:42",
+      "action": "replaced",
+      "round": "20261205-012559-7e78",
+      "option": 2,
+      "backup": "20261205-012641.webp",
+      "prev_prompt": "Great Leviathan, Deity of the End: a colossal blue-grey sea serpent with overlapping scales, a thin red line along its body, a red coral crown, pale icy fins and whiskers, and a near-white glowing eye. A halo of icy water spikes rings its head. It rises in looping S-coils from the centre of a vast whirlpool, head turned right and gazing down. Around it, dark stone towers, ruined arches and blocks bearing red wax seals tumble into the churning waves under a black storm sky. Above, more storm sky and arcs of spray; below, the vortex sinks into darkness. Vertical 2:3 portrait composition; the mood is apocalyptic, regal menace. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. On the serpent, short broken strokes mostly blend into neighbours of similar value, with a mix of crisp and soft edges, so forms read first as solid, lit volumes; livelier marks are an accent on fins and spray. It is dark and low-key, with near-black shadows and strong contrast where cool light glows near-white along edges. Colour is strongly saturated deep blues and teals with small vivid red accents. Waves, sky and ruins are loose, broad, soft-edged rounded strokes, lower in contrast and detail. There are no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render, blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. On the subject, short broken strokes run across most surfaces, but most blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second; livelier, more broken marks are kept as an accent where a surface has texture, with calmer, more blended passages on large planes, and a face takes about a dozen strokes. The picture is dark and low-key, with near-black shadows, mostly deep mid-dark values and strong contrast where cool light glows to near-white along edges and highlights. Colour is strongly saturated, dominated by deep blues and teals with small, vivid warm-red accents, and nothing greyed out. The background and large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene-setting elements there are a few large soft shapes with soft visible brush texture, never blurred or photographic, and the image has no fine individual strands, no cross-hatching, no smooth gradients on the subject, no photographic detail, no glossy 3D render, no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "197.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -173,7 +173,7 @@ func test_j10_a_selected_card_and_a_status_tip_never_sit_over_the_rewards_screen
 	assert_int(_abs_z(gs.hover_layer)).is_less(modal_z)
 
 
-func test_j15_the_rewards_dim_fills_the_field_under_the_top_strip_buttons() -> void:
+func test_j15_the_rewards_page_covers_the_window_with_its_own_way_out() -> void:
 	# Arrange
 	var a := await _kill_board()
 	# Act: the game ends; the rewards screen opens
@@ -181,20 +181,16 @@ func test_j15_the_rewards_dim_fills_the_field_under_the_top_strip_buttons() -> v
 	await await_idle_frame()
 	gs.skip_effects()
 	await await_idle_frame()
-	# Assert: the dim covers the window left of the sidebar (playtest 2 Dec 2026: the sidebar stays live
-	# during the rewards; it covered the sidebar too since J15), the Menu button stays at the top above
-	# it and takes clicks
-	var dim := gs.overlays.overlay_dim
-	assert_bool(dim.visible).is_true()
-	assert_vector(dim.get_global_rect().position).is_equal(gs.get_global_rect().position)
-	assert_vector(dim.size).is_equal(Vector2(gs.size.x - gs.sidebar_w, gs.size.y))
-	var mb := gs.menu.menu_button
-	assert_float(mb.get_global_rect().position.y).is_less(GameScreen.TOP_H)
-	assert_int(_abs_z(mb)).is_greater(_abs_z(dim))
-	var at := mb.get_global_rect().get_center()
-	assert_bool(dim._has_point(dim.get_global_transform().affine_inverse() * at)).is_false()
-	assert_bool(dim._has_point(dim.get_global_transform().affine_inverse() * gs.play_area.get_center())).is_true()
-	assert_bool(dim.get_global_rect().has_point(gs.get_global_transform() * Vector2(gs.size.x - 20.0, gs.size.y / 2.0))).is_false()   # not the sidebar
+	# Assert: owner ruling (5 Dec 2026): the rewards are a full-screen page over the whole window (the old
+	# modal's dim is not used); its top bar has Leave series, above every board layer and the field's strip.
+	var page := gs.overlays.overlay
+	assert_bool(page.visible).is_true()
+	assert_str(page.mode).is_equal("page")
+	assert_bool(gs.overlays.overlay_dim.visible).is_false()
+	assert_bool(page.get_global_rect().is_equal_approx(gs.get_global_rect())).is_true()
+	assert_int(_abs_z(page)).is_greater(_abs_z(gs.menu.top_strip))
+	assert_bool(page.top_bar.back_button.is_visible_in_tree()).is_true()
+	assert_int(page.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)   # the finished field stays out of reach
 	# Back in a game the strip returns to its in-game layer
 	gs.menu.raise_top_strip(false)
 	assert_int(gs.menu.top_strip.z_index).is_equal(UiLayers.TOP_STRIP)
@@ -226,8 +222,8 @@ func test_popovers_over_the_rewards_screen_take_their_own_clicks() -> void:
 	panel.visible = false
 
 
-func test_j15_deck_choice_dim_reaches_the_top_but_leaves_the_sidebar_live() -> void:
-	# Arrange: a new series on its deck choice (the draft's "Your draft" list lives in the sidebar)
+func test_j15_deck_choice_is_a_full_page() -> void:
+	# Arrange: a new series on its deck choice (the pre-series draft)
 	var h2: LocalHost = auto_free(LocalHost.new())
 	add_child(h2)
 	h2.start({"seed": 5, "best_of": 3, "deck_mode": "draft", "names": ["A", "B"]})
@@ -237,8 +233,9 @@ func test_j15_deck_choice_dim_reaches_the_top_but_leaves_the_sidebar_live() -> v
 	# Act
 	await g2.attach(h2.seats[0])
 	await await_idle_frame()
-	# Assert
-	var dim := g2.overlays.overlay_dim
-	assert_bool(dim.visible).is_true()
-	assert_float(dim.position.y).is_equal(0.0)
-	assert_float(dim.size.x).is_equal_approx(g2.size.x - g2.sidebar_w, 0.5)
+	# Assert: owner ruling (5 Dec 2026): the deck choice is a full page (the draft list is on the page).
+	var page := g2.overlays.overlay
+	assert_bool(page.visible).is_true()
+	assert_str(page.mode).is_equal("page")
+	assert_bool(page.get_global_rect().is_equal_approx(g2.get_global_rect())).is_true()
+	assert_object(g2.overlays.overlay_box.find_child("DraftCategories", true, false)).is_not_null()

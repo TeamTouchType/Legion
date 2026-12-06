@@ -1,0 +1,103 @@
+{
+  "id": 212,
+  "prompt": "A flat-on view straight into the surface of a mirror dimension that fills the whole picture edge to edge, with no mirror frame, no room and nothing else in view. The surface is split into five wedge-shaped sections that meet at a single point in the centre of the image, like a quiet kaleidoscope, each showing one race at modest, human-like scale and eye level: a hooded mage cupping a small light, a dragon's head in profile, a wolf-like beast looking back, a helmeted warrior holding a plain spear, and a hunched horned monster with two dim glowing eyes. Each figure echoes faintly into its neighbours, and the seams between sections are thin soft lines of cold light. Where the five meet, a small ripple spreads across the glass as if the surface had just been touched. The lower quarter holds only the calm dark lower ends of the wedges. The light is low and still, cold blue-white rim light on each figure with a few warm muted-ochre gold highlights against deep near-black navy and indigo, in a hushed, uncanny mood. It is a hand-painted 2D digital painting, not low-poly 3D and not flat vector, with short brush strokes and visible brush texture that mostly blend into neighbours of similar value, so the figures read as solid, lit volumes. Edges are a mix of crisp and soft, there is little small detail, and there are no fine strands, no cross-hatching and no glossy render. The empty space inside each section is painted loosely in broad, soft, rounded dark-blue strokes that blend gently, with lower contrast. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:54:20",
+  "rounds": [
+    {
+      "id": "20261205-015240-77cf",
+      "created": "2026-12-05T01:53:05",
+      "mode": "new",
+      "notes": "the camera Looking directly into a mirror dimension, nothing else in frame, just the mirror with no frame or border. in the mirror is a kaleidoscopic abstract mirror dimension split 5 ways with each section showing one of the five races (Mage, Dragon, Beast, Warrior, Monster)",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        233,
+        199
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A flat-on view straight into the surface of a mirror dimension that fills the whole picture edge to edge, with no mirror frame, no room and nothing else in view. The surface is split into five wedge-shaped sections that meet at a single point in the centre of the image, like a quiet kaleidoscope, each showing one race at modest, human-like scale and eye level: a hooded mage cupping a small light, a dragon's head in profile, a wolf-like beast looking back, a helmeted warrior holding a plain spear, and a hunched horned monster with two dim glowing eyes. Each figure echoes faintly into its neighbours, and the seams between sections are thin soft lines of cold light. Where the five meet, a small ripple spreads across the glass as if the surface had just been touched. The lower quarter holds only the calm dark lower ends of the wedges. The light is low and still, cold blue-white rim light on each figure with a few warm muted-ochre gold highlights against deep near-black navy and indigo, in a hushed, uncanny mood. It is a hand-painted 2D digital painting, not low-poly 3D and not flat vector, with short brush strokes and visible brush texture that mostly blend into neighbours of similar value, so the figures read as solid, lit volumes. Edges are a mix of crisp and soft, there is little small detail, and there are no fine strands, no cross-hatching and no glossy render. The empty space inside each section is painted loosely in broad, soft, rounded dark-blue strokes that blend gently, with lower contrast. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261205-015240-77cf-1.png",
+        "20261205-015240-77cf-2.png",
+        "20261205-015240-77cf-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261205-015109-9b53",
+      "created": "2026-12-05T01:51:34",
+      "mode": "new",
+      "notes": "the camera Looking directly into a mirror, nothing else in frame, just the mirror and its border. in the mirror is a kaleidoscopic mirror dimension split 5 ways with each section showing one of the five races (Mage, Dragon, Beast, Warrior, Monster)",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        147,
+        196
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A plain standing mirror seen straight on at eye level, its dark walnut frame filling the whole vertical 2:3 portrait composition edge to edge, nothing else in view. The frame is simple and unornamented: a rounded arch at the top, four flat moulded sides, a slightly worn corner catching a little warm light. Inside the glass, the reflection opens into a strange mirror world divided like a kaleidoscope into five wedge-shaped sections radiating from a small soft point of light in the middle third. Each section holds one race, small and ordinary rather than heroic: a hooded mage with a plain staff, a dragon's horned head, a grey wolf-like beast, a helmeted warrior with a short sword, and a hunched horned monster. The sections are separated by thin lines of pale light and mirror one another slightly. The lower quarter is quiet: the bottom rail of the frame and plain dark glass. The mood is quiet and uncanny.\n\nThis is a hand-painted 2D digital painting, not low-poly 3D and not flat vector, built from many short, straight-sided brush strokes with visible brush texture inside each one. On the figures the strokes are lively, but most blend into neighbours of similar value and colour, so the forms read first as solid, lit volumes. Crisper marks are kept as an accent where light catches. A face is about a dozen strokes. The picture is dark and low-key: deep near-black navy and indigo, with small passages of cold blue-white light and warm muted-ochre gold highlights on the frame. The colour is moderately saturated, the contrast strong and small detail sparse. The frame and the dark glass are painted loosely with broad, soft-edged, rounded strokes that blend gently, in lower contrast. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the figures, no photographic detail and no glossy 3D render.\n\nNo text, no frame, no border.",
+      "images": [
+        "20261205-015109-9b53-1.png",
+        "20261205-015109-9b53-2.png",
+        "20261205-015109-9b53-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-014857-5887",
+      "created": "2026-12-05T01:49:41",
+      "mode": "new",
+      "notes": "Looking into a mirror, in the mirror is a kaleidoscopic dimension split 5 ways with each section showing one of the five races (Mage, Dragon, Beast, Warrior, Monster)",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        103,
+        192
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A plain young farmhand in a worn wool shirt stands at eye level before a small round wooden-framed mirror on an attic wall at night. She is seen over her shoulder, one fingertip touching the glass. The mirror sits in the middle third and does not show her face. It holds a kaleidoscopic world split into five wedges, each a few soft shapes: a hooded mage, a small dragon's head, a wolf-like beast, a helmeted warrior and a horned monster. A candle on the washstand, sloping roof beams and a rain-streaked moonlit window set the quiet, curious, uncanny scene, and the lower quarter is plain washstand and floorboards. A hand-painted 2D digital painting, not low-poly 3D and not flat vector, built from short brush strokes with visible brush texture; on the subject the strokes are lively but mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with calmer passages on face and skin. A face is about a dozen strokes, a hand five or six. Dark and low-key: deep navy and indigo shadow with small passages of cold blue-white light and muted-ochre gold, moderately saturated. Edges mix crisp and soft, a cool light rims her, and small detail is sparse; no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy 3D render. Walls, beams and window are painted loosely with broad, soft-edged, rounded strokes, lower in contrast. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261205-014857-5887-1.png",
+        "20261205-014857-5887-2.png",
+        "20261205-014857-5887-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:54:20",
+      "action": "replaced",
+      "round": "20261205-015240-77cf",
+      "option": 1,
+      "backup": "20261205-015419.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector, built from many short, straight-sided brush strokes with visible brush texture inside each one. On the subject the strokes are lively and often broken, but most blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Crisper, more angular marks are kept as an accent where surfaces catch the light, with calmer, more blended passages on faces and skin; a face is about a dozen strokes and a hand five or six. The picture is dark and low-key: most of it sits in deep near-black navy and indigo shadow, set in strong contrast against a few small, bright passages of cold blue-white light and warm muted-ochre gold highlights, and the colour stays moderately saturated rather than greyed. Edges are a mix of crisp and soft, a single cool glowing light rims the subject, and small detail is sparse, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The background and every large quiet area (walls, distant architecture, open floor) is painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, in dark blues with lower contrast and less detail than the subject, any scene-setting elements reduced to a few large soft shapes with the brush texture still visible and soft, never angular, photographic, blurred, foggy or lens-like.",
+  "style_from": "212.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

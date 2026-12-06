@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Art Studio</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<aside id="side">
+  <div class="side-head">
+    <h1>Card Art</h1>
+    <button id="settings-btn" class="icon-btn" title="Settings" aria-label="Settings">⚙</button>
+  </div>
+  <div class="side-tools">
+    <input id="search" type="search" placeholder="Search" autocomplete="off">
+    <select id="filter" aria-label="Filter">
+      <option value="all">All</option>
+      <option value="todo">To review</option>
+      <option value="waiting">New options</option>
+      <option value="busy">Working</option>
+      <option value="accepted">Accepted</option>
+      <option value="replaced">Replaced</option>
+      <option value="noart">No art</option>
+    </select>
+  </div>
+  <div id="progress" class="progress"><div></div></div>
+  <ul id="list"></ul>
+</aside>
+
+<main id="main">
+  <div class="empty">Pick a card</div>
+</main>
+
+<div id="lightbox" hidden><img alt=""></div>
+
+<dialog id="settings">
+  <form method="dialog" id="settings-form">
+    <h2>Settings</h2>
+    <label>Anthropic API key
+      <input id="s-akey" type="password" autocomplete="off" spellcheck="false">
+      <small id="s-akey-hint"></small>
+    </label>
+    <label>OpenAI API key
+      <input id="s-key" type="password" autocomplete="off" spellcheck="false">
+      <small id="s-key-hint"></small>
+    </label>
+    <label>Prompt model
+      <input id="s-prompt" list="dl-prompt" spellcheck="false" placeholder="claude-opus-5-5">
+    </label>
+    <label>Image model
+      <input id="s-image" list="dl-image" spellcheck="false" placeholder="auto">
+    </label>
+    <div class="row2">
+      <label>Request size
+        <select id="s-size">
+          <option>1024x1536</option>
+          <option>auto</option>
+        </select>
+      </label>
+      <label>Quality
+        <select id="s-quality">
+          <option>high</option>
+          <option>medium</option>
+          <option>low</option>
+          <option>auto</option>
+        </select>
+      </label>
+    </div>
+    <label class="check"><input id="s-tone" type="checkbox"> Match the original's tones</label>
+    <datalist id="dl-prompt"></datalist>
+    <datalist id="dl-image"></datalist>
+    <p id="s-msg" class="msg"></p>
+    <div class="dialog-actions">
+      <button type="button" id="s-models" class="ghost">Load models</button>
+      <span class="grow"></span>
+      <button value="cancel" class="ghost">Close</button>
+      <button type="button" id="s-save" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

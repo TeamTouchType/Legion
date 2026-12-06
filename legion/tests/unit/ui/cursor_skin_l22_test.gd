@@ -168,7 +168,7 @@ func test_l22_automated_runs_save_to_the_test_settings_file() -> void:
 func test_l22_settings_form_has_the_custom_cursor_toggle() -> void:
 	CursorSkin.set_enabled(false)
 	var form := auto_free(SettingsForm.new()) as SettingsForm
-	var cb: CheckBox = form.controls["custom_cursor"]
+	var cb: BaseButton = form.controls["custom_cursor"]
 	assert_bool(cb.button_pressed).is_false()
 	cb.button_pressed = true   # emits toggled
 	assert_bool(CursorSkin.is_enabled()).is_true()

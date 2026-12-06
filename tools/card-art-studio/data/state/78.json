@@ -1,0 +1,56 @@
+{
+  "id": 78,
+  "prompt": "Abraxus Terrormane, an ancient earth dragon with dark bark-brown hide and olive leaf-shaped scales, stands alone on open mossy rock in a menacing four-legged stance, seen from a low angle. Its long neck rises so its head looms at upper right, crowned with branching wooden antler horns and ferns. Small glowing violet flowers run along its spine, and its taloned forelegs are planted wide, with its claws and jaw dripping glowing violet poison. Far behind it, a few dead trees and ruined spires stand under a stormy blue-grey sky. The vertical 2:3 portrait extends upward into sky and downward into dark mossy ground. The mood is ominous, powerful and ancient. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. The subject is built from many small, hard-edged, pointed wedge-shaped strokes of flat colour overlapping in rows, each a single dab with faint brush texture, with crisp angular edges and a few long streaks of pale warm light. There are no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The picture is low-key, with near-black darks and strong contrast. Colour is moderately saturated olive, umber and slate blue with small, intensely glowing violet accents. The background is loosely painted with broad, soft-edged, rounded blending strokes in a few large, low-contrast hazy blue-grey shapes, never faceted or tiled, with no blur, bokeh or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Abraxus Terrormane, an ancient earth dragon of dark bark and olive leaf-shaped scales, coils around a vast gnarled tree trunk. Its head is at upper right, crowned with branching antler-like wooden horns and ferns, and it peers down. One taloned foreleg grips the bark, and its claws and jaw drip glowing violet poison. Small violet flowers sprout along its back, and mossy roots fill the foreground. Behind it lie a stormy blue-grey sky, distant ruined spires and dead trees. Vertical 2:3 portrait, with more branches and sky above and more coiled roots below. The mood is ominous and ancient.\n\nA hand-painted 2D digital painting, not low-poly 3D, not flat vector. The subject is built from many small hard-edged, pointed wedge-shaped strokes of flat colour overlapping in rows, each a single dab with faint brush texture. Edges are crisp and angular, with long sharp streaks of pale warm light over darker planes. No fine strands, no cross-hatching, no smooth gradients on the subject, no photographic detail, no glossy 3D render. The picture is low-key with near-black darks and strong contrast where light strikes. Colour is moderately saturated olive, umber and slate blue with small, intensely saturated glowing violet accents. The background is painted loosely with broad, soft-edged, rounded blending strokes in a few large, low-contrast hazy blue-grey shapes with soft visible brush texture. It is never angular, faceted or tiled, with no blur, bokeh or fog.\n\nNo text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:04:00"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:04:00",
+  "rounds": [
+    {
+      "id": "20261204-220013-521c",
+      "created": "2026-12-04T22:01:01",
+      "mode": "change",
+      "notes": "This card should not be merging with a tree, he should just be standing alone, there can be trees in the background but should not be the main focus",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-220013-521c-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Abraxus Terrormane, an ancient earth dragon with dark bark-brown hide and olive leaf-shaped scales, stands alone on open mossy rock in a menacing four-legged stance, seen from a low angle. Its long neck rises so its head looms at upper right, crowned with branching wooden antler horns and ferns. Small glowing violet flowers run along its spine, and its taloned forelegs are planted wide, with its claws and jaw dripping glowing violet poison. Far behind it, a few dead trees and ruined spires stand under a stormy blue-grey sky. The vertical 2:3 portrait extends upward into sky and downward into dark mossy ground. The mood is ominous, powerful and ancient. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. The subject is built from many small, hard-edged, pointed wedge-shaped strokes of flat colour overlapping in rows, each a single dab with faint brush texture, with crisp angular edges and a few long streaks of pale warm light. There are no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The picture is low-key, with near-black darks and strong contrast. Colour is moderately saturated olive, umber and slate blue with small, intensely glowing violet accents. The background is loosely painted with broad, soft-edged, rounded blending strokes in a few large, low-contrast hazy blue-grey shapes, never faceted or tiled, with no blur, bokeh or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-220013-521c-1.png",
+        "20261204-220013-521c-2.png",
+        "20261204-220013-521c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:04:00",
+      "action": "replaced",
+      "round": "20261204-220013-521c",
+      "option": 2,
+      "backup": "20261204-220359.webp",
+      "prev_prompt": "Abraxus Terrormane, an ancient earth dragon of dark bark and olive leaf-shaped scales, coils around a vast gnarled tree trunk. Its head is at upper right, crowned with branching antler-like wooden horns and ferns, and it peers down. One taloned foreleg grips the bark, and its claws and jaw drip glowing violet poison. Small violet flowers sprout along its back, and mossy roots fill the foreground. Behind it lie a stormy blue-grey sky, distant ruined spires and dead trees. Vertical 2:3 portrait, with more branches and sky above and more coiled roots below. The mood is ominous and ancient.\n\nA hand-painted 2D digital painting, not low-poly 3D, not flat vector. The subject is built from many small hard-edged, pointed wedge-shaped strokes of flat colour overlapping in rows, each a single dab with faint brush texture. Edges are crisp and angular, with long sharp streaks of pale warm light over darker planes. No fine strands, no cross-hatching, no smooth gradients on the subject, no photographic detail, no glossy 3D render. The picture is low-key with near-black darks and strong contrast where light strikes. Colour is moderately saturated olive, umber and slate blue with small, intensely saturated glowing violet accents. The background is painted loosely with broad, soft-edged, rounded blending strokes in a few large, low-contrast hazy blue-grey shapes with soft visible brush texture. It is never angular, faceted or tiled, with no blur, bokeh or fog.\n\nNo text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector: the subject is built from many small, hard-edged, pointed wedge-shaped strokes of flat colour that overlap in rows, each mark a single brush dab with faint brush texture inside it, so a hand would be about eight to ten strokes and texture comes from the rhythm of the strokes, not from fine strands or hairline detail. Edges on the subject and whatever it touches are crisp and angular, with a few long, sharp streaks of pale warm light laid over the darker planes, and there is no cross-hatching, no smooth gradients on the subject, no photographic detail and no glossy 3D render. The values are low-key and dark overall: most of the picture sits in deep shadow, the darkest areas reach near-black, the brightest highlights are small pale warm-white accents, and contrast is strong where light strikes the subject. Colour is moderately saturated rather than grey, with muted olive, umber and cool slate blue tones broken by a few small, intensely saturated violet accents that glow against the dark. The background and every large quiet area is painted loosely with broad, soft-edged, rounded brush strokes that blend gently into one another, simplified into a few large low-contrast shapes in hazy blue-grey with little detail and visible soft brush texture, like the painted backdrop of a fantasy illustration, never angular, faceted or tiled, and with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "78.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

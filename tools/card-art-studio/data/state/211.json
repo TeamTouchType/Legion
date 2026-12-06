@@ -1,0 +1,100 @@
+{
+  "id": 211,
+  "prompt": "Four tall carved stone tablets stand side by side atop a short stair in a dark temple, each with a relief of a hooded horseman: an archer drawing a bow, a rider raising a sword, a rider holding balanced scales, and a skeletal reaper with a scythe whose eye sockets are plain, unlit, dark carved hollows in the same grey stone. Behind them, a pointed arch window with a spoked sun-wheel shows a cold slate-blue sky. Stone pillars flank the scene, and low braziers cast warm amber-orange light along the tablet edges. The tablets stay centred in a vertical 2:3 portrait composition, rising above into a dark vaulted arch and descending below into broad steps, a few broken stone blocks and shadowed floor. The mood is solemn, fateful and ominous. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly large and mostly blend softly into neighbours of similar value, with mixed crisp and soft edges. Forms read first as solid, lit volumes, with a few broken marks only on the carved stone. Small detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. The picture is dark and low-key, in charcoal and near-black with slate-blue midtones and moderately saturated colour; the brightest accents are never white. The background is painted loosely in broad, soft-edged, rounded strokes at lower contrast. It is not blurred, with no fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Four tall carved stone tablets stand side by side atop a short stair in a dark temple, each bearing a relief of a hooded horseman: an archer drawing a bow, a rider raising a sword, a rider holding balanced scales, and a skeletal reaper with a scythe and faintly glowing red eyes. Behind them rises a pointed arch window with a spoked sun-wheel, showing a cold slate-blue sky. Stone pillars flank the scene, and low braziers at both sides cast warm amber-orange firelight along the tablet edges. Broad steps and a few broken stone blocks fill the foreground. The vertical 2:3 portrait composition continues upward into the dark vaulted arch and downward into more steps and shadowed floor. The mood is solemn, fateful and ominous. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly large and visible, but most blend softly into neighbours of similar value, with crisp and soft edges mixed. Forms read as solid, lit volumes, with a few broken marks only on the carved stone. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The palette is low-key, with deep charcoal and near-black shadows and moderately saturated colour. The background is painted loosely in broad, soft-edged, rounded strokes at lower contrast. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:49:56"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:49:56",
+  "rounds": [
+    {
+      "id": "20261205-014629-c83b",
+      "created": "2026-12-05T01:46:58",
+      "mode": "change",
+      "notes": "Reframe this, rempove the glowing red eyes from the last stone",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-014629-c83b-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Four tall carved stone tablets stand side by side atop a short stair in a dark temple, each with a relief of a hooded horseman: an archer drawing a bow, a rider raising a sword, a rider holding balanced scales, and a skeletal reaper with a scythe whose eye sockets are plain, unlit, dark carved hollows in the same grey stone. Behind them, a pointed arch window with a spoked sun-wheel shows a cold slate-blue sky. Stone pillars flank the scene, and low braziers cast warm amber-orange light along the tablet edges. The tablets stay centred in a vertical 2:3 portrait composition, rising above into a dark vaulted arch and descending below into broad steps, a few broken stone blocks and shadowed floor. The mood is solemn, fateful and ominous. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly large and mostly blend softly into neighbours of similar value, with mixed crisp and soft edges. Forms read first as solid, lit volumes, with a few broken marks only on the carved stone. Small detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. The picture is dark and low-key, in charcoal and near-black with slate-blue midtones and moderately saturated colour; the brightest accents are never white. The background is painted loosely in broad, soft-edged, rounded strokes at lower contrast. It is not blurred, with no fog. No text, no frame, no border.",
+      "images": [
+        "20261205-014629-c83b-1.png",
+        "20261205-014629-c83b-2.png",
+        "20261205-014629-c83b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261205-014522-4b39",
+      "created": "2026-12-05T01:45:42",
+      "mode": "change",
+      "notes": "The gold letters should be less like gold and more like a yellowish stone",
+      "reference": "20261205-014357-2fcc/1",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-014522-4b39-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Four tall carved stone tablets stand side by side atop a short stair in a dark temple, each bearing one large raised letter in order: F, A, T on the first three. The letters are carved from a matte yellowish sandstone, ochre-tan and slightly rough, catching warm light without metallic shine. The fourth tablet holds an engraved E-shaped slot, where a hooded figure in a long dark grey robe on the top step, arm raised and face hidden in shadow, fits a heavy E of the same yellowish stone. These four letters are the only lettering in the image. Behind rises a pointed arch window with a spoked sun-wheel against a cold slate-blue sky, with stone pillars on both sides. Low braziers rim the tablet edges and robe with amber-orange light. The vertical 2:3 portrait composition continues upward into a dark vaulted arch and downward into broad steps, a few broken blocks and shadowed floor. The mood is solemn and fateful. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Fairly large strokes blend softly into neighbours of similar value, edges mix crisp and soft, and forms read as solid, lit volumes. Small detail is sparse: no cross-hatching, no photographic detail, no glossy render. The palette is low-key charcoal and near-black with cool slate-blue midtones and moderately saturated colour, brightest accents never white. The background is painted loosely in broad, soft-edged, rounded strokes at lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261205-014522-4b39-1.png",
+        "20261205-014522-4b39-2.png",
+        "20261205-014522-4b39-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-014357-2fcc",
+      "created": "2026-12-05T01:44:36",
+      "mode": "change",
+      "notes": "The stones should have embossed gold letters F, A, T, and E on each instead of those figures, on the fourth stone it should have a person placing the gold letter into the engraved slot for the E",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-014357-2fcc-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Four tall carved stone tablets stand side by side atop a short stair in a dark temple, each bearing one large embossed gold letter in order: F, A, T on the first three, glinting softly. The fourth tablet holds an empty engraved E-shaped slot. A hooded figure in a long dark grey robe stands on the top step before it, one arm raised, carefully fitting a heavy gold E into the slot, face hidden in shadow. These four gold letters are the only lettering in the image. Behind rises a pointed arch window with a spoked sun-wheel against a cold slate-blue sky, with stone pillars on both sides. Low braziers cast warm amber-orange light along the tablet edges and the figure's robe. The vertical 2:3 portrait composition continues upward into a dark vaulted arch and downward into broad steps, a few broken blocks and shadowed floor. The mood is solemn and fateful. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Fairly large strokes blend softly into neighbours of similar value, with crisp and soft edges mixed. Forms read as solid, lit volumes, and small detail is sparse: no cross-hatching, no photographic detail, no glossy render. The palette is low-key, with charcoal and near-black shadows and moderately saturated colour. The background is painted loosely in broad, soft-edged, rounded strokes at lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261205-014357-2fcc-1.png",
+        "20261205-014357-2fcc-2.png",
+        "20261205-014357-2fcc-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:49:56",
+      "action": "replaced",
+      "round": "20261205-014629-c83b",
+      "option": 1,
+      "backup": "20261205-014956.webp",
+      "prev_prompt": "Four tall carved stone tablets stand side by side atop a short stair in a dark temple, each bearing a relief of a hooded horseman: an archer drawing a bow, a rider raising a sword, a rider holding balanced scales, and a skeletal reaper with a scythe and faintly glowing red eyes. Behind them rises a pointed arch window with a spoked sun-wheel, showing a cold slate-blue sky. Stone pillars flank the scene, and low braziers at both sides cast warm amber-orange firelight along the tablet edges. Broad steps and a few broken stone blocks fill the foreground. The vertical 2:3 portrait composition continues upward into the dark vaulted arch and downward into more steps and shadowed floor. The mood is solemn, fateful and ominous. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly large and visible, but most blend softly into neighbours of similar value, with crisp and soft edges mixed. Forms read as solid, lit volumes, with a few broken marks only on the carved stone. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The palette is low-key, with deep charcoal and near-black shadows and moderately saturated colour. The background is painted loosely in broad, soft-edged, rounded strokes at lower contrast. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are visible but most blend softly into neighbours of similar value and colour; edges mix crisp and soft, and forms read first as solid, lit volumes, with a few broken, angular marks only as an accent on textured surfaces of the subject. Strokes are fairly large against the whole picture (a face is a handful of strokes, a hand three or four), and small detail is sparse: no fine individual strands, no cross-hatching, no photographic detail, no glossy 3D render. The picture is dark and low-key, mostly deep charcoal and near-black shadow with cool slate-blue midtones, and the brightest accents reach only a moderate brightness, never white; colour is moderately saturated, and warm amber-orange light rims the subject's edges from low sources, giving strong contrast against the cold, dark surroundings. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, in lower contrast and less detail than the subject, with any scene-setting shapes reduced to a few large soft masses; it is not blurred and has no realistic fog, bokeh or lens effects.",
+  "style_from": "211.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

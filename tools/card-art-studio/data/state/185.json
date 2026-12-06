@@ -1,0 +1,103 @@
+{
+  "id": 185,
+  "prompt": "A towering white draconic humanoid, a wingless elder councillor of The Order, stands upright on two clawed feet in long crimson councillor robes with a gold chain of office across the chest. Swept-back ivory horns frame a calm, severe face. One arm is raised with the open palm upward, and a fist-sized stone bursts apart just above it in a small explosion of rock fragments glowing with intense blue arcane light that rims the claws and the face. A plain gold seal ring catches that glow. The figure fills the frame in a vertical 2:3 portrait composition, with the focal point in the middle third. Behind rise a vast white citadel council hall, tall pale columns, tiered empty council seats and a high arched window in dim dusk light. The lower quarter is plain marble floor. The mood is majestic and quietly dreadful.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. Lively brush strokes, some broken, blend into neighbours of similar value, so forms read first as solid, lit volumes, with mixed crisp and soft edges. The strokes are large, so a hand takes five or six strokes and the face about a dozen. Detail is sparse, with no fine strands, no cross-hatching and no glossy or photographic rendering. The picture is dark and low-key, with true near-black shadows, strong contrast and saturated crimson, gold and cool steel blue. The background is painted loosely in broad, soft-edged, rounded strokes, with lower contrast and less detail, never blurred.\n\nNo text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Drako, a tall regal dragon councillor in pale ivory scales, stands upright on worn stone steps, seen from a low angle, with swept-back brown horns, a long crimson tassel hanging from his crown and wide wings spread behind him. Their crimson membranes carry gold patterns. He wears long crimson and gold ceremonial robes with diamond rune motifs. His raised right claw holds a dark stone power totem that breaks apart into fragments inside orange fire and gold rings of light, while smaller dark stone lanterns, each circled by glowing gold rings, float around him. Behind him rises a tall stone hall with hanging crimson banners and cool steel-blue light between pillars; the vaulted hall continues above the horns, and the steps and the dragon's clawed feet continue below, in a vertical 2:3 portrait composition. The mood is solemn, arcane and powerful.\n\nThis is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. The subject is built from large, lively, mostly straight brush strokes that blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mixed, crisp and soft, and small detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The picture is dark and low-key, with near-black shadows and warm cream highlights. Colour is saturated crimson, gold and steel blue. The background is painted loosely in broad, soft, rounded, gently blended strokes with lower contrast.\n\nNo text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:14:58"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:14:58",
+  "rounds": [
+    {
+      "id": "20261205-011129-7587",
+      "created": "2026-12-05T01:11:53",
+      "mode": "new",
+      "notes": "A white draconic humanoid wearing red councillors robes, standing on two feet, within a white citadel interior, in one hand beneath a small explosion of rock emitting a blue magical glow",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        72,
+        189
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A towering white draconic humanoid, a wingless elder councillor of The Order, stands upright on two clawed feet in long crimson councillor robes with a gold chain of office across the chest. Swept-back ivory horns frame a calm, severe face. One arm is raised with the open palm upward, and a fist-sized stone bursts apart just above it in a small explosion of rock fragments glowing with intense blue arcane light that rims the claws and the face. A plain gold seal ring catches that glow. The figure fills the frame in a vertical 2:3 portrait composition, with the focal point in the middle third. Behind rise a vast white citadel council hall, tall pale columns, tiered empty council seats and a high arched window in dim dusk light. The lower quarter is plain marble floor. The mood is majestic and quietly dreadful.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. Lively brush strokes, some broken, blend into neighbours of similar value, so forms read first as solid, lit volumes, with mixed crisp and soft edges. The strokes are large, so a hand takes five or six strokes and the face about a dozen. Detail is sparse, with no fine strands, no cross-hatching and no glossy or photographic rendering. The picture is dark and low-key, with true near-black shadows, strong contrast and saturated crimson, gold and cool steel blue. The background is painted loosely in broad, soft-edged, rounded strokes, with lower contrast and less detail, never blurred.\n\nNo text, no frame, no border.",
+      "images": [
+        "20261205-011129-7587-1.png",
+        "20261205-011129-7587-2.png",
+        "20261205-011129-7587-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-005756-ebda",
+      "created": "2026-12-05T00:58:24",
+      "mode": "change",
+      "notes": "Remove the floating urns/objects, make the background less complex, make it more cohesive like a normal citadel interior, have him stand on his back legs make him a bit more humanoid body proportions, keeping the dragon face",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-005756-ebda-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Drako, a towering regal dragon councillor with pale ivory scales, a long dragon head, swept-back brown horns and a crimson tassel hanging from his crown, stands upright on his hind legs with humanoid proportions: broad shoulders, a straight back, and long arms and legs beneath his robes. Wide crimson wings with gold patterns spread behind him. Seen from a low angle on worn stone steps, he wears long crimson and gold ceremonial robes with diamond rune motifs. His raised right claw holds a dark stone power totem that breaks apart in orange fire and gold rings of light, the one bright focus. Around him is a calm, cohesive citadel council hall: tall stone pillars, a vaulted ceiling above the horns, hanging crimson banners and cool steel-blue window light. The steps and clawed feet continue below. Vertical 2:3 portrait composition; solemn, majestic and arcane. This is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Large, lively strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mixed crisp and soft, robes and large planes are calmer, and detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The picture is dark and low-key, with near-black shadows, warm cream edge highlights and saturated crimson, gold and steel blue. The background is painted loosely in broad, soft, rounded, gently blended strokes with lower contrast, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-005756-ebda-1.png",
+        "20261205-005756-ebda-2.png",
+        "20261205-005756-ebda-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-005413-7783",
+      "created": "2026-12-05T00:54:58",
+      "mode": "change",
+      "notes": "Remove the floating lanterns",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-005413-7783-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Drako, a tall regal dragon councillor with pale ivory scales, stands upright on worn stone steps, seen from a low angle. He has swept-back brown horns, a long crimson tassel hanging from his crown, a narrow head in right-facing profile, and wide wings spread behind him with crimson membranes patterned in gold. He wears long crimson and gold ceremonial robes with diamond rune motifs. His raised right claw holds a dark stone power totem breaking apart into fragments within orange fire and gold rings of light, the only glowing object in the scene. Around him the air is open, showing tall stone pillars, hanging crimson banners and cool steel-blue light. The vaulted hall continues above the horns, and the steps and clawed feet continue below, in a vertical 2:3 portrait composition. The mood is solemn, arcane and powerful. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. Lively, mostly straight-edged strokes blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mixed crisp and soft, with calmer passages on robes. Strokes are large, a face about a dozen, and small detail is sparse: no fine strands, no cross-hatching, no glossy rendering. The picture is dark and low-key, with near-black shadows, warm cream edge highlights and strongly saturated crimson, gold and steel blue. The background is painted loosely in broad, soft, rounded, gently blended strokes with lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261205-005413-7783-1.png",
+        "20261205-005413-7783-2.png",
+        "20261205-005413-7783-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:14:58",
+      "action": "replaced",
+      "round": "20261205-011129-7587",
+      "option": 3,
+      "backup": "20261205-011458.webp",
+      "prev_prompt": "Drako, a tall regal dragon councillor in pale ivory scales, stands upright on worn stone steps, seen from a low angle, with swept-back brown horns, a long crimson tassel hanging from his crown and wide wings spread behind him. Their crimson membranes carry gold patterns. He wears long crimson and gold ceremonial robes with diamond rune motifs. His raised right claw holds a dark stone power totem that breaks apart into fragments inside orange fire and gold rings of light, while smaller dark stone lanterns, each circled by glowing gold rings, float around him. Behind him rises a tall stone hall with hanging crimson banners and cool steel-blue light between pillars; the vaulted hall continues above the horns, and the steps and the dragon's clawed feet continue below, in a vertical 2:3 portrait composition. The mood is solemn, arcane and powerful.\n\nThis is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. The subject is built from large, lively, mostly straight brush strokes that blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mixed, crisp and soft, and small detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The picture is dark and low-key, with near-black shadows and warm cream highlights. Colour is saturated crimson, gold and steel blue. The background is painted loosely in broad, soft, rounded, gently blended strokes with lower contrast.\n\nNo text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art: the subject is built from lively, mostly straight-edged brush strokes, many broken, that still blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second, with a mix of crisp and soft edges and calmer, more blended passages on large planes and smooth surfaces. Strokes are large against the picture, so a hand takes five or six strokes and a face about a dozen; small detail is sparse and suggested rather than drawn, with no fine individual strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with mid-dark tones dominating, true near-black shadows, and the brightest light reaching only a warm pale cream on a few edges, so contrast is strong. Colour is strongly saturated: deep crimson and warm gold against cool steel blue, with small warm glowing accents that light nearby edges without washing out the darks. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration; any setting elements there are a few large soft shapes with visible but soft brush texture, never angular and never blurred, fogged or photographic.",
+  "style_from": "185.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

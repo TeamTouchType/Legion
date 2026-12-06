@@ -1,0 +1,82 @@
+{
+  "id": 91,
+  "prompt": "Three hooded mages in plain golden robes stand side by side behind a low stone worktable, each bent over a small round Rune Stone in the middle of the frame. The stones match reference image 1: flat, rounded grey stone discs carved with a simple rune of a diamond and small circles that glows a faint pale blue. The hoods fall deep, and where faces would be there is only dark empty shadow, so the mages are faceless. Their hands rest quietly on the stones, small and modest at human scale, seen at eye level. Behind them is the sanctum of a white citadel: pale stone walls with gold trim and two hanging golden banners, painted loosely in broad, soft-edged, rounded strokes that blend into a few large low-contrast shapes, calm and still visibly brushed, with no blur or fog. The lower quarter is the plain front of the table and a dim floor.\n\nThis is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D, not flat vector. Moderately sized, mostly straight-sided strokes blend into neighbours of similar value, with a mix of crisp and soft edges, so the forms read first as solid, lit volumes. A hand takes five or six strokes, and the cloth is calm and blended. There are no fine strands, no cross-hatching and no photographic detail. The scene is dark and low-key, with the white stone sitting in slate-blue shadow, near-black darks and highlights that stop at warm amber gold. Colour is moderately saturated, with cool blues against small pools of golden light. The mood is quiet and devout. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:38:36",
+  "rounds": [
+    {
+      "id": "20261204-223713-60c5",
+      "created": "2026-12-04T22:37:40",
+      "mode": "new",
+      "notes": "A holy sanctimonium in a large white citadel with ornate decorations and golden banners, with three golden robed hooded faceless mages crafting Rune Stone s",
+      "reference": "",
+      "card_refs": [
+        83
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        168,
+        166
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Three hooded mages in plain golden robes stand side by side behind a low stone worktable, each bent over a small round Rune Stone in the middle of the frame. The stones match reference image 1: flat, rounded grey stone discs carved with a simple rune of a diamond and small circles that glows a faint pale blue. The hoods fall deep, and where faces would be there is only dark empty shadow, so the mages are faceless. Their hands rest quietly on the stones, small and modest at human scale, seen at eye level. Behind them is the sanctum of a white citadel: pale stone walls with gold trim and two hanging golden banners, painted loosely in broad, soft-edged, rounded strokes that blend into a few large low-contrast shapes, calm and still visibly brushed, with no blur or fog. The lower quarter is the plain front of the table and a dim floor.\n\nThis is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D, not flat vector. Moderately sized, mostly straight-sided strokes blend into neighbours of similar value, with a mix of crisp and soft edges, so the forms read first as solid, lit volumes. A hand takes five or six strokes, and the cloth is calm and blended. There are no fine strands, no cross-hatching and no photographic detail. The scene is dark and low-key, with the white stone sitting in slate-blue shadow, near-black darks and highlights that stop at warm amber gold. Colour is moderately saturated, with cool blues against small pools of golden light. The mood is quiet and devout. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261204-223713-60c5-1.png",
+        "20261204-223713-60c5-2.png",
+        "20261204-223713-60c5-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-223349-62a3",
+      "created": "2026-12-04T22:34:23",
+      "mode": "new",
+      "notes": "A prayer room in a citadel with three mages crafting Rune Stone s",
+      "reference": "",
+      "card_refs": [
+        83
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        27,
+        168
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Three ordinary, unremarkable mages sit close together around a low, plain stone table in a small citadel prayer room, seen at eye level and filling the middle third of the frame. They wear simple undyed robes, with plain faces and sleeves pushed back. Each bends over a small flat rounded grey river stone like the one in reference image 1, carefully tracing a carved rune of lines and small circles that glows faintly pale blue. A short iron stylus is in one hand, and another mage cups a finished stone. Behind them are a bare vaulted wall and one narrow arched window spilling a small pool of warm amber light across their shoulders and hands. The lower quarter is the table's dark front and quiet floor. The mood is calm, patient and humble. This is a hand-painted 2D digital painting with visible, soft brush texture inside every shape, not low-poly 3D and not flat vector art. The figures are built from moderately sized strokes, a hand in five or six and a face in about a dozen, that blend into neighbours of similar value and colour. Edges are a mix of crisp and soft, so the forms read as solid, lit volumes, with calmer blended passages on faces and cloth. There are no fine strands, no cross-hatching and no photographic detail. The picture is dark and low-key, with deep blue-black and slate-blue shadow and highlights that stop at warm amber. The palette is moderately saturated, with only small, faint rune glows. The walls and background are painted loosely with broad, soft-edged, rounded strokes blending gently into a few large, low-contrast shapes, with no blur or fog. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261204-223349-62a3-1.png",
+        "20261204-223349-62a3-2.png",
+        "20261204-223349-62a3-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:38:36",
+      "action": "replaced",
+      "round": "20261204-223713-60c5",
+      "option": 1,
+      "backup": "20261204-223835.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible, soft brush texture inside every shape, not low-poly 3D and not flat vector art. The subject is built from moderately sized, mostly straight-sided strokes, a hand in five or six and a face in about a dozen, that blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second; broken marks appear only as an accent on textured surfaces, with calmer, more blended passages on faces, skin and cloth, and there are no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The picture is dark and low-key, with most of it sitting in deep blue-black and slate-blue shadow (half the image between roughly 6% and 23% brightness), near-black darks, and highlights that stop at warm mid-light amber and gold rather than white. Colour is moderately saturated, setting cool desaturated blues against small, concentrated pools of warm golden light that rim edges and catch the nearest planes. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently together into a few large, low-contrast shapes with little detail, like the calm painted backdrop of a fantasy illustration, with the brush texture still softly visible and no blur, fog or lens effects.",
+  "style_from": "91.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

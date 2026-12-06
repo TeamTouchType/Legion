@@ -1,0 +1,145 @@
+{
+  "id": 164,
+  "prompt": "A large glass syringe full of glowing light green venom is pressed into a bare human forearm, the plunger pushed halfway so the barrel is half full and half empty. Thin green light spreads from the needle along the veins under the skin, a few branches already lit and the rest still dark. A plain gloved hand holds the syringe steady, and the arm rests palm-up on a worn wooden table, sleeve rolled to the elbow. The view is eye-level, close and modest, with the needle point and the glowing veins in the middle third. The setting is a cramped back room of a poisoner's hideout at night: a single stubby candle at one side, dim shelves of jars, and a small window onto a moody night sky, all held as large, soft, dark-blue shapes. A loose leather strap is cinched above the elbow. The lower quarter is just the plain dark tabletop. The mood is quiet, furtive and uneasy, with no heroics. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. The subject is built from medium-sized strokes, a hand in five or six, that mostly blend into neighbours of similar value and colour. Edges are a mix of crisp and soft, and forms read first as solid, lit volumes, with calmer, blended passages on skin and glass. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is low-key and dark, in deep near-black blues and indigos with truly black shadows. The light comes from the strongly saturated, luminous green venom and a little warm gold candle edge light, both reaching near-white at their cores for strong local contrast, never greyed. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, lower in contrast and detail than the subject, never blurred, fogged or photographic. The composition is a vertical 2:3 portrait. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:15:13",
+  "rounds": [
+    {
+      "id": "20261205-021349-e736",
+      "created": "2026-12-05T02:14:13",
+      "mode": "change",
+      "notes": "Make his arm more straight, connect the belt from his mouth to his arm",
+      "reference": "20261205-020542-af85/0",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-021349-e736-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A tired foot soldier crouches behind a low broken stone wall on a night battlefield, injecting himself in an emergency. His bare left arm is held out almost straight, elbow barely bent, running diagonally down from his shoulder to an open hand resting on the mud. His gloved right hand jabs a large glass syringe of glowing light green venom into that forearm, plunger halfway, and thin green light spreads from the needle along a few veins. One continuous worn leather strap is cinched around his upper arm above the elbow. Its long loose end runs unbroken and taut straight up to his mouth, gripped in his teeth. His plain, tense face is half in shadow near the top edge, and his dropped sword lies in the mud beside him. Distant fires, a torn banner and small far-off figures stand behind him as a few large soft dark-blue masses under a smoky sky. The mood is urgent, desperate and unheroic. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Medium strokes blend into similar neighbours, edges mix crisp and soft, and forms read as solid lit volumes, with skin and glass calm and blended. Small detail is sparse: no fine strands, no cross-hatching and no glossy render. The palette is low-key near-black blue and indigo with truly black shadows, and saturated green venom light and warm gold firelight reach near-white at their cores. The background is painted loosely in broad, soft-edged, rounded strokes, with lower contrast and detail, never blurred. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261205-021349-e736-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-020542-af85",
+      "created": "2026-12-05T02:06:08",
+      "mode": "change",
+      "notes": "This should be being used on the battlefield in an emergency, and it should be the owner of the arm applying the venom",
+      "reference": "20261205-002746-8954/0",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-020542-af85-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A tired foot soldier crouches behind a low broken stone wall on a night battlefield and injects himself in an emergency. His own gloved right hand jabs a large glass syringe of glowing light green venom into his bare left forearm, the plunger pushed halfway so the barrel is half full. Thin green light spreads from the needle along his veins, a few branches lit and the rest still dark. A worn leather strap is cinched above his elbow, its loose end gripped in his teeth, and his plain, tense face is half in shadow near the top edge. His dropped sword lies in the mud beside him. The view is eye-level, close and modest, with the needle and veins in the middle third. Behind him, distant fires, a torn banner and small far-off figures are held as a few large, soft, dark-blue masses under a moody smoky sky. The mood is urgent, desperate and unheroic. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized strokes, a face in about a dozen and a hand in five or six, that mostly blend into similar neighbours. Edges mix crisp and soft, forms read as solid lit volumes, and skin and glass are calmer and blended. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is low-key, in deep near-black blues and indigos with truly black shadows. Saturated luminous green venom light and warm gold firelight edges reach near-white at their cores and are never greyed. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail, never blurred or fogged. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261205-020542-af85-2.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-002746-8954",
+      "created": "2026-12-05T00:28:13",
+      "mode": "new",
+      "notes": "A large syringe full of glowing light green venom being injected into an arm, half injected with the veins starting to turn green too",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        88,
+        86
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A large glass syringe full of glowing light green venom is pressed into a bare human forearm, the plunger pushed halfway so the barrel is half full and half empty. Thin green light spreads from the needle along the veins under the skin, a few branches already lit and the rest still dark. A plain gloved hand holds the syringe steady, and the arm rests palm-up on a worn wooden table, sleeve rolled to the elbow. The view is eye-level, close and modest, with the needle point and the glowing veins in the middle third. The setting is a cramped back room of a poisoner's hideout at night: a single stubby candle at one side, dim shelves of jars, and a small window onto a moody night sky, all held as large, soft, dark-blue shapes. A loose leather strap is cinched above the elbow. The lower quarter is just the plain dark tabletop. The mood is quiet, furtive and uneasy, with no heroics. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. The subject is built from medium-sized strokes, a hand in five or six, that mostly blend into neighbours of similar value and colour. Edges are a mix of crisp and soft, and forms read first as solid, lit volumes, with calmer, blended passages on skin and glass. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is low-key and dark, in deep near-black blues and indigos with truly black shadows. The light comes from the strongly saturated, luminous green venom and a little warm gold candle edge light, both reaching near-white at their cores for strong local contrast, never greyed. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, lower in contrast and detail than the subject, never blurred, fogged or photographic. The composition is a vertical 2:3 portrait. No text, no frame, no border.",
+      "images": [
+        "20261205-002746-8954-1.png",
+        "20261205-002746-8954-2.png",
+        "20261205-002746-8954-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261205-002627-741e",
+      "created": "2026-12-05T00:26:49",
+      "mode": "new",
+      "notes": "A small box on the floor of a battlefield half open and inside you can see a large syringe full of green venom with a drop at the end of it",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        67,
+        86
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small, plain wooden box lies half open on the trampled ground of a battlefield at dusk, its lid tilted back, seen at eye level and close enough to fill the middle third of a vertical 2:3 portrait composition. Inside, on dark cloth, rests a large glass syringe full of luminous green venom, a single green drop hanging from the needle tip, about to fall. Behind it, a dropped round shield leans in the mud, and far off a few dark tents and a leaning banner pole stand against a moody painted sky. The lower quarter is simple, quiet dark earth. The mood is quiet and treacherous: a modest trap, nothing heroic. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The box and syringe are built from medium-sized strokes that mostly blend into neighbours of similar value and colour. Edges mix crisp and soft, forms read first as solid, lit volumes, and small detail is sparse, with no fine grain, no cross-hatching, no photographic detail and no glossy 3D render. The picture is low-key, in deep near-black blues and indigos with truly black shadows. Saturated green glow comes from the venom, with a few warm gold and magenta-violet edge highlights near-white at their cores for strong local contrast. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, lower in contrast and detail, never blurred or fogged. No text, no frame, no border.",
+      "images": [
+        "20261205-002627-741e-1.png",
+        "20261205-002627-741e-2.png",
+        "20261205-002627-741e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-002152-09af",
+      "created": "2026-12-05T00:22:28",
+      "mode": "new",
+      "notes": "A silhouette of a creature puring the venom from the vial used in Street venom from a height above them into their mouth, facing the camera, mouth open facing the top of the frame, focus on the bottle and green liquid which is glowing",
+      "reference": "",
+      "card_refs": [
+        182
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        98,
+        226
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A dark silhouetted creature, lean and hunched like a ragged alley ghoul, stands at human scale facing the viewer with its head tipped back and its mouth open toward the top of the frame. One arm is raised high above its face, tipping a small narrow glass vial, the same plain clear cylindrical vial as in reference image 1 (Street Venom), so that a thin stream of glowing green venom falls into its mouth. The vial and the falling green liquid sit in the middle third and are the focal point. Their green glow lights the creature's chin, throat and raised hand with a few luminous edge highlights, and a few green drops run down its jaw. Behind it is a narrow city alley at night: leaning rooftops, a faint warm-gold lantern far off and a hooded figure watching from a doorway, each painted as a few large, soft, dark-blue shapes. The lower quarter is plain dark shadow. The view is at eye level, the mood secretive and uneasy, and the effects stay small.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Medium-sized strokes blend mostly into neighbours of similar value and colour, with crisp and soft edges and solid, lit forms. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no photographic detail. The picture is low-key, in deep near-black blues and indigos with truly black shadows, and the venom's saturated green reaches near-white at its core. The background is painted loosely in broad, soft-edged, rounded strokes, lower in contrast, never blurred. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261205-002152-09af-1.png",
+        "20261205-002152-09af-2.png",
+        "20261205-002152-09af-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:15:13",
+      "action": "replaced",
+      "round": "20261205-002746-8954",
+      "option": 1,
+      "backup": "20261205-021512.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "2 of 3 options failed: OpenAI 400: Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID req_8d7c0a110c80421286f2b6e6267c262a. safety_violations=[self-harm, violence].",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized strokes, a face in about a dozen and a hand in five or six, that mostly blend into neighbours of similar value and colour. Edges mix crisp and soft, and forms read first as solid, lit volumes, with a few broken, angular marks kept as an accent only where a surface has texture and calmer, more blended passages on skin, smooth surfaces and large planes; small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail, no airbrushed gradients on the subject and no glossy 3D render. The picture is low-key and dark, with most of it in deep near-black blues and indigos and the darkest shadows truly black, lit by a few strongly saturated, luminous edge highlights in warm gold and hot magenta-violet that reach near-white at their cores for strong local contrast, never lifted, flattened or greyed. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, lower in contrast and detail than the subject, with any scene-setting shapes held as a few large, soft, dark-blue masses against a moody painted sky, never angular and never blurred, fogged or photographic.",
+  "style_from": "164.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

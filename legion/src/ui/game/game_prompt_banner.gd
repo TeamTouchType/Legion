@@ -19,27 +19,31 @@ const BANNER_NARROW_W := 240.0
 ## Rules lines of the card strip in the narrow side column and in the top-centre fallback.
 const SUBJECT_LINES_NARROW := 3
 const BANNER_SIDE_MAX_W := 300.0
+## (Gilt field: the column is the plates' 270 px, up to the Power zones beside it.)
 ## Headline size of the panel, and its size in the narrow side column (keeps titles to a few lines).
-const HEADLINE_PX := 21
-const HEADLINE_NARROW_PX := 17
+## Owner (5 Dec 2026): the decision prompt's title is small: Cinzel 15 (13 in the narrow column).
+const HEADLINE_PX := 15
+const HEADLINE_NARROW_PX := 14
 ## G04: the headline of an exact-payment (Spirit) choice is a step smaller; with the cost circles
 ## it is the whole instruction (no status line between them).
-const HEADLINE_PAY_PX := 19
-const HEADLINE_PAY_NARROW_PX := 16
+const HEADLINE_PAY_PX := 15
+const HEADLINE_PAY_NARROW_PX := 14
 ## Design review #33 (P1): a long title never runs past this many lines; it steps down to
 ## HEADLINE_MIN_PX first (and only wraps further at that size).
 const HEADLINE_MAX_LINES := 3
-const HEADLINE_MIN_PX := 14
+const HEADLINE_MIN_PX := 12
 const BANNER_GAP := 12.0
 ## Breathing border period (s).
 const BANNER_BREATH := 1.4
-const OPTION_H := 32
+const OPTION_H := 34
 ## F05: size of the card image in the input panel, and the most rules-text lines shown there
 ## (the full text is its tooltip and the right-click inspection).
-const SUBJECT_CARD := Vector2(64, 96)
+## The source card's image beside the question (owner, 5 Dec 2026: the card itself, no name, no rules text):
+## the compact Gilt field token.
+const SUBJECT_CARD := Vector2(72, 101.8)
 const SUBJECT_LINES := 6
 ## The card strip in a short side column (compact): a smaller card and fewer rules lines.
-const SUBJECT_CARD_COMPACT := Vector2(44, 66)
+const SUBJECT_CARD_COMPACT := Vector2(56, 79.2)
 const SUBJECT_LINES_COMPACT := 2
 ## Type-choice buttons (F03): the icon box's left inset and its largest side (the left content
 ## margin of 42 px holds it with a gap before the label).
@@ -201,16 +205,15 @@ func build() -> void:
 	gs.add_child(ctx_banner)
 	var bcol := plate.body
 	banner_tag = plate.title_label
-	banner_title = plate.add_headline("", 21, false, 8.0, true, TitleText.Tier.SCREEN)   # D3: T2
+	banner_title = plate.add_headline("", HEADLINE_PX, false, 8.0, true)
 	StatusHelp.watch_label(banner_title)
-	banner_name = UIStyle.label("", 21, UIStyle.GOLD_HI, true, true)
+	# Owner (5 Dec 2026): no card name in the prompt; the label stays for callers and is never shown.
+	banner_name = Gilt.heading("", HEADLINE_PX, Gilt.GOLD_L, 1.0)
 	banner_name.name = "TitleCard"
 	banner_name.custom_minimum_size = Vector2(40, 0)
 	banner_name.visible = false
 	bcol.add_child(banner_name)
 	bcol.move_child(banner_name, banner_title.get_index() + 1)
-	TitleText.apply(banner_name, TitleText.Tier.SCREEN, 21)
-	banner_name.add_theme_color_override("font_color", UIStyle.GOLD_HI)
 	_build_subject(bcol)
 	_build_mentions(bcol)
 	banner_sub = RichTextLabel.new()
@@ -221,10 +224,10 @@ func build() -> void:
 	banner_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	banner_sub.mouse_filter = Control.MOUSE_FILTER_PASS
 	StatusHelp.watch_rich(banner_sub)
-	banner_sub.add_theme_font_size_override("normal_font_size", 16)
-	banner_sub.add_theme_font_size_override("bold_font_size", 17)
-	banner_sub.add_theme_font_override("normal_font", UIStyle.font_body())
-	banner_sub.add_theme_font_override("bold_font", UIStyle.font_bold())
+	banner_sub.add_theme_font_size_override("normal_font_size", 14)
+	banner_sub.add_theme_font_size_override("bold_font_size", 14)
+	banner_sub.add_theme_font_override("normal_font", Gilt.body_font())
+	banner_sub.add_theme_font_override("bold_font", Gilt.body_font(600))
 	bcol.add_child(banner_sub)
 	cost_pips = CostPips.new()
 	cost_pips.visible = false
@@ -271,44 +274,60 @@ func build() -> void:
 ## F05: the card-context strip of the input panel: the card on the left, its name and rules
 ## text beside it. Right-click the card to inspect it in full.
 func _build_subject(col: VBoxContainer) -> void:
+	# Owner (5 Dec 2026): the source card shows as its image only (the compact Gilt token: art, cost,
+	# stats), beside the question; no name and no rules text (the Card Details panel has them).
 	subject_box = PanelContainer.new()
-	# Design review #36: an engraved F3 ink well with room inside (12 px sides, 8 px top / bottom).
-	var sb := UIStyle.inset_style(Color(0.045, 0.035, 0.025, 0.92), 8, 0.2)
-	UIStyle.pad(sb, "md", "sm")
-	subject_box.add_theme_stylebox_override("panel", sb)
+	subject_box.name = "SubjectCard"
+	subject_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	subject_box.visible = false
 	subject_box.mouse_filter = Control.MOUSE_FILTER_PASS
-	col.add_child(subject_box)
-	# A plain BoxContainer: _fit_subject flips it vertical in the narrow side column (an
-	# HBoxContainer's orientation is fixed; setting it only logs an error).
+	subject_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var h := BoxContainer.new()
-	UIStyle.pad(h, "md")
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	subject_box.add_child(h)
-	subject_card = CardWidget.new().setup(null, "mini")
+	subject_card = CardWidget.new().setup(null, "board")
 	GameUi.resize_card(subject_card, SUBJECT_CARD)
 	subject_card.auto_hover = false
 	subject_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	subject_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # centred when the strip stacks
+	subject_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	subject_card.right_pressed.connect(func(w): gs.inspect.inspect_widget(w))
+	subject_card.mouse_entered.connect(func(): _peek_subject(true))
+	subject_card.mouse_exited.connect(func(): _peek_subject(false))
 	h.add_child(subject_card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(v)
-	subject_name = UIStyle.label("", 15, UIStyle.GOLD_HI, true, true)
-	subject_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(subject_name)
-	subject_text = UIStyle.label("", 13, UIStyle.TEXT, true)
-	subject_text.max_lines_visible = SUBJECT_LINES
-	subject_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	# #33 / #36: the status-word ink (StatusHelp) draws its own paragraph over the label and stops at
-	# the label's max_lines_visible (StatusHelp.visible_lines), so a long rules text can never run over
-	# the Confirm / Cancel row below; no clip is needed.
-	subject_text.mouse_filter = Control.MOUSE_FILTER_PASS
-	StatusHelp.watch_label(subject_text)
-	v.add_child(subject_text)
+	CardShadow.attach(subject_card, 10.0, 4.0, Color(0, 0, 0, 0.7))
+	# Kept for callers; never shown (owner: no name, no description in the prompt).
+	subject_name = Gilt.heading("", 14, Gilt.GOLD_L, 1.0)
+	subject_name.visible = false
+	h.add_child(subject_name)
+	subject_text = Gilt.body("", 13, Gilt.PARCH, true)
+	subject_text.visible = false
+	h.add_child(subject_text)
+	# The lead row: the card at the left, the question beside it.
+	lead_row = HBoxContainer.new()
+	lead_row.name = "LeadRow"
+	lead_row.add_theme_constant_override("separation", 12)
+	lead_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(lead_row)
+	col.move_child(lead_row, banner_title.get_index())
+	banner_title.reparent(lead_row)
+	banner_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	banner_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lead_row.add_child(subject_box)
+	lead_row.move_child(subject_box, 0)
+
+
+## The row holding the source card and the question.
+var lead_row: HBoxContainer
+
+
+## Hovering the source card shows it in the Card Details panel (as hovering it on the field does), unless
+## a selected card or an open pile list holds the panel.
+func _peek_subject(on: bool) -> void:
+	if gs.selected_uid != -1 or gs.details.pile_zone != "":
+		return
+	gs.details.log_card = subject_card.view.duplicate() if on and not subject_card.view.is_empty() else {}
+	gs.details.details_sig = ""
+	gs.details.render()
 
 
 ## F05: the visible card my choice `pd` is about, or {}: the card a placement prompt names (a
@@ -364,14 +383,10 @@ func _render_subject(pd: Dictionary) -> void:
 	subject_box.visible = _has_subject and not _in_top_strip
 	if c.is_empty():
 		return
-	subject_card.setup(pane_view(c), "mini")      # D11: shown face up, tooltip lists the effect
+	subject_card.setup(pane_view(c), "board")      # D11: shown face up
 	GameUi.resize_card(subject_card, SUBJECT_CARD)
 	subject_name.text = String(c.get("name", ""))
-	var txt := String(c.get("text", "")).strip_edges()
-	subject_text.text = txt
-	subject_text.visible = txt != ""   # design review #36: no "No rules text" line, the name says it
-	subject_text.tooltip_text = txt
-	subject_box.tooltip_text = "%s\n%s" % [String(c.get("name", "")), txt]
+	subject_text.text = String(c.get("text", "")).strip_edges()
 
 
 ## G03: the response strip, in the card strip's style: a row of the cards responded to over a
@@ -930,27 +945,25 @@ func _render_banner() -> void:
 	if not on:
 		return
 	var parts := split_title(String(pd["prompt"]), String(subject_for(pd).get("name", "")))
-	banner_title.text = parts[0]
+	# A headline, not a sentence: no closing full stop ("Choose a Type." -> "Choose a Type").
+	banner_title.text = (parts[0] if parts[1] == "" else short_question(parts[0])).strip_edges().trim_suffix(".")
 	banner_name.text = parts[1]
-	banner_name.visible = parts[1] != ""
+	banner_name.visible = false   # owner (5 Dec 2026): the card's image, not its name
 	_render_subject(pd)
 	_render_mentions(pd)
-	_tag_full = ("%s · your decision" % String(gs.pv(gs.me())["name"])).to_upper()
+	_tag_full = "YOUR DECISION"
 	banner_tag.text = _tag_full
 	var pick := gs.selection.board_targeting()
 	var how := ""
 	if pick:
 		var what := "zone" if pd["kind"] == "slot" else "card"
+		# Owner (5 Dec 2026, show don't tell): the highlighted zones and cards say where to click; only a
+		# multi-pick's count (data) is written.
 		if int(pd["max"]) > 1:
 			how = _multi_status(pd)
-		else:
-			how = "Click a highlighted %s%s." % [what, " in the tray" if not gs.selection.tray_options(pd).is_empty() else ""]
-		if pd["kind"] == "attack_target":
-			how = "Hover a target to preview the battle, click to attack."
+		var _w := what
 	elif pd["kind"] == "trap_response":
-		# G03: with my responding cards shown under what they answer, the buttons say the rest.
-		var responders := mentions_for(pd).filter(func(e): return String(e.get("role", "")) == "response")
-		how = "" if not responders.is_empty() else ("Your opponent is waiting: activate a Trap or skip." if _has_activate(pd) else "Your opponent is waiting: skip to continue.")
+		how = ""   # the responding cards and the buttons say it
 	elif pd["kind"] == "transform":
 		how = ""   # N batch 16 Nov: the owner removed the hint line under the Transform prompt (was TRANSFORM_HOW)
 	elif int(pd["max"]) > 1:
@@ -994,15 +1007,17 @@ func _render_banner() -> void:
 			b = type_button(String(o["label"]), 15)
 			b.set_meta("type_choice", String(o["label"]))
 		elif pd["kind"] == "confirm" and String(o["label"]) == MatchEngine.SACRIFICE_YES:
-			b = UIStyle.danger_button(label, 14)       # J11: a sacrifice cannot be undone
+			b = FieldButton.danger(label, 13)       # J11: a sacrifice cannot be undone
 		elif pd["kind"] == "attack_target" or (not pick and not decline and (String(o["label"]).begins_with("Activate") or (pd["kind"] == "confirm" and String(o["label"]) == "Yes") or (pd["kind"] == "transform" and String(o["label"]) == MatchEngine.TRANSFORM_YES))):
-			b = UIStyle.primary_button(label, 14)
+			b = FieldButton.primary(label, 13)
 		elif String(o["label"]) == EffectEngine.TRAP_PASS_TURN:
-			b = UIStyle.wine_button(label, 14)        # D13: the third, "stand down" answer
+			b = FieldButton.secondary(label, 12)    # D13: the third, "stand down" answer
+		elif decline:
+			b = FieldButton.ghost(label, 15)        # owner (5 Dec 2026): Skip is a quiet answer
 		elif String(pd["kind"]) == "stance" and stance_of(String(o["label"])) != "":
 			b = stance_button(label, String(o["label"]))
 		else:
-			b = UIStyle.button(label, 14)
+			b = FieldButton.secondary(label, 13)
 		b.custom_minimum_size = Vector2(0, maxf(b.custom_minimum_size.y, OPTION_H + (6 if type_choice else 0)))
 		b.set_meta("option", idx)
 		b.pressed.connect(gs.selection.pick_option.bind(idx))
@@ -1021,7 +1036,7 @@ func _render_banner() -> void:
 			continue
 		row.add_child(b)
 	if int(pd["max"]) > 1:
-		var c := UIStyle.primary_button("Confirm", 14)
+		var c := FieldButton.primary("Confirm", 13)
 		c.custom_minimum_size = Vector2(0, OPTION_H)
 		c.disabled = MatchView.multi_pick_error(pd, gs.multi) != ""   # count and exact Spirit total (F03-04)
 		c.pressed.connect(gs.selection.confirm_multi)
@@ -1038,9 +1053,9 @@ func _render_banner() -> void:
 		row.add_child(pair)
 		declines[0].size_flags_stretch_ratio = 0.75
 		declines[1].size_flags_stretch_ratio = 1.25
-		declines[1].add_theme_font_size_override("font_size", 13)
+		declines[1].add_theme_font_size_override("font_size", 14)
 		for b in declines:
-			b.custom_minimum_size.y = OPTION_H + 10
+			b.custom_minimum_size.y = OPTION_H
 			pair.add_child(b)
 		declines.clear()
 	for b in declines:
@@ -1108,23 +1123,22 @@ func place_banner() -> void:
 		return
 	var area := gs.play_area
 	var board := gs.board
-	var col_left := float(UIStyle.SAFE_HUD)   # D5: the HUD safe margin
-	var col_right := area.end.x
+	var have_zones := not board.slots.is_empty() and board.plates.size() > 1
+	# Gilt field (owner 5 Dec 2026): the left column under the opponent's plate, as wide as the plates (up
+	# to the zones beside it), ending above my own plate, which it never covers.
+	var col_left := FieldGeo.PLATE_X
 	var top := area.position.y + 6.0
-	var have_zones := not board.slots.is_empty()
+	var bottom := area.end.y
+	var col_right := area.end.x
 	if have_zones:
-		# Left edge of the leftmost zone or pile.
+		var opp := board.plates[0] as Control
+		top = opp.position.y + opp.get_combined_minimum_size().y + BANNER_GAP + 4.0
+		bottom = (board.plates[1] as Control).position.y - BANNER_GAP
 		var edge := area.end.x
 		for k in board.slots:
 			edge = minf(edge, (board.slots[k]["zone_node"] as Control).position.x)
-		for side in 2:
-			for z in board.piles[side]:
-				edge = minf(edge, (board.piles[side][z] as Control).position.x)
-		col_right = edge - BANNER_GAP
-		top = board.opp_hand_box.position.y + CardWidget.SIZES["back"].y + BANNER_GAP
+		col_right = edge - BANNER_GAP - 4.0
 	var side_w := minf(BANNER_SIDE_MAX_W, col_right - col_left)
-	# The column ends above my own plate (bottom left), which the panel must never cover.
-	var bottom := (board.plates[1] as Control).position.y - BANNER_GAP if board.plates.size() > 1 else area.end.y
 	var key := hash([prompt_sig, banner_title.text, side_w, bottom - top])
 	if have_zones and side_w >= BANNER_SIDE_MIN_W and key != _side_overflow_key:
 		_set_top_strip(false)
@@ -1134,8 +1148,7 @@ func place_banner() -> void:
 		_after_banner_settles()
 		return
 	var left := area.position.x + 230.0
-	var plates := board.plates
-	var right := (plates[0] as Control).position.x - 10.0 if not plates.is_empty() else area.end.x - 230.0
+	var right := area.end.x - 230.0
 	var bw := clampf(right - left, BANNER_MIN_W, BANNER_MAX_W)
 	_set_top_strip(true)
 	_size_banner(bw, true)
@@ -1196,19 +1209,8 @@ func _fit_subject(w: float, compact: bool = false) -> void:
 	if subject_box == null or subject_text == null:
 		return
 	_fit_mentions(w, compact)
-	var narrow := w < BANNER_NARROW_W or ctx_banner.position.y < 20.0 or compact
-	subject_text.max_lines_visible = SUBJECT_LINES_NARROW if narrow else SUBJECT_LINES
 	_fit_type_buttons(w - (ctx_banner as HousePanel).chrome_size().x, compact)
-	var row := subject_card.get_parent()
-	# A short column (compact): a smaller card beside two lines of text, so the panel can stay in
-	# the side column instead of falling back to the top strip over the opponent's zones.
 	GameUi.resize_card(subject_card, SUBJECT_CARD_COMPACT if compact else SUBJECT_CARD)
-	if compact:
-		subject_text.max_lines_visible = SUBJECT_LINES_COMPACT
-	if row is BoxContainer:
-		(row as BoxContainer).vertical = w < BANNER_NARROW_W and not compact
-	# The narrow column: a smaller headline and the tag without the player's name, so neither
-	# wraps word by word nor clips (UI review, 1600x900).
 	var thin := w < BANNER_NARROW_W
 	if is_instance_valid(decline_pair):
 		decline_pair.vertical = not pair_fits(decline_pair, w - (ctx_banner as HousePanel).chrome_size().x)
@@ -1216,16 +1218,14 @@ func _fit_subject(w: float, compact: bool = false) -> void:
 	if _exact_pay:
 		px = HEADLINE_PAY_NARROW_PX if thin or compact else HEADLINE_PAY_PX
 	var tw := w - (ctx_banner as HousePanel).chrome_size().x
-	if banner_name.visible:
-		# #33: the instruction and the name share the line budget; both take the smaller size.
-		px = mini(headline_px(banner_title.text, tw, px), headline_px(banner_name.text, tw, px))
-	else:
-		px = headline_px(banner_title.text, tw, px)
+	if subject_box.visible:
+		tw -= subject_card.custom_minimum_size.x + float(lead_row.get_theme_constant("separation"))
+	px = headline_px(banner_title.text, tw, px)
 	banner_title.add_theme_font_size_override("font_size", px)
 	banner_name.add_theme_font_size_override("font_size", px)
 	if _tag_full != "":
-		banner_tag.text = "YOUR DECISION" if thin else _tag_full
-		banner_tag.tooltip_text = _tag_full
+		banner_tag.text = _tag_full
+		banner_tag.tooltip_text = ""
 
 
 ## Design review #33: a title that ends with the name of the card it is about splits into
@@ -1248,6 +1248,17 @@ static func split_title(prompt: String, card_name: String) -> Array:
 	return [lead, nm + ("" if tail in ["", "."] else tail)]
 
 
+## Owner (5 Dec 2026): the question without the card's name reads as a short question: the trailing
+## joining word the name hung on is dropped ("Choose a stance for" -> "Choose a stance").
+static func short_question(lead: String) -> String:
+	var t := lead.strip_edges()
+	for w in [" for", " of", " to", " with", " from", " on", " by", ":"]:
+		if t.ends_with(w):
+			t = t.substr(0, t.length() - w.length()).strip_edges()
+			break
+	return t
+
+
 ## Headline size for `text` in a `width` px column (design review #33): `px` when it fits in
 ## HEADLINE_MAX_LINES lines of the T2 face, else the largest size down to HEADLINE_MIN_PX that does
 ## (HEADLINE_MIN_PX when none does).
@@ -1262,7 +1273,7 @@ static func headline_px(text: String, width: float, px: int) -> int:
 
 ## Lines `text` takes word-wrapped at `width` px in the T2 face at `fs` px.
 static func headline_lines(text: String, width: float, fs: int) -> int:
-	var font := TitleText.tier_font(TitleText.Tier.SCREEN)
+	var font := Gilt.heading_font(1.5)
 	var h := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, fs, -1,
 		TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
 	return maxi(1, roundi(h / maxf(1.0, font.get_height(fs))))
@@ -1366,7 +1377,7 @@ static func type_fill(col: Color, v: float) -> Color:
 ## card's stance glyph (the ATK diamond or the DEF shield) on the left.
 static func stance_button(label: String, option: String) -> Button:
 	var st_kind := stance_of(option)
-	var b := UIStyle.style_button(UIStyle.button(label, 15), String(STANCE_FAMILY.get(st_kind, "secondary")))
+	var b := FieldButton.secondary(label, 13)
 	b.custom_minimum_size = Vector2(0, STANCE_H)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
@@ -1439,22 +1450,31 @@ static func status_button(label: String, size: int = 15) -> Button:
 ## The Type / status button body: `text` on a deep tint of `col` with a rim in the full colour and
 ## `icon` (a square Control) on the left, vertically centred.
 static func tinted_button(text: String, col: Color, icon: Control, size: int = 15) -> Button:
-	var b := UIStyle.button(text, size)
+	# Gilt tile (owner, 5 Dec 2026): a dark ink tile with a thin line in the Type's colour, warming with a
+	# soft wash of it on hover; the label in Cinzel.
+	var b := FieldButton.secondary(text, size - 2)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var fills := {"normal": type_fill(col, 0.5), "hover": type_fill(col, 0.66), "pressed": type_fill(col, 0.4)}
+	var fills := {"normal": Color(col.darkened(0.82), 0.92), "hover": Color(col.darkened(0.68), 0.95), "pressed": Color(col.darkened(0.86), 0.95)}
 	for k in fills:
 		var fill: Color = fills[k]
-		var sb := UIStyle.flat(fill, col.lightened(0.1) if k != "pressed" else col.darkened(0.1), 2, 8)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = fill
+		sb.border_color = Color(col.lightened(0.15), 0.75 if k == "normal" else 1.0)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(3)
+		sb.anti_aliasing = true
 		sb.content_margin_left = 42
 		sb.content_margin_right = 14
 		sb.content_margin_top = 6
 		sb.content_margin_bottom = 6
 		if k == "hover":
-			UIStyle.lift_style(sb, Color(col, 0.5), 10, 0)   # #37: the hover glows in the Type colour
+			sb.shadow_color = Color(col, 0.35)   # #37: the hover glows in the Type colour
+			sb.shadow_size = 8
 		b.add_theme_stylebox_override(k, sb)
 		b.add_theme_color_override("font_color" if k == "normal" else "font_%s_color" % k, type_text_color(fill))
 	b.add_theme_color_override("font_focus_color", type_text_color(col))
-	(b as JuicyButton).hover_inner_glow = Color(col.lightened(0.2), 0.24)
+	if b is JuicyButton:
+		(b as JuicyButton).hover_inner_glow = Color(col.lightened(0.2), 0.24)
 	# F03: a fixed square icon box, centred on the button's vertical middle. The bottom anchor is
 	# set before the top one: setting the top anchor (0.5) above a bottom anchor still at 0 made
 	# Godot clamp it back to 0, which stretched the box from the button's top and drew every icon
@@ -1598,7 +1618,7 @@ func _render_tray() -> void:
 		return
 	var house := tray as HousePanel
 	house.set_title("Choose %s" % ("a card" if int(pd["max"]) <= 1 else "cards"))
-	house.set_tag("%d offered" % opts.size())
+	house.set_tag("")   # the cards themselves are the count
 	if not was_open:
 		house.appear()   # pops in when it opens, not on every pick of a multi-choice
 	var lead := Control.new()   # room above the cards for their order badges (the scroll clips)
@@ -1617,6 +1637,9 @@ func _render_tray() -> void:
 		tray_cards[uid] = cv
 		var idx: int = o["i"]
 		var w := CardWidget.new().setup(pane_view(cv), "mini")
+		w.flip_on_hover = true   # owner (5 Dec 2026): a modal of offered cards flips them to their rules
+		w.hover_sound = true
+		CardShadow.attach(w, 14.0, 6.0, Color(0, 0, 0, 0.7))
 		# F08: a material that would pay more than what remains is visibly unavailable.
 		var over := would_overpay(pd, gs.multi, idx)
 		w.set_marks(not over, idx in gs.multi, over)

@@ -105,8 +105,9 @@ func test_ornate_reopen_after_dismiss_restores_clicks() -> void:
 
 func test_wait_plate_uses_the_screen_headline_under_its_rune() -> void:
 	var w: WaitPlate = auto_free(WaitPlate.new("Deck locked in", "Waiting", [{"text": "A", "done": true}]))
+	# Gilt (5 Dec 2026): a Cinzel headline (the kit's heading face) under the turning rune.
 	assert_object(w.headline).is_not_null()
-	assert_int(w.headline.tier).is_equal(TitleText.Tier.SCREEN)
+	assert_str(w.headline.text).is_equal("Deck locked in")
 	assert_bool(w.content().get_child(0) is WaitPlate.Rune).is_true()
 	assert_object(w.content().get_child(1)).is_same(w.headline)
 
@@ -114,17 +115,13 @@ func test_wait_plate_uses_the_screen_headline_under_its_rune() -> void:
 # ---------------------------------------------------------------- deck select (#53-#55, #58)
 
 func test_deck_select_empty_custom_is_a_flat_empty_state() -> void:
-	# Arrange
+	# Gilt (5 Dec 2026): a glyph, a short title and one secondary action, laid flat on the page.
 	var dv := DeckSelectView.new(null)
-	# Act
-	var es: Control = auto_free(dv._empty_custom())
-	# Assert: no frame nested in the modal's frame, a 44 px secondary action (#54, #55).
-	assert_bool(es is OrnatePanel).is_false()
-	assert_array(es.find_children("*", "OrnatePanel", true, false)).is_empty()
-	assert_array(es.find_children("*", "EngravedIcon", true, false)).has_size(1)
-	var b: Button = es.find_child("Action", true, false)
-	assert_object(b).is_not_null()
-	assert_float(b.custom_minimum_size.y).is_equal(float(UIStyle.BUTTON_H["standard"]))
+	var es: Control = auto_free(dv._empty_custom(500.0))
+	assert_array(es.find_children("*", "GiltPanel", true, false)).is_empty()
+	var btns := es.find_children("*", "GiltButton", true, false)
+	assert_int(btns.size()).is_equal(1)
+	assert_str((btns[0] as GiltButton).kind).is_equal("secondary")
 
 
 func test_folder_tabs_trailing_slot_keeps_the_inset_from_the_frame() -> void:
@@ -155,10 +152,16 @@ func test_folder_tabs_baseline_shift_aligns_a_smaller_face() -> void:
 
 # ---------------------------------------------------------------- draft (#56, #57)
 
-func test_draft_offer_cards_are_larger_on_tall_windows() -> void:
-	assert_float(DeckSelectView.offer_width(1000.0)).is_equal(DeckSelectView.OFFER_W)
-	assert_float(DeckSelectView.offer_width(900.0)).is_equal(DeckSelectView.OFFER_W_SHORT)
-	assert_float(DeckSelectView.OFFER_W_SHORT).is_greater(float(CardWidget.SIZES["big"].x))
+func test_draft_offer_cards_shrink_to_fit_their_rect() -> void:
+	# Gilt (5 Dec 2026): the spoils cards are the design's 320.9 x 453.6 when there is room, smaller otherwise.
+	CardDB.ensure_loaded()
+	var views := [1, 2, 3].map(func(id): return MatchView.summary_view(Series.card_summary(id)))
+	var o: SpoilsOffer = auto_free(SpoilsOffer.new(views, 0))
+	o.size = Vector2(1320, 540)
+	assert_vector(o._fit_size()).is_equal(SpoilsOffer.CARD.round())
+	o.size = Vector2(770, 420)
+	assert_float(o._fit_size().x).is_less(SpoilsOffer.CARD.x)
+	assert_float(o._fit_size().x * 3.0 + SpoilsOffer.GAP * 2.0).is_less_equal(770.0)
 
 
 func test_draft_offer_sig_changes_with_the_offer_only() -> void:
@@ -169,57 +172,44 @@ func test_draft_offer_sig_changes_with_the_offer_only() -> void:
 	assert_int(DeckSelectView.offer_sig(a)).is_not_equal(DeckSelectView.offer_sig(c))
 
 
-func test_draft_pips_group_in_fours() -> void:
-	# Arrange / Act
-	var gap_in := DeckSelectView.DraftPips.pip_x(3) - DeckSelectView.DraftPips.pip_x(2)
-	var gap_group := DeckSelectView.DraftPips.pip_x(4) - DeckSelectView.DraftPips.pip_x(3)
-	# Assert
-	assert_float(gap_in).is_equal(DeckSelectView.PIP_PITCH)
-	assert_float(gap_group).is_equal(DeckSelectView.PIP_PITCH + DeckSelectView.PIP_GROUP_GAP)
-	assert_float(DeckSelectView.DraftPips.row_width(20)).is_equal(20 * DeckSelectView.PIP_PITCH + 4 * DeckSelectView.PIP_GROUP_GAP)
-	var p: Control = auto_free(DeckSelectView.DraftPips.new(0, 40))
-	assert_float(p.custom_minimum_size.x).is_equal(DeckSelectView.DraftPips.row_width(DeckSelectView.PIP_MAX))
+func test_draft_progress_pips_fit_the_wallet() -> void:
+	# Gilt (5 Dec 2026): the drafted cards as diamond pips in the left panel's wallet, sized to fit.
+	var l: DeckSelectView.CategoryList = auto_free(DeckSelectView.CategoryList.new())
+	l.set_progress(5, 24)
+	var p := l.find_child("DraftPips", true, false) as GiltPips
+	assert_int(p.count).is_equal(24)
+	assert_int(p.filled).is_equal(5)
+	assert_float(p.custom_minimum_size.x).is_less_equal(250.0)
 
 
 # ---------------------------------------------------------------- rewards SECTION headers
 
-func test_reward_captions_are_section_titles() -> void:
+func test_reward_captions_are_gilt_labels() -> void:
+	# Gilt (5 Dec 2026): captions in the kit's italic label face, gold, in capitals.
 	var cap: Label = auto_free(GameRewardPanels.section_caption("Rewards chosen"))
-	var tt: TitleText = cap.get_meta(&"title_text")
-	assert_int(tt.tier).is_equal(TitleText.Tier.SECTION)
-	assert_bool(tt.show_underline).is_false()
 	assert_str(cap.text).is_equal("REWARDS CHOSEN")
+	assert_bool(cap.get_theme_color("font_color").is_equal_approx(Gilt.GOLD)).is_true()
 
 
-func test_reward_picks_caption_is_a_section_title() -> void:
-	# Rewards v2 (24 Nov): the reward panes have no titles (the lit row names the reward); the
-	# PICKS caption beside the points gems keeps the SECTION style.
+func test_reward_picks_caption_is_a_gilt_label() -> void:
 	var picks: Control = auto_free(GameRewardPanels.new(null)._picks_plate(4, 4))
 	var t: Label = picks.find_child("PicksTitle", true, false)
-	assert_int((t.get_meta(&"title_text") as TitleText).tier).is_equal(TitleText.Tier.SECTION)
+	assert_str(t.text).is_equal("PICKS LEFT")
+	assert_bool(t.get_theme_color("font_color").is_equal_approx(Gilt.GOLD)).is_true()
 
 
-# ---------------------------------------------------------------- main menu subtitle (#2)
+# ---------------------------------------------------------------- main menu title block (main-menu.png)
 
-func test_subtitle_cap_tops_sit_16px_under_the_logo_baseline() -> void:
-	# Arrange: the logo's baseline sits its ascent under its box top; its box ends a descent below.
-	var lf := TitleText.tier_font(TitleText.Tier.HERO)
-	var sf := MainMenu._subtitle_font()
-	var above_caps := sf.get_ascent(MainMenu.SUBTITLE_SIZE) - TitleText.cap_height(UIStyle.font_display(600), MainMenu.SUBTITLE_SIZE)
-	# Act
-	var gap := lf.get_descent(MainMenu.LOGO_SIZE) + MainMenu.subtitle_offset() + above_caps
-	# Assert
-	assert_float(gap).is_equal_approx(MainMenu.SUBTITLE_GAP, 0.01)
-	assert_float(MainMenu.SUBTITLE_GAP).is_equal(16.0)
-
-
-func test_subtitle_spans_the_logo_width() -> void:
-	# P batch (owner, 18 Nov): the subtitle is as wide as the LEGION logo (whole-px
-	# tracking, so within half a px per glyph gap).
-	var tol := float(MainMenu.SUBTITLE_TEXT.length() - 1) / 2.0
-	assert_int(MainMenu.subtitle_spacing()).is_greater(0)
-	assert_float(MainMenu.subtitle_width()).is_between(MainMenu.logo_width() - tol, MainMenu.logo_width() + tol)
-	assert_int(MainMenu._subtitle_font().spacing_glyph).is_equal(MainMenu.subtitle_spacing())
+func test_title_block_is_the_gilt_logo_at_its_design_place() -> void:
+	# Arrange / Act
+	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
+	var block: Control = mm.find_child("TitleBlock", true, false)
+	# Assert: eyebrow, the 112 px LEGION wordmark and the rule, at (120, 150).
+	assert_vector(block.position).is_equal(MainMenu.TITLE_POS)
+	var logo: GiltLogo = block.find_child("Logo", false, false)
+	assert_int(logo.font_size).is_equal(MainMenu.LOGO_PX)
+	assert_str(logo.text).is_equal("LEGION")
+	assert_str((block.find_child("Eyebrow", false, false) as Label).text).is_equal("A ROGUELIKE CARD SERIES")
 
 
 func test_first_run_tutorial_item_is_one_word() -> void:

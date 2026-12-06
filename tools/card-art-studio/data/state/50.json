@@ -1,0 +1,143 @@
+{
+  "id": 50,
+  "prompt": "A plain, ordinary traveller in a hooded cloak, a dark silhouette, dives sideways out of a sword strike, body low and nearly horizontal in mid-air, cloak trailing, centred in the frame at eye level. A plain steel blade and gloved hand thrust in from the right edge through the space where the figure stood. A quiet village lane at night, one warm lantern behind the figure outlining it; plain shadowed earth fills the simple lower quarter. A modest, tense, unheroic moment, no magic. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject is built from large strokes that mostly blend into similar neighbours, with mixed crisp and soft edges, forms reading as solid volumes first. Small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail. Dark and low-key, with near-black darks, strong contrast and pale warm highlights. Saturated cold blues meet warm golden lantern light. Walls painted loosely in broad, soft, rounded strokes, low contrast, no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young cloaked fighter with shaggy black hair and a grim, focused face turns three-quarters toward the right, one bare hand raised palm-out to stop a dark sword blade thrusting in from the upper right. A glowing gold chain-loop of linked rings flares where the tip meets the hand, a matching band circles the wrist, and a wide ribbon of yellow-gold light spirals around the body. Behind: ruined gothic arches, a bare tree and dark rocks under a pale blue night sky. Vertical 2:3 portrait: more dark sky and ruin tops above, the cloak's hem, the ribbon's lowest loop and rocky ground below. Tense, protective mood. A hand-painted 2D digital painting (not low-poly 3D, not flat vector) of short, straight-edged angular brush strokes, hard edges, dry brush texture in each mark. A face is about a dozen strokes, a hand five or six, hair and cloth folds a few jagged dark slabs; sparse small detail, no fine hair strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy render. Sky, ruins and ground use larger, calmer, softer-edged strokes, never fractured facets. Low-key, true near-black darks, saturated inky navy and indigo, warm skin, gold glow reaching near-white. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:28:45"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:28:45",
+  "rounds": [
+    {
+      "id": "20261204-221750-d9ff",
+      "created": "2026-12-04T22:18:23",
+      "mode": "new",
+      "notes": "A silhouetted character diving out of the way of a sword strike coming in from the side of frame",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        92,
+        168
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A plain, ordinary traveller in a hooded cloak, a dark silhouette, dives sideways out of a sword strike, body low and nearly horizontal in mid-air, cloak trailing, centred in the frame at eye level. A plain steel blade and gloved hand thrust in from the right edge through the space where the figure stood. A quiet village lane at night, one warm lantern behind the figure outlining it; plain shadowed earth fills the simple lower quarter. A modest, tense, unheroic moment, no magic. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject is built from large strokes that mostly blend into similar neighbours, with mixed crisp and soft edges, forms reading as solid volumes first. Small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail. Dark and low-key, with near-black darks, strong contrast and pale warm highlights. Saturated cold blues meet warm golden lantern light. Walls painted loosely in broad, soft, rounded strokes, low contrast, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-221750-d9ff-1.png",
+        "20261204-221750-d9ff-2.png",
+        "20261204-221750-d9ff-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-212233-45de",
+      "created": "2026-12-04T21:23:06",
+      "mode": "new",
+      "notes": "A silhouetted character diving out of the way of a sword strike coming in from the side of frame",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A lone figure in dark silhouette dives sideways across the centre of a vertical 2:3 portrait composition, body stretched nearly horizontal, as one sword blade thrusts in from the left edge and passes just beneath them through empty air. Only the blade and a forearm enter the frame. Warm gold rim light traces the diver's back and the sword's edge. The setting is a plain dusk courtyard, and the lower quarter is empty dark floor. The mood is sudden but quiet. Hand-painted 2D digital painting (not low-poly 3D, not flat vector). The figure is built from crisp, hard-edged angular brushstrokes like short knife-cut facets, each with faint brush texture. Strokes are large: a hand takes five or six planes, and cloth is a few jagged dark slabs. Small detail is sparse, with no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The image is dark and low-key, with navy and blue-black shadows falling to near-black, cut by saturated warm gold light with soft bloom and sharp contrast on edges. The background is smooth, soft and out of focus, in dim muted blue gradients with no visible strokes. No text, no frame, no border.",
+      "images": [
+        "20261204-212233-45de-1.png",
+        "20261204-212233-45de-2.png",
+        "20261204-212233-45de-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-211522-586c",
+      "created": "2026-12-04T21:15:43",
+      "mode": "new",
+      "notes": "A silhouetted character diving out of the way of a sword strike coming in from the side of frame",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A lone figure in near-black silhouette dives sideways out of the path of a sword strike, body stretched almost level across the centre of the frame, arms reaching forward, cloak trailing behind in a few jagged dark slabs. A single blade swings in from the right edge, its edge glowing yellow-gold, slicing the empty air the figure has just left. Behind them is a pale glowing sky over low distant ruins, and the lower quarter is plain dark ground. The image is a vertical 2:3 portrait composition, with figure and blade in the middle third, calm and uncluttered, a tense, quiet instant of escape. It is a hand-painted 2D digital painting (not low-poly 3D, not flat vector) of short, straight-edged angular brush strokes with hard edges and visible dry brush texture. The figure is built from overlapping slanted planes, and small detail is sparse. There are no fine strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy render. Sky, ruins and ground use larger, calmer, softer-edged strokes with much less detail, never fractured facets. Values are low-key with true near-black darks, and the colour is strongly saturated: deep inky navy and indigo, with vivid yellow-gold light reaching near-white at its hottest. No text, no frame, no border.",
+      "images": [
+        "20261204-211522-586c-1.png",
+        "20261204-211522-586c-2.png",
+        "20261204-211522-586c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-211039-29a7",
+      "created": "2026-12-04T21:11:03",
+      "mode": "new",
+      "notes": "A silhouetted character narrowly dodging an attack coming in from the side of frame",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A lone cloaked figure, a near-black silhouette, twists and leans sharply back as a long spear thrusts in from the left edge of the frame, its point passing a hand's width from the figure's chest. A thin rim of vivid yellow-gold light outlines the figure, reaching near-white at its hottest point. The figure sits in the middle third of a vertical 2:3 portrait composition, set against a pale sky and faint distant ruins, with plain dark ground filling a simple lower quarter. The mood is calm and tense. This is a hand-painted 2D digital painting (not low-poly 3D, not flat vector) built from short, straight-edged angular brush strokes with hard edges and visible dry brush texture inside each mark. Forms read as overlapping slanted planes: a hand is five or six strokes, and cloak folds are a handful of jagged dark slabs. Small detail is sparse, with no fine strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy render. Sky, ruins and ground use larger, calmer, softer-edged strokes with much less detail, in the same brushy technique and never as fractured facets. The picture is low-key and dark, with true near-black darks and strongly saturated inky navy and indigo against the glowing gold. No text, no frame, no border.",
+      "images": [
+        "20261204-211039-29a7-1.png",
+        "20261204-211039-29a7-2.png",
+        "20261204-211039-29a7-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-210844-c6fe",
+      "created": "2026-12-04T21:09:27",
+      "mode": "change",
+      "notes": "A silhouetted character narrowly dodging an attack coming in from the side of frame",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young cloaked fighter seen as a near-black silhouette, twisting and leaning back hard to dodge a spear thrust that streaks in from the left edge of the frame, its tip inches from the chest. The cloak flares outward over a rocky ledge. Behind, a huge yellow-gold moon backlights the figure, rimming hair and cloak with near-white, and a broken stone arch and night sky fill the rest. Vertical 2:3 portrait, figure centred, sky above, ledge below. Tense, split-second mood. A hand-painted 2D digital painting (not low-poly 3D, not flat vector) of short, straight-edged angular brush strokes with hard edges and dry brush texture in each mark. A hand is five or six strokes, hair and cloth folds a few jagged dark slabs, and small detail is sparse: no fine hair strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy render. Sky and ruin use larger, calmer, softer-edged strokes with little detail, never fractured facets. Low-key, true near-black darks, saturated inky navy and indigo, glowing yellow-gold reaching near-white. No text, no frame, no border.",
+      "images": [
+        "20261204-210844-c6fe-1.png",
+        "20261204-210844-c6fe-2.png",
+        "20261204-210844-c6fe-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:28:45",
+      "action": "replaced",
+      "round": "20261204-221750-d9ff",
+      "option": 2,
+      "backup": "20261204-222845.webp",
+      "prev_prompt": "A young cloaked fighter with shaggy black hair and a grim, focused face turns three-quarters toward the right, one bare hand raised palm-out to stop a dark sword blade thrusting in from the upper right. A glowing gold chain-loop of linked rings flares where the tip meets the hand, a matching band circles the wrist, and a wide ribbon of yellow-gold light spirals around the body. Behind: ruined gothic arches, a bare tree and dark rocks under a pale blue night sky. Vertical 2:3 portrait: more dark sky and ruin tops above, the cloak's hem, the ribbon's lowest loop and rocky ground below. Tense, protective mood. A hand-painted 2D digital painting (not low-poly 3D, not flat vector) of short, straight-edged angular brush strokes, hard edges, dry brush texture in each mark. A face is about a dozen strokes, a hand five or six, hair and cloth folds a few jagged dark slabs; sparse small detail, no fine hair strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy render. Sky, ruins and ground use larger, calmer, softer-edged strokes, never fractured facets. Low-key, true near-black darks, saturated inky navy and indigo, warm skin, gold glow reaching near-white. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, straight-sided strokes that mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second; broken, angular marks are only an accent where surfaces carry texture, and faces, skin and large planes are calmer and more blended. Strokes are large against the whole picture (a face is about a dozen strokes, a hand five or six), with sparse small detail, no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The image is dark and low-key, with most of it in deep shadow tones, true near-black darks, strong contrast and highlights reaching only a pale warm light rather than pure white. Colour is strongly saturated: deep cold blues and blue-blacks in the shadows against a vivid warm golden light that glows and spills onto nearby surfaces. The background and other large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, simplified into a few large dark shapes with low contrast and little detail, like the painted backdrop of a fantasy illustration, with the brush texture still visible and soft but no blur, bokeh or realistic fog.",
+  "style_from": "50.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

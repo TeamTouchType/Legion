@@ -131,7 +131,7 @@ func test_chat_close_click_over_series_modal_closes_box(timeout := 40000) -> voi
 	gs.fx.release_game_end_hold()
 	gs.render_all()
 	await _pause(20)
-	assert_bool(gs.overlays.overlay_dim.visible).is_true()
+	assert_bool(gs.overlays.overlay.visible).is_true()   # the full-screen rewards page (owner, 5 Dec 2026)
 	gs.chat.open_box()
 	await _pause(30)
 	await _click(vp, gs.chat.close_button)

@@ -1,0 +1,128 @@
+{
+  "id": 83,
+  "prompt": "A single smooth, rounded grey rune stone, palm-sized, lies flat at the centre of a plain wooden table, seen at eye level. Its top face carries a fairly complex rune of interlocking lines and circles that glows a soft pale blue. This is the only bright light, and it casts small, cool, hard-edged highlights on the stone's rim and the nearby tabletop. Dim, empty room behind; quiet, humble mood. Hand-painted 2D digital painting, not low-poly 3D, not flat vector. The stone and table are built from short, angular, hard-edged brush strokes laid side by side like cut planes, each with a little visible brush texture. Detail is coarse and sparse, with no smooth gradients on the subject, no glossy render and no photographic detail. Low-key and dark: most of the picture sits at 5–18% brightness, with true near-black darks that never lift to grey. Moderately saturated deep blues, slate teals and murky olive greens. The back wall and the plain table edge filling the lower quarter are painted loosely in a few large, low-contrast shapes. Broad, soft-edged, rounded strokes blend gently there with soft visible brush texture; not angular or tiled, no blur, bokeh or fog. Vertical 2:3 portrait composition. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:19:32",
+  "rounds": [
+    {
+      "id": "20261204-221355-ac0a",
+      "created": "2026-12-04T22:14:34",
+      "mode": "new",
+      "notes": "A rounded rune stone lying flat on a table with a fairly complex glowing pale blue symbol on it",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        215,
+        26
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A smooth, rounded grey stone the size of a palm lies flat on a plain wooden table, seen at eye level and centred in the middle third. A fairly complex rune of interlocking curved lines and small knots is cut into its face and glows a soft pale blue that rests faintly on the wood around it. Warm amber light from off to one side touches the stone's rim. The lower quarter is plain dark tabletop, the background a dim, empty room, and the mood is quiet and ordinary. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Short, flat strokes mostly blend into neighbours of similar value and colour, with mixed crisp and soft edges, so forms read as solid lit volumes first. Strokes are fairly large and detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is low-key, with near-black shadows, highlights at a modest mid-light, and moderately saturated deep blue, teal and muted green against warm amber. The background is painted loosely in broad, soft-edged, rounded strokes that blend into a few large, dark, low-contrast shapes, with no blur and no fog. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-221355-ac0a-1.png",
+        "20261204-221355-ac0a-2.png",
+        "20261204-221355-ac0a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-220518-a913",
+      "created": "2026-12-04T22:05:42",
+      "mode": "new",
+      "notes": "A rounded rune stone lying flat on a table with a fairly complex glowing pale blue symbol on it",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        7,
+        33
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A single smooth, rounded grey rune stone, palm-sized, lies flat at the centre of a plain wooden table, seen at eye level. Its top face carries a fairly complex rune of interlocking lines and circles that glows a soft pale blue. This is the only bright light, and it casts small, cool, hard-edged highlights on the stone's rim and the nearby tabletop. Dim, empty room behind; quiet, humble mood. Hand-painted 2D digital painting, not low-poly 3D, not flat vector. The stone and table are built from short, angular, hard-edged brush strokes laid side by side like cut planes, each with a little visible brush texture. Detail is coarse and sparse, with no smooth gradients on the subject, no glossy render and no photographic detail. Low-key and dark: most of the picture sits at 5–18% brightness, with true near-black darks that never lift to grey. Moderately saturated deep blues, slate teals and murky olive greens. The back wall and the plain table edge filling the lower quarter are painted loosely in a few large, low-contrast shapes. Broad, soft-edged, rounded strokes blend gently there with soft visible brush texture; not angular or tiled, no blur, bokeh or fog. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-220518-a913-1.png",
+        "20261204-220518-a913-2.png",
+        "20261204-220518-a913-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-220143-ba37",
+      "created": "2026-12-04T22:02:07",
+      "mode": "new",
+      "notes": "A rounded rune stone on a table with a fairly complex glowing pale blue symbol on it",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        36,
+        194
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A smooth, rounded rune stone the size of a fist rests alone on a plain wooden table. A fairly complex symbol of interlocking lines, arcs and small branching marks is carved into its face and glows a soft pale blue. The view is at eye level, with the stone large and centred in the middle third: a modest, ordinary object in a quiet, still mood. The tabletop fills a simple lower quarter, and a dim plain wall sits behind. The rune is the only bright accent, throwing cool hard-edged light onto the stone's nearby edges and the table. It is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. The stone and table are built from short, angular, hard-edged brush strokes laid side by side like cut planes, with a little visible brush texture inside each. Detail is coarse and sparse, with no cross-hatching, no smooth gradients on the subject, and no glossy render or photographic detail. The picture is low-key, mostly deep shadow with true near-black darks that never lift to grey. Colour is moderately saturated: deep blues, slate teals and murky olive greens. The wall is painted loosely in a few large, low-contrast shapes with broad, soft-edged, rounded strokes that blend gently, not faceted, with no blur, bokeh or fog. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261204-220143-ba37-1.png",
+        "20261204-220143-ba37-2.png",
+        "20261204-220143-ba37-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-215858-1b0c",
+      "created": "2026-12-04T21:59:32",
+      "mode": "new",
+      "notes": "A rune stone with a glowing pale blue symbol on it",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        205,
+        158
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A single palm-sized grey rune stone rests at eye level on a low flat boulder in the middle third of the picture, carved with one simple angular mark that glows pale blue and lights the stone's nearby edges, with no other effects. Behind it lies a quiet moor under a dark dusk sky, and the lower quarter is plain dark rock. The mood is still, humble and faintly magical. This is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. The stone and boulder are built from short, angular, hard-edged brush strokes laid side by side like cut planes, each with a little brush texture. Detail is coarse and sparse, with no cross-hatching, no smooth gradients on the subject and no glossy or photographic detail. The image is low-key and dark, mostly around 5–18% brightness with true near-black darks that never lift to grey. Colour is moderately saturated deep blues, slate teals and murky olive greens, and the pale blue glyph is the only bright accent. The moor and sky are a few large, low-contrast shapes in broad, soft-edged, rounded, gently blended strokes, not angular or tiled, with no blur, bokeh, fog or lens effects. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-215858-1b0c-1.png",
+        "20261204-215858-1b0c-2.png",
+        "20261204-215858-1b0c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:19:32",
+      "action": "replaced",
+      "round": "20261204-220518-a913",
+      "option": 3,
+      "backup": "20261204-221932.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from short, flat, slightly angular brush strokes that mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second; broken marks are only an accent on textured surfaces, while faces, skin, cloth and large planes stay calmer and more blended. Detail is sparse and strokes are fairly large against the whole picture (a hand is five or six strokes, a face about a dozen), with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is low-key and dark: most of it sits in deep shadow tones close to black, the darkest areas truly near-black, and even the brightest passages stay at a modest mid-light rather than white, so contrast comes from small pools of warm light against a large dark field. Colour is moderately saturated, with cool deep blue, teal and muted green in the shadows against warm amber and gold light that glows softly onto nearby edges, while the background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, dark, low-contrast shapes with little detail and soft visible brush texture, like the painted backdrop of a fantasy illustration, with no blur, no bokeh and no realistic fog.",
+  "style_from": "83.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

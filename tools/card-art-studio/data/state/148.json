@@ -1,0 +1,160 @@
+{
+  "id": 148,
+  "prompt": "A white-robed old wizard with a hood and long grey beard stands at the centre of a dusk battlefield, eyes closed, both hands driving a tall silver staff down into the trampled earth. Where it strikes, a wave of white-gold light rolls outward and unmakes the dark-armoured soldiers closing in, their silhouettes dissolving into light. High behind him hangs a circular window into a pocket dimension. Its violet rim frames the dark gate towers from reference image 1: twin gothic pillars with glowing purple windows and pale gold trim, open onto a violet void. Thick, bright streams of violet energy pour from his back, shoulders and hem up into that window and coil around him. Below the knees his robe fades into violet light as his life is drawn away. Broken banners and spears stand in the ground. The mood is solemn and sacrificial. It is a vertical 2:3 portrait composition. The art is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector, not a glossy 3D render. Medium-sized strokes on the subject blend into neighbours of similar value, so forms read as solid, lit volumes. Edges are mixed crisp and soft, and detail is sparse, with no fine strands and no cross-hatching. The background is painted loosely in broad, soft-edged, rounded strokes with low contrast, with no blur or fog. The picture is low-key, with navy and charcoal shadows near-black, moderately saturated colour, and a golden rim light. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "An armoured warrior seen from behind in three-quarter view stands facing a towering shadow creature, sword held low and angled forward, a torn cloak trailing from his shoulders. Golden light outlines his whole figure, and a thin glowing gold ring with small star-shaped glints circles him. In the lower-left foreground a fallen comrade with dark hair and a red cloak lies slumped behind a round shield bearing a golden sun emblem. On the right, a huge dark spiked giant with pale glowing eyes looms in a rocky night canyon between dark cliffs. The vertical 2:3 portrait composition continues the scene upward into cliff and night sky above the giant's head and downward into more stony ground. The mood is solemn sacrifice and defiance.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape; it is not low-poly 3D, not flat vector and not a glossy 3D render. On the subject, medium-sized strokes stay visible but mostly blend into neighbouring strokes of similar value, so forms read first as solid, lit volumes. Edges mix crisp and soft, and passages on cloth and skin are calmer and more blended. Detail is sparse, with no fine strands, no cross-hatching and no photographic detail. The background is painted loosely in broad, soft-edged, rounded strokes forming a few large low-contrast shapes, with no blur, bokeh or fog. The picture is low-key and dark, with navy, slate-blue and charcoal shadows sinking to near-black and moderately saturated colour. A warm golden rim light reaches near-white only on thin edges. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T17:13:12"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T17:13:12",
+  "rounds": [
+    {
+      "id": "20261205-171217-cb95",
+      "created": "2026-12-05T17:12:43",
+      "mode": "change",
+      "notes": "The wizards sceptre is a long staff as he smashes into the ground to cast the spell. The gates are in a circular window into a pocket dimension. The purple energy being drawn from the wizard should be much stronger and more prevelant.",
+      "reference": "20261205-170705-939f/0",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-171217-cb95-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A white-robed old wizard with a hood and long grey beard stands at the centre of a dusk battlefield, eyes closed, both hands driving a tall silver staff down into the trampled earth. Where it strikes, a wave of white-gold light rolls outward and unmakes the dark-armoured soldiers closing in, their silhouettes dissolving into light. High behind him hangs a circular window into a pocket dimension. Its violet rim frames the dark gate towers from reference image 1: twin gothic pillars with glowing purple windows and pale gold trim, open onto a violet void. Thick, bright streams of violet energy pour from his back, shoulders and hem up into that window and coil around him. Below the knees his robe fades into violet light as his life is drawn away. Broken banners and spears stand in the ground. The mood is solemn and sacrificial. It is a vertical 2:3 portrait composition. The art is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector, not a glossy 3D render. Medium-sized strokes on the subject blend into neighbours of similar value, so forms read as solid, lit volumes. Edges are mixed crisp and soft, and detail is sparse, with no fine strands and no cross-hatching. The background is painted loosely in broad, soft-edged, rounded strokes with low contrast, with no blur or fog. The picture is low-key, with navy and charcoal shadows near-black, moderately saturated colour, and a golden rim light. No text, no frame, no border.",
+      "images": [
+        "20261205-171217-cb95-1.png",
+        "20261205-171217-cb95-2.png",
+        "20261205-171217-cb95-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-170705-939f",
+      "created": "2026-12-05T17:07:33",
+      "mode": "new",
+      "notes": "A brave white wizard surrounded by enemies on the battle field. The Wizard is stood calmly, holding his sceptre to his chest as a blinding powerful spell emanates from him destroying the enemy.. Casting this spell is the ultimate sacrifice.\nFar behind the wizard, in a alternate pocket dimension, is the gates featured in into the void which is absorbing the wizards life essence.",
+      "reference": "",
+      "card_refs": [
+        101
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        39,
+        34
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A white-robed wizard stands calm and upright at the centre of a battlefield, eyes closed, both hands holding a slender silver sceptre against his chest. A blinding wave of white-gold light pours outward from him and unmakes a ring of dark-armoured enemy soldiers closing in, their silhouettes dissolving into light at the edges of the blast. The wizard is mid-frame. His long grey beard and plain robes catch a warm rim of light, and at his hem the cloth is thinning into drifting violet motes, a small sign of the price he is paying. Far behind him, set apart in a pocket of violet dimness, stand the tall dark gate towers from reference image 1: twin gothic pillars with narrow glowing purple windows and pale gold sigil trim, open onto a violet void. A faint thread of violet light runs from the wizard's back to the gates, drawing his life away. Dusk sky, a few broken banners and spears in the trampled ground, and a simple dark lower quarter complete the scene. The mood is solemn and sacrificial, with restrained effects. This is a vertical 2:3 portrait composition.\n\nThe art is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, and not a glossy 3D render. On the subject, strokes are medium-sized and clearly visible, but most blend into neighbours of a similar value, so forms read first as solid, lit volumes. Edges mix crisp and soft. Detail is sparse: a hand is five or six strokes, a face about a dozen, with no fine strands, no cross-hatching and no photographic detail. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, with no blur or fog. The picture is low-key and dark overall, with navy, slate and charcoal shadows sinking to near-black, moderately saturated colour, and warm golden light hitting near-white only on thin edges. No text, no frame, no border.",
+      "images": [
+        "20261205-170705-939f-1.png",
+        "20261205-170705-939f-2.png",
+        "20261205-170705-939f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-165910-726b",
+      "created": "2026-12-05T16:59:49",
+      "mode": "change",
+      "notes": "A brave white wizard storming into the enemy lines on the battle field and casting a blinding powerful spell to destroy the enemy. Casting this spell is the ultimate sacrifice. Behind the wizard, he is being pulled towards the gates featured in into the void but they are a great distance from him and in a different dimension.",
+      "reference": "",
+      "card_refs": [
+        101
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        203,
+        39
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A brave white wizard in pale hooded robes storms forward into the enemy lines on a dark battlefield, mid-stride, one hand thrust out to cast a blinding spell, a staff in the other. A burst of golden-white light breaks over a line of dark-armoured soldiers ahead, who reel back and cover their eyes. Behind him, far away in a torn rift in the night sky, stand the towering gates from reference image 1: tall dark gothic doors with violet-lit windows and thin gold trim, opening onto a violet void. They are small and distant, clearly another dimension. The hem of his robe frays into pale light drifting back toward them, showing his sacrifice. The ground is trampled earth, with a few dim banners far off. The mood is solemn, defiant self-sacrifice. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector and not a glossy 3D render. On the subject, medium-sized strokes stay visible but most blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges mix crisp and soft, with calmer passages on the face, robes and cloth. Detail is sparse: a hand is five or six strokes, with no fine strands, no cross-hatching and no photographic detail. The sky, the void and the battlefield are painted loosely in broad, soft-edged, rounded strokes blending into a few large low-contrast shapes, with no blur, bokeh or fog. The palette is low-key, with navy, slate-blue and charcoal shadows sinking to near-black and moderately saturated colour, plus soft violet in the void. A warm golden light reaches near-white only at the spell's core and on thin edges. No text, no frame, no border.",
+      "images": [
+        "20261205-165910-726b-1.png",
+        "20261205-165910-726b-2.png",
+        "20261205-165910-726b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-025300-c4cc",
+      "created": "2026-12-05T02:53:29",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        167,
+        163
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A weary human spearwoman in plain dented plate and a torn ochre tabard sags against the haft of a long spear she has driven into a toppled enemy champion in black armour, slumped against a broken gatepost behind her. She stands at the centre of the frame with her head bowed and her knees buckling, spent by the blow, a small wooden prayer token swinging from a cord on the spear. Behind her rises a dark ruined gatehouse arch under low dusk storm clouds, with a few distant torches of a retreating host and crows circling. The lower quarter is plain, dark wet flagstones. This is a vertical 2:3 portrait composition with a solemn, quietly costly mood.\n\nIt is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy 3D render. On the subject, medium strokes blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges mix crisp and soft, with calmer passages on face, cloth and armour. Detail is sparse: a hand is five or six strokes and a face about a dozen, with no fine strands, no cross-hatching and no photographic detail. The background is painted loosely in broad, soft-edged, rounded, low-contrast strokes, with no blur, bokeh or fog. The picture is low-key, with deep navy, slate and charcoal shadows near black and moderately saturated colour. A warm golden rim light from the setting sun reaches near-white only on thin edges. No text, no frame, no border.",
+      "images": [
+        "20261205-025300-c4cc-1.png",
+        "20261205-025300-c4cc-2.png",
+        "20261205-025300-c4cc-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-232546-eb82",
+      "created": "2026-12-04T23:26:23",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        203,
+        163
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A weary young warrior-monk in a plain hooded grey tabard kneels on one knee at the centre of a dim ruined chapel, head bowed. Both hands rest on the haft of a long warhammer whose head is planted on the floor, the posture spent and still. Behind her, small and low in contrast, a dark armoured foe collapses into drifting ash. The floor is plain flagstone, an empty lower quarter. Tall arched windows sit faint behind. This is a vertical 2:3 portrait composition, with the figure large in the middle third. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy 3D render. On the subject, medium strokes blend into neighbours of a similar value, so forms read as solid, lit volumes first. Edges mix crisp and soft, and the face and cloth are calmer. Detail is sparse: no fine strands, no cross-hatching, no photographic detail. The background is painted loosely in broad, soft-edged, rounded strokes forming a few large, low-contrast shapes, with no blur or fog. The picture is low-key, with navy, slate and charcoal shadows near black and moderately saturated colour. A warm golden rim light reaches near-white only on thin edges. The mood is solemn and restrained. No text, no frame, no border.",
+      "images": [
+        "20261204-232546-eb82-1.png",
+        "20261204-232546-eb82-2.png",
+        "20261204-232546-eb82-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T17:13:12",
+      "action": "replaced",
+      "round": "20261205-171217-cb95",
+      "option": 3,
+      "backup": "20261205-171312.webp",
+      "prev_prompt": "An armoured warrior seen from behind in three-quarter view stands facing a towering shadow creature, sword held low and angled forward, a torn cloak trailing from his shoulders. Golden light outlines his whole figure, and a thin glowing gold ring with small star-shaped glints circles him. In the lower-left foreground a fallen comrade with dark hair and a red cloak lies slumped behind a round shield bearing a golden sun emblem. On the right, a huge dark spiked giant with pale glowing eyes looms in a rocky night canyon between dark cliffs. The vertical 2:3 portrait composition continues the scene upward into cliff and night sky above the giant's head and downward into more stony ground. The mood is solemn sacrifice and defiance.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape; it is not low-poly 3D, not flat vector and not a glossy 3D render. On the subject, medium-sized strokes stay visible but mostly blend into neighbouring strokes of similar value, so forms read first as solid, lit volumes. Edges mix crisp and soft, and passages on cloth and skin are calmer and more blended. Detail is sparse, with no fine strands, no cross-hatching and no photographic detail. The background is painted loosely in broad, soft-edged, rounded strokes forming a few large low-contrast shapes, with no blur, bokeh or fog. The picture is low-key and dark, with navy, slate-blue and charcoal shadows sinking to near-black and moderately saturated colour. A warm golden rim light reaches near-white only on thin edges. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, and not a glossy 3D render. On the subject, strokes are medium-sized and clearly visible, but most blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second; edges mix crisp and soft, with broken, angular marks used only as an accent on rough-textured surfaces and calmer, more blended passages on faces, skin, cloth and large planes. Detail is sparse (a hand is five or six strokes, a face about a dozen), with no fine individual strands, no cross-hatching and no photographic detail. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, like the painted backdrop of a fantasy illustration, with no blur, bokeh or realistic fog. The picture is low-key and dark overall, with deep navy, slate-blue and charcoal shadows sinking to near-black and moderately saturated colour, while strong contrast comes from a warm, saturated golden rim light that hits near-white only on thin edges and small accents of the subject.",
+  "style_from": "148.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

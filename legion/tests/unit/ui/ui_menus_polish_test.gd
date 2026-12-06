@@ -16,32 +16,66 @@ func after_test() -> void:
 	UIStyle.reduce_motion = _rm
 
 
-# ---------------------------------------------------------------- settings form (#9-#12)
+# ---------------------------------------------------------------- settings form (settings.png)
 
-func test_settings_form_has_every_control_on_the_grid() -> void:
+func test_settings_form_has_every_control_in_two_columns() -> void:
 	# Arrange / Act
 	var f: SettingsForm = auto_free(SettingsForm.new())
 	# Assert: one builder for both settings screens, every option present.
-	for k in ["window_mode", "aa", "music", "music_mute", "sfx", "sfx_mute", "reduce_motion", "fast_anim", "share"]:
+	for k in ["window_mode", "aa", "music", "music_mute", "sfx", "sfx_mute", "mute_unfocused", "reduce_motion",
+			"fast_anim", "custom_cursor", "share"]:
 		assert_bool(f.controls.has(k)).override_failure_message("missing " + k).is_true()
-	assert_float(SettingsForm.form_width()).is_equal(SettingsForm.LABEL_W + SettingsForm.COL_GAP + SettingsForm.CONTROL_W)
+	# Display and Sound on the left, Interface and Gameplay on the right (settings.png).
+	assert_object(f.left.find_child("Section_Display", false, false)).is_not_null()
+	assert_object(f.left.find_child("Section_Sound", false, false)).is_not_null()
+	assert_object(f.right.find_child("Section_Interface", false, false)).is_not_null()
+	assert_object(f.right.find_child("Section_Gameplay", false, false)).is_not_null()
 	var row: Control = f.find_child("Row_window_mode", true, false)
 	assert_float(row.custom_minimum_size.y).is_equal(SettingsForm.ROW_H)
-	assert_vector((f.controls["window_mode"] as Control).custom_minimum_size).is_equal(SettingsForm.DROPDOWN)
+	assert_bool(f.controls["window_mode"] is GiltSelect).is_true()
+	assert_vector((f.controls["window_mode"] as Control).custom_minimum_size).is_equal(SettingsForm.SELECT)
+	assert_bool(f.controls["music"] is GiltSlider).is_true()
+	# Owner ruling (5 Dec): no settings that do not exist.
+	for k in ["resolution", "turn_timer", "card_text_size", "confirm_end_turn"]:
+		assert_bool(f.controls.has(k)).is_false()
+
+
+func test_settings_form_volume_shows_its_value() -> void:
+	var f: SettingsForm = auto_free(SettingsForm.new())
+	var val: Label = f.controls["music_value"]
+	assert_str(val.text).is_equal(str(roundi(Music.get_volume() * 100.0)))
 
 
 func test_settings_form_extra_toggles_and_share_note() -> void:
 	var f: SettingsForm = auto_free(SettingsForm.new(Callable(), [{"key": "privacy", "text": "Privacy screen", "on": true, "toggled": func(_on): pass}]))
-	var cb: CheckBox = f.controls["privacy"]
-	assert_bool(cb is SettingsForm.HouseCheck).is_true()
+	var cb: BaseButton = f.controls["privacy"]
+	assert_bool(cb is GiltCheck).is_true()
 	assert_bool(cb.button_pressed).is_true()
-	assert_float((cb as SettingsForm.HouseCheck).tick).is_equal(1.0)
-	# M batch (10 Nov): the privacy note moved from a paragraph into the info icon's tooltip.
+	assert_str(String(cb.get_meta(Sfx.BUTTON_META))).is_equal("toggle_on")
+	# The extra toggles sit under Gameplay, with the statistics sharing.
+	assert_bool(f.right.is_ancestor_of(cb)).is_true()
+	# M batch (10 Nov): the privacy note lives in the info icon's tooltip beside the toggle.
 	assert_object(f.find_child("ShareNote", true, false)).is_null()
 	var info: Control = f.controls["share_info"]
 	assert_bool(info is SettingsForm.InfoDot).is_true()
 	assert_str(info.tooltip_text).is_equal(Telemetry.PRIVACY_NOTE)
-	assert_object(info.get_parent()).is_same(f.controls["share"])
+	assert_object(info.get_parent()).is_same((f.controls["share"] as Node).get_parent())
+
+
+func test_settings_defaults_come_from_each_system_and_never_turn_sharing_on() -> void:
+	# The Defaults button resets to the systems' own defaults (data-driven) ...
+	assert_str(String(SettingsForm.DEFAULTS["window_mode"])).is_equal(UIStyle.DEFAULT_WINDOW_MODE)
+	assert_int(int(SettingsForm.DEFAULTS["aa"])).is_equal(UIStyle.DEFAULT_AA)
+	assert_float(float(SettingsForm.DEFAULTS["music"])).is_equal(Music.DEFAULT_VOLUME)
+	assert_float(float(SettingsForm.DEFAULTS["sfx"])).is_equal(Sfx.DEFAULT_VOLUME)
+	assert_bool(bool(SettingsForm.DEFAULTS["custom_cursor"])).is_true()
+	# ... and never touches the statistics-sharing consent.
+	assert_bool(SettingsForm.DEFAULTS.has("share")).is_false()
+
+
+func test_aa_levels_read_as_msaa() -> void:
+	assert_str(SettingsForm.aa_name(0)).is_equal("Off")
+	assert_str(SettingsForm.aa_name(4)).is_equal("4× MSAA")
 
 
 func test_share_info_tooltip_wraps_at_a_max_width() -> void:
@@ -59,7 +93,7 @@ func test_settings_form_has_mute_when_unfocused() -> void:
 	# Arrange
 	var was := Sfx.mute_when_unfocused()
 	var f: SettingsForm = auto_free(SettingsForm.new())
-	var cb: CheckBox = f.controls["mute_unfocused"]
+	var cb: BaseButton = f.controls["mute_unfocused"]
 	# Act / Assert: the toggle reflects the option, and with it on an unfocused window mutes Master.
 	assert_bool(cb.button_pressed).is_equal(was)
 	Sfx._mute_unfocused = true
@@ -82,62 +116,54 @@ func test_settings_form_mute_is_a_speaker_toggle() -> void:
 	assert_bool(sp.button_pressed).is_equal(Music.is_muted())
 
 
-func test_gem_knob_is_cached() -> void:
-	assert_object(SettingsForm.gem_knob(false)).is_same(SettingsForm.gem_knob(false))
-	assert_int(SettingsForm.gem_knob(true).get_width()).is_equal(22)
+# ---------------------------------------------------------------- menu items (main-menu.png)
+
+func test_menu_item_is_a_gilt_nav_item_with_a_data_sub_line() -> void:
+	var mi: MenuItem = auto_free(MenuItem.new("Play", MainMenu.ITEM_PX, false, "Best of 3  ·  Custom decks"))
+	var bare: MenuItem = auto_free(MenuItem.new("Quit", MainMenu.ITEM_PX))
+	assert_bool(mi is GiltNavItem).is_true()
+	assert_str(mi.title).is_equal("PLAY")
+	assert_str(mi.label_text).is_equal("Play")
+	assert_int(mi.title_px).is_equal(22)
+	assert_str(mi.sub).is_equal("Best of 3  ·  Custom decks")
+	# Only items with real data carry a sub line, and it makes the item taller.
+	assert_str(bare.sub).is_equal("")
+	assert_float(mi.custom_minimum_size.y).is_greater(bare.custom_minimum_size.y)
 
 
-# ---------------------------------------------------------------- menu items (#3, #4)
-
-func test_menu_item_text_is_a_menu_tier_title() -> void:
-	var mi: MenuItem = auto_free(MenuItem.new("Play", 34))
-	assert_object(mi.title).is_not_null()
-	assert_int(mi.title.tier).is_equal(TitleText.Tier.MENU)
-	assert_str(mi.title.text).is_equal("Play")
-	assert_int(mi.title.font_size).is_equal(34)
-
-
-func test_menu_item_hover_blends_to_gold_and_back() -> void:
-	var mi: MenuItem = auto_free(MenuItem.new("Play", 34))
-	mi._to_hl(1.0)   # out of the tree: snaps
-	assert_float(mi.hl).is_equal(1.0)
-	assert_float(mi.title.hover).is_equal(1.0)
-	mi._to_hl(0.0)
-	assert_float(mi.title.hover).is_equal(0.0)
-
-
-func test_active_item_stays_gold() -> void:
-	var mi: MenuItem = auto_free(MenuItem.new("Settings", 34))
+func test_active_item_stays_marked() -> void:
+	var mi: MenuItem = auto_free(MenuItem.new("Settings"))
 	mi.active = true
-	assert_float(mi.title.hover).is_equal(1.0)
+	assert_bool(mi.active).is_true()
 
 
-func test_back_item_is_muted_with_a_glyph_and_keeps_the_back_sound() -> void:
-	var mi: MenuItem = auto_free(MenuItem.new("Back", MainMenu.BACK_ITEM_SIZE, true))
-	assert_str(mi.title.text).is_equal(MenuItem.BACK_GLYPH + "Back")
-	assert_that(mi.title.fill_color).is_equal(UIStyle.MUTED)
+func test_muted_back_item_keeps_the_back_sound() -> void:
+	var mi: MenuItem = auto_free(MenuItem.new("Back", MainMenu.ITEM_PX, true))
+	assert_bool(mi.muted).is_true()
 	assert_str(Sfx.button_sound(mi)).is_equal("back")
-	# Review #4: 15% smaller than its siblings, not 30%.
-	assert_float(float(MainMenu.BACK_ITEM_SIZE) / float(MainMenu.SUB_ITEM_SIZE)).is_between(0.84, 0.88)
+	assert_str(Sfx.button_sound(auto_free(MenuItem.new("Decks")))).is_equal("click_primary")
 
 
-# ---------------------------------------------------------------- main menu (#7)
+# ---------------------------------------------------------------- main menu panels
 
 func test_leaf_tags_name_section_and_context() -> void:
 	assert_array(MainMenu.leaf_tags("settings")).is_equal(["Options", "This device"])
-	# L28: Credits moved into Options.
-	assert_array(MainMenu.leaf_tags("credits")).is_equal(["Options", "v" + SteamBridge.build_version()])
-	assert_array(MainMenu.leaf_tags("customisation")).is_equal(["Options", "Table and cards"])
-	assert_array(MainMenu.leaf_tags("bot")).is_equal(["Play · local", "Against the bot"])
+	assert_array(MainMenu.leaf_tags("credits")).is_equal(["Options", "Assets & licences"])
+	assert_array(MainMenu.leaf_tags("customisation")).is_equal(["Options", "Table & cards"])
+	assert_array(MainMenu.leaf_tags("host_online")).is_equal(["Play online", "Steam lobby"])
+	assert_array(MainMenu.leaf_tags("bot")).is_equal(["Play", "Against the bot"])
 	assert_str(String(MainMenu.leaf_tags("unknown")[0])).is_equal("Main menu")
 
 
-func test_center_panel_title_is_a_screen_tier_title() -> void:
-	var pv: Array = MainMenu._center_panel("Settings", "", "Options", "This device")
-	var p: HousePanel = auto_free(pv[0])
-	var tt: TitleText = p.get_meta(&"headline")
-	assert_int(tt.tier).is_equal(TitleText.Tier.SCREEN)
-	assert_str(p.tag_label.text).is_equal("THIS DEVICE")
+func test_leaf_is_a_gilt_panel_at_its_design_rect_with_eyebrow_and_title() -> void:
+	var leaf: MenuLeaf = auto_free(MainMenu._leaf("host_online"))
+	assert_str(leaf.eyebrow_label.text).is_equal("PLAY ONLINE  ·  STEAM LOBBY")
+	assert_str(leaf.title_label.text).is_equal("Host Game")
+	assert_vector(leaf.panel_pos).is_equal(Vector2(700, 150))
+	assert_vector(leaf.panel_size).is_equal(Vector2(780, 700))
+	# No scrim and no hold on the screen: the side nav stays live.
+	assert_bool(leaf.scrim).is_false()
+	assert_int(leaf.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 
 
 # ---------------------------------------------------------------- page header (#73)
@@ -157,9 +183,11 @@ func test_page_header_has_screen_title_and_standard_back() -> void:
 
 # ---------------------------------------------------------------- grid gutters (#74)
 
+## Gilt redesign (card-list.png): the grid's cards sit 20 px apart both ways (the pips line adds its own
+## height under each card).
 func test_grid_gutters_are_equal_both_ways() -> void:
-	assert_int(2 * CardBrowser.CELL_PAD + CardBrowser.GRID_MIN_GAP).is_equal(16)
-	assert_int(2 * CardBrowser.CELL_PAD + CardBrowser.ROW_GAP).is_equal(16)
+	assert_int(2 * CardBrowser.CELL_PAD + CardBrowser.GRID_MIN_GAP).is_equal(20)
+	assert_int(2 * CardBrowser.CELL_PAD + CardBrowser.ROW_GAP).is_equal(20)
 
 
 func test_grid_columns_and_centring_inset() -> void:

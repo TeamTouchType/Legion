@@ -50,9 +50,9 @@ var backdrop_a: float = 0.0: set = _set_backdrop
 var land_t: float = 0.0: set = _set_land
 ## Seat (0 / 1) of the player who goes first: their face shows the sun crest, the other the moon.
 var first_seat: int = 0
-## The result title ("You go first" / "Ben goes first"): a TitleText child, so it draws above the
+## The result title ("You go first" / "Ben goes first"): a SeriesTitle child, so it draws above the
 ## veil this control paints (#72).
-var result_title: TitleText
+var result_title: SeriesTitle
 ## K3 (owner, 23 Oct): the area the coin is centred in (the play field), in this control's
 ## coordinates. The control itself covers the whole window, so its uniform dim fills every edge
 ## (top strip, sidebar, hand row) while the coin, its pool of darkness and the title stay on the
@@ -101,9 +101,8 @@ func play(winner_name: String, other_name: String, me_first: bool, seat: int = 0
 	names = [winner_name, other_name]
 	winner_is_me = me_first
 	first_seat = seat
-	result_title = TitleText.make("You go first" if me_first else "%s goes first" % winner_name, TitleText.Tier.HERO, RESULT_PX)
-	result_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Gilt (5 Dec 2026): the gilded capitals of the series pages.
+	result_title = SeriesTitle.new("You go first" if me_first else "%s goes first" % winner_name, RESULT_PX, 8.0)
 	result_title.modulate.a = 0.0
 	add_child(result_title)
 	_place_result()
@@ -233,7 +232,7 @@ func _draw() -> void:
 	_draw_crest(Vector2(0, -R * 0.1), R * 0.46, seat == 0, metal)
 	var nm: String = String(names[face])
 	var letter := nm.substr(0, 1).to_upper() if nm != "" else "?"
-	var font := UIStyle.font_display(700)
+	var font := Gilt.heading_font(0.0, 700)
 	var fs := 20
 	var ts := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	var pos := Vector2(-ts.x / 2.0, R * 0.56 + (font.get_ascent(fs) - font.get_descent(fs)) / 2.0)
@@ -242,7 +241,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# The "COIN FLIP" caption under the result title (the title itself is the TitleText child).
 	if result_a > 0.001:
-		var sf := UIStyle.font_display(600)
+		var sf := Gilt.label_font(4.0)
 		var sub := "COIN FLIP"
 		var ss := sf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
 		var ty := result_title.position.y + result_title.size.y if result_title != null else mid.y + R + RESULT_GAP + 60.0

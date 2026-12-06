@@ -13,9 +13,12 @@ signal back_to_menu
 ## Leave without the main menu's own confirmation (the in-game menu already warned).
 signal leave_to_menu
 
-const SIDEBAR_W := 360.0
+## Width the sidebar takes from the window's right edge (field.png: the panels start at x 1268).
+const SIDEBAR_W := FieldGeo.SIDEBAR_W
+## Height of the old top strip (popups still measure from it).
 const TOP_H := 44.0
-const HAND_H := 190.0
+## Height of the hand band along the bottom (field.png: the hand cards start at y 772).
+const HAND_H := 1000.0 - FieldGeo.HAND_TOP
 const MAX_FX_ENTRIES := 25
 const VERDICT_COLORS := {"good": Color("5fd068"), "bad": Color("e5534b"), "neutral": Color("b9a6e8")}
 
@@ -264,10 +267,11 @@ func _relayout() -> void:
 	_laid_size = size
 	var w := size.x
 	var h := size.y
-	# Wide windows: the sidebar (and its text) grows a little instead of floating in empty space.
-	side_k = clampf(w / 1600.0, 1.0, 1.2)
-	sidebar_w = SIDEBAR_W * side_k
-	play_area = Rect2(0, TOP_H, w - sidebar_w, h - TOP_H - HAND_H)
+	# Gilt field: the sidebar keeps the design's size and hugs the right edge; the field is centred in the
+	# room left of it (FieldGeo.origin).
+	side_k = 1.0
+	sidebar_w = SIDEBAR_W
+	play_area = Rect2(0, 0, w - sidebar_w, h - HAND_H)
 	board.layout(w, h)
 	sidebar.layout(w, h)
 	menu.layout(w)

@@ -1,0 +1,160 @@
+{
+  "id": 45,
+  "prompt": "Two large, oppressive magical portals stand side by side in the middle third of the picture, each set into a tall rectangular frame of stacked dark standing stones with a blocky, gate-like shape, both facing the viewer and angled slightly away from each other. The left portal glows deep blue, the right glows orange. A single beam of white plasma descends from the upper left into the blue portal and leaves the orange portal at a mirrored angle toward the upper right. The setting is a dark, empty night plain, and the lower quarter is simple open ground. The mood is calm and quiet. This is a hand-painted 2D digital painting built from short, flat, angular brush strokes laid side by side like palette-knife dabs, each with visible dry-brush texture and mostly hard edges. It is not low-poly 3D and not flat vector, with no fine strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy render sheen. Values are low-key, with deep navy and indigo shadow close to black. Strongly saturated blue, orange and white accents give punchy contrast, with soft halo glows. Detail is sparse, and the smaller facets cluster on the stones and lit portal edges. The sky and ground are painted in larger, calmer, darker vertical and diagonal strokes of muted blue-black with little detail. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A dark floating cylinder banded in gold hangs at the centre, tilted toward the viewer, its open mouth holding a glowing violet spiral vortex and its far end flaring like a bell. Two thin gold rings set with small violet diamond insets orbit it. At the left edge a hooded, cloaked figure extends one hand, sending a golden stream into the vortex, while a golden arrow of light curves out past the lower ring and arcs down to the right. Below stands a squat stone pedestal with gold diamond inlays and violet gems, among shadowy rock spires. It is a vertical 2:3 portrait composition, with dark cavern air above and the pedestal's base and dark ground below. The mood is uncanny and quiet.\n\nThe image is a hand-painted 2D digital painting built from short, flat, angular brush strokes laid side by side like palette-knife dabs, each with visible dry-brush texture and mostly hard edges. It is not low-poly 3D, not flat vector, and has no fine strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy sheen. The values are low-key, mostly deep navy and indigo near black, with strongly saturated gold and glowing violet accents, punchy contrast and soft halo glows. Detail is sparse, and a hand is five or six strokes. The smaller facets cluster on the subject. The background and ground are painted in larger, calmer, darker vertical and diagonal blue-black strokes with little detail, never flat fills. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:07:26"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:07:26",
+  "rounds": [
+    {
+      "id": "20261204-210402-b0e7",
+      "created": "2026-12-04T21:04:22",
+      "mode": "new",
+      "notes": "Two magical portals embedded into standing rocks, large and oppressive that look slightly like a minecraft nether portal, facing the camera, pointing away from each other, a beam of light entering one form above and leaving the other at a reflected angle, the portals are blue and orange and the beam of light is a white plasma",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Two large, oppressive magical portals stand side by side in the middle third of the picture, each set into a tall rectangular frame of stacked dark standing stones with a blocky, gate-like shape, both facing the viewer and angled slightly away from each other. The left portal glows deep blue, the right glows orange. A single beam of white plasma descends from the upper left into the blue portal and leaves the orange portal at a mirrored angle toward the upper right. The setting is a dark, empty night plain, and the lower quarter is simple open ground. The mood is calm and quiet. This is a hand-painted 2D digital painting built from short, flat, angular brush strokes laid side by side like palette-knife dabs, each with visible dry-brush texture and mostly hard edges. It is not low-poly 3D and not flat vector, with no fine strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy render sheen. Values are low-key, with deep navy and indigo shadow close to black. Strongly saturated blue, orange and white accents give punchy contrast, with soft halo glows. Detail is sparse, and the smaller facets cluster on the stones and lit portal edges. The sky and ground are painted in larger, calmer, darker vertical and diagonal strokes of muted blue-black with little detail. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261204-210402-b0e7-1.png",
+        "20261204-210402-b0e7-2.png",
+        "20261204-210402-b0e7-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-210218-bea8",
+      "created": "2026-12-04T21:02:42",
+      "mode": "new",
+      "notes": "Two magical portals embedded into standing rocks, large and oppressive that look slightly like a minecraft nether portal, facing the camera, one pointing up slightly and one down slightly, a beam of light entering one and leaving another at a reflected angle, the portals are blue and orange and the beam of light is a white plasma",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Two large, oppressive magical portals set into massive standing rocks, side by side in the middle third and facing the camera. Each is a rough rectangular frame of stacked, blocky dark stone, faintly like a Minecraft nether portal. The left tilts slightly upward and glows saturated blue; the right tilts slightly downward and glows saturated orange. One beam of white plasma enters the blue portal and leaves the orange one at a reflected angle. A simple, empty lower quarter of bare ground under a quiet night sky; calm, still and ominous. A hand-painted 2D digital painting of short, flat, angular brush strokes laid side by side like palette-knife dabs, with visible dry-brush texture and mostly hard edges; not low-poly 3D, not flat vector, no fine strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy render sheen. Low-key values: deep navy and indigo shadow near black, with only the portals and beam rising bright against cold blue darks, punchy contrast and soft halo glows. Sparse detail; smaller facets cluster on the stone frames. Sky and ground use larger, calmer, darker strokes of muted blue-black in the same brushy technique, not flat fills. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-210218-bea8-1.png",
+        "20261204-210218-bea8-2.png",
+        "20261204-210218-bea8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-210059-f0bb",
+      "created": "2026-12-04T21:01:25",
+      "mode": "change",
+      "notes": "No mages/humans/characters in the image, two magical portals embedded into standing rocks, large and oppressive, facing the camera, one pointing up slightly and one down slightly, a beam of light entering one and leaving another at a reflected angle, the portals are blue and orange and the beam of light is a white plasma",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Two huge magical portals set into massive standing rocks loom side by side, both facing the camera; the left portal glows blue and tilts slightly upward, the right glows orange and tilts slightly downward. A white plasma beam shoots into the blue portal, then bursts out of the orange one at a mirrored, reflected angle. There are no people or creatures, only the stones on dark ground. The mood is heavy, oppressive and uncanny. It is a vertical 2:3 portrait composition.\n\nThe image is a hand-painted 2D digital painting of short, flat, angular brush strokes laid side by side like palette-knife dabs, with dry-brush texture and mostly hard edges. It is not low-poly 3D, not flat vector, with no fine strands, cross-hatching, smooth gradients, photographic detail or glossy sheen. The values are low-key, mostly deep navy and indigo near black. The saturated blue, orange and white glows give punchy contrast and soft halos. Detail is sparse, with the smaller facets on the stones and portal rims. The sky and ground are painted in larger, calmer, darker vertical and diagonal blue-black strokes, never flat fills. No text, no frame, no border.",
+      "images": [
+        "20261204-210059-f0bb-1.png",
+        "20261204-210059-f0bb-2.png",
+        "20261204-210059-f0bb-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-205714-d162",
+      "created": "2026-12-04T20:57:41",
+      "mode": "change",
+      "notes": "No mages/humans/characters in the image, two magical portals facing the camera, one pointing up slightly and one down slightly, a beam of light entering one and leaving another at a reflected angle, the portals are blue and orange and the beam of light is a white plasma",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Two magical portals float in a dark, empty cavern, both round glowing openings facing the viewer: a vivid blue portal above, tilted slightly upward, and a vivid orange portal below, tilted slightly downward. A beam of white plasma streaks in from the lower left into the orange portal and bursts out of the blue portal toward the upper right at a mirrored, reflected angle. There are no people, figures or creatures. It is a vertical 2:3 portrait composition with an uncanny, charged mood. It is a hand-painted 2D digital painting of short, flat, angular brush strokes laid side by side like palette-knife dabs, with dry-brush texture and mostly hard edges. It is not low-poly 3D, not flat vector, and has no fine strands, cross-hatching, smooth gradients, photographic detail or glossy sheen. Values are low-key, mostly deep navy and indigo near black. Strongly saturated blue, orange and white plasma accents give punchy contrast with soft halo glows. Detail is sparse, and the smaller facets cluster on the portal rims and the beam. The background is painted in larger, calmer, darker vertical and diagonal blue-black strokes with little detail, never flat fills. No text, no frame, no border.",
+      "images": [
+        "20261204-205714-d162-1.png",
+        "20261204-205714-d162-2.png",
+        "20261204-205714-d162-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-205406-6f67",
+      "created": "2026-12-04T20:54:33",
+      "mode": "change",
+      "notes": "No mages/humans/characters in the image, two magical portals with a beam of light entering one and leaving another at a relfected angle",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Two floating magical portals, gold rings framing swirling violet vortices, hang in an empty dark cavern, one high on the left and one lower on the right. A golden beam of light slants down into the left portal and leaves the right portal at the mirrored angle, like light reflected off a mirror. No people or creatures. Vertical 2:3 portrait composition; the mood is uncanny and still. A hand-painted 2D digital painting of short, flat, angular brush strokes laid side by side like palette-knife dabs, with dry-brush texture and mostly hard edges; not low-poly 3D, not flat vector, no fine strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy sheen. Low-key and dark: mostly deep navy and indigo near black, with small strongly saturated gold and glowing violet accents, punchy contrast and soft halo glows. Detail is sparse; smaller facets cluster on the portals and their lit edges. The background and ground are larger, calmer, darker strokes of muted blue-black with little detail, never flat fills. No text, no frame, no border.",
+      "images": [
+        "20261204-205406-6f67-1.png",
+        "20261204-205406-6f67-2.png",
+        "20261204-205406-6f67-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-205026-4776",
+      "created": "2026-12-04T20:51:05",
+      "mode": "change",
+      "notes": "No mages/humans/characters in the image, just a perfectly straight magical cylinder redirecting a beam, of light entering one end and leaving the other",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A perfectly straight cylinder of dark metal with a few plain gold bands floats at a slight tilt in an empty dark cavern, with no people or figures anywhere. A straight beam of gold light enters its lower open end, and a straight beam of glowing violet light leaves its upper end on a new course. It is a vertical 2:3 portrait composition, uncanny and quiet. The image is a hand-painted 2D digital painting built from short, flat, angular brush strokes laid side by side like palette-knife dabs, each with visible dry-brush texture and mostly hard edges. It is not low-poly 3D, not flat vector, and has no fine strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy render sheen. The values are low-key, with deep navy and indigo shadow close to black and small accents of strongly saturated warm gold and glowing violet, for punchy contrast and soft halo glows. Detail is sparse, and the smaller facets cluster on the cylinder and its lit edges. The quiet background and ground are larger, calmer, darker vertical and diagonal blue-black strokes in the same brushy technique, not flat fills. No text, no frame, no border.",
+      "images": [
+        "20261204-205026-4776-1.png",
+        "20261204-205026-4776-2.png",
+        "20261204-205026-4776-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:07:26",
+      "action": "replaced",
+      "round": "20261204-210402-b0e7",
+      "option": 3,
+      "backup": "20261204-210726.webp",
+      "prev_prompt": "A dark floating cylinder banded in gold hangs at the centre, tilted toward the viewer, its open mouth holding a glowing violet spiral vortex and its far end flaring like a bell. Two thin gold rings set with small violet diamond insets orbit it. At the left edge a hooded, cloaked figure extends one hand, sending a golden stream into the vortex, while a golden arrow of light curves out past the lower ring and arcs down to the right. Below stands a squat stone pedestal with gold diamond inlays and violet gems, among shadowy rock spires. It is a vertical 2:3 portrait composition, with dark cavern air above and the pedestal's base and dark ground below. The mood is uncanny and quiet.\n\nThe image is a hand-painted 2D digital painting built from short, flat, angular brush strokes laid side by side like palette-knife dabs, each with visible dry-brush texture and mostly hard edges. It is not low-poly 3D, not flat vector, and has no fine strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy sheen. The values are low-key, mostly deep navy and indigo near black, with strongly saturated gold and glowing violet accents, punchy contrast and soft halo glows. Detail is sparse, and a hand is five or six strokes. The smaller facets cluster on the subject. The background and ground are painted in larger, calmer, darker vertical and diagonal blue-black strokes with little detail, never flat fills. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from short, flat, angular brush strokes laid side by side like palette-knife dabs, each with visible dry-brush texture inside it and mostly hard edges. It is not low-poly 3D, not flat vector, and has no fine strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy render sheen. The values are low-key and dark: most of the picture sits in deep navy and indigo shadow close to black, and only small accents rise to mid-bright. Those accents are strongly saturated warm gold highlights and glowing violet, set against the cold blue darks for strong, punchy contrast and soft halo glows around the light sources. Detail is sparse: a hand is five or six strokes, and the smaller angular facets cluster on the subject and its lit edges. The quiet background and open ground are painted in larger, calmer, darker vertical and diagonal strokes of muted blue-black with little detail, in the same brushy technique rather than flat fills.",
+  "style_from": "45.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

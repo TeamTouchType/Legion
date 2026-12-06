@@ -21,7 +21,7 @@ const CALM_FLAG := "--calm"
 const BACKGROUND_FPS := 30
 const DECKBUILDER_SHOT_DRIVER := "res://src/dev/deck_builder_shot_driver.gd"
 
-## Current non-game screen: the MainMenu, DeckBuilder or CardListScreen (null during a game).
+## Current non-game screen: the MainMenu, DeckListScreen, DeckBuilder or CardListScreen (null during a game).
 var menu: Control
 ## Steam status line of the main menu (null while no menu is shown).
 var status_label: Label
@@ -145,9 +145,6 @@ func _parse_cmdline() -> void:
 		if a.begins_with("--bot-shots="):
 			_run_driver("res://src/dev/bot_driver.gd", a.split("=", true, 1)[1])
 			return
-		if a.begins_with("--f04-series-shots="):
-			_run_driver("res://src/dev/f04_series_driver.gd", a.split("=", true, 1)[1])
-			return
 		if a.begins_with("--duelui-shots="):
 			_run_driver("res://src/dev/duel_ui_release_driver.gd", a.split("=", true, 1)[1])
 			return
@@ -162,9 +159,6 @@ func _parse_cmdline() -> void:
 			return
 		if a.begins_with("--nbatcha-shots="):   # owner feedback 16 Nov, items A1-A8
 			_run_driver("res://src/dev/n_batch_a_shots.gd", a.split("=", true, 1)[1])
-			return
-		if a.begins_with("--pbatcha-shots="):   # owner feedback 18 Nov, items A1-A12
-			_run_driver("res://src/dev/p_batch_a_shots.gd", a.split("=", true, 1)[1])
 			return
 		if a.begins_with("--rewardsv2-shots="):   # rewards v2, card upgrades, draft bonus card (24 Nov)
 			_run_driver("res://src/dev/rewards_v2_shots.gd", a.split("=", true, 1)[1])
@@ -309,20 +303,50 @@ func _show_menu() -> void:
 	m.tutorial_requested.connect(func(lesson: int): _go(func(): _start_tutorial(lesson)))
 
 
+## The main menu's deck builder entry (Gilt redesign, owner 5 Dec 2026: Decks = the deck list page,
+## clicking a deck opens the builder): the Decks page.
 func _show_deck_builder() -> void:
+	_show_decks()
+
+
+## The Decks page (deck list): Back -> main menu, COLLECTION tab -> the card list, a deck -> the builder.
+func _show_decks() -> void:
+	_clear_screens()
+	var dl := DeckListScreen.new()
+	menu = dl
+	add_child(dl)
+	dl.closed.connect(func(): _go(_show_menu))
+	dl.collection_requested.connect(func(): _go(_show_card_list))
+	dl.open_requested.connect(func(n: String, cards: Array, kind: String): _go(func(): _open_deck_builder(n, cards, kind)))
+
+
+## The deck builder on deck `deck_name` (`kind` "saved"), an unsaved copy of `cards` ("copy") or a new
+## deck ("new"). Back returns to the Decks page; the COLLECTION tab goes to the card list.
+func _open_deck_builder(deck_name: String = "", cards: Array = [], kind: String = "new") -> void:
 	_clear_screens()
 	var db := DeckBuilder.new()
 	menu = db
 	add_child(db)
-	db.closed.connect(func(): _go(_show_menu))
+	match kind:
+		"saved":
+			if not db.open_saved(deck_name):
+				db.new_deck()
+		"copy":
+			db.start_copy(deck_name, cards)
+		_:
+			db.new_deck()
+	db.closed.connect(func(): _go(_show_decks))
+	db.collection_requested.connect(func(): _go(_show_card_list))
 
 
+## The Collection (card list): Back -> main menu, DECKS tab -> the Decks page.
 func _show_card_list() -> void:
 	_clear_screens()
 	var cl := CardListScreen.new()
 	menu = cl
 	add_child(cl)
 	cl.closed.connect(func(): _go(_show_menu))
+	cl.decks_requested.connect(func(): _go(_show_decks))
 
 
 func _on_menu_requested() -> void:

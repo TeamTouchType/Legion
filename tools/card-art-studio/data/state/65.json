@@ -1,0 +1,56 @@
+{
+  "id": 65,
+  "prompt": "Null, a colossal lightning dragon of floating blue-black stone segments joined by crackling white-blue lightning, coils in a vast spiral across a stormy sky. Its angular beaked head sits upper right, crowned with branching lightning antlers, and wing-like lightning streaks fan out upper left. Thin light beams fall to a ruined gothic city, small dark figures suspended in them, with broken towers and a rocky ledge at lower left. This is a vertical 2:3 portrait composition with the central scene kept as is. The storm sky continues upward so the antlers and lightning wings sit fully inside the frame with space around them. Below, the ground continues into dark rubble and a rocky foreground anchoring the bottom edge. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the dragon and ruins are flat, hard-edged angular planes, each one knife-like stroke with faint brush texture, with no fine texture, no cross-hatching, no smooth gradients on the subject and no glossy render. The sky is broad, soft-edged, rounded, low-contrast strokes, never faceted, with no blur or bokeh. The image is dark and low-key, with near-black darks and small near-white highlights. Saturated cobalt and ultramarine dominate, crisp radiating white-blue light, ominous and arcane. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Null, a colossal lightning dragon built of floating blue-black stone segments joined by crackling white-blue lightning, coils in a vast spiral across a stormy sky, its angular beaked head at upper right crowned with branching lightning antlers, wing-like lightning streaks fanning out at upper left. Thin beams of light fall from its body to a ruined gothic city below, small dark figures suspended in them; broken towers and a rocky ledge fill the lower left. Vertical 2:3 portrait composition: more storm sky and coils above, more rubble and city foundations below. A hand-painted 2D digital painting, not low-poly 3D and not flat vector. The dragon and ruins are flat, hard-edged, angular planes of colour, each a single knife-like stroke with faint brush texture. There is no fine texture, no cross-hatching, no smooth gradients on the subject and no glossy render. Sky and clouds are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large low-contrast shapes, never faceted or tiled, with no blur or bokeh. The image is dark and low-key with near-black darks and small near-white highlights. Strongly saturated cobalt and ultramarine blues dominate, with almost no warm colour. Intense white-blue light spreads in crisp radiating streaks. The mood is ominous and arcane. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:41:53"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:41:53",
+  "rounds": [
+    {
+      "id": "20261204-214054-ced2",
+      "created": "2026-12-04T21:41:18",
+      "mode": "change",
+      "notes": "better framing",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261204-214054-ced2-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Null, a colossal lightning dragon of floating blue-black stone segments joined by crackling white-blue lightning, coils in a vast spiral across a stormy sky. Its angular beaked head sits upper right, crowned with branching lightning antlers, and wing-like lightning streaks fan out upper left. Thin light beams fall to a ruined gothic city, small dark figures suspended in them, with broken towers and a rocky ledge at lower left. This is a vertical 2:3 portrait composition with the central scene kept as is. The storm sky continues upward so the antlers and lightning wings sit fully inside the frame with space around them. Below, the ground continues into dark rubble and a rocky foreground anchoring the bottom edge. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the dragon and ruins are flat, hard-edged angular planes, each one knife-like stroke with faint brush texture, with no fine texture, no cross-hatching, no smooth gradients on the subject and no glossy render. The sky is broad, soft-edged, rounded, low-contrast strokes, never faceted, with no blur or bokeh. The image is dark and low-key, with near-black darks and small near-white highlights. Saturated cobalt and ultramarine dominate, crisp radiating white-blue light, ominous and arcane. No text, no frame, no border.",
+      "images": [
+        "20261204-214054-ced2-1.png",
+        "20261204-214054-ced2-2.png",
+        "20261204-214054-ced2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:41:53",
+      "action": "replaced",
+      "round": "20261204-214054-ced2",
+      "option": 2,
+      "backup": "20261204-214153.webp",
+      "prev_prompt": "Null, a colossal lightning dragon built of floating blue-black stone segments joined by crackling white-blue lightning, coils in a vast spiral across a stormy sky, its angular beaked head at upper right crowned with branching lightning antlers, wing-like lightning streaks fanning out at upper left. Thin beams of light fall from its body to a ruined gothic city below, small dark figures suspended in them; broken towers and a rocky ledge fill the lower left. Vertical 2:3 portrait composition: more storm sky and coils above, more rubble and city foundations below. A hand-painted 2D digital painting, not low-poly 3D and not flat vector. The dragon and ruins are flat, hard-edged, angular planes of colour, each a single knife-like stroke with faint brush texture. There is no fine texture, no cross-hatching, no smooth gradients on the subject and no glossy render. Sky and clouds are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large low-contrast shapes, never faceted or tiled, with no blur or bokeh. The image is dark and low-key with near-black darks and small near-white highlights. Strongly saturated cobalt and ultramarine blues dominate, with almost no warm colour. Intense white-blue light spreads in crisp radiating streaks. The mood is ominous and arcane. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector: the subject and whatever it touches are built from flat, hard-edged, angular planes of colour, each laid in as a single knife-like stroke with faint brush texture inside it, so a hand would be only three or four strokes and a face about half a dozen, with no fine texture, no individual strands, no cross-hatching, no smooth gradients on the subject and no glossy render or photographic detail. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, simplified into a few large low-contrast shapes with little detail and visible soft brush texture, never angular, faceted, shard-like, mosaic or tiled, and never photographic, with no depth-of-field blur, bokeh or realistic fog. The picture is dark and low-key, most of it in deep shadow tones around a quarter brightness, with true near-black darks in the heaviest shapes and only small, sharp areas reaching near-white, so contrast is strong and the darks stay dark. Colour is strongly saturated and dominated by deep cobalt and ultramarine blues against blue-black, with cooler pale blues in the mid-tones and almost no warm colour. The light comes from a few intense white-blue sources whose glow spreads as crisp radiating streaks across the subject, while the background stays muted and quiet beneath it.",
+  "style_from": "65.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

@@ -1,7 +1,10 @@
 class_name GameLog
 extends RefCounted
-## Sidebar game log: appends only new entries of the current game, colours lines by kind and
-## turns card names into links that open the card's details.
+## Sidebar game log (Gilt field, owner 5 Dec 2026; field.png / fieldlib `sideLog`): a framed Gilt panel
+## with the "GAME LOG" eyebrow and its Hide toggle, turn separators ("TURN 1 · YOU" between faded gold
+## lines) and icon-led entries in EB Garamond (a gem for AP, layers for draws, sparkles for summons, a
+## spark for triggers...). Appends only new entries of the current game, colours lines by kind and turns
+## card names into links that open the card's details.
 
 ## Entries shown when (re)attaching; the full history is one click away.
 const LOG_BACKFILL := 100
@@ -15,7 +18,7 @@ const CROWN_PX := 15
 ## The host screen this component works on.
 var gs: GameScreen
 ## Panel holding the log.
-var panel: PanelContainer
+var panel: Container
 ## Rich text label showing the game log.
 var label: RichTextLabel
 
@@ -34,19 +37,20 @@ func _init(screen: GameScreen) -> void:
 
 
 ## Builds the log panel into the sidebar column and returns it.
-func build(col: VBoxContainer) -> PanelContainer:
-	panel = GameUi.side_panel()
+func build(col: VBoxContainer) -> Container:
+	panel = GameUi.gilt_panel()
+	panel.name = "GameLog"
 	panel.size_flags_vertical = Control.SIZE_FILL   # #48: a fixed share of the sidebar (GameSidebar.log_height)
 	col.add_child(panel)
 	var lv := VBoxContainer.new()
-	UIStyle.pad(lv, "sm")
+	lv.add_theme_constant_override("separation", 10)
 	panel.add_child(lv)
-	# H11 (owner, 21 Oct): the header carries the collapse / expand toggle at its right.
+	# H11 / N batch: the header carries the size toggle and the Hide / Show toggle at its right.
 	var head := HBoxContainer.new()
 	head.name = "LogHead"
-	head.add_theme_constant_override("separation", UIStyle.sp("sm"))
+	head.add_theme_constant_override("separation", 6)
 	lv.add_child(head)
-	var title := GameUi.header("Game log")
+	var title := GameUi.gilt_header("Game log")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	toggle = LogToggle.new(GameLog.expanded())
@@ -54,38 +58,26 @@ func build(col: VBoxContainer) -> PanelContainer:
 	toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	toggle.pressed.connect(func(): set_expanded(not GameLog.expanded()))
 	head.add_child(toggle)
-	# N batch (owner, 16 Nov): Hide folds the log to a thin "Game log" bar; Show brings it back.
-	hide_btn = UIStyle.secondary_button("Hide", 12)
+	# N batch (owner, 16 Nov): Hide folds the log to its header; Show brings it back (field.png "Hide ^").
+	hide_btn = FieldButton.ghost("Hide", 13)
 	hide_btn.name = "LogHide"
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var hsb := hide_btn.get_theme_stylebox(st)
-		hsb.content_margin_left = 10
-		hsb.content_margin_right = 10
-		hsb.content_margin_top = 0
-		hsb.content_margin_bottom = 0
-	hide_btn.custom_minimum_size = Vector2(0, LogToggle.SIZE.y)
+	hide_btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hide_btn.add_theme_constant_override("h_separation", 8)
+	hide_btn.custom_minimum_size = Vector2(0, 22)
 	hide_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hide_btn.set_meta(Sfx.BUTTON_META, "none")   # set_hidden plays toggle_on / toggle_off
 	hide_btn.pressed.connect(func(): set_hidden(not GameLog.hidden()))
 	head.add_child(hide_btn)
-	head.move_child(hide_btn, toggle.get_index())
-	# #46: an F3 ink well with leather grain (not a terminal-black box), 14 px padding and md between
-	# the text and its scrollbar.
+	# The entries sit on the panel itself (no inner well).
 	var lbg := PanelContainer.new()
-	var lsb := UIStyle.inset_style(UIStyle.PANEL_INK, 6, LOG_GRAIN)
-	lsb.base.content_margin_left = LOG_PAD
-	# D5: 12 px above and below the text; the scrollbar track sits 6 px in from the frame (§1.4.2).
-	lsb.base.content_margin_top = UIStyle.CONTENT_FLOOR
-	lsb.base.content_margin_bottom = UIStyle.CONTENT_FLOOR
-	lsb.base.content_margin_right = 6
-	lsb.base = lsb.base
-	lbg.add_theme_stylebox_override("panel", lsb)
+	lbg.name = "LogWell"
+	lbg.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	lbg.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_child(lbg)
 	well = lbg
 	label = RichTextLabel.new()
 	var tsb := StyleBoxEmpty.new()
-	tsb.content_margin_right = UIStyle.SCROLL_CONTENT_GAP
+	tsb.content_margin_right = 6
 	label.add_theme_stylebox_override("normal", tsb)
 	label.install_effect(LogFreshFx.new())
 	label.bbcode_enabled = true
@@ -93,17 +85,24 @@ func build(col: VBoxContainer) -> PanelContainer:
 	label.scroll_following = true
 	label.selection_enabled = true
 	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("normal_font_size", 14)
-	label.add_theme_font_size_override("bold_font_size", 14)
-	label.add_theme_constant_override("line_separation", 3)
+	label.add_theme_font_override("normal_font", Gilt.body_font())
+	label.add_theme_font_override("bold_font", Gilt.body_font(600))
+	label.add_theme_font_override("italics_font", Gilt.font("bi", 400))
+	label.add_theme_font_size_override("normal_font_size", ENTRY_PX)
+	label.add_theme_font_size_override("bold_font_size", ENTRY_PX)
+	label.add_theme_font_size_override("italics_font_size", ENTRY_PX)
+	label.add_theme_color_override("default_color", Gilt.PARCH)
+	label.add_theme_constant_override("line_separation", 2)
+	label.add_theme_constant_override("table_v_separation", 6)
+	label.add_theme_constant_override("table_h_separation", 8)
 	label.meta_underlined = false
 	# Card names in the log are links: the pointer shows it and a click opens the card's details.
 	label.meta_hover_started.connect(func(m): if str(m).begins_with("card:"): label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND)
 	label.meta_hover_ended.connect(func(_m): label.mouse_default_cursor_shape = Control.CURSOR_ARROW)
 	StatusHelp.watch_rich(label)
 	lbg.add_child(label)
-	# H1 release check: lines scrolled up out of view no longer stop on a cut glyph at the well's top
-	# edge; they sink into a short ink fade, shown only while earlier lines are hidden.
+	# H1 release check: lines scrolled up out of view sink into a short fade at the top, shown only while
+	# earlier lines are hidden.
 	top_fade = TopFade.new()
 	top_fade.name = "TopFade"
 	label.add_child(top_fade)
@@ -114,11 +113,17 @@ func build(col: VBoxContainer) -> PanelContainer:
 	return panel
 
 
+## Entry text size (field.png: EB Garamond 13.5 / 18).
+const ENTRY_PX := 14
+## Icon size of an entry (12 px) and of the turn separator's lines (their width).
+const ICON_PX := 12
+
+
 ## The ink fade over the top of the log text (visible while the log is scrolled down).
 var top_fade: Control
 ## H11: the collapse / expand button in the log header.
 var toggle: LogToggle
-## N batch: the Hide / Show button in the log header, and the log's ink well (hidden with the log).
+## N batch: the Hide / Show button in the log header, and the log's body (hidden with the log).
 var hide_btn: Button
 var well: Control
 
@@ -175,7 +180,8 @@ func _apply_hidden() -> void:
 		toggle.visible = not h
 	if hide_btn != null:
 		hide_btn.text = "Show" if h else "Hide"
-		hide_btn.tooltip_text = "Show the game log" if h else "Hide the game log to a thin bar"
+		hide_btn.icon = Gilt.icon_tex("chevron-down" if h else "chevron-up", 14, Gilt.GOLD)
+		hide_btn.tooltip_text = "Show the game log" if h else "Hide the game log to its header"
 
 
 # ---------------------------------------------------------------- H11 log size
@@ -230,12 +236,12 @@ func set_expanded(on: bool, persist: bool = true) -> void:
 		gs.sidebar.animate_log()
 
 
-## H11: the log header's collapse / expand button: a small iron plate with a gold chevron pointing
-## down while the log is short (more to show) and up while it is tall; the chevron turns over on a
-## toggle. A JuicyButton (hover lift, press, the shared hover cue); the click sound is the toggle's.
+## H11: the log header's size button: a double chevron in gold (no box), pointing down while the log is
+## short (more to show) and up while it is tall; it turns over on a toggle. A JuicyButton (hover lift,
+## press, the shared hover cue); the click sound is the toggle's.
 class LogToggle extends JuicyButton:
-	const SIZE := Vector2(30, 24)
-	## 0 = chevron down (short log), 1 = up (tall log); eased by set_open.
+	const SIZE := Vector2(22, 22)
+	## 0 = chevrons down (short log), 1 = up (tall log); eased by set_open.
 	var turn: float = 0.0:
 		set(v):
 			turn = v
@@ -244,13 +250,8 @@ class LogToggle extends JuicyButton:
 
 	func _init(is_open: bool = false) -> void:
 		super()
-		UIStyle.style_button(self, "secondary")
-		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			var sb := get_theme_stylebox(st)
-			sb.content_margin_left = 0
-			sb.content_margin_right = 0
-			sb.content_margin_top = 0
-			sb.content_margin_bottom = 0
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		custom_minimum_size = SIZE
 		focus_mode = Control.FOCUS_NONE
 		set_meta(Sfx.BUTTON_META, "none")   # set_expanded plays toggle_on / toggle_off
@@ -258,7 +259,7 @@ class LogToggle extends JuicyButton:
 		turn = 1.0 if is_open else 0.0
 		_tip()
 
-	## Shows the tall (`on`) or short state, turning the chevron (instant under reduce motion).
+	## Shows the tall (`on`) or short state, turning the chevrons (instant under reduce motion).
 	func set_open(on: bool) -> void:
 		open = on
 		_tip()
@@ -275,12 +276,12 @@ class LogToggle extends JuicyButton:
 	func _draw() -> void:
 		super()
 		var c := size / 2.0
-		var w := 6.0
-		var h := 3.5 * cos(turn * PI)   # +: pointing down, -: pointing up
-		var col := UIStyle.GOLD_HI if _hover else UIStyle.GOLD
-		var pts := PackedVector2Array([c + Vector2(-w, -h), c + Vector2(0, h), c + Vector2(w, -h)])
-		draw_polyline(pts, Color(0, 0, 0, 0.5), 3.6, true)
-		draw_polyline(pts, col, 2.0, true)
+		var w := 4.5
+		var h := 2.6 * cos(turn * PI)   # +: pointing down, -: pointing up
+		var col := Gilt.GOLD_L if _hover else Gilt.GOLD
+		for dy in [-3.0, 3.0]:
+			var o := c + Vector2(0, dy)
+			draw_polyline(PackedVector2Array([o + Vector2(-w, -h), o + Vector2(0, h), o + Vector2(w, -h)]), col, 1.4, true)
 
 
 class TopFade extends Control:
@@ -293,8 +294,8 @@ class TopFade extends Control:
 		offset_right = -float(UIStyle.SCROLL_CONTENT_GAP)   # clear of the scrollbar
 
 	func _draw() -> void:
-		var top := Color(UIStyle.PANEL_INK, 0.95)
-		var clear := Color(UIStyle.PANEL_INK, 0.0)
+		var top := Color(Gilt.PANEL_FILL, 0.95)
+		var clear := Color(Gilt.PANEL_FILL, 0.0)
 		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, size.y), Vector2(0, size.y)]),
 			PackedColorArray([top, top, clear, clear]))
 
@@ -332,11 +333,11 @@ func render() -> void:
 		label.clear()
 		_seq_shown = 0
 		_game = game_no
-		label.append_text("[color=#f2b544][b]Game %d[/b][/color]\n" % game_no)
+		_separator("GAME %d" % game_no, "")
 		# Re-attaching (hot-seat seat swap, reconnect) must not re-parse the whole history.
 		if entries.size() > LOG_BACKFILL and not _full:
 			_seq_shown = int(entries[entries.size() - LOG_BACKFILL - 1]["seq"])
-			label.append_text("[color=#d4a64a][url=show_all](%d earlier entries — click to show the full history)[/url][/color]\n" % (entries.size() - LOG_BACKFILL))
+			label.append_text("[center][color=#d4af6a][url=show_all](%d earlier entries)[/url][/color][/center]\n" % (entries.size() - LOG_BACKFILL))
 		_full = false
 	# Only walk the new tail of the log, not the whole array every view.
 	var start := entries.size()
@@ -346,13 +347,14 @@ func render() -> void:
 	var animate := not fresh_game and not UIStyle.reduce_motion
 	var t0 := Time.get_ticks_msec()
 	var n_new := 0
+	var me_name := String(gs.pv(gs.me()).get("name", "")) if not gs.is_spectator() else ""
 	for i in range(start, entries.size()):
 		var e: Dictionary = entries[i]
 		_seq_shown = e["seq"]
 		var t: String = e["text"]
 		if t == "":
 			continue
-		var col := "#ddd4c0"
+		var col := "#e4d6ba"
 		var bold := false
 		var fresh_open := ""
 		var fresh_close := ""
@@ -361,35 +363,115 @@ func render() -> void:
 			fresh_close = "[/fresh]"
 			n_new += 1
 		if t.begins_with("—"):
-			# Turn header: a centred divider ("TURN 2 · BEN") with breathing room above it.
-			var head := t.trim_prefix("—").trim_suffix("—").strip_edges().replace(": ", " · ").to_upper()
-			# L10: the rules are em dashes in the house face (box-drawing lines fell back to a system font).
-			label.append_text("\n[center]%s[color=#8a7350]———  [/color][color=#f0cf7a][b]%s[/b][/color][color=#8a7350]  ———[/color]%s[/center]\n" % [fresh_open, head.replace("[", "("), fresh_close])
+			# Turn header: a centred separator between faded gold lines ("TURN 2 · YOU").
+			var head := t.trim_prefix("—").trim_suffix("—").strip_edges()
+			var parts := head.split(": ", true, 1)
+			if parts.size() == 2 and me_name != "" and String(parts[1]) == me_name:
+				head = "%s: You" % parts[0]
+			_separator(head.replace(": ", " · ").to_upper().replace("[", "("), fresh_open, fresh_close)
 			continue
 		if t.begins_with("GAME OVER"):
-			# #47: the winner line in gold after a crown (no off-palette magenta).
-			label.add_image(crown_texture(), CROWN_PX, CROWN_PX, Color.WHITE, INLINE_ALIGNMENT_CENTER)
-			label.append_text(" %s[color=%s][b]%s[/b][/color]%s\n" % [fresh_open, WIN_COLOR, StatusHelp.linkify(_tint_names(t.replace("[", "(").replace("]", ")"), WIN_COLOR)), fresh_close])
+			# #47: the winner line in gold after a crown.
+			_entry("crown", Color(WIN_COLOR), "%s[color=%s][b]%s[/b][/color]%s" % [fresh_open, WIN_COLOR, StatusHelp.linkify(_tint_names(t.replace("[", "(").replace("]", ")"), WIN_COLOR)), fresh_close])
 			continue
-		elif t.contains(" Damage") and t.contains("(HP "):
-			col = "#ff8a8a"
-		elif t.contains(" heals ") and t.contains("(HP "):
-			col = "#8fe3a8"
-		elif t.contains("activates Trap"):
-			col = "#" + UIStyle.category_text_color("trap").to_html(false)
-			bold = true
-		elif t.contains("activates set Spell"):
-			col = "#" + UIStyle.category_text_color("spell").to_html(false)
-			bold = true
-		elif t.begins_with("Battle:"):
-			col = "#ffd84a"
+		var kind := entry_kind(t)
+		match kind:
+			"damage": col = "#ff8a8a"
+			"heal": col = "#8fe3a8"
+			"trap":
+				col = "#" + UIStyle.category_text_color("trap").to_html(false)
+				bold = true
+			"spell":
+				col = "#" + UIStyle.category_text_color("spell").to_html(false)
+				bold = true
+			"battle": col = "#f3dda4"
 		# Card names link to the card; status names show their effect on hover (2026-10-18).
 		var body := StatusHelp.linkify(_tint_names(t.replace("[", "(").replace("]", ")"), col))
 		if bold:
 			body = "[b]%s[/b]" % body
-		label.append_text("%s[color=%s]%s[/color]%s\n" % [fresh_open, col, body, fresh_close])
+		var ic: Array = ENTRY_ICONS.get(kind, ENTRY_ICONS["other"])
+		_entry(String(ic[0]), ic[1], "%s[color=%s]%s[/color]%s" % [fresh_open, col, body, fresh_close])
 	if n_new > 0:
 		_settle_fresh_at(t0 + (n_new - 1) * LogFreshFx.STAGGER_MS + int(LogFreshFx.GLOW_S * 1000.0))
+
+
+## Entry kind -> [Lucide icon, its colour] (fieldlib sideLog: gem for AP, layers for draws, sparkles for
+## summons, zap for triggers).
+const ENTRY_ICONS := {
+	"ap": ["gem", Color("d4af6a")], "draw": ["layers", Color("a89a82")], "summon": ["sparkles", Color("7bd08f")],
+	"trigger": ["zap", Color("ebc64c")], "damage": ["heart-crack", Color("e8605a")], "heal": ["heart", Color("7bd08f")],
+	"trap": ["triangle-alert", Color("e8605a")], "spell": ["wand-sparkles", Color("7bd08f")], "battle": ["swords", Color("f3dda4")],
+	"destroy": ["skull", Color("a89a82")], "status": ["flame", Color("e8a64a")], "transform": ["rotate-3d", Color("b9a6e8")],
+	"other": ["circle-dot", Color(0.659, 0.604, 0.51, 0.7)],
+}
+
+
+## The kind of a log line (its icon and colour): read from the authority's wording.
+static func entry_kind(t: String) -> String:
+	var l := t.to_lower()
+	if t.contains(" Damage") and t.contains("(HP "):
+		return "damage"
+	if t.contains(" heals ") and t.contains("(HP "):
+		return "heal"
+	if t.contains("activates Trap"):
+		return "trap"
+	if t.contains("activates set Spell") or l.contains(" cast"):
+		return "spell"
+	if t.begins_with("Battle:") or l.contains(" attacks"):
+		return "battle"
+	if t.begins_with("Trigger"):
+		return "trigger"
+	if l.contains(" ap "):
+		if l.contains("summon"):
+			return "summon"
+		return "ap"
+	if l.contains("summon") or l.contains(" sets "):
+		return "summon"
+	if l.contains(" draw"):
+		return "draw"
+	if l.contains("destroyed") or l.contains(" sent to ") or l.contains("sacrific"):
+		return "destroy"
+	if l.contains("transform"):
+		return "transform"
+	if l.contains("apply") or l.contains(" gains ") or l.contains(" loses "):
+		return "status"
+	if l.ends_with("ap.") or l.contains("ap is set"):
+		return "ap"
+	return "other"
+
+
+## One icon-led entry: a two-cell row, the icon in the first cell and the (BBCode) text wrapping in the
+## second, so wrapped lines hang under the text, not the icon.
+func _entry(icon: String, icol: Color, bbcode: String) -> void:
+	label.push_table(2, INLINE_ALIGNMENT_TOP)
+	label.set_table_column_expand(0, false)
+	label.set_table_column_expand(1, true)
+	label.push_cell()
+	var tex := Gilt.icon(icon)
+	if tex != null:
+		label.add_image(tex, ICON_PX, ICON_PX, icol, INLINE_ALIGNMENT_CENTER)
+	label.pop()
+	label.push_cell()
+	label.append_text(bbcode)
+	label.pop()
+	label.pop()
+	label.add_text("\n")
+
+
+## A turn separator: `text` (already in capitals) centred between faded gold rules.
+func _separator(text: String, fresh_open: String = "", fresh_close: String = "") -> void:
+	label.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+	label.push_font(Gilt.label_font(2.5), 11)
+	if text.length() > 18:
+		label.append_text("%s[color=#f3dda4]%s[/color]%s" % [fresh_open, text, fresh_close])
+		label.pop()
+		label.pop()
+		label.add_text("\n")
+		return
+	label.append_text("%s[color=#d4af6a40]——[/color][color=#d4af6a99]——[/color]  [color=#f3dda4]%s[/color]  [color=#d4af6a99]——[/color][color=#d4af6a40]——[/color]%s" % [fresh_open, text, fresh_close])
+	label.pop()
+	label.pop()
+	label.add_text("\n")
 
 
 # H7 (21 Oct): a [fresh] tag makes the RichTextLabel process and redraw every frame for as long

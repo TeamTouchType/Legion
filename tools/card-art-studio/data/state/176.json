@@ -1,0 +1,58 @@
+{
+  "id": 176,
+  "prompt": "Tritu, Heir to the Ocean Tribe, a tall regal sea-warrior woman with blue-grey skin and a serene, composed face. Her eyes are closed and her chin is slightly raised beneath a crown of red coral spines and pale scallop shells, seen from a gentle low angle. She stands on a dark wooden pier and holds up a large dark trident wound with red coral. One ribbon of glowing cyan water spirals up its shaft, and the sea swells toward its prongs at her command. A cyan spiral glows on her chest, coral and shells sit on her shoulders, and a long dark blue cloak falls behind her. Around her lies the Ocean Tribe stilt village from reference image 2: thatched huts on wooden piers over dark, rolling water, with a broad swell rising slowly behind her under a rain-streaked navy sky. In this vertical 2:3 portrait composition, the sky continues above the crown and dark water with pier posts fills the base. The mood is calm, majestic and quietly powerful. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized directional strokes blend into similar neighbours, and edges mix crisp and soft. Livelier marks appear only on coral, with calm skin and cloth. It is dark and low-key, with near-black navy shadows, saturated cold blues and teals, small red accents, luminous cyan glow and sparse small detail. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast, never blurred. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Tritu, Heir to the Ocean Tribe, a tall regal sea-warrior with blue-grey skin and a serene face, eyes closed, chin raised, wearing a crown of red coral spines and pale scallop shells, seen from a low angle. One hand grips a tall dark staff wound with red coral, ringed by spiralling ribbons of glowing cyan water. A cyan spiral glows on his chest, shells and coral sit on his shoulders, and a long dark blue cloak flares to the right. Translucent water fish swim above, and pale water spirits rise from the waves at lower right. Towering dark teal waves with white foam and a deep navy sky surround him. In this vertical 2:3 portrait composition, stormy sky and wave crests continue above the crown and churning sea fills the base. The mood is calm and majestic. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized directional strokes follow each form, most blending into similar neighbours, with mixed crisp and soft edges, so forms read as solid lit volumes. A face is about a dozen strokes. Livelier marks appear only on coral and foam, with calm, blended skin and cloth. It is dark and low-key, with near-black navy shadows and saturated cold blues and teals against small red accents. Luminous cyan glow gives sharp contrast. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The waves and sky are painted loosely in broad, soft, rounded, gently blending strokes with lower contrast, never blurred. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T00:34:58"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:34:58",
+  "rounds": [
+    {
+      "id": "20261205-003244-7194",
+      "created": "2026-12-05T00:33:30",
+      "mode": "change",
+      "notes": "Can we make her a bit less epic, remove the people from the waves, remove the flying water spirits, chill out the general wave background make them look closer to anduras #99 but stronger more epic and with a large trident that controls the ocean",
+      "reference": "current",
+      "card_refs": [
+        99
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-003244-7194-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Tritu, Heir to the Ocean Tribe, a tall regal sea-warrior woman with blue-grey skin and a serene, composed face. Her eyes are closed and her chin is slightly raised beneath a crown of red coral spines and pale scallop shells, seen from a gentle low angle. She stands on a dark wooden pier and holds up a large dark trident wound with red coral. One ribbon of glowing cyan water spirals up its shaft, and the sea swells toward its prongs at her command. A cyan spiral glows on her chest, coral and shells sit on her shoulders, and a long dark blue cloak falls behind her. Around her lies the Ocean Tribe stilt village from reference image 2: thatched huts on wooden piers over dark, rolling water, with a broad swell rising slowly behind her under a rain-streaked navy sky. In this vertical 2:3 portrait composition, the sky continues above the crown and dark water with pier posts fills the base. The mood is calm, majestic and quietly powerful. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized directional strokes blend into similar neighbours, and edges mix crisp and soft. Livelier marks appear only on coral, with calm skin and cloth. It is dark and low-key, with near-black navy shadows, saturated cold blues and teals, small red accents, luminous cyan glow and sparse small detail. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-003244-7194-1.png",
+        "20261205-003244-7194-2.png",
+        "20261205-003244-7194-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:34:58",
+      "action": "replaced",
+      "round": "20261205-003244-7194",
+      "option": 1,
+      "backup": "20261205-003458.webp",
+      "prev_prompt": "Tritu, Heir to the Ocean Tribe, a tall regal sea-warrior with blue-grey skin and a serene face, eyes closed, chin raised, wearing a crown of red coral spines and pale scallop shells, seen from a low angle. One hand grips a tall dark staff wound with red coral, ringed by spiralling ribbons of glowing cyan water. A cyan spiral glows on his chest, shells and coral sit on his shoulders, and a long dark blue cloak flares to the right. Translucent water fish swim above, and pale water spirits rise from the waves at lower right. Towering dark teal waves with white foam and a deep navy sky surround him. In this vertical 2:3 portrait composition, stormy sky and wave crests continue above the crown and churning sea fills the base. The mood is calm and majestic. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized directional strokes follow each form, most blending into similar neighbours, with mixed crisp and soft edges, so forms read as solid lit volumes. A face is about a dozen strokes. Livelier marks appear only on coral and foam, with calm, blended skin and cloth. It is dark and low-key, with near-black navy shadows and saturated cold blues and teals against small red accents. Luminous cyan glow gives sharp contrast. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The waves and sky are painted loosely in broad, soft, rounded, gently blending strokes with lower contrast, never blurred. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), built from medium-sized directional strokes that follow each form, so that a face takes about a dozen strokes and a hand five or six. Broken strokes run across most of the subject, but most blend into neighbours of similar value and colour, edges mix crisp and soft, and forms read first as solid, lit volumes. Livelier, more angular marks are an accent only where a surface has texture, with calmer, more blended passages on faces, skin, cloth and large planes. The picture is dark and low-key, with deep navy and blue-black shadows dropping to near-black and strongly saturated colour throughout: cold blues and teals against a few small warm red accents. Luminous cyan light gives sharp contrast and a few near-white highlights, and small detail stays sparse, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred and with no depth-of-field, bokeh or realistic fog.",
+  "style_from": "176.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

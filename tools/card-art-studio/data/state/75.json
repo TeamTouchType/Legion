@@ -1,0 +1,77 @@
+{
+  "id": 75,
+  "prompt": "A small lightning monster about the height of a man walks slowly through a dim forest at dusk, eye-level view, vertical 2:3 portrait composition with the creature in the middle third. It is a lean, stoop-shouldered thing with slate-blue hide, olive-ochre patches on its long arms, a short swept-back crest and a narrow, plain face, and it walks with its long hands lowered and open, watching the path ahead. On its chest glows the single pale-cyan rune from reference image 1: a diamond crossed by two diagonals, small circles at the centre and four points, inside a faint ring. The forest floor is scattered with simple rounded mushrooms and fungi, and thin, faint pale-blue glowing strands rise from a few nearby caps and reach its fingers. Behind it, dark tree trunks and a narrow path fade under a low indigo canopy. The mood is modest and watchful, with a cool, steady key light. A hand-painted 2D digital painting with visible brush texture, not a 3D render, not flat vector art. Fairly large, short strokes blend into neighbours of similar value, so the creature reads first as a solid, lit volume, with edges a mix of crisp and soft, broken marks only as an accent on the hide, sparse small detail, no fine strands and no glossy rendering. Dark and low-key, near-black shadows, moderately saturated slate and indigo with olive-ochre accents. The trees, canopy and ground are painted loosely in broad, soft-edged, rounded strokes with lower contrast. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:26:52",
+  "rounds": [
+    {
+      "id": "20261205-022559-7240",
+      "created": "2026-12-05T02:26:22",
+      "mode": "change",
+      "notes": "He should be waling through a forrest and the floor is littered with mushrooms and fungi, there are glowing blue strands coming from the mushrooms connecting to his hands",
+      "reference": "20261205-022058-44e4/2",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-022559-7240-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A small lightning monster about the height of a man walks slowly through a dim forest at dusk, eye-level view, vertical 2:3 portrait composition with the creature in the middle third. It is a lean, stoop-shouldered thing with slate-blue hide, olive-ochre patches on its long arms, a short swept-back crest and a narrow, plain face, and it walks with its long hands lowered and open, watching the path ahead. On its chest glows the single pale-cyan rune from reference image 1: a diamond crossed by two diagonals, small circles at the centre and four points, inside a faint ring. The forest floor is scattered with simple rounded mushrooms and fungi, and thin, faint pale-blue glowing strands rise from a few nearby caps and reach its fingers. Behind it, dark tree trunks and a narrow path fade under a low indigo canopy. The mood is modest and watchful, with a cool, steady key light. A hand-painted 2D digital painting with visible brush texture, not a 3D render, not flat vector art. Fairly large, short strokes blend into neighbours of similar value, so the creature reads first as a solid, lit volume, with edges a mix of crisp and soft, broken marks only as an accent on the hide, sparse small detail, no fine strands and no glossy rendering. Dark and low-key, near-black shadows, moderately saturated slate and indigo with olive-ochre accents. The trees, canopy and ground are painted loosely in broad, soft-edged, rounded strokes with lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261205-022559-7240-1.png",
+        "20261205-022559-7240-2.png",
+        "20261205-022559-7240-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261205-022058-44e4",
+      "created": "2026-12-05T02:21:34",
+      "mode": "new",
+      "notes": "this should be a lightning monster with a rune like the one on rune stone on its body, only include the rune symbol on the character and not on anything in the background",
+      "reference": "",
+      "card_refs": [
+        83
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        9,
+        65
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small lightning monster about the height of a man sits hunched on a plain, unmarked wooden toll-post at a muddy crossroads at dusk, eye-level view, vertical 2:3 portrait composition with the creature in the middle third. It is a lean, stoop-shouldered thing with slate-blue hide, olive-ochre patches on its long arms and a narrow, plain face, quietly watching the road. On its chest glows a single pale-cyan rune taken from reference image 1: a diamond crossed by two diagonal lines, a small circle at the centre and at each of its four points, inside a faint ring. A thin spark crawls from one fingertip. Behind it, a cart and two tiny travellers recede down the road toward a distant village under low storm clouds with one faint flicker of lightning; the lower quarter is plain muddy road. The background shows no runes or symbols. The mood is modest and watchful, with a cool, steady key light. The image is a hand-painted 2D digital painting, not a 3D render, not flat vector art. Fairly large, short strokes blend into neighbours, so the creature reads first as a solid, lit volume. Edges are a mix of crisp and soft, with sparse small detail, no fine strands and no glossy rendering. The picture is dark and low-key with near-black shadows, and its colour is moderately saturated slate-and-indigo. The sky, village and ground are painted loosely in broad, soft-edged, rounded strokes with lower contrast and soft, visible brush texture. No text, no frame, no border.",
+      "images": [
+        "20261205-022058-44e4-1.png",
+        "20261205-022058-44e4-2.png",
+        "20261205-022058-44e4-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:26:52",
+      "action": "replaced",
+      "round": "20261205-022559-7240",
+      "option": 1,
+      "backup": "20261205-022652.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible, lively brush texture inside every shape (not a 3D render, not flat vector art), built from short, mostly straight strokes that sit side by side and blend into neighbours of a similar value and colour, so the subject reads first as solid, lit volumes and the marks second. Strokes are fairly large for the picture (a hand is five or six strokes, a face about a dozen), and edges mix crisp and soft: broken, angular marks are an accent on rough, textured surfaces, while smoother areas get calmer, more blended passages, with sparse small detail, no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject and no photographic or glossy rendering. The picture is dark and low-key, with true near-black shadows, most of the image in deep to mid values, and highlights that reach only a soft light tone rather than white. Colour is moderately saturated rather than grey: a dominant cool slate-and-indigo blue against warmer olive and ochre accents on the subject, lit by a cool, steady key light and a few small pale-cyan glowing accents that give the strongest local contrast. The background and all large quiet areas, such as sky, distant landscape and open ground, are painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, with lower contrast and less detail than the subject, any scene-setting forms reduced to a few large soft shapes with soft, visible brush texture, never blurred, never broken into angular marks, and free of lens effects.",
+  "style_from": "75.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

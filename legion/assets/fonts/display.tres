@@ -1,8 +1,9 @@
 [gd_resource type="FontVariation" format=3]
 
 [ext_resource type="FontFile" uid="uid://dicd61wpje301" path="res://assets/fonts/Cinzel-Variable.ttf" id="1_base"]
-[ext_resource type="FontVariation" path="res://assets/fonts/body_regular.tres" id="2_body"]
+[ext_resource type="FontFile" uid="uid://c7shl7tdaqud3" path="res://assets/fonts/AlegreyaSans-Regular.ttf" id="2_alegreya"]
+[ext_resource type="FontFile" uid="uid://c68qa66xuwryq" path="res://assets/fonts/LegionSymbols-Regular.ttf" id="3_sym"]
 
 [resource]
-fallbacks = Array[Font]([ExtResource("2_body")])
+fallbacks = Array[Font]([ExtResource("2_alegreya"), ExtResource("3_sym")])
 base_font = ExtResource("1_base")

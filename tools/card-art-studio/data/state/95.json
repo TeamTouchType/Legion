@@ -1,0 +1,56 @@
+{
+  "id": 95,
+  "prompt": "A gaunt masked monster crouches at the edge of a still black puddle in the ruins, leaning low and staring down into the water. It wears a pale white mask with narrow violet eyes and a curled horn-like crest, and a ragged blue-black feathered cloak over a dark, wiry body; both dark hands grip the stone edge. Its reflection is a different, more monstrous creature: a hulking horned beast with a fanged maw and glowing violet eyes staring back up. Vertical 2:3 portrait, low angle: plain weathered pillars and dim spires above, dark water and mossy ledges below. Menacing, deceptive mood in cold blue light. A hand-painted 2D digital painting with soft brush texture inside every shape, not 3D, not flat vector. Medium, mostly blended strokes, a hand about six strokes, a face a dozen, forms reading as solid, lit volumes; edges mix crisp and soft. Broken marks are accents only on feathers and stone, with calm blended passages on the mask and cloth; no fine strands, no cross-hatching, no photographic detail. Low-key, near-black darks, mid-light highlights. Saturated inky blues, blue-blacks and murky olive-greens with intense violet accents. The background is painted in broad, soft, rounded, low-contrast strokes, with no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A gaunt monster crouches at the edge of a still black pool. It wears a pale white mask with narrow violet eyes and a curled horn-like crest, and a ragged blue-black feathered cloak. One arm is translucent, glassy pale violet, its fingertips touching the water. The other hand pulls glowing violet threads toward a shadowy horned creature looming among the ruins behind. Weathered pillars bear a faint violet rune, mossy stone steps surround it, and violet reflections streak the water. Vertical 2:3 portrait: dim ruined spires rise above, and dark water and stone ledges continue below. Eerie, deceptive mood in cold blue light. A hand-painted 2D digital painting with soft brush texture inside every shape, not 3D, not flat vector. Medium, mostly blended strokes, a hand about six strokes, a face a dozen. Forms read as solid, lit volumes, with edges mixing crisp and soft. Broken marks are accents only on feathers and stone, with calm blended passages on the mask, arm and cloth. No fine strands, no cross-hatching, no photographic detail. Low-key, with near-black darks and mid-light highlights. Saturated inky blues, murky olive-greens and intense violet accents. The background is painted in broad, soft, rounded, low-contrast strokes, with no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:45:19"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:45:19",
+  "rounds": [
+    {
+      "id": "20261204-224407-919d",
+      "created": "2026-12-04T22:44:56",
+      "mode": "change",
+      "notes": "No glowing arm or tied to something, just the two faced creature staring into a puddle where the reflection is a different more monstrous creature, no arcane symbols in the background",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-224407-919d-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A gaunt masked monster crouches at the edge of a still black puddle in the ruins, leaning low and staring down into the water. It wears a pale white mask with narrow violet eyes and a curled horn-like crest, and a ragged blue-black feathered cloak over a dark, wiry body; both dark hands grip the stone edge. Its reflection is a different, more monstrous creature: a hulking horned beast with a fanged maw and glowing violet eyes staring back up. Vertical 2:3 portrait, low angle: plain weathered pillars and dim spires above, dark water and mossy ledges below. Menacing, deceptive mood in cold blue light. A hand-painted 2D digital painting with soft brush texture inside every shape, not 3D, not flat vector. Medium, mostly blended strokes, a hand about six strokes, a face a dozen, forms reading as solid, lit volumes; edges mix crisp and soft. Broken marks are accents only on feathers and stone, with calm blended passages on the mask and cloth; no fine strands, no cross-hatching, no photographic detail. Low-key, near-black darks, mid-light highlights. Saturated inky blues, blue-blacks and murky olive-greens with intense violet accents. The background is painted in broad, soft, rounded, low-contrast strokes, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-224407-919d-1.png",
+        "20261204-224407-919d-2.png",
+        "20261204-224407-919d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:45:19",
+      "action": "replaced",
+      "round": "20261204-224407-919d",
+      "option": 2,
+      "backup": "20261204-224519.webp",
+      "prev_prompt": "A gaunt monster crouches at the edge of a still black pool. It wears a pale white mask with narrow violet eyes and a curled horn-like crest, and a ragged blue-black feathered cloak. One arm is translucent, glassy pale violet, its fingertips touching the water. The other hand pulls glowing violet threads toward a shadowy horned creature looming among the ruins behind. Weathered pillars bear a faint violet rune, mossy stone steps surround it, and violet reflections streak the water. Vertical 2:3 portrait: dim ruined spires rise above, and dark water and stone ledges continue below. Eerie, deceptive mood in cold blue light. A hand-painted 2D digital painting with soft brush texture inside every shape, not 3D, not flat vector. Medium, mostly blended strokes, a hand about six strokes, a face a dozen. Forms read as solid, lit volumes, with edges mixing crisp and soft. Broken marks are accents only on feathers and stone, with calm blended passages on the mask, arm and cloth. No fine strands, no cross-hatching, no photographic detail. Low-key, with near-black darks and mid-light highlights. Saturated inky blues, murky olive-greens and intense violet accents. The background is painted in broad, soft, rounded, low-contrast strokes, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible, soft brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from medium-sized, mostly blended strokes, with a hand taking about six strokes and a face about a dozen, so forms read first as solid, lit volumes. Edges mix crisp and soft, and broken, angular marks appear only as accents on textured surfaces, with calmer, smoothly blended passages on skin, cloth and large planes; there are no fine individual strands, no cross-hatching and no photographic detail, and small detail stays sparse. The picture is low-key and dark: most values sit in deep shadow, the darks reach true near-black, and the brightest highlights stop at a mid-light rather than white. Colour is strongly saturated, built from deep inky blues, blue-blacks and murky olive-greens with a few concentrated accents of intense violet light, and it never greys out. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into one another, simplified into a few large, low-contrast shapes with little detail, like the painted backdrop of a fantasy illustration, with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "95.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

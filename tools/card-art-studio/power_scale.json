@@ -1,0 +1,22 @@
+{
+  "source": "Owner's cost/scale sheet (cost -> MAX), 2026-12-04. MAX sets how epic a card's art looks.",
+  "max": {
+    "ap": {"0": 8, "1": 14, "2": 20, "3": 26, "4": 40},
+    "spirit": {"1": 10, "2": 18, "3": 26, "4": 40},
+    "arcane": {"1": 18, "2": 26, "3": 34, "4": 40},
+    "fusion": {"ritual_or_transform": 34, "over_20": 40}
+  },
+  "notes": "4 AP and 4 Spirit are N/A on the sheet (no such cards yet) and are set to 40. Fusion: 'over_20' when ATK or DEF is above 20, else 'ritual_or_transform'. Spells, traps and powers use the AP row for their cost.",
+  "tiers": [
+    {"up_to": 10, "name": "humble",
+     "look": "the weakest kind of card: a small, ordinary, unremarkable subject at everyday scale in a plain setting, no grandeur, no heroic framing, little or no magical effect"},
+    {"up_to": 14, "name": "simple and weak",
+     "look": "a modest, ordinary subject at human scale, simple and unheroic, a plain setting, an eye-level view, effects small or absent"},
+    {"up_to": 20, "name": "capable",
+     "look": "a solid, competent subject with some presence, a clear but restrained pose, a modest setting, restrained effects"},
+    {"up_to": 26, "name": "strong and epic",
+     "look": "a strong, imposing subject that dominates the frame, a dramatic pose and lighting, a sense of power and danger, a heroic or menacing low angle where it suits"},
+    {"up_to": 40, "name": "very epic",
+     "look": "a legendary, awe-inspiring subject of overwhelming power or huge scale that fills the frame, the most dramatic composition and lighting, a sense of dread or majesty, grand effects kept to one clear focus"}
+  ]
+}

@@ -1,51 +1,47 @@
 extends GdUnitTestSuite
-## G02 (playtest feedback 08): a deck tile opens and closes its full card list in place, so the
-## deck-select list is never rebuilt (the rebuild reset the rim, glow and scroll: a flash).
+## Gilt deck tile (UI redesign, owner 5 Dec 2026; deck-select.png): Choose deck selects the tile in place
+## (its button becomes "SELECTED", nothing is rebuilt), View full list asks for the full card list (a
+## modal), a double click confirms; a tile another locked-in deck excludes cannot be chosen.
 
 
-func _tile(open: bool = false) -> DeckTile:
+func _tile(sel: bool = false) -> DeckTile:
 	var main := [Series.card_summary(112), Series.card_summary(112), Series.card_summary(36)]
-	var t: DeckTile = auto_free(DeckTile.new({"title": "Deck", "theme": "", "main": main, "extra": [], "btn_text": "Choose deck", "open": open}))
+	var t: DeckTile = auto_free(DeckTile.new({"title": "Deck", "theme": "A theme", "main": main, "extra": [], "btn_text": "Choose deck", "selected": sel}))
 	add_child(t)
 	return t
 
 
-func _toggle_text(t: DeckTile) -> String:
-	var b: Array = t.find_children("*", "Button", true, false).filter(func(x): return x.text.ends_with("full list"))
-	return b[0].text if b.size() == 1 else ""
-
-
-func _sections(t: DeckTile) -> int:
-	return t.find_children("*", "Label", true, false).filter(func(l): return l.text.begins_with("MAIN DECK") or l.text.begins_with("EXTRA DECK")).size()
-
-
-func test_set_open_adds_and_removes_the_list_in_place() -> void:
+func test_choose_deck_asks_for_the_selection_and_selected_replaces_the_button() -> void:
 	var t := _tile()
-	assert_int(_sections(t)).is_equal(0)
-	assert_str(_toggle_text(t)).is_equal("View full list")
-	t.set_open(true)
-	assert_bool(t.selected).is_true()
-	assert_int(_sections(t)).is_equal(2)
-	assert_str(_toggle_text(t)).is_equal("Hide full list")
-	t.set_open(true)                       # idempotent: no second copy of the list
-	assert_int(_sections(t)).is_equal(2)
-	t.set_open(false)
-	assert_bool(t.selected).is_false()
-	assert_int(_sections(t)).is_equal(0)
-	assert_str(_toggle_text(t)).is_equal("View full list")
+	var picked := [0]
+	t.picked.connect(func(): picked[0] += 1)
+	t.pick_button.pressed.emit()
+	assert_int(picked[0]).is_equal(1)
+	t.selected = true
+	assert_bool(t.pick_button.visible).is_false()
+	assert_bool((t.find_child("Selected", true, false) as Control).visible).is_true()
+	t.selected = false
+	assert_bool(t.pick_button.visible).is_true()
 
 
-func test_list_sits_above_the_buttons() -> void:
+func test_view_full_list_asks_for_the_list() -> void:
 	var t := _tile()
-	t.set_open(true)
-	var root: Node = t.get_child(0)
-	var last: Node = root.get_child(root.get_child_count() - 1)
-	assert_bool(last is HBoxContainer).is_true()
-	assert_int(last.find_children("*", "Button", true, false).size()).is_equal(2)
+	var asked := [0]
+	t.toggled.connect(func(): asked[0] += 1)
+	t.list_button.pressed.emit()
+	assert_int(asked[0]).is_equal(1)
 
 
-func test_tile_built_open_starts_with_its_gold_rim() -> void:
+func test_tile_shows_its_description_counts_and_key_cards() -> void:
 	var t := _tile(true)
-	assert_int(_sections(t)).is_equal(2)
-	var sb := t.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_bool(sb.border_color.is_equal_approx(UIStyle.GOLD_HI)).is_true()
+	assert_object(t.find_child("Description", true, false)).is_not_null()
+	assert_str((t.find_child("Count_main", true, false) as Label).text).is_equal("3")
+	assert_object(t.find_child("Count_extra", true, false)).is_null()
+	assert_int(t.cards.size()).is_greater(0)
+	assert_bool((t.cards[0] as CardWidget).flip_on_hover).is_true()
+
+
+func test_locked_tile_cannot_be_chosen() -> void:
+	var t := _tile()
+	t.locked = true
+	assert_bool(t.pick_button.disabled).is_true()

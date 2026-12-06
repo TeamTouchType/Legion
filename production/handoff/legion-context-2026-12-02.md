@@ -17,7 +17,7 @@ Read this first, then `CLAUDE.md` (root). It replaces `legion-context-2026-11-04
 - Repo root `C:\Users\Fergus\Documents\code\RLDB`, branch `build/legion-game` (renamed from `build/rldb-game`
   on 2 Dec; the Windows checkout needs `git branch -m build/rldb-game build/legion-game` before its next
   publish); `tools/publish_github.py` publishes `main` + `build/legion-game` to the PUBLIC repo `TeamTouchType/Legion` (moved from Fergmux/Legion on 3 Dec 2026; old URLs redirect).
-- macOS builds must be exported on a Mac (`tools/export_all.py --only macos`): it re-signs Legion.app there,
+- macOS builds must be exported on a Mac (`tools/export_all.py --only macos`): it renames and signs the apps there,
   because Godot's built-in signer writes entitlements current macOS rejects. A Windows-exported macOS zip
   does not launch.
 - Godot 4.7.2 project in `legion/` (GDScript). Code `legion/src/{core,ai,net,ui,tutorial,dev}`, tests
@@ -33,8 +33,10 @@ Read this first, then `CLAUDE.md` (root). It replaces `legion-context-2026-11-04
 - Export: `python -I -X utf8 tools/export_all.py` (Windows playtest + dev + macOS; `--only windows` is
   faster). It refuses while any `Legion*`/`RLDB*` process runs (never export while the game is open: the
   running game lazily loads textures from the pck). Build rules (owner, 3-4 Dec, every build; `tools/tests/test_build_rules.py`):
-  all zips go in `build/release/` as `Legion-<windows|macos>-<playtest|dev>-<version>.zip` (four; the playtest
-  Windows zip is the one friends get); a Mac export also leaves `build/macos/Legion.app` and `Legion-dev.app`. Whole release in one go: skill `build-and-release` (3 Dec).
+  each build in `build/<platform>-<channel>/Legion-<channel>.<exe|app>` (`windows-playtest/Legion-playtest.exe`,
+  `windows-dev/Legion-dev.exe`, `macos-playtest/Legion-playtest.app`, `macos-dev/Legion-dev.app`); zips in
+  `build/release/` as `Legion-<platform>-<channel>-<version>.zip` (the Windows playtest zip is the one friends get);
+  the old `build/windows` and `build/macos` folders are removed by the next good export. Whole release in one go: skill `build-and-release` (3 Dec).
 - Publish: skill `publish-release` / `tools/publish_github.py release --notes "..."` (needs gh at
   `C:\Program Files\GitHub CLI` and uv on PATH). Only when the owner asks.
 - Bash heredocs mangle `\n`/`\\` in GDScript strings: write Python patch scripts to files, or use the Edit tool.
@@ -105,6 +107,15 @@ Read this first, then `CLAUDE.md` (root). It replaces `legion-context-2026-11-04
   transform-only cards with a violet badge and a "Transforms from" link; rewards modal centred on the field
   with the sidebar usable; much faster card search/filtering. Full suite: 2740/2740.
 - Nothing above is published (last public release: v0.7.3). The owner was about to be asked to commit.
+
+## UI redesign "Gilt" (5 Dec 2026, uncommitted)
+The whole UI was rebuilt to the owner's designs in `~/Pictures/legion` (screens/png + html, card-elements).
+Read `design/ui-redesign-2026-12-05.md` (owner answers, rulings, every decision, follow-ups). Kit:
+`legion/src/ui/gilt/`; card: `legion/src/ui/card/gilt_card_face.gd` + CardWidget (764:1080, tinted parts from
+`tools/card_parts/build_card_parts.py`, hover flip off the field, no card tooltip, pale blue ready glow);
+screens: `src/ui/menu`, `src/ui/collection`, `src/ui/series`, `src/ui/field` + the rebuilt game files.
+Evidence `production/qa/evidence/2026-12-05-redesign/`. Fonts: EB Garamond body, Cormorant Garamond labels,
+Cinzel headings.
 
 ## Open items / follow-ups
 - Commit everything since 0.7.3 (owner to confirm); build macOS when publishing.

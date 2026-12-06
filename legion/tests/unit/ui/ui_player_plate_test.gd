@@ -39,7 +39,7 @@ func test_plate_uses_the_vial_and_the_topaz_gems() -> void:
 	assert_object(pl.hp_bar).is_instanceof(HpVial)
 	assert_object(pl.ap_gems).is_instanceof(ApGemRow)
 	assert_object(pl.hp_bar.shake_target).is_same(pl)
-	assert_object(pl.get_theme_stylebox("panel")).is_instanceof(FrameBox)
+	assert_object(pl.get_theme_stylebox("panel")).is_instanceof(StyleBoxEmpty)   # Gilt: the panel draws itself
 
 
 func test_vial_knows_the_local_player_and_their_turn() -> void:

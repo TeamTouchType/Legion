@@ -1,0 +1,56 @@
+{
+  "id": 200,
+  "prompt": "A huge, monstrous komodo dragon lunges toward the viewer, low to the ground, jaws gaping to show a deep red mouth and long ivory fangs, glowing orange eyes fixed forward. It is banded in black and warm ochre scales, with dark spines along its back, thin orange-red glowing cracks between the scales, and a thick front claw with curved black talons reaching forward at lower left. Its tail curls up over its back in a high arc. Behind it stand dark ruined towers on the right, hung with a tattered red banner bearing a pale diamond emblem, and faint red flags on poles at the left, under a stormy grey sky. The mood is savage and menacing. In this vertical 2:3 portrait composition the dragon stays exactly where it is in the middle, whole and uncropped. Calm, cloudy sky and the upper towers continue above the tail, and open rocky ground continues below the claw, leaving balanced breathing room at the top and bottom. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The dragon is built from short broken strokes that mostly blend into neighbours of similar value. Its edges mix crisp and soft, and its forms read first as solid, lit volumes. There are no fine strands and no photographic detail. Values are dark and low-key, with near-black shadows, pale mid-light highlights and moderately saturated ochre and burnt orange against slate grey. The sky, towers and ground are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the dragon. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A huge, monstrous komodo dragon lunges straight at the viewer, low to the ground, jaws gaping wide to show a deep red mouth and long ivory fangs, its glowing orange eyes fixed forward. Its body is banded in black and warm ochre scales, with a row of dark spines along its back, thin orange-red glowing cracks between the scales, and a thick front claw with curved black talons reaching toward the viewer. Its long tail curls up and over its back in a high arc. It charges across rocky ground scattered with dark stones under a stormy grey sky. Behind it on the right rise dark ruined castle towers hung with a long tattered red banner bearing a plain pale diamond emblem, and faint red flags stand on poles at the left. The mood is savage and menacing, a powerful predator mid-charge. This is a vertical 2:3 portrait composition: more cloudy sky and the full arc of the tail continue above, and more rocky ground fills the foreground below. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The dragon is built from short, squarish broken strokes laid side by side, yet most strokes blend into neighbours of similar value and colour. Edges mix crisp and soft, and forms read first as solid, lit volumes, with calmer, more blended passages on the large planes. There are no fine strands, no cross-hatching and no photographic detail. Values are dark and low-key: the deepest shadows sit near black and the brightest lights reach only a pale mid-light, so contrast is firm without bright whites. The colour is moderately saturated, warm ochre and burnt orange set against cool slate greys, with small, intense orange-red glowing accents that light the nearby scales. The sky, towers and distant ground are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the dragon, like the soft painted backdrop of a fantasy illustration. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:28:30"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:28:30",
+  "rounds": [
+    {
+      "id": "20261205-012706-cadf",
+      "created": "2026-12-05T01:28:05",
+      "mode": "change",
+      "notes": "Please fix the framing",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-012706-cadf-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A huge, monstrous komodo dragon lunges toward the viewer, low to the ground, jaws gaping to show a deep red mouth and long ivory fangs, glowing orange eyes fixed forward. It is banded in black and warm ochre scales, with dark spines along its back, thin orange-red glowing cracks between the scales, and a thick front claw with curved black talons reaching forward at lower left. Its tail curls up over its back in a high arc. Behind it stand dark ruined towers on the right, hung with a tattered red banner bearing a pale diamond emblem, and faint red flags on poles at the left, under a stormy grey sky. The mood is savage and menacing. In this vertical 2:3 portrait composition the dragon stays exactly where it is in the middle, whole and uncropped. Calm, cloudy sky and the upper towers continue above the tail, and open rocky ground continues below the claw, leaving balanced breathing room at the top and bottom. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The dragon is built from short broken strokes that mostly blend into neighbours of similar value. Its edges mix crisp and soft, and its forms read first as solid, lit volumes. There are no fine strands and no photographic detail. Values are dark and low-key, with near-black shadows, pale mid-light highlights and moderately saturated ochre and burnt orange against slate grey. The sky, towers and ground are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the dragon. No text, no frame, no border.",
+      "images": [
+        "20261205-012706-cadf-1.png",
+        "20261205-012706-cadf-2.png",
+        "20261205-012706-cadf-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:28:30",
+      "action": "replaced",
+      "round": "20261205-012706-cadf",
+      "option": 2,
+      "backup": "20261205-012824.webp",
+      "prev_prompt": "A huge, monstrous komodo dragon lunges straight at the viewer, low to the ground, jaws gaping wide to show a deep red mouth and long ivory fangs, its glowing orange eyes fixed forward. Its body is banded in black and warm ochre scales, with a row of dark spines along its back, thin orange-red glowing cracks between the scales, and a thick front claw with curved black talons reaching toward the viewer. Its long tail curls up and over its back in a high arc. It charges across rocky ground scattered with dark stones under a stormy grey sky. Behind it on the right rise dark ruined castle towers hung with a long tattered red banner bearing a plain pale diamond emblem, and faint red flags stand on poles at the left. The mood is savage and menacing, a powerful predator mid-charge. This is a vertical 2:3 portrait composition: more cloudy sky and the full arc of the tail continue above, and more rocky ground fills the foreground below. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The dragon is built from short, squarish broken strokes laid side by side, yet most strokes blend into neighbours of similar value and colour. Edges mix crisp and soft, and forms read first as solid, lit volumes, with calmer, more blended passages on the large planes. There are no fine strands, no cross-hatching and no photographic detail. Values are dark and low-key: the deepest shadows sit near black and the brightest lights reach only a pale mid-light, so contrast is firm without bright whites. The colour is moderately saturated, warm ochre and burnt orange set against cool slate greys, with small, intense orange-red glowing accents that light the nearby scales. The sky, towers and distant ground are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the dragon, like the soft painted backdrop of a fantasy illustration. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is built from short, squarish broken strokes laid side by side across most of its surfaces (a hand takes about a dozen marks), yet most strokes blend into neighbours of similar value and colour, edges mix crisp and soft, and forms read first as solid, lit volumes with the strokes second, with calmer, more blended passages on the large planes and no fine strands, cross-hatching or photographic detail. Values are dark and low-key: the deep shadows sit near black, most of the picture stays in dark-to-middle tones, and the brightest lights reach only a pale mid-light, so contrast is firm without bright whites. Colour is moderately saturated, with warm ochre and burnt orange against cool slate greys and small, intense orange-red glowing accents that light the nearby surfaces. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the subject, like the soft painted backdrop of a fantasy illustration, never blurred, never broken into angular marks.",
+  "style_from": "200.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

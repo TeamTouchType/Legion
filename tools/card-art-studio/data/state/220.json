@@ -1,0 +1,56 @@
+{
+  "id": 220,
+  "prompt": "A monstrous parasitic carnivorous plant coiled around a huge grey-barked tree trunk, seen from a low angle looking up, kept in the middle of the frame exactly as it is. Its head is a wide pod-mouth lined with rows of pale pointed fangs around a glowing green throat. Five thorny vine tentacles reach outward, two curling up to the left and right and three ending in large clawlike clusters of green and muted red spiked leaves, while thick vines strangle the trunk. The vertical 2:3 portrait extends upward as the trunk rises into a dark pine canopy and moonlit sky, and downward into twisting vine-wrapped roots on a shadowed forest floor. It is a moonlit night forest, with cool light catching raised edges and the green throat as the one glowing accent; the mood is menacing and predatory. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector: short, lively strokes, some broken and pointed on leaves and bark, most blending into neighbours of similar value so forms read first as solid, lit volumes, with a mix of crisp and soft edges. Strokes are fairly large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy 3D render. The image is dark and low-key, with near-black recesses, highlights only mid-light, strong contrast, and moderately saturated deep greens, muted reds and cool grey-blues. The background of pine silhouettes and sky is calm, low-contrast blue-grey, painted loosely with broad, soft-edged, rounded strokes that blend gently, with soft visible texture and far less detail, not blurred, no fog or bokeh. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A monstrous parasitic carnivorous plant coiled around a huge grey-barked tree trunk, seen from a low angle looking up. Its head is a wide pod-mouth lined with rows of pale pointed fangs around a glowing green throat. Five thorny vine tentacles reach outward, each ending in a clawlike cluster of green and muted red spiked leaves, and thick vines strangle the trunk. The vertical 2:3 portrait continues above into the dark canopy and below to twisting roots. It is a moonlit night forest, with cool light catching raised edges and the green throat the one glowing accent; the mood is menacing and predatory. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector: short, lively strokes, some broken and pointed on leaves and bark, most blending into neighbours of similar value so forms read first as solid, lit volumes, with a mix of crisp and soft edges. Strokes are fairly large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy 3D render. Dark and low-key, near-black recesses, highlights only mid-light, strong contrast, moderately saturated deep greens, muted reds and cool grey-blues. The background of pine silhouettes and sky is calm, low-contrast blue-grey, painted loosely with broad, soft-edged, rounded strokes that blend gently, soft visible texture, far less detail, not blurred, no fog or bokeh. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:56:20"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:56:20",
+  "rounds": [
+    {
+      "id": "20261205-015508-697f",
+      "created": "2026-12-05T01:55:53",
+      "mode": "change",
+      "notes": "please reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-015508-697f-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A monstrous parasitic carnivorous plant coiled around a huge grey-barked tree trunk, seen from a low angle looking up, kept in the middle of the frame exactly as it is. Its head is a wide pod-mouth lined with rows of pale pointed fangs around a glowing green throat. Five thorny vine tentacles reach outward, two curling up to the left and right and three ending in large clawlike clusters of green and muted red spiked leaves, while thick vines strangle the trunk. The vertical 2:3 portrait extends upward as the trunk rises into a dark pine canopy and moonlit sky, and downward into twisting vine-wrapped roots on a shadowed forest floor. It is a moonlit night forest, with cool light catching raised edges and the green throat as the one glowing accent; the mood is menacing and predatory. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector: short, lively strokes, some broken and pointed on leaves and bark, most blending into neighbours of similar value so forms read first as solid, lit volumes, with a mix of crisp and soft edges. Strokes are fairly large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy 3D render. The image is dark and low-key, with near-black recesses, highlights only mid-light, strong contrast, and moderately saturated deep greens, muted reds and cool grey-blues. The background of pine silhouettes and sky is calm, low-contrast blue-grey, painted loosely with broad, soft-edged, rounded strokes that blend gently, with soft visible texture and far less detail, not blurred, no fog or bokeh. No text, no frame, no border.",
+      "images": [
+        "20261205-015508-697f-1.png",
+        "20261205-015508-697f-2.png",
+        "20261205-015508-697f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:56:20",
+      "action": "replaced",
+      "round": "20261205-015508-697f",
+      "option": 2,
+      "backup": "20261205-015620.webp",
+      "prev_prompt": "A monstrous parasitic carnivorous plant coiled around a huge grey-barked tree trunk, seen from a low angle looking up. Its head is a wide pod-mouth lined with rows of pale pointed fangs around a glowing green throat. Five thorny vine tentacles reach outward, each ending in a clawlike cluster of green and muted red spiked leaves, and thick vines strangle the trunk. The vertical 2:3 portrait continues above into the dark canopy and below to twisting roots. It is a moonlit night forest, with cool light catching raised edges and the green throat the one glowing accent; the mood is menacing and predatory. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector: short, lively strokes, some broken and pointed on leaves and bark, most blending into neighbours of similar value so forms read first as solid, lit volumes, with a mix of crisp and soft edges. Strokes are fairly large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy 3D render. Dark and low-key, near-black recesses, highlights only mid-light, strong contrast, moderately saturated deep greens, muted reds and cool grey-blues. The background of pine silhouettes and sky is calm, low-contrast blue-grey, painted loosely with broad, soft-edged, rounded strokes that blend gently, soft visible texture, far less detail, not blurred, no fog or bokeh. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from short, lively strokes, many broken and pointed where a surface has texture, yet most blend into neighbours of similar value and colour so forms read first as solid, lit volumes and the marks second, with calmer, more blended passages on smoother surfaces and a mix of crisp and soft edges. Strokes are fairly large against the whole picture (a hand would be five or six strokes, a face about a dozen), and small detail is sparse: no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, with most of the image in deep shadow tones, true near-black in the darkest recesses and the brightest highlights reaching only a mid-light value, never white. Contrast is strong between lit edges and the dark mass. Colour is moderately saturated, mostly deep greens, muted reds and cool grey-blues, with one small area of brighter, glowing colour as the focal accent and the light catching the subject's raised edges. The background is calm, dark, low-contrast blue-grey, painted loosely with broad, soft-edged, rounded brush strokes that blend gently into one another, with soft visible brush texture and far less detail than the subject. It is painted like a fantasy illustration's backdrop, not blurred or photographic, with no fog, bokeh or lens effects.",
+  "style_from": "220.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

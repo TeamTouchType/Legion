@@ -1,0 +1,36 @@
+{
+  "id": 112,
+  "prompt": "A young foot soldier stands upright, facing the viewer with a calm, steady gaze. He has short, messy dark hair, a lean face and a plain build, and wears a dark grey-brown padded gambeson with toggle fastenings, a rust-red sash and dark trousers. His right hand holds a short wooden spear low and angled down across his body, its iron leaf-shaped head pointing to the lower right. A round wooden shield with an iron rim and boss rests at his left side. This is a vertical 2:3 portrait composition, with more dark backdrop above his head and his full legs and boots below, standing on dim ground. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from short, broad strokes that mostly blend softly into neighbours of similar value, so forms read first as solid, lit volumes and the strokes second, with a few crisper edges where light catches the silhouette. Detail is sparse: the face is about a dozen strokes and a hand five or six, with no fine hair strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with near-black darks and highlights that stay dim. The colour is strongly saturated, deep crimson and warm dark reds against muted warm browns, with a narrow warm rim light from the right. The background is broad, soft-edged, rounded strokes of dark red and near-black that blend gently, with lower contrast, like a painted fantasy backdrop, never blurred or foggy. The mood is modest and steady. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172237-d106",
+      "created": "2026-12-05T17:23:14",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172237-d106-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young foot soldier stands upright, facing the viewer with a calm, steady gaze. He has short, messy dark hair, a lean face and a plain build, and wears a dark grey-brown padded gambeson with toggle fastenings, a rust-red sash and dark trousers. His right hand holds a short wooden spear low and angled across his body, its iron leaf-shaped head pointing to the lower right. A round wooden shield with iron rim and boss rests at his left side. In this vertical 2:3 portrait composition the figure stays exactly as he is in the middle. Above his head the scene extends into more dark backdrop. Below, it shows his full legs and dark boots standing on dim ground. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The figure is built from short, broad strokes that mostly blend softly into neighbours of similar value and colour, so forms read first as solid, lit volumes. A few crisper edges appear only where light catches the silhouette. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine hair strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with near-black darks and highlights that stay dim. Strongly saturated deep crimson and warm dark reds sit against muted warm browns, with a narrow warm rim light from the right. Background and ground are loose, broad, soft-edged, rounded strokes of dark red and near-black that blend gently, with lower contrast, like a painted fantasy backdrop, never blurred or foggy. The mood is modest and steady. No text, no frame, no border.",
+      "images": [
+        "20261205-172237-d106-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from short, broad strokes that mostly blend softly into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second, with only a few crisper edges where the light catches the silhouette. Detail is sparse and the strokes are large against the whole picture, a face about a dozen strokes and a hand five or six, with no fine individual hair strands, no cross-hatching, no photographic detail and no glossy 3D render. The picture is dark and low-key: most of it sits in deep shadow tones, the darks go to near-black, and even the brightest highlights stay at a dim mid-dark rather than light, while the colour is strongly saturated, deep crimson and warm dark reds against muted warm browns, with a narrow warm rim light from one side carrying the contrast. The background is painted loosely with broad, soft-edged, rounded strokes of saturated dark red and near-black that blend gently into each other, with visible soft brush texture, lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred, foggy or photographic.",
+  "style_from": "112.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

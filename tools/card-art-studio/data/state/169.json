@@ -1,0 +1,55 @@
+{
+  "id": 169,
+  "prompt": "A gloved hand in a dark leather gauntlet and worn sleeve reaches in from the right and sets a small glowing blue miniature supply cart onto the war table from reference image 1, a dark sculpted relief map of sharp, dark mountain peaks crossed by a winding road of soft amber-gold light. The cart is a simple two-wheeled wagon with a few tiny crates, its pale blue glow small and gentle. It touches down beside the road in the centre of the picture, where a faint ring of blue light spreads on the map. A few small glowing blue soldier figures with spears and one banner stand along the road further back. A single candle in a stone dish burns warm gold at the upper left, and the plain dark wooden edge of the table fills a simple lower quarter. The view is quiet and at eye level, like a commander's ordinary planning in a dim tent. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not 3D and not flat vector. Strokes are broad, most blending gently, and forms read as solid lit volumes, with calmer passages on the hand. It is dark, low-key and strongly saturated: deep near-black blues and indigo against small areas of amber-gold and cool blue glow. The background is painted loosely in broad, soft, rounded strokes, darker and with less detail, with no fine strands, no cross-hatching, no photographic detail, no glossy render and no blur. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:12:17",
+  "rounds": [
+    {
+      "id": "20261205-001015-9a93",
+      "created": "2026-12-05T00:10:48",
+      "mode": "new",
+      "notes": "The table from Tactical arrangements with the hand placing a glowing blue supply cart onto the battlefield",
+      "reference": "",
+      "card_refs": [
+        168
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        214,
+        81
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A gloved hand in a dark leather gauntlet and worn sleeve reaches in from the right and sets a small glowing blue miniature supply cart onto the war table from reference image 1, a dark sculpted relief map of sharp, dark mountain peaks crossed by a winding road of soft amber-gold light. The cart is a simple two-wheeled wagon with a few tiny crates, its pale blue glow small and gentle. It touches down beside the road in the centre of the picture, where a faint ring of blue light spreads on the map. A few small glowing blue soldier figures with spears and one banner stand along the road further back. A single candle in a stone dish burns warm gold at the upper left, and the plain dark wooden edge of the table fills a simple lower quarter. The view is quiet and at eye level, like a commander's ordinary planning in a dim tent. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not 3D and not flat vector. Strokes are broad, most blending gently, and forms read as solid lit volumes, with calmer passages on the hand. It is dark, low-key and strongly saturated: deep near-black blues and indigo against small areas of amber-gold and cool blue glow. The background is painted loosely in broad, soft, rounded strokes, darker and with less detail, with no fine strands, no cross-hatching, no photographic detail, no glossy render and no blur. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261205-001015-9a93-1.png",
+        "20261205-001015-9a93-2.png",
+        "20261205-001015-9a93-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:12:17",
+      "action": "replaced",
+      "round": "20261205-001015-9a93",
+      "option": 3,
+      "backup": "20261205-001217.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Strokes are broad against the whole picture, about six for a hand and a dozen for a face; most blend gently into neighbours of similar value and colour, edges mix crisp and soft, and forms read first as solid, lit volumes, with slightly broken marks only as an accent on textured surfaces and calmer, smoothly blended passages on skin and large planes. The picture is dark and low-key: most of it sits in deep, near-black blues and blue-blacks, true near-black in the darkest shadows, while the few highlights rise only to a mid-light, glowing warm gold confined to small areas. Colour stays strongly saturated throughout, with rich cool blues and indigo against intense amber-gold light, and contrast is strong where that glow meets the darkness. The background and other quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend into each other, darker, lower in contrast and less detailed than the subject, with no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render, and no blur, bokeh or lens effects.",
+  "style_from": "169.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

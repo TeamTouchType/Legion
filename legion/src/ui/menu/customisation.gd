@@ -14,21 +14,22 @@ extends RefCounted
 ##     var bg := UIStyle.table_background()   # the chosen table, with its veil
 
 ## The tables, in picker order (owner, 18 Nov: forest, fire, water, lightning; the leather, parquet
-## and dragon tables were retired, their art left out of the build). `veil`: the dark veil over the art on the board (0..1) that keeps
+## and dragon tables were retired, their art left out of the build). `blurb`: the one-line italic
+## description under the picker tile (Gilt redesign: short enough for a quarter-row tile). `veil`: the dark veil over the art on the board (0..1) that keeps
 ## zones, cards and text readable on that table; `thumb`: a small copy for the picker.
 ## M batch (owner, 9 Nov: the tables are "a bit distracting"): in a match each table also recedes a
 ## little behind the cards: `recede` is a faint extra black veil over the art (0..1, on top of
 ## `veil`) and `desat` a slight loss of colour (0 = the art's own colours, 1 = grey). Tuned per table
 ## so each still looks like itself: the bright, busy ones (leather, dragon) recede most.
 const TABLES := [
-	{"id": "ruins", "name": "Forest Ruins", "blurb": "Moss-grown flagstones in a forgotten grove",
+	{"id": "ruins", "name": "Forest Ruins", "blurb": "Moss-grown flagstones",
 		"path": "res://assets/art/tables/table_ruins.jpg", "thumb": "res://assets/art/tables/thumbs/table_ruins.jpg", "veil": 0.36, "recede": 0.06, "desat": 0.08},
 	# P batch (owner, 18 Nov): fire, water and lightning tables.
-	{"id": "volcano", "name": "Scorched Wastes", "blurb": "Ash plains ringed by rivers of lava",
+	{"id": "volcano", "name": "Scorched Wastes", "blurb": "Ash plains ringed by lava",
 		"path": "res://assets/art/tables/table_volcano.jpg", "thumb": "res://assets/art/tables/thumbs/table_volcano.jpg", "veil": 0.32, "recede": 0.08, "desat": 0.12},
-	{"id": "lagoon", "name": "Coral Lagoon", "blurb": "Clear shallows over a sandbar, ringed by reef",
+	{"id": "lagoon", "name": "Coral Lagoon", "blurb": "Clear shallows over sand",
 		"path": "res://assets/art/tables/table_lagoon.jpg", "thumb": "res://assets/art/tables/thumbs/table_lagoon.jpg", "veil": 0.42, "recede": 0.1, "desat": 0.16},
-	{"id": "storm", "name": "Storm Summit", "blurb": "A peak above the clouds, struck by lightning",
+	{"id": "storm", "name": "Storm Summit", "blurb": "A peak struck by lightning",
 		"path": "res://assets/art/tables/table_storm.jpg", "thumb": "res://assets/art/tables/thumbs/table_storm.jpg", "veil": 0.32, "recede": 0.07, "desat": 0.1},
 ]
 ## The table of a new profile (owner, 5 Nov: the "Luxury Fantasy Table Background").

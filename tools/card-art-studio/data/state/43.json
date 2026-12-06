@@ -1,0 +1,76 @@
+{
+  "id": 43,
+  "prompt": "A tall freestanding set of dark iron scales, taller than a man, stands centred on a plain stone floor in a dim vaulted hall, its beam tilted mid-swing as if the two weights are trading places. A broadsword lies across the lower left pan; a round wooden shield with iron rim and boss stands in the higher right pan. Both give off a faint magical glow, a thin soft haze of violet on the sword and molten gold on the shield, held close around each. One tall window at upper right casts a cool moonlight shaft across the hall. The mood is still, curious and slightly off-kilter. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. It is built from hard-edged angular strokes and small faceted planes of colour, each with visible dry, scumbled brush texture and broken grainy edges where strokes overlap. The scales, sword and shield carry the smallest, sharpest facets, a few crisp strokes per form, with small detail kept sparse. Walls and floor are laid in with much larger, calmer slabs of dark blue-grey in the same textured brushwork, restful rather than fractured, never smooth gradients or flat fills. The picture is very dark and low-key, deep navy and blue-black near black. Saturated cobalt and indigo shadows sit against the glow, with soft halos only around the sword and shield. There are no fine strands, cross-hatching, photographic texture, glossy 3D or greyed shadows. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A bronze balance scale floats above a stone altar in a dark cave. A violet ribbon and a molten gold ribbon spiral down from it around each other, wrapping a gold-glowing sword that lies diagonally across the altar and a violet-rimmed kite shield leaning beside it. A small brazier trails violet smoke at left, and a purple cloth with a gold diamond hangs over the altar front. Vertical 2:3 portrait: more dark cave rises above the scale, with the altar base and dim floor below. The mood is arcane and quietly uncanny. Hand-painted 2D digital painting, not low-poly 3D, not flat vector, built from hard-edged angular strokes and small faceted planes with dry, scumbled brush texture and broken grainy edges. The subject carries the smallest, sharpest facets, a few crisp strokes per form, small detail sparse. Cave walls and floor are much larger, calmer slabs of dark blue-grey in the same textured brushwork, restful, never smooth gradients or flat fills. Very dark and low-key, deep navy and blue-black near black, only glowing passages reaching mid-light. Strongly saturated cobalt and indigo shadows against intense violet and gold light, with soft halos only around the ribbons. No fine strands, cross-hatching, photographic texture, glossy 3D or greyed shadows. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:46:49"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:46:49",
+  "rounds": [
+    {
+      "id": "20261204-204346-d86f",
+      "created": "2026-12-04T20:44:06",
+      "mode": "change",
+      "notes": "The sword and shield should have a faint magical glow",
+      "reference": "20261204-204147-0c6b/1",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-204346-d86f-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A tall freestanding set of dark iron scales, taller than a man, stands centred on a plain stone floor in a dim vaulted hall, its beam tilted mid-swing as if the two weights are trading places. A broadsword lies across the lower left pan; a round wooden shield with iron rim and boss stands in the higher right pan. Both give off a faint magical glow, a thin soft haze of violet on the sword and molten gold on the shield, held close around each. One tall window at upper right casts a cool moonlight shaft across the hall. The mood is still, curious and slightly off-kilter. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. It is built from hard-edged angular strokes and small faceted planes of colour, each with visible dry, scumbled brush texture and broken grainy edges where strokes overlap. The scales, sword and shield carry the smallest, sharpest facets, a few crisp strokes per form, with small detail kept sparse. Walls and floor are laid in with much larger, calmer slabs of dark blue-grey in the same textured brushwork, restful rather than fractured, never smooth gradients or flat fills. The picture is very dark and low-key, deep navy and blue-black near black. Saturated cobalt and indigo shadows sit against the glow, with soft halos only around the sword and shield. There are no fine strands, cross-hatching, photographic texture, glossy 3D or greyed shadows. No text, no frame, no border.",
+      "images": [
+        "20261204-204346-d86f-1.png",
+        "20261204-204346-d86f-2.png",
+        "20261204-204346-d86f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-204147-0c6b",
+      "created": "2026-12-04T20:42:32",
+      "mode": "change",
+      "notes": "This should be a large set of scales with the sword in one and the shield in the other with less magical glow, and different colours",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A large freestanding set of iron scales, taller than a man, stands on a plain stone floor in a dim vaulted hall. A broadsword lies across the left pan and a round wooden shield rests in the right pan, with the beam tilted mid-swing as if the two weights are trading places. One high window casts cool moonlight across the scales: no magical glow, only faint reflections on the metal. Vertical 2:3 portrait composition, the scales centred and filling most of the height. The mood is still, curious and slightly off-kilter. Hand-painted 2D digital painting, not low-poly 3D and not flat vector, built from hard-edged angular strokes and small faceted planes of colour, each with visible dry, scumbled brush texture and broken grainy edges where strokes overlap. The scales, sword and shield carry the smallest, sharpest facets, a few crisp strokes per form, with small detail kept sparse. Walls and floor are laid in with much larger, calmer slabs of dark slate green-grey in the same textured brushwork, restful rather than fractured, never smooth gradients or flat fills. Very dark and low-key, mostly deep teal and blue-green shadow near black. Saturated bottle-green shadows sit against muted copper and pale silver highlights for strong local contrast, with no halos. No fine strands, cross-hatching, photographic texture, glossy 3D or greyed shadows. No text, no frame, no border.",
+      "images": [
+        "20261204-204147-0c6b-1.png",
+        "20261204-204147-0c6b-2.png",
+        "20261204-204147-0c6b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:46:49",
+      "action": "replaced",
+      "round": "20261204-204346-d86f",
+      "option": 2,
+      "backup": "20261204-204649.webp",
+      "prev_prompt": "A bronze balance scale floats above a stone altar in a dark cave. A violet ribbon and a molten gold ribbon spiral down from it around each other, wrapping a gold-glowing sword that lies diagonally across the altar and a violet-rimmed kite shield leaning beside it. A small brazier trails violet smoke at left, and a purple cloth with a gold diamond hangs over the altar front. Vertical 2:3 portrait: more dark cave rises above the scale, with the altar base and dim floor below. The mood is arcane and quietly uncanny. Hand-painted 2D digital painting, not low-poly 3D, not flat vector, built from hard-edged angular strokes and small faceted planes with dry, scumbled brush texture and broken grainy edges. The subject carries the smallest, sharpest facets, a few crisp strokes per form, small detail sparse. Cave walls and floor are much larger, calmer slabs of dark blue-grey in the same textured brushwork, restful, never smooth gradients or flat fills. Very dark and low-key, deep navy and blue-black near black, only glowing passages reaching mid-light. Strongly saturated cobalt and indigo shadows against intense violet and gold light, with soft halos only around the ribbons. No fine strands, cross-hatching, photographic texture, glossy 3D or greyed shadows. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector, built from hard-edged angular strokes and small faceted planes of colour, each with visible dry, scumbled brush texture inside it and broken grainy edges where strokes overlap. The subject and its immediate surroundings carry the smallest, sharpest facets, a few crisp strokes per form, with small detail kept sparse. The large quiet areas of background and ground are laid in with much larger, calmer slabs of dark blue-grey in the same textured brushwork, staying restful rather than fractured, and never smooth gradients or flat fills. The picture is very dark and low-key: most of it sits in deep navy and blue-black shadow close to black, with the darkest accents fully near-black and only small glowing passages rising to mid-light. Colour is strongly saturated, with dense cobalt and indigo shadows against intense violet and molten gold light that glows with soft halos only right around the light sources, giving strong local contrast. There are no fine strands or hair-thin lines, no cross-hatching, no photographic texture or glossy 3D rendering, and no lifted, greyed or washed-out shadows.",
+  "style_from": "43.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

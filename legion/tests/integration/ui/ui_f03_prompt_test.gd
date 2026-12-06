@@ -38,9 +38,10 @@ func test_waang_offers_only_its_four_types_in_type_colours() -> void:
 	for b in btns:
 		var t: String = b.get_meta("type_choice")
 		var sb := (b as Button).get_theme_stylebox("normal") as StyleBoxFlat
-		# 2026-10-18: a softened tint of the Type colour, rimmed in the Type colour.
-		assert_that(sb.bg_color).is_equal(GamePromptBanner.type_fill(UIStyle.type_color(t), 0.5))
-		assert_that(sb.border_color).is_equal(UIStyle.type_color(t).lightened(0.1))
+		# Gilt (owner 5 Dec 2026): a dark tile of the Type colour, a thin line in the Type colour.
+		var col := UIStyle.type_color(t)
+		assert_that(sb.bg_color).is_equal(Color(col.darkened(0.82), 0.92))
+		assert_that(sb.border_color).is_equal(Color(col.lightened(0.15), 0.75))
 		assert_bool(b.get_child_count() > 0 and b.get_child(0) is TypeIcons.TypeBadge).is_true()
 		assert_str((b.get_child(0) as TypeIcons.TypeBadge).type_name).is_equal(t)
 
@@ -88,7 +89,8 @@ func test_type_icon_is_centred_in_a_fixed_square_box() -> void:
 				var r := icon.get_rect()
 				assert_float(r.size.x).is_equal_approx(r.size.y, 0.01)
 				assert_float(r.size.y).is_less_equal(GamePromptBanner.TYPE_ICON_MAX)
-				assert_float(r.get_center().y).is_equal_approx(h / 2.0, 0.5)
+				# Centred on the button's real middle (a Gilt tile never shrinks below its label's height).
+				assert_float(r.get_center().y).is_equal_approx(b.size.y / 2.0, 0.5)
 				assert_float(r.end.x).is_less_equal(42.0)   # inside the left content margin
 				remove_child(b)
 

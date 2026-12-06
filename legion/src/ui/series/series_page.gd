@@ -1,0 +1,147 @@
+class_name SeriesPage
+extends Control
+## The host of every series screen around the games (UI redesign, owner 5 Dec 2026): GameSeriesOverlay
+## renders the series stages into it.
+##
+## Two looks:
+## - "page": a full-screen Gilt page (deck choice, the pre-series draft, the rewards between games): the
+##   leather GiltBackdrop("page"), a GiltTopBar ("< LEAVE SERIES", the page title between diamonds, "Best of
+##   n" at the right) and `content`, a layer in which the stage lays its panels out in design coordinates.
+## - "modal": a framed Gilt panel (`modal_box` inside it) centred over the dimmed field (who goes first,
+##   the series result); the overlay's full-window dim lies under it.
+##
+## Everything sits in `frame`, which is never smaller than the 1600 x 1000 design: in a smaller rect the
+## frame is laid out at the design size and scaled down to fit (the game's stretch mode keeps the real
+## window at least that large, so in play the scale is 1).
+
+signal leave_pressed
+
+const DESIGN := Vector2(1600, 1000)
+const TOP_H := 72.0
+
+var mode := "page"
+var backdrop: GiltBackdrop
+var frame: Control
+var top_bar: GiltTopBar
+## The page's stage layer (full frame; children placed by the stage).
+var content: Control
+## Modal look: the framed panel and its content column.
+var modal_panel: GiltPanel
+var modal_box: VBoxContainer
+## Right end of the top bar: "Best of n" and, online, the chat / spectators buttons.
+var best_label: Label
+var tools: HBoxContainer
+var modal_width := 640.0
+var _tw: Tween
+
+
+func _init() -> void:
+	name = "SeriesPage"
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop = GiltBackdrop.new("page")
+	backdrop.name = "Backdrop"
+	add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame = Control.new()
+	frame.name = "Frame"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(frame)
+	content = Control.new()
+	content.name = "Content"
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(content)
+	top_bar = GiltTopBar.new("Leave series", "", false)
+	top_bar.back_pressed.connect(func(): leave_pressed.emit())
+	top_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	frame.add_child(top_bar)
+	tools = HBoxContainer.new()
+	tools.name = "Tools"
+	tools.add_theme_constant_override("separation", 10)
+	tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.right_box.add_child(tools)
+	best_label = Gilt.eyebrow("", 15, Gilt.MUTED, 2.0)
+	best_label.name = "BestOf"
+	best_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_bar.right_box.add_child(best_label)
+	modal_panel = GiltPanel.new(Vector4(40, 34, 40, 34))
+	GiltPanel.modal_style(modal_panel)
+	modal_panel.name = "ModalPanel"
+	frame.add_child(modal_panel)
+	modal_box = VBoxContainer.new()
+	modal_box.name = "ModalBox"
+	modal_box.add_theme_constant_override("separation", 18)
+	modal_panel.add_child(modal_box)
+	modal_panel.minimum_size_changed.connect(place_modal)
+	resized.connect(_fit)
+	set_mode("page")
+
+
+## "page" or "modal" (see the class doc).
+func set_mode(m: String) -> void:
+	mode = m
+	var page := m == "page"
+	backdrop.visible = page
+	top_bar.visible = page
+	content.visible = page
+	modal_panel.visible = not page
+	# Modal: the overlay's dim under the page takes the clicks around the panel (it lets the field's top
+	# strip buttons through); the page itself only holds the panel.
+	mouse_filter = Control.MOUSE_FILTER_STOP if page else Control.MOUSE_FILTER_IGNORE
+	_fit()
+
+
+## The top bar's title (between diamonds) and right text ("Best of 3"; "" hides it).
+func set_top(title: String, right: String) -> void:
+	top_bar.set_title(title)
+	best_label.text = right
+	best_label.visible = right != ""
+
+
+## The frame's size in design pixels (at least 1600 x 1000).
+func frame_size() -> Vector2:
+	return frame.size
+
+
+## Empties the page's stage layer and the modal column.
+func clear() -> void:
+	for host in [content, modal_box]:
+		for c in (host as Node).get_children():
+			(host as Node).remove_child(c)
+			c.queue_free()
+
+
+## Fades the page in (opening a stage); instant under reduce motion.
+func appear() -> void:
+	if _tw != null and _tw.is_valid():
+		_tw.kill()
+	if UIStyle.reduce_motion or not is_inside_tree():
+		modulate.a = 1.0
+		return
+	modulate.a = 0.0
+	_tw = create_tween()
+	_tw.tween_property(self, "modulate:a", 1.0, UIStyle.dur(0.22)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _fit() -> void:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+	var k := minf(1.0, minf(size.x / DESIGN.x, size.y / DESIGN.y))
+	frame.scale = Vector2(k, k)
+	frame.position = Vector2.ZERO
+	frame.size = (size / k).floor()
+	content.position = Vector2.ZERO
+	content.size = frame.size
+	top_bar.position = Vector2.ZERO
+	top_bar.size = Vector2(frame.size.x, TOP_H)
+	place_modal()
+
+
+## Centres the modal panel in the frame at `modal_width`, as tall as its content.
+func place_modal() -> void:
+	if modal_panel == null or not modal_panel.visible:
+		return
+	var h := modal_panel.get_combined_minimum_size().y
+	var w := minf(modal_width, frame.size.x - 80.0)
+	modal_panel.size = Vector2(w, h)
+	modal_panel.position = ((frame.size - Vector2(w, h)) / 2.0).round()

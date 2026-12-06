@@ -1,0 +1,58 @@
+{
+  "id": 88,
+  "prompt": "Waang, the elemental bender from reference image 2, stands at human scale in the centre at eye level, in the same pose as the mage he replaces: eyes lowered, both hands open around a small armillary sphere floating at chest height. He is a lean young man with messy black hair tied in a topknot, faintly glowing blue eyes, a dark grey scarf wrapped at the neck, a layered grey-blue wrapped tunic with a brown sash, and dark cloth arm wraps over bare shoulders. The sphere's rings are made of the four elements: mossy stone, fire, water and lightning. Nothing else circles it. Behind him are dark crags, a ruined tower on the right and low ruins at lower left under a stormy sky. Above his head the stormy sky continues, and below, his tunic hem meets plain rocky ground. Soft warm light from the sphere falls on his face and hands, and the rest sits in deep blue-black shadow. The mood is quiet, modest focus. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector art. Forms read first as solid, lit volumes. The strokes blend into similar neighbours, edges mix crisp and soft, and slightly broken marks appear only on the cloth and stone. Detail is sparse: a hand is six or eight strokes and a face about a dozen. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key with strong contrast, light values never pure white, and strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes in muted blue-greys, lower in contrast, with each shape a few soft masses. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young dark-haired mage in a dark hooded cloak, eyes lowered, holds both hands open around a golden armillary sphere floating on the crossguard of an upright sword whose blade points down. A ring of elements circles the sphere: orange fire, blue water, green leaves, grey stone, white-violet lightning and a purple swirl, with a glowing golden ribbon spiralling down the sword. Behind are dark crags, a ruined tower on the right and low ruins at lower left under a stormy sky. Vertical 2:3 portrait composition: more storm sky continues above the mage's head, and below, the blade runs to its point against the cloak hem and rocky ground. Warm golden light from the sphere falls on the face and hands, with deep blue-black shadow elsewhere. The mood is quiet, commanding mastery. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Forms read first as solid, lit volumes. Strokes are visible but mostly blend into similar neighbours, edges mix crisp and soft, and slightly broken marks appear only on the cloak and stone, with calmer passages on skin and metal. Detail is sparse and the strokes are fairly large: a hand is six or eight strokes and a face about a dozen. No fine strands, no cross-hatching, no photographic detail. The picture is dark and low-key with strong contrast, light values never pure white, and strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes in muted blue-greys, lower in contrast, each shape a few soft masses. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T02:50:11"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:50:11",
+  "rounds": [
+    {
+      "id": "20261205-024903-9246",
+      "created": "2026-12-05T02:49:26",
+      "mode": "change",
+      "notes": "Replace the mane character with waang, bender of elements but with the same pose as this character, remove the sword, remove the elemental wisps around the object, replace the golden metal rings with similar rings but made of materials that represent the four elements, mossy stone, fire, water and lightning",
+      "reference": "current",
+      "card_refs": [
+        102
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-024903-9246-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Waang, the elemental bender from reference image 2, stands at human scale in the centre at eye level, in the same pose as the mage he replaces: eyes lowered, both hands open around a small armillary sphere floating at chest height. He is a lean young man with messy black hair tied in a topknot, faintly glowing blue eyes, a dark grey scarf wrapped at the neck, a layered grey-blue wrapped tunic with a brown sash, and dark cloth arm wraps over bare shoulders. The sphere's rings are made of the four elements: mossy stone, fire, water and lightning. Nothing else circles it. Behind him are dark crags, a ruined tower on the right and low ruins at lower left under a stormy sky. Above his head the stormy sky continues, and below, his tunic hem meets plain rocky ground. Soft warm light from the sphere falls on his face and hands, and the rest sits in deep blue-black shadow. The mood is quiet, modest focus. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector art. Forms read first as solid, lit volumes. The strokes blend into similar neighbours, edges mix crisp and soft, and slightly broken marks appear only on the cloth and stone. Detail is sparse: a hand is six or eight strokes and a face about a dozen. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key with strong contrast, light values never pure white, and strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes in muted blue-greys, lower in contrast, with each shape a few soft masses. No text, no frame, no border.",
+      "images": [
+        "20261205-024903-9246-1.png",
+        "20261205-024903-9246-2.png",
+        "20261205-024903-9246-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:50:11",
+      "action": "replaced",
+      "round": "20261205-024903-9246",
+      "option": 1,
+      "backup": "20261205-025010.webp",
+      "prev_prompt": "A young dark-haired mage in a dark hooded cloak, eyes lowered, holds both hands open around a golden armillary sphere floating on the crossguard of an upright sword whose blade points down. A ring of elements circles the sphere: orange fire, blue water, green leaves, grey stone, white-violet lightning and a purple swirl, with a glowing golden ribbon spiralling down the sword. Behind are dark crags, a ruined tower on the right and low ruins at lower left under a stormy sky. Vertical 2:3 portrait composition: more storm sky continues above the mage's head, and below, the blade runs to its point against the cloak hem and rocky ground. Warm golden light from the sphere falls on the face and hands, with deep blue-black shadow elsewhere. The mood is quiet, commanding mastery. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Forms read first as solid, lit volumes. Strokes are visible but mostly blend into similar neighbours, edges mix crisp and soft, and slightly broken marks appear only on the cloak and stone, with calmer passages on skin and metal. Detail is sparse and the strokes are fairly large: a hand is six or eight strokes and a face about a dozen. No fine strands, no cross-hatching, no photographic detail. The picture is dark and low-key with strong contrast, light values never pure white, and strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes in muted blue-greys, lower in contrast, each shape a few soft masses. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector art. Forms read first as solid, lit volumes and the strokes second: the strokes are visible but mostly blend into neighbours of similar value and colour, edges are a mix of crisp and soft, and slightly broken, angular marks appear only as an accent where a surface has texture, with calmer, more blended passages on skin, faces, smooth surfaces and large planes. Detail is sparse and the strokes are fairly large against the whole picture: a hand is six or eight strokes and a face about a dozen, with no fine individual strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, mostly deep blue-black and near-black shadow, with strong contrast from a few small bright areas that reach light values but never pure white. Colour is strongly saturated: deep cold blues in the shadows, warm golden light on the subject, and small vivid, glowing accents of pure colour. The background and every large quiet area is painted loosely with broad, soft-edged, rounded strokes that blend gently into each other in dark, muted blue-greys, with lower contrast and less detail than the subject. Any scene-setting shapes in it are each a few large soft masses with visible, soft brush texture, never angular and never photographic, with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "88.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

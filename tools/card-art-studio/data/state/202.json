@@ -1,0 +1,110 @@
+{
+  "id": 202,
+  "prompt": "A ghostly soul of Zadus the Disavowed, a vaguely humanoid, broad-shouldered spirit of pale, cold fire based on the figure in reference image 1. It has a tall crown of flame points, two narrow glowing eye slits, and shackles on both wrists trailing short broken chains. It is thin and translucent: chest and arms fade into drifting smoke and ribbons of pale flame, and below the waist it dissolves into rising wisps. It hovers with arms low and apart and head lowered, a quiet burning grudge, in a dark ruined hall at night with a few broken pillars and a distant arch. Vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The spirit is built from lively, tapering strokes that mostly blend into neighbours of similar value, with edges mixing crisp and soft, so it reads first as a glowing form. The marks are large and small detail is sparse: there are no fine strands, no cross-hatching and no glossy finish. The image is dark and low-key, with near-black darks and strong contrast. The spirit is muted ghostly ash-white, pale bone-grey and faint blue-white, with only a faded warm ember tint at the eyes and chest. The background is a calm, low-contrast dark blue-grey backdrop of broad, soft-edged, rounded strokes blending gently. The mood is wrathful, mournful menace. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A towering spirit of fire made of vengeful flame rises in a serpentine S-shaped coil through the centre of the frame. Its howling face sits near the top, with two blazing pale-yellow eyes and a gaping, fanged mouth, crowned by a wild mane of upward-licking flames. Curving flame tendrils sweep out to both sides like clawed wings, and inside its swirling body dark silhouettes of tormented figures and reaching hands are caught in the fire. A few glowing sparks drift in the air. Behind it stand dark ruined spires and cliffs of blue-grey stone. In this vertical 2:3 portrait composition, the scene continues above into dark sky with rising flame tips and below into the descending coil of the tail curling over dark rocky ground. The spirit's hottest pale-yellow light glows from its core and eyes against near-black darks, in strongly saturated hot orange, red-orange and pale yellow over deep cool blue-grey. The mood is wrathful, menacing and epic. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from lively, tapering strokes that mostly blend into neighbouring strokes of similar value, with a mix of crisp and soft edges, so forms read first as solid volumes lit from within. The strokes are large: a hand is three or four, the face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy or photographic finish. The background is a calm, low-contrast painted backdrop of broad, soft-edged, rounded strokes that blend gently, with far less detail than the subject. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:37:47"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:37:47",
+  "rounds": [
+    {
+      "id": "20261205-013636-9af2",
+      "created": "2026-12-05T01:37:03",
+      "mode": "change",
+      "notes": "He should have a more muted pale colour, less hot and orange, more pale and ghostlike",
+      "reference": "20261205-013337-207b/0",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-013636-9af2-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A ghostly soul of Zadus the Disavowed, a vaguely humanoid, broad-shouldered spirit of pale, cold fire based on the figure in reference image 1. It has a tall crown of flame points, two narrow glowing eye slits, and shackles on both wrists trailing short broken chains. It is thin and translucent: chest and arms fade into drifting smoke and ribbons of pale flame, and below the waist it dissolves into rising wisps. It hovers with arms low and apart and head lowered, a quiet burning grudge, in a dark ruined hall at night with a few broken pillars and a distant arch. Vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The spirit is built from lively, tapering strokes that mostly blend into neighbours of similar value, with edges mixing crisp and soft, so it reads first as a glowing form. The marks are large and small detail is sparse: there are no fine strands, no cross-hatching and no glossy finish. The image is dark and low-key, with near-black darks and strong contrast. The spirit is muted ghostly ash-white, pale bone-grey and faint blue-white, with only a faded warm ember tint at the eyes and chest. The background is a calm, low-contrast dark blue-grey backdrop of broad, soft-edged, rounded strokes blending gently. The mood is wrathful, mournful menace. No text, no frame, no border.",
+      "images": [
+        "20261205-013636-9af2-1.png",
+        "20261205-013636-9af2-2.png",
+        "20261205-013636-9af2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261205-013337-207b",
+      "created": "2026-12-05T01:34:21",
+      "mode": "change",
+      "notes": "He should look like an elemental soul form of Zadus the disavowed, less serpent like vaguely humanoid, an ethereal impression ghost like version of zadus, less form, more wispy",
+      "reference": "",
+      "card_refs": [
+        203
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        96,
+        145
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A ghostly soul of Zadus the Disavowed, made of wispy fire and based on the warlord in reference image 1. It is a vaguely humanoid, broad-shouldered figure with a tall crown of flame points, two narrow glowing eye slits, and shackles on both wrists trailing short broken chains. The spirit is thin and translucent, more an impression than a body: its chest and arms fade into drifting smoke and ribbons of flame, and below the waist it dissolves into rising wisps. It hovers with arms low and slightly apart and head lowered, a quiet, burning grudge. Behind it is a dark ruined hall at night, with a few broken pillars and a distant arch. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The spirit is built from lively, tapering strokes that mostly blend into neighbours of similar value and colour, with edges mixing crisp and soft, so it reads first as a glowing form and the strokes second. The marks are large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy or photographic finish. The image is dark and low-key, with near-black darks, strong contrast and strongly saturated hot orange, red-orange and pale yellow against deep blue-grey and black, brightest only at the eyes and chest. The background is a calm, low-contrast painted backdrop of broad, soft-edged, rounded strokes blending gently, with far less detail than the subject. The mood is wrathful, mournful menace. No text, no frame, no border.",
+      "images": [
+        "20261205-013337-207b-1.png",
+        "20261205-013337-207b-2.png",
+        "20261205-013337-207b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-013010-8fa1",
+      "created": "2026-12-05T01:31:10",
+      "mode": "change",
+      "notes": "He should look like an elemental soul form of Zadus the disavowed, less serpent like",
+      "reference": "",
+      "card_refs": [
+        203
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        181,
+        96
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "An elemental soul form of Zadus the Disavowed, the horned warlord from reference image 1, remade of vengeful fire: a tall, broad-shouldered humanoid standing upright on two legs, not serpentine. He has Zadus's crowned, spiked helm with a narrow pale-yellow visor slit, heavy shackle cuffs trailing short broken chains, and a ragged war-skirt that frays into rising flame. His body is living fire, deep red-orange over the muscles and brightest at the chest. He stands steady and restrained, fists clenched, head slightly lowered in cold wrath. Behind him is a dark ruined hall of blue-grey stone at night, with broken columns and a distant fallen archway. One snapped shackle glows faintly at his feet. Vertical 2:3 portrait composition.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from lively, tapering strokes, but most blend softly into neighbouring strokes of similar value and colour. Edges mix crisp and soft, so forms read first as solid volumes lit from within. The marks are large: a hand is three or four strokes, a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy or photographic finish. The image is dark and low-key, with near-black darks, strong contrast and strongly saturated hot orange, red-orange and pale yellow against deep cool blue-grey, brightest only at the core. The background is a calm, low-contrast painted backdrop of broad, soft-edged, rounded strokes that blend gently, with far less detail than the subject. No text, no frame, no border.",
+      "images": [
+        "20261205-013010-8fa1-1.png",
+        "20261205-013010-8fa1-2.png",
+        "20261205-013010-8fa1-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:37:47",
+      "action": "replaced",
+      "round": "20261205-013636-9af2",
+      "option": 1,
+      "backup": "20261205-013747.webp",
+      "prev_prompt": "A towering spirit of fire made of vengeful flame rises in a serpentine S-shaped coil through the centre of the frame. Its howling face sits near the top, with two blazing pale-yellow eyes and a gaping, fanged mouth, crowned by a wild mane of upward-licking flames. Curving flame tendrils sweep out to both sides like clawed wings, and inside its swirling body dark silhouettes of tormented figures and reaching hands are caught in the fire. A few glowing sparks drift in the air. Behind it stand dark ruined spires and cliffs of blue-grey stone. In this vertical 2:3 portrait composition, the scene continues above into dark sky with rising flame tips and below into the descending coil of the tail curling over dark rocky ground. The spirit's hottest pale-yellow light glows from its core and eyes against near-black darks, in strongly saturated hot orange, red-orange and pale yellow over deep cool blue-grey. The mood is wrathful, menacing and epic. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from lively, tapering strokes that mostly blend into neighbouring strokes of similar value, with a mix of crisp and soft edges, so forms read first as solid volumes lit from within. The strokes are large: a hand is three or four, the face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy or photographic finish. The background is a calm, low-contrast painted backdrop of broad, soft-edged, rounded strokes that blend gently, with far less detail than the subject. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from lively, broken, tapering strokes, but most blend into neighbouring strokes of similar value and colour, and edges mix crisp and soft, so forms read first as solid volumes lit from within and the strokes second. The marks are large against the whole picture: a hand is three or four strokes, a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy or photographic finish. The image is dark and low-key, with true near-black darks filling much of the frame, strong contrast and strongly saturated colour: hot orange, red-orange and pale yellow light glowing against deep cool blue-grey and black, with the brightest values only at the subject's glowing core. The background is a calm painted backdrop in low-contrast dark blue-grey, its scene elements painted loosely as a few large shapes with broad, soft-edged, rounded strokes that blend gently into each other, with soft visible brush texture and far less detail than the subject, never blurred or photographic.",
+  "style_from": "202.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -1,0 +1,58 @@
+{
+  "id": 172,
+  "prompt": "Tyde, a stern sorceress councillor, stands full-length and three-quarter turned, seen from a slightly low angle, gazing right with a composed, severe face. Her skin and ears follow reference image 2: deep brown skin with a cool blue-grey undertone, and long, broad pointed ears that jut out sideways. Her dark indigo hair is piled high. She wears a deep indigo robe with wide sleeves and crimson lining, a high crimson collar, a copper spiral brooch and a copper sash, and the hem pools on a marble floor. Her right hand grips a tall copper-wound wooden staff topped by a plain pale crescent hook, and her left hand reaches out inside floating rings of cyan runic light. Behind her is a citadel hall of tall blue-grey marble walls and columns hung with long indigo and crimson banners. The composition is a vertical 2:3 portrait, and the mood is quiet, dangerous authority. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. Medium flat-ended strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with crisp and soft edges. Broken marks only accent the robe folds, and her face and hands are calmer and blended. Detail is sparse: a hand is five or six strokes, a face about a dozen. There are no fine hair strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The picture is dark and low-key, with near-black darks, saturated deep blues and indigos, crimson and copper accents, and cyan glows that cast cool light onto her face and hands. The hall is painted loosely in broad, soft-edged, rounded strokes, with lower contrast and less detail. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A stern sorceress councillor with pointed ears and dark indigo hair piled high stands three-quarter turned, gazing off to the right with a composed face. She wears a deep indigo robe with wide sleeves and crimson lining, a high crimson collar, a copper spiral brooch and a copper sash. Her right hand grips a tall wooden staff wound with copper and topped by a pale crescent hook, where a glowing cyan water spirit shaped like a fish curls. Her left hand reaches outward, fingers spread, inside floating rings of cyan runic light. Behind her are dark sea cliffs, still water and a distant spired castle under a stormy blue sky. It is a vertical 2:3 portrait composition, with more stormy sky above and her robe falling to dark rock below. The mood is quiet authority, dark and low-key, with near-black darks and highlights that stop at a soft mid-light. The colour is saturated deep blues and indigos with crimson and copper accents, and small cyan glows cast cool light on her hands and face. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. Medium flat-ended strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with crisp and soft edges. Broken marks only accent the robe folds, and the face and hands are calmer and blended. Detail is sparse: a hand is five or six strokes and a face about a dozen. There are no fine hair strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T00:19:28"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:19:28",
+  "rounds": [
+    {
+      "id": "20261205-001749-224c",
+      "created": "2026-12-05T00:18:42",
+      "mode": "change",
+      "notes": "Use the skin colour and ears from #99 and remove the fish avatar from the staff and reframe to include more of the character, the background should be her inside a citadel with tall marble walls and columns and banners",
+      "reference": "current",
+      "card_refs": [
+        99
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-001749-224c-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Tyde, a stern sorceress councillor, stands full-length and three-quarter turned, seen from a slightly low angle, gazing right with a composed, severe face. Her skin and ears follow reference image 2: deep brown skin with a cool blue-grey undertone, and long, broad pointed ears that jut out sideways. Her dark indigo hair is piled high. She wears a deep indigo robe with wide sleeves and crimson lining, a high crimson collar, a copper spiral brooch and a copper sash, and the hem pools on a marble floor. Her right hand grips a tall copper-wound wooden staff topped by a plain pale crescent hook, and her left hand reaches out inside floating rings of cyan runic light. Behind her is a citadel hall of tall blue-grey marble walls and columns hung with long indigo and crimson banners. The composition is a vertical 2:3 portrait, and the mood is quiet, dangerous authority. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. Medium flat-ended strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with crisp and soft edges. Broken marks only accent the robe folds, and her face and hands are calmer and blended. Detail is sparse: a hand is five or six strokes, a face about a dozen. There are no fine hair strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The picture is dark and low-key, with near-black darks, saturated deep blues and indigos, crimson and copper accents, and cyan glows that cast cool light onto her face and hands. The hall is painted loosely in broad, soft-edged, rounded strokes, with lower contrast and less detail. No text, no frame, no border.",
+      "images": [
+        "20261205-001749-224c-1.png",
+        "20261205-001749-224c-2.png",
+        "20261205-001749-224c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:19:28",
+      "action": "replaced",
+      "round": "20261205-001749-224c",
+      "option": 3,
+      "backup": "20261205-001927.webp",
+      "prev_prompt": "A stern sorceress councillor with pointed ears and dark indigo hair piled high stands three-quarter turned, gazing off to the right with a composed face. She wears a deep indigo robe with wide sleeves and crimson lining, a high crimson collar, a copper spiral brooch and a copper sash. Her right hand grips a tall wooden staff wound with copper and topped by a pale crescent hook, where a glowing cyan water spirit shaped like a fish curls. Her left hand reaches outward, fingers spread, inside floating rings of cyan runic light. Behind her are dark sea cliffs, still water and a distant spired castle under a stormy blue sky. It is a vertical 2:3 portrait composition, with more stormy sky above and her robe falling to dark rock below. The mood is quiet authority, dark and low-key, with near-black darks and highlights that stop at a soft mid-light. The colour is saturated deep blues and indigos with crimson and copper accents, and small cyan glows cast cool light on her hands and face. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. Medium flat-ended strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with crisp and soft edges. Broken marks only accent the robe folds, and the face and hands are calmer and blended. Detail is sparse: a hand is five or six strokes and a face about a dozen. There are no fine hair strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from medium-sized, flat-ended brush strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second, with edges a mix of crisp and soft. Broken, directional marks appear only as an accent where a surface has texture or folds; faces, skin and large smooth planes are calmer and more blended. Detail is sparse: a hand is five or six strokes, a face about a dozen, with no fine individual hair strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, mostly deep shadow and lower mid-tones with near-black darks and highlights that stop at a soft mid-light; colour is strongly saturated, dominated by deep blues and indigos with small accents of warm crimson and copper, and the brightest notes are small, luminous cyan glows that cast cool light onto nearby surfaces. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, keeping the brush texture visible but soft, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, and with no blur, fog or lens effects.",
+  "style_from": "172.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

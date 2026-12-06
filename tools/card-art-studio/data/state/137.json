@@ -1,0 +1,80 @@
+{
+  "id": 137,
+  "prompt": "Three small, simple dragons fuse into one creature at the centre of the picture. Their slender bodies, wings and tails coil through each other, their scales running together into one amalgamated form. Three heads still rise from it, their mouths open and eyes squeezed shut in agony as they are sacrificed. Prominent violet and yellow magic wreathes them in sharp, crackling, forked arcs that look unstable and dangerous, with near-white cores. Small in the lower left foreground, Aleister from reference image 1 stands facing away from the viewer and raises one hand to steer the ritual. He has dark tousled hair, a high-collared grey-black robe, cream sleeves and a red sash. The setting is a large, dim laboratory at night: tall arched windows, shelves of glass vessels and three small empty cages standing open on a bench nearby. The floor in the lower quarter is plain and dark. It is a vertical 2:3 portrait composition with a tense, restrained mood.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the marks second. Edges are a mix of crisp and soft. Strokes are moderately large against the whole picture, and small detail is sparse: no fine strands, no cross-hatching, no photographic detail and no glossy 3D render. The values are dark and low-key, with near-black darks. Saturated violet and gold light glows against a deep indigo base. The background is painted loosely with broad, soft-edged, rounded strokes in dim blue-violet, calm and low in contrast, with no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:54:45",
+  "rounds": [
+    {
+      "id": "20261205-025231-5a67",
+      "created": "2026-12-05T02:52:59",
+      "mode": "new",
+      "notes": "three small simple dragons being combined and fused together, their shapes combining and fusing together, the forms fully intertwined and amalgamated, wreathed in prominent purple and yellow magic, their faces in agony as they are sacrificed, the magical energy sharp and jagged as it is unstable and dangerous, #40 small in the foreground facing away from camera controlling the ritual within a large laboratory room",
+      "reference": "",
+      "card_refs": [
+        40
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        190,
+        63
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Three small, simple dragons fuse into one creature at the centre of the picture. Their slender bodies, wings and tails coil through each other, their scales running together into one amalgamated form. Three heads still rise from it, their mouths open and eyes squeezed shut in agony as they are sacrificed. Prominent violet and yellow magic wreathes them in sharp, crackling, forked arcs that look unstable and dangerous, with near-white cores. Small in the lower left foreground, Aleister from reference image 1 stands facing away from the viewer and raises one hand to steer the ritual. He has dark tousled hair, a high-collared grey-black robe, cream sleeves and a red sash. The setting is a large, dim laboratory at night: tall arched windows, shelves of glass vessels and three small empty cages standing open on a bench nearby. The floor in the lower quarter is plain and dark. It is a vertical 2:3 portrait composition with a tense, restrained mood.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the marks second. Edges are a mix of crisp and soft. Strokes are moderately large against the whole picture, and small detail is sparse: no fine strands, no cross-hatching, no photographic detail and no glossy 3D render. The values are dark and low-key, with near-black darks. Saturated violet and gold light glows against a deep indigo base. The background is painted loosely with broad, soft-edged, rounded strokes in dim blue-violet, calm and low in contrast, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-025231-5a67-1.png",
+        "20261205-025231-5a67-2.png",
+        "20261205-025231-5a67-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261205-024624-bdb9",
+      "created": "2026-12-05T02:46:59",
+      "mode": "new",
+      "notes": "three dragons being combined in purple and yellow magic their faces in agony as they are sacrificed, the magical energy sharp and jagged as it is unstable and dangerous",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        190,
+        183
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Three dragons are forced together in a crackling knot of violet and gold sorcery at the centre of the picture, their long necks straining outward in three directions as their bodies are drawn into one blazing core. Each head is thrown back, jaws open in a soundless roar of agony and eyes squeezed shut. The magic runs between them in sharp, forked arcs like unstable lightning, splitting and snapping outward. One claw gouges the rock rim as a dragon is dragged in. The setting is a wide volcanic crater at night, with dark cliffs and a distant ridge holding a ruined watchtower and a few small warm campfires. The lower quarter is plain dark stone. Mood: dangerous, sacrificial, restrained power. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Short directional strokes mostly blend into neighbours of similar value, so forms read first as solid lit volumes, with crisper accents only on scales. Strokes are moderately large, a claw about eight strokes, and edges mix crisp and soft. Small detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. The values are low-key with true near-black darks, and the light comes from the near-white core in saturated violet and gold against deep indigo. The background is painted loosely in broad, soft, rounded, gently blended dim blue-violet strokes, calm, with no blur. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261205-024624-bdb9-1.png",
+        "20261205-024624-bdb9-2.png",
+        "20261205-024624-bdb9-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:54:45",
+      "action": "replaced",
+      "round": "20261205-025231-5a67",
+      "option": 2,
+      "backup": "20261205-025444.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from short, broken, directional strokes across most of its surfaces, but most strokes blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the marks second, with crisper, more angular accents only where a surface has texture and calmer, more blended passages on large planes. Strokes are moderately large against the whole picture (a hand is about eight to ten strokes), edges mix crisp and soft, and small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. Values are dark and low-key, mostly deep shadow with near-black darks that stay truly black. Strong contrast comes from a few concentrated sources of emitted light that reach near-white at their cores and throw strongly saturated violet, gold and acid green against a deep indigo-blue base, so colour stays rich and never greyed or lightened. The background and every large quiet area is painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, in dim blue-violet with lower contrast and less detail than the subject; scene-setting shapes there are each a few large soft masses lit by small warm points, calm and painted, never angular, never photographic, with no blur, bokeh or realistic fog.",
+  "style_from": "137.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

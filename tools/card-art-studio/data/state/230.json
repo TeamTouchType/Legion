@@ -1,0 +1,58 @@
+{
+  "id": 230,
+  "prompt": "A young sweeper with pointed elf ears, messy dark brown hair and round green-tinted goggles crouches on one knee in a plain dungeon corridor, wearing a long mustard-ochre coat over leather straps, pouches and a belt of picks with a copper coil tool. He touches a thin metal probe to a seam between floor stones, where a faint green glow traces a hidden trap line. Close beside him, his dog leans in to sniff the same glowing seam: the wolf-like dog from reference image 2, with a lean wolfish build, long muzzle, upright pointed ears, grey-brown fur with a darker back, a cream-tan chest and face, a bushy tail and a worn brown leather collar with a buckle. In this vertical 2:3 portrait composition, the vaulted ceiling continues above and worn floor stones fill the space below. A hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. A hand takes about six to eight strokes and a face about a dozen. Crisp edges are kept to a few silhouette accents, with gently broken marks only on the dog's fur. Small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The palette is dark and low-key, mostly deep shadow just above near-black, with moderate contrast on the subject. Moderately saturated warm ochre, amber and brown sit against cool, deep blue-teal and grey-green shadow, and the small green glow is the only bright point. The walls, arches and floor are painted loosely with broad, soft-edged, rounded strokes that blend gently, calm and low in contrast. The mood is quiet and careful. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young sweeper with pointed elf ears, messy dark brown hair and round green-tinted goggles crouches on one knee in a dungeon corridor, wearing a long mustard-ochre coat over leather straps, pouches and a belt of picks and a copper coil tool. He touches a thin metal probe to a seam between floor stones, where a faint green glow traces a hidden trap line. Beside him a scruffy brown terrier sniffs the glowing seam. Stone walls and receding arches fade into deep blue-teal darkness; in a vertical 2:3 portrait composition the vaulted ceiling continues above and more worn floor stones fill the space below. This is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. A hand takes six to eight strokes and a face about a dozen, with crisp edges only on a few silhouette accents and gently broken marks only on the dog's fur and the coat folds. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy 3D render. The palette is dark and low-key, with deep shadows just above near-black and moderate contrast on the subject. Warm ochre, amber and brown are set against cool blue-teal and grey-green shadow, and the small green glow is the only bright point. The walls, arches and floor are painted loosely with broad, soft-edged, rounded strokes, calm and low in contrast. The mood is quiet and careful. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T02:11:02"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:11:02",
+  "rounds": [
+    {
+      "id": "20261205-015826-9ac5",
+      "created": "2026-12-05T01:59:04",
+      "mode": "change",
+      "notes": "The dog should look like the dog from Man's best friend",
+      "reference": "current",
+      "card_refs": [
+        73
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-015826-9ac5-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A young sweeper with pointed elf ears, messy dark brown hair and round green-tinted goggles crouches on one knee in a plain dungeon corridor, wearing a long mustard-ochre coat over leather straps, pouches and a belt of picks with a copper coil tool. He touches a thin metal probe to a seam between floor stones, where a faint green glow traces a hidden trap line. Close beside him, his dog leans in to sniff the same glowing seam: the wolf-like dog from reference image 2, with a lean wolfish build, long muzzle, upright pointed ears, grey-brown fur with a darker back, a cream-tan chest and face, a bushy tail and a worn brown leather collar with a buckle. In this vertical 2:3 portrait composition, the vaulted ceiling continues above and worn floor stones fill the space below. A hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. A hand takes about six to eight strokes and a face about a dozen. Crisp edges are kept to a few silhouette accents, with gently broken marks only on the dog's fur. Small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The palette is dark and low-key, mostly deep shadow just above near-black, with moderate contrast on the subject. Moderately saturated warm ochre, amber and brown sit against cool, deep blue-teal and grey-green shadow, and the small green glow is the only bright point. The walls, arches and floor are painted loosely with broad, soft-edged, rounded strokes that blend gently, calm and low in contrast. The mood is quiet and careful. No text, no frame, no border.",
+      "images": [
+        "20261205-015826-9ac5-1.png",
+        "20261205-015826-9ac5-2.png",
+        "20261205-015826-9ac5-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:11:02",
+      "action": "replaced",
+      "round": "20261205-015826-9ac5",
+      "option": 3,
+      "backup": "20261205-021102.webp",
+      "prev_prompt": "A young sweeper with pointed elf ears, messy dark brown hair and round green-tinted goggles crouches on one knee in a dungeon corridor, wearing a long mustard-ochre coat over leather straps, pouches and a belt of picks and a copper coil tool. He touches a thin metal probe to a seam between floor stones, where a faint green glow traces a hidden trap line. Beside him a scruffy brown terrier sniffs the glowing seam. Stone walls and receding arches fade into deep blue-teal darkness; in a vertical 2:3 portrait composition the vaulted ceiling continues above and more worn floor stones fill the space below. This is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. A hand takes six to eight strokes and a face about a dozen, with crisp edges only on a few silhouette accents and gently broken marks only on the dog's fur and the coat folds. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy 3D render. The palette is dark and low-key, with deep shadows just above near-black and moderate contrast on the subject. Warm ochre, amber and brown are set against cool blue-teal and grey-green shadow, and the small green glow is the only bright point. The walls, arches and floor are painted loosely with broad, soft-edged, rounded strokes, calm and low in contrast. The mood is quiet and careful. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D, not flat vector: the subject is built from medium-sized strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. A hand takes about six or eight strokes and a face about a dozen, with crisp edges kept to a few silhouette accents and gently broken marks only where a surface has texture. Small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The picture is dark and low-key, mostly deep shadow sitting just above near-black, with the brightest lights reaching only a muted mid-tone and moderate contrast concentrated on the subject. Colour is moderately saturated, with warm ochre, amber and brown on the lit subject set against cool, deep blue-teal and grey-green shadows, and a small, sharp accent of glow as the only bright point; keep the darks dark and the colour from greying out. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration, never blurred and with no fog or lens effects.",
+  "style_from": "230.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

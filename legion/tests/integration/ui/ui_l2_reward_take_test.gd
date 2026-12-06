@@ -69,7 +69,9 @@ func _take_first(gs: GameScreen) -> void:
 	var cards := _offer_cards(gs)
 	assert_int(cards.size()).is_equal(3)
 	var w: CardWidget = cards[0]
+	# Gilt (5 Dec 2026, draft-rewards.png): a click chooses the card, Claim takes it.
 	w.pressed.emit(w)
+	(gs.overlays.overlay_box.find_child("ClaimReward", true, false) as BaseButton).pressed.emit()
 
 
 func test_l2_offered_card_is_taken_when_the_opponent_finishes_during_the_fold() -> void:

@@ -1,0 +1,56 @@
+{
+  "id": 89,
+  "prompt": "Aleister the Inventor from reference image 1, a young man with untidy black hair, a high-collared dark grey robe over a cream inner layer and a red sash, stands bent over a plain wooden workbench at eye level, calmly turning one panel of the Fusion Configuration from reference image 2, a stone cube with carved geometric seams, with a small hand tool. The cube sits in the centre of the picture, its seams glowing softly in amber-gold and violet. The setting is a quiet, ordinary laboratory at night, with a dim wall and a shelf behind him. The lower quarter is the plain, dark front of the bench. The mood is modest and focused, a human-scale working moment.\n\nThis is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. Aleister, the cube and the bench are built from small-to-medium angular, squarish brush dabs with hard edges and visible brush texture inside each mark. A hand reads as eight or ten straight-edged strokes and a face as about a dozen, with fine detail sparse.\n\nThe picture is low-key, with deep navy and brown-black shadows that reach true near-black. The cube's glow casts hard-edged coloured light onto his hands and face, and the colour is strongly saturated. The background is painted loosely with broad, soft-edged, rounded strokes blending into a few large dark shapes with low contrast. There are no fine strands, no cross-hatching, no photographic detail and no glossy 3D look.\n\nVertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:29:31",
+  "rounds": [
+    {
+      "id": "20261204-220856-f9a0",
+      "created": "2026-12-04T22:09:30",
+      "mode": "new",
+      "notes": "#40 Alestair working in a laboratory working on his Fusion Configuration",
+      "reference": "",
+      "card_refs": [
+        40,
+        82
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        125,
+        186
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Aleister the Inventor from reference image 1, a young man with untidy black hair, a high-collared dark grey robe over a cream inner layer and a red sash, stands bent over a plain wooden workbench at eye level, calmly turning one panel of the Fusion Configuration from reference image 2, a stone cube with carved geometric seams, with a small hand tool. The cube sits in the centre of the picture, its seams glowing softly in amber-gold and violet. The setting is a quiet, ordinary laboratory at night, with a dim wall and a shelf behind him. The lower quarter is the plain, dark front of the bench. The mood is modest and focused, a human-scale working moment.\n\nThis is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. Aleister, the cube and the bench are built from small-to-medium angular, squarish brush dabs with hard edges and visible brush texture inside each mark. A hand reads as eight or ten straight-edged strokes and a face as about a dozen, with fine detail sparse.\n\nThe picture is low-key, with deep navy and brown-black shadows that reach true near-black. The cube's glow casts hard-edged coloured light onto his hands and face, and the colour is strongly saturated. The background is painted loosely with broad, soft-edged, rounded strokes blending into a few large dark shapes with low contrast. There are no fine strands, no cross-hatching, no photographic detail and no glossy 3D look.\n\nVertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261204-220856-f9a0-1.png",
+        "20261204-220856-f9a0-2.png",
+        "20261204-220856-f9a0-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:29:31",
+      "action": "replaced",
+      "round": "20261204-220856-f9a0",
+      "option": 3,
+      "backup": "20261204-222930.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting in which the subject and everything it touches is built from small-to-medium angular, squarish brush dabs with hard edges and visible brush texture inside each mark (not low-poly 3D, not flat vector), so a hand reads as eight or ten straight-edged strokes and a face as about a dozen, with fine detail sparse and only implied by a few sharp light-catching facets. The picture is low-key and dark overall, with most of the image sitting in deep navy and brown-black shadows that reach true near-black, and only the glowing light sources and their nearest catch-lights climbing to bright but not pure-white highlights, giving strong, localized contrast. Colour is strongly saturated rather than greyed: intense cyan-blue and warm amber-gold glows cast hard-edged coloured light onto nearby surfaces against cool, deep blue darks, with rim light picked out in crisp, broken angular planes. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other, simplified into a few large dark shapes with low contrast and little detail, like the painted backdrop of a fantasy illustration, with soft visible brush texture and no angular facets, tiling, blur, bokeh or realistic fog. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render look.",
+  "style_from": "89.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

@@ -36,7 +36,7 @@ func _trace_at(w: CardWidget, k: float) -> Array:
 func _assert_layout_kept(v: Dictionary, kind: String) -> void:
 	var w := _widget(v, kind)
 	var rest: Array = await _trace_at(w, 1.0)
-	assert_int(rest.size()).is_greater(3)
+	assert_int(rest.size()).is_greater_equal(3)   # Gilt card: name / category / cost, or cost / ATK / DEF
 	for k in _STEPS:
 		var t: Array = await _trace_at(w, k)
 		assert_str(var_to_str(t)).override_failure_message("text layout at lift %.3f differs from rest" % k).is_equal(var_to_str(rest))
@@ -57,15 +57,18 @@ func test_board_unit_text_layout_is_identical_at_every_lift_step() -> void:
 	await _assert_layout_kept(v, "board")
 
 
-func test_rules_paragraph_keeps_its_line_breaks_when_lifted() -> void:
+## Gilt card: the rules live on the flipped back; a lifted, flipped card lays its back out from its
+## resting size, so its line breaks never change while it lifts.
+func test_rules_back_is_laid_out_at_the_resting_size_when_lifted() -> void:
 	var w := _widget(_SPELL, "hand")
-	var rest: Array = await _trace_at(w, 1.0)
-	var lifted: Array = await _trace_at(w, 1.25)
-	var paras_rest := rest.filter(func(e): return e[0] == "para")
-	var paras_lift := lifted.filter(func(e): return e[0] == "para")
-	assert_int(paras_rest.size()).is_equal(1)
-	assert_int((paras_rest[0][3] as Array).size()).is_greater(3)   # several wrapped lines
-	assert_array(paras_lift[0][3]).is_equal(paras_rest[0][3])
+	w.flip_t = 1.0
+	await _trace_at(w, 1.0)
+	var rest_ps: Vector2 = w._paint.ps
+	await _trace_at(w, 1.25)
+	assert_vector(w._paint.ps).is_equal(rest_ps)
+	var a: Dictionary = GiltCardFace.back_plan(_SPELL, rest_ps)
+	var b: Dictionary = GiltCardFace.back_plan(_SPELL, w._paint.ps)
+	assert_float(float(a["lay"]["h"])).is_equal(float(b["lay"]["h"]))
 
 
 ## The mechanism: never `scale` (blurred, F04-05); the face is drawn under a draw scale of lift_k and
@@ -95,6 +98,7 @@ func test_scaled_card_text_follows_its_on_screen_scale() -> void:
 ## The lift size is not rounded, so it animates without whole-pixel steps.
 func test_lift_size_is_smooth_not_pixel_stepped() -> void:
 	var w := _widget(_UNIT, "hand")
+	var rest := CardWidget.SIZES["hand"] as Vector2
 	w.lift_k = 1.013
-	assert_float(w.size.x).is_equal_approx(120.0 * 1.013, 0.0001)
-	assert_float(w.position.x + w.size.x / 2.0).is_equal_approx(100.0, 0.0001)
+	assert_float(w.size.x).is_equal_approx(rest.x * 1.013, 0.0001)
+	assert_float(w.position.x + w.size.x / 2.0).is_equal_approx(40.0 + rest.x / 2.0, 0.0001)

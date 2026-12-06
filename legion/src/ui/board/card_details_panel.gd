@@ -58,6 +58,11 @@ var art_crop: bool = false
 ## Height (px) of that crop (the owner sets `art_crop_h` to fit its panel).
 const ART_CROP_H := 150.0
 var art_crop_h: float = ART_CROP_H
+## Gilt field look (owner 5 Dec 2026; field.png "Card Details", fieldlib `sideDetails`): the art strip
+## (112 px, thin gold line), the name in Cinzel 18, Gilt pill tags (category, cost, Race, Type), the ATK /
+## DEF boxes with their "Base" line, the rules as titled Gilt sections, statuses under a Gilt section
+## header. The match sidebar turns it on; the other panels keep the older look until their screens move.
+var gilt: bool = false
 
 
 ## #43: a wide crop of the card art across the panel: rounded, framed in gold, with a soft vignette into
@@ -166,6 +171,9 @@ func show_card(c: Dictionary, _notes: Array = []) -> void:
 		show_empty("Click a card to read it here.")
 		return
 	_reset()
+	if gilt:
+		_show_gilt(c)
+		return
 	if art_crop and not c.get("hidden", false):
 		var tex := CardArt.texture_for(c)
 		if tex != null:
@@ -222,6 +230,279 @@ func fit_art_crop(room: float, floor_h: float) -> bool:
 		return false
 	crop.custom_minimum_size.y = h
 	return true
+
+
+# ---------------------------------------------------------------- Gilt look
+
+## The Gilt art strip: the card's art cover-fitted (its upper middle) in a rounded box with a thin gold line.
+class GiltArt extends ArtCrop:
+	func _draw() -> void:
+		if tex == null or size.x < 8.0:
+			return
+		var r := Rect2(Vector2.ZERO, size)
+		var rg := ArtCrop.region(tex.get_size(), size)
+		var pts := UiSurface.round_rect_points(r, 3.0)
+		var uvs := PackedVector2Array()
+		for p in pts:
+			uvs.append((rg.position + Vector2(p.x / size.x * rg.size.x, p.y / size.y * rg.size.y)) / tex.get_size())
+		draw_colored_polygon(pts, Color.WHITE, uvs, tex)
+		GiltDraw.box(self, r, Color.TRANSPARENT, Gilt.LINE, 3.0)
+
+
+func _show_gilt(c: Dictionary) -> void:
+	add_theme_constant_override("separation", 12)
+	if art_crop and not c.get("hidden", false):
+		var tex := CardArt.texture_for(c)
+		if tex != null:
+			sections.append("art")
+			add_child(GiltArt.new(tex, minf(art_crop_h, GILT_ART_H)))
+	sections.append("identity")
+	var nm := _gilt_name(String(c.get("name", "?")))
+	add_child(nm)
+	add_child(gilt_tags(c))
+	if is_unit_view(c):
+		_gilt_stats(c)
+	_gilt_rules(c)
+	if not c.get("abilities", []).is_empty():
+		_gilt_abilities(c)
+	_gilt_statuses(c)
+
+
+## Height of the Gilt art strip (field.png "Detail Art": 112).
+const GILT_ART_H := 112.0
+
+
+## The card name in Cinzel 18 with the soft shadow, shrinking to 15 before it wraps.
+func _gilt_name(text: String) -> Label:
+	var l := Gilt.heading(text, 18, Gilt.IVORY, 1.0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size.x = 40.0
+	l.set_meta(&"full_name", text)
+	l.resized.connect(func() -> void:
+		if not is_instance_valid(l) or l.size.x < 41.0:
+			return
+		var f := l.get_theme_font("font")
+		var fs := 18
+		while fs > 15 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > l.size.x:
+			fs -= 1
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > l.size.x else TextServer.AUTOWRAP_OFF
+		if l.get_theme_font_size("font_size") != fs:
+			l.add_theme_font_size_override("font_size", fs))
+	return l
+
+
+## The Gilt identity tags of card view `c`: category, cost (gem icon; a changed cost reads in red / green
+## with its base), and for a unit its Race (race icon) and Type (type icon, type colour).
+func gilt_tags(c: Dictionary) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 5)
+	f.add_theme_constant_override("v_separation", 5)
+	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cat := String(c.get("category", "unit"))
+	f.add_child(_gilt_tag(GiltCardFace.category_word(c).capitalize(), "", Gilt.category_color(cat)))
+	var kind := String(c.get("cost_kind", "ap"))
+	if kind != "fusion":
+		var cost = c.get("cost")
+		var printed = c.get("printed_cost")
+		var txt := ("%s AP" % str(cost)) if kind == "ap" else String(c.get("cost_text", ""))
+		var col := Gilt.PARCH
+		if cost != null and printed != null and cost != printed and (kind == "ap" or int(c.get("uid", -1)) >= 0):
+			txt += " (base %s)" % str(printed)
+			col = Color("f08a7a") if cost > printed else Color("8fe0a0")
+		var t := _gilt_tag(txt, "gem", Gilt.GOLD)
+		t.label_color = col
+		f.add_child(t)
+	if is_unit_view(c):
+		var race := String(c.get("race", ""))
+		if race != "":
+			f.add_child(_gilt_tag(race, "", Gilt.GOLD, Gilt.race_icon(race)))
+		var ty = c.get("type", "")
+		var ty_s: String = String(ty) if ty != null else ""
+		if ty_s != "":
+			f.add_child(_gilt_tag(ty_s, "", Gilt.type_color(ty_s), Gilt.type_icon(ty_s)))
+	return f
+
+
+## A Gilt pill tag whose text is also a (hidden) Label, so all_text() reads it.
+func _gilt_tag(text: String, icon: String, accent: Color, tex: Texture2D = null) -> GiltTag:
+	var t := GiltTag.new(text, icon, accent, tex)
+	var ghost := Label.new()
+	ghost.text = text
+	ghost.visible = false
+	t.add_child(ghost)
+	return t
+
+
+func _gilt_stats(c: Dictionary) -> void:
+	sections.append("stats")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	add_child(row)
+	row.add_child(_gilt_stat("ATK", c.get("atk"), c.get("printed_atk"), c.get("base_atk")))
+	row.add_child(_gilt_stat("DEF", c.get("def"), c.get("printed_def"), c.get("base_def")))
+	if c.get("zone", "") == "unit":
+		var cu = c.get("controlled_until", -1)
+		if cu != null and int(cu) != -1:
+			var t := _gilt_tag("Controlled until end of turn %d" % int(cu), "triangle-alert", Gilt.BAD)
+			t.label_color = Color("f08a7a")
+			add_child(t)
+	var parts := modifier_parts(c)
+	if not parts.is_empty():   # F03-22: only real changes
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 2)
+		add_child(box)
+		for p in parts:
+			var r := HBoxContainer.new()
+			r.add_theme_constant_override("separation", 6)
+			var d := GiltDiamond.new(6.0)
+			d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			r.add_child(d)
+			var l := Gilt.body(String(p), 13, Gilt.MUTED, true)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.custom_minimum_size.x = 40.0
+			r.add_child(l)
+			box.add_child(r)
+
+
+## One Gilt stat box (fieldlib sideDetails): an ink well with a thin line, "ATK" in gold italic capitals
+## over "Base 24" in dim italic at the left, the value in Cinzel 22 at the right (green above its base,
+## red below; a base an effect set reads "Base 8 → 20").
+func _gilt_stat(cap: String, cur: Variant, printed: Variant, set_base: Variant = null) -> Control:
+	var pc := PanelContainer.new()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Gilt.INK_SOFT
+	sb.border_color = Gilt.LINE_SOFT
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.anti_aliasing = true
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 7
+	pc.add_theme_stylebox_override("panel", sb)
+	var hb := HBoxContainer.new()
+	pc.add_child(hb)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 0)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_child(left)
+	var capl := Gilt.eyebrow(cap, 12, Gilt.GOLD, 2.5)
+	left.add_child(capl)
+	var bp := base_parts(printed, set_base)
+	var base_txt := String(bp[0]).replace("Base: ", "Base ").replace("Base:", "Base")
+	if String(bp[1]) != "":
+		base_txt += " " + String(bp[1])
+	left.add_child(Gilt.eyebrow(base_txt, 11, Gilt.DIM, 0.5))
+	var ref: Variant = set_base if set_base != null else printed
+	if set_base != null and set_base != printed:
+		pc.tooltip_text = "%s: printed %s, set to %s by an effect." % [cap, "varies" if printed == null else str(printed), str(set_base)]
+	var col := Gilt.IVORY
+	if cur != null and ref != null and cur != ref:
+		col = Color("8fe0a0") if cur > ref else Color("f08a7a")
+	var num := Gilt.heading("?" if cur == null else str(cur), 22, col, 2.0, false)
+	num.add_theme_font_override("font", Gilt.heading_font(2.0, 700))
+	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(num)
+	return pc
+
+
+func _gilt_rules(c: Dictionary) -> void:
+	var parts: Array = c.get("text_parts", [])
+	if parts.is_empty() and String(c.get("text", "")) != "":
+		parts = [{"k": "", "t": String(c["text"])}]
+	if parts.is_empty():
+		return
+	sections.append("rules")
+	for p0 in parts:
+		for p in split_timings(p0):
+			var k: String = String(p.get("k", ""))
+			_gilt_section(k, String(p.get("t", "")))
+
+
+## One rules section as a Gilt block (icon and italic capitals header, EB Garamond text), a direct child
+## so the scroll cue can name it (sections_below).
+func _gilt_section(title: String, body: String) -> void:
+	var rb := GiltRulesBlock.new([{"title": title, "text": body}], 13.5 * text_scale)
+	rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(rb)
+	if title != "":
+		_marks.append([title.get_slice(" · ", 0), rb])
+
+
+func _gilt_abilities(c: Dictionary) -> void:
+	var once_stated := false
+	for p in c.get("text_parts", []):
+		if String(p.get("k", "")) == MatchView.PART_ONCE:
+			once_stated = true
+	var extra := []
+	for a in c["abilities"]:
+		if a.get("opt", false) and once_stated:
+			continue
+		if not _rules_mention(c, String(a.get("label", ""))):
+			extra.append(a)
+	if extra.is_empty():
+		return
+	sections.append("abilities")
+	for a in extra:
+		var cap := MatchView.PART_ONCE if a.get("opt", false) else "Activate"
+		var costs := []
+		if int(a.get("ap", 0)) > 0:
+			costs.append("%d AP" % int(a["ap"]))
+		if int(a.get("hp", 0)) > 0:
+			costs.append("%d HP" % int(a["hp"]))
+		if not costs.is_empty():
+			cap += " · " + ", ".join(costs)
+		_gilt_section(cap, String(a.get("label", "")))
+
+
+func _gilt_statuses(c: Dictionary) -> void:
+	var rows: Array = []   # [name, count, kind, help, key]
+	if int(c.get("runes", 0)) > 0:
+		rows.append(["Rune", int(c["runes"]), "counter", CardDB.STATUS_HELP["rune"], "rune"])
+	var st: Dictionary = c.get("statuses", {})
+	for s0 in CardDB.STATUS_ORDER:
+		var n: int = int(st.get(s0, 0))
+		if n > 0:
+			rows.append([String(s0).capitalize(), n, "buff" if CardDB.is_buff(s0) else "debuff", CardDB.STATUS_HELP.get(s0, ""), s0])
+	if rows.is_empty():
+		return
+	sections.append("statuses")
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.add_child(Gilt.eyebrow("STATUSES", 12, Gilt.GOLD, 2.5))
+	var rule := GiltRule.new(false, true, 0.0)
+	rule.plain = true
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(rule)
+	_marks.append(["Statuses", head])
+	add_child(head)
+	for r in rows:
+		var kind: String = r[2]
+		var col: Color = status_color(String(r[4]))
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 3)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 6)
+		v.add_child(hb)
+		var tk := CardStatusIcons.Token.new(String(r[4]), CardStatusIcons.KIND_BUFF if kind == "buff" else (CardStatusIcons.KIND_DEBUFF if kind == "debuff" else CardStatusIcons.KIND_RUNE), 18.0)
+		tk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(tk)
+		var nl := Gilt.eyebrow("%s ×%d" % [r[0], r[1]], 14, col, 1.5)
+		nl.add_theme_font_override("font", Gilt.font("l", 700, 1.5))
+		hb.add_child(nl)
+		if kind != "counter":
+			var tg := Gilt.eyebrow("Buff" if kind == "buff" else "Debuff", 12, Gilt.DIM, 1.0)
+			tg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hb.add_child(tg)
+		var help := Gilt.body(_strip_status_prefix(String(r[3])), 13, Gilt.PARCH, true)
+		help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		help.custom_minimum_size.x = 40.0
+		StatusHelp.watch_label(help)
+		v.add_child(help)
+		add_child(v)
 
 
 ## All label text currently shown, newline separated (test/debug helper).
@@ -760,6 +1041,8 @@ static func _timing_color(k: String) -> Color:
 func _collect(n: Node, out: PackedStringArray) -> void:
 	if n is Label and (n as Label).text != "":
 		out.append((n as Label).text)
+	elif n is RichTextLabel and (n as RichTextLabel).get_parsed_text() != "":
+		out.append((n as RichTextLabel).get_parsed_text())
 	for ch in n.get_children():
 		if not ch.is_queued_for_deletion():
 			_collect(ch, out)

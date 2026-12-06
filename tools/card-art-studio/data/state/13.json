@@ -1,0 +1,50 @@
+{
+  "id": 13,
+  "prompt": "A pale dark witch with long black hair, pointed ears, dark lips and large curling black horns crowned by a spiked silver circlet stands three-quarter facing left, both clawed hands cradling a smooth floating sphere covered in stark black-and-white mirrored inkblot patterns like a Rorschach test, wreathed in cold blue spectral flame. Her vast black feathered cloak spills downward, hung with silver chains, rings and dagger-shaped pendants, while abstract violet smoke ribbons coil loosely around her, with no animal or spirit shapes. A ring of hanging dark crystal shards and crescent-moon charms arcs behind her head against a stormy slate-blue sky; jagged spires of a ruined dark castle and floating rocks rise at lower right. Vertical 2:3 portrait composition: extend the sky and dangling charms above her horns, and let the cloak and smoke flow down into dark rocky ground below. Palette of black, indigo, violet and icy blue with dim bronze accents and cool rim light. Blocky, angular, palette-knife-like facets with hard edges; feathers, smoke and sky are flat chunky planes, with no fine strands, smooth gradients, cross-hatching or glossy 3D rendering. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A pale dark witch with long black hair, pointed ears, dark lips and large curling black horns crowned by a spiked silver circlet stands three-quarter facing left, both clawed hands raising a cracked stone face-mask wreathed in cold blue spectral flame. Her vast black feathered cloak spills downward, hung with silver chains, rings and dagger-shaped pendants, while violet smoke coils around her and forms shadowy wolf heads with glowing purple eyes. A ring of hanging dark crystal shards and crescent-moon charms arcs behind her head against a stormy slate-blue sky; jagged spires of a ruined dark castle and floating rocks rise at lower right. Vertical 2:3 portrait composition: extend the sky and dangling charms above her horns, and let the cloak and smoke flow down into dark rocky ground below. The palette is black, indigo, violet and icy blue with dim bronze metal accents and dramatic cool rim light. The style is built from blocky, angular, palette-knife-like facets with hard edges; feathers, smoke and sky are flat chunky planes with no fine strands, smooth gradients, cross-hatching or glossy 3D rendering. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:29:30"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:29:30",
+  "rounds": [
+    {
+      "id": "20261204-192546-482a",
+      "created": "2026-12-04T19:26:12",
+      "mode": "change",
+      "notes": "There shouldn't be spirit animals surrounding her, also the mask she's holding should me a Rorschach style ball",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-192546-482a-ref.png",
+      "prompt_v": 2,
+      "prompt": "A pale dark witch with long black hair, pointed ears, dark lips and large curling black horns crowned by a spiked silver circlet stands three-quarter facing left, both clawed hands cradling a smooth floating sphere covered in stark black-and-white mirrored inkblot patterns like a Rorschach test, wreathed in cold blue spectral flame. Her vast black feathered cloak spills downward, hung with silver chains, rings and dagger-shaped pendants, while abstract violet smoke ribbons coil loosely around her, with no animal or spirit shapes. A ring of hanging dark crystal shards and crescent-moon charms arcs behind her head against a stormy slate-blue sky; jagged spires of a ruined dark castle and floating rocks rise at lower right. Vertical 2:3 portrait composition: extend the sky and dangling charms above her horns, and let the cloak and smoke flow down into dark rocky ground below. Palette of black, indigo, violet and icy blue with dim bronze accents and cool rim light. Blocky, angular, palette-knife-like facets with hard edges; feathers, smoke and sky are flat chunky planes, with no fine strands, smooth gradients, cross-hatching or glossy 3D rendering. No text, no frame, no border.",
+      "images": [
+        "20261204-192546-482a-1.png",
+        "20261204-192546-482a-2.png",
+        "20261204-192546-482a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:29:30",
+      "action": "replaced",
+      "round": "20261204-192546-482a",
+      "option": 1,
+      "backup": "20261204-192930.webp",
+      "prev_prompt": "A pale dark witch with long black hair, pointed ears, dark lips and large curling black horns crowned by a spiked silver circlet stands three-quarter facing left, both clawed hands raising a cracked stone face-mask wreathed in cold blue spectral flame. Her vast black feathered cloak spills downward, hung with silver chains, rings and dagger-shaped pendants, while violet smoke coils around her and forms shadowy wolf heads with glowing purple eyes. A ring of hanging dark crystal shards and crescent-moon charms arcs behind her head against a stormy slate-blue sky; jagged spires of a ruined dark castle and floating rocks rise at lower right. Vertical 2:3 portrait composition: extend the sky and dangling charms above her horns, and let the cloak and smoke flow down into dark rocky ground below. The palette is black, indigo, violet and icy blue with dim bronze metal accents and dramatic cool rim light. The style is built from blocky, angular, palette-knife-like facets with hard edges; feathers, smoke and sky are flat chunky planes with no fine strands, smooth gradients, cross-hatching or glossy 3D rendering. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

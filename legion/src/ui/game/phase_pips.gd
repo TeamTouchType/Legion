@@ -1,11 +1,12 @@
 class_name PhasePips
 extends Control
-## The turn bar's phase track (design review #39): three gem capsules joined by an engraved line.
-## Phases already played this turn are dimmed to DONE_A with a small tick, the current one is a gold
-## capsule whose glow breathes, the next ones are bronze outlines. When the phase moves on, a light
-## travels along the line from the old capsule to the new one (`slide`, 320 ms). The phase change's
-## sound is the phase banner's ("phase", FxPlayer), so the track stays silent. Static under reduce
-## motion (no breathing, no travelling light).
+## The turn panel's phase track (Gilt field, owner 5 Dec 2026; field.png "Phases"): three Gilt segment
+## tiles SETUP / BATTLE / RECOVERY, 6 px apart. The current phase is the lit segment (warm #2A1F12 with the
+## gold wash, a gold-hi line, a soft glow and gold-light label), the others are dark ink tiles with the thin
+## gold line and muted labels; phases already played this turn are dimmed to DONE_A. When the phase moves
+## on, a light travels along the tiles' foot from the old segment to the new one (`slide`, 320 ms). The
+## phase change's sound is the phase banner's ("phase", FxPlayer), so the track stays silent. Static: it
+## redraws only on a change (no breathing); no travelling light under reduce motion.
 ## FB-11 (owner, 3 Dec 2026): while the player cannot enter the Battle Phase this turn (Instant
 ## Gratification, 228) the Battle capsule is drawn blocked: a red rim, red label and a red strike
 ## across it (`battle_blocked`). No text explains it.
@@ -13,7 +14,7 @@ extends Control
 ## Turn phases in order: [phase id, label].
 const PHASES := [["main1", "Setup"], ["battle", "Battle"], ["main2", "Recovery"]]
 ## Gap between capsules (px), the done phases' opacity, the travelling light's length (share of a gap).
-const GAP := 14.0
+const GAP := 6.0
 const DONE_A := 0.6
 const GLOW_PX := 7
 const TRAVEL_S := 0.32
@@ -57,17 +58,13 @@ const BLOCKED_STRIKE_PX := 2.5
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 30)
+	custom_minimum_size = Vector2(0, 34)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_READY:
-		set_process(is_visible_in_tree() and not UIStyle.reduce_motion)
-
-
-func _process(_d: float) -> void:
-	queue_redraw()
+		set_process(false)   # static: redrawn only when the phase (or the travelling light) changes
 
 
 ## Index of phase id `id` in PHASES (-1 when unknown).
@@ -93,92 +90,50 @@ static func state_of(i: int, cur: String) -> String:
 
 func _rect(i: int) -> Rect2:
 	var n := PHASES.size()
-	var h := size.y - 6.0
 	var w := (size.x - GAP * (n - 1)) / n
-	return Rect2(i * (w + GAP), 3.0, w, h)
+	return Rect2(i * (w + GAP), 0.0, w, size.y)
 
 
 func _draw() -> void:
 	var n := PHASES.size()
-	var font := UIStyle.font_bold()
-	var mid := _rect(0).get_center().y
-	# The engraved line joining the capsules: a dark cut with a faint lit edge under it.
-	for i in n - 1:
-		var a := Vector2(_rect(i).end.x - 2.0, mid)
-		var b := Vector2(_rect(i + 1).position.x + 2.0, mid)
-		draw_line(a, b, Color(0, 0, 0, 0.6), 2.0, true)
-		draw_line(a + Vector2(0, 1.5), b + Vector2(0, 1.5), Color(UIStyle.GOLD, 0.16), 1.0, true)
-		if state_of(i + 1, phase) != "next":
-			draw_line(a, b, Color(UIStyle.GOLD, 0.45), 1.0, true)
+	var font := Gilt.heading_font(1.5, 600)
 	var cur := index_of(phase)
-	var k := UIStyle.breathe(float(Time.get_ticks_msec()) / 1000.0, 0.3)
+	var fs := 12
 	for i in n:
 		var r := _rect(i)
 		var st := state_of(i, phase)
 		var blocked := is_blocked(i)
-		var rad := int(r.size.y / 2.0)
-		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(rad)
-		sb.anti_aliasing = true
-		sb.set_border_width_all(1)
-		match st:
-			"current":
-				sb.bg_color = UIStyle.GOLD
-				sb.border_color = UIStyle.GOLD_HI
-				sb.shadow_color = Color(UIStyle.GOLD_HI, clampf(0.42 * k, 0.0, 1.0))
-				sb.shadow_size = GLOW_PX
-			"done":
-				sb.bg_color = Color(0.16, 0.12, 0.07, DONE_A)
-				sb.border_color = Color(UIStyle.GOLD, 0.45 * DONE_A)
-			_:
-				sb.bg_color = Color(0.07, 0.06, 0.05, 0.96)
-				sb.border_color = Color(UIStyle.BRONZE, 0.85)
-				sb.shadow_color = Color(0, 0, 0, 0.5)
-				sb.shadow_size = 3
-				sb.shadow_offset = Vector2(0, 1)
-		if blocked:
-			sb.bg_color = Color(BLOCKED_FILL, 0.92)
-			sb.border_color = BLOCKED_COL
-			sb.set_border_width_all(2)
-			sb.shadow_color = Color(BLOCKED_COL, 0.25)
-			sb.shadow_size = 3
-			sb.shadow_offset = Vector2.ZERO
-		draw_style_box(sb, r)
-		# The gem's gloss: a light band over the top half.
-		var gl := StyleBoxFlat.new()
-		gl.bg_color = Color(1, 1, 1, 0.24 if st == "current" else 0.05)
-		gl.corner_radius_top_left = rad - 1
-		gl.corner_radius_top_right = rad - 1
-		gl.corner_radius_bottom_left = 2
-		gl.corner_radius_bottom_right = 2
-		draw_style_box(gl, Rect2(r.position + Vector2(rad * 0.5, 1.5), Vector2(r.size.x - rad, r.size.y * 0.42)))
-		var txt: String = PHASES[i][1]
-		var fs := 13
-		var tick := st == "done" and not blocked
+		var a := DONE_A if st == "done" else 1.0
+		if st == "current" and not blocked:
+			GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.25), 12.0, 0.0, 3.0)
+			GiltDraw.box(self, r, Color("2a1f12"), Color.TRANSPARENT, 3.0)
+			var c0 := Color(Gilt.GOLD, 0.2)
+			var c1 := Color(Gilt.GOLD, 0.08)
+			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+				PackedColorArray([c0, c1, c1, c0]))
+			GiltDraw.box(self, r, Color.TRANSPARENT, Gilt.GOLD_HI, 3.0)
+		elif blocked:
+			GiltDraw.box(self, r, Color(BLOCKED_FILL, 0.92), BLOCKED_COL, 3.0, 2.0)
+		else:
+			GiltDraw.box(self, r, Color(Gilt.INK, Gilt.INK.a * a), Color(Gilt.LINE, Gilt.LINE.a * a), 3.0)
+		var txt: String = String(PHASES[i][1]).to_upper()
 		var sz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		var tw := sz.x + (13.0 if tick else 0.0)
-		var x := r.position.x + (r.size.x - tw) / 2.0
-		var base := r.position.y + r.size.y / 2.0 + (font.get_ascent(fs) - font.get_descent(fs)) / 2.0
-		if tick:
-			var tc := Vector2(x + 4.0, r.get_center().y)
-			draw_polyline(PackedVector2Array([tc + Vector2(-3.5, 0), tc + Vector2(-1, 2.6), tc + Vector2(4, -3)]), Color(UIStyle.GOOD, 0.9 * DONE_A + 0.2), 1.8, true)
-			x += 13.0
-		var col: Color = UIStyle.ON_GOLD if st == "current" else (Color(UIStyle.MUTED, DONE_A) if tick else UIStyle.MUTED)
+		var x := r.position.x + (r.size.x - sz.x) / 2.0 + 0.75
+		var base := r.position.y + (r.size.y - (font.get_ascent(fs) + font.get_descent(fs))) / 2.0 + font.get_ascent(fs)
+		var col: Color = Gilt.GOLD_L if st == "current" else Color(Gilt.MUTED, a)
 		if blocked:
 			col = BLOCKED_TEXT
-		if st == "current" and not blocked:
-			draw_string(font, Vector2(x, base + 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.35))
 		draw_string(font, Vector2(x, base), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		if blocked:
 			# The strike: one red bar through the label, from rim to rim.
 			var sy := r.get_center().y
-			draw_line(Vector2(r.position.x + rad * 0.6, sy), Vector2(r.end.x - rad * 0.6, sy), BLOCKED_COL, BLOCKED_STRIKE_PX, true)
-	# The light travelling along the line to the new phase.
+			draw_line(Vector2(r.position.x + 8.0, sy), Vector2(r.end.x - 8.0, sy), BLOCKED_COL, BLOCKED_STRIKE_PX, true)
+	# The light travelling along the tiles' foot to the new phase.
 	if _travel >= 0.0 and _travel < 1.0 and _from >= 0 and cur > _from:
 		var x0 := _rect(_from).get_center().x
 		var x1 := _rect(cur).get_center().x
-		var p := Vector2(lerpf(x0, x1, _travel), mid)
+		var p := Vector2(lerpf(x0, x1, _travel), size.y - 1.0)
 		var fade := sin(_travel * PI)
-		draw_circle(p, 9.0, Color(UIStyle.GOLD_HI, 0.18 * fade), true, -1.0, true)
-		draw_circle(p, 4.0, Color(UIStyle.GOLD_HI, 0.55 * fade), true, -1.0, true)
-		draw_circle(p, 1.8, Color(1, 1, 0.95, 0.95 * fade), true, -1.0, true)
+		draw_circle(p, 8.0, Color(Gilt.GOLD_HI, 0.16 * fade), true, -1.0, true)
+		draw_circle(p, 3.0, Color(Gilt.GOLD_HI, 0.55 * fade), true, -1.0, true)
+		draw_circle(p, 1.5, Color(1, 1, 0.95, 0.95 * fade), true, -1.0, true)

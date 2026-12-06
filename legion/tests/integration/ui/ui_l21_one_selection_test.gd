@@ -70,7 +70,7 @@ func test_log_card_link_drops_the_selected_hand_card() -> void:
 	var w: CardWidget = gs.hand.items[uid]["widget"]
 	gs.selection.select(uid)
 	await get_tree().create_timer(0.35).timeout
-	assert_float(w.lift_k).is_greater(1.2)
+	assert_float(w.lift_offset.y).is_less(-20.0)   # Gilt field: the hand card rises 26 px
 	# Act: open a card from the game log that is not in the match (its definition shows).
 	gs.details.show_card_def(TB.FIRE)
 	await get_tree().create_timer(0.35).timeout

@@ -1,0 +1,36 @@
+{
+  "id": 128,
+  "prompt": "A lean, jackal-like wild dog of dark power stands on a rocky ledge, body in three-quarter view facing right, long thin legs planted, bushy tail hanging low behind, head turned to the viewer with large upright ears and calm amber eyes. Its coat is mottled dusky tan and charcoal, with a faint violet sheen along the back. Behind it rise dim cliffs under a blue-violet dusk sky. The scene is a vertical 2:3 portrait: more dusky sky and cliff tops above, more rocky ground below the paws. The mood is quiet, watchful and modest. This is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector. The dog reads first as a solid, lit volume built from fairly broad strokes that mostly blend into neighbours of similar value. Edges are mostly soft, crisp only at parts of the silhouette. Short broken marks are a light accent in the fur, and small detail is sparse: no fine individual strands, no cross-hatching, no photographic detail, no glossy 3D render. The picture is dark and low-key, with near-black shadows, deep mid-tones and muted highlights, never pale. Moderately saturated cool blue-violets dominate, with small violet highlights and restrained earthy tones on the dog, under dim, cool, even light. The background is loose, broad, soft-edged, rounded strokes blending gently, lower in contrast and detail, never blurred or fogged. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172438-77a4",
+      "created": "2026-12-05T17:25:10",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172438-77a4-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A lean, jackal-like wild dog of dark power stands on a dark rocky ledge, body in three-quarter view facing right, long thin legs planted, bushy tail hanging low behind at the left, head turned toward the viewer with large upright ears and calm amber eyes. Its coat is mottled dusky tan and charcoal, with a faint violet sheen along the back. Dim cliffs rise behind it under a blue-violet dusk sky. The scene stays centred as it is and extends naturally into a vertical 2:3 portrait composition: more dusky sky and soft cliff tops above, more dark rocky ground below the paws. The mood is quiet, watchful and modest. This is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector. The dog reads first as a solid, lit volume built from fairly broad strokes that mostly blend into neighbours of similar value and colour. Edges are mostly soft, with a few crisp ones at the silhouette. Short broken marks are a light accent in the fur only, with sparse small detail: no fine individual strands, no cross-hatching, no photographic detail, no glossy 3D render. The picture is dark and low-key, with near-black shadows, deep mid-tones and muted highlights, never pale or white. Moderately saturated cool blue-violets dominate, with small violet highlights and restrained earthy tones on the dog, under dim, cool, even light with no strong glow. The sky, cliffs and ground are painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, lower in contrast and detail than the dog, never blurred, fogged or photographic. No text, no frame, no border.",
+      "images": [
+        "20261205-172438-77a4-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector: the subject reads first as a solid, lit volume, built from fairly broad strokes that mostly blend into neighbours of similar value and colour, so a face takes about a dozen strokes and a hand five or six. Edges are mostly soft with a few crisp ones at the silhouette. Short broken marks appear only as a light accent where a surface has texture, with calmer, more blended passages elsewhere and sparse small detail: no fine individual strands, no cross-hatching, no photographic detail, no glossy 3D render. The picture is dark and low-key, with near-black shadows, mid-tones that stay deep and the brightest accents only reaching a muted mid-value, never pale or white. The palette is moderately saturated, with cool deep blue-violets dominating, small violet highlights, and restrained warm earthy tones on the subject under dim, cool, even light with no strong glow. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, lower in contrast and detail than the subject, with any scene elements as a few large soft shapes, never blurred, fogged or photographic.",
+  "style_from": "128.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

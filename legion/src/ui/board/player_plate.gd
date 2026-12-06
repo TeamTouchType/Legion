@@ -1,13 +1,15 @@
 class_name PlayerPlate
 extends PanelContainer
-## Player info plate (match-board.md section 4; design review #17-#21, D4): the F2 gilded frame
-## (FrameBox), a faceted gold turn gem and the name (TitleText SECTION), the Vial of Life (HpVial) and
-## the topaz AP gems (ApGemRow). Pile chips for the local player are clickable (inspection only).
+## Player HP panel of the Gilt field (owner 5 Dec 2026; field.png "HP Panel", fieldlib `hpBar`): a dark
+## Gilt panel (fill #100D0Be6 with the leather grain, a thin gold line) holding the name row (a gold
+## diamond, the name in Cinzel capitals, the seat tag "You" / "Bot" at the right), the HP bar (HpVial: red
+## gradient fill, tick per 10 HP, "hp / max") and the AP gems (ApGemRow; the opponent's hand fan sits at the
+## right end of that row, placed by the board).
 ##
-## The active player's plate breathes: its rim glows gold on the `breathe` loop (2.4 s) and a GOLD_HI
-## highlight sweeps along its top edge every 6 s; the turn gem pulses with the rim. An inactive plate's
-## rim drops to bronze 60%. While the vial is low on HP the rim turns ember (HpVial.LOW_PLATE_BORDER).
-## Reduce motion: the active rim and the gem are lit, still.
+## The diamond marks whose turn it is: lit gold on the active player's plate, an empty pip otherwise. The
+## active plate's line warms to gold with a soft glow that breathes on the `breathe` loop (2.4 s); the glow
+## lives on a layer behind the panel and breathes by its opacity, so nothing is repainted per frame. While
+## the HP is low the line turns ember (HpVial.LOW_PLATE_BORDER). Reduce motion: lit, still.
 ##
 ## AP sound (D6): an AP change announced by an effect ("ap" log fx) is voiced by FxPlayer (ap_gain /
 ## ap_loss); any other change the gems show (a card's cost paid, the turn's AP reset) is voiced once
@@ -16,15 +18,21 @@ extends PanelContainer
 
 ## HP bar scale floor: the vial is never scaled to less than this maximum.
 const DEFAULT_MAX_HP := 60
-## Plate width (F03-06: slimmer than before so it keeps a gap from the zones and piles); the vial
-## (HpVial.VIAL_SIZE, 228 px) fills it inside the md padding.
-const PLATE_W := 252.0
-## Rim of an inactive plate (bronze 60%) and of the active one, with the active glow at its peak.
-const RIM_IDLE := Color(0.478, 0.353, 0.188, 0.6)
-const RIM_ACTIVE := Color(0.831, 0.651, 0.29, 0.95)
-const ACTIVE_GLOW := Color(0.941, 0.812, 0.478, 0.34)
-const ACTIVE_GLOW_PX := 11.0
-## Breathing loop of the active rim and the top sweep (motion tokens `breathe` / `sweep`).
+## Plate width (field.png: 270).
+const PLATE_W := FieldGeo.PLATE_W
+## Padding: left / right and top / bottom (fieldlib: padding [14, 16]), and the gap between rows.
+const PAD_X := 16.0
+const PAD_Y := 14.0
+const ROW_GAP := 10.0
+## Line of an idle plate (the Gilt line) and of the active one, the active glow at its peak.
+const RIM_IDLE := Gilt.LINE
+const RIM_ACTIVE := Color(0.902, 0.784, 0.525, 0.9)
+const ACTIVE_GLOW := Color(0.91, 0.706, 0.353, 0.3)
+const ACTIVE_GLOW_PX := 12.0
+## Panel fill (#100D0Be6) and leather grain.
+const FILL := Color(0.063, 0.051, 0.043, 0.9)
+const GRAIN := 0.14
+## Breathing loop of the active glow (motion token `breathe`).
 const BREATHE_PERIOD := 2.4
 const SWEEP_PERIOD := 6.0
 const SWEEP_DURATION := 0.9
@@ -32,58 +40,75 @@ const SWEEP_DURATION := 0.9
 const GEM_SFX_DB := -6.0
 
 
-## Faceted gold gem marking the player whose turn it is (design review #18): a 12 px cut diamond
-## with lit and shaded facets and a glint, set in a dark socket that shows when it is not lit.
-## `glow` (0..1) is the breathing halo, driven by the plate.
+## The plate's line state: `rim` (line colour), `glow` (halo colour, alpha 0 = none), `glow_px` and
+## `sweep` (kept for callers; the Gilt plate has no sweep, always -1).
+class PlateLook extends RefCounted:
+	var rim: Color = Gilt.LINE
+	var glow: Color = Color(0, 0, 0, 0)
+	var glow_px: float = 12.0
+	var sweep: float = -1.0
+
+
+## The turn marker: the name row's gold diamond, lit on the active player's plate (an empty pip otherwise).
 class TurnGem extends Control:
 	var on: bool = false:
 		set(v):
 			on = v
 			queue_redraw()
-	var glow: float = 1.0:
-		set(v):
-			glow = v
-			queue_redraw()
+	var glow: float = 1.0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(16, 20)
+		custom_minimum_size = Vector2(8, 8)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
 		var c := size / 2.0
-		var w := 5.0
-		var h := 6.5
-		var top := c + Vector2(0, -h)
-		var right := c + Vector2(w, 0)
-		var bottom := c + Vector2(0, h)
-		var left := c + Vector2(-w, 0)
-		if not on:
-			# The empty socket: an engraved diamond outline.
-			draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color(0, 0, 0, 0.55), 2.5, true)
-			draw_polyline(PackedVector2Array([top, right, bottom, left, top]), Color(UIStyle.BRONZE, 0.55), 1.0, true)
-			return
-		var halo := Color(UIStyle.GOLD_HI, 0.12 + 0.2 * glow)
-		draw_circle(c, 8.5 + 1.5 * glow, Color(halo, halo.a * 0.5), true, -1.0, true)
-		draw_circle(c, 6.5 + glow, halo, true, -1.0, true)
-		var dark := Color("2a1a08")
-		draw_colored_polygon(PackedVector2Array([top + Vector2(0, -1), right + Vector2(1, 0), bottom + Vector2(0, 1), left + Vector2(-1, 0)]), dark)
-		var lit := UIStyle.GOLD_HI.lerp(Color.WHITE, 0.15 * glow)
-		draw_colored_polygon(PackedVector2Array([top, left, c]), lit)
-		draw_colored_polygon(PackedVector2Array([top, right, c]), UIStyle.GOLD)
-		draw_colored_polygon(PackedVector2Array([left, bottom, c]), UIStyle.GOLD.darkened(0.25))
-		draw_colored_polygon(PackedVector2Array([right, bottom, c]), UIStyle.BRONZE)
-		draw_circle(c + Vector2(-1.4, -2.6), 1.1, Color(1, 1, 1, 0.9), true, -1.0, true)
+		if on:
+			draw_circle(c, 6.0, Color(Gilt.GOLD_HI, 0.18), true, -1.0, true)
+			GiltDraw.diamond(self, c, 8.0)
+		else:
+			var dark := Color("2a221a")
+			GiltDraw.diamond(self, c, 8.0, 8.0, 1.0, [dark, dark, dark], Gilt.GOLD_D)
+
+
+## The halo behind the panel: the active soft glow (breathes by `modulate.a`). A Node2D, so the plate's
+## container layout leaves it alone.
+class Halo extends Node2D:
+	var col: Color = Color(0, 0, 0, 0)
+	var size: Vector2 = Vector2.ZERO
+	var px: float = 12.0
+
+	func _init() -> void:
+		show_behind_parent = true
+
+	func _draw() -> void:
+		if col.a > 0.0 and size.x > 0.0:
+			GiltDraw.shadow(self, Rect2(Vector2.ZERO, size), col, px, 0.0, 4.0)
+
+
+## The active line drawn over the panel's own line (breathes with the halo).
+class Edge extends Node2D:
+	var line: Color = Color(0, 0, 0, 0)
+	var size: Vector2 = Vector2.ZERO
+
+	func _draw() -> void:
+		if line.a > 0.0 and size.x > 0.0:
+			GiltDraw.box(self, Rect2(Vector2.ZERO, size), Color.TRANSPARENT, line, 4.0)
 
 
 var name_label: Label
+## The seat tag at the right of the name row ("You", "Bot"; empty for an online opponent).
 var next_label: Label
-## The Vial of Life (HpVial; named hp_bar for the effects that address it).
+## The HP bar (HpVial; named hp_bar for the effects that address it).
 var hp_bar: HpVial
-## The topaz AP gems (ApGemRow).
+## The AP gems (ApGemRow).
 var ap_gems: ApGemRow
 var turn_mark: TurnGem
-## The plate's F2 frame (its rim, glow and sweep are live).
-var frame: FrameBox
+## The plate's line state (rim, glow; read by tests).
+var frame: PlateLook = PlateLook.new()
+var _halo: Halo
+var _edge: Edge
+var _head: HBoxContainer
 var _max_hp: int = DEFAULT_MAX_HP
 var _active: bool = false
 var _low: bool = false
@@ -99,37 +124,40 @@ var _ap_voiced: bool = false
 var _hold_gen: int = 0
 ## Plays a sound (name, dB); tests inject a recorder.
 var play_sfx: Callable = func(n: String, db: float) -> void: Sfx.play(n, db)
-## Clock time the active loop started (its sweep phase is measured from it).
+## Clock time the active loop started.
 var _active_t0: float = 0.0
 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(PLATE_W, 0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	frame = FrameBox.make(Color(UIStyle.PANEL, 0.95), "md", "md")   # D5: 12 px floor on every side
-	frame.rim = RIM_IDLE
-	add_theme_stylebox_override("panel", frame)
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED   # the leather grain tiles
+	var sb := StyleBoxEmpty.new()
+	sb.content_margin_left = PAD_X
+	sb.content_margin_right = PAD_X
+	sb.content_margin_top = PAD_Y
+	sb.content_margin_bottom = PAD_Y
+	add_theme_stylebox_override("panel", sb)
+	_halo = Halo.new()
+	add_child(_halo, false, Node.INTERNAL_MODE_FRONT)
 	var v := VBoxContainer.new()
-	UIStyle.pad(v, "xs")
+	v.add_theme_constant_override("separation", int(ROW_GAP))
 	add_child(v)
-	var head := HBoxContainer.new()
-	UIStyle.pad(head, "xs")
-	v.add_child(head)
+	_head = HBoxContainer.new()
+	_head.add_theme_constant_override("separation", 8)
+	v.add_child(_head)
 	turn_mark = TurnGem.new()
 	turn_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(turn_mark)
-	name_label = UIStyle.label("", 18, UIStyle.TEXT, false, true)
+	_head.add_child(turn_mark)
+	name_label = Gilt.heading("", 15, Gilt.IVORY, 3.0, false)
 	name_label.clip_text = true
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tt := TitleText.apply(name_label, TitleText.Tier.SECTION, 18)
-	tt.show_underline = false
-	TitleText.apply(name_label, TitleText.Tier.SECTION, 18)   # re-reserve without the underline
-	head.add_child(name_label)
-	next_label = UIStyle.label("", 13, UIStyle.MUTED)
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head.add_child(name_label)
+	next_label = Gilt.eyebrow("", 13, Gilt.MUTED, 1.0)
 	next_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(next_label)
+	next_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head.add_child(next_label)
 	hp_bar = HpVial.new()
 	hp_bar.shake_target = self
 	hp_bar.low_hp_changed.connect(_on_low_hp)
@@ -138,14 +166,47 @@ func _init() -> void:
 	ap_gems.gem_gained.connect(_on_gem.bind(true))
 	ap_gems.gem_spent.connect(_on_gem.bind(false))
 	v.add_child(ap_gems)
+	_edge = Edge.new()
+	add_child(_edge, false, Node.INTERNAL_MODE_BACK)
+	resized.connect(_on_resized)
 	set_process(false)
+
+
+func _on_resized() -> void:
+	var g := ACTIVE_GLOW_PX
+	_halo.size = size
+	_halo.px = g
+	_halo.queue_redraw()
+	_edge.size = size
+	_edge.queue_redraw()
+
+
+## The seat tag at the right of the name row ("You", "Bot", or "" for none).
+func set_tag(t: String) -> void:
+	if next_label.text != t:
+		next_label.text = t
+
+
+## Local rect (in this plate) of the free end of the AP row, where the opponent's hand fan sits:
+## right-aligned on the padding, the gems' row height.
+func fan_rect() -> Rect2:
+	var head_h := maxf(name_label.get_combined_minimum_size().y, turn_mark.custom_minimum_size.y)
+	var y := PAD_Y + head_h + ROW_GAP + HpVial.VIAL_SIZE.y + ROW_GAP + (ApGemRow.GEM - OppHandFan.BACK.y) / 2.0
+	var w := 150.0
+	return Rect2(Vector2(PLATE_W - PAD_X - w, y), Vector2(w, OppHandFan.BACK.y))
+
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	GiltDraw.panel(self, r, FILL, GRAIN, Color.TRANSPARENT, 4.0)
+	var base := HpVial.LOW_PLATE_BORDER if _low else RIM_IDLE
+	GiltDraw.box(self, r, Color.TRANSPARENT, Color(base, 0.9) if _low else base, 4.0)
 
 
 ## Refreshes the plate from a player view. `mine` is the local player (pile inspection, the low-HP
 ## heartbeat); `active` is whose turn it is.
 func update_from(pv: Dictionary, active: bool, mine: bool, label_suffix: String, next_text: String) -> void:
-	name_label.text = String(pv["name"]) + label_suffix
-	name_label.add_theme_color_override("font_color", UIStyle.GOLD_HI if active else UIStyle.TEXT)
+	name_label.text = (String(pv["name"]) + label_suffix).to_upper()
 	turn_mark.on = active
 	# HP and AP animate from the previous values (HpVial.set_hp / ApGemRow.set_values); a different
 	# player on this plate (hot-seat seat switch, new match) snaps instead.
@@ -165,7 +226,8 @@ func update_from(pv: Dictionary, active: bool, mine: bool, label_suffix: String,
 	ap_gems.set_values(ap, int(pv.get("ap_start", ap)), int(pv.get("ap_peak", ap)), snap)
 	ap_gems.set_bonus(next_ap(pv))
 	_ap_claimed = false
-	next_label.text = next_text
+	if next_text != "":
+		next_label.text = next_text
 	if active != _active:
 		_active = active
 		_active_t0 = _now()
@@ -269,31 +331,45 @@ func _on_low_hp(low: bool) -> void:
 	_refresh_frame()
 
 
-## Rim, glow and sweep of the frame now; keeps the breathing loop running only while it shows.
+## Line and glow of the plate now; keeps the breathing loop running only while it shows.
 func _refresh_frame() -> void:
 	var live := _active and not UIStyle.reduce_motion and is_inside_tree()
 	set_process(live)
 	_apply_frame(_now())
+	queue_redraw()
 
 
 func _apply_frame(t: float) -> void:
-	var base := HpVial.LOW_PLATE_BORDER if _low else (RIM_ACTIVE if _active else RIM_IDLE)
+	frame.sweep = -1.0
 	if not _active:
-		frame.rim = base
+		frame.rim = HpVial.LOW_PLATE_BORDER if _low else RIM_IDLE
 		frame.glow = Color(0, 0, 0, 0)
-		frame.sweep = -1.0
 		turn_mark.glow = 0.0
+		_set_halo(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0.0)
 		return
 	# breathe() is 1 +/- amp (exactly 1 under reduce motion): k runs 0..1 on the 2.4 s loop.
-	var k := clampf((UIStyle.breathe(t - _active_t0, 1.0, UIStyle.dur(BREATHE_PERIOD)) - 0.0) / 2.0, 0.0, 1.0)
+	var k := clampf(UIStyle.breathe(t - _active_t0, 1.0, UIStyle.dur(BREATHE_PERIOD)) / 2.0, 0.0, 1.0)
 	if UIStyle.reduce_motion:
 		k = 1.0
-	var hi := Color(HpVial.LOW_PLATE_BORDER.lightened(0.35), 1.0) if _low else UIStyle.GOLD_HI
-	frame.rim = base.lerp(hi, 0.5 * k)
-	frame.glow = Color(Color(HpVial.LOW_PLATE_BORDER, 1.0) if _low else ACTIVE_GLOW, ACTIVE_GLOW.a * (0.55 + 0.45 * k))
+	var line := Color(HpVial.LOW_PLATE_BORDER.lightened(0.35), 1.0) if _low else RIM_ACTIVE
+	var glow := Color(HpVial.LOW_PLATE_BORDER, 0.5) if _low else ACTIVE_GLOW
+	frame.rim = line
+	frame.glow = Color(glow, glow.a * (0.55 + 0.45 * k))
 	frame.glow_px = ACTIVE_GLOW_PX
-	frame.sweep = -1.0 if UIStyle.reduce_motion else TitleText.sweep_phase(TitleText.SWEEP_LOOP, t - _active_t0 - 0.6, SWEEP_PERIOD, UIStyle.dur(SWEEP_DURATION))
 	turn_mark.glow = k
+	_set_halo(glow, line, 0.55 + 0.45 * k)
+
+
+## Shows the active halo and line in colours `glow` / `line` at opacity `a` (redrawn only on a colour change).
+func _set_halo(glow: Color, line: Color, a: float) -> void:
+	if _halo.col != glow:
+		_halo.col = glow
+		_halo.queue_redraw()
+	if _edge.line != line:
+		_edge.line = line
+		_edge.queue_redraw()
+	_halo.modulate.a = a
+	_edge.modulate.a = 0.6 + 0.4 * a
 
 
 func _process(_d: float) -> void:

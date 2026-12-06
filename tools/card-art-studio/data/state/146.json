@@ -1,0 +1,159 @@
+{
+  "id": 146,
+  "prompt": "A towering twelve-foot steampunk war construct of riveted brass and blackened iron stands guard at the edge of a trampled field, facing the viewer as if facing the oncoming enemy, broad shoulders squared, one great piston-driven fist lowered and ready. In its chest and in each thigh are three distinct empty hollows shaped like human silhouettes, open pilot berths showing dark interior, clearly readable negative spaces, with no figures inside or nearby. Behind it, a small thatched village with a wooden palisade and thin chimney smoke sits under a stormy dusk sky, warm windows glowing; far off at the sides, faint enemy banners rise. A child's red scarf is tied around one of its forearm pipes. Low warm sunset light catches the brass, with steam curling from its back vents. The mood is steadfast, protective and immense. Vertical 2:3 portrait composition, construct centred in the middle third, lower quarter simple muddy ground. A hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. Fairly large strokes mostly blend into neighbours of a similar value, edges a mix of crisp and soft, forms reading first as solid lit volumes; sparse small detail, no fine strands, no glossy 3D render. Deep blue-grey darks, warm gold highlights near white, moderate saturation. The background is loose, broad, soft rounded strokes, low contrast, no blur. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A colossal serene guardian deity in a pale smooth mask with closed eyes and a small golden crown, a great golden ring haloing its head, towers over a mossy cliff ledge. Vast grey cloak-wings sweep outward and down in long layered feather-like folds, opening into a glowing arch where branching golden light lines spread across its chest and shelter a small band of travellers below. White-and-gold lanterns hang on chains, and mossy floating rock spires with thin waterfalls stand among clouds under a deep blue sky. In a vertical 2:3 portrait composition, more sky and halo rise above, and the cliff drops into clouds below. The mood is majestic, protective and very epic.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Lively, fairly large brush strokes mostly blend into neighbours of similar value and colour, with mixed crisp and soft edges. Forms read first as solid, lit volumes. Broken marks appear only as an accent on moss and rock, and the mask and cloak get calmer, blended passages. Small detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. The picture is mid-key with real contrast: near-black blue-grey darks and warm gold glowing to near-white. Colour is moderately saturated, with slate greys and deep blues against golds and muted greens. The sky, clouds and distant spires are painted loosely in broad, soft-edged, rounded, gently blending strokes, simplified into a few low-contrast shapes, with no blur, bokeh or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T16:50:26"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T16:50:26",
+  "rounds": [
+    {
+      "id": "20261205-164857-4d1e",
+      "created": "2026-12-05T16:49:25",
+      "mode": "new",
+      "notes": "A 12 ft tall fantasy construct steam punk mech with and 3 distinct silhouetted empty negative spaces on it's body for 3 pilots to enter. The Mech is on the battlefield, facing the enemy with a village behind it that it is guarding. Do not show subjects entering the Mech.",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        79,
+        190
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A towering twelve-foot steampunk war construct of riveted brass and blackened iron stands guard at the edge of a trampled field, facing the viewer as if facing the oncoming enemy, broad shoulders squared, one great piston-driven fist lowered and ready. In its chest and in each thigh are three distinct empty hollows shaped like human silhouettes, open pilot berths showing dark interior, clearly readable negative spaces, with no figures inside or nearby. Behind it, a small thatched village with a wooden palisade and thin chimney smoke sits under a stormy dusk sky, warm windows glowing; far off at the sides, faint enemy banners rise. A child's red scarf is tied around one of its forearm pipes. Low warm sunset light catches the brass, with steam curling from its back vents. The mood is steadfast, protective and immense. Vertical 2:3 portrait composition, construct centred in the middle third, lower quarter simple muddy ground. A hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. Fairly large strokes mostly blend into neighbours of a similar value, edges a mix of crisp and soft, forms reading first as solid lit volumes; sparse small detail, no fine strands, no glossy 3D render. Deep blue-grey darks, warm gold highlights near white, moderate saturation. The background is loose, broad, soft rounded strokes, low contrast, no blur. No text, no frame, no border.",
+      "images": [
+        "20261205-164857-4d1e-1.png",
+        "20261205-164857-4d1e-2.png",
+        "20261205-164857-4d1e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261205-164249-fccc",
+      "created": "2026-12-05T16:43:20",
+      "mode": "change",
+      "notes": "Reimagine the construct to be a two stories tall fantasy steam punk mech with modularity and 3 distinct silhouetted negative spaces for 3 pilots of any race to enter.",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        63,
+        151
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Akiramari, a two-storey fantasy steampunk guardian mech of brass, bronze and slate-blue iron, stands on a mossy cliff ledge at golden dawn. It is seen from a low angle so it towers over the frame. Its body is modular, with bolted limb sections, swappable shoulder pods and a chest core glowing warm gold, and thin steam rising from it. Three distinct empty pilot cradles open through it, one in the chest and one in each shoulder. Each is a human-sized hollow backlit by sunrise, so it reads as a clear silhouetted negative space. Below, three small pilots, a dwarf, an elf and a human, climb its rungs to enter. Floating rock spires and a distant airship hang in a deep blue sky. The mood is majestic, protective and very epic, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D and not flat vector. Fairly large strokes mostly blend into neighbours of similar value, with mixed crisp and soft edges, and forms read first as solid, lit volumes. Broken marks are only an accent on moss and rock. Metal gets calm, blended passages, and small detail is sparse, with no photographic detail or glossy render. The picture is mid-key with real contrast: near-black blue-grey darks and gold glowing to near-white, in moderately saturated slate, deep blue, gold and muted green. Sky, clouds and spires are painted loosely in broad, soft, rounded, gently blending strokes, with no blur, bokeh or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-164249-fccc-1.png",
+        "20261205-164249-fccc-2.png",
+        "20261205-164249-fccc-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-025250-4b2d",
+      "created": "2026-12-05T02:53:19",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        63,
+        190
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Akiramari, a colossal warrior-titan of overwhelming size, stands waist-deep in a mountain pass at sunrise and fills the frame. Its broad armoured body is visibly made of many fused soldiers' shields, helms and breastplates melded into one great form. A calm, stern helmed face sits in the middle third, and a cool white-teal light burns in the centre of its chest. One enormous hand reaches down, open-palmed. Beneath it a single ordinary footsoldier with a plain spear stands up out of a small pool of that light, and the titan's fingertip rests protectively above his helm. Rows of footsoldiers stand at the titan's flanks, small against it, faces lifted toward it. Behind them are tattered banners, a distant stone fortress on a ridge and long ranks of a far-off army, each painted as a few large soft shapes. Warm golden dawn light rims the titan's shoulders against a slate-blue sky. The mood is majestic and protective, carrying dread for any enemy. The lower quarter is simple open grass in shadow.\n\nA hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from lively, fairly large brush strokes that mostly blend into neighbours of a similar value and colour, with a mix of crisp and soft edges. Forms read first as solid, lit volumes and the strokes second. Broken marks appear only as an accent on rough armour, and the face and large planes get calmer, blended passages. A face is about a dozen strokes, small detail is sparse, and there are no fine strands, no cross-hatching, no photographic detail and no glossy 3D render. The picture is mid-key with real contrast: darks are deep near-black blue-grey, highlights are golden near-white, and colour is moderately saturated, with slate greys and deep blues against warm golds and muted greens. The sky, distant landscape and open ground are painted loosely with broad, soft-edged, rounded strokes that blend gently, in low contrast with little detail, with no blur, bokeh or fog effects. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261205-025250-4b2d-1.png",
+        "20261205-025250-4b2d-2.png",
+        "20261205-025250-4b2d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-232814-fed4",
+      "created": "2026-12-04T23:28:42",
+      "mode": "change",
+      "notes": "Less of a construct protecting people, and more that he is a large construct composed of people, they are woven into his body, formed from the bodies of others, like katamari",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        200,
+        79
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A colossal serene construct-deity stands waist-deep in a sea of clouds, its whole body formed from countless people woven together: cloaked travellers, soldiers and villagers curled, interlocked and rolled into one great gathered mass, arms and shoulders pressed into its broad chest and limbs, a few figures still reaching outward at its edges. A calm pale mask with closed eyes crowns the mass, ringed by a golden halo, and warm golden light glows from deep within its core, the people lit at the edges. A deep blue sky with soft clouds and distant mountain peaks fills a vertical 2:3 portrait composition. The mood is majestic, uncanny and very epic.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Lively, fairly large strokes mostly blend into neighbours of similar value and colour, with mixed crisp and soft edges. Forms read first as solid, lit volumes. Broken marks appear only as an accent on textured surfaces, and the mask and cloth get calmer, blended passages. A face is about a dozen strokes, and small detail is sparse. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The image is mid-key with real contrast: near-black blue-grey darks, and gold glowing to near-white. Colour is moderately saturated, with slate greys and deep blues set against golds and muted greens. The sky, clouds and peaks are painted loosely in broad, soft-edged, rounded, gently blending strokes, simplified into a few low-contrast shapes, with no blur, bokeh or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-232814-fed4-1.png",
+        "20261204-232814-fed4-2.png",
+        "20261204-232814-fed4-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-232400-c3e2",
+      "created": "2026-12-04T23:24:44",
+      "mode": "change",
+      "notes": "Less of a construct protecting people, and more that he is a large construct composed of people, they are woven into his body, formed from the bodies of others",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        200,
+        151
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Akiramari, a colossal serene construct-deity, rises waist-deep from a misty mountain valley, its towering body formed entirely from human figures woven together. Robed men and women with calm closed eyes interlace like braided cords to make its torso, shoulders and outstretched arms, their limbs and cloaks flowing into one another, bound by glowing threads of golden light. Its face is a pale smooth mask with closed eyes beneath a great golden halo ring, and warm light pours from a golden core in its chest. Above it rises a deep blue sky with slate clouds in a vertical 2:3 portrait composition. The mood is majestic, eerie and very epic. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. Fairly large strokes mostly blend into neighbours of similar value and colour, with mixed crisp and soft edges, and forms read first as solid, lit volumes. Each woven figure is a few simple strokes, and small detail is sparse. There are no fine strands and no photographic or glossy render. The picture is mid-key with real contrast: near-black blue-grey darks and gold glowing to near-white. Colour is moderately saturated, with slate greys and deep blues against golds and muted greens. The sky, clouds and valley are painted loosely in broad, soft-edged, rounded, gently blending strokes, simplified into a few low-contrast shapes, with no blur, bokeh or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-232400-c3e2-1.png",
+        "20261204-232400-c3e2-2.png",
+        "20261204-232400-c3e2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T16:50:26",
+      "action": "replaced",
+      "round": "20261205-164857-4d1e",
+      "option": 1,
+      "backup": "20261205-165026.webp",
+      "prev_prompt": "A colossal serene guardian deity in a pale smooth mask with closed eyes and a small golden crown, a great golden ring haloing its head, towers over a mossy cliff ledge. Vast grey cloak-wings sweep outward and down in long layered feather-like folds, opening into a glowing arch where branching golden light lines spread across its chest and shelter a small band of travellers below. White-and-gold lanterns hang on chains, and mossy floating rock spires with thin waterfalls stand among clouds under a deep blue sky. In a vertical 2:3 portrait composition, more sky and halo rise above, and the cliff drops into clouds below. The mood is majestic, protective and very epic.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Lively, fairly large brush strokes mostly blend into neighbours of similar value and colour, with mixed crisp and soft edges. Forms read first as solid, lit volumes. Broken marks appear only as an accent on moss and rock, and the mask and cloak get calmer, blended passages. Small detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. The picture is mid-key with real contrast: near-black blue-grey darks and warm gold glowing to near-white. Colour is moderately saturated, with slate greys and deep blues against golds and muted greens. The sky, clouds and distant spires are painted loosely in broad, soft-edged, rounded, gently blending strokes, simplified into a few low-contrast shapes, with no blur, bokeh or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from lively, fairly large brush strokes that mostly blend into neighbours of a similar value and colour, with a mix of crisp and soft edges. Forms read first as solid, lit volumes and the strokes second; broken, angular marks appear only as an accent where a surface has texture, while faces, smooth surfaces and large planes get calmer, more blended passages. A face is about a dozen strokes and a hand five or six, small detail is sparse, and there are no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. The picture is mid-key with real contrast: darks sink to a deep near-black blue-grey, a warm golden light glows up to near-white in the brightest spots, and colour is moderately saturated rather than greyed out, with cool slate greys and deep blues set against warm golds and muted greens. The background and every large quiet area are painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other, simplified into a few large low-contrast shapes with little detail like a painted fantasy backdrop, the soft brush texture still visible, never angular or busy, with no depth-of-field blur, bokeh, realistic fog or lens effects.",
+  "style_from": "146.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

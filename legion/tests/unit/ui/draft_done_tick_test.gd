@@ -27,23 +27,24 @@ func test_k2_complete_pane_has_no_basic_copies_caption() -> void:
 		assert_str(String(t)).not_contains("Basic unit ×")
 
 
-func test_k2_finished_tab_shows_a_tick_medallion_in_its_colour() -> void:
+func test_k2_finished_row_shows_a_tick_in_its_colour() -> void:
+	# Gilt (5 Dec 2026): a round check in the category's colour on its row; no text tick.
 	var v: DeckSelectView = View.new(null)
-	var ft: FolderTabs = auto_free(v.category_tabs(_dr(false)))
+	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(false)))
 	add_child(ft)
-	var done := ft.tab("unit").find_child("DoneTick", true, false)
-	assert_object(done).is_instanceof(TickMedallion)
-	assert_bool((done as TickMedallion).tint.is_equal_approx(UIStyle.CATEGORY_COLORS["unit"])).is_true()
+	var done := ft.tab("unit").find_child("DoneTick", true, false) as TextureRect
+	assert_object(done).is_not_null()
+	assert_bool(done.modulate.is_equal_approx(CategoryBanner.ICON_COL["unit"])).is_true()
 	for t in _labels(ft.tab("unit")):
 		assert_str(String(t)).not_contains("✓")
 
 
-func test_k2_open_tab_keeps_its_picks_left_count() -> void:
+func test_k2_open_row_keeps_its_picks_left_as_diamonds() -> void:
 	var v: DeckSelectView = View.new(null)
-	var ft: FolderTabs = auto_free(v.category_tabs(_dr(false)))
+	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(false)))
 	add_child(ft)
 	assert_object(ft.tab("spell").find_child("DoneTick", true, false)).is_null()
-	assert_array(_labels(ft.tab("spell"))).contains(["2"])
+	assert_int((ft.tab("spell").find_child("Cost", true, false) as RewardRow.CostGems).n).is_equal(2)
 
 
 func test_k2_medallion_is_round_and_click_through() -> void:

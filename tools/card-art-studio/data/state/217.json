@@ -1,0 +1,16 @@
+{
+  "id": 217,
+  "prompt": "Phoenix Golem, a towering monster built from jagged slabs of dark basalt and charcoal stone, every seam split by glowing molten-orange fissures. It hunches forward, its angular crested head ringed with upswept shard-spikes like a frozen flame crown. Narrow ember eyes burn beneath a beak-like ridge. Two massive rock hands cup a shallow bowl of liquid fire before its chest, and that molten pool casts warm light up across the faceted body. The eyes and the glowing bowl sit together in the middle third of the frame. The setting is a plain, deep slate-black void with faint mottled texture. The lower quarter fades into shadowed rubble-like stone, leaving it calm and uncluttered. The palette is charcoal, umber and slate, with one accent of fiery orange. The mood is brooding, ancient and quietly powerful. The style is painterly digital fantasy illustration with rich oil-paint texture and chiselled faceted brushwork, in a vertical 2:3 portrait composition with minimal effects. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "accepted",
+  "status_at": "2026-12-05T01:51:53",
+  "rounds": [],
+  "history": [
+    {
+      "at": "2026-12-05T01:51:53",
+      "action": "accepted current"
+    }
+  ],
+  "last_error": ""
+}

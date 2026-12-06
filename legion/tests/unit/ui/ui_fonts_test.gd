@@ -2,11 +2,13 @@ extends GdUnitTestSuite
 ## L10 (owner, 5 Nov: "remove all basic fonts ... no default arial looking font in the game").
 ## Every face is a FontVariation over the bundled TTF with a themed fallback chain; the body face is
 ## also the project-wide default (gui/theme/custom_font and the base theme), so even a control
-## outside the game theme is drawn in Alegreya Sans. The symbol fallback (Legion Symbols, a subset of
-## Noto Sans Symbols 2) carries Alegreya's vertical metrics, so it adds glyphs without making any
-## line or Font.get_ascent() taller (the unmatched Noto font made every body line 70% taller).
+## outside the game theme is drawn in the body face: EB Garamond since the Gilt UI redesign (owner,
+## 5 Dec 2026; was Alegreya Sans). The symbol fallback (Legion Symbols, a subset of Noto Sans Symbols 2)
+## adds glyphs without making any line or Font.get_ascent() taller (the unmatched Noto font made every
+## body line 70% taller).
 
-const ALEGREYA := "res://assets/fonts/AlegreyaSans-Regular.ttf"
+const BODY := "res://assets/fonts/EBGaramond-Variable.ttf"
+const BODY_ITALIC := "res://assets/fonts/EBGaramond-Italic-Variable.ttf"
 const CINZEL := "res://assets/fonts/Cinzel-Variable.ttf"
 ## Every face of the game: [label, path].
 const FACES := [
@@ -39,10 +41,10 @@ func test_project_default_font_is_the_body_face() -> void:
 	# Assert
 	assert_str(custom_font).is_equal(UIStyle.FONT_BODY)
 	assert_str(custom_theme).is_equal(UIStyle.BASE_THEME)
-	assert_str(_base_path(ThemeDB.fallback_font)).is_equal(ALEGREYA)
+	assert_str(_base_path(ThemeDB.fallback_font)).is_equal(BODY)
 
 
-func test_bare_label_outside_the_game_theme_uses_alegreya() -> void:
+func test_bare_label_outside_the_game_theme_uses_the_body_face() -> void:
 	# Arrange: no theme of our own anywhere above it.
 	var l: Label = auto_free(Label.new())
 	l.text = "Plain"
@@ -50,7 +52,7 @@ func test_bare_label_outside_the_game_theme_uses_alegreya() -> void:
 	# Act
 	var f := l.get_theme_font("font")
 	# Assert
-	assert_str(_base_path(f)).is_equal(ALEGREYA)
+	assert_str(_base_path(f)).is_equal(BODY)
 
 
 func test_bare_rich_text_faces_are_the_house_faces() -> void:
@@ -58,28 +60,29 @@ func test_bare_rich_text_faces_are_the_house_faces() -> void:
 	var r: RichTextLabel = auto_free(RichTextLabel.new())
 	add_child(r)
 	# Act / Assert
-	assert_str(_base_path(r.get_theme_font("normal_font"))).is_equal(ALEGREYA)
-	assert_str(_base_path(r.get_theme_font("bold_font"))).is_equal("res://assets/fonts/AlegreyaSans-Bold.ttf")
-	assert_str(_base_path(r.get_theme_font("italics_font"))).is_equal("res://assets/fonts/AlegreyaSans-Italic.ttf")
-	assert_str(_base_path(r.get_theme_font("bold_italics_font"))).is_equal("res://assets/fonts/AlegreyaSans-BoldItalic.ttf")
-	assert_str(_base_path(r.get_theme_font("mono_font"))).is_equal(ALEGREYA)
+	assert_str(_base_path(r.get_theme_font("normal_font"))).is_equal(BODY)
+	assert_str(_base_path(r.get_theme_font("bold_font"))).is_equal(BODY)   # the variable face at 600
+	assert_str(_base_path(r.get_theme_font("italics_font"))).is_equal(BODY_ITALIC)
+	assert_str(_base_path(r.get_theme_font("bold_italics_font"))).is_equal(BODY_ITALIC)
+	assert_str(_base_path(r.get_theme_font("mono_font"))).is_equal(BODY)
 
 
 func test_game_theme_sets_bold_italic_and_mono_rich_text_faces() -> void:
 	# Arrange / Act
 	var th := UIStyle.make_theme()
 	# Assert
-	assert_str(_base_path(th.get_font("bold_italics_font", "RichTextLabel"))).is_equal("res://assets/fonts/AlegreyaSans-BoldItalic.ttf")
-	assert_str(_base_path(th.get_font("mono_font", "RichTextLabel"))).is_equal(ALEGREYA)
-	assert_str(_base_path(th.get_font("font", "PopupMenu"))).is_equal(ALEGREYA)
+	assert_str(_base_path(th.get_font("bold_italics_font", "RichTextLabel"))).is_equal(BODY_ITALIC)
+	assert_str(_base_path(th.get_font("mono_font", "RichTextLabel"))).is_equal(BODY)
+	assert_str(_base_path(th.get_font("font", "PopupMenu"))).is_equal(BODY)
 
 
 func test_symbol_fallback_leaves_font_metrics_unchanged() -> void:
 	# Arrange
-	var raw_body: Font = load(ALEGREYA)
+	var raw_body: Font = load(BODY)
 	var raw_display: Font = load(CINZEL)
 	# Act / Assert: the chains measure exactly like their base faces.
 	for px in [12, 16, 30]:
+		# FontVariation over the variable face at its default weight: the same metrics as the file.
 		assert_float(UIStyle.font_body().get_ascent(px)).is_equal(raw_body.get_ascent(px))
 		assert_float(UIStyle.font_body().get_descent(px)).is_equal(raw_body.get_descent(px))
 		assert_float(UIStyle.font_title().get_ascent(px)).is_equal(raw_display.get_ascent(px))
@@ -132,11 +135,11 @@ func test_every_glyph_in_ui_strings_and_data_is_covered() -> void:
 
 func test_font_covers_follows_fallback_chains() -> void:
 	# Arrange
-	var raw: Font = load(ALEGREYA)
-	# Act / Assert: Alegreya alone lacks the check mark; the body chain has it (the symbol face).
+	var raw: Font = load(BODY)
+	# Act / Assert: EB Garamond alone lacks the check mark; the body chain has it (the symbol face).
 	assert_bool(UIStyle.font_covers(raw, "✓".unicode_at(0))).is_false()
 	assert_bool(UIStyle.font_covers(UIStyle.font_body(), "✓".unicode_at(0))).is_true()
-	# Cinzel lacks arrows; the display chain borrows Alegreya's.
+	# Cinzel lacks arrows; the display chain borrows them from its fallbacks.
 	assert_bool(UIStyle.font_covers(load(CINZEL), "→".unicode_at(0))).is_false()
 	assert_bool(UIStyle.font_covers(UIStyle.font_title(), "→".unicode_at(0))).is_true()
 

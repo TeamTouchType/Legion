@@ -43,11 +43,12 @@ func _press_summon() -> void:
 func test_hand_card_shrinks_at_once_when_summon_is_chosen() -> void:
 	var uid := await _summon_pending()
 	var w: CardWidget = gs.hand.items[uid]["widget"]
-	assert_float(w.lift_k).is_greater(1.5)
+	assert_float(w.lift_offset.y).is_less(-20.0)   # Gilt field: the hand card rises 26 px
 	await _press_summon()
 	assert_str(m.pending["kind"]).is_equal("slot")
 	assert_dict(gs.hover.hv).is_empty()
 	assert_float(w.lift_k).is_equal(1.0)
+	assert_float(w.lift_offset.y).is_equal(0.0)
 
 
 func test_summoned_card_does_not_lift_again_while_the_zone_is_chosen() -> void:

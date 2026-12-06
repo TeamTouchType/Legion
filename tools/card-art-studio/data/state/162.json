@@ -1,0 +1,78 @@
+{
+  "id": 162,
+  "prompt": "A small dark grey-black mole half-emerged from a mound of loose dark earth on a quiet forest floor, shown at chest height, eyes closed in a calm, sly, contented expression, with a blunt pink snout and a few pale whiskers. Both broad pink-clawed forepaws rest flat on the soil in front of him, side by side, claws dug lightly into the earth. A plain gold coin lies half-buried in the soil at lower left, his small secret. Behind him are fallen olive and dull ochre leaves and a few dark tree roots under a dim canopy. As a vertical 2:3 portrait, the leaves and roots continue above his head and the dark soil continues below the coin. Cool, pale daylight falls softly from above onto his head and paws. The background and foreground are both clear and readable, with no depth-of-field effect, and there is no magic, glow or symbol anywhere. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, short directional strokes stay visible but mostly blend into neighbours of similar value and colour. Edges mix soft and occasionally crisp, and forms read first as solid, lit volumes. Slightly broken marks appear only lightly on fur and soil. Strokes are large: a paw is five or six strokes and the face about a dozen, and small detail is sparse. There are no fine individual hairs, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key, olive, umber and dull ochre at moderate saturation, with deep near-black shadows. Highlights reach only mid-light. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the mole, like a painted fantasy backdrop. The mood is quiet and mischievous. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A small dark grey-black mole half-emerged from a mound of loose dark earth, shown at chest height, eyes closed in a calm, sly, contented expression, a blunt pink snout with a few pale whiskers. One broad pink-clawed forepaw rests on the soil in front of him; the other is raised at his side, cupping a small swirling wisp of saturated green magic that throws a soft cool glow onto his claws and chest. A gold coin stamped with a star emblem lies half-buried in the soil at lower left. Behind him is a dim burrow mouth of fallen olive and dull ochre leaves. As a vertical 2:3 portrait, the leafy backdrop continues above his head and the dark soil continues below the coin. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, short directional strokes stay visible but mostly blend into neighbours of similar value and colour. Edges mix soft and occasionally crisp, and forms read first as solid, lit volumes. Slightly broken marks appear only lightly on fur and soil. Strokes are large: a paw is five or six strokes, the face about a dozen, small detail is sparse. There are no fine individual hairs, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key, olive, umber and dull ochre at moderate saturation, with deep near-black shadows. Highlights reach only mid-light, and the green glow is the single small saturated accent. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the mole, like a painted fantasy backdrop. The mood is quiet and mischievous. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T23:51:56"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:51:56",
+  "rounds": [
+    {
+      "id": "20261204-235109-1e7b",
+      "created": "2026-12-04T23:51:33",
+      "mode": "change",
+      "notes": "No arcane symbol or magical glow, both hands on the gorund, no depth of field effect, clear background and foreground",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-235109-1e7b-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A small dark grey-black mole half-emerged from a mound of loose dark earth on a quiet forest floor, shown at chest height, eyes closed in a calm, sly, contented expression, with a blunt pink snout and a few pale whiskers. Both broad pink-clawed forepaws rest flat on the soil in front of him, side by side, claws dug lightly into the earth. A plain gold coin lies half-buried in the soil at lower left, his small secret. Behind him are fallen olive and dull ochre leaves and a few dark tree roots under a dim canopy. As a vertical 2:3 portrait, the leaves and roots continue above his head and the dark soil continues below the coin. Cool, pale daylight falls softly from above onto his head and paws. The background and foreground are both clear and readable, with no depth-of-field effect, and there is no magic, glow or symbol anywhere. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, short directional strokes stay visible but mostly blend into neighbours of similar value and colour. Edges mix soft and occasionally crisp, and forms read first as solid, lit volumes. Slightly broken marks appear only lightly on fur and soil. Strokes are large: a paw is five or six strokes and the face about a dozen, and small detail is sparse. There are no fine individual hairs, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key, olive, umber and dull ochre at moderate saturation, with deep near-black shadows. Highlights reach only mid-light. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the mole, like a painted fantasy backdrop. The mood is quiet and mischievous. No text, no frame, no border.",
+      "images": [
+        "20261204-235109-1e7b-1.png",
+        "20261204-235109-1e7b-2.png",
+        "20261204-235109-1e7b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-234334-1fb8",
+      "created": "2026-12-04T23:44:14",
+      "mode": "change",
+      "notes": "No arcane symbol",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-234334-1fb8-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A small dark grey-black mole half-emerged from a mound of loose dark earth on a quiet forest floor at dusk, shown at chest height, eyes closed in a calm, sly, contented expression, with a blunt pink snout and a few pale whiskers. One broad pink-clawed forepaw rests on the soil; the other is raised at his side, cupping a faint, round, shapeless glow of soft green light with nothing inside it, which casts a gentle cool sheen on his claws and chest. A plain, worn gold coin with a smooth, unmarked face lies half-buried at lower left. Behind him, fallen olive and dull ochre leaves frame a dim burrow mouth. The scene is a vertical 2:3 portrait composition: the leafy backdrop continues above his head and the dark soil continues below the coin. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the mole, short directional strokes stay visible but mostly blend into neighbours of similar value. Edges mix soft and occasionally crisp, forms read as solid, lit volumes, and slightly broken marks appear only lightly on fur and soil. Strokes are large: a paw takes five or six strokes, the face about a dozen. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key: olive, umber and dull ochre at moderate saturation, with deep near-black shadows and highlights only at mid-light. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast than the mole. The mood is quiet and mischievous. No text, no frame, no border.",
+      "images": [
+        "20261204-234334-1fb8-1.png",
+        "20261204-234334-1fb8-2.png",
+        "20261204-234334-1fb8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:51:56",
+      "action": "replaced",
+      "round": "20261204-235109-1e7b",
+      "option": 3,
+      "backup": "20261204-235155.webp",
+      "prev_prompt": "A small dark grey-black mole half-emerged from a mound of loose dark earth, shown at chest height, eyes closed in a calm, sly, contented expression, a blunt pink snout with a few pale whiskers. One broad pink-clawed forepaw rests on the soil in front of him; the other is raised at his side, cupping a small swirling wisp of saturated green magic that throws a soft cool glow onto his claws and chest. A gold coin stamped with a star emblem lies half-buried in the soil at lower left. Behind him is a dim burrow mouth of fallen olive and dull ochre leaves. As a vertical 2:3 portrait, the leafy backdrop continues above his head and the dark soil continues below the coin. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, short directional strokes stay visible but mostly blend into neighbours of similar value and colour. Edges mix soft and occasionally crisp, and forms read first as solid, lit volumes. Slightly broken marks appear only lightly on fur and soil. Strokes are large: a paw is five or six strokes, the face about a dozen, small detail is sparse. There are no fine individual hairs, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key, olive, umber and dull ochre at moderate saturation, with deep near-black shadows. Highlights reach only mid-light, and the green glow is the single small saturated accent. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the mole, like a painted fantasy backdrop. The mood is quiet and mischievous. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, short directional strokes stay visible but mostly blend into neighbours of similar value and colour; edges are a mix of soft and occasionally crisp, and forms read first as solid, lit volumes. Slightly broken marks appear only as a light accent on textured surfaces, with calmer, blended passages elsewhere. Strokes are large against the picture: a face is about a dozen strokes and a hand five or six, small detail is sparse, and there are no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key, built from olive, umber and dull ochre at moderate saturation, with deep near-black shadows filling much of the image. Highlights rise only to a mid-light value, so the contrast comes from the dark ground and a single small, saturated cool accent light. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred or photographic.",
+  "style_from": "162.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

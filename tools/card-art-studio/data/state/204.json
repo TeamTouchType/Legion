@@ -1,0 +1,116 @@
+{
+  "id": 204,
+  "prompt": "A tall, shapeless warrior spirit of pale grey and silver mist rises at the centre, more an essence than a body: a loose column of drifting vapour that only suggests broad shoulders and a slight lean toward the viewer. It is slender and insubstantial, with no muscles, no hands and no face. Where a head would be there is only a soft hollow of shadow inside curling wisps, with no eyes or features. One faint arm-shaped plume lifts on the right, and a single broken iron chain hangs loose within the mist, the one solid thing about it. Its edges unravel into long, slow streams of whitish spirit light, and its lower half thins into pale haze over a dim floor. Behind it, a few dark stone columns of an ancient hall fade upward into shadow. The composition is a vertical 2:3 portrait. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is made of broad, soft strokes of cool grey and silver that blend gently into one another, with edges mostly soft and a few crisp. Small detail is sparse, with no fine strands, no cross-hatching and no photographic detail. The image is dark and low-key, with near-black shadows and a cold, pale rim light and glow that stop short of pure white. The palette is a muted blue-grey and charcoal. The background is painted loosely in broad, soft-edged, rounded strokes of blue-black and slate, with lower contrast and less detail than the spirit, like a painted backdrop. The mood is solemn, quiet and otherworldly. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A towering spectral warrior spirit of pale stone-grey and silver fills the frame, hulking and broad-shouldered, leaning slightly toward the viewer. A spiked crown-like mane frames a shadowed face with two small glowing white eyes, and long strands of a ghostly beard fall over a draped, layered robe. Spiked pauldrons carry straps fastened by two round ring medallions. Its right fist is raised beside its head, and broken iron chains hang from both wrists. Wisps of whitish spirit energy stream from its edges. Behind it stand dark stone columns of an ancient hall, rising into a shadowed vault above. Below, the figure's lower body dissolves into drifting pale mist, completing a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is built from many small, lively strokes, a hand taking roughly a dozen marks. Most strokes blend into neighbours of similar value, so forms read first as solid, lit volumes. Broken marks are a light accent, and edges are a mix of crisp and soft, with no fine strands, no cross-hatching and no photographic detail. The picture is low-key, with near-black darks and strong contrast where a cold rim light and a soft glow pick out the edges. Highlights stop short of pure white. The palette is a muted blue-grey and charcoal. The background is painted loosely in broad, soft-edged, rounded strokes of blue-black and slate, with lower contrast and less detail than the subject, never blurred. The mood is solemn and mighty. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:34:00"
+    },
+    {
+      "prompt": "A towering spectral warrior spirit of pale stone-grey and silver stands at the centre, broad-shouldered and leaning slightly toward the viewer, its silhouette made of smooth, rounded, flowing contours. A sleek swept-back mane frames a shadowed face with two small glowing white eyes, and long soft strands of a ghostly beard fall over a draped, layered robe in smooth folds. Rounded pauldrons carry straps fastened by two round ring medallions, and the arms are smooth, even volumes. On the right of the picture a fist is raised beside its head, and broken iron chains hang from both wrists. Wisps of whitish spirit energy stream from its edges. Above, dark stone columns of an ancient hall rise into a shadowed vault. Below, the lower body dissolves into drifting pale mist over a dim floor, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is built from small strokes of cool grey and silver that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes, with edges a mix of crisp and soft, no fine strands, no cross-hatching and no photographic detail. It is dark and low-key, with near-black shadows and a cold, pale rim light and soft glow whose highlights stop short of pure white. The palette is a muted blue-grey and charcoal. The background is painted loosely in broad, soft-edged, rounded strokes of blue-black and slate, with lower contrast and less detail, never blurred. The mood is solemn and mighty. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-05T01:44:15"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:44:15",
+  "rounds": [
+    {
+      "id": "20261205-014050-25d3",
+      "created": "2026-12-05T01:41:12",
+      "mode": "change",
+      "notes": "Make him less muscular, more ghost like and ethereal, less defined facial features, less detail everywhere, more of an essence than a being, faceless, shapeless, wisp",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-014050-25d3-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A tall, shapeless warrior spirit of pale grey and silver mist rises at the centre, more an essence than a body: a loose column of drifting vapour that only suggests broad shoulders and a slight lean toward the viewer. It is slender and insubstantial, with no muscles, no hands and no face. Where a head would be there is only a soft hollow of shadow inside curling wisps, with no eyes or features. One faint arm-shaped plume lifts on the right, and a single broken iron chain hangs loose within the mist, the one solid thing about it. Its edges unravel into long, slow streams of whitish spirit light, and its lower half thins into pale haze over a dim floor. Behind it, a few dark stone columns of an ancient hall fade upward into shadow. The composition is a vertical 2:3 portrait. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is made of broad, soft strokes of cool grey and silver that blend gently into one another, with edges mostly soft and a few crisp. Small detail is sparse, with no fine strands, no cross-hatching and no photographic detail. The image is dark and low-key, with near-black shadows and a cold, pale rim light and glow that stop short of pure white. The palette is a muted blue-grey and charcoal. The background is painted loosely in broad, soft-edged, rounded strokes of blue-black and slate, with lower contrast and less detail than the spirit, like a painted backdrop. The mood is solemn, quiet and otherworldly. No text, no frame, no border.",
+      "images": [
+        "20261205-014050-25d3-1.png",
+        "20261205-014050-25d3-2.png",
+        "20261205-014050-25d3-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261205-013952-7a5b",
+      "created": "2026-12-05T01:40:20",
+      "mode": "change",
+      "notes": "Make him less muscular, more ghost like and ethereal, less defined facial features, more of an essence than a being",
+      "reference": "20261205-013153-73d4/2",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-013952-7a5b-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A tall, slender warrior spirit of pale stone-grey and silver hovers at the centre, more essence than being: a lean, light frame without heavy muscle, its translucent form letting the dark columns behind show faintly through. A loose swept-back mane and a long ghostly beard melt into a shadowed, indistinct face, where only two small glowing white eyes show. A draped robe falls in soft folds, with two round ring medallions on its straps. One thin arm raises a loose fist beside its head, and broken chains trail from both wrists, fading into vapour. Its edges and lower body dissolve into drifting pale mist. Behind, dark stone columns of an ancient hall rise into a shadowed vault under one faint shaft of cold light, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is built from soft, small strokes of cool grey and silver that mostly blend into neighbours of similar value, so forms read first as glowing volumes, with edges a mix of crisp and soft, no fine strands, no cross-hatching and no photographic detail. It is dark and low-key, with near-black shadows and a cold, pale rim light and soft whitish glow that stop short of pure white, in a muted blue-grey and charcoal palette. The background is painted loosely in broad, soft-edged, rounded strokes of blue-black and slate, with lower contrast and less detail, never blurred. The mood is solemn and quietly mighty. No text, no frame, no border.",
+      "images": [
+        "20261205-013952-7a5b-1.png",
+        "20261205-013952-7a5b-2.png",
+        "20261205-013952-7a5b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261205-013153-73d4",
+      "created": "2026-12-05T01:32:51",
+      "mode": "change",
+      "notes": "Reframe and smooth out all the spikes and lumps on him",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-013153-73d4-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A towering spectral warrior spirit of pale stone-grey and silver stands at the centre, broad-shouldered and leaning slightly toward the viewer, its silhouette made of smooth, rounded, flowing contours. A sleek swept-back mane frames a shadowed face with two small glowing white eyes, and long soft strands of a ghostly beard fall over a draped, layered robe in smooth folds. Rounded pauldrons carry straps fastened by two round ring medallions, and the arms are smooth, even volumes. On the right of the picture a fist is raised beside its head, and broken iron chains hang from both wrists. Wisps of whitish spirit energy stream from its edges. Above, dark stone columns of an ancient hall rise into a shadowed vault. Below, the lower body dissolves into drifting pale mist over a dim floor, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is built from small strokes of cool grey and silver that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes, with edges a mix of crisp and soft, no fine strands, no cross-hatching and no photographic detail. It is dark and low-key, with near-black shadows and a cold, pale rim light and soft glow whose highlights stop short of pure white. The palette is a muted blue-grey and charcoal. The background is painted loosely in broad, soft-edged, rounded strokes of blue-black and slate, with lower contrast and less detail, never blurred. The mood is solemn and mighty. No text, no frame, no border.",
+      "images": [
+        "20261205-013153-73d4-1.png",
+        "20261205-013153-73d4-2.png",
+        "20261205-013153-73d4-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:44:15",
+      "action": "replaced",
+      "round": "20261205-014050-25d3",
+      "option": 2,
+      "backup": "20261205-014415.webp",
+      "prev_prompt": "A towering spectral warrior spirit of pale stone-grey and silver stands at the centre, broad-shouldered and leaning slightly toward the viewer, its silhouette made of smooth, rounded, flowing contours. A sleek swept-back mane frames a shadowed face with two small glowing white eyes, and long soft strands of a ghostly beard fall over a draped, layered robe in smooth folds. Rounded pauldrons carry straps fastened by two round ring medallions, and the arms are smooth, even volumes. On the right of the picture a fist is raised beside its head, and broken iron chains hang from both wrists. Wisps of whitish spirit energy stream from its edges. Above, dark stone columns of an ancient hall rise into a shadowed vault. Below, the lower body dissolves into drifting pale mist over a dim floor, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is built from small strokes of cool grey and silver that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes, with edges a mix of crisp and soft, no fine strands, no cross-hatching and no photographic detail. It is dark and low-key, with near-black shadows and a cold, pale rim light and soft glow whose highlights stop short of pure white. The palette is a muted blue-grey and charcoal. The background is painted loosely in broad, soft-edged, rounded strokes of blue-black and slate, with lower contrast and less detail, never blurred. The mood is solemn and mighty. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-05T01:34:00",
+      "action": "replaced",
+      "round": "20261205-013153-73d4",
+      "option": 3,
+      "backup": "20261205-013353.webp",
+      "prev_prompt": "A towering spectral warrior spirit of pale stone-grey and silver fills the frame, hulking and broad-shouldered, leaning slightly toward the viewer. A spiked crown-like mane frames a shadowed face with two small glowing white eyes, and long strands of a ghostly beard fall over a draped, layered robe. Spiked pauldrons carry straps fastened by two round ring medallions. Its right fist is raised beside its head, and broken iron chains hang from both wrists. Wisps of whitish spirit energy stream from its edges. Behind it stand dark stone columns of an ancient hall, rising into a shadowed vault above. Below, the figure's lower body dissolves into drifting pale mist, completing a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is built from many small, lively strokes, a hand taking roughly a dozen marks. Most strokes blend into neighbours of similar value, so forms read first as solid, lit volumes. Broken marks are a light accent, and edges are a mix of crisp and soft, with no fine strands, no cross-hatching and no photographic detail. The picture is low-key, with near-black darks and strong contrast where a cold rim light and a soft glow pick out the edges. Highlights stop short of pure white. The palette is a muted blue-grey and charcoal. The background is painted loosely in broad, soft-edged, rounded strokes of blue-black and slate, with lower contrast and less detail than the subject, never blurred. The mood is solemn and mighty. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector, not a glossy render. The subject is built from many small, lively strokes of cool grey and silver, with a hand taking roughly a dozen to fifteen marks. Most strokes blend into neighbours of similar value, so forms read first as solid, lit volumes and the strokes second, with broken marks kept as an accent where surfaces are rough and calmer, more blended passages on large planes; edges are a mix of crisp and soft, with no fine individual strands, no cross-hatching and no photographic detail. The picture is dark and low-key, with near-black darks in the deepest shadows, a mid-dark overall tone, and strong contrast where a cold, pale rim light and a soft whitish glow pick out the subject's edges, though the brightest highlights stop short of pure white. The colour is muted, a restrained blue-grey and charcoal palette with only faint cool tints. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into one another in deep blue-black and slate tones, with lower contrast and far less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred, misty-photographic or broken into small marks.",
+  "style_from": "204.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

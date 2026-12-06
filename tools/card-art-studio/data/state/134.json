@@ -1,0 +1,36 @@
+{
+  "id": 134,
+  "prompt": "A small, thin goblin-like monster with grey-brown skin stands in three-quarter view on a dark rocky ridge, looking at the viewer with a wary, sullen frown. Its glowing blue eyes sit under a shock of messy dark hair, its long pointed ears catch a blue rim light, and its bony hands clasp together at its chest. A ragged dark hooded cloak hangs to its knees above long skinny legs and clawed feet. The background is a stormy night sky of diagonal navy and cobalt sweeps with a faint lightning glow behind the creature and low dark hills. In a vertical 2:3 portrait composition, more dark sky continues above and more shadowed rock below. The mood is quiet and watchful. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not a 3D render, not flat vector art. The subject is built from broad, flat-ended strokes that mostly blend into similar neighbours, with a few crisp edges where the silhouette meets the light. Forms read first as solid, lit volumes. The face is about a dozen strokes and small detail is sparse, with no fine strands, no cross-hatching and no photographic detail. It is dark and low-key, with near-black shadows, saturated deep blues and a cool rim light. The background is painted loosely with broad, soft, rounded, gently blending strokes, lower in contrast than the subject. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172507-072f",
+      "created": "2026-12-05T17:25:42",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172507-072f-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small, thin goblin-like monster with grey-brown skin stands in three-quarter view on a dark rocky ridge, body angled to the left, head turned to look at the viewer with a wary, sullen frown. Glowing blue eyes sit under messy dark hair, long pointed ears catch a blue rim light, and bony hands clasp at its chest. A ragged dark hooded cloak hangs to its knees above long skinny legs and clawed feet. Behind it a stormy night sky sweeps diagonally in navy and cobalt, with a faint blue lightning glow to the right and low dark hills on both sides. In a vertical 2:3 portrait composition the figure stays centred at its current size, with more dark diagonal sky above its head and more shadowed rock below its feet. The mood is quiet and watchful. A hand-painted 2D digital painting with soft brush texture inside every shape, not a 3D render, not flat vector art. The subject is built from broad, flat-ended strokes that mostly blend into neighbours of similar value and colour, with a few crisp edges where the silhouette meets the light. Forms read first as solid, lit volumes. A face is about a dozen strokes and a hand five or six. Small detail is sparse, with no fine strands, no cross-hatching and no photographic detail. It is dark and low-key, with near-black shadows, saturated deep blues around muted grey-brown, and a cool rim light. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, darker and lower in contrast than the subject. No text, no frame, no border.",
+      "images": [
+        "20261205-172507-072f-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from broad, flat-ended strokes that mostly blend into neighbours of similar value and colour, with only a few crisp edges where a silhouette meets the light. Forms read first as solid, lit volumes and the strokes second: a face is about a dozen strokes and a hand five or six, small detail is sparse, and there are no fine individual strands, no cross-hatching and no photographic detail. The image is dark and low-key, with near-black shadows, most of the picture in deep mid-darks and the brightest areas only reaching a muted middle value. Colour is strongly saturated: deep navy and cobalt blues surround muted warm grey-brown on the subject, and a cool saturated blue rim light and a few small glowing accents are the only bright notes. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, darker and lower in contrast than the subject, with any scenery shown as a few large soft shapes, never as fog, blur or lens effects.",
+  "style_from": "134.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

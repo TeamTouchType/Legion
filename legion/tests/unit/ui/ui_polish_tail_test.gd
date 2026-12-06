@@ -57,12 +57,13 @@ func test_pause_wait_counts_minutes_and_seconds() -> void:
 	assert_str(e.text).is_equal("Waiting 1:15")
 
 
-# ---------------------------------------------------------------- #82 count tag
+# ---------------------------------------------------------------- #82 count (Gilt redesign)
 
-func test_count_tag_is_a_dark_chip_not_a_gold_button() -> void:
-	var t: PanelContainer = auto_free(DeckBuilder.count_tag())
-	var sb := t.get_theme_stylebox("panel")
-	assert_bool(sb is DepthBox).is_true()
-	assert_bool((sb as DepthBox).base.bg_color.v < 0.35).is_true()
-	var l := t.get_node("Text") as Label
-	assert_bool(l.get_theme_color("font_color").is_equal_approx(UIStyle.GOLD_HI)).is_true()
+## #82 (a passive count, not a button), Gilt redesign 5 Dec 2026: a deck row draws its "×3" in gold
+## Cinzel on the row itself; the row holds no button.
+func test_deck_row_count_is_drawn_not_a_button() -> void:
+	var r: DeckBuilder.DeckRow = auto_free(DeckBuilder.DeckRow.new(MatchView.def_view(1)))
+	r.set_count(3)
+	assert_str(r.count_text()).is_equal("×3")
+	assert_array(r.find_children("*", "BaseButton", true, false)).is_empty()
+	assert_int(r.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)

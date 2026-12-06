@@ -22,13 +22,15 @@ extends Control
 signal pressed(widget: CardWidget)
 signal right_pressed(widget: CardWidget)
 
-## Portrait sizes, all exactly 2:3 width:height.
+## Portrait sizes, all the Gilt card's 764:1080 (UI redesign, owner 5 Dec 2026: the design's card).
+## "board" / "power" / "trap" are the field tokens of field.png (94.7 x 134 in 134 px zones), "hand" the
+## field hand card (152.8 x 216), "mini" the browser and deck-builder grid, "big" the details views.
 const SIZES := {
-	"hand": Vector2(120, 180), "mini": Vector2(90, 135), "big": Vector2(224, 336), "back": Vector2(60, 90),
-	"board": Vector2(85, 128), "power": Vector2(85, 128), "trap": Vector2(85, 128),
+	"hand": Vector2(152.8, 216), "mini": Vector2(110, 155.5), "big": Vector2(240, 339.3), "back": Vector2(60, 84.8),
+	"board": Vector2(94.7, 133.9), "power": Vector2(94.7, 133.9), "trap": Vector2(94.7, 133.9),
 }
 ## Default sizes of EMPTY zone backgrounds (callers normally size these to the zone rect).
-const EMPTY_SIZES := {"board": Vector2(128, 128), "trap": Vector2(128, 85), "power": Vector2(85, 128)}
+const EMPTY_SIZES := {"board": Vector2(134, 134), "trap": Vector2(134, 76), "power": Vector2(98, 134)}
 const ART_DIR := CardArt.ART_DIR
 const UNIT_CATS := ["basic_unit", "unit", "fusion", "arcane", "spirit"]
 const BIG_KINDS := ["hand", "big", "mini", "back"]
@@ -52,8 +54,14 @@ var empty_text: String = ""
 var show_label: bool = false
 ## Self-managed hover glow (deck builder lists). GameScreen turns this off and manages hover.
 var auto_hover: bool = true
-## Native tooltip with name and rules text (off on the match board, where details live in the sidebar).
-var show_tooltip: bool = true
+## Owner, 5 Dec 2026: the card-details tooltip is gone as a concept (details live in the side panel or on
+## the flipped back). Kept as a flag for old callers; it no longer shows anything.
+var show_tooltip: bool = false
+## Hovering flips the card to its rules back (owner, 5 Dec 2026: everywhere except the game field, where
+## hovering shows the details in the side panel). Lists, browsers, rewards and modals turn this on.
+var flip_on_hover: bool = false
+## Flip progress 0 (front) .. 1 (rules back); animated by the hover. Drawn as a horizontal turn.
+var flip_t: float = 0.0: set = _set_flip_t
 ## Hover cue (design review #32 / #76): the pointer entering a shown card plays Sfx.hover_card (the
 ## paper slide, rate-limited). Off by default: the screens that list cards for picking turn it on.
 var hover_sound: bool = false
@@ -171,8 +179,14 @@ func _ready() -> void:
 		_mouse_in = true
 		if hover_sound and not view.is_empty():
 			Sfx.hover_card(hover_cue)
+		_flip_to(true)
 		request_face())
-	mouse_exited.connect(func(): _self_hover = false; _mouse_in = false; StatusTip.hide_for(self); request_face())
+	mouse_exited.connect(func():
+		_self_hover = false
+		_mouse_in = false
+		StatusTip.hide_for(self)
+		_flip_to(false)
+		request_face())
 	# Godot turns processing on at ready because _process exists: only redraw per frame while animating.
 	_update_process()
 
@@ -184,16 +198,8 @@ func setup(v, kind: String = "board", empty_label: String = "", is_rotated: bool
 	empty_text = empty_label
 	rotated = is_rotated
 	_apply_size()
-	if view.is_empty() or view.get("hidden", false) or not show_tooltip:
-		tooltip_text = ""
-		_tip_key = 0
-	else:
-		# Perf (2026-11-05): the board and the hand set every card up again on each new view; the
-		# tooltip text (a rich multi-section build) is rebuilt only for a changed card.
-		var tk := hash([view, CardText.TOOLTIP_WIDTH])
-		if tk != _tip_key or tooltip_text == "":
-			tooltip_text = tooltip_for(view)
-			_tip_key = tk
+	tooltip_text = ""
+	_tip_key = 0
 	request_face()
 	return self
 
@@ -288,7 +294,7 @@ func has_preview() -> bool:
 	return _pv_stat != ""
 
 
-## The rect (widget space) the card face occupies: exactly 2:3 (3:2 when rotated), centred and
+## The rect (widget space) the card face occupies: exactly 764:1080 (turned when rotated), centred and
 ## letterboxed inside the widget rect, never stretched.
 func card_rect() -> Rect2:
 	return _card_rect_in(size)
@@ -296,10 +302,10 @@ func card_rect() -> Rect2:
 
 ## card_rect() for a widget of size `sz` (the face is laid out in the resting size while lifted).
 func _card_rect_in(sz: Vector2) -> Rect2:
-	var aspect := 1.5 if rotated else (2.0 / 3.0)   # width / height
+	var aspect := (1.0 / GiltCardFace.ASPECT) if rotated else GiltCardFace.ASPECT   # width / height
 	var w := sz.x
 	var h := sz.y
-	# 85x128 is 2:3 to within half a pixel; treat that as exact so the face is not offset by half a pixel.
+	# A size within half a pixel of the aspect is treated as exact so the face is not offset by half a pixel.
 	if absf(w / maxf(h, 0.001) - aspect) < 0.006:
 		return Rect2(Vector2.ZERO, sz)
 	if w / maxf(h, 0.001) > aspect:
@@ -540,16 +546,9 @@ func _update_status_tip(at: Vector2) -> void:
 
 
 ## No card tooltip while the pointer is on a status icon or a status name (its own tip shows).
-func _get_tooltip(at_position: Vector2) -> String:
-	if not status_hit_at(at_position).is_empty() or text_status_at(at_position) != "":
-		return ""
-	return tooltip_text
-
-
-## The card's tooltip (H8, owner 21 Oct): coloured like the details panel, one section per rules part
-## and per status it names (2026-10-18), with any caller lines around it kept plain.
-func _make_custom_tooltip(for_text: String) -> Object:
-	return StatusHelp.tooltip_for_card(view, for_text)
+## Owner, 5 Dec 2026: no card-details tooltip (status icons still name themselves through StatusTip).
+func _get_tooltip(_at_position: Vector2) -> String:
+	return ""
 
 
 func _exit_tree() -> void:
@@ -577,7 +576,7 @@ func request_face() -> void:
 func face_key() -> int:
 	var empty := view.is_empty()
 	var vp := get_viewport()
-	return hash([view, size_kind, rotated, size, custom_minimum_size, _lifting, lift_k, hovered, _self_hover,
+	return hash([view, size_kind, rotated, size, custom_minimum_size, _lifting, lift_k, hovered, _self_hover, flip_t,
 		empty_text, show_label, _pv_stat, _pv_value, _pv_bonus, UIStyle.reduce_motion, face_epoch,
 		vp.get_oversampling() if vp != null else 1.0,
 		highlighted if empty else false, _mouse_in if empty else false, self_modulate if empty else Color.WHITE])
@@ -597,6 +596,7 @@ func _draw_face() -> void:
 	_drawn_face_key = face_key()
 	var pt := _paint
 	pt.ci = _face
+	pt.flip_sx = 1.0
 	pt.view = view
 	pt.size_kind = size_kind
 	pt.rotated = rotated
@@ -626,20 +626,18 @@ func _draw_face() -> void:
 	pt.cr = _card_rect_in(ls)
 	pt.ps = Vector2(pt.cr.size.y, pt.cr.size.x) if rotated else pt.cr.size
 	pt.s = maxf(0.2, pt.ps.x / _base().x)
+	pt.flip_sx = absf(cos(flip_t * PI))
 	pt.set_face_transform()
-	if view.get("hidden", false):
+	if view.get("hidden", false) or size_kind == "back":
 		_draw_back()
 	elif _is_own_set_card():
-		_draw_back()
-		# The name reads upright even though the card lies turned in the Trap/Spell zone.
+		# The design's Set Card: the back lying in the zone, no name (hover shows it in the side panel).
 		pt.reset_transform()
-		CardLayouts.draw_set_name(pt)
+		GiltCardFace.draw_set_card(_face, pt.cr)
+	elif flip_t >= 0.5 and _can_flip():
+		GiltCardFace.draw_rules_back(pt)
 	else:
-		match size_kind:
-			"power", "trap": CardLayouts.draw_power(pt)
-			"back": _draw_back()
-			"hand", "mini", "big": CardLayouts.draw_tall(pt)
-			_: CardLayouts.draw_square(pt)
+		GiltCardFace.draw_front(pt, size_kind in ["board", "power", "trap"])
 	pt.reset_transform()
 	_overlay.queue_redraw()
 
@@ -651,12 +649,14 @@ func _draw_face() -> void:
 func _draw_empty_zone(pt: CardPainter, ls: Vector2) -> void:
 	var vp := get_viewport()
 	var os := vp.get_oversampling() if vp != null else 1.0
-	var base: MeshPen = null if highlighted else ZoneMesh.for_zone(size_kind, ls, os, true, self_modulate)
+	var base: MeshPen = null if highlighted else ZoneMesh.for_zone(size_kind, ls, os, false, self_modulate)
 	_zone_merged = base != null
 	if base == null:
 		CardLayouts.draw_empty(pt, ls, highlighted)
 		return
 	base.emit(_face.get_canvas_item())
+	# The Gilt zone mark is a texture: drawn live over the recorded body.
+	CardLayouts.draw_empty_mark(pt, ls, false)
 
 
 ## True when the last redraw drew this empty zone's static layers from a ZoneMesh (tests, probes).
@@ -706,7 +706,30 @@ func _is_own_set_card() -> bool:
 
 
 func _draw_back() -> void:
-	CardBack.draw(_paint, 8.0 if size_kind in BIG_KINDS else 6.0)
+	GiltCardFace.draw_card_back(_paint)
+
+
+## A face-up card that can show its rules back (not hidden, not a face-down set card, not an empty zone).
+func _can_flip() -> bool:
+	return not view.is_empty() and not view.get("hidden", false) and not _is_own_set_card() and size_kind != "back"
+
+
+func _set_flip_t(v: float) -> void:
+	flip_t = clampf(v, 0.0, 1.0)
+	request_face()
+
+
+## Turns the card to its rules back (`on`) or to its front, when flip_on_hover is set.
+func _flip_to(on: bool) -> void:
+	if not flip_on_hover or not _can_flip():
+		if flip_t != 0.0 and not on:
+			flip_t = 0.0
+		return
+	var tw := UIStyle.restart_tween(self, "flip_tw")
+	if UIStyle.reduce_motion:
+		flip_t = 1.0 if on else 0.0
+		return
+	tw.tween_property(self, "flip_t", 1.0 if on else 0.0, UIStyle.dur(0.32)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 # ---------------------------------------------------------------- forwarders (stable public statics)

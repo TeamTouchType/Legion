@@ -130,3 +130,6 @@ basic Race+Type change, coin flip, discard animation). Checklist:
   starter decks, new art (owner picks), credits, tests `tests/unit/cards/cards_db_update_2026_11_10_test.gd`, python importer tests,
   evidence `production/qa/evidence/2026-11-10-card-db/` via `-- --carddb1110-shots=<dir>`.
 - Next: full suite (log scratchpad suite7.log), fix stale tests, rebuild, commit when told.
+
+## 2026-12-04 Card Art Studio
+- New local tool `tools/card-art-studio/` (run.sh, port 8765): per-card art review, 2:3 crop preview, Claude (claude-opus-5-5) writes prompts, OpenAI paints 3 options at 1000x1500, Use replaces legion/assets/art/cards/<id>.webp with a backup in data/backups. Tested against mock APIs only; uncommitted.

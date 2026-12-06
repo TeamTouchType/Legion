@@ -115,7 +115,7 @@ func test_b5_clicking_an_empty_zone_deselects() -> void:
 
 func test_b6_chat_is_an_icon_button() -> void:
 	assert_str(gs.chat.button.text).is_equal("")
-	assert_object(gs.chat.button.find_child("ChatIcon", false, false)).is_not_null()
+	assert_object(gs.chat.button.icon).is_not_null()   # Gilt tool: the Lucide message icon
 	assert_vector(gs.chat.button.custom_minimum_size).is_equal(GameMenu.MENU_BUTTON)
 
 

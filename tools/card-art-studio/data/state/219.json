@@ -1,0 +1,61 @@
+{
+  "id": 219,
+  "prompt": "A towering skeletal Underworld King sits enthroned at the centre of a vertical 2:3 portrait composition. His fiery skull has curling dark horns, bright orange flame and glowing red eyes, and his chin rests on one bony clawed hand at the right while his left claw grips the throne's arm. Pale bone armour with spiked shoulders, knees and shins covers a ribcage glowing ember-orange from within. A tattered deep crimson cloak drapes over his lap, and dark bat-like wings rimmed in red-orange rise behind him. Fire-topped stone pillars stand at either side of a shadowed hall. Above, the scene continues into a dark vaulted ceiling, the wing tips and rising flame. Below, it extends into his clawed feet on rough dark throne steps and a shadowed floor. The mood is brooding, regal menace. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector, and the subject reads first as solid, lit volumes. Moderate strokes mostly blend softly into neighbours of similar value, so a hand takes eight to ten strokes, with mixed crisp and soft edges. Broken marks only accent rough stone. The image is very dark and low-key, with darks going fully black, and strongly saturated reds and orange-amber against cold blue-black greys. The background is painted loosely in broad, soft-edged, rounded strokes with lower contrast. Small detail is sparse, with no fine strands, no cross-hatching, no 3D render and no blur. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A towering skeletal demon king seated on a jagged black obsidian throne, his horned skull wreathed in roaring orange flame, glowing ember eyes, chin resting thoughtfully on one clawed bony hand while the other grips the throne's armrest. He wears spiked bone-and-bronze plate armour over a ribcage that glows faintly with inner fire. A tattered crimson cloak spills over his knees and down the throne steps. Vast ragged bat-like wings rise behind him, their edges smouldering. The setting is a dim underworld hall of dark stone pillars topped by braziers of low fire. Warm firelight from his burning crown and the braziers cuts through deep charcoal shadow. The palette is slate, umber, bone and blood red, with molten orange as the single accent. The mood is brooding and regal menace. Painterly digital fantasy illustration with rich oil-paint texture, centred in a vertical 2:3 portrait composition, with the face in the middle third and the darker throne base in the lower quarter. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:55:14"
+    },
+    {
+      "prompt": "A towering skeletal Underworld King sits enthroned, filling the frame: a fiery skull crowned with curling dark horns and bright orange flame, glowing red eyes, chin resting on one bony clawed hand while the other claw rests on the throne's arm. Pale bone armour with spiked shoulders, knees and shins covers a ribcage that glows ember-orange from within. A tattered deep crimson cloak drapes over his lap and pools at his feet, and huge dark bat-like wings rimmed in red-orange rise behind him. His dark stone throne sits in a shadowed hall with fire-topped stone pillars at either side. Vertical 2:3 portrait composition: dark vaulted ceiling and rising flame above, rough throne steps below. Mood of brooding, regal menace. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector; the subject reads first as solid, lit volumes. Moderate strokes blend softly into neighbours of similar value, a hand eight to ten strokes, with mixed crisp and soft edges; broken marks only accent rough stone and cloak. Very dark and low-key, darks fully black; strongly saturated reds and orange-amber against cold blue-black greys, nothing greyed out. The background is painted loosely in broad, soft-edged, rounded strokes with lower contrast and less detail. Sparse small detail, no fine strands, no cross-hatching, no photographic texture, no 3D render, no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:56:15"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:56:15",
+  "rounds": [
+    {
+      "id": "20261205-015457-74ab",
+      "created": "2026-12-05T01:55:36",
+      "mode": "change",
+      "notes": "Please reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-015457-74ab-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A towering skeletal Underworld King sits enthroned at the centre of a vertical 2:3 portrait composition. His fiery skull has curling dark horns, bright orange flame and glowing red eyes, and his chin rests on one bony clawed hand at the right while his left claw grips the throne's arm. Pale bone armour with spiked shoulders, knees and shins covers a ribcage glowing ember-orange from within. A tattered deep crimson cloak drapes over his lap, and dark bat-like wings rimmed in red-orange rise behind him. Fire-topped stone pillars stand at either side of a shadowed hall. Above, the scene continues into a dark vaulted ceiling, the wing tips and rising flame. Below, it extends into his clawed feet on rough dark throne steps and a shadowed floor. The mood is brooding, regal menace. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector, and the subject reads first as solid, lit volumes. Moderate strokes mostly blend softly into neighbours of similar value, so a hand takes eight to ten strokes, with mixed crisp and soft edges. Broken marks only accent rough stone. The image is very dark and low-key, with darks going fully black, and strongly saturated reds and orange-amber against cold blue-black greys. The background is painted loosely in broad, soft-edged, rounded strokes with lower contrast. Small detail is sparse, with no fine strands, no cross-hatching, no 3D render and no blur. No text, no frame, no border.",
+      "images": [
+        "20261205-015457-74ab-1.png",
+        "20261205-015457-74ab-2.png",
+        "20261205-015457-74ab-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:56:15",
+      "action": "replaced",
+      "round": "20261205-015457-74ab",
+      "option": 2,
+      "backup": "20261205-015615.webp",
+      "prev_prompt": "A towering skeletal Underworld King sits enthroned, filling the frame: a fiery skull crowned with curling dark horns and bright orange flame, glowing red eyes, chin resting on one bony clawed hand while the other claw rests on the throne's arm. Pale bone armour with spiked shoulders, knees and shins covers a ribcage that glows ember-orange from within. A tattered deep crimson cloak drapes over his lap and pools at his feet, and huge dark bat-like wings rimmed in red-orange rise behind him. His dark stone throne sits in a shadowed hall with fire-topped stone pillars at either side. Vertical 2:3 portrait composition: dark vaulted ceiling and rising flame above, rough throne steps below. Mood of brooding, regal menace. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector; the subject reads first as solid, lit volumes. Moderate strokes blend softly into neighbours of similar value, a hand eight to ten strokes, with mixed crisp and soft edges; broken marks only accent rough stone and cloak. Very dark and low-key, darks fully black; strongly saturated reds and orange-amber against cold blue-black greys, nothing greyed out. The background is painted loosely in broad, soft-edged, rounded strokes with lower contrast and less detail. Sparse small detail, no fine strands, no cross-hatching, no photographic texture, no 3D render, no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject reads first as solid, lit volumes. The strokes are moderately sized and mostly blend softly into neighbours of similar value and colour, so a hand takes eight to ten strokes, with a mix of crisp and soft edges. Broken, angular marks are kept as an accent on rough, textured surfaces, and calmer, more blended passages sit on smoother areas. The picture is very dark and low-key, with most of it in deep charcoal and near-black shadow, the darks going fully black, and only small areas lifting to mid-tone. The colour is strongly saturated: smouldering reds and glowing orange-amber light burn against cold blue-black greys with strong local contrast, and nothing is greyed out, pastel or lifted toward white. The background and large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, with lower contrast and less detail than the subject. Small detail is sparse throughout, with no fine strands, no cross-hatching, no photographic texture, no glossy 3D render, and no blur, bokeh or realistic fog.",
+  "style_from": "219.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -1,0 +1,121 @@
+class_name GiltTopBar
+extends Control
+## The app top bar of the Gilt sub-screens (giltlib `topBar`): 72 px, dark wash, a back crumb on the left
+## ("< MAIN MENU"), the screen title between two diamonds in the middle (or tabs), and a right slot
+## (coins placeholder, "Best of 3", a button). A faded gold hairline runs under it at y 72.
+
+signal back_pressed
+signal tab_selected(index: int)
+
+const H := 72.0
+
+var back_button: GiltButton
+var title_box: HBoxContainer
+var right_box: HBoxContainer
+var tabs: Array[GiltTab] = []
+
+
+func _init(back_text: String = "Main menu", title: String = "", show_coins: bool = true) -> void:
+	set_anchors_preset(Control.PRESET_TOP_WIDE)
+	custom_minimum_size = Vector2(0, H)
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	name = "TopBar"
+	back_button = GiltButton.new(back_text, "ghost", "chevron-left", 14)
+	back_button.caps = true
+	back_button.track = 3.0
+	back_button.name = "Back"
+	back_button.pressed.connect(func(): back_pressed.emit())
+	add_child(back_button)
+	title_box = HBoxContainer.new()
+	title_box.add_theme_constant_override("separation", 14)
+	title_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_box.mouse_filter = Control.MOUSE_FILTER_PASS
+	title_box.name = "Title"
+	add_child(title_box)
+	if title != "":
+		set_title(title)
+	right_box = HBoxContainer.new()
+	right_box.add_theme_constant_override("separation", 20)
+	right_box.alignment = BoxContainer.ALIGNMENT_END
+	right_box.mouse_filter = Control.MOUSE_FILTER_PASS
+	right_box.name = "Right"
+	add_child(right_box)
+	if show_coins:
+		right_box.add_child(GiltTopBar.coins())
+	resized.connect(_layout)
+	# Re-lay out when a slot's content changes size (a coin value, a title, tabs added later).
+	right_box.minimum_size_changed.connect(_layout)
+	title_box.minimum_size_changed.connect(_layout)
+	back_button.text = back_text
+	_layout()
+
+
+## Placeholder coin balance (owner, 5 Dec 2026: shown with a placeholder value until coins exist).
+static func coins(value: String = PlayerProfile.COINS_TEXT) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.name = "Coins"
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := Gilt.icon_rect("coins", 18.0, Gilt.GOLD)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	var l := Gilt.heading(value, 15, Gilt.IVORY, 2.0, false)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(l)
+	return h
+
+
+func set_title(t: String) -> void:
+	for c in title_box.get_children():
+		c.queue_free()
+	tabs.clear()
+	title_box.add_child(GiltDiamond.new(8.0))
+	var l := Gilt.heading(t.to_upper(), 20, Gilt.GOLD_L, 6.0)
+	l.name = "TitleLabel"
+	title_box.add_child(l)
+	title_box.add_child(GiltDiamond.new(8.0))
+	for c in title_box.get_children():
+		(c as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_layout.call_deferred()
+
+
+## Tabs in place of the title (COLLECTION · DECKS): the active one is gold with a diamond under it.
+func set_tabs(names: Array, active: int = 0) -> void:
+	for c in title_box.get_children():
+		c.queue_free()
+	tabs.clear()
+	title_box.add_theme_constant_override("separation", 46)
+	for i in names.size():
+		var t := GiltTab.new(String(names[i]), i == active)
+		var idx := i
+		t.pressed.connect(func(): select_tab(idx); tab_selected.emit(idx))
+		title_box.add_child(t)
+		tabs.append(t)
+	_layout.call_deferred()
+
+
+func select_tab(i: int) -> void:
+	for k in tabs.size():
+		tabs[k].active = k == i
+
+
+func _layout() -> void:
+	var w := size.x
+	back_button.position = Vector2(48, (H - back_button.custom_minimum_size.y) / 2.0)
+	back_button.size = back_button.custom_minimum_size
+	var tm := title_box.get_combined_minimum_size()
+	title_box.position = Vector2((w - tm.x) / 2.0, (H - tm.y) / 2.0)
+	title_box.size = tm
+	var rm := right_box.get_combined_minimum_size()
+	right_box.size = Vector2(maxf(300.0, rm.x), rm.y)
+	right_box.position = Vector2(w - 48.0 - right_box.size.x, (H - rm.y) / 2.0)
+
+
+func _draw() -> void:
+	var pts := PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, H), Vector2(0, H)])
+	var c0 := Color(0.043, 0.035, 0.031, 0.902)
+	var c1 := Color(0.043, 0.035, 0.031, 0.702)
+	draw_polygon(pts, PackedColorArray([c0, c1, c1, c0]))
+	var g := Color(0.831, 0.686, 0.416, 0.5)
+	GiltDraw.hline(self, Vector2(0, H), Vector2(size.x / 2.0, H), Color(g, 0.0), g)
+	GiltDraw.hline(self, Vector2(size.x / 2.0, H), Vector2(size.x, H), g, Color(g, 0.0))

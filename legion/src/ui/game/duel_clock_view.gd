@@ -1,7 +1,8 @@
 class_name DuelClockView
 extends Control
-## The duel clock in the turn panel (C2): a small inset bronze plaque with a gold hourglass, the
-## game time in the display face and the current turn's time beneath it. It stops (dims) while the
+## The duel clock in the turn panel (C2; Gilt field, field.png timer box): a dark Gilt box with a thin gold
+## line holding the gold hourglass, the current turn's time in Cinzel gold-light with its italic "turn"
+## caption, and the whole game's time small beside the caption (after a clock icon). It stops (dims) while the
 ## duel is paused and settles on the final time when the game is won. Reads a DuelClock; never sends
 ## anything.
 ##
@@ -13,8 +14,8 @@ extends Control
 ## it stays level and slides inside the tilting bulbs. Reduced motion: the glass turns over at once
 ## (no rotation, no grains, no sound).
 
-const W := 128.0
-const H := 46.0
+const W := 122.0
+const H := 50.0
 ## The turn time warms from muted to amber after this long (a gentle nudge, not a timer limit).
 const LONG_TURN_MS := 120000
 ## The running sand is redrawn in steps this long (ms); the change between two steps is a small
@@ -43,7 +44,7 @@ func _init() -> void:
 	custom_minimum_size = Vector2(W, H)
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	tooltip_text = "Game time, and the time of the current turn"
+	tooltip_text = "Turn time, and the whole game's time"
 
 
 ## Shows `c` (null hides the plaque).
@@ -87,46 +88,28 @@ func _draw() -> void:
 	if clock == null:
 		return
 	var r := Rect2(Vector2.ZERO, size)
-	# Inset plaque: dark well, bronze rim, a faint gold top light.
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.045, 0.035, 0.96)
-	sb.border_color = Color(UIStyle.BRONZE, 0.9)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(7)
-	sb.shadow_color = Color(0, 0, 0, 0.55)
-	sb.shadow_size = 4
-	sb.shadow_offset = Vector2(0, 1)
-	draw_style_box(sb, r)
-	var inner := StyleBoxFlat.new()
-	inner.bg_color = Color(0, 0, 0, 0)
-	inner.border_color = Color(UIStyle.GOLD, 0.16)
-	inner.set_border_width_all(1)
-	inner.set_corner_radius_all(5)
-	draw_style_box(inner, r.grow(-3))
-	var gl := StyleBoxFlat.new()
-	gl.bg_color = Color(UIStyle.GOLD_HI, 0.05)
-	gl.corner_radius_top_left = 6
-	gl.corner_radius_top_right = 6
-	draw_style_box(gl, Rect2(Vector2(2, 2), Vector2(size.x - 4, size.y * 0.42)))
+	GiltDraw.box(self, r, Gilt.INK, Gilt.LINE, 3.0)
 	var dim := 0.55 if clock.stopped() and clock.frozen_at == -1 else 1.0
-	_draw_hourglass(Vector2(20, size.y / 2.0), dim)
-	# Divider between glass and numbers.
-	draw_line(Vector2(37, 9), Vector2(37, size.y - 9), Color(UIStyle.BRONZE, 0.55), 1.0)
+	draw_set_transform(Vector2(20, size.y / 2.0), 0.0, Vector2(0.78, 0.78))
+	_draw_hourglass(Vector2.ZERO, dim)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var t := texts()
-	var big := UIStyle.font_display(700)
-	var small := UIStyle.font_bold()
-	var x := 45.0
-	var right := size.x - 10.0
-	var gw := big.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-	var gpos := Vector2(right - gw, 23)
-	draw_string(big, gpos + Vector2(0, 1.5), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0, 0, 0, 0.6))
-	draw_string(big, gpos, t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(UIStyle.GOLD_HI, dim))
+	var big := Gilt.heading_font(2.0, 600)
+	var cap := Gilt.label_font(1.0)
+	var right := size.x - 12.0
 	var long_turn := clock.turn_ms() >= LONG_TURN_MS
-	var tc := Color("e9a14a") if long_turn else UIStyle.TEXT_DIM
-	var cap := "TURN"
-	draw_string(small, Vector2(x, 38), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(UIStyle.BRONZE.lightened(0.35), dim))
-	var tw := small.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	draw_string(small, Vector2(right - tw, 39), t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(tc, dim))
+	var tw := big.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var tc := Color("e9a14a") if long_turn else Gilt.GOLD_L
+	draw_string(big, Vector2(right - tw + 1.0, 24), t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(tc, dim))
+	# The caption: "turn", and the game's time after a small clock.
+	var gw := cap.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	draw_string(cap, Vector2(right - gw, 41), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Gilt.MUTED, 0.85 * dim))
+	var ic := Gilt.icon("clock")
+	var ix := right - gw - 13.0
+	if ic != null:
+		draw_texture_rect(ic, Rect2(ix, 32.5, 9, 9), false, Color(Gilt.DIM, dim))
+	var cw := cap.get_string_size("turn", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	draw_string(cap, Vector2(ix - 8.0 - cw, 41), "turn", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Gilt.DIM, dim))
 
 
 ## True while sand runs through the neck: upright, running and some sand still on top.

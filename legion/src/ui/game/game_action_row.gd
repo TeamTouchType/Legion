@@ -3,14 +3,14 @@ extends RefCounted
 ## Action row for the click-selected own card (F02-01/F02-02/F02-04): its legal actions as
 ## buttons against the card, and running one of them.
 
-## H2 (owner, 21 Oct): the action buttons are forged plates (ActionButton). Height, gap and the
-## widths of a one- and two-column row (px).
-const BUTTON_H := 34.0
+## The action buttons (ActionButton, Gilt boxes). Height, gap and the widths of a one- and two-column
+## row (px).
+const BUTTON_H := 32.0
 const BUTTON_GAP := 5.0
 const ONE_COL_W := 160.0
 const TWO_COL_W := 252.0
 ## Label size (px) of an action button (Cinzel).
-const LABEL_PX := 14
+const LABEL_PX := 12
 
 ## The host screen this component works on.
 var gs: GameScreen
@@ -209,72 +209,64 @@ func run_action(uid: int, a: Dictionary) -> void:
 
 
 ## Width (px) an action button needs to show the longest of `labels` whole: the label in the
-## button font plus the medallion and the side margins.
+## button font plus the icon and the side margins.
 static func label_fit_width(labels: Array) -> float:
-	var font := UIStyle.font_display(700)
+	var font := ActionButton.label_font()
 	var widest := 0.0
 	for t in labels:
 		widest = maxf(widest, font.get_string_size(String(t), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_PX).x)
-	return ceilf(widest + ActionButton.GLYPH_W + 6.0 + 12.0 + 4.0)
+	return ceilf(widest + ActionButton.GLYPH_W + ActionButton.PAD_X + 4.0)
 
 
-## H2 (owner, 21 Oct): a card action button as a forged plate in the game's gold and metal: a dark
-## iron face with metal grain and a top sheen, a gold-leaf rim on a bronze foot, an engraved inner
-## line, gold rivets at the ends and a medallion with the action's glyph (Summon chevrons, Set card,
-## Cast spark, Attack sword, stance shield...). Hover warms the face, lights the rim and glows gold;
-## pressing sinks the plate; disabled is a plain slate plate with muted text. The keyboard's choice
-## wears the hover rim. JuicyButton gives the lift, the press-in and the focus ring; the hover cue
-## comes from the shared button hook and the press sound from run_action (confirm, or deny).
-## Everything is drawn in _draw, which only runs again on a state change (no per-frame cost).
+## A card action button in the Gilt style (owner 5 Dec 2026; field.png toggles): a dark box #100D0Be6
+## with a thin gold line (radius 3), a Lucide icon in gold at the left and the label in Cinzel. Hover
+## warms the line and washes the box with gold; pressing dips it; disabled fades. The keyboard's choice
+## wears the hover line. JuicyButton gives the press-in and the focus ring; the hover cue comes from the
+## shared button hook and the press sound from run_action (confirm, or deny). A toggle's state shows as a
+## gold diamond at the right end (`lamp`). Everything is drawn in _draw, only on a state change.
 class ActionButton extends JuicyButton:
-	## Iron face, its hover face and the pressed face.
-	const FACE := Color("2a2420")
-	const FACE_HOVER := Color("3a3026")
-	const FACE_DOWN := Color("1d1915")
-	const RADIUS := 6
-	## Room (px) the medallion takes at the left of the label.
-	const GLYPH_W := 26.0
-	## Action kind -> accent of its medallion (the gold default for summons and the rest).
-	const ACCENT := {"attack": Color("e8605a"), "stance": Color("b4b6bc"), "cast": Color("5aa2ff"),
-		"activate_set": Color("5aa2ff"), "ability": Color("5aa2ff"), "power": Color("5aa2ff"),
-		"sacrifice": Color("e07a3a"), "sacrifice_pick": Color("e07a3a"), "arcane": Color("a874e0"), "arcane_tribute": Color("a874e0"),
-		"prompts": Color("c49a5a"),
-		"spirit": Color("b4b6bc"), "set": Color("c49a5a")}
+	const RADIUS := 3
+	## Room (px) the icon takes at the left of the label: padding, icon, gap.
+	const PAD_X := 14.0
+	const ICON_PX := 14.0
+	const GLYPH_W := PAD_X + ICON_PX + 10.0
+	## Box fills (#100D0Be6) and lines.
+	const FACE := Color(0.063, 0.051, 0.043, 0.9)
+	const FACE_HOVER := Color(0.11, 0.086, 0.055, 0.92)
+	const FACE_DOWN := Color(0.165, 0.122, 0.071, 0.95)
+	## Action kind -> its Lucide icon.
+	const ICONS := {"summon": "circle-arrow-up", "arcane": "wand-sparkles", "spirit": "sparkles", "arcane_tribute": "wand-sparkles",
+		"set": "layers", "cast": "sparkles", "activate_set": "zap", "ability": "zap", "power": "gem", "attack": "sword",
+		"sacrifice": "flame", "sacrifice_pick": "flame", "prompts": "bell", "move": "move", "transform": "rotate-3d"}
+	## Action kind -> accent of its icon (the gold default for summons and the rest).
+	const ACCENT := {"attack": Color("e8605a"), "sacrifice": Color("e88a4a"), "sacrifice_pick": Color("e88a4a")}
 
 	## The action kind (the action's "t") and, for a stance change, the stance it goes to.
 	var kind := ""
 	var to_stance := ""
 	## Drawn as the keyboard's current choice.
 	var keyboard_pick := false
-	## J6: a toggle's state lamp at the right end (-1: no lamp, 0: off, 1: on).
+	## J6: a toggle's state at the right end (-1: none, 0: off, 1: on, a gold diamond).
 	var lamp := -1:
 		set(v):
 			if v == lamp:
 				return
 			lamp = v
-			var st := ActionButton.styles(keyboard_pick, lamp != -1, latched)
-			for k in st:
-				add_theme_stylebox_override(k, st[k])
-			queue_redraw()
+			_restyle()
 	## Room (px) the lamp takes at the right of the label.
 	const LAMP_W := 18.0
-	## L5: the latched state's ember (rim, glow, label) and its face.
+	## L5: the latched state's ember (line, glow, label) and its face.
 	const LATCH_EMBER := Color("ff6a2a")
-	const LATCH_FACE := Color("2e1510")
-	## L5: the plate is latched down in its lit ember state (sacrifice mode on): pressed in, an ember
-	## rim and a breathing ember glow, the medallion burning.
+	const LATCH_FACE := Color(0.18, 0.08, 0.06, 0.92)
+	## L5: the button is latched down in its lit ember state (sacrifice mode on): an ember line and a
+	## breathing ember glow inside.
 	var latched := false:
 		set(v):
 			if v == latched:
 				return
 			latched = v
-			var st := ActionButton.styles(keyboard_pick, lamp != -1, latched)
-			for k in st:
-				add_theme_stylebox_override(k, st[k])
-			add_theme_color_override("font_color", Color("ffd9c2") if latched else (UIStyle.GOLD_HI if keyboard_pick else UIStyle.TEXT))
-			add_theme_color_override("font_hover_color", Color.WHITE if latched else UIStyle.GOLD_HI)
+			_restyle()
 			set_process(latched and not UIStyle.reduce_motion)
-			queue_redraw()
 
 	func _init(text_: String = "", kind_: String = "", stance_: String = "", kb_pick: bool = false) -> void:
 		super()
@@ -285,104 +277,80 @@ class ActionButton extends JuicyButton:
 		focus_mode = Control.FOCUS_NONE
 		clip_text = true
 		text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		add_theme_font_override("font", UIStyle.font_display(700))
+		add_theme_font_override("font", ActionButton.label_font())
 		add_theme_font_size_override("font_size", LABEL_PX)
-		add_theme_color_override("font_color", UIStyle.GOLD_HI if kb_pick else UIStyle.TEXT)
-		add_theme_color_override("font_hover_color", UIStyle.GOLD_HI)
-		add_theme_color_override("font_pressed_color", UIStyle.GOLD_HI)
-		add_theme_color_override("font_hover_pressed_color", UIStyle.GOLD_HI)
-		add_theme_color_override("font_focus_color", UIStyle.TEXT)
-		add_theme_color_override("font_disabled_color", UIStyle.DISABLED)
-		add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-		add_theme_constant_override("outline_size", 3)
-		var st := ActionButton.styles(kb_pick)
-		for k in st:
-			add_theme_stylebox_override(k, st[k])
 		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		hover_inner_glow = Color(UIStyle.GOLD, 0.16)
+		_restyle()
 		set_meta(Sfx.BUTTON_META, "none")   # run_action plays confirm (or deny for a stale click)
 
-	## Draws the plate lit with the hover rim and gold text while `on` (the keyboard's choice, or a
-	## duel control whose flow is under way), restyling it.
+	## The label face: Cinzel 600 with 2.5 px tracking (field.png toggles).
+	static func label_font() -> Font:
+		return Gilt.heading_font(2.5, 600)
+
+	func _restyle() -> void:
+		var st := ActionButton.styles(keyboard_pick, lamp != -1, latched)
+		for k in st:
+			add_theme_stylebox_override(k, st[k])
+		var base := Gilt.PARCH if (lamp != 0) else Gilt.MUTED
+		if keyboard_pick:
+			base = Gilt.GOLD_L
+		if latched:
+			base = Color("ffd9c2")
+		add_theme_color_override("font_color", base)
+		add_theme_color_override("font_hover_color", Color.WHITE if latched else Gilt.GOLD_L)
+		add_theme_color_override("font_pressed_color", Gilt.GOLD_L)
+		add_theme_color_override("font_hover_pressed_color", Gilt.GOLD_L)
+		add_theme_color_override("font_focus_color", base)
+		add_theme_color_override("font_disabled_color", Gilt.DIM)
+		queue_redraw()
+
+	## Draws the button lit with the hover line and gold text while `on` (the keyboard's choice, or a
+	## duel control whose flow is under way).
 	func set_lit(on: bool) -> void:
 		if on == keyboard_pick:
 			return
 		keyboard_pick = on
-		var st := ActionButton.styles(on, lamp != -1, latched)
-		for k in st:
-			add_theme_stylebox_override(k, st[k])
-		if not latched:
-			add_theme_color_override("font_color", UIStyle.GOLD_HI if on else UIStyle.TEXT)
-		queue_redraw()
+		_restyle()
 
 	func _process(delta: float) -> void:
 		super(delta)
 		if latched:
 			queue_redraw()
 
-	## The plate's state boxes {normal, hover, pressed, hover_pressed, disabled}; `kb_pick` gives the
-	## normal plate the hover rim (the keyboard's choice); `lamp_room` keeps room for a toggle lamp;
+	## The button's state boxes {normal, hover, pressed, hover_pressed, disabled}; `kb_pick` gives the
+	## normal box the hover line (the keyboard's choice); `lamp_room` keeps room for a toggle's diamond;
 	## `latch` (L5) draws it latched down in ember (sacrifice mode on).
 	static func styles(kb_pick: bool = false, lamp_room: bool = false, latch: bool = false) -> Dictionary:
-		if latch:
-			return _latched_styles(lamp_room)
-		var n := UIStyle.flat(FACE, Color(UIStyle.GOLD, 0.8), 1, RADIUS)
-		n.border_width_bottom = 2
-		var h := UIStyle.flat(FACE_HOVER, UIStyle.GOLD_HI, 1, RADIUS)
-		h.border_width_bottom = 2
-		var p := UIStyle.flat(FACE_DOWN, Color(UIStyle.GOLD, 0.9), 1, RADIUS)
-		var d := UIStyle.flat(UIStyle.PANEL, UIStyle.DISABLED_EDGE, 1, RADIUS)
+		var line := Gilt.LINE
+		var n := _box(LATCH_FACE if latch else FACE, LATCH_EMBER if latch else (Color(Gilt.GOLD_HI, 0.85) if kb_pick else line))
+		var h := _box(LATCH_FACE if latch else FACE_HOVER, Color("ffa070") if latch else Color(Gilt.GOLD_HI, 0.85))
+		var p := _box(FACE_DOWN, LATCH_EMBER if latch else Gilt.GOLD_HI)
+		var d := _box(Color(0.063, 0.051, 0.043, 0.6), Gilt.LINE_SOFT)
 		for sb in [n, h, p, d]:
-			sb.content_margin_left = GLYPH_W + 6.0
-			sb.content_margin_right = 12 + (LAMP_W if lamp_room else 0.0)
+			sb.content_margin_left = GLYPH_W
+			sb.content_margin_right = PAD_X + (LAMP_W if lamp_room else 0.0)
 			sb.content_margin_top = 1
-			sb.content_margin_bottom = 2
-			sb.anti_aliasing = true
-		p.content_margin_top = 3
-		p.content_margin_bottom = 0
-		# 2026-12-03 (owner: button shadows less aggressive): was 60 % / 5 px / 2 px down, pressed 50 %.
-		UIStyle.lift_style(n, Color(0, 0, 0, 0.4), 4, 1)
-		UIStyle.lift_style(h, Color(UIStyle.GOLD, 0.42), 9, 0)
-		UIStyle.lift_style(p, Color(0, 0, 0, 0.3), 2, 1)
-		if kb_pick:
-			n.border_color = UIStyle.GOLD_HI
-			n.set_border_width_all(2)
-			UIStyle.lift_style(n, Color(UIStyle.GOLD, 0.35), 8, 0)
-		var grain := UIStyle.BUTTON_GRAIN
-		return {
-			"normal": UiSurface.box(n, UiSurface.METAL, grain, UIStyle.BUTTON_SHEEN * 1.4),
-			"hover": UiSurface.box(h, UiSurface.METAL, grain, UIStyle.BUTTON_SHEEN * 1.8),
-			"pressed": UiSurface.box(p, UiSurface.METAL, grain, UIStyle.BUTTON_SHEEN * 0.5),
-			"hover_pressed": UiSurface.box(p, UiSurface.METAL, grain, UIStyle.BUTTON_SHEEN * 0.5),
-			"disabled": d,
-		}
+			sb.content_margin_bottom = 1
+		if latch:
+			n.shadow_color = Color(LATCH_EMBER, 0.35)
+			n.shadow_size = 8
+		elif kb_pick:
+			n.shadow_color = Color(Gilt.GOLD, 0.25)
+			n.shadow_size = 8
+		h.shadow_color = Color(Gilt.GOLD, 0.18) if not latch else Color(LATCH_EMBER, 0.5)
+		h.shadow_size = 8
+		return {"normal": n, "hover": h, "pressed": p, "hover_pressed": p, "disabled": d}
 
-	## L5: the latched plate's boxes: a dark ember face sunk 1 px (pressed in), a 2 px ember rim and an
-	## ember glow; hover brightens the rim.
-	static func _latched_styles(lamp_room: bool) -> Dictionary:
-		var n := UIStyle.flat(LATCH_FACE, LATCH_EMBER, 2, RADIUS)
-		var h := UIStyle.flat(LATCH_FACE.lightened(0.06), Color("ffa070"), 2, RADIUS)
-		var p := UIStyle.flat(LATCH_FACE.darkened(0.2), LATCH_EMBER, 2, RADIUS)
-		var d := UIStyle.flat(UIStyle.PANEL, UIStyle.DISABLED_EDGE, 1, RADIUS)
-		for sb in [n, h, p, d]:
-			sb.content_margin_left = GLYPH_W + 6.0
-			sb.content_margin_right = 12 + (LAMP_W if lamp_room else 0.0)
-			sb.content_margin_top = 3
-			sb.content_margin_bottom = 0
-			sb.anti_aliasing = true
-		UIStyle.lift_style(n, Color(LATCH_EMBER, 0.45), 10, 0)
-		UIStyle.lift_style(h, Color(LATCH_EMBER, 0.6), 12, 0)
-		UIStyle.lift_style(p, Color(LATCH_EMBER, 0.35), 6, 0)
-		var grain := UIStyle.BUTTON_GRAIN
-		return {
-			"normal": UiSurface.box(n, UiSurface.METAL, grain, UIStyle.BUTTON_SHEEN * 0.5),
-			"hover": UiSurface.box(h, UiSurface.METAL, grain, UIStyle.BUTTON_SHEEN * 0.8),
-			"pressed": UiSurface.box(p, UiSurface.METAL, grain, UIStyle.BUTTON_SHEEN * 0.3),
-			"hover_pressed": UiSurface.box(p, UiSurface.METAL, grain, UIStyle.BUTTON_SHEEN * 0.3),
-			"disabled": d,
-		}
+	static func _box(fill: Color, line: Color) -> StyleBoxFlat:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = fill
+		sb.border_color = line
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(RADIUS)
+		sb.anti_aliasing = true
+		return sb
 
-	## The state the plate is drawn in: "disabled", "pressed", "hover" or "normal".
+	## The state the button is drawn in: "disabled", "pressed", "hover" or "normal".
 	func plate_state() -> String:
 		if disabled:
 			return "disabled"
@@ -398,69 +366,48 @@ class ActionButton extends JuicyButton:
 		var off := st == "disabled"
 		var latch := latched and not off
 		var lit := st == "hover" or st == "pressed" or latch
-		var dy := 1.0 if (st == "pressed" or latch) else 0.0
-		var gold: Color = UIStyle.DISABLED if off else (UIStyle.GOLD_HI if lit else UIStyle.GOLD)
+		if lit and not latch:
+			# The Gilt hover wash (left-to-right gold).
+			var c0 := Color(Gilt.GOLD, 0.14)
+			var c1 := Color(Gilt.GOLD, 0.03)
+			draw_polygon(PackedVector2Array([Vector2(1, 1), Vector2(size.x - 1, 1), Vector2(size.x - 1, size.y - 1), Vector2(1, size.y - 1)]),
+				PackedColorArray([c0, c1, c1, c0]))
 		if latch:
-			gold = Color("ffb07a")
-			# L5: a breathing ember glow inside the latched plate.
+			# L5: a breathing ember glow inside the latched button.
 			var b := 0.5 if UIStyle.reduce_motion else 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 1000.0 * TAU / 1.4)
-			for i in 4:
-				var k := float(i) / 4.0
-				var ring := StyleBoxFlat.new()
-				ring.draw_center = false
-				ring.anti_aliasing = true
-				ring.set_corner_radius_all(maxi(1, RADIUS - 2 - i))
-				ring.set_border_width_all(2)
-				ring.border_color = Color(LATCH_EMBER, (0.22 + 0.18 * b) * (1.0 - k))
-				draw_style_box(ring, Rect2(Vector2.ONE * (2.0 + k * 7.0), size - Vector2.ONE * (4.0 + 2.0 * k * 7.0)))
-		# The engraved inner line, 3 px inside the rim.
-		var inner := StyleBoxFlat.new()
-		inner.draw_center = false
-		inner.set_border_width_all(1)
-		inner.set_corner_radius_all(RADIUS - 2)
-		inner.anti_aliasing = true
-		inner.border_color = Color(gold, 0.16 if off else (0.42 if lit else 0.26))
-		draw_style_box(inner, Rect2(Vector2(3, 3 + dy), size - Vector2(6, 7)))
-		# Rivets: a gold diamond on each end of the rim.
-		var cy := size.y / 2.0 + dy - 1.0
-		for x in [1.5, size.x - 1.5]:
-			Ornate.diamond(self, Vector2(x, cy), 3.2, Color(0, 0, 0, 0.6))
-			Ornate.diamond(self, Vector2(x, cy), 2.3, Color(gold, 0.95))
-		# The medallion with the action's glyph.
-		var c := Vector2(GLYPH_W / 2.0 + 5.0, cy)
-		var r := minf(11.0, size.y / 2.0 - 5.0)
-		var acc: Color = ACCENT.get(kind, UIStyle.GOLD)
+			var e0 := Color(LATCH_EMBER, 0.18 + 0.14 * b)
+			var e1 := Color(LATCH_EMBER, 0.02)
+			draw_polygon(PackedVector2Array([Vector2(1, 1), Vector2(size.x - 1, 1), Vector2(size.x - 1, size.y - 1), Vector2(1, size.y - 1)]),
+				PackedColorArray([e0, e1, e1, e0]))
+		var cy := size.y / 2.0
+		var acc: Color = ACCENT.get(kind, Gilt.GOLD)
 		if kind == "stance" and to_stance == "atk":
 			acc = Color("e8605a")
-		if latch:
-			draw_circle(c, r + 4.0, Color(LATCH_EMBER, 0.25), true, -1.0, true)
-		draw_circle(c, r + 1.2, Color(0, 0, 0, 0.55))
-		draw_circle(c, r, UIStyle.PANEL_INK if off else acc.darkened(0.7))
-		if latch:
-			draw_circle(c, r - 1.5, Color(LATCH_EMBER, 0.55))
-		elif lit and not off:
-			draw_circle(c, r - 1.5, Color(acc, 0.22))
-		draw_arc(c, r, 0.0, TAU, 28, Color(gold, 0.95 if lit else 0.8), 1.3, true)
-		var gc: Color = UIStyle.DISABLED if off else (Color(1, 0.96, 0.84) if lit else gold.lightened(0.2))
-		ActionButton.draw_glyph(self, kind, to_stance, c, r * 0.62, gc)
-		if lamp != -1:
-			_draw_lamp(Vector2(size.x - LAMP_W / 2.0 - 6.0, cy), lamp == 1, off)
-
-	## J6: a toggle's state lamp: a faceted topaz lit with a soft halo when on (like the AP gems), a
-	## dark engraved socket when off.
-	func _draw_lamp(c: Vector2, on: bool, off: bool) -> void:
-		var r := 5.5
-		draw_circle(c, r + 2.0, Color(0, 0, 0, 0.55), true, -1.0, true)
-		draw_arc(c, r + 1.2, 0.0, TAU, 20, Color(UIStyle.BRONZE, 0.85), 1.2, true)
-		if on and not off:
-			draw_circle(c, r + 4.5, Color(UIStyle.GOLD_HI, 0.12), true, -1.0, true)
-			draw_circle(c, r, Color("9a6416"), true, -1.0, true)
-			draw_circle(c, r * 0.72, Color("f2b544"), true, -1.0, true)
-			draw_circle(c + Vector2(-0.6, -0.6), r * 0.38, Color("fff1b0"), true, -1.0, true)
-			draw_circle(c + Vector2(-1.8, -2.0), 1.0, Color(1, 1, 1, 0.9), true, -1.0, true)
+		var col: Color = Gilt.DIM if off else (Color("ffb07a") if latch else (acc.lerp(Gilt.GOLD_L, 0.5) if lit else acc))
+		if lamp == 0 and not lit:
+			col = Color(col, 0.6)
+		var ic := Gilt.icon(icon_for(kind, to_stance))
+		var ir := Rect2(Vector2(PAD_X, cy - ICON_PX / 2.0), Vector2(ICON_PX, ICON_PX))
+		if ic != null:
+			draw_texture_rect(ic, ir, false, col)
 		else:
-			draw_circle(c, r, Color("17120e"), true, -1.0, true)
-			draw_arc(c, r - 1.2, PI * 1.1, PI * 1.9, 10, Color(UIStyle.BRONZE, 0.35), 1.0, true)
+			ActionButton.draw_glyph(self, kind, to_stance, ir.get_center(), ICON_PX * 0.45, col)
+		if kind == "prompts" and to_stance == "off":
+			draw_line(ir.position + Vector2(0, 0), ir.end, Color(0, 0, 0, 0.7), 3.0, true)
+			draw_line(ir.position, ir.end, Color("e8605a"), 1.4, true)
+		if lamp != -1:
+			var c := Vector2(size.x - PAD_X - 4.5, cy)
+			if lamp == 1 and not off:
+				GiltDraw.diamond(self, c, 9.0)
+			else:
+				var dark := Color("2a221a")
+				GiltDraw.diamond(self, c, 9.0, 9.0, 1.0, [dark, dark, dark], Gilt.GOLD_D)
+
+	## The Lucide icon of action `k` (stance target `stance`).
+	static func icon_for(k: String, stance: String) -> String:
+		if k == "stance":
+			return "sword" if stance == "atk" else "shield"
+		return String(ICONS.get(k, ""))
 
 	## Draws the glyph of action `k` (stance target `stance`) centred on `c`, about `s` px in radius.
 	static func draw_glyph(ci: CanvasItem, k: String, stance: String, c: Vector2, s: float, col: Color) -> void:

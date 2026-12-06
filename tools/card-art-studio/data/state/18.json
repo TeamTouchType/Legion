@@ -1,0 +1,55 @@
+{
+  "id": 18,
+  "prompt": "Corrupted Narzyl, a lean violet-black dragon perched on a thick moss-covered branch slanting from lower left to upper right, wings spread wide, body facing the viewer, head turned right in profile beneath a jagged crest of spikes, with one glowing purple eye and talons hooked into the moss. All wispy energy is gone: no crackling veins, no glow at the jaws, no ribbon around the claws. Instead, a single angular rune sigil, a geometric mark rather than any letter, is carved into the pale centre of its chest and glows steady violet. Its tail curls beneath the branch. Behind it, a hazy twilight forest of tall angular spires sits in blue-violet mist, framed by dark foliage silhouettes. The palette is deep indigo, violet and lavender, near-black shadows and olive moss, lit by soft, cool, diffuse light; the mood is quiet and menacing. The style uses flat, hard-edged angular facets like palette-knife shards, with each scale, wing panel and moss clump a single blocky plane of colour on faint canvas texture. There are no fine scales, no strands, no smooth gradients, no outlines and no glossy 3D render. Vertical 2:3 portrait composition, extending into misty spires above and dark undergrowth below. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Corrupted Narzyl, a lean slate-black dragon with violet-tinged scales and a crown of jagged swept-back spines, perched on a thick moss-covered branch that slants diagonally across the frame. Its wings are half-raised, its head turned in sharp profile with a single glowing violet eye, and its talons grip the bark. Thin cracks of luminous purple corruption vein its neck and chest, and a faint wisp of violet energy trails from its jaws and coils loosely around one claw. Its long tail curls down beneath the branch. Behind it, a hazy forest of towering dark trunks fades into cool indigo mist, simple and soft toward the lower quarter. Diffuse cold twilight backlight is accented only by the restrained purple glow. The palette is muted slate, indigo, umber and olive-green moss with violet accents. The mood is brooding and predatory. This is a painterly digital fantasy illustration with bold angular oil-paint brushstrokes, in a vertical 2:3 portrait composition, with the dragon's head centred in the middle third. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:41:19"
+    },
+    {
+      "prompt": "Corrupted Narzyl, a lean violet-black dragon perched on a thick moss-covered branch that slants from lower left to upper right. Wings are spread wide, body faces the viewer, and the head turns right in profile beneath a jagged crest of spikes, with one glowing purple eye. Crackling violet energy runs in veins down its neck and pale chest, spills from its jaws, and coils as a glowing ribbon around its hooked talons. Its tail curls beneath the branch. Behind it lies a hazy twilight forest of tall angular spires and trunks in blue-violet mist, framed by dark foliage silhouettes. The palette is deep indigo, violet and lavender highlights, near-black shadows and olive-green moss, under soft cool diffuse light plus the magical violet glow; the mood is quiet and menacing. The style is built from flat, hard-edged angular facets like palette-knife shards: each scale, wing panel and moss clump is a single blocky plane of colour, with faint canvas texture. There are no fine scales, no strands, no smooth gradients, no outlines and no glossy 3D rendering. Vertical 2:3 portrait composition: extend upward into misty spires above the crest and downward into the branch, the hanging tail coil and dark undergrowth. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:42:42"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:42:42",
+  "rounds": [
+    {
+      "id": "20261204-194108-e438",
+      "created": "2026-12-04T19:41:38",
+      "mode": "change",
+      "notes": "Remove the wispy magical effect from him, and add a runic symbol on his chest",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "Corrupted Narzyl, a lean violet-black dragon perched on a thick moss-covered branch slanting from lower left to upper right, wings spread wide, body facing the viewer, head turned right in profile beneath a jagged crest of spikes, with one glowing purple eye and talons hooked into the moss. All wispy energy is gone: no crackling veins, no glow at the jaws, no ribbon around the claws. Instead, a single angular rune sigil, a geometric mark rather than any letter, is carved into the pale centre of its chest and glows steady violet. Its tail curls beneath the branch. Behind it, a hazy twilight forest of tall angular spires sits in blue-violet mist, framed by dark foliage silhouettes. The palette is deep indigo, violet and lavender, near-black shadows and olive moss, lit by soft, cool, diffuse light; the mood is quiet and menacing. The style uses flat, hard-edged angular facets like palette-knife shards, with each scale, wing panel and moss clump a single blocky plane of colour on faint canvas texture. There are no fine scales, no strands, no smooth gradients, no outlines and no glossy 3D render. Vertical 2:3 portrait composition, extending into misty spires above and dark undergrowth below. No text, no frame, no border.",
+      "images": [
+        "20261204-194108-e438-1.png",
+        "20261204-194108-e438-2.png",
+        "20261204-194108-e438-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:42:42",
+      "action": "replaced",
+      "round": "20261204-194108-e438",
+      "option": 3,
+      "backup": "20261204-194242.webp",
+      "prev_prompt": "Corrupted Narzyl, a lean violet-black dragon perched on a thick moss-covered branch that slants from lower left to upper right. Wings are spread wide, body faces the viewer, and the head turns right in profile beneath a jagged crest of spikes, with one glowing purple eye. Crackling violet energy runs in veins down its neck and pale chest, spills from its jaws, and coils as a glowing ribbon around its hooked talons. Its tail curls beneath the branch. Behind it lies a hazy twilight forest of tall angular spires and trunks in blue-violet mist, framed by dark foliage silhouettes. The palette is deep indigo, violet and lavender highlights, near-black shadows and olive-green moss, under soft cool diffuse light plus the magical violet glow; the mood is quiet and menacing. The style is built from flat, hard-edged angular facets like palette-knife shards: each scale, wing panel and moss clump is a single blocky plane of colour, with faint canvas texture. There are no fine scales, no strands, no smooth gradients, no outlines and no glossy 3D rendering. Vertical 2:3 portrait composition: extend upward into misty spires above the crest and downward into the branch, the hanging tail coil and dark undergrowth. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

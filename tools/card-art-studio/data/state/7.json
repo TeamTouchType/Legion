@@ -1,0 +1,16 @@
+{
+  "id": 7,
+  "prompt": "A young water mage woman in a deep indigo hood and cloak over pale grey-white layered robes, with short dark hair and a blue wave-swirl painted across one cheek, gazes down at her outstretched hands as she conjures a translucent, softly glowing sheet of living water shaped like an unrolled scroll and patterned only with abstract spirals. A thin ribbon of water trails from it to a ceramic flask at her hip. She wears a cowrie-shell necklace and a red rope sash knotted with shells. Behind her, dark rocky cliffs give way to a calm sea and a ruined clifftop fortress under an overcast slate sky. Cool diffuse light leaves the glowing water as the only accent. The palette is slate blue, indigo, grey and muted umber, and the mood is quiet and focused. Painterly digital fantasy illustration with bold, angular palette-knife oil strokes. Vertical 2:3 portrait composition with her face centred in the middle third and a simple lower quarter. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "accepted",
+  "status_at": "2026-12-04T19:02:42",
+  "rounds": [],
+  "history": [
+    {
+      "at": "2026-12-04T19:02:42",
+      "action": "accepted current"
+    }
+  ],
+  "last_error": ""
+}

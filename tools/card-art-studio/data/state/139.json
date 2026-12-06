@@ -1,0 +1,61 @@
+{
+  "id": 139,
+  "prompt": "Five plain councillors of the Arcane Sanct, as in reference image 1, sit in a calm semicircle on simple high-backed stone chairs around a round table. Each wears a deep hooded robe of muted ochre-gold, faces hidden in hood shadow, dark hands resting on the table, with no masks, crowns or magic. On the table at the centre lies one unrolled parchment scroll giving off a faint pale-blue arcane glow. They meet in a white citadel chamber with tall arched windows and carved pilasters, its pale grey-white stone sinking into cool shadow. Low, quiet light from the windows and scroll gives a solemn, deliberative, quietly powerful mood. The palette is restrained: ochre-gold, pale stone and one soft blue. This is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figures are built from lively, clearly visible strokes, a hand in five or six marks, that mostly blend into neighbours of similar value. Edges are a mix of crisp and soft, and forms read first as solid lit volumes, with calmer blended passages on the cloth. There are no fine strands, no cross-hatching, no photographic detail and no glossy render, and small detail stays sparse. The image is low-key with true near-black darks and saturated colour. Walls, floor and windows are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, like a painted fantasy backdrop. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Five masked, robed mages sit on floating stone ledges around a glowing many-sided crystal of green, violet, blue and gold panes, each reaching toward it with streams of light in their own colour: a gold mage enthroned at top centre, violet upper left, green upper right, red lower left and blue lower right. Behind them a dark cathedral hall rises with tall arches and hanging banners above, and floating candlelit spires sink into deep shadow below. This is a vertical 2:3 portrait composition. The mood is solemn and arcane. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figures are built from clearly visible strokes, a hand in five or six marks, that mostly blend into neighbours. Edges are crisp and soft, forms read as solid lit volumes, and calmer blended passages sit on faces and cloth. There are no fine strands, no cross-hatching, no glossy render, and small detail is sparse. The image is dark and low-key with near-black darks. Strongly saturated jewel-toned glow is set against cool blue-black shadow. The background is painted loosely in broad, soft, rounded, low-contrast strokes. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T23:08:23"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:08:23",
+  "rounds": [
+    {
+      "id": "20261204-230506-c2c7",
+      "created": "2026-12-04T23:05:46",
+      "mode": "change",
+      "notes": "Not floating and not so many colours, just 5 more plain councillors from the Arcane Sanct sat in a semi circle in a white ornate citadel room with a scroll on the table in the middle of the room",
+      "reference": "",
+      "card_refs": [
+        91
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        233,
+        147
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Five plain councillors of the Arcane Sanct, as in reference image 1, sit in a calm semicircle on simple high-backed stone chairs around a round table. Each wears a deep hooded robe of muted ochre-gold, faces hidden in hood shadow, dark hands resting on the table, with no masks, crowns or magic. On the table at the centre lies one unrolled parchment scroll giving off a faint pale-blue arcane glow. They meet in a white citadel chamber with tall arched windows and carved pilasters, its pale grey-white stone sinking into cool shadow. Low, quiet light from the windows and scroll gives a solemn, deliberative, quietly powerful mood. The palette is restrained: ochre-gold, pale stone and one soft blue. This is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figures are built from lively, clearly visible strokes, a hand in five or six marks, that mostly blend into neighbours of similar value. Edges are a mix of crisp and soft, and forms read first as solid lit volumes, with calmer blended passages on the cloth. There are no fine strands, no cross-hatching, no photographic detail and no glossy render, and small detail stays sparse. The image is low-key with true near-black darks and saturated colour. Walls, floor and windows are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, like a painted fantasy backdrop. No text, no frame, no border.",
+      "images": [
+        "20261204-230506-c2c7-1.png",
+        "20261204-230506-c2c7-2.png",
+        "20261204-230506-c2c7-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:08:23",
+      "action": "replaced",
+      "round": "20261204-230506-c2c7",
+      "option": 3,
+      "backup": "20261204-230823.webp",
+      "prev_prompt": "Five masked, robed mages sit on floating stone ledges around a glowing many-sided crystal of green, violet, blue and gold panes, each reaching toward it with streams of light in their own colour: a gold mage enthroned at top centre, violet upper left, green upper right, red lower left and blue lower right. Behind them a dark cathedral hall rises with tall arches and hanging banners above, and floating candlelit spires sink into deep shadow below. This is a vertical 2:3 portrait composition. The mood is solemn and arcane. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figures are built from clearly visible strokes, a hand in five or six marks, that mostly blend into neighbours. Edges are crisp and soft, forms read as solid lit volumes, and calmer blended passages sit on faces and cloth. There are no fine strands, no cross-hatching, no glossy render, and small detail is sparse. The image is dark and low-key with near-black darks. Strongly saturated jewel-toned glow is set against cool blue-black shadow. The background is painted loosely in broad, soft, rounded, low-contrast strokes. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from lively, clearly visible strokes, a hand in five or six marks and a face in about a dozen, that mostly blend into neighbours of similar value and colour. Edges are a mix of crisp and soft, forms read first as solid lit volumes, and broken, angular marks appear only as an accent on textured surfaces, with calmer, more blended passages on faces, cloth and large planes. There are no fine individual strands, no cross-hatching, no photographic detail, no glossy render, and small detail stays sparse. The image is dark and low-key, mostly deep shadow in the lower-mid values with true near-black darks, and highlights that only reach a light mid-tone except where saturated light glows. Colour is strongly saturated throughout, with glowing jewel-toned light set hard against cool blue-black shadow for strong local contrast. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast, dark cool shapes with little detail, like the painted backdrop of a fantasy illustration, and the soft brush texture stays visible.",
+  "style_from": "139.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

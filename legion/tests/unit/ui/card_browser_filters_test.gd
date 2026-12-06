@@ -174,9 +174,9 @@ func test_all_ticked_filters_nothing_and_none_ticked_shows_no_card() -> void:
 func test_closed_label_any_one_multiple_none() -> void:
 	var b := _browser()
 	# All ticked.
-	assert_str(b.cat_filter.text).is_equal("Any category")
+	assert_str(b.cat_filter.text).is_equal("All Categories")
 	assert_str(b.type_filter.text).is_equal("Any Type")
-	assert_str(b.race_filter.text).is_equal("Any Race")
+	assert_str(b.race_filter.text).is_equal("All Races")
 	assert_str(b.cost_filter.text).is_equal("Any cost")
 	# Exactly one: its name.
 	b.set_filter("type", ["Fire"])
@@ -381,9 +381,9 @@ func test_clear_filters_resets_every_filter_to_its_defaults() -> void:
 	# Assert
 	for k in ["category", "type", "race", "cost"]:
 		assert_bool((b._filters()[k] as CardBrowser.MultiFilter).all_ticked()).is_true()
-	assert_str(b.cat_filter.text).is_equal("Any category")
+	assert_str(b.cat_filter.text).is_equal("All Categories")
 	assert_str(b.type_filter.text).is_equal("Any Type")
-	assert_str(b.race_filter.text).is_equal("Any Race")
+	assert_str(b.race_filter.text).is_equal("All Races")
 	assert_str(b.cost_filter.text).is_equal("Any cost")
 	assert_array(b.filter_values("special")).is_equal([CardBrowser.SPECIAL_TRANSFORMED])
 	assert_str(b.special_filter.text).is_equal("Transformed")
@@ -494,3 +494,74 @@ func test_deck_builder_search_symbiote_lists_all_three() -> void:
 	assert_int(symbiotes.size()).is_greater_equal(3)
 	for id in symbiotes:
 		assert_bool(db.browser.is_shown(id)).is_true()
+
+
+# ---------------------------------------------------------------- Gilt filter row (5 Dec 2026)
+# card-list.png: Type chips, cost gems and one dropdown drive the same filter models.
+
+func test_type_chips_filter_by_the_lit_types_and_none_lit_shows_every_type() -> void:
+	# Arrange
+	var b := _browser()
+	var types := _two_types()
+	# Act
+	(b.type_chips[types[0]] as BaseButton).button_pressed = true
+	(b.type_chips[types[1]] as BaseButton).button_pressed = true
+	# Assert
+	var vals := b.filter_values("type")
+	vals.sort()
+	var want := types.duplicate()
+	want.sort()
+	assert_array(vals).is_equal(want)
+	assert_int(b.visible_count()).is_equal(_count(func(d): return types.has(_str(d["type"]))))
+	(b.type_chips[types[0]] as BaseButton).button_pressed = false
+	(b.type_chips[types[1]] as BaseButton).button_pressed = false
+	assert_bool(b.type_filter.all_ticked()).is_true()
+	assert_int(b.visible_count()).is_equal(CardDB.collectible().size())
+
+
+func test_cost_gem_four_plus_ticks_four_and_more() -> void:
+	# Arrange
+	var b := _browser()
+	# Act
+	(b.cost_chips[4] as BaseButton).button_pressed = true
+	# Assert
+	assert_array(b.filter_values("cost")).is_equal(["ap:4", "ap:5+"])
+	assert_int(b.visible_count()).is_equal(_count(func(d): return d["cost_kind"] == "ap" and d["cost"] != null and int(d["cost"]) >= 4))
+
+
+func test_chips_follow_filters_set_in_code_and_clear() -> void:
+	# Arrange
+	var b := _browser()
+	# Act
+	b.set_filter("type", ["Fire"])
+	b.set_filter("cost", ["ap:1"])
+	# Assert
+	assert_bool((b.type_chips["Fire"] as BaseButton).button_pressed).is_true()
+	assert_bool((b.type_chips["Water"] as BaseButton).button_pressed).is_false()
+	assert_bool((b.cost_chips[1] as BaseButton).button_pressed).is_true()
+	b.clear_filters()
+	assert_bool((b.type_chips["Fire"] as BaseButton).button_pressed).is_false()
+	assert_bool((b.cost_chips[1] as BaseButton).button_pressed).is_false()
+
+
+func test_dropdown_ticks_category_race_and_special_and_names_the_choice() -> void:
+	# Arrange
+	var b := _browser(true)
+	var m := b.filter_menu
+	assert_str(m.value_text()).is_equal("All Categories")
+	# Act: untick every category but Spell, the way clicks do.
+	for k in UIStyle.CATEGORY_NAMES:
+		if k != "spell":
+			m.popup.index_pressed.emit(m.index_of(b.cat_filter, k))
+	# Assert
+	assert_array(b.filter_values("category")).is_equal(["spell"])
+	assert_str(m.value_text()).is_equal("Spell")
+	for id in b.visible_ids():
+		assert_str(CardDB.get_def(int(id))["category"]).is_equal("spell")
+	m.popup.index_pressed.emit(m.index_of(b.special_filter, CardBrowser.SPECIAL_DISABLED))
+	assert_bool(b.shows_disabled()).is_true()
+	assert_str(m.value_text()).is_equal("2 filters")
+	m.popup.index_pressed.emit(m.reset_index())
+	assert_str(m.value_text()).is_equal("All Categories")
+	assert_bool(b.cat_filter.all_ticked()).is_true()
+	assert_bool(b.shows_disabled()).is_false()

@@ -1,0 +1,84 @@
+{
+  "id": 66,
+  "prompt": "Nyxthral, a huge anglerfish-like lake cryptid, looms toward the viewer from deep dark water, its long eel-like body curving back into the gloom. Its wide jaw hangs open with crooked needle teeth, small pale eyes sit deep in a heavy, lumpy head, and ragged violet-blue fins trail from its flanks. One glowing lure on a long stalk arches over its head. The setting is a dim lake floor with a few sunken stones. A scary predator fills most of the vertical 2:3 portrait; the mood is eerie and menacing. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the subject is built from flat, angular, hard-edged planes and long tapering blade-like strokes with dry brush texture and thin crisp linear accents. Strokes are large and small detail is sparse: no fine strands, no smooth gradients on the subject, no glossy sheen. Values are dark and low-key with near-black darks, and a few glowing near-white points with soft halos give strong contrast. Colour is strongly saturated indigo, violet, cobalt and cyan with sparing ivory highlights. The background is painted loosely in broad, soft-edged, rounded blending strokes, a few large dark-blue shapes in low contrast, not faceted, with no blur or bokeh. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Nyxthral, a towering lake cryptid, faces the viewer in a sunken ruin. It has a pale beaked skull-mask under a crown of indigo fin-like petals and long robes of tattered violet-blue fins. Two pale arms cradle a glowing pearl orb at its chest, and translucent cyan ghost arms fan out behind it. Glowing ivory pod-lanterns hang on thin cords, and plain cream ribbons curl through the water. Dark stone towers frame both sides, with faint fish above. The vertical 2:3 portrait continues into open blue water above and robe tendrils trailing into dark rubble below. The mood is eerie and imposing. This is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. The subject is built from flat, angular, hard-edged planes and long tapering blade-like strokes with dry brush texture and thin crisp linear accents. Strokes are large, a face about a dozen, and small detail is sparse: no fine strands, no smooth gradients on the subject, no glossy sheen. The values are dark and low-key with near-black darks, and a few intensely glowing near-white points with soft halos give strong contrast. Colour is strongly saturated indigo, violet, cobalt and cyan with sparing ivory highlights. The background is painted loosely in broad, soft-edged, rounded blending strokes, a few large dark-blue shapes in low contrast, not faceted, with no blur or bokeh. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:47:14"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:47:14",
+  "rounds": [
+    {
+      "id": "20261204-214548-d619",
+      "created": "2026-12-04T21:46:13",
+      "mode": "change",
+      "notes": "a bit less epic, and should be more like a monster like an angler fish, scary and large but not a mage",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        59,
+        176
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Nyxthral, a huge anglerfish-like lake cryptid, looms toward the viewer from deep dark water, its long eel-like body curving back into the gloom. Its wide jaw hangs open with crooked needle teeth, small pale eyes sit deep in a heavy, lumpy head, and ragged violet-blue fins trail from its flanks. One glowing lure on a long stalk arches over its head. The setting is a dim lake floor with a few sunken stones. A scary predator fills most of the vertical 2:3 portrait; the mood is eerie and menacing. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the subject is built from flat, angular, hard-edged planes and long tapering blade-like strokes with dry brush texture and thin crisp linear accents. Strokes are large and small detail is sparse: no fine strands, no smooth gradients on the subject, no glossy sheen. Values are dark and low-key with near-black darks, and a few glowing near-white points with soft halos give strong contrast. Colour is strongly saturated indigo, violet, cobalt and cyan with sparing ivory highlights. The background is painted loosely in broad, soft-edged, rounded blending strokes, a few large dark-blue shapes in low contrast, not faceted, with no blur or bokeh. No text, no frame, no border.",
+      "images": [
+        "20261204-214548-d619-1.png",
+        "20261204-214548-d619-2.png",
+        "20261204-214548-d619-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-214128-cbe3",
+      "created": "2026-12-04T21:42:12",
+      "mode": "change",
+      "notes": "a bit less epic, and should be more like a monster like a lochness monster type, not a mage",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        7,
+        32
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Nyxthral, a great long-necked lake cryptid like a Loch Ness monster, rises from a still mountain lake at night. Its sinuous neck curves up through the frame, its small finned head turned toward the viewer with pale glowing eyes, and two dark humps of its back break the water behind it. Low hills and a moonlit sky stay quiet behind. Vertical 2:3 portrait composition, eerie, watchful and imposing. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the creature is built from flat, angular, hard-edged planes and long tapering blade-like strokes with visible dry brush texture and thin crisp linear accents on some edges. Strokes are large, the head about a dozen, and small detail is sparse: no fine strands, no cross-hatching, no smooth gradients on the subject, no photographic detail, no glossy sheen. Values are dark and low-key with near-black darks, and a few small, intensely glowing near-white points with soft halos give strong contrast. Colour is strongly saturated indigo, violet, cobalt and cyan with sparing warm ivory highlights. Sky, hills and water are painted loosely in broad, soft-edged, rounded blending strokes, a few large dark-blue shapes in low contrast, not faceted, with no blur, bokeh or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-214128-cbe3-1.png",
+        "20261204-214128-cbe3-2.png",
+        "20261204-214128-cbe3-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:47:14",
+      "action": "replaced",
+      "round": "20261204-214548-d619",
+      "option": 2,
+      "backup": "20261204-214714.webp",
+      "prev_prompt": "Nyxthral, a towering lake cryptid, faces the viewer in a sunken ruin. It has a pale beaked skull-mask under a crown of indigo fin-like petals and long robes of tattered violet-blue fins. Two pale arms cradle a glowing pearl orb at its chest, and translucent cyan ghost arms fan out behind it. Glowing ivory pod-lanterns hang on thin cords, and plain cream ribbons curl through the water. Dark stone towers frame both sides, with faint fish above. The vertical 2:3 portrait continues into open blue water above and robe tendrils trailing into dark rubble below. The mood is eerie and imposing. This is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. The subject is built from flat, angular, hard-edged planes and long tapering blade-like strokes with dry brush texture and thin crisp linear accents. Strokes are large, a face about a dozen, and small detail is sparse: no fine strands, no smooth gradients on the subject, no glossy sheen. The values are dark and low-key with near-black darks, and a few intensely glowing near-white points with soft halos give strong contrast. Colour is strongly saturated indigo, violet, cobalt and cyan with sparing ivory highlights. The background is painted loosely in broad, soft-edged, rounded blending strokes, a few large dark-blue shapes in low contrast, not faceted, with no blur or bokeh. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector: the subject is built from flat, angular, hard-edged planes and long tapering blade-like strokes, each carrying visible dry brush texture, with thin crisp linear accents tracing some edges. Strokes are large against the whole picture (a hand is five or six strokes, a face about a dozen) and small detail is sparse, with no fine individual strands, no cross-hatching, no smooth gradients on the subject, no photographic detail and no glossy rendered sheen. The value range is dark and low-key, with most of the image in deep shadow and darks dropping to near-black. Strong contrast comes from a few small, intensely glowing points of near-white light with soft halos that pick out nearby planes. Colour is strongly saturated throughout: deep indigo, violet, cobalt and cyan, set against sparing warm ivory and pale-cream highlights, never greyed or washed out. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded brush strokes that blend gently into a few large dark-blue shapes with low contrast and little detail, like the painted backdrop of a fantasy illustration, with soft visible brush texture, not angular, faceted or tiled, and not photographic, with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "66.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

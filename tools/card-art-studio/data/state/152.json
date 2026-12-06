@@ -1,0 +1,109 @@
+{
+  "id": 152,
+  "prompt": "Three small demolitions gremlins ride three fledgling drakes across a dusky sky, flying away from the viewer on a rising diagonal toward the top left of the frame. The lead pair fills the middle third, seen from slightly behind and to the side at eye level. The gremlin is lean and grey-brown, with big pointed ears and a toothy grin, as in reference image 1. He hunches low, gripping the drake's neck spines with one hand and holding a bundle of red dynamite with a short, faintly sparking fuse with the other. More bundles are strapped across his back. The drake is a small, scrappy orange-red hatchling with a spiky crest and ragged wings, as in reference image 2, straining with effort. The other two pairs trail behind, smaller and lower. Far off at upper left, a lone stone tower with a dim glowing crystal on top marks their target. A low, dark ridge runs along a calm lower quarter, under soft cloud banks. The light is cool dusk with warm sparks, in a mood of scrappy, reckless mischief.\n\nThe image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector. The subject is built from short, small-to-medium strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Crisp edges are kept to a few silhouette and accent spots, with slightly broken marks only on textured surfaces. Detail is moderate and plain: a face takes about a dozen strokes, with no fine strands, no cross-hatching, no glossy render and no photographic detail. The picture is dark and low-key, with near-black shadows, modest highlights and a few small hot glowing accents. The colour is strongly saturated, with warm red-orange on the subject set against dark navy and slate blue. The sky, clouds, ridge and tower are painted loosely with broad, soft-edged, rounded strokes, low in contrast, with no blur, bokeh or fog. This is a vertical 2:3 portrait composition. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Three grinning grey goblins ride red-orange winged wyverns diving through a stormy night sky. The lead rider is centred and close, with glowing orange eyes and a wide fanged grin. One hand grips the reins and the other raises a round black bomb with a sparking fuse, and casks are strapped behind him. His wyvern has a spiky crest, open jaws and broad leathery wings. Two smaller riders follow at upper left and right, also lifting lit bombs. Vertical 2:3 portrait: dark clouds continue above, and claws and tail trail into cloud below. A hand-painted 2D digital painting with soft visible brush texture in every shape, not low-poly 3D, not flat vector. Short strokes mostly blend into similar neighbours, so forms read as solid lit volumes, with crisp edges at a few silhouette spots and slightly broken marks only on the crests. A face takes about a dozen strokes, with no fine strands, no cross-hatching and no glossy render. Dark and low-key, with near-black shadows, modest highlights and small hot fuse glows. Saturated red-orange sits against navy and slate blue. Clouds are broad, soft, rounded, low-contrast strokes, with no blur or fog. Gleeful menace. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T23:42:40"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:42:40",
+  "rounds": [
+    {
+      "id": "20261204-234047-3639",
+      "created": "2026-12-04T23:41:15",
+      "mode": "new",
+      "notes": "Three demolitions gremlin s ridign the back of three fledgling drake s flying through the sky towards the top left of the frame",
+      "reference": "",
+      "card_refs": [
+        214,
+        33
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        149,
+        116
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Three small demolitions gremlins ride three fledgling drakes across a dusky sky, flying away from the viewer on a rising diagonal toward the top left of the frame. The lead pair fills the middle third, seen from slightly behind and to the side at eye level. The gremlin is lean and grey-brown, with big pointed ears and a toothy grin, as in reference image 1. He hunches low, gripping the drake's neck spines with one hand and holding a bundle of red dynamite with a short, faintly sparking fuse with the other. More bundles are strapped across his back. The drake is a small, scrappy orange-red hatchling with a spiky crest and ragged wings, as in reference image 2, straining with effort. The other two pairs trail behind, smaller and lower. Far off at upper left, a lone stone tower with a dim glowing crystal on top marks their target. A low, dark ridge runs along a calm lower quarter, under soft cloud banks. The light is cool dusk with warm sparks, in a mood of scrappy, reckless mischief.\n\nThe image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector. The subject is built from short, small-to-medium strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Crisp edges are kept to a few silhouette and accent spots, with slightly broken marks only on textured surfaces. Detail is moderate and plain: a face takes about a dozen strokes, with no fine strands, no cross-hatching, no glossy render and no photographic detail. The picture is dark and low-key, with near-black shadows, modest highlights and a few small hot glowing accents. The colour is strongly saturated, with warm red-orange on the subject set against dark navy and slate blue. The sky, clouds, ridge and tower are painted loosely with broad, soft-edged, rounded strokes, low in contrast, with no blur, bokeh or fog. This is a vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-234047-3639-1.png",
+        "20261204-234047-3639-2.png",
+        "20261204-234047-3639-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-233846-a791",
+      "created": "2026-12-04T23:39:18",
+      "mode": "change",
+      "notes": "all three riders should have only two arms",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        169,
+        73
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Three scrawny grey goblins ride small, scruffy red-orange wyverns no bigger than ponies. They fly low at eye level toward a squat stone watchtower, where a dim blue crystal glows on the roof: the Power they mean to destroy. Each goblin has exactly two arms and two hands, no extra limbs: one hand grips the reins and the other holds up a single round black bomb with a short sparking fuse. The nearest rider, slightly left of centre, grins with crooked teeth and narrowed orange eyes, a frayed rag tied around his wrist. It is dusk over bare moorland, with a few crows wheeling. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible, soft brush texture inside every shape, not low-poly 3D, not flat vector. Short, small-to-medium strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with crisp edges at a few silhouette spots and slightly broken marks only on the wyvern crests. A face takes about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching and no glossy render. Dark and low-key, with deep near-black shadows, the brightest passages at a modest mid value, and small hot fuse glows. Saturated warm red-orange sits against dark navy and slate blue. Sky, tower and moor are painted loosely in broad, soft-edged, rounded strokes, low in contrast, with no blur or fog. Gleeful, scrappy menace. No text, no frame, no border.",
+      "images": [
+        "20261204-233846-a791-1.png",
+        "20261204-233846-a791-2.png",
+        "20261204-233846-a791-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-233203-5768",
+      "created": "2026-12-04T23:32:47",
+      "mode": "change",
+      "notes": "all three riders should have only two arms",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-233203-5768-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Three scrawny grey goblins with big pointed ears ride small red-orange wyverns through a night sky. Each goblin has exactly two arms and two hands. One hand holds the reins and the other lifts a round black bomb with a small sparking fuse; no other limbs. The lead rider sits centred and close, with glowing orange eyes, a wide fanged grin and casks strapped behind him. His wyvern has a spiky crest, open jaws and leathery wings. Two smaller riders follow at upper left and right in the same pose. Vertical 2:3 portrait at eye level, with dark clouds above and claws and tail trailing into cloud below. A hand-painted 2D digital painting with soft visible brush texture in every shape, not low-poly 3D, not flat vector. Short strokes mostly blend into similar neighbours, so forms read as solid lit volumes, with crisp edges at a few silhouette spots and slightly broken marks only on the crests. A face takes about a dozen strokes, with no fine strands, no cross-hatching and no glossy render. Dark and low-key, with near-black shadows, modest highlights and small hot fuse glows. Saturated red-orange sits against navy and slate blue. Clouds are broad, soft, rounded, low-contrast strokes in a few large shapes, with no blur or fog. Scrappy, gleeful mischief. No text, no frame, no border.",
+      "images": [
+        "20261204-233203-5768-1.png",
+        "20261204-233203-5768-2.png",
+        "20261204-233203-5768-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:42:40",
+      "action": "replaced",
+      "round": "20261204-234047-3639",
+      "option": 1,
+      "backup": "20261204-234240.webp",
+      "prev_prompt": "Three grinning grey goblins ride red-orange winged wyverns diving through a stormy night sky. The lead rider is centred and close, with glowing orange eyes and a wide fanged grin. One hand grips the reins and the other raises a round black bomb with a sparking fuse, and casks are strapped behind him. His wyvern has a spiky crest, open jaws and broad leathery wings. Two smaller riders follow at upper left and right, also lifting lit bombs. Vertical 2:3 portrait: dark clouds continue above, and claws and tail trail into cloud below. A hand-painted 2D digital painting with soft visible brush texture in every shape, not low-poly 3D, not flat vector. Short strokes mostly blend into similar neighbours, so forms read as solid lit volumes, with crisp edges at a few silhouette spots and slightly broken marks only on the crests. A face takes about a dozen strokes, with no fine strands, no cross-hatching and no glossy render. Dark and low-key, with near-black shadows, modest highlights and small hot fuse glows. Saturated red-orange sits against navy and slate blue. Clouds are broad, soft, rounded, low-contrast strokes, with no blur or fog. Gleeful menace. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible, soft brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from short, small-to-medium strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with crisp edges kept to a few silhouette and accent spots and slightly broken marks only where a surface has texture. Detail is moderate and plain: a face takes about a dozen strokes and a hand five or six, with no fine individual strands, no cross-hatching, no glossy 3D render and no photographic detail. The picture is dark and low-key, with deep near-black shadows, most of the image sitting in dark mid-tones and the brightest passages reaching only a modest mid value, plus a few small, hot glowing accents. Colour is strongly saturated, with warm, deep red-orange on the subject set against cool, dark navy and slate blue. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into a few large shapes, with low contrast, little detail and soft visible brush texture, like the calm painted backdrop of a fantasy illustration, with no blur, bokeh or realistic fog.",
+  "style_from": "152.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

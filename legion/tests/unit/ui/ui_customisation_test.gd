@@ -157,11 +157,22 @@ func test_m10_opening_options_selects_no_section() -> void:
 	assert_object(mm.find_child("SettingsForm", true, false)).is_null()
 	assert_int(mm._menu_center.get_child_count()).is_equal(0)
 	var labels := []
-	for mi in mm._menu_list.get_children():
-		if mi is MenuItem:
-			assert_bool((mi as MenuItem).active).override_failure_message("%s is selected" % (mi as MenuItem).label_text).is_false()
-			labels.append((mi as MenuItem).label_text)
-	assert_array(labels).contains_exactly(["Settings", "Customisation", "Credits", "Back"])
+	for it in mm.side_nav.items:
+		assert_bool(it.active).override_failure_message("%s is selected" % it.title).is_false()
+		labels.append(it.title)
+	assert_array(labels).contains_exactly(["SETTINGS", "CUSTOMISATION", "CREDITS"])
+	# The crumb back to the top level ("< OPTIONS") plays the back sound.
+	assert_str(mm.side_nav.crumb.text).is_equal("Options")
+	assert_str(Sfx.button_sound(mm.side_nav.crumb)).is_equal("back")
+
+
+func test_picking_a_section_marks_it_in_the_side_nav() -> void:
+	var mm := _menu()
+	mm.pick("@options")
+	mm.pick("customisation")
+	assert_bool(mm.side_nav.items[1].active).is_true()
+	assert_bool(mm.side_nav.items[0].active).is_false()
+	assert_int(mm._menu_center.get_child_count()).is_equal(1)
 
 
 func test_m10_closing_an_options_section_stays_in_options() -> void:
@@ -214,11 +225,13 @@ func test_m12_match_table_recedes_behind_the_cards() -> void:
 
 
 func test_m12_menu_backdrop_keeps_the_full_art() -> void:
-	# Arrange / Act
-	var bg: Control = auto_free(UIStyle.background(MainMenu.BACKGROUND_DIM, UIStyle.MENU_BACKGROUND))
+	# Arrange / Act: the menu painting (Gilt "menu" backdrop), never the match table's recede veil.
+	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
 	# Assert
-	assert_object(bg.get_node_or_null("Recede")).is_null()
-	assert_object((bg.get_child(0) as TextureRect).material).is_null()
+	assert_object(mm.backdrop.get_node_or_null("Recede")).is_null()
+	var art := mm.backdrop.get_child(0) as GiltBackdrop
+	assert_object(art).is_not_null()
+	assert_str(art.mode).is_equal("menu")
 
 
 func test_options_sections_share_one_width() -> void:
@@ -227,8 +240,8 @@ func test_options_sections_share_one_width() -> void:
 	var widths := []
 	# Act
 	for leaf in ["settings", "customisation", "credits"]:
-		var p: Control = auto_free(mm._leaf_panel(leaf))
-		widths.append(p.custom_minimum_size.x)
+		var p: MenuLeaf = auto_free(mm._leaf_panel(leaf))
+		widths.append(p.panel_size.x)
 	# Assert
 	assert_array(widths).is_equal([MainMenu.OPTIONS_PANEL_W, MainMenu.OPTIONS_PANEL_W, MainMenu.OPTIONS_PANEL_W])
 
@@ -271,16 +284,21 @@ func test_tiles_click_with_the_customise_cue() -> void:
 
 
 func test_card_back_section_shows_a_tile_for_every_back() -> void:
-	# Arrange
+	# Arrange / Act
 	var cp: CustomisationPanel = auto_free(CustomisationPanel.new())
-	# Act
-	cp.tabs.select("card_back")
-	# Assert: the page is open, with one tile per back (L31) and no "coming soon" placeholder.
-	assert_str(cp.section).is_equal("card_back")
-	assert_bool((cp.find_child("CardBackPage", true, false) as Control).visible).is_true()
-	assert_bool((cp.find_child("TablePage", true, false) as Control).visible).is_false()
+	# Assert: customisation.png shows both sections at once, one tile per back (L31), no "coming soon".
+	assert_bool((cp.find_child("TableSection", true, false) as Control).visible).is_true()
+	assert_bool((cp.find_child("CardBackPicker", true, false) as Control).visible).is_true()
 	assert_int(cp.back_tiles.size()).is_equal(Customisation.CARD_BACKS.size())
 	assert_object(cp.find_child("ComingSoon", true, false)).is_null()
+
+
+func test_every_table_is_open() -> void:
+	# Owner, 5 Dec: no unlock system, so no table is locked or dimmed.
+	var cp: CustomisationPanel = auto_free(CustomisationPanel.new())
+	for id in cp.tiles:
+		assert_bool((cp.tiles[id] as Button).disabled).is_false()
+	assert_object(cp.find_child("Lock", true, false)).is_null()
 
 
 func test_host_game_panel_has_no_steam_login_line() -> void:

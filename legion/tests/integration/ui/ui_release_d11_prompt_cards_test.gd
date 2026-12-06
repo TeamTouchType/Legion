@@ -56,7 +56,9 @@ func test_pane_view_turns_my_face_down_card_face_up_but_not_a_hidden_one() -> vo
 	assert_dict(GamePromptBanner.pane_view({})).is_empty()
 
 
-func test_my_face_down_trap_response_card_shows_face_up_with_its_effect_tooltip() -> void:
+## Owner, 5 Dec 2026: no card-details tooltip; the face-up card itself carries its rules (shown in the side
+## panel on hover and on the card's flipped back).
+func test_my_face_down_trap_response_card_shows_face_up_with_its_rules() -> void:
 	var pd := {"id": 890, "mine": true, "player": a, "kind": "trap_response", "prompt": "Respond to: an attack",
 		"options": [{"i": 0, "label": "Pass"}], "min": 1, "max": 1, "cancellable": false,
 		"mentions": [{"role": "response", "card": _trap_view()}]}
@@ -66,9 +68,9 @@ func test_my_face_down_trap_response_card_shows_face_up_with_its_effect_tooltip(
 	assert_int(ws.size()).is_equal(1)
 	var w: CardWidget = ws[0]
 	assert_bool(bool(w.view["face_up"])).is_true()
-	assert_str(w.tooltip_text).not_contains("Right-click")
-	assert_str(w.tooltip_text).contains(String(_trap_view()["name"]))
-	assert_str(w.tooltip_text).contains(CardWidget.card_text(_trap_view()).substr(0, 12))
+	assert_str(w.tooltip_text).is_equal("")
+	assert_str(String(w.view["name"])).is_equal(String(_trap_view()["name"]))
+	assert_str(CardWidget.card_text(w.view)).contains(CardWidget.card_text(_trap_view()).substr(0, 12))
 
 
 func test_an_opponents_hidden_card_in_the_pane_stays_hidden() -> void:

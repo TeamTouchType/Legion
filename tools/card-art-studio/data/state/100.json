@@ -1,0 +1,84 @@
+{
+  "id": 100,
+  "prompt": "A small, hidden Dark monster waits inside a narrow crack in dark grey rocky ground. Almost all of it is lost in black shadow: only one narrow, cold, pale green eye and a few blunt, stone-coloured teeth show in the gap. A single dusty boot print lies on the flat rock beside the crack, where someone has just stepped past without noticing. The view is from slightly above, in a vertical 2:3 portrait composition. Plain grey stone fills the frame around the crack, with no plants and no symbols. Dim, cool light falls from above, and the mood is quiet, lurking menace at an everyday scale. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat brush dabs that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes and the strokes second. It has only a few crisp edges where the rock lip and teeth catch light, and no fine detail, no cross-hatching and no photographic detail. The picture is dark and low-key, with near-black in the crack and nothing brighter than a muted mid-tone. The colour is deep charcoal and slate grey with faint warm umber undertones, and the eye is the one small, vivid, cool accent. The surrounding rock is painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large low-contrast shapes, with soft visible brush texture and no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hidden monster lurks inside a narrow crevasse in dark forest earth, seen from above: one amber reptilian eye and a row of pale, blunt, stone-like teeth peer out of the black gap, with thin roots crossing the opening. A boot print is pressed into the soil to the right, green fern leaves reach in at the upper left, and a small glowing green spiral sigil marks the ground beside them. The image is a vertical 2:3 portrait; more dark soil and fern shadow continue above, and more earth and trailing roots below. The mood is lurking menace under a dim, warm light. Hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. The subject is short, flat brush dabs that mostly blend into neighbours of similar value, reading first as solid, lit volumes, with a few crisp edges where it catches light; no fine strands, no cross-hatching, no photographic detail. It is dark and low-key, with near-black pockets and nothing above a muted mid-tone, and saturated umber, ochre and olive with the one vivid green glow. The surrounding ground is painted loosely in broad, soft-edged, rounded strokes blending into a few large low-contrast shapes, with soft visible brush texture and no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:52:37"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:52:37",
+  "rounds": [
+    {
+      "id": "20261204-225154-9e7b",
+      "created": "2026-12-04T22:52:15",
+      "mode": "change",
+      "notes": "He should be more dark than earth, perhaps a gap in the dark grey rocky ground rather than dirt, no arcane symbols, keep the footprint",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        68,
+        10
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small, hidden Dark monster waits inside a narrow crack in dark grey rocky ground. Almost all of it is lost in black shadow: only one narrow, cold, pale green eye and a few blunt, stone-coloured teeth show in the gap. A single dusty boot print lies on the flat rock beside the crack, where someone has just stepped past without noticing. The view is from slightly above, in a vertical 2:3 portrait composition. Plain grey stone fills the frame around the crack, with no plants and no symbols. Dim, cool light falls from above, and the mood is quiet, lurking menace at an everyday scale. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat brush dabs that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes and the strokes second. It has only a few crisp edges where the rock lip and teeth catch light, and no fine detail, no cross-hatching and no photographic detail. The picture is dark and low-key, with near-black in the crack and nothing brighter than a muted mid-tone. The colour is deep charcoal and slate grey with faint warm umber undertones, and the eye is the one small, vivid, cool accent. The surrounding rock is painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large low-contrast shapes, with soft visible brush texture and no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-225154-9e7b-1.png",
+        "20261204-225154-9e7b-2.png",
+        "20261204-225154-9e7b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-224907-98df",
+      "created": "2026-12-04T22:49:44",
+      "mode": "change",
+      "notes": "He should be more dark than earth, perhaps a gap in the rock rather than ground, no arcane symbols or footprint",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        38,
+        67
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small shadowy monster hides inside a narrow crack running down a plain rock face, at everyday scale. Its body is darkness more than flesh: a mass of near-black shadow filling the gap, with one small eye holding a faint, cold green glint and a few dull, blunt teeth showing at the lip of the crack. The weathered stone around it carries a little moss and sits in dim, warm, low light. The mood is quiet, lurking menace, small and unremarkable, in a vertical 2:3 portrait composition. Hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat brush dabs that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with a few crisp edges and no fine strands, cross-hatching or photographic detail. The image is dark and low-key, with true near-black pockets and nothing brighter than a muted mid-tone, in saturated umber, ochre and olive with the eye's glint as the one cool accent. The rock face is painted loosely in broad, soft-edged, rounded strokes blending into a few large low-contrast shapes, with soft visible brush texture and no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-224907-98df-1.png",
+        "20261204-224907-98df-2.png",
+        "20261204-224907-98df-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:52:37",
+      "action": "replaced",
+      "round": "20261204-225154-9e7b",
+      "option": 2,
+      "backup": "20261204-225237.webp",
+      "prev_prompt": "A hidden monster lurks inside a narrow crevasse in dark forest earth, seen from above: one amber reptilian eye and a row of pale, blunt, stone-like teeth peer out of the black gap, with thin roots crossing the opening. A boot print is pressed into the soil to the right, green fern leaves reach in at the upper left, and a small glowing green spiral sigil marks the ground beside them. The image is a vertical 2:3 portrait; more dark soil and fern shadow continue above, and more earth and trailing roots below. The mood is lurking menace under a dim, warm light. Hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. The subject is short, flat brush dabs that mostly blend into neighbours of similar value, reading first as solid, lit volumes, with a few crisp edges where it catches light; no fine strands, no cross-hatching, no photographic detail. It is dark and low-key, with near-black pockets and nothing above a muted mid-tone, and saturated umber, ochre and olive with the one vivid green glow. The surrounding ground is painted loosely in broad, soft-edged, rounded strokes blending into a few large low-contrast shapes, with soft visible brush texture and no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat brush dabs that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second; a hand would take five or six strokes and a face about a dozen, with only a few crisp edges where textured surfaces catch the light and calmer, more blended passages elsewhere, no fine strands, no cross-hatching and no photographic detail. The picture is dark and low-key, with values sitting mostly in deep shadow tones, true near-black in the darkest pockets and nothing brighter than a muted mid-tone. Colour is strongly saturated, warm umber, ochre and olive rather than grey, with one small, vivid, cool accent of light set against the darkness. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into a few large low-contrast shapes, like the painted backdrop of a fantasy illustration, with soft visible brush texture, nothing angular, and no blur, fog or lens effects.",
+  "style_from": "100.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

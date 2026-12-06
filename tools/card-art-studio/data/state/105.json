@@ -1,0 +1,54 @@
+{
+  "id": 105,
+  "prompt": "A young woman mage in a deep indigo hooded robe stands in three-quarter view, gazing calmly toward the right of the picture with a serious, focused expression. Dark shoulder-length hair frames her face beneath the hood. Her right hand grips a tall, gnarled brown wooden staff, and her left hand is held open at waist height, palm up, cradling a small curling wisp of warm golden light. A brown cloth sash ties the robe. This is a vertical 2:3 portrait composition with the figure centred as it is. Dark backdrop extends above the hood. Below, the robe falls to her lower legs and the staff reaches a dim, barely suggested ground. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figure is built from broad, flat-ish strokes that mostly blend into neighbours of similar value and colour, with only a few crisp edges where forms turn. A face takes about a dozen strokes and a hand five or six, so forms read as solid, lit volumes. Small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail and no glossy render. The image is dark and low-key, with near-black darks. Saturated inky blues, warm skin and earthy browns are lit only by the small glow, which rims nearby edges softly. The navy backdrop with dusty rose diagonal sweeps is painted loosely with broad, soft-edged, rounded strokes that blend gently. It has lower contrast and less detail than the figure and is never blurred. The mood is quiet and modest. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young woman mage in a deep indigo hooded robe stands in three-quarter view, gazing calmly off to the right with a serious, focused expression. Dark shoulder-length hair frames her face beneath the hood. Her right hand grips a tall, gnarled brown wooden staff, and her left hand is held open at waist height, palm up, cradling a small curling wisp of warm golden light. A brown cloth sash ties the robe. In this vertical 2:3 portrait composition, dark backdrop continues above the hood, and below, the robe falls to her lower legs with the staff reaching the ground. The backdrop is deep navy with diagonal sweeps of dusty rose, painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the figure, like a painted fantasy backdrop and never blurred. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figure is built from broad, flat-ish strokes that mostly blend into neighbours of similar value, with a few crisp edges where forms turn. A face takes about a dozen strokes and a hand five or six, with very little small detail: no fine strands, no cross-hatching, no airbrushed gradients on the figure, no photographic detail and no glossy render. The image is dark and low-key, with near-black darks. Saturated inky blues, warm skin and earthy browns are lit only by the small glow, which rims nearby edges softly. The mood is quiet and modest. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T17:26:48"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T17:26:48",
+  "rounds": [
+    {
+      "id": "20261205-172214-e4ec",
+      "created": "2026-12-05T17:22:53",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172214-e4ec-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young woman mage in a deep indigo hooded robe stands in three-quarter view, gazing calmly toward the right of the picture with a serious, focused expression. Dark shoulder-length hair frames her face beneath the hood. Her right hand grips a tall, gnarled brown wooden staff, and her left hand is held open at waist height, palm up, cradling a small curling wisp of warm golden light. A brown cloth sash ties the robe. This is a vertical 2:3 portrait composition with the figure centred as it is. Dark backdrop extends above the hood. Below, the robe falls to her lower legs and the staff reaches a dim, barely suggested ground. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figure is built from broad, flat-ish strokes that mostly blend into neighbours of similar value and colour, with only a few crisp edges where forms turn. A face takes about a dozen strokes and a hand five or six, so forms read as solid, lit volumes. Small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail and no glossy render. The image is dark and low-key, with near-black darks. Saturated inky blues, warm skin and earthy browns are lit only by the small glow, which rims nearby edges softly. The navy backdrop with dusty rose diagonal sweeps is painted loosely with broad, soft-edged, rounded strokes that blend gently. It has lower contrast and less detail than the figure and is never blurred. The mood is quiet and modest. No text, no frame, no border.",
+      "images": [
+        "20261205-172214-e4ec-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T17:26:48",
+      "action": "replaced",
+      "round": "20261205-172214-e4ec",
+      "option": 1,
+      "backup": "20261205-172648.webp",
+      "prev_prompt": "A young woman mage in a deep indigo hooded robe stands in three-quarter view, gazing calmly off to the right with a serious, focused expression. Dark shoulder-length hair frames her face beneath the hood. Her right hand grips a tall, gnarled brown wooden staff, and her left hand is held open at waist height, palm up, cradling a small curling wisp of warm golden light. A brown cloth sash ties the robe. In this vertical 2:3 portrait composition, dark backdrop continues above the hood, and below, the robe falls to her lower legs with the staff reaching the ground. The backdrop is deep navy with diagonal sweeps of dusty rose, painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the figure, like a painted fantasy backdrop and never blurred. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figure is built from broad, flat-ish strokes that mostly blend into neighbours of similar value, with a few crisp edges where forms turn. A face takes about a dozen strokes and a hand five or six, with very little small detail: no fine strands, no cross-hatching, no airbrushed gradients on the figure, no photographic detail and no glossy render. The image is dark and low-key, with near-black darks. Saturated inky blues, warm skin and earthy browns are lit only by the small glow, which rims nearby edges softly. The mood is quiet and modest. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from broad, flat-ish strokes that mostly blend into neighbours of similar value and colour, with only a few crisp edges where forms turn. A face takes about a dozen strokes and a hand five or six, so forms read first as solid, lit volumes and the strokes second, with very little small detail: no fine individual strands, no cross-hatching, no airbrushed smooth gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key. Most of it sits in deep shadow tones with near-black darks, and even the brightest passages reach only a middle value, apart from one small warm glowing light that catches nearby edges with a soft rim. Colour is strongly saturated, mainly deep inky blues and indigo with warm skin tones, earthy browns and dusty rose accents, and nothing greyed out. The background is calm and painted loosely with broad, soft-edged, rounded diagonal strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred or photographic.",
+  "style_from": "105.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

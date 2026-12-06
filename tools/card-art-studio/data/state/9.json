@@ -1,0 +1,61 @@
+{
+  "id": 9,
+  "prompt": "A slate-blue storm dragon with angular, shard-like dark scales and a pale white-blue streak down its throat and chest. It stands on a moss-flecked rocky outcrop, three-quarter view facing right, head raised in calm vigilance, with a crest of bronze horn spikes and one pale glowing eye. One great wing rears up behind it, its deep blue membrane stretched over bronze-tipped bones, with thin threads of blue-white lightning clinging to the wing edges. A tattered red cloth band is tied around its raised foreleg, and that claw is open, relaxed and empty, holding nothing. Behind it lie a turbulent overcast sky and jagged distant mountain spires. Cool, dramatic storm light falls on the scene in a palette of slate, indigo and bronze, with electric blue as the single accent. The mood is brooding and resolute. Painterly digital fantasy illustration with blocky, faceted oil-paint brushstrokes, uncluttered, in a vertical 2:3 portrait composition with the head centred in the middle third and a simple rock and sky lower quarter. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A slate-blue storm dragon with angular, shard-like dark scales and a pale white-blue streak running down its throat and chest. It stands on a moss-flecked rocky outcrop, three-quarter view facing right, head raised in calm vigilance. It has a crest of bronze horn spikes and one pale glowing eye. One great wing rears up behind it, its membrane deep blue, its bones tipped with bronze talons. Thin threads of blue-white lightning cling to the wing edges. A tattered red cloth band is tied around its raised foreleg, and a small bronze arrowhead pendant hangs from its claw, crackling faintly. Behind it lie a turbulent overcast sky and jagged distant mountain spires. Cool, dramatic storm light falls on the scene, in a palette of slate, indigo, and bronze, with electric blue as the single accent. The mood is brooding and resolute. Painterly digital fantasy illustration with blocky, faceted oil-paint brushstrokes, uncluttered, in a vertical 2:3 portrait composition with the head centred in the middle third and a simple rock and sky lower quarter. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:12:14"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:12:14",
+  "rounds": [
+    {
+      "id": "20261204-190926-9243",
+      "created": "2026-12-04T19:09:40",
+      "mode": "change",
+      "notes": "He shouldn't be holding that magical item, or anything",
+      "reference": "current",
+      "card_refs": [],
+      "prompt": "A slate-blue storm dragon with angular, shard-like dark scales and a pale white-blue streak down its throat and chest. It stands on a moss-flecked rocky outcrop, three-quarter view facing right, head raised in calm vigilance, with a crest of bronze horn spikes and one pale glowing eye. One great wing rears up behind it, its deep blue membrane stretched over bronze-tipped bones, with thin threads of blue-white lightning clinging to the wing edges. A tattered red cloth band is tied around its raised foreleg, and that claw is open, relaxed and empty, holding nothing. Behind it lie a turbulent overcast sky and jagged distant mountain spires. Cool, dramatic storm light falls on the scene in a palette of slate, indigo and bronze, with electric blue as the single accent. The mood is brooding and resolute. Painterly digital fantasy illustration with blocky, faceted oil-paint brushstrokes, uncluttered, in a vertical 2:3 portrait composition with the head centred in the middle third and a simple rock and sky lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-190926-9243-1.png",
+        "20261204-190926-9243-2.png",
+        "20261204-190926-9243-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-190828-ee6c",
+      "created": "2026-12-04T19:08:38",
+      "mode": "change",
+      "notes": "He shouldn't be holding that magical item, or anything",
+      "reference": "",
+      "card_refs": [],
+      "prompt": "A slate-blue storm dragon with angular, shard-like dark scales and a pale white-blue streak running down its throat and chest. It stands on a moss-flecked rocky outcrop, three-quarter view facing right, head raised in calm vigilance. Bronze horn spikes crown its head, and one pale eye glows. One great wing rears up behind it, its membrane deep blue, its bones tipped with bronze talons. Thin threads of blue-white lightning cling to the wing edges. A tattered red cloth band is tied around its raised foreleg, and its open claws are bare and empty. Behind it lie a turbulent overcast sky and jagged distant mountain spires. Cool, dramatic storm light falls in a palette of slate, indigo and bronze, with electric blue as the single accent. The mood is brooding and resolute. Painterly digital fantasy illustration with blocky, faceted oil-paint brushstrokes, uncluttered, vertical 2:3 portrait composition, head centred in the middle third, simple rock and sky lower quarter. No text, no frame, no border.",
+      "images": [
+        "20261204-190828-ee6c-1.png",
+        "20261204-190828-ee6c-2.png",
+        "20261204-190828-ee6c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:12:14",
+      "action": "replaced",
+      "round": "20261204-190926-9243",
+      "option": 3,
+      "backup": "20261204-191214.webp",
+      "prev_prompt": "A slate-blue storm dragon with angular, shard-like dark scales and a pale white-blue streak running down its throat and chest. It stands on a moss-flecked rocky outcrop, three-quarter view facing right, head raised in calm vigilance. It has a crest of bronze horn spikes and one pale glowing eye. One great wing rears up behind it, its membrane deep blue, its bones tipped with bronze talons. Thin threads of blue-white lightning cling to the wing edges. A tattered red cloth band is tied around its raised foreleg, and a small bronze arrowhead pendant hangs from its claw, crackling faintly. Behind it lie a turbulent overcast sky and jagged distant mountain spires. Cool, dramatic storm light falls on the scene, in a palette of slate, indigo, and bronze, with electric blue as the single accent. The mood is brooding and resolute. Painterly digital fantasy illustration with blocky, faceted oil-paint brushstrokes, uncluttered, in a vertical 2:3 portrait composition with the head centred in the middle third and a simple rock and sky lower quarter. No text, no frame, no border.",
+      "prev_source": "described"
+    }
+  ],
+  "last_error": ""
+}

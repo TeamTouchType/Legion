@@ -1,0 +1,56 @@
+{
+  "id": 180,
+  "prompt": "A hypnotised soldier stands in the middle distance, left of centre, wearing dark armour, a round dark helmet and a blue tabard with a gold emblem. He is half-turned toward the viewer, arms hanging slack, his face blank and still, his eyes glowing a soft violet. From the right edge of the frame only a sorcerer's hand reaches in, with the cuff of a deep violet sleeve trimmed in ochre-gold just visible. It holds up a pendulum on a fine chain, a small dark crystal in a gold setting with a faint violet gleam, held level with the soldier's gaze. There are no threads or strings; the only magic is the quiet glow of the crystal and the soldier's eyes. To the left, a blue banner with a gold sigil hangs from a tall pole before dim castle walls under a stormy blue sky, above pale stone ground. Vertical 2:3 portrait composition, with cloudy sky and the banner's spear tip above and stone ground with the soldier's long shadow below. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, broad strokes mostly blend softly into neighbours of similar value and colour, with only a few crisp edges where light catches a form. A hand reads in roughly eight to ten strokes and a face in about a dozen. Forms read first as solid, lit volumes and the brushwork second, with small detail kept sparse: no fine individual strands, no cross-hatching, no photographic texture, no glossy render. The picture is dark and low-key, with deep near-black shadows and dim mid-tones, and the lights reach only a soft mid-value except where the violet glow blooms. Colour is strongly saturated deep blue and violet with warm ochre-gold accents, never greyed. The mood is quiet and sinister. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject, like a calm painted fantasy backdrop. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded sorcerer fills the right foreground in profile, facing left, his deep violet hood and robe trimmed in ochre-gold, his bearded face half in shadow. His raised right hand dangles a pendulum on a fine chain: a small dark crystal in a gold setting, above which a glowing gold eye sigil floats inside swirling violet rings of light. His lower left hand pulls thin glowing violet threads that loop around the wrist and ankle of a helmeted soldier in the middle distance. The soldier, in dark armour and a blue tabard with a gold emblem, turns back mid-stride with blank glowing violet eyes. To the left, a blue banner with a gold sigil hangs from a tall pole before dim castle walls under a stormy blue sky, above pale stone ground. Vertical 2:3 portrait composition: more cloudy sky and the banner's spear tip above, more stone ground and the sorcerer's robe below. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, broad strokes mostly blend softly into neighbours of similar value and colour, with only a few crisp edges where light catches a form. A hand reads in roughly eight to ten strokes and a face in about a dozen. Forms read first as solid, lit volumes, with small detail sparse: no fine strands, no cross-hatching, no photographic texture, no glossy render. The image is dark and low-key, with deep near-black shadows, dim mid-tones and soft mid-value lights, except where the violet threads and gold sigil glow. Colour is strongly saturated deep blue and violet with warm ochre-gold accents. The mood is quiet and sinister. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject, like a calm painted fantasy backdrop. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T00:45:10"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:45:10",
+  "rounds": [
+    {
+      "id": "20261205-003814-0680",
+      "created": "2026-12-05T00:38:56",
+      "mode": "change",
+      "notes": "Reframe so the foreground character is mainly out of frame, just a hand holding the artifact, no strings coming from it just the purple glow in the eyes of the person being hypnotised",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-003814-0680-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A hypnotised soldier stands in the middle distance, left of centre, wearing dark armour, a round dark helmet and a blue tabard with a gold emblem. He is half-turned toward the viewer, arms hanging slack, his face blank and still, his eyes glowing a soft violet. From the right edge of the frame only a sorcerer's hand reaches in, with the cuff of a deep violet sleeve trimmed in ochre-gold just visible. It holds up a pendulum on a fine chain, a small dark crystal in a gold setting with a faint violet gleam, held level with the soldier's gaze. There are no threads or strings; the only magic is the quiet glow of the crystal and the soldier's eyes. To the left, a blue banner with a gold sigil hangs from a tall pole before dim castle walls under a stormy blue sky, above pale stone ground. Vertical 2:3 portrait composition, with cloudy sky and the banner's spear tip above and stone ground with the soldier's long shadow below. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, broad strokes mostly blend softly into neighbours of similar value and colour, with only a few crisp edges where light catches a form. A hand reads in roughly eight to ten strokes and a face in about a dozen. Forms read first as solid, lit volumes and the brushwork second, with small detail kept sparse: no fine individual strands, no cross-hatching, no photographic texture, no glossy render. The picture is dark and low-key, with deep near-black shadows and dim mid-tones, and the lights reach only a soft mid-value except where the violet glow blooms. Colour is strongly saturated deep blue and violet with warm ochre-gold accents, never greyed. The mood is quiet and sinister. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject, like a calm painted fantasy backdrop. No text, no frame, no border.",
+      "images": [
+        "20261205-003814-0680-1.png",
+        "20261205-003814-0680-2.png",
+        "20261205-003814-0680-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:45:10",
+      "action": "replaced",
+      "round": "20261205-003814-0680",
+      "option": 3,
+      "backup": "20261205-004510.webp",
+      "prev_prompt": "A hooded sorcerer fills the right foreground in profile, facing left, his deep violet hood and robe trimmed in ochre-gold, his bearded face half in shadow. His raised right hand dangles a pendulum on a fine chain: a small dark crystal in a gold setting, above which a glowing gold eye sigil floats inside swirling violet rings of light. His lower left hand pulls thin glowing violet threads that loop around the wrist and ankle of a helmeted soldier in the middle distance. The soldier, in dark armour and a blue tabard with a gold emblem, turns back mid-stride with blank glowing violet eyes. To the left, a blue banner with a gold sigil hangs from a tall pole before dim castle walls under a stormy blue sky, above pale stone ground. Vertical 2:3 portrait composition: more cloudy sky and the banner's spear tip above, more stone ground and the sorcerer's robe below. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, broad strokes mostly blend softly into neighbours of similar value and colour, with only a few crisp edges where light catches a form. A hand reads in roughly eight to ten strokes and a face in about a dozen. Forms read first as solid, lit volumes, with small detail sparse: no fine strands, no cross-hatching, no photographic texture, no glossy render. The image is dark and low-key, with deep near-black shadows, dim mid-tones and soft mid-value lights, except where the violet threads and gold sigil glow. Colour is strongly saturated deep blue and violet with warm ochre-gold accents. The mood is quiet and sinister. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject, like a calm painted fantasy backdrop. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, broad strokes mostly blend softly into neighbours of similar value and colour, with only a few crisp edges where light catches a form; a hand reads in roughly eight to ten strokes and a face in about a dozen. Forms read first as solid, lit volumes and the brushwork second, with small detail kept sparse: no fine individual strands, no cross-hatching, no photographic texture, no glossy render. The picture is dark and low-key, with large areas of deep near-black shadow, mid-tones staying dim, and the brightest lights reaching only a soft mid-value except where small points of glowing light bloom. Colour is strongly saturated, with deep blues and violets set against warm ochre-gold accents, never greyed or washed out. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration.",
+  "style_from": "180.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

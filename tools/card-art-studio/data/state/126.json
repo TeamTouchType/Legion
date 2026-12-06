@@ -1,0 +1,36 @@
+{
+  "id": 126,
+  "prompt": "A young dark dragon sits upright on a grey rock outcrop, small and alert, its head turned toward the right with calm violet eyes, two short pale violet horns and a ruff of small spines behind the jaw. Its body is near-black slate with a pale lilac-grey throat and chest, small folded wings with dusky violet membranes, a faint glowing violet rune on its shoulder, clawed forefeet gripping the stone, and a long spined tail curling down the rock to the lower left. Behind it rise dim violet and slate crags under a dusky sky. The vertical 2:3 portrait composition extends upward into more open sky and distant peaks, and downward into the broad rock base. It is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Medium-sized, slightly angular strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes; the face is about a dozen strokes. Edges mix crisp and soft, and fine detail is sparse, with no individual strands, cross-hatching, photographic detail or gloss. The picture is low-key, with near-black shadows and soft mid-grey highlights, in a moderately saturated cool blue-violet and slate palette with dim cool light from above. The mood is quiet and watchful. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the dragon. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172430-b5b4",
+      "created": "2026-12-05T17:25:06",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172430-b5b4-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young dark dragon sits upright on a grey rock outcrop in the middle of the frame, small and alert, head turned to the right with calm violet eyes, two short pale violet horns and a ruff of small spines behind the jaw. Its body is near-black slate with a pale lilac-grey throat and chest, small folded wings with dusky violet membranes, a faint glowing violet rune on its shoulder, clawed forefeet gripping the stone, and a long spined tail curling down the rock to the lower left. Dim violet and slate crags rise behind it. The vertical 2:3 portrait composition keeps this scene unchanged in the centre and extends upward into open dusky violet sky above the crag tops, and downward into the broad, shadowed rock base and darker lower cliffs. It is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Medium-sized, slightly angular strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes; the face is about a dozen strokes. Edges are a gentle mix of crisp and soft. Fine detail is sparse, with no individual strands, cross-hatching, photographic detail or gloss. The picture is low-key, with near-black shadows and soft mid-grey highlights, in a moderately saturated cool blue-violet and slate palette under dim cool light from above. The mood is quiet and watchful. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the dragon. No text, no frame, no border.",
+      "images": [
+        "20261205-172430-b5b4-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from medium-sized, slightly angular brush strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second: a face is about a dozen strokes. Edges are a gentle mix of crisp and soft, with a few sharper marks kept as accents where a surface has texture. Fine detail is sparse, with no individual strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with near-black shadows, a quiet mid-dark middle range and highlights that rise only to a soft mid-grey. Colour is a moderately saturated cool blue-violet and slate palette, lit by dim, cool light from above with a few small, pale violet accents. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred or hazy.",
+  "style_from": "126.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

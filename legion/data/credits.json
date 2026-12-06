@@ -25,6 +25,12 @@
       ]
     },
     {
+      "title": "Interface icons",
+      "lines": [
+        "From [url=https://lucide.dev]Lucide[/url], licensed under the [url=https://github.com/lucide-icons/lucide/blob/main/LICENSE]ISC licence[/url]."
+      ]
+    },
+    {
       "title": "Surface textures",
       "lines": [
         "Leather032, Leather030, Wood051 and Metal009 from [url=https://ambientcg.com]ambientCG[/url], licensed under [url=https://creativecommons.org/publicdomain/zero/1.0/]CC0 1.0[/url].",
@@ -34,7 +40,7 @@
     {
       "title": "Fonts",
       "lines": [
-        "Cinzel (The Cinzel Project Authors) and Alegreya Sans (The Alegreya Sans Project Authors), under the [url=https://openfontlicense.org]SIL Open Font License 1.1[/url].",
+        "Cinzel (The Cinzel Project Authors), Cormorant Garamond (The Cormorant Project Authors), EB Garamond (The EB Garamond Project Authors) and Alegreya Sans (The Alegreya Sans Project Authors), under the [url=https://openfontlicense.org]SIL Open Font License 1.1[/url].",
         "Legion Symbols, a subset of Noto Sans Symbols 2 (The Noto Project Authors), under the [url=https://openfontlicense.org]SIL Open Font License 1.1[/url]."
       ]
     },

@@ -5,13 +5,12 @@ extends RefCounted
 ## selected the hovered card shows in the details panel; a selected card keeps the panel (J4). Over
 ## the selected card's action row, the tray or the banner nothing else hovers.
 
-## Owner feedback 2026-10-18: a hovered hand card grows enough to read its whole text (hand cards
-## carry no tooltip). 1.75 x 120x180 = 210x315.
-const HAND_SCALE := 1.75
-## Rise of a hovered hand card: the growth above its centre plus the old 25 px lift, so its bottom
-## edge stays where it was and the card grows upwards.
-const HAND_LIFT := -92.0
-const FIELD_SCALE := 1.08
+## Gilt field (owner 5 Dec 2026; field.png "Hand Tag Team - X"): a hovered hand card rises 26 px at its
+## own size with the warm glow (its details show in the side panel, so it no longer grows to be read).
+const HAND_SCALE := 1.0
+const HAND_LIFT := -FieldGeo.HAND_LIFT
+## A hovered field card grows a little (its details show in the side panel).
+const FIELD_SCALE := 1.05
 ## Seconds the pointer may leave a hovered card before it drops.
 const CLOSE_DELAY := 0.12
 ## FB-13 (owner, 3 Dec 2026): Controls drawn over the board as a modal (the pile tray, the prompt plate)
@@ -190,8 +189,6 @@ func lift(it: Dictionary) -> void:
 	# Real size change, not `scale` (F04-05); the face keeps its resting layout, drawn scaled with crisp text (F05-03).
 	tw.tween_property(w, "lift_offset", lp[1], d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(w, "lift_k", float(lp[0]), d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if it["kind"] == "hand":
-		tw.tween_property(holder, "rotation", 0.0, d)
 
 
 ## Makes `it` the hovered item: lifts it and, with nothing selected, shows it in the details panel

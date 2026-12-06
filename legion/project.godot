@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Legion"
-config/version="0.8.5"
+config/version="0.8.6"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -41,6 +41,7 @@ theme/custom_font="res://assets/fonts/body_regular.tres"
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_2d=2
+textures/canvas_textures/default_texture_filter=3
 textures/vram_compression/import_etc2_astc=true
 
 [steam]

@@ -1,146 +1,245 @@
 class_name SettingsForm
-extends VBoxContainer
-## The one settings form of the game (design review #9-#12, D5): the main menu's Settings panel and
-## the in-game Interface settings are both built here, so they match exactly. A two-column grid (a
-## 160 px label column, a 280 px control column, 12 px between them) at a fixed 44 px row pitch,
-## grouped under SECTION headers:
-##   Display    window mode and anti-aliasing (200x32 dropdowns)
-##   Sound      music and effects volume: a 6 px inset track with a gold fill, an 18 px gem knob
-##              that glows on hover, a soft tick every 10%, and a 24 px speaker toggle for mute;
-##              then "Mute when the game is in the background" (M batch)
-##   Interface  reduced motion, fast animations, the custom cursor (L22), any `extra` toggles of the caller, then the
-##              statistics-sharing toggle, its explanation in an info icon's tooltip (M batch)
-## Toggles are full-width rows (HouseCheck): a 20 px bronze-bevel box whose tick draws on in 80 ms,
-## a 6% gold row highlight on hover, and the toggle_on / toggle_off latch (Sfx's button hook).
-## Values are read from and written through UIStyle, Music, Sfx and Telemetry; nothing else is kept.
+extends HBoxContainer
+## The one settings form of the game (settings.png, Gilt redesign 5 Dec 2026): the main menu's Options >
+## Settings panel and the in-game settings are both built here, so they match. Two columns 44 px apart:
+##   Display    display mode and anti-aliasing (GiltSelect, 210 x 40)
+##   Sound      music and sound effects: a GiltSlider, the value in Cinzel and a speaker icon that
+##              mutes (struck speaker while muted); then "Mute when the game is in the background"
+##   Interface  reduced motion, fast animations, the custom cursor
+##   Gameplay   any `extra` toggles of the caller (the hot-seat privacy screen), then sharing the
+##              anonymous statistics with its info icon (the privacy note in the icon's tooltip)
+## Owner ruling (5 Dec): only settings that exist are shown (no resolution, turn timer, card text size).
+## Values are read from and written through UIStyle, Music, Sfx, CursorSkin and Telemetry; nothing else
+## is kept. `reset_defaults()` puts every option back to its default (DEFAULTS, from each system's
+## own constants), except the statistics-sharing consent, which only the player changes.
 ##
 ##     var form := SettingsForm.new(func(on): screen.fx.finish_all())   # in game
 ##     panel.body.add_child(form)
 
-const LABEL_W := 160.0
-const CONTROL_W := 280.0
-const COL_GAP := 12
-const ROW_H := 44.0
-const DROPDOWN := Vector2(200, 32)
-const SLIDER_W := 228.0
-const SPEAKER_PX := 24.0
+## Column gap, row pitch and gaps (settings.png).
+const COL_GAP := 44
+const ROW_H := 40.0
+const ROW_GAP := 14
+const SECTION_GAP := 8
+const SELECT := Vector2(210, 40)
+const SLIDER_W := 170.0
+const SPEAKER_PX := 16.0
 const FONT := 16
-## Indent of a toggle's explanation (lines it up with the toggle's label: box 20 + gap 12).
-const NOTE_INDENT := 32
-const NOTE_FONT := 12
-## Line height 1.35 at 12 px.
-const NOTE_LINE_SPACING := 4
 ## Volume steps that play a tick while dragging (10%).
 const TICK_STEP := 0.1
+## The default of every option the form resets (Defaults button). The extra toggles carry their own
+## "default" key. "share" is deliberately absent: a reset never turns statistics sharing back on.
+const DEFAULTS := {
+	"window_mode": UIStyle.DEFAULT_WINDOW_MODE, "aa": UIStyle.DEFAULT_AA,
+	"music": Music.DEFAULT_VOLUME, "music_mute": false, "sfx": Sfx.DEFAULT_VOLUME, "sfx_mute": false,
+	"mute_unfocused": false, "reduce_motion": false, "fast_anim": false, "custom_cursor": true,
+}
 
-## The controls by key (window_mode, aa, music, music_mute, sfx, sfx_mute, reduce_motion,
-## fast_anim, custom_cursor, share, and the keys of `extra`), for drivers and tests.
+## The controls by key (window_mode, aa, music, music_mute, sfx, sfx_mute, mute_unfocused,
+## reduce_motion, fast_anim, custom_cursor, share, share_info and the keys of `extra`), for drivers
+## and tests.
 var controls: Dictionary = {}
+## The two columns.
+var left: VBoxContainer
+var right: VBoxContainer
 
 var _on_reduce_motion: Callable
+var _extra: Array = []
+var _values: Dictionary = {}
 
 
 ## `on_reduce_motion(on)` runs after the reduced-motion option is saved (the game screen settles its
-## effects). `extra`: more Interface toggles, each {key, text, on, toggled: Callable(bool)}.
+## effects). `extra`: more toggles, each {key, text, on, toggled: Callable(bool), default (optional)}.
 func _init(on_reduce_motion: Callable = Callable(), extra: Array = []) -> void:
 	name = "SettingsForm"
 	_on_reduce_motion = on_reduce_motion
+	_extra = extra
 	UIStyle.load_settings()
 	Sfx.load_settings()
-	add_theme_constant_override("separation", 0)
-	_section("Display", false)
-	var ob := _dropdown(UIStyle.WINDOW_MODES, func(e): return e[0] == UIStyle.window_mode)
-	ob.item_selected.connect(func(i): UIStyle.set_window_mode(UIStyle.WINDOW_MODES[i][0]))
-	_row("Display", ob, "window_mode")
-	var ab := _dropdown(UIStyle.AA_LEVELS, func(e): return int(e[0]) == UIStyle.aa_level)
-	ab.item_selected.connect(func(i): UIStyle.set_aa_level(int(UIStyle.AA_LEVELS[i][0])))
-	_row("Anti-aliasing", ab, "aa")
-	_section("Sound")
-	_volume_row("Music volume", "music", Music.get_volume(), Music.is_muted(), Music.set_volume, Music.set_muted)
+	add_theme_constant_override("separation", COL_GAP)
+	left = _column("Left")
+	right = _column("Right")
+	# Display
+	_section(left, "Display")
+	var wm := _select(UIStyle.WINDOW_MODES, func(e): return e[0] == UIStyle.window_mode)
+	wm.item_selected.connect(func(i): UIStyle.set_window_mode(UIStyle.WINDOW_MODES[i][0]))
+	_row(left, "Display mode", wm, "window_mode")
+	var aa := _select(UIStyle.AA_LEVELS.map(func(e): return [e[0], aa_name(int(e[0]))]), func(e): return int(e[0]) == UIStyle.aa_level)
+	aa.item_selected.connect(func(i): UIStyle.set_aa_level(int(UIStyle.AA_LEVELS[i][0])))
+	_row(left, "Anti-aliasing", aa, "aa")
+	_gap(left)
+	# Sound
+	_section(left, "Sound")
+	_volume_row("Music", "music", Music.get_volume(), Music.is_muted(), Music.set_volume, Music.set_muted)
 	_volume_row("Sound effects", "sfx", Sfx.get_volume(), Sfx.is_muted(), Sfx.set_volume, Sfx.set_muted)
-	# M batch (owner, 10 Nov): silence everything while the game window is in the background.
-	_toggle("mute_unfocused", "Mute when the game is in the background", Sfx.mute_when_unfocused(),
+	_toggle(left, "mute_unfocused", "Mute when the game is in the background", Sfx.mute_when_unfocused(),
 		func(on): Sfx.set_mute_when_unfocused(on))
-	_section("Interface")
-	_toggle("reduce_motion", "Reduced motion (no travel, shake or particles)", UIStyle.reduce_motion, func(on):
+	# Interface
+	_section(right, "Interface")
+	_toggle(right, "reduce_motion", "Reduced motion (no travel, shake or particles)", UIStyle.reduce_motion, func(on):
 		UIStyle.set_reduce_motion(on)
 		if _on_reduce_motion.is_valid():
 			_on_reduce_motion.call(on))
-	_toggle("fast_anim", "Fast animations (half duration)", UIStyle.fast_anim, func(on): UIStyle.set_fast_anim(on))
-	_toggle("custom_cursor", "Custom cursor (off: the system pointer)", CursorSkin.is_enabled(), func(on): CursorSkin.set_enabled(on))   # L22
+	_toggle(right, "fast_anim", "Fast animations (half duration)", UIStyle.fast_anim, func(on): UIStyle.set_fast_anim(on))
+	_toggle(right, "custom_cursor", "Custom cursor (off: the system pointer)", CursorSkin.is_enabled(),
+		func(on): CursorSkin.set_enabled(on))   # L22
+	_gap(right)
+	# Gameplay
+	_section(right, "Gameplay")
 	for e in extra:
-		_toggle(String(e["key"]), String(e["text"]), bool(e["on"]), e["toggled"])
-	# M batch (owner, 10 Nov): the privacy explanation lives in an info icon's tooltip beside the
-	# toggle instead of a paragraph under it.
-	var share := _toggle("share", "Share anonymous gameplay statistics", Telemetry.share_enabled(), func(on): Telemetry.set_share_enabled(on))
+		_toggle(right, String(e["key"]), String(e["text"]), bool(e["on"]), e["toggled"])
+	var share_row := HBoxContainer.new()
+	share_row.name = "Row_share"
+	share_row.add_theme_constant_override("separation", 10)
+	right.add_child(share_row)
+	var share := _toggle(share_row, "share", "Share anonymous gameplay statistics", Telemetry.share_enabled(),
+		func(on): Telemetry.set_share_enabled(on))
+	share.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var info := InfoDot.new(Telemetry.PRIVACY_NOTE)
 	info.name = "ShareInfo"
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	share_row.add_child(info)
 	controls["share_info"] = info
-	share.add_child(info)
-	info.anchor_left = 1.0
-	info.anchor_right = 1.0
-	info.anchor_top = 0.5
-	info.anchor_bottom = 0.5
-	info.offset_left = -InfoDot.PX - UIStyle.sp("sm")
-	info.offset_right = -UIStyle.sp("sm")
-	info.offset_top = -InfoDot.PX / 2.0
-	info.offset_bottom = InfoDot.PX / 2.0
 
 
-## Total width of the form's grid.
+## The shown name of anti-aliasing level `n` (UIStyle.AA_LEVELS: MSAA samples, 0 = off).
+static func aa_name(n: int) -> String:
+	return "Off" if n <= 0 else "%d× MSAA" % n
+
+
+## Width of the two-column form (the modal's content width).
 static func form_width() -> float:
-	return LABEL_W + COL_GAP + CONTROL_W
+	return 848.0
 
 
-func _section(text: String, gap_above: bool = true) -> void:
-	if gap_above:
-		var g := Control.new()
-		g.custom_minimum_size = Vector2(0, UIStyle.sp("md"))
-		add_child(g)
-	var l := UIStyle.label(text.to_upper(), 15, UIStyle.GOLD)
-	l.name = "Section_" + text
-	add_child(l)
-	TitleText.apply(l, TitleText.Tier.SECTION, 15)
-	var g2 := Control.new()
-	g2.custom_minimum_size = Vector2(0, UIStyle.sp("xs"))
-	add_child(g2)
+func _column(n: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.name = n
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", ROW_GAP)
+	add_child(v)
+	return v
 
 
-func _row(text: String, ctl: Control, key: String) -> HBoxContainer:
+func _section(col: VBoxContainer, text: String) -> void:
+	var s := GiltSection.new(text)
+	s.name = "Section_" + text
+	col.add_child(s)
+
+
+func _gap(col: VBoxContainer) -> void:
+	var g := Control.new()
+	g.custom_minimum_size = Vector2(4, SECTION_GAP)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(g)
+
+
+## A labelled row: the EB Garamond label at the left, the control at the right, 40 px tall.
+func _row(col: VBoxContainer, text: String, ctl: Control, key: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "Row_" + key
-	row.custom_minimum_size = Vector2(form_width(), ROW_H)
-	row.add_theme_constant_override("separation", COL_GAP)
-	var l := UIStyle.label(text, FONT, UIStyle.TEXT)
-	l.custom_minimum_size = Vector2(LABEL_W, 0)
+	row.custom_minimum_size = Vector2(0, ROW_H)
+	row.add_theme_constant_override("separation", 12)
+	var l := Gilt.body(text, FONT, Gilt.PARCH)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)
-	var cell := HBoxContainer.new()
-	cell.custom_minimum_size = Vector2(CONTROL_W, 0)
-	cell.add_theme_constant_override("separation", COL_GAP)
-	cell.alignment = BoxContainer.ALIGNMENT_BEGIN
-	row.add_child(cell)
 	ctl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cell.add_child(ctl)
+	row.add_child(ctl)
 	controls[key] = ctl
-	add_child(row)
+	col.add_child(row)
 	return row
 
 
-func _dropdown(items: Array, is_current: Callable) -> OptionButton:
-	var ob := OptionButton.new()
-	ob.custom_minimum_size = DROPDOWN
-	ob.focus_mode = Control.FOCUS_NONE
-	ob.add_theme_font_size_override("font_size", 15)
+func _select(items: Array, is_current: Callable) -> GiltSelect:
+	var s := GiltSelect.new(SELECT.x, SELECT.y)
 	for i in items.size():
-		ob.add_item(String(items[i][1]), i)
+		s.add_item(String(items[i][1]), i)
+	for i in items.size():
 		if is_current.call(items[i]):
-			ob.select(i)
-	style_dropdown(ob)
-	return ob
+			s.select(i)
+	return s
 
 
-## The house dropdown: an F3 ink well with a bronze edge that turns gold on hover, 12 px text inset.
+func _volume_row(text: String, key: String, value: float, muted: bool, set_volume: Callable, set_muted: Callable) -> void:
+	var cell := HBoxContainer.new()
+	cell.add_theme_constant_override("separation", 12)
+	var sl := GiltSlider.new(SLIDER_W)
+	sl.name = "Slider"
+	sl.step = 0.01
+	sl.value = value
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cell.add_child(sl)
+	var val := Gilt.heading(str(roundi(value * 100.0)), 14, Gilt.GOLD_L, 2.0, false)
+	val.name = "Value"
+	val.custom_minimum_size = Vector2(30, 0)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cell.add_child(val)
+	var last_tick := [int(floor(value / TICK_STEP + 0.001))]
+	sl.value_changed.connect(func(v: float):
+		set_volume.call(v)
+		val.text = str(roundi(v * 100.0))
+		var t := int(floor(v / TICK_STEP + 0.001))
+		if t != last_tick[0]:
+			last_tick[0] = t
+			Sfx.slider_tick())   # L1: a bead click per step
+	if key == "sfx":
+		sl.drag_ended.connect(func(): Sfx.play("select"))
+	var sp := SpeakerToggle.new(muted)
+	sp.name = "Speaker"
+	sp.tooltip_text = "Mute %s" % text.to_lower()
+	sp.toggled.connect(func(on: bool):
+		set_muted.call(on)
+		Sfx.play("toggle_on" if on else "toggle_off"))
+	sp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cell.add_child(sp)
+	_row(left, text, cell, key)
+	controls[key] = sl
+	controls[key + "_value"] = val
+	controls[key + "_mute"] = sp
+
+
+func _toggle(parent: Container, key: String, text: String, on: bool, toggled: Callable) -> GiltCheck:
+	var cb := GiltCheck.new(text, on)
+	cb.name = "Toggle_" + key
+	cb.custom_minimum_size.y = 21.0   # settings.png: 35 px from toggle to toggle
+	SettingsForm.toggle_sound(cb)
+	cb.toggled.connect(toggled)
+	parent.add_child(cb)
+	controls[key] = cb
+	return cb
+
+
+## Gives a GiltCheck the toggle_on / toggle_off latch of the old check boxes (Sfx's button hook reads
+## the BUTTON_META set here as the box changes).
+static func toggle_sound(cb: BaseButton) -> void:
+	cb.set_meta(Sfx.BUTTON_META, "toggle_on" if cb.button_pressed else "toggle_off")
+	cb.toggled.connect(func(on: bool): cb.set_meta(Sfx.BUTTON_META, "toggle_on" if on else "toggle_off"))
+
+
+## Puts every option back to its default (DEFAULTS and each extra toggle's "default"), through the
+## same setters the controls use. The statistics-sharing consent is left as it is.
+func reset_defaults() -> void:
+	var wm_i := UIStyle.WINDOW_MODES.map(func(e): return e[0]).find(DEFAULTS["window_mode"])
+	if wm_i >= 0 and (controls["window_mode"] as GiltSelect).selected != wm_i:
+		(controls["window_mode"] as GiltSelect).select(wm_i)
+		UIStyle.set_window_mode(DEFAULTS["window_mode"])
+	var aa_i := UIStyle.AA_LEVELS.map(func(e): return int(e[0])).find(int(DEFAULTS["aa"]))
+	if aa_i >= 0 and (controls["aa"] as GiltSelect).selected != aa_i:
+		(controls["aa"] as GiltSelect).select(aa_i)
+		UIStyle.set_aa_level(int(DEFAULTS["aa"]))
+	for k in ["music", "sfx"]:
+		(controls[k] as Range).value = float(DEFAULTS[k])
+		(controls[k + "_mute"] as BaseButton).button_pressed = bool(DEFAULTS[k + "_mute"])
+	for k in ["mute_unfocused", "reduce_motion", "fast_anim", "custom_cursor"]:
+		(controls[k] as BaseButton).button_pressed = bool(DEFAULTS[k])
+	for e in _extra:
+		if e.has("default") and controls.has(String(e["key"])):
+			(controls[String(e["key"])] as BaseButton).button_pressed = bool(e["default"])
+
+
+## The house dropdown look for an OptionButton (kept for the card browser's filters).
 static func style_dropdown(ob: OptionButton) -> void:
 	var n := UIStyle.flat(UIStyle.PANEL_INK, Color(UIStyle.BRONZE, 0.9), 1, 6)
 	var h := UIStyle.flat(UIStyle.PANEL_INK.lightened(0.04), Color(UIStyle.GOLD, 0.95), 1, 6)
@@ -151,7 +250,7 @@ static func style_dropdown(ob: OptionButton) -> void:
 		sb.content_margin_top = 4
 		sb.content_margin_bottom = 4
 		sb.border_width_top = 1
-	UIStyle.lift(n, UIStyle.DEPTH_RAISED)   # 2026-12-03: the softer button shadow (was 45 % / 4 px)
+	UIStyle.lift(n, UIStyle.DEPTH_RAISED)
 	UIStyle.lift_style(h, Color(UIStyle.GOLD, 0.25), 6, 0)
 	for st in ["normal", "focus"]:
 		ob.add_theme_stylebox_override(st, n)
@@ -165,8 +264,8 @@ static func style_dropdown(ob: OptionButton) -> void:
 	ob.add_theme_color_override("font_focus_color", UIStyle.TEXT)
 
 
-## The house dropdown look (style_dropdown) for any button that opens a list, e.g. a MenuButton
-## (CardBrowser.MultiFilter, 2026-12-03): the same ink well, bronze edge, gold hover and text colours.
+## The house dropdown look (style_dropdown) for any button that opens a list (the card browser's
+## MultiFilter MenuButton).
 static func style_dropdown_button(b: Button) -> void:
 	var n := UIStyle.flat(UIStyle.PANEL_INK, Color(UIStyle.BRONZE, 0.9), 1, 6)
 	var h := UIStyle.flat(UIStyle.PANEL_INK.lightened(0.04), Color(UIStyle.GOLD, 0.95), 1, 6)
@@ -191,230 +290,48 @@ static func style_dropdown_button(b: Button) -> void:
 		b.add_theme_color_override(k, UIStyle.GOLD_HI)
 
 
-func _volume_row(text: String, key: String, value: float, muted: bool, set_volume: Callable, set_muted: Callable) -> void:
-	var sl := HSlider.new()
-	sl.min_value = 0.0
-	sl.max_value = 1.0
-	sl.step = 0.05
-	sl.value = value
-	sl.custom_minimum_size = Vector2(SLIDER_W, 24)
-	sl.focus_mode = Control.FOCUS_NONE
-	style_slider(sl)
-	var last_tick := [int(floor(value / TICK_STEP + 0.001))]
-	sl.value_changed.connect(func(v: float):
-		set_volume.call(v)
-		var t := int(floor(v / TICK_STEP + 0.001))
-		if t != last_tick[0]:
-			last_tick[0] = t
-			Sfx.slider_tick())   # L1: a bead click per step (was the button hover cue)
-	if key == "sfx":
-		sl.drag_ended.connect(func(_c): Sfx.play("select"))
-	var row := _row(text, sl, key)
-	var sp := SpeakerToggle.new(muted)
-	sp.tooltip_text = "Mute %s" % text.to_lower().replace(" volume", "")
-	sp.toggled.connect(func(on: bool):
-		set_muted.call(on)
-		Sfx.play("toggle_on" if on else "toggle_off"))
-	sp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	(row.get_child(1) as HBoxContainer).add_child(sp)
-	controls[key + "_mute"] = sp
-
-
-## The house volume slider: a 6 px inset ink track, a gold fill up to the knob and an 18 px gold gem
-## knob that brightens on hover.
-static func style_slider(sl: HSlider) -> void:
-	var track := UIStyle.flat(Color(0.02, 0.016, 0.012, 0.95), Color(0, 0, 0, 0.7), 1, 3)
-	track.border_width_bottom = 0
-	track.border_width_left = 0
-	track.border_width_right = 0
-	track.content_margin_top = 3
-	track.content_margin_bottom = 3
-	var fill := UIStyle.flat(UIStyle.GOLD, Color(UIStyle.GOLD_HI, 0.8), 0, 3)
-	fill.border_width_top = 1
-	fill.content_margin_top = 3
-	fill.content_margin_bottom = 3
-	var fill_hi := UIStyle.flat(UIStyle.GOLD_HI, Color.WHITE, 0, 3)
-	fill_hi.border_width_top = 1
-	fill_hi.content_margin_top = 3
-	fill_hi.content_margin_bottom = 3
-	sl.add_theme_stylebox_override("slider", track)
-	sl.add_theme_stylebox_override("grabber_area", fill)
-	sl.add_theme_stylebox_override("grabber_area_highlight", fill_hi)
-	sl.add_theme_icon_override("grabber", gem_knob(false))
-	sl.add_theme_icon_override("grabber_highlight", gem_knob(true))
-	sl.add_theme_icon_override("grabber_disabled", gem_knob(false))
-
-
-static var _knobs := {}
-
-
-## The 18 px gold gem knob (drawn at 4x and downsampled; `lit` adds a soft glow). Cached.
-static func gem_knob(lit: bool) -> ImageTexture:
-	if _knobs.has(lit):
-		return _knobs[lit]
-	var px := 22
-	var n := px * 4
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var c := Vector2(n, n) / 2.0
-	var r := 18.0 * 4.0 / 2.0
-	for y in n:
-		for x in n:
-			var p := Vector2(x + 0.5, y + 0.5)
-			var d := p.distance_to(c)
-			if d > r + 10.0:
-				continue
-			if d > r:
-				if lit:
-					var a := 0.45 * (1.0 - (d - r) / 10.0)
-					img.set_pixel(x, y, Color(UIStyle.GOLD_HI, a))
-				continue
-			if d > r - 5.0:
-				img.set_pixel(x, y, Color("2a1a08"))
-				continue
-			# Faceted face: light from above-left, a darker lower-right, a white glint.
-			var k := clampf(((p - c).dot(Vector2(-0.6, -0.8)) / r + 1.0) / 2.0, 0.0, 1.0)
-			var col := Color("9a6416").lerp(Color("f2c25a"), k).lerp(Color("fff1b0"), maxf(0.0, k - 0.75) * 2.5)
-			if lit:
-				col = col.lightened(0.12)
-			if p.distance_to(c + Vector2(-r * 0.35, -r * 0.4)) < r * 0.22:
-				col = col.lerp(Color.WHITE, 0.7)
-			img.set_pixel(x, y, col)
-	img.resize(px, px, Image.INTERPOLATE_LANCZOS)
-	_knobs[lit] = ImageTexture.create_from_image(img)
-	return _knobs[lit]
-
-
-func _toggle(key: String, text: String, on: bool, toggled: Callable) -> HouseCheck:
-	var cb := HouseCheck.new(text, on)
-	cb.name = "Toggle_" + key
-	cb.custom_minimum_size = Vector2(form_width(), 40)
-	cb.toggled.connect(toggled)
-	add_child(cb)
-	controls[key] = cb
-	return cb
-
-
-## A settings toggle row: a CheckBox (so it keeps the toggle_on / toggle_off click and every
-## CheckBox API) drawn as a 20 px bronze-bevel box with a tick that draws on in 80 ms, the label
-## 12 px to its right, and a 6% gold highlight across the row on hover.
-class HouseCheck extends CheckBox:
-	const BOX := 20.0
-	## Tick drawn 0..1 (animated).
-	var tick: float = 0.0:
-		set(v):
-			tick = v
-			queue_redraw()
-	var _tw: Tween
-
-	func _init(t: String = "", on: bool = false) -> void:
-		text = t
-		button_pressed = on
-		tick = 1.0 if on else 0.0
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		add_theme_font_size_override("font_size", FONT)
-		var blank := ImageTexture.create_from_image(Image.create(int(BOX), int(BOX), false, Image.FORMAT_RGBA8))
-		for ic in ["checked", "unchecked", "checked_disabled", "unchecked_disabled"]:
-			add_theme_icon_override(ic, blank)
-		add_theme_constant_override("h_separation", UIStyle.sp("md"))
-		for st in ["normal", "pressed", "focus", "disabled"]:
-			var e := StyleBoxEmpty.new()
-			e.content_margin_left = 0
-			e.content_margin_right = UIStyle.sp("sm")
-			add_theme_stylebox_override(st, e)
-		for st in ["hover", "hover_pressed"]:
-			var h := UIStyle.flat(Color(UIStyle.GOLD, 0.06), Color(0, 0, 0, 0), 0, 6)
-			h.content_margin_left = 0
-			h.content_margin_right = UIStyle.sp("sm")
-			h.expand_margin_left = 6
-			add_theme_stylebox_override(st, h)
-		add_theme_color_override("font_color", UIStyle.TEXT)
-		add_theme_color_override("font_pressed_color", UIStyle.TEXT)
-		add_theme_color_override("font_hover_color", UIStyle.GOLD_HI)
-		add_theme_color_override("font_hover_pressed_color", UIStyle.GOLD_HI)
-		add_theme_color_override("font_focus_color", UIStyle.TEXT)
-		toggled.connect(_on_toggled)
-
-	func _on_toggled(on: bool) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		if UIStyle.reduce_motion or not is_inside_tree():
-			tick = 1.0 if on else 0.0
-			return
-		_tw = create_tween()
-		UIStyle.tween_token(_tw, self, "tick", 1.0 if on else 0.0, "tick")
-
-	func _draw() -> void:
-		var r := Rect2(Vector2(0, (size.y - BOX) / 2.0).round(), Vector2(BOX, BOX))
-		var hov := is_hovered()
-		# Bevel: dark socket, bronze rim (gold on hover), a light top edge.
-		draw_rect(r.grow(1.0), Color(0, 0, 0, 0.6), true)
-		draw_rect(r, UIStyle.PANEL_INK, true)
-		draw_rect(r, (UIStyle.GOLD if hov or button_pressed else UIStyle.BRONZE.lightened(0.15)), false, 1.5)
-		draw_line(r.position + Vector2(2, 1.5), Vector2(r.end.x - 2, r.position.y + 1.5), Color(1, 1, 1, 0.08), 1.0)
-		if tick > 0.0:
-			draw_rect(r.grow(-3.0), Color(UIStyle.GOLD, 0.16 * tick), true)
-			var a := r.position + Vector2(4.5, 10.5)
-			var m := r.position + Vector2(8.5, 14.5)
-			var b := r.position + Vector2(15.5, 5.5)
-			var l1 := a.distance_to(m)
-			var l2 := m.distance_to(b)
-			var len := (l1 + l2) * tick
-			var col := UIStyle.GOLD_HI
-			if len <= l1:
-				draw_line(a, a.lerp(m, len / l1), col, 2.6, true)
-			else:
-				draw_line(a, m, col, 2.6, true)
-				draw_line(m, m.lerp(b, (len - l1) / l2), col, 2.6, true)
-
-
-## Info icon (M batch, 10 Nov): an 18 px gold-rimmed "i" disc whose tooltip carries an explanation
-## (the statistics-sharing privacy note). It brightens on hover and shows the house tooltip.
+## Info icon (the Lucide "info", 15 px): its tooltip carries an explanation (the statistics-sharing
+## privacy note), wrapped at TIP_MAX_W. Dim at rest, pale gold on hover.
 class InfoDot extends Control:
-	const PX := 18.0
+	const PX := 15.0
 	## P batch (owner, 18 Nov): the tooltip wraps at this width (px) instead of one long line.
 	const TIP_MAX_W := 360.0
 	const TIP_PX := 15
 
 	func _init(tip: String = "") -> void:
 		tooltip_text = tip
-		custom_minimum_size = Vector2(PX, PX)
+		custom_minimum_size = Vector2(PX + 4.0, PX + 4.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		mouse_default_cursor_shape = Control.CURSOR_HELP
 		mouse_entered.connect(queue_redraw)
 		mouse_exited.connect(queue_redraw)
 
-	## The house tooltip's text, wrapped at TIP_MAX_W (narrower when the text is short).
+	## The tooltip's text, wrapped at TIP_MAX_W (narrower when the text is short).
 	func _make_custom_tooltip(for_text: String) -> Object:
-		var l := UIStyle.label(for_text, TIP_PX, UIStyle.TEXT, true)
+		var l := Gilt.body(for_text, TIP_PX, Gilt.PARCH, true)
 		l.name = "InfoTip"
 		l.custom_minimum_size.x = tip_width(for_text)
 		return l
 
 	## Width of the tooltip for `text`: its one-line width, at most TIP_MAX_W.
 	static func tip_width(text: String) -> float:
-		return minf(TIP_MAX_W, UIStyle.font_body().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TIP_PX).x + 2.0)
+		return minf(TIP_MAX_W, Gilt.body_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TIP_PX).x + 2.0)
 
 	func _draw() -> void:
 		var hov := get_global_rect().has_point(get_global_mouse_position())
-		var c := size / 2.0
-		var r := minf(size.x, size.y) / 2.0 - 1.0
-		draw_circle(c, r, Color(UIStyle.GOLD, 0.18 if hov else 0.08), true, -1.0, true)
-		draw_arc(c, r, 0.0, TAU, 28, UIStyle.GOLD_HI if hov else UIStyle.GOLD, 1.4, true)
-		var ink := UIStyle.GOLD_HI if hov else UIStyle.GOLD
-		draw_circle(c + Vector2(0, -r * 0.45), r * 0.13, ink, true, -1.0, true)
-		draw_line(c + Vector2(0, -r * 0.12), c + Vector2(0, r * 0.52), ink, 1.8, true)
+		var ic := Gilt.icon("info")
+		if ic != null:
+			draw_texture_rect(ic, Rect2((size - Vector2(PX, PX)) / 2.0, Vector2(PX, PX)), false, Gilt.GOLD_L if hov else Gilt.MUTED)
 
 
-## Mute toggle: a 24 px speaker with sound waves, struck through (and dimmed) while muted.
+## Mute toggle: the Lucide speaker (16 px, gold), struck through ("volume-x", dim) while muted.
 class SpeakerToggle extends Button:
 	func _init(muted: bool = false) -> void:
 		toggle_mode = true
 		button_pressed = muted
 		focus_mode = Control.FOCUS_NONE
 		flat = true
-		custom_minimum_size = Vector2(SPEAKER_PX + 8.0, SPEAKER_PX + 8.0)
+		custom_minimum_size = Vector2(SPEAKER_PX + 10.0, SPEAKER_PX + 10.0)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		set_meta(Sfx.BUTTON_META, "none")   # the toggled handler plays the latch
 		for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
@@ -424,23 +341,12 @@ class SpeakerToggle extends Button:
 		mouse_exited.connect(queue_redraw)
 
 	func _draw() -> void:
-		var c := size / 2.0
-		var s := SPEAKER_PX
 		var hov := is_hovered()
-		var muted := button_pressed
-		var col := UIStyle.GOLD_HI if hov else (UIStyle.TEXT_DIM if muted else UIStyle.GOLD)
+		var ic := Gilt.icon("volume-x" if button_pressed else "volume-2")
+		if ic == null:
+			return
+		var col := Gilt.GOLD_L if hov else (Gilt.DIM if button_pressed else Gilt.GOLD)
+		var r := Rect2((size - Vector2(SPEAKER_PX, SPEAKER_PX)) / 2.0, Vector2(SPEAKER_PX, SPEAKER_PX))
 		if hov:
-			draw_circle(c, s * 0.62, Color(UIStyle.GOLD, 0.12), true, -1.0, true)
-		var x0 := c.x - s * 0.42
-		var body := PackedVector2Array([Vector2(x0, c.y - s * 0.14), Vector2(x0 + s * 0.2, c.y - s * 0.14),
-			Vector2(x0 + s * 0.44, c.y - s * 0.36), Vector2(x0 + s * 0.44, c.y + s * 0.36),
-			Vector2(x0 + s * 0.2, c.y + s * 0.14), Vector2(x0, c.y + s * 0.14)])
-		draw_colored_polygon(body, col)
-		if muted:
-			var a := Vector2(c.x + s * 0.12, c.y - s * 0.16)
-			draw_line(a, a + Vector2(s * 0.3, s * 0.32), UIStyle.BAD, 2.2, true)
-			draw_line(a + Vector2(0, s * 0.32), a + Vector2(s * 0.3, 0), UIStyle.BAD, 2.2, true)
-		else:
-			var o := Vector2(x0 + s * 0.44, c.y)
-			draw_arc(o, s * 0.2, -0.9, 0.9, 10, col, 1.8, true)
-			draw_arc(o, s * 0.36, -0.9, 0.9, 12, Color(col, col.a * 0.7), 1.8, true)
+			draw_circle(size / 2.0, SPEAKER_PX * 0.75, Color(Gilt.GOLD, 0.08))
+		draw_texture_rect(ic, r, false, col)

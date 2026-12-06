@@ -1,0 +1,55 @@
+{
+  "id": 163,
+  "prompt": "The wooden medical crate from reference image 1 sits burning at the centre of the picture: a weathered plank box with its lid propped open, a dark iron hasp, rolled cloth bandages inside and a faded red cross painted on its front. Modest flames climb from the bandages and lick over the rim, and one bandage has slipped loose and curls into the fire. Three people sit close around it at eye level, shown only from the waist down: worn trousers, patched knees and muddy boots in a ring. Their bare hands reach in from the left, right and back toward the warmth, palms open to the flames, one pair rubbing together. It is a cold night at a small camp, with a few tents, a bare tree and a dark ridge behind them. The box sits in the middle third, and the lower quarter is plain dark ground. The light is a warm gold firelight with crimson on the cross, set in deep blue-black shadow, and the mood is quiet and weary. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The strokes are moderate and broad and blend into one another, edges are a mix of crisp and soft, and each hand is five or six strokes. Small broken marks appear only on the rough wood. There are no fine strands and no photographic detail. The picture is low-key, with near-black darks, strong local contrast and saturated colour. The background is painted in broad, soft, rounded strokes with lower contrast, never blurred. Vertical 2:3 portrait composition. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:51:46",
+  "rounds": [
+    {
+      "id": "20261204-234717-8ece",
+      "created": "2026-12-04T23:47:50",
+      "mode": "new",
+      "notes": "Three people sat around the medical box from Get well soon set on fire rubbing their hands together for warmth and holding them to the fire, focus on the box, just the hands and bottom half of the people allowed to be visible",
+      "reference": "",
+      "card_refs": [
+        86
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        34,
+        148
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "The wooden medical crate from reference image 1 sits burning at the centre of the picture: a weathered plank box with its lid propped open, a dark iron hasp, rolled cloth bandages inside and a faded red cross painted on its front. Modest flames climb from the bandages and lick over the rim, and one bandage has slipped loose and curls into the fire. Three people sit close around it at eye level, shown only from the waist down: worn trousers, patched knees and muddy boots in a ring. Their bare hands reach in from the left, right and back toward the warmth, palms open to the flames, one pair rubbing together. It is a cold night at a small camp, with a few tents, a bare tree and a dark ridge behind them. The box sits in the middle third, and the lower quarter is plain dark ground. The light is a warm gold firelight with crimson on the cross, set in deep blue-black shadow, and the mood is quiet and weary. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The strokes are moderate and broad and blend into one another, edges are a mix of crisp and soft, and each hand is five or six strokes. Small broken marks appear only on the rough wood. There are no fine strands and no photographic detail. The picture is low-key, with near-black darks, strong local contrast and saturated colour. The background is painted in broad, soft, rounded strokes with lower contrast, never blurred. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-234717-8ece-1.png",
+        "20261204-234717-8ece-2.png",
+        "20261204-234717-8ece-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:51:46",
+      "action": "replaced",
+      "round": "20261204-234717-8ece",
+      "option": 1,
+      "backup": "20261204-235146.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject the strokes are moderate and fairly broad: a hand is five or six strokes and a face about a dozen. Most strokes blend into neighbours of similar value and colour, edges are a mix of crisp and soft, and forms read first as solid, lit volumes. Small broken marks appear only as an accent on rough-textured surfaces, with calmer, more blended passages on skin, cloth and large planes; there are no fine individual strands, no cross-hatching, no photographic detail and no glossy rendered sheen. The picture is low-key and dark, with most of it in deep shadow and darks going to near-black, while a few small intense glowing accents and their rim light climb to bright values for strong local contrast. The colour stays strongly saturated throughout: deep blues and blue-blacks in the shadows, vivid yellow-greens and golds in the light, and touches of rich crimson, never greyed or washed out. The background and large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene elements there are a few large soft shapes with soft visible brush texture, and nothing is blurred, fogged or lens-like.",
+  "style_from": "163.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

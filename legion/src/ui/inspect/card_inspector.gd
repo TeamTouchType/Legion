@@ -1,23 +1,26 @@
 class_name CardInspector
 extends Control
-## Large, centred, read-only card inspection (F03-01): a big 2:3 card beside the full card
-## details (identity, tags, stats, Modifiers, rules, statuses, Rune counters), over a dimmed
-## screen. It only displays the redacted card view it is given; it never reads or changes game
-## state, so opening it can never select, target, play or cancel anything.
+## The Card Details modal (F03-01; Gilt redesign, owner 5 Dec 2026, card-details.png): a GiltModal 1140 x
+## 740 with the eyebrow "CARD DETAILS · UNIT", the card's name and the round close button; the big card on
+## the left (it flips to its rules on hover outside a match) with its pips line under it, and on the right
+## the tags, ATK / DEF with their base, the RULES sections, a live card's statuses and modifiers, and the
+## TRANSFORMATION LINE; View Art (the full illustration) and, from the deck builder, Add To Deck.
+## It only displays the redacted card view it is given; it never reads or changes game state, so opening
+## it can never select, target, play or cancel anything.
 ##
-## Reusable anywhere a card view dictionary exists (match, pile browser, deck builder):
+## Reusable anywhere a card view exists (match, pile browser, collection, deck builder):
 ##   var ins := CardInspector.open(some_control, card_view, func(): print("closed"))
-## `open` returns null for a view that must not be inspected (empty or hidden/face-down).
-## Close with the button, Esc or a click outside the panel; `close()` does the same from code.
-## A host that receives newer views can call `show_card(new_view)` or `refresh_open(finder)`.
+##   CardInspector.open(self, view, Callable(), from_rect, {"owned": true, "add": add_fn, "count": count_fn})
+## `open` returns null for a view that must not be inspected (empty or hidden/face-down). Close with the
+## button, Esc or a click outside the panel; `close()` does the same from code. A host that receives newer
+## views can call `show_card(new_view)` or `refresh_open(finder)`.
 
 ## Emitted once when the inspector closes.
 signal closed
 
-const DETAILS_W := 520.0
-## Details text is larger than in the sidebar: the inspector is read at a glance.
-const DETAILS_TEXT_SCALE := 1.2
-const PAD := 22.0
+## The modal and the big card (card-details.png).
+const MODAL_SIZE := Vector2(1140, 740)
+const CARD_SIZE := Vector2(320.9, 453.6)
 
 ## Inspectors currently open, oldest first (the last one is on top).
 static var _stack: Array = []
@@ -25,14 +28,18 @@ static var _stack: Array = []
 var _card: Dictionary = {}
 var _on_closed: Callable = Callable()
 var _closing: bool = false
-var _panel: HousePanel
-var _dim: ColorRect
+## Context: "owned" (bool: show the owned pips line), "add" (Callable(id) -> bool: Add To Deck),
+## "count" (Callable(id) -> int: copies in the deck being built), "deck_name" (String).
+var _opts: Dictionary = {}
+var _modal: GiltModal
 var _card_box: Control
 var _card_widget: CardWidget
-var _details: CardDetailsPanel
-## L23: the "Transforms into" section under the details.
+var _pips: CardPips
+var _details: CardInfo
 var _transform: TransformPreview
-var _scroll: ScrollContainer
+var _scroll: SmoothScroll
+var _view_art: GiltButton
+var _add: GiltButton
 var _sig: int = 0
 ## Where the card came from (global rect; empty: no fly) and the flying copy while it moves.
 var _from: Rect2 = Rect2()
@@ -49,14 +56,16 @@ static func is_inspectable(card: Dictionary) -> bool:
 
 ## Opens an inspector as a full-rect child of `parent` showing `card`. Returns it, or null when
 ## the card is not inspectable. `on_closed` is called once after it closes. `from` (a global rect,
-## optional) is where the card was on screen: the big card flies out of it and back into it on close
-## (design review #87).
-static func open(parent: Node, card: Dictionary, on_closed: Callable = Callable(), from: Rect2 = Rect2()) -> CardInspector:
+## optional) is where the card was on screen: the big card flies out of it and back into it on close.
+## `opts`: see `_opts` (collection and deck builder context).
+static func open(parent: Node, card: Dictionary, on_closed: Callable = Callable(), from: Rect2 = Rect2(),
+		opts: Dictionary = {}) -> CardInspector:
 	if parent == null or not is_inspectable(card):
 		return null
 	var ins := CardInspector.new()
 	ins._on_closed = on_closed
 	ins._from = from
+	ins._opts = opts
 	ins._build()
 	parent.add_child(ins)
 	ins.show_card(card)
@@ -67,8 +76,7 @@ static func open(parent: Node, card: Dictionary, on_closed: Callable = Callable(
 
 
 ## M7: the on-screen global rect of `w` to fly the inspector's card out of, or an empty rect (no
-## fly) when `w` is missing, hidden, or scrolled entirely out of a clipping ancestor (a catalogue
-## cell far down a scroll list would otherwise fly in from off screen).
+## fly) when `w` is missing, hidden, or scrolled entirely out of a clipping ancestor.
 static func source_rect(w: Control) -> Rect2:
 	if w == null or not is_instance_valid(w) or not w.is_visible_in_tree():
 		return Rect2()
@@ -104,7 +112,7 @@ static func close_topmost() -> bool:
 
 ## Re-reads every open inspector's card: `finder` takes the card uid and returns the current
 ## visible card view ({} when it is gone or no longer visible, which closes the inspector).
-## Definition views (negative uid, e.g. from the game log) have no live instance and are kept.
+## Definition views (negative uid) have no live instance and are kept.
 static func refresh_open(finder: Callable) -> void:
 	for ins in _stack.duplicate():
 		var uid: int = ins.card_uid()
@@ -133,14 +141,44 @@ func card_uid() -> int:
 	return int(_card.get("uid", -1))
 
 
-## The details panel (tests read its text).
-func details() -> CardDetailsPanel:
+## The information column (tests read its text).
+func details() -> CardInfo:
 	return _details
 
 
-## L23: the "Transforms into" section (visible only for a card that transforms).
+## L23: the transformation line (visible only for a card in a chain).
 func transform_preview() -> TransformPreview:
 	return _transform
+
+
+## The modal (eyebrow, title, close button, footer).
+func modal() -> GiltModal:
+	return _modal
+
+
+## The Add To Deck button (null outside the deck builder).
+func add_button() -> GiltButton:
+	return _add
+
+
+## The View Art button.
+func view_art_button() -> GiltButton:
+	return _view_art
+
+
+## The big card.
+func card_widget() -> CardWidget:
+	return _card_widget
+
+
+## The pips line under the card (hidden in a match).
+func pips() -> CardPips:
+	return _pips
+
+
+## True when `c` is a live card of a match (an instance uid), not a catalogue or definition view.
+static func is_live(c: Dictionary) -> bool:
+	return int(c.get("uid", -1)) >= 0
 
 
 ## Shows `c` (rebuilds only when it changed). A non-inspectable view closes the inspector.
@@ -157,19 +195,59 @@ func show_card(c: Dictionary) -> void:
 	var face := c.duplicate()
 	face["face_up"] = true     # your own face-down Trap/Spell is read here, not drawn as a back
 	_card_widget.setup(face, "big")
-	_panel.set_tag(String(c.get("category", "")).replace("_", " "))
+	_card_widget.flip_on_hover = not is_live(c)
 	_layout_card()
+	_modal.set_eyebrow("Card details · %s" % CollectionUi.category_word(c))
+	_modal.set_title(String(c.get("name", "")))
 	var keep := _scroll.scroll_vertical
-	# D14: a Spell / Trap / Power has no stats section, so its rules read larger and fill the column.
-	_details.text_scale = DETAILS_TEXT_SCALE if CardDetailsPanel.is_unit_view(c) else DETAILS_TEXT_SCALE * 1.3
 	_details.show_card(c)
 	_transform.show_for(c)
+	_refresh_context()
 	_scroll.set_deferred("scroll_vertical", keep if same_card else 0)
 
 
+## The pips line and Add To Deck for the current context (after an add, too).
+func _refresh_context() -> void:
+	var id := int(_card.get("id", -1)) if _card.get("id") != null else -1
+	var owned := bool(_opts.get("owned", false)) and not is_live(_card) and id >= 0
+	_pips.visible = owned
+	if owned:
+		if CardBrowser.is_transform_only(id):
+			_pips.set_form()
+			_pips.suffix = ""
+		elif _opts.has("count"):
+			var n: int = int((_opts["count"] as Callable).call(id))
+			_pips.set_owned(PlayerProfile.owned_count(id))
+			var dn := String(_opts.get("deck_name", ""))
+			_pips.suffix = ("  ·  %d in %s" % [n, dn]) if n > 0 and dn != "" else (("  ·  %d in deck" % n) if n > 0 else "")
+		else:
+			_pips.set_owned(PlayerProfile.owned_count(id))
+			_pips.suffix = usage_suffix(id)
+		_pips.queue_redraw()
+	if _add != null:
+		var can: bool = id >= 0 and not CardBrowser.is_transform_only(id)
+		if _opts.has("can_add"):
+			can = can and bool((_opts["can_add"] as Callable).call(id))
+		_add.disabled = not can
+
+
+## " · 2 in Embers of Drakmoor" (one saved deck holds it), " · in 3 decks", or "" (none).
+static func usage_suffix(id: int) -> String:
+	var hits: Array = []
+	for dk in DeckStore.list():
+		var n: int = (dk["cards"] as Array).count(id)
+		if n > 0:
+			hits.append([String(dk["name"]), n])
+	if hits.is_empty():
+		return ""
+	if hits.size() == 1:
+		return "  ·  %d in %s" % [hits[0][1], hits[0][0]]
+	return "  ·  in %d decks" % hits.size()
+
+
 ## Closes the inspector (idempotent), then runs the on_closed callback. It counts as closed at once
-## (open_count, closed); on screen it fades out with `panel_out` while the card flies back to where
-## it came from, then frees itself. Hidden at once when not in the tree.
+## (open_count, closed); on screen it fades out while the card flies back to where it came from, then
+## frees itself. Hidden at once when not in the tree.
 func close() -> void:
 	if _closing:
 		return
@@ -191,8 +269,7 @@ func close() -> void:
 	if UIStyle.reduce_motion:
 		tw.tween_property(self, "modulate:a", 0.0, UIStyle.motion("reduced"))
 	else:
-		UIStyle.tween_token(tw, _panel, "modulate:a", 0.0, "panel_out")
-		UIStyle.tween_token(tw, _dim, "modulate:a", 0.0, "panel_out")
+		UIStyle.tween_token(tw, _modal, "modulate:a", 0.0, "panel_out")
 		if _fly(_card_widget.get_global_rect(), _from, false) != null:
 			tw.tween_interval(UIStyle.motion("card_move") * FLY_K)
 	tw.chain().tween_callback(queue_free)
@@ -203,82 +280,105 @@ func _exit_tree() -> void:
 
 
 func _build() -> void:
+	name = "CardInspector"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = UiLayers.CARD_INSPECTOR
 	z_as_relative = false
-	var dim := ColorRect.new()
-	_dim = dim
-	dim.color = Color(0, 0, 0, 0.7)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.gui_input.connect(func(ev):
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-			close())
-	add_child(dim)
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(cc)
-	_panel = HousePanel.new("Card details", "", Vector2(PAD - HousePanel.ACCENT_W, PAD), 10)
-	_panel.arm = 20.0
-	cc.add_child(_panel)
+	_modal = GiltModal.new("Card details", "", MODAL_SIZE)
+	_modal.locked = true        # this inspector handles Esc, the close button and the scrim itself
+	_modal.close_button.pressed.disconnect(_modal.close)
+	_modal.close_button.pressed.connect(close)
+	_modal.gui_input.connect(_on_scrim_input)
+	add_child(_modal)
+	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	_panel.body.add_child(row)
+	row.name = "Row"
+	row.add_theme_constant_override("separation", 44)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_modal.body.add_child(row)
+	var col := VBoxContainer.new()
+	col.name = "CardColumn"
+	col.add_theme_constant_override("separation", 14)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
 	_card_box = Control.new()
+	_card_box.name = "CardBox"
 	_card_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_card_box)
+	_card_box.custom_minimum_size = CARD_SIZE
+	col.add_child(_card_box)
+	# card-details.png: a warm glow and a deep drop shadow under the big card.
+	_card_box.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, CARD_SIZE)
+		var rad := 24.0 * CARD_SIZE.x / GiltCardFace.W
+		GiltDraw.shadow(_card_box, r, Color(0, 0, 0, 0.8), 32.0, 16.0, rad)
+		GiltDraw.shadow(_card_box, r, Color(0.91, 0.706, 0.353, 0.2), 24.0, 0.0, rad))
 	_card_widget = CardWidget.new()
 	_card_widget.auto_hover = false
 	_card_widget.show_tooltip = false
-	# The card takes hover (its status icons name themselves) but is not a button.
+	# The card takes hover (status icons name themselves; it flips outside a match) but is not a button.
 	_card_widget.mouse_filter = Control.MOUSE_FILTER_PASS
 	_card_widget.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	_card_box.add_child(_card_widget)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	col.custom_minimum_size.x = DETAILS_W
-	row.add_child(col)
-	var head := HBoxContainer.new()
-	col.add_child(head)
-	# F04-16: no "Esc or click outside" hint; Esc and click-outside still close. The Close button sits
-	# at the right with a gold hairline under the header so it reads as a deliberate title bar.
-	var lead := Control.new()
-	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(lead)
-	var x := UIStyle.button("Close", 15)
-	x.custom_minimum_size = Vector2(100, 36)
-	x.pressed.connect(close)
-	head.add_child(x)
-	var rule := ColorRect.new()
-	rule.color = Color(UIStyle.GOLD, 0.35)
-	rule.custom_minimum_size = Vector2(0, 1)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(rule)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pips = CardPips.new()
+	_pips.name = "Pips"
+	_pips.font_px = 14
+	_pips.custom_minimum_size = Vector2(CARD_SIZE.x, 20)
+	_pips.visible = false
+	col.add_child(_pips)
+	_scroll = SmoothScroll.new()
+	_scroll.name = "InfoScroll"
+	_scroll.theme = CollectionUi.scroll_theme()
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(_scroll)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(body)
-	_details = CardDetailsPanel.new()
-	_details.text_scale = DETAILS_TEXT_SCALE
-	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(_details)
-	# L23: "Transforms into" (hidden unless the card transforms). Its preview opens the next card's inspector
-	# on top of this one, so the chain can be walked and each one closes back to the last.
+	row.add_child(_scroll)
+	var info := VBoxContainer.new()
+	info.name = "Info"
+	info.add_theme_constant_override("separation", 20)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scroll.add_child(info)
+	_details = CardInfo.new(17.0)
+	info.add_child(_details)
+	# L23: the transformation line; a stage opens that card's details on top of this one, so the chain
+	# can be walked and each one closes back to the last.
 	_transform = TransformPreview.new()
 	_transform.open_requested.connect(func(v: Dictionary, from: Rect2) -> void:
 		if not _closing and is_inside_tree():
-			CardInspector.open(get_parent(), v, Callable(), from))
-	body.add_child(_transform)
+			CardInspector.open(get_parent(), v, Callable(), from, _opts))
+	info.add_child(_transform)
+	_view_art = GiltButton.new("View art", "secondary", "image")
+	_view_art.name = "ViewArt"
+	_view_art.pressed.connect(func(): ArtViewer.open(self, _card))
+	_modal.footer.add_child(_view_art)
+	if _opts.has("add"):
+		_add = GiltButton.new("Add to deck", "primary")
+		_add.name = "AddToDeck"
+		_add.custom_minimum_size.x = 280.0
+		_add.height = 54.0
+		_add.pressed.connect(_on_add)
+		_modal.footer.add_child(_add)
 	resized.connect(_relayout)
 
 
-## Sizes the card (2:3, never stretched) and the details column for the current screen size.
+func _on_add() -> void:
+	var id := int(_card.get("id", -1))
+	if id < 0 or not _opts.has("add"):
+		return
+	(_opts["add"] as Callable).call(id)
+	_refresh_context()
+
+
+func _on_scrim_input(e: InputEvent) -> void:
+	var mb := e as InputEventMouseButton
+	if mb == null or not mb.pressed or not (mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]):
+		return
+	if not _modal.panel.get_global_rect().has_point(mb.global_position):
+		close()
+		_modal.accept_event()
+
+
+## Sizes and places the big card for the current screen size.
 func _relayout() -> void:
 	if _card_box == null:
 		return
@@ -286,34 +386,26 @@ func _relayout() -> void:
 
 
 func _layout_card() -> void:
-	var s := size if size.x > 100.0 else Vector2(1600, 1000)
-	var card_h := clampf(s.y * 0.72, 340.0, 780.0)
-	var card_w := card_h * 2.0 / 3.0
-	var room := s.x * 0.96 - DETAILS_W - 24.0 - 2.0 * PAD
-	if card_w > room:
-		card_w = maxf(180.0, room)
-		card_h = card_w * 1.5
-	_card_box.custom_minimum_size = Vector2(card_w, card_h)
-	_card_box.size = Vector2(card_w, card_h)
-	GameUi.resize_card(_card_widget, Vector2(card_w, card_h))
+	_card_box.custom_minimum_size = CARD_SIZE
+	GameUi.resize_card(_card_widget, CARD_SIZE)
 	_card_widget.position = Vector2.ZERO
-	_scroll.custom_minimum_size.y = card_h - 48.0
-	_panel.reset_size()
 
 
 func _appear() -> void:
 	if not is_inside_tree():
 		return
-	# The panel's own appear plays panel_open and its motion (a 120 ms fade under reduce motion).
-	_panel.appear()
+	Sfx.play("panel_open")
 	if UIStyle.reduce_motion:
 		return
-	_dim.modulate.a = 0.0
-	UIStyle.tween_token(create_tween(), _dim, "modulate:a", 1.0, "hover")
+	_modal.modulate.a = 0.0
+	_modal.panel.scale = Vector2(0.97, 0.97)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_modal, "modulate:a", 1.0, UIStyle.dur(0.16))
+	tw.tween_property(_modal.panel, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if _from.size.x < 4.0:
 		return
-	# The card flies from its place on the board once the panel is laid out (next frame; a one-shot
-	# signal rather than an await, so nothing stays suspended if the inspector is freed first).
+	# The card flies from its place once the panel is laid out (next frame; a one-shot signal rather
+	# than an await, so nothing stays suspended if the inspector is freed first).
 	_card_widget.modulate.a = 0.0
 	get_tree().process_frame.connect(_fly_in, CONNECT_ONE_SHOT)
 
@@ -326,13 +418,12 @@ func _fly_in() -> void:
 		_card_widget.modulate.a = 1.0
 
 
-## M7: the big card's resting global rect: where it sits once the panel's appear pop is over (the
-## rect inside the panel at scale 1).
+## M7: the big card's resting global rect: where it sits once the panel's appear pop is over.
 func rest_rect() -> Rect2:
-	var ps := _panel.scale
-	_panel.scale = Vector2.ONE
+	var ps := _modal.panel.scale
+	_modal.panel.scale = Vector2.ONE
 	var r := _card_widget.get_global_rect()
-	_panel.scale = ps
+	_modal.panel.scale = ps
 	return r
 
 
@@ -369,8 +460,6 @@ func _fly(a: Rect2, b: Rect2, landing: bool) -> CardWidget:
 		_card_widget.modulate.a = 0.0
 	var d := UIStyle.motion("card_move") * FLY_K
 	var tw := g.create_tween()
-	# M7: a landing flight re-reads the card's resting rect every step, so it ends exactly where the
-	# card sits even when the panel's layout settles (or the window resizes) during the flight.
 	tw.tween_method(func(t: float) -> void:
 		if not is_instance_valid(g):
 			return

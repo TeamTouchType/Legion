@@ -5,16 +5,18 @@ extends RefCounted
 ## to desktop), the interface settings popup and the confirmation dialogs for leaving or conceding.
 
 const SETTINGS_W := 400.0
-## M9 (owner, 9 Nov): the Menu button is an icon (a drawn three-bar glyph, MenuGlyph), square at the
-## strip's small button height, immediately left of the opponent's plate (PLATE_GAP between them).
-const MENU_BUTTON := Vector2(36, 36)
+## Gilt field (owner 5 Dec 2026; field.png "Top Tools"): the Menu button is a 38 px square Gilt tool with the
+## Lucide menu icon, the rules book (appendix) left of it, 8 px apart, ending just left of the sidebar.
+const MENU_BUTTON := Vector2(FieldGeo.TOOL, FieldGeo.TOOL)
 ## P batch B6 (owner, 18 Nov): Chat beside it is an icon button of the same size (was a 96 px text button).
 const CHAT_BUTTON := MENU_BUTTON
 const PLATE_GAP := 12.0
+## Gap between the top tools' right edge and the sidebar (field.png: 1246 to 1268).
+const SIDEBAR_GAP := FieldGeo.SIDE_X - (FieldGeo.TOOLS_X + 2.0 * FieldGeo.TOOL + FieldGeo.TOOL_GAP)
 ## M4 (owner, 9 Nov): the series score sits at the top of the in-game menu. The scoreboard plaque
 ## scales down to fit SERIES_W (px) and fits each name into SERIES_NAME_MAX (px at full size).
 const SERIES_W := 340.0
-const SERIES_NAME_MAX := 96.0
+const SERIES_NAME_MAX := 124.0
 ## Veil behind the in-game settings (design review #13: the standard modal veil).
 const SETTINGS_VEIL := Color(0, 0, 0, 0.55)
 ## In-game menu opening (design review #14): it grows out of the Menu button corner.
@@ -78,29 +80,24 @@ func build_top_strip() -> void:
 	row.offset_left = UIStyle.sp("md")
 	row.offset_right = -UIStyle.sp("lg")   # layout() ends it at the opponent's plate
 	# M9: level with the top of the opponent's plate.
-	row.offset_top = GameBoardView.OPP_PLATE_Y
-	row.offset_bottom = GameBoardView.OPP_PLATE_Y + MENU_BUTTON.y - GameScreen.TOP_H
-	row.add_theme_constant_override("separation", UIStyle.sp("md"))
+	row.offset_top = FieldGeo.TOOLS_Y
+	row.offset_bottom = FieldGeo.TOOLS_Y + MENU_BUTTON.y - GameScreen.TOP_H
+	row.add_theme_constant_override("separation", int(FieldGeo.TOOL_GAP))
 	top_strip.add_child(row)
 	_row = row
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gap)
-	conn_label = UIStyle.label("", 14, UIStyle.MUTED)
+	conn_label = Gilt.eyebrow("", 14, Gilt.BAD, 1.0)
 	conn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(conn_label)
 	# M9 (owner, 9 Nov): an icon button, no "Menu" text (the tooltip names it).
-	var menu_b := UIStyle.secondary_button("", 15)
+	var menu_b := FieldButton.tool("menu")
 	menu_b.name = "MenuButton"
 	menu_b.custom_minimum_size = MENU_BUTTON
 	menu_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	menu_b.tooltip_text = "Menu"
 	menu_b.pressed.connect(toggle)
-	var glyph := MenuGlyph.new()
-	glyph.name = "MenuGlyph"
-	menu_b.add_child(glyph)
-	menu_b.mouse_entered.connect(glyph.queue_redraw)
-	menu_b.mouse_exited.connect(glyph.queue_redraw)
 	row.add_child(menu_b)
 	menu_button = menu_b
 	# A1 / A2: Chat sits right before Menu; the spectator badge (and Watch button) before Chat.
@@ -164,12 +161,12 @@ func build_popups() -> void:
 			["quit", "Quit to desktop", func(): confirm_forfeit(true)]]:
 		var key := String(it[0])
 		if key == "concede":
-			var rule := Ornate.Rule.new(Color(UIStyle.GOLD, 0.45), true, 10.0)
+			var rule := GiltRule.new(true, true, 7.0)
 			rule.name = "DestructiveDivider"
 			gmv.add_child(rule)
-		var gb := UIStyle.danger_button(it[1], 16) if key in DANGER_ITEMS else UIStyle.secondary_button(it[1], 16)
+		var gb := FieldButton.danger(it[1], 13) if key in DANGER_ITEMS else FieldButton.secondary(it[1], 13)
 		gb.name = "Menu_" + key
-		gb.custom_minimum_size = Vector2(230, 42)
+		gb.custom_minimum_size = Vector2(240, 42)
 		gb.pressed.connect(it[2])
 		gmv.add_child(gb)
 		items[it[0]] = gb
@@ -179,14 +176,13 @@ func build_popups() -> void:
 	# menu's Settings), centred on the board over the standard veil, with a 44 px Close.
 	settings_veil = ColorRect.new()
 	settings_veil.name = "SettingsVeil"
-	settings_veil.color = SETTINGS_VEIL
+	settings_veil.color = Gilt.DIM_SCRIM
 	settings_veil.visible = false
 	settings_veil.z_index = UiLayers.GAME_MENU
 	settings_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	settings_veil.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: close_settings())
 	gs.add_child(settings_veil)
-	var set_plate := HousePanel.new("Settings", "In game", Vector2(28, 24), UIStyle.sp("md"))
-	set_plate.arm = 18.0
+	var set_plate := HousePanel.new("In game", "", Vector2(36, 28), 18)
 	settings_popup = set_plate
 	settings_popup.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	settings_popup.visible = false
@@ -194,15 +190,14 @@ func build_popups() -> void:
 	gs.add_child(settings_popup)
 	settings_popup.visibility_changed.connect(func(): settings_veil.visible = settings_popup.visible)
 	var sv := set_plate.body
-	var head := set_plate.add_headline("Settings", 28, false, 10.0, false)
-	set_plate.set_meta(&"headline", TitleText.apply(head, TitleText.Tier.SCREEN, 28))
+	set_plate.add_headline("Settings", 30, false, 10.0, false)
 	settings_form = SettingsForm.new(func(_on): gs.fx.finish_all(); gs.render_all())
 	sv.add_child(settings_form)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var cl := UIStyle.size_button(UIStyle.secondary_button("Close", 15), "standard")
+	var cl := FieldButton.secondary("Close", 14)
 	cl.name = "Close"
-	cl.custom_minimum_size.x = 160
+	cl.custom_minimum_size = Vector2(180, 44)
 	cl.pressed.connect(close_settings)
 	row.add_child(cl)
 	sv.add_child(row)
@@ -227,11 +222,11 @@ func _build_series(parent: Control) -> void:
 	_sb_holder.add_child(scoreboard)
 	scoreboard.laid_out.connect(_fit_scoreboard)
 	scoreboard.visibility_changed.connect(func(): series_box.visible = scoreboard.visible)
-	series_status = UIStyle.label("", 13, UIStyle.MUTED)
+	series_status = Gilt.eyebrow("", 13, Gilt.MUTED, 1.0)
 	series_status.name = "SeriesStatus"
 	series_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	series_box.add_child(series_status)
-	var rule := Ornate.Rule.new(Color(UIStyle.GOLD, 0.45), true, 10.0)
+	var rule := GiltRule.new(true, true, 7.0)
 	rule.name = "SeriesDivider"
 	series_box.add_child(rule)
 
@@ -264,18 +259,15 @@ func layout(w: float) -> void:
 	_row.offset_right = -(top_strip.size.x - menu_anchor_right())
 
 
-## M9: x (screen-local) of the Menu button's right edge: PLATE_GAP left of the opponent's plate.
+## x (screen-local) of the Menu button's right edge: SIDEBAR_GAP left of the sidebar (field.png).
 func menu_anchor_right() -> float:
-	var plates: Array = gs.board.plates if gs.board != null else []
-	if plates.is_empty():
-		return gs.size.x - gs.sidebar_w - UIStyle.sp("lg")
-	return (plates[0] as Control).position.x - PLATE_GAP
+	return gs.size.x - gs.sidebar_w - SIDEBAR_GAP
 
 
 ## M9: the top edge of a popover opened from the top-right button row (menu, chat, lobby list): just
 ## under the buttons, which sit level with the opponent's plate.
 static func popup_top() -> float:
-	return GameBoardView.OPP_PLATE_Y + MENU_BUTTON.y + POPUP_GAP
+	return FieldGeo.TOOLS_Y + MENU_BUTTON.y + POPUP_GAP
 
 
 ## M9: places the in-game menu under the Menu button, right edges aligned (it grows out of that

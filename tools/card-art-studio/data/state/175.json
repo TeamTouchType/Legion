@@ -1,0 +1,56 @@
+{
+  "id": 175,
+  "prompt": "An elderly earth mage, Councillor of The Order, towers on a mossy rocky outcrop, seen from a low angle. He has a long grey-green beard, a crown of branching antlers and leaves, leaf-woven hair, and olive-green robes under a dark wine-red cloak and sash. His right hand grips a tall, plain gnarled wooden staff with only a few leaves; pale-green runes glow at its forked top. His vine-bound left arm reaches out, open hand commanding. Only open air is behind him. Ribbons of pale-green magic swirl around him with a few floating stones, and far below at the right a small armoured army with spears halts. Beyond rise ordinary mountain ranges, green slopes and rocky peaks under a cloudy blue sky. Vertical 2:3 portrait composition, with sky above the staff and the ledge and robe hem below. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Short directional strokes read first as solid, lit volumes, mostly blending into similar neighbours, with mixed crisp and soft edges; broken marks only accent leaves, bark and stone. A face is about a dozen strokes, a hand five or six. No individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail. The picture is dark and low-key, with near-black shadows and firm contrast. Moderately saturated olive, moss, brown and wine red are rimmed by luminous pale-green light. The background is painted loosely in broad, soft-edged, rounded blending strokes, lower in contrast, with mountains and soldiers as a few large soft shapes, never blurred. Majestic, overwhelming arcane mood. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "An elderly earth mage, Councillor of The Order, seen from a low angle on a mossy rocky outcrop: a long grey-green beard, a crown of branching antlers and leaves, hair woven with leaves, olive-green robes under a dark wine-red cloak and sash. His right hand grips a gnarled vine-wrapped wooden staff whose branching top glows with pale-green runes; his left arm, bound in vines, reaches out with an open hand. Behind him rises a tall carved standing stone with glowing green runes, ribbons of pale-green magic swirl around him with a few drifting leaves and floating stones, and far below at the right stands a small armoured army with spears. Behind, tall ruined rock spires with greenery and a cloudy blue sky. Vertical 2:3 portrait composition: the sky continues above the staff, the ledge and robe hem below. A hand-painted 2D digital painting with visible brush texture in every shape, not a 3D render, not low-poly, not flat vector art. Short directional strokes read first as solid, lit volumes, mostly blending into similar neighbours with mixed crisp and soft edges; broken marks only accent leaves, bark and stone. A face is about a dozen strokes, a hand five or six; no individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy render. Dark, low-key, near-black shadows, firm contrast, moderately saturated olive, moss, brown and wine red, rimmed by luminous pale-green light. The background is painted loosely in broad, soft-edged, rounded blending strokes, lower in contrast and detail, spires and soldiers as a few large soft shapes, never blurred or misted. Commanding, ancient, arcane mood. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T00:33:14"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:33:14",
+  "rounds": [
+    {
+      "id": "20261205-003020-5e1a",
+      "created": "2026-12-05T00:31:08",
+      "mode": "change",
+      "notes": "Remove the big wooden shield from behind him, make his staff a bit less adorned with plant matter and leaves and stuff, make the background more regular mountains instead of columns of stone",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-003020-5e1a-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "An elderly earth mage, Councillor of The Order, towers on a mossy rocky outcrop, seen from a low angle. He has a long grey-green beard, a crown of branching antlers and leaves, leaf-woven hair, and olive-green robes under a dark wine-red cloak and sash. His right hand grips a tall, plain gnarled wooden staff with only a few leaves; pale-green runes glow at its forked top. His vine-bound left arm reaches out, open hand commanding. Only open air is behind him. Ribbons of pale-green magic swirl around him with a few floating stones, and far below at the right a small armoured army with spears halts. Beyond rise ordinary mountain ranges, green slopes and rocky peaks under a cloudy blue sky. Vertical 2:3 portrait composition, with sky above the staff and the ledge and robe hem below. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Short directional strokes read first as solid, lit volumes, mostly blending into similar neighbours, with mixed crisp and soft edges; broken marks only accent leaves, bark and stone. A face is about a dozen strokes, a hand five or six. No individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail. The picture is dark and low-key, with near-black shadows and firm contrast. Moderately saturated olive, moss, brown and wine red are rimmed by luminous pale-green light. The background is painted loosely in broad, soft-edged, rounded blending strokes, lower in contrast, with mountains and soldiers as a few large soft shapes, never blurred. Majestic, overwhelming arcane mood. No text, no frame, no border.",
+      "images": [
+        "20261205-003020-5e1a-1.png",
+        "20261205-003020-5e1a-2.png",
+        "20261205-003020-5e1a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:33:14",
+      "action": "replaced",
+      "round": "20261205-003020-5e1a",
+      "option": 1,
+      "backup": "20261205-003314.webp",
+      "prev_prompt": "An elderly earth mage, Councillor of The Order, seen from a low angle on a mossy rocky outcrop: a long grey-green beard, a crown of branching antlers and leaves, hair woven with leaves, olive-green robes under a dark wine-red cloak and sash. His right hand grips a gnarled vine-wrapped wooden staff whose branching top glows with pale-green runes; his left arm, bound in vines, reaches out with an open hand. Behind him rises a tall carved standing stone with glowing green runes, ribbons of pale-green magic swirl around him with a few drifting leaves and floating stones, and far below at the right stands a small armoured army with spears. Behind, tall ruined rock spires with greenery and a cloudy blue sky. Vertical 2:3 portrait composition: the sky continues above the staff, the ledge and robe hem below. A hand-painted 2D digital painting with visible brush texture in every shape, not a 3D render, not low-poly, not flat vector art. Short directional strokes read first as solid, lit volumes, mostly blending into similar neighbours with mixed crisp and soft edges; broken marks only accent leaves, bark and stone. A face is about a dozen strokes, a hand five or six; no individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy render. Dark, low-key, near-black shadows, firm contrast, moderately saturated olive, moss, brown and wine red, rimmed by luminous pale-green light. The background is painted loosely in broad, soft-edged, rounded blending strokes, lower in contrast and detail, spires and soldiers as a few large soft shapes, never blurred or misted. Commanding, ancient, arcane mood. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from many short, directional strokes that read first as solid, lit volumes. Most strokes blend into neighbours of similar value and colour, with a mix of crisp and soft edges, and more broken, angular marks only as an accent where a surface has texture. A face is about a dozen strokes and a hand five or six, so fine detail is sparse: no individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key, with near-black shadows, mid-tones sitting mostly in the lower half of the value range and only small highlights climbing to a light but not white value, giving firm contrast. The colour is moderately saturated, with deep olive and moss greens, warm browns and dark wine reds, lifted by a cool, luminous pale-green accent light that rims the edges. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, and any scene elements in it are reduced to a few large soft shapes with the brush texture still visible, never blurred, misted or photographic.",
+  "style_from": "175.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

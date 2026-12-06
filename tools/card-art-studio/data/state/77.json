@@ -1,0 +1,56 @@
+{
+  "id": 77,
+  "prompt": "A hooded female earth mage stands in a slight three-quarter view, gazing calmly at the viewer, with a steady, plain-featured face. Her layered cloak falls in soft, flowing folds of cloth: deep olive and moss green mixed with charcoal-black panels, an off-white linen underrobe showing at the collar and hem, and a small copper brooch at the throat, with copper pendants on a dark belt. Her raised left hand is open beneath three softly glowing light-blue spiral runes. Her right arm cradles an old, worn leather-bound book, its cracked brown cover held half open on yellowing pages, a pressed green leaf tucked between them. A dark tree trunk and foliage frame the left; to the right lies a slate-blue mountain valley with rocky spires, a pale winding river and a cloudy sky. In this vertical 2:3 portrait composition, canopy and cloudy sky continue above the hood and runes, and the cloak hem spreads over a mossy hillside below. Warm directional light comes from the right; the runes are the one small, clean, saturated glow. The mood is quiet, watchful power. It is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Short, slightly tapered strokes mostly blend into neighbours of similar value, with mixed crisp and soft edges, so forms read as solid, lit volumes first. Cloth is calm and blended, and broken marks appear only lightly on the foliage. Strokes are large: a hand takes five or six strokes and a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy rendering. The picture is dark and low-key, with near-black pockets, warm highlights on lit edges and firm contrast. The background is painted loosely in broad, soft, rounded, gently blended strokes with lower contrast and little detail, never blurred. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded female earth mage stands in a slight three-quarter view, gazing calmly at the viewer. Her deep olive-green cloak is layered with leaf-like folds, fastened by a small copper diamond brooch, with copper diamond pendants hanging from a dark belt. Her raised left hand is open beneath three glowing green spiral runes linked by a leafy vine. Her right hand grips a twisted wooden staff bound with copper rune bands and sprouting fresh leaves at its forked top. A dark tree trunk and foliage frame the left side; to the right, a slate-blue mountain valley with rocky spires, a pale winding river and a cloudy sky. Vertical 2:3 portrait composition: canopy and cloudy sky continue above the hood and runes, and the cloak hem spreads over a mossy hillside below, ending at the staff's foot. Warm directional light from the right; the runes are the one clean, saturated glow. The mood is quiet, watchful power. A hand-painted 2D digital painting with visible brush texture, not a 3D render, not flat vector. Short, slightly tapered strokes mostly blend into neighbours of similar value, with mixed crisp and soft edges, so forms read as solid, lit volumes first. Pointed marks are only an accent on leafy cloak texture; the face and hands are calmer and more blended. Strokes are large: a hand five or six strokes, a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy rendering. The image is dark and low-key, with near-black pockets, warm highlights on lit edges and firm contrast. Deep greens and olives play against ochre and copper. The background is painted loosely in broad, soft, rounded, gently blended strokes with lower contrast and little detail, with no blur or haze. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T02:36:46"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:36:46",
+  "rounds": [
+    {
+      "id": "20261205-023319-9b15",
+      "created": "2026-12-05T02:34:03",
+      "mode": "change",
+      "notes": "Please reframe, the glowing runes above her hand should be light blue, her robes should be less geometric and have more variety of colour perhaps some whites or blacks not just green, replace her staff with a old worn leather bound book with yellowing pages",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-023319-9b15-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A hooded female earth mage stands in a slight three-quarter view, gazing calmly at the viewer, with a steady, plain-featured face. Her layered cloak falls in soft, flowing folds of cloth: deep olive and moss green mixed with charcoal-black panels, an off-white linen underrobe showing at the collar and hem, and a small copper brooch at the throat, with copper pendants on a dark belt. Her raised left hand is open beneath three softly glowing light-blue spiral runes. Her right arm cradles an old, worn leather-bound book, its cracked brown cover held half open on yellowing pages, a pressed green leaf tucked between them. A dark tree trunk and foliage frame the left; to the right lies a slate-blue mountain valley with rocky spires, a pale winding river and a cloudy sky. In this vertical 2:3 portrait composition, canopy and cloudy sky continue above the hood and runes, and the cloak hem spreads over a mossy hillside below. Warm directional light comes from the right; the runes are the one small, clean, saturated glow. The mood is quiet, watchful power. It is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Short, slightly tapered strokes mostly blend into neighbours of similar value, with mixed crisp and soft edges, so forms read as solid, lit volumes first. Cloth is calm and blended, and broken marks appear only lightly on the foliage. Strokes are large: a hand takes five or six strokes and a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy rendering. The picture is dark and low-key, with near-black pockets, warm highlights on lit edges and firm contrast. The background is painted loosely in broad, soft, rounded, gently blended strokes with lower contrast and little detail, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-023319-9b15-1.png",
+        "20261205-023319-9b15-2.png",
+        "20261205-023319-9b15-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:36:46",
+      "action": "replaced",
+      "round": "20261205-023319-9b15",
+      "option": 3,
+      "backup": "20261205-023646.webp",
+      "prev_prompt": "A hooded female earth mage stands in a slight three-quarter view, gazing calmly at the viewer. Her deep olive-green cloak is layered with leaf-like folds, fastened by a small copper diamond brooch, with copper diamond pendants hanging from a dark belt. Her raised left hand is open beneath three glowing green spiral runes linked by a leafy vine. Her right hand grips a twisted wooden staff bound with copper rune bands and sprouting fresh leaves at its forked top. A dark tree trunk and foliage frame the left side; to the right, a slate-blue mountain valley with rocky spires, a pale winding river and a cloudy sky. Vertical 2:3 portrait composition: canopy and cloudy sky continue above the hood and runes, and the cloak hem spreads over a mossy hillside below, ending at the staff's foot. Warm directional light from the right; the runes are the one clean, saturated glow. The mood is quiet, watchful power. A hand-painted 2D digital painting with visible brush texture, not a 3D render, not flat vector. Short, slightly tapered strokes mostly blend into neighbours of similar value, with mixed crisp and soft edges, so forms read as solid, lit volumes first. Pointed marks are only an accent on leafy cloak texture; the face and hands are calmer and more blended. Strokes are large: a hand five or six strokes, a face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy rendering. The image is dark and low-key, with near-black pockets, warm highlights on lit edges and firm contrast. Deep greens and olives play against ochre and copper. The background is painted loosely in broad, soft, rounded, gently blended strokes with lower contrast and little detail, with no blur or haze. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art: the subject is built from short, flat, slightly tapered strokes that mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second. Broken, pointed marks appear only as an accent where a surface has texture, while the face, skin and larger smooth planes are calmer and more blended; strokes are large against the picture, with a hand taking five or six strokes and a face about a dozen, and small detail is sparse, with no fine individual strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail and no glossy rendering. The picture is dark and low-key, with most of it in deep shadow and dark mid-tones, true near-black in the darkest pockets, and highlights that climb only to a warm light tone on the lit edges, giving firm contrast between the shadowed mass and the side-lit planes. Colour is moderately saturated, with deep greens and olives against warm ochre and copper notes and cooler slate-blue distance, lit by a warm directional light and one small, clean, saturated glow accent. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, with lower contrast and far less detail than the subject; scene-setting elements are shown as a few large soft shapes with soft visible brush texture, never angular or broken up, and never photographic, with no blur, bokeh or realistic haze.",
+  "style_from": "77.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

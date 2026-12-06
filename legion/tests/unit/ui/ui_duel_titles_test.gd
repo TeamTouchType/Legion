@@ -51,12 +51,15 @@ func test_sidebar_header_is_a_section_title() -> void:
 	assert_int(t.tier).is_equal(TitleText.Tier.SECTION)
 
 
-func test_house_headline_tier_follows_its_size() -> void:
+## Gilt (owner 5 Dec 2026): the house headline is a Cinzel title in ivory over a Gilt rule, its size as asked.
+func test_house_headline_is_a_gilt_title_over_a_rule() -> void:
 	var p: HousePanel = auto_free(HousePanel.new("x"))
-	assert_int(_overlay(p.add_headline("Concede this game?", 26)).tier).is_equal(TitleText.Tier.SCREEN)
-	assert_int(_overlay(p.add_headline("Interface settings", 19)).tier).is_equal(TitleText.Tier.SECTION)
-	assert_int(_overlay(p.add_headline("Pick", 19, false, 8.0, true, TitleText.Tier.SCREEN)).tier).is_equal(TitleText.Tier.SCREEN)
-
+	var big := p.add_headline("Concede this game?", 26)
+	var small := p.add_headline("Interface settings", 19)
+	assert_int(big.get_theme_font_size("font_size")).is_equal(26)
+	assert_int(small.get_theme_font_size("font_size")).is_equal(19)
+	assert_that(big.get_theme_color("font_color")).is_equal(Gilt.IVORY)
+	assert_object(p.body.get_child(big.get_index() + 1)).is_instanceof(GiltRule)
 
 func test_coin_flip_result_is_a_hero_title_child_above_the_veil() -> void:
 	var c: CoinFlip = auto_free(CoinFlip.new())
@@ -64,7 +67,7 @@ func test_coin_flip_result_is_a_hero_title_child_above_the_veil() -> void:
 	add_child(c)
 	c.play("Ben", "Ana", false, 1)
 	assert_object(c.result_title).is_not_null()
-	assert_int(c.result_title.tier).is_equal(TitleText.Tier.HERO)
+	assert_bool(c.result_title is SeriesTitle).is_true()   # Gilt (5 Dec 2026): the gilded title
 	assert_str(c.result_title.text).is_equal("Ben goes first")
 	assert_object(c.result_title.get_parent()).is_same(c)   # a child draws over the parent's veil
 	assert_float(c.result_title.position.y).is_greater(300.0)   # under the coin

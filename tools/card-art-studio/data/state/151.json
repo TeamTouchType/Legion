@@ -1,0 +1,103 @@
+{
+  "id": 151,
+  "prompt": "A great three-headed black dragon stands on a volcanic ridge, seen at eye level from a short distance so its whole body fits the frame with storm sky around it, wings half-raised rather than fully spread. All three long necks split from one single point at the top of its broad chest, fanning out like a branching trunk from a glowing molten-amber seam where they join. The central head breathes a steady plume of orange fire upward. The left head bares fangs dripping glowing acid-green venom. The right head is corrupted, with twisted horns and violet light burning in its eyes and throat inside a curl of dark violet haze. The mood is grim dread and dark majesty, strong and epic but not overwhelming, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. Fairly large strokes with a mix of crisp and soft edges blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Livelier broken marks are a light accent on the scales, with calmer, blended passages on wings and chest. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. Values are low-key, with near-black darks and small bright highlights. Moderately saturated slate blue and charcoal meet hot inner orange and amber, with violet and acid-green accents. The storm sky and distant lava-lit ridges are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, with visible soft brush texture, no blur and no fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A colossal black dragon rears over a ruined fortress, seen from below. Its horned head has a molten orange glow in the face and down a seam in its chest, and its wings spread wide with orange light glowing through dark membranes. A dark eclipse with a fiery corona hangs behind its head, and a thorned violet band coils around its neck. One claw glows with acid green and violet energy; the other holds a swirling orange fire vortex. Dark ruined towers with thin glowing orange lines stand below a stormy slate sky. The scene continues upward into sky and wingtips and downward into dark rocky ground, a vertical 2:3 portrait composition with an apocalyptic, majestic mood. It is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. Fairly large lively strokes with crisp and soft edges mostly blend into similar neighbours, so forms read as solid lit volumes. Broken marks are only accents on the scales, with sparse small detail and no fine strands or glossy render. Values are dark and low-key, with near-black darks and small bright highlights. Moderately saturated slate blue and charcoal meet a hot amber inner glow. The background is broad, soft, rounded, blended strokes in low contrast, not angular, with no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T23:53:26"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:53:26",
+  "rounds": [
+    {
+      "id": "20261204-234302-aad9",
+      "created": "2026-12-04T23:43:26",
+      "mode": "change",
+      "notes": "The necks should be splitting out from the same part of the chest, and the dragon should be less imposing and epic",
+      "reference": "20261204-233123-fe83/0",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-234302-aad9-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A great three-headed black dragon stands on a volcanic ridge, seen at eye level from a short distance so its whole body fits the frame with storm sky around it, wings half-raised rather than fully spread. All three long necks split from one single point at the top of its broad chest, fanning out like a branching trunk from a glowing molten-amber seam where they join. The central head breathes a steady plume of orange fire upward. The left head bares fangs dripping glowing acid-green venom. The right head is corrupted, with twisted horns and violet light burning in its eyes and throat inside a curl of dark violet haze. The mood is grim dread and dark majesty, strong and epic but not overwhelming, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. Fairly large strokes with a mix of crisp and soft edges blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Livelier broken marks are a light accent on the scales, with calmer, blended passages on wings and chest. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. Values are low-key, with near-black darks and small bright highlights. Moderately saturated slate blue and charcoal meet hot inner orange and amber, with violet and acid-green accents. The storm sky and distant lava-lit ridges are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, with visible soft brush texture, no blur and no fog. No text, no frame, no border.",
+      "images": [
+        "20261204-234302-aad9-1.png",
+        "20261204-234302-aad9-2.png",
+        "20261204-234302-aad9-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-234208-3eaa",
+      "created": "2026-12-04T23:42:32",
+      "mode": "change",
+      "notes": "The necks should be splitting out from the same part of the chest, and the dragon should be less imposing and epic",
+      "reference": "20261204-233123-fe83/0",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-234208-3eaa-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A large three-headed black dragon stands on a volcanic ridge, seen from a slightly low angle, its wings half-spread against a dark storm sky with some open sky around it. All three long necks rise from one shared root at the top of the chest and split apart from that single point like the prongs of a trident. Below them the chest glows with molten amber light. The central head breathes a column of orange fire upward. The left head bares fangs dripping glowing acid-green venom. The right head is corrupted, with twisted horns and violet light in its eyes and throat inside a curl of violet haze. The mood is dread and dark majesty, menacing yet grounded, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Lively, fairly large strokes with crisp and soft edges blend into similar neighbours, so forms read first as solid, lit volumes. Broken marks are only a light accent on the scales, and small detail is sparse, with no fine strands, no cross-hatching and no glossy render. Values are low-key, with near-black darks and small bright highlights. Moderately saturated slate blue and charcoal meet hot inner orange, with violet and acid-green accents. Sky and ground are painted loosely in broad, soft, rounded, blended strokes forming a few low-contrast shapes, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-234208-3eaa-1.png",
+        "20261204-234208-3eaa-2.png",
+        "20261204-234208-3eaa-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-233123-fe83",
+      "created": "2026-12-04T23:32:12",
+      "mode": "change",
+      "notes": "A three headed dragon, one fire, one poison, and one corrupted",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        63,
+        190
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A colossal three-headed black dragon fills the frame, seen from below as it rises out of a volcanic chasm with vast wings spread wide against a dark storm sky. Three long necks branch from one massive chest that glows with molten amber light. The central head roars a column of orange fire. The left head bares fangs dripping glowing acid-green venom. The right head is corrupted, with twisted horns and violet light burning in its eyes and throat inside a curl of dark violet haze. The mood is overwhelming dread and apocalyptic majesty, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. Lively, fairly large strokes with crisp and soft edges blend into similar neighbours, so forms read first as solid, lit volumes. Broken marks are only a light accent on the scales, small detail is sparse, and there are no fine strands, no cross-hatching and no glossy render. Values are low-key, with near-black darks and small bright highlights. Moderately saturated slate blue and charcoal meet hot inner orange, with violet and acid-green accents. The sky and ground are painted loosely in broad, soft, rounded, blended strokes forming a few low-contrast shapes, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-233123-fe83-1.png",
+        "20261204-233123-fe83-2.png",
+        "20261204-233123-fe83-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:53:26",
+      "action": "replaced",
+      "round": "20261204-234302-aad9",
+      "option": 3,
+      "backup": "20261204-235326.webp",
+      "prev_prompt": "A colossal black dragon rears over a ruined fortress, seen from below. Its horned head has a molten orange glow in the face and down a seam in its chest, and its wings spread wide with orange light glowing through dark membranes. A dark eclipse with a fiery corona hangs behind its head, and a thorned violet band coils around its neck. One claw glows with acid green and violet energy; the other holds a swirling orange fire vortex. Dark ruined towers with thin glowing orange lines stand below a stormy slate sky. The scene continues upward into sky and wingtips and downward into dark rocky ground, a vertical 2:3 portrait composition with an apocalyptic, majestic mood. It is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. Fairly large lively strokes with crisp and soft edges mostly blend into similar neighbours, so forms read as solid lit volumes. Broken marks are only accents on the scales, with sparse small detail and no fine strands or glossy render. Values are dark and low-key, with near-black darks and small bright highlights. Moderately saturated slate blue and charcoal meet a hot amber inner glow. The background is broad, soft, rounded, blended strokes in low contrast, not angular, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from lively, fairly large broken strokes with a mix of crisp and soft edges, but most strokes blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes. Sharper, more broken marks appear only as an accent where a surface has texture, with calmer, blended passages on smoother areas. A hand takes five or six strokes and a face about a dozen, small detail is sparse, and there are no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. Values are dark and low-key: most of the picture sits in deep shadow tones with near-black darks and low mid-tones, and only small areas rise to bright highlights, giving strong contrast without lightening the shadows. Colour is moderately saturated, not greyed: cool slate blue and charcoal in the shadows meet hot orange and amber light that glows from within the subject, with sparing accents of other vivid hues such as violet and acid green. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes with little detail, like a painted fantasy backdrop, with the brush texture visible but soft; it is not angular and not photographic, with no depth-of-field blur, no bokeh and no realistic fog.",
+  "style_from": "151.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

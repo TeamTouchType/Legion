@@ -1,0 +1,56 @@
+{
+  "id": 67,
+  "prompt": "A lean, menacing basilisk-dragon crouches on a rounded, moss-covered standing stone with a plain, unmarked face. Its body is near-black shard-like scales under a tall spiked crest, with violet branching tendrils and three glowing violet eyes above a long narrow beak. Both forelegs grip the stone with empty claws, head lowered toward the viewer. Its curling tail scatters into drifting black shards, wholly inside the frame. Ruined towers and a stone cross rise against an overcast violet sky; violet plants and dark ground surround the stone's base. Vertical 2:3 portrait, creature centred and filling much of the frame, with room above the crest. Hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. The subject is hard-edged, angular, shard-shaped flat planes, one stroke per clump, a claw five or six strokes, the face a dozen. No fine strands, no cross-hatching, no smooth gradients on the subject, no glossy render. Finer dabbed moss on the stone, sparse detail elsewhere. Low-key, near-black darks, moderate lights, firm contrast. Moderately saturated slate blue and violet, muted olive-green, a few violet glow points. Background in broad, soft-edged, rounded blending strokes, few low-contrast shapes, not angular, no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A lean, menacing basilisk-dragon crouches atop a rounded, moss-covered standing stone carved with a faint rune circle. Its body is near-black shard-like scales under a spiked crest, with violet branching tendrils from its head and three glowing violet eyes above a long narrow beak. One claw is raised, dangling a small glowing violet knotted loop, and its curling tail scatters into drifting black shards. Ruined towers and a stone cross rise against an overcast violet sky, with violet plants in the lower corners. The vertical 2:3 portrait shows more sky above and the stone's base on dark ground below. It is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. The subject is built from hard-edged, angular, shard-shaped flat planes, one stroke per clump, so a claw is five or six strokes and the face about a dozen, with no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The stone carries finer dabbed moss texture, and detail stays sparse elsewhere. The image is low-key, with near-black darks and moderate lights, never white, and firm contrast. Colour is moderately saturated cool slate blue and violet with muted olive-green, a few violet glow points and dim overcast light. The background is painted loosely in broad, soft-edged, rounded blending strokes forming a few large low-contrast shapes, not angular or tiled, with no blur, bokeh or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:46:03"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:46:03",
+  "rounds": [
+    {
+      "id": "20261204-214300-644a",
+      "created": "2026-12-04T21:43:47",
+      "mode": "change",
+      "notes": "Not holding anything and no arcane symbol on the rock and better framing",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-214300-644a-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A lean, menacing basilisk-dragon crouches on a rounded, moss-covered standing stone with a plain, unmarked face. Its body is near-black shard-like scales under a tall spiked crest, with violet branching tendrils and three glowing violet eyes above a long narrow beak. Both forelegs grip the stone with empty claws, head lowered toward the viewer. Its curling tail scatters into drifting black shards, wholly inside the frame. Ruined towers and a stone cross rise against an overcast violet sky; violet plants and dark ground surround the stone's base. Vertical 2:3 portrait, creature centred and filling much of the frame, with room above the crest. Hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. The subject is hard-edged, angular, shard-shaped flat planes, one stroke per clump, a claw five or six strokes, the face a dozen. No fine strands, no cross-hatching, no smooth gradients on the subject, no glossy render. Finer dabbed moss on the stone, sparse detail elsewhere. Low-key, near-black darks, moderate lights, firm contrast. Moderately saturated slate blue and violet, muted olive-green, a few violet glow points. Background in broad, soft-edged, rounded blending strokes, few low-contrast shapes, not angular, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261204-214300-644a-1.png",
+        "20261204-214300-644a-2.png",
+        "20261204-214300-644a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:46:03",
+      "action": "replaced",
+      "round": "20261204-214300-644a",
+      "option": 3,
+      "backup": "20261204-214603.webp",
+      "prev_prompt": "A lean, menacing basilisk-dragon crouches atop a rounded, moss-covered standing stone carved with a faint rune circle. Its body is near-black shard-like scales under a spiked crest, with violet branching tendrils from its head and three glowing violet eyes above a long narrow beak. One claw is raised, dangling a small glowing violet knotted loop, and its curling tail scatters into drifting black shards. Ruined towers and a stone cross rise against an overcast violet sky, with violet plants in the lower corners. The vertical 2:3 portrait shows more sky above and the stone's base on dark ground below. It is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. The subject is built from hard-edged, angular, shard-shaped flat planes, one stroke per clump, so a claw is five or six strokes and the face about a dozen, with no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The stone carries finer dabbed moss texture, and detail stays sparse elsewhere. The image is low-key, with near-black darks and moderate lights, never white, and firm contrast. Colour is moderately saturated cool slate blue and violet with muted olive-green, a few violet glow points and dim overcast light. The background is painted loosely in broad, soft-edged, rounded blending strokes forming a few large low-contrast shapes, not angular or tiled, with no blur, bokeh or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), in which the subject is built from hard-edged, angular, leaf- or shard-shaped flat planes of colour, one stroke per clump, so a hand is five or six strokes and a face about a dozen, with no fine individual strands, no cross-hatching, no smooth gradients on the subject, no photographic detail and no glossy 3D render. Surfaces the subject touches carry a slightly finer broken-colour texture of small dabbed marks, but small detail stays sparse everywhere else. The picture is low-key and dark: the darks sit at near-black on the subject, most of the image lies in deep-to-middle values, and the brightest lights reach only a moderate mid-light, never white, giving firm but not harsh contrast. The palette is moderately saturated and cool, slate blue, blue-grey and violet against near-black, with small accents of luminous violet glow and a muted olive-green, and the light is a dim, even, overcast cool light with the glow kept to a few small points. The background and every large quiet area are painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other, simplified into a few large low-contrast blue-violet shapes with little detail and soft visible brush texture, like the painted backdrop of a fantasy illustration, not angular, faceted or tiled, and with no depth-of-field blur, bokeh, realistic fog or lens effects.",
+  "style_from": "67.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

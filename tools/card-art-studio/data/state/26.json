@@ -1,0 +1,92 @@
+{
+  "id": 26,
+  "prompt": "A slender grey-blue lightning eel creature with a calm sidelong gaze rears from dark water in an S-curve, its long eel tail coiling behind, seen from a low angle, hands empty and open at its sides. Thin cyan lightning crackles along glowing markings on its neck, chest and fin edges. It has a spiky teal leaf-like crest, a ragged teal and olive leafy tunic, and a twine belt of seashells and small bells. It rises inside a dim arched stone culvert tunnel in a vertical 2:3 portrait, with a quiet, charged, mysterious mood. A hand-painted 2D digital painting (not low-poly 3D, not flat vector), built from small angular, hard-edged brush planes that sculpt the figure, garments and hair in flat-ish facets, with visible brush texture in each shape and one flat shape per clump of leaves or hair. The palette is cool and moderately muted: slate blue, grey-green and teal with touches of olive and warm bone, in low-to-mid values. The soft cyan glow is the brightest note and casts gentle rim light. Walls, tunnel and water are painted with larger, calmer strokes and less detail in the same technique. There are no fine strands, no cross-hatching, no smooth airbrushed gradients, no photographic detail and no glossy 3D render. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A slender grey-blue water creature with a calm, sidelong gaze stands waist-deep in dark water, turned three-quarters toward us, raising one long hand that cradles a small glowing cyan spirit fish at shoulder height. Spiky teal leaf-like hair forms a crest, faint cyan markings glow on its neck and chest, and it wears a ragged teal and olive leafy tunic with a twine belt of seashells and small bells. Behind it is a mossy stone culvert wall with a round drain pipe trickling a small waterfall on the right, reeds on the left and a mossy rock lower right. Vertical 2:3 portrait: dim stone wall and shadow continue above, rippling water below. Small, flat, angular strokes laid side by side like soft-edged planes build the subject from simple blocks of colour; hair and leaves are a few pointed flat shapes per clump, and skin uses a handful of cool tonal planes. Walls and open water are broad, calm areas of a few large shapes with little texture. The palette is muted, low-key slate blue, grey-teal and dusky olive, lit by one cool cyan glow with soft falloff; quiet, mysterious mood; no fine strands, no cross-hatching, no airbrushed gradients, no photographic texture, no glossy 3D sheen. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:01:24"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:01:24",
+  "rounds": [
+    {
+      "id": "20261204-195922-0acf",
+      "created": "2026-12-04T19:59:59",
+      "mode": "change",
+      "notes": "This should be a lightning eel, not holding anything",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "style_ref": true,
+      "prompt_v": 2,
+      "prompt": "A slender grey-blue lightning eel creature with a calm sidelong gaze rears from dark water in an S-curve, its long eel tail coiling behind, seen from a low angle, hands empty and open at its sides. Thin cyan lightning crackles along glowing markings on its neck, chest and fin edges. It has a spiky teal leaf-like crest, a ragged teal and olive leafy tunic, and a twine belt of seashells and small bells. It rises inside a dim arched stone culvert tunnel in a vertical 2:3 portrait, with a quiet, charged, mysterious mood. A hand-painted 2D digital painting (not low-poly 3D, not flat vector), built from small angular, hard-edged brush planes that sculpt the figure, garments and hair in flat-ish facets, with visible brush texture in each shape and one flat shape per clump of leaves or hair. The palette is cool and moderately muted: slate blue, grey-green and teal with touches of olive and warm bone, in low-to-mid values. The soft cyan glow is the brightest note and casts gentle rim light. Walls, tunnel and water are painted with larger, calmer strokes and less detail in the same technique. There are no fine strands, no cross-hatching, no smooth airbrushed gradients, no photographic detail and no glossy 3D render. No text, no frame, no border.",
+      "images": [
+        "20261204-195922-0acf-1.png",
+        "20261204-195922-0acf-2.png",
+        "20261204-195922-0acf-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-195656-e6bf",
+      "created": "2026-12-04T19:57:22",
+      "mode": "change",
+      "notes": "This should be a lightning eel, not holding anything",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A long, slender lightning eel with slate grey-blue skin rears in an S-curve out of dark flooded water, its head tilted down toward us with the same calm, sidelong teal-eyed gaze. A spiky crest of teal leaf-like fins runs from its brow down its back, and ragged teal and olive frond-like fins trail along its flanks. A twine of seashells and small bells is looped once around its body. Faint cyan markings along its throat and sides glow, and thin cyan lightning crackles along its spine and arcs over the ripples. It is seen from a low angle inside the mouth of a large mossy stone culvert, with the dim tunnel arch receding behind it. Vertical 2:3 portrait composition. Painted in small, flat, angular strokes laid side by side like soft-edged planes, so forms on the subject are built from simple blocks of colour rather than blended gradients. The fins are a few pointed flat shapes per clump, and the skin is modelled with a handful of cool tonal planes. The tunnel walls and open water are broad, calm areas of a few large shapes with little texture. The palette is muted, low-key slate blue, grey-teal and dusky olive, lit mainly by the cool cyan lightning glow with soft falloff, and the mood is quiet and charged. No fine strands, no cross-hatching, no smooth airbrushed gradients, no photographic texture, no glossy 3D sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-195656-e6bf-1.png",
+        "20261204-195656-e6bf-2.png",
+        "20261204-195656-e6bf-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-195409-d220",
+      "created": "2026-12-04T19:54:43",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A horned lightning monster with grey-teal hide stands centred, high-fiving a clawed partner hand reaching in from the right edge, with a small cyan spark where they touch. A plain dim cavern wall sits behind, and empty flat stone floor fills the lower quarter. Calm vertical 2:3 portrait, subject in the middle third. Painted in small, flat, angular strokes laid side by side like soft-edged planes, with forms on the subject built from simple blocks of colour rather than blended gradients. Fur tufts are suggested by a few pointed flat shapes per clump instead of individual strands, and skin is modelled with a handful of cool tonal planes. The small angular marks stay on the subject and its immediate surroundings, while the wall and floor are painted as broad, calm areas of a few large shapes with little texture. The palette is muted, low-key slate blue, grey-teal and dusky olive with a medium-dark value range, lit mainly by one cool cyan glow with soft falloff. No fine strand details, no cross-hatching, no smooth airbrushed gradients, no photographic texture and no glossy 3D-render sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-195409-d220-1.png",
+        "20261204-195409-d220-2.png",
+        "20261204-195409-d220-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:01:24",
+      "action": "replaced",
+      "round": "20261204-195922-0acf",
+      "option": 1,
+      "backup": "20261204-200124.webp",
+      "prev_prompt": "A slender grey-blue water creature with a calm, sidelong gaze stands waist-deep in dark water, turned three-quarters toward us, raising one long hand that cradles a small glowing cyan spirit fish at shoulder height. Spiky teal leaf-like hair forms a crest, faint cyan markings glow on its neck and chest, and it wears a ragged teal and olive leafy tunic with a twine belt of seashells and small bells. Behind it is a mossy stone culvert wall with a round drain pipe trickling a small waterfall on the right, reeds on the left and a mossy rock lower right. Vertical 2:3 portrait: dim stone wall and shadow continue above, rippling water below. Small, flat, angular strokes laid side by side like soft-edged planes build the subject from simple blocks of colour; hair and leaves are a few pointed flat shapes per clump, and skin uses a handful of cool tonal planes. Walls and open water are broad, calm areas of a few large shapes with little texture. The palette is muted, low-key slate blue, grey-teal and dusky olive, lit by one cool cyan glow with soft falloff; quiet, mysterious mood; no fine strands, no cross-hatching, no airbrushed gradients, no photographic texture, no glossy 3D sheen. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting (not low-poly 3D, not flat vector) built from small angular, hard-edged brush planes that sculpt the figure, its leafy garments and hair in flat-ish facets, with visible brush texture inside each shape and one flat shape per clump of leaves or hair rather than individual strands. The palette is cool and moderately muted, slate blues, grey-greens and teal with touches of olive and warm bone, set in a low-to-mid value range, with a soft cyan glow that is the brightest, most saturated note and casts gentle rim light on nearby surfaces. Quiet areas such as the stone walls, dark tunnel, rocks and water are painted with larger, calmer strokes and less detail in the same angular painted technique, so they stay restful behind the subject. There are no fine fur or hair strands, no cross-hatching, no smooth airbrushed gradients, no photographic detail and no glossy 3D render.",
+  "style_from": "26.webp",
+  "style_v": 3,
+  "prompt_v": 2
+}

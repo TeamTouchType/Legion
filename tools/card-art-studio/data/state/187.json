@@ -1,0 +1,59 @@
+{
+  "id": 187,
+  "prompt": "A sly, lean woman fence with messy shoulder-length black hair, a narrow face and a knowing half-smile stands with her arms calmly crossed over her chest, hands empty and bare. She wears a deep red cloak with a dark fur collar pinned by two curved claw clasps over a dark green tunic. On the tunic's chest is a softly glowing violet claw symbol of three parallel slash marks, like the mark on the bear in reference image 2. Beside her on a cloth-covered table with a few coins sits the fox from reference image 3: a red-orange fox with two curved black horns, amber eyes and several tails with ember-glowing tips. It sits loyally close, one paw resting on a coin. Behind her is a dim cliffside black market with hanging red banners, wooden stalls, green foliage and a ruined tower on a cliff under a slate-blue dusk sky. The scene continues upward into sky and the tower top, and downward to the cloak hem, crates and ground, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Short directional strokes mostly blend into neighbours of similar value, edges mix crisp and soft, and forms read first as solid lit volumes. Textured marks are only an accent on fur, with no fine strands and no glossy render. The lighting is low-key, with near-black shadows and a warm ember glow. Rich reds and oranges sit against muted greens and slate blues. The background is painted loosely with broad, soft, rounded, gently blended strokes and low contrast. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A sly, lean fence with messy shoulder-length black hair and a knowing half-smile stands in a dim cliffside black market, a deep red cloak with a dark fur collar pinned by two curved claw clasps. His raised right hand holds up a glowing amber rune token, and a thin thread of orange light runs from it down to glowing claw marks on his other hand at his belt. A small fiery fox with ember-tipped horns peeks from a leather satchel at his hip beside hanging keys, and a cloth-covered table with coins sits at lower left. Behind him are hanging red banners, wooden stalls, green foliage and a ruined tower on a cliff under slate-blue sky. The scene continues above into more sky and the tower top, and below to the cloak hem, crates and ground, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Short directional strokes blend into neighbours of similar value, edges mix crisp and soft, and forms read first as solid lit volumes. Broken marks appear only on fur. There are no fine strands and no glossy render. The lighting is low-key, with near-black shadows and a warm ember glow. Rich reds and oranges sit against muted greens and slate blues. The background is painted loosely in broad, soft, rounded, gently blended strokes with low contrast. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:05:45"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:05:45",
+  "rounds": [
+    {
+      "id": "20261205-010129-64d5",
+      "created": "2026-12-05T01:02:15",
+      "mode": "change",
+      "notes": "Add the purple claw symbol from Muscle of the marked claw to her clothes, the fox #6 should not be in a bag, and also she shouldn't be holding anything, her arms can just be crossed, remove the claw marks from her hand",
+      "reference": "current",
+      "card_refs": [
+        198,
+        6
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-010129-64d5-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A sly, lean woman fence with messy shoulder-length black hair, a narrow face and a knowing half-smile stands with her arms calmly crossed over her chest, hands empty and bare. She wears a deep red cloak with a dark fur collar pinned by two curved claw clasps over a dark green tunic. On the tunic's chest is a softly glowing violet claw symbol of three parallel slash marks, like the mark on the bear in reference image 2. Beside her on a cloth-covered table with a few coins sits the fox from reference image 3: a red-orange fox with two curved black horns, amber eyes and several tails with ember-glowing tips. It sits loyally close, one paw resting on a coin. Behind her is a dim cliffside black market with hanging red banners, wooden stalls, green foliage and a ruined tower on a cliff under a slate-blue dusk sky. The scene continues upward into sky and the tower top, and downward to the cloak hem, crates and ground, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Short directional strokes mostly blend into neighbours of similar value, edges mix crisp and soft, and forms read first as solid lit volumes. Textured marks are only an accent on fur, with no fine strands and no glossy render. The lighting is low-key, with near-black shadows and a warm ember glow. Rich reds and oranges sit against muted greens and slate blues. The background is painted loosely with broad, soft, rounded, gently blended strokes and low contrast. No text, no frame, no border.",
+      "images": [
+        "20261205-010129-64d5-1.png",
+        "20261205-010129-64d5-2.png",
+        "20261205-010129-64d5-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:05:45",
+      "action": "replaced",
+      "round": "20261205-010129-64d5",
+      "option": 2,
+      "backup": "20261205-010545.webp",
+      "prev_prompt": "A sly, lean fence with messy shoulder-length black hair and a knowing half-smile stands in a dim cliffside black market, a deep red cloak with a dark fur collar pinned by two curved claw clasps. His raised right hand holds up a glowing amber rune token, and a thin thread of orange light runs from it down to glowing claw marks on his other hand at his belt. A small fiery fox with ember-tipped horns peeks from a leather satchel at his hip beside hanging keys, and a cloth-covered table with coins sits at lower left. Behind him are hanging red banners, wooden stalls, green foliage and a ruined tower on a cliff under slate-blue sky. The scene continues above into more sky and the tower top, and below to the cloak hem, crates and ground, in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Short directional strokes blend into neighbours of similar value, edges mix crisp and soft, and forms read first as solid lit volumes. Broken marks appear only on fur. There are no fine strands and no glossy render. The lighting is low-key, with near-black shadows and a warm ember glow. Rich reds and oranges sit against muted greens and slate blues. The background is painted loosely in broad, soft, rounded, gently blended strokes with low contrast. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not a 3D render, not flat vector art), built from short, directional strokes at a moderate, restrained level: most strokes blend into neighbours of similar value and colour, edges mix crisp and soft, and forms read first as solid, lit volumes and only second as brushwork, with a hand taking five or six strokes and a face about a dozen. Broken, more textured marks appear only as an accent on rough surfaces of the subject; skin, cloth, metal and large planes stay calmer and more blended, and there are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key: deep near-black shadows fill much of the frame, most areas sit in dim mid-darks, and the brightest lights reach only a moderate glow rather than white, giving strong contrast between the shadows and a few warm lit passages. Colour is moderately saturated and stays rich in the dark, with warm reds, rusts and ember oranges on the subject set against cooler muted greens and slate blues, and small accents of glowing orange light casting warm highlights onto nearby surfaces. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, any scenic elements reduced to a few large soft shapes like a painted fantasy backdrop, never blurred, angular or photographic.",
+  "style_from": "187.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

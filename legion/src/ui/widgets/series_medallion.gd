@@ -1,8 +1,9 @@
 class_name SeriesMedallion
 extends Control
-## The series medallion of the sidebar between games (design review #49): a gilded bronze coin
-## engraved "BEST OF n", and under it one hex socket per game: a gold gem for a game I won, an
-## ember gem for a game my opponent won, an empty socket for a game still to play. The socket of
+## The series medallion of the sidebar between games (design review #49; Gilt 5 Dec 2026, the series
+## pages' dial): a dark disc in a gold ring shading from pale gold to bronze, "BEST OF" in Cormorant
+## italic over the length in Cinzel, and under it one gold diamond per game: filled in my colour for a
+## game I won, in my opponent's for one they won, an empty diamond for a game still to play. The socket of
 ## the game about to be played breathes on the 2.4 s loop (one static bright rim under reduce
 ## motion). Display only: it reads what the series view already shows.
 ##
@@ -57,8 +58,8 @@ class Breath extends Control:
 		var p := m.socket_pos(m.current)
 		var t := float(m.clock.call())
 		var k := 0.75 if UIStyle.reduce_motion else 0.55 + 0.35 * (0.5 + 0.5 * sin(t / 2.4 * TAU))
-		draw_arc(p, SOCKET_R + 4.0, 0.0, TAU, 32, Color(UIStyle.GOLD_HI, 0.55 * k), 2.0, true)
-		draw_arc(p, SOCKET_R + 7.0, 0.0, TAU, 32, Color(UIStyle.GOLD, 0.18 * k), 3.0, true)
+		draw_circle(p, SOCKET_R + 3.0, Color(Gilt.GOLD_HI, 0.16 * k), true, -1.0, true)
+		GiltDraw.diamond(self, p, SOCKET_R * 1.4, SOCKET_R * 1.4, 0.35 + 0.5 * k)
 
 
 func _init() -> void:
@@ -97,47 +98,39 @@ func socket_pos(i: int) -> Vector2:
 
 func _draw() -> void:
 	_draw_coin(Vector2(size.x / 2.0, COIN_R + 8.0))
-	var mine: Color = colors[0] if colors.size() == 2 else UIStyle.GOLD
+	var mine: Color = colors[0] if colors.size() == 2 else Gilt.GOLD
 	var theirs: Color = colors[1] if colors.size() == 2 else EMBER
+	var dark := Color("2a221a")
 	for i in best_of:
 		var p := socket_pos(i)
+		var d := SOCKET_R * 1.4
 		match socket_state(i):
 			"won":
-				PickPips.draw_gem(self, p, SOCKET_R, mine)
+				GiltDraw.diamond(self, p, d, d, 1.0, [mine.lightened(0.4), mine, mine.darkened(0.4)])
 			"lost":
-				PickPips.draw_gem(self, p, SOCKET_R, theirs)
+				GiltDraw.diamond(self, p, d, d, 1.0, [theirs.lightened(0.3), theirs, theirs.darkened(0.45)])
 			_:
-				PickPips.draw_socket(self, p, SOCKET_R)   # "next" breathes on the Breath overlay
+				GiltDraw.diamond(self, p, d, d, 1.0, [dark, dark, dark], Gilt.GOLD_D)   # "next" breathes on Breath
 
 
-## The coin: a soft gold halo, a gilded rim (light top, dark foot), a dark tooled field with an
-## engraved inner ring and eight studs, and "BEST OF" over the number in Cinzel with a hard shadow.
+## The dial: a dark disc in a 2 px gold ring (pale gold at the top shading to bronze), a faint inner ring,
+## "BEST OF" in Cormorant italic and the length in Cinzel gold-light (the series pages' SeriesDial).
 func _draw_coin(c: Vector2) -> void:
 	var r := COIN_R
-	draw_circle(c, r + 9.0, Color(UIStyle.GOLD, 0.06), true, -1.0, true)
-	draw_circle(c, r + 4.0, Color(UIStyle.GOLD, 0.08), true, -1.0, true)
-	draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.55), true, -1.0, true)   # depth-1 drop
-	draw_circle(c, r, UIStyle.BRONZE, true, -1.0, true)
-	# Gilded rim: brighter towards the top-left light.
-	for i in 24:
-		var a0 := TAU * float(i) / 24.0
-		var lit := 0.5 + 0.5 * cos(a0 + PI * 0.75)
-		draw_arc(c, r - 2.5, a0, a0 + TAU / 24.0 + 0.02, 4, UIStyle.BRONZE.lerp(UIStyle.GOLD_HI, lit), 5.0, true)
-	draw_arc(c, r, 0.0, TAU, 64, Color("1a1006"), 1.0, true)
-	var field := r - 6.0
-	draw_circle(c, field, Color("1d1712"), true, -1.0, true)
-	draw_circle(c + Vector2(0, -field * 0.35), field * 0.6, Color(1, 0.9, 0.6, 0.035), true, -1.0, true)
-	# Engraved inner ring: a dark line with a faint lit line under it.
-	draw_arc(c, field - 8.0, 0.0, TAU, 64, Color(0, 0, 0, 0.6), 1.5, true)
-	draw_arc(c + Vector2(0, 1), field - 8.0, 0.0, TAU, 64, Color(UIStyle.GOLD, 0.3), 1.0, true)
-	for i in 8:
-		var a := TAU * float(i) / 8.0 - PI / 2.0
-		var p := c + Vector2(cos(a), sin(a)) * (field - 3.5)
-		draw_circle(p, 1.6, Color(UIStyle.GOLD_HI, 0.7), true, -1.0, true)
-	var small := UIStyle.font_display(600)
-	var big := UIStyle.font_display(700)
-	_shadowed(small, "BEST OF", c + Vector2(0, -16), 12, Color(UIStyle.GOLD, 0.9))
-	_shadowed(big, str(best_of), c + Vector2(0, 26), 44, UIStyle.GOLD_HI)
+	for i in 5:
+		draw_circle(c + Vector2(0, 3), r + 1.0 + i * 2.5, Color(0, 0, 0, 0.08), true, -1.0, true)
+	draw_circle(c, r, Color(0.043, 0.035, 0.031, 0.94), true, -1.0, true)
+	var n := 96
+	for i in n:
+		var a0 := TAU * float(i) / n
+		var a1 := TAU * float(i + 1) / n
+		var col := Gilt.GOLD_L.lerp(Color("8a6230"), clampf((sin((a0 + a1) / 2.0) + 1.0) / 2.0, 0.0, 1.0))
+		draw_arc(c, r - 1.0, a0, a1 + 0.002, 2, col, 2.0, true)
+	draw_arc(c, r - 9.0, 0, TAU, 96, Color(0.788, 0.631, 0.369, 0.25), 1.0, true)
+	var lf := Gilt.label_font(3.0)
+	var lw := lf.get_string_size("BEST OF", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	draw_string(lf, Vector2(c.x - lw / 2.0 + 1.5, c.y - 14.0), "BEST OF", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Gilt.MUTED)
+	_shadowed(Gilt.heading_font(0.0, 700), str(best_of), c + Vector2(0, 28), 42, Gilt.GOLD_L)
 
 
 ## `text` centred on x = `at.x` with its baseline at `at.y`, over a hard 2 px dark shadow.

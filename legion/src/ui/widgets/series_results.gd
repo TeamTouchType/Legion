@@ -126,26 +126,26 @@ func _draw() -> void:
 	var lead: int = int(m["winner"]) if bool(m["over"]) else int(m["leader"])
 	if lead != -1:
 		var side := -1.0 if lead == me else 1.0
-		Laurel.draw_branch(self, coin_c, COIN_R + 7.0, side, Color(UIStyle.GOLD_HI, 0.95 if bool(m["over"]) else 0.7))
+		Laurel.draw_branch(self, coin_c, COIN_R + 7.0, side, Color(Gilt.GOLD_L, 0.95 if bool(m["over"]) else 0.7))
 		if bool(m["over"]):
-			Laurel.draw_branch(self, coin_c, COIN_R + 7.0, -side, Color(UIStyle.GOLD_HI, 0.95))
+			Laurel.draw_branch(self, coin_c, COIN_R + 7.0, -side, Color(Gilt.GOLD_L, 0.95))
 	CoinArt.draw_coin(self, coin_c, COIN_R, int(m["best_of"]))
 	for k in 2:
 		var seat: int = me if k == 0 else 1 - me
 		_draw_side(seat, k == 0, coin_c)
 	# Caption: the target, or the winner once decided.
-	var f := UIStyle.font_display(600)
+	var f := Gilt.heading_font(1.5)
 	if bool(m["over"]) and int(m["winner"]) != -1:
 		var w: int = m["winner"]
 		var txt := "%s WINS THE SERIES  %d – %d" % [String(m["names"][w]).to_upper(), m["scores"][w], m["scores"][1 - w]]
-		Txt.centred(self, f, _fit(f, txt, size.x - 8.0, 13), Vector2(cx, CAPTION_Y), 13, UIStyle.GOLD_HI)
+		Txt.centred(self, f, _fit(f, txt, size.x - 8.0, 13), Vector2(cx, CAPTION_Y), 13, Gilt.GOLD_L)
 	else:
-		Txt.centred(self, f, "FIRST TO %d WINS" % int(m["need"]), Vector2(cx, CAPTION_Y), 11, Color(UIStyle.GOLD, 0.8))
+		Txt.centred(self, f, "FIRST TO %d WINS" % int(m["need"]), Vector2(cx, CAPTION_Y), 11, Color(Gilt.GOLD, 0.8))
 	# A fine gold rule with a diamond in the middle.
 	var ry := RULE_Y
-	draw_line(Vector2(18, ry), Vector2(cx - 8, ry), Color(UIStyle.GOLD, 0.35), 1.0, true)
-	draw_line(Vector2(cx + 8, ry), Vector2(size.x - 18, ry), Color(UIStyle.GOLD, 0.35), 1.0, true)
-	Ornate.diamond(self, Vector2(cx, ry), 3.5, Color(UIStyle.GOLD, 0.7))
+	draw_line(Vector2(18, ry), Vector2(cx - 8, ry), Color(Gilt.GOLD, 0.35), 1.0, true)
+	draw_line(Vector2(cx + 8, ry), Vector2(size.x - 18, ry), Color(Gilt.GOLD, 0.35), 1.0, true)
+	Ornate.diamond(self, Vector2(cx, ry), 3.5, Color(Gilt.GOLD, 0.7))
 	for i in int(m["best_of"]):
 		_draw_game(i)
 
@@ -156,15 +156,15 @@ func _draw_side(seat: int, left: bool, coin_c: Vector2) -> void:
 	var col: Color = SEAT_COLORS[seat]
 	var dir := -1.0 if left else 1.0
 	var inner := coin_c.x + dir * (COIN_R + 14.0)
-	var f := UIStyle.font_display(700)
-	var fs := UIStyle.font_display(600)
+	var f := Gilt.heading_font(1.5)
+	var fs := Gilt.heading_font(1.5)
 	# The score, big, beside the coin.
 	var score := str(int(m["scores"][seat]))
 	var lead := int(m["leader"]) == seat or (bool(m["over"]) and int(m["winner"]) == seat)
 	var sw := f.get_string_size(score, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 	var sx := inner - sw if left else inner
 	draw_string(f, Vector2(sx, 50 + 2), score, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0, 0, 0, 0.8))
-	draw_string(f, Vector2(sx, 50), score, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIStyle.GOLD_HI if lead else UIStyle.TEXT)
+	draw_string(f, Vector2(sx, 50), score, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Gilt.GOLD_L if lead else Gilt.PARCH)
 	var x_edge := inner + dir * (sw + 12.0)
 	# Name over the gems, aligned away from the coin.
 	var room := absf(x_edge - (6.0 if left else size.x - 6.0))
@@ -179,9 +179,9 @@ func _draw_side(seat: int, left: bool, coin_c: Vector2) -> void:
 		var gx := x_edge + dir * (GEM_R + GEM_STEP * i)
 		var gp := Vector2(gx, 48.0)
 		if i < won:
-			PickPips.draw_gem(self, gp, GEM_R, col)
+			SeriesResults.win_pip(self, gp, GEM_R, col)
 		else:
-			PickPips.draw_socket(self, gp, GEM_R)
+			SeriesResults.empty_pip(self, gp, GEM_R)
 
 
 ## Game medallion `i`: the winner's gem in a bronze ring, "GAME n", the winner and the turns; the
@@ -189,38 +189,38 @@ func _draw_side(seat: int, left: bool, coin_c: Vector2) -> void:
 func _draw_game(i: int) -> void:
 	var p := game_pos(i)
 	var res: Array = m["results"]
-	var f := UIStyle.font_display(600)
-	var fb := UIStyle.font_bold()
+	var f := Gilt.heading_font(1.5)
+	var fb := Gilt.body_font(600)
 	var slot := _slot_w() - 4.0
 	draw_circle(p + Vector2(0, 2), GAME_R + 1.0, Color(0, 0, 0, 0.5), true, -1.0, true)
 	draw_circle(p, GAME_R, Color("1d1712"), true, -1.0, true)
-	draw_arc(p, GAME_R, 0.0, TAU, 40, UIStyle.BRONZE.lerp(UIStyle.GOLD, 0.35), 2.0, true)
+	draw_arc(p, GAME_R, 0.0, TAU, 40, Gilt.GOLD_D.lerp(Gilt.GOLD, 0.35), 2.0, true)
 	var faded := false
 	var sub := ""
-	var sub_col := UIStyle.MUTED
+	var sub_col := Gilt.MUTED
 	var who := ""
-	var who_col := UIStyle.TEXT_DIM
+	var who_col := Gilt.DIM
 	if i < res.size():
 		var w: int = res[i]
-		PickPips.draw_gem(self, p, GAME_R - 5.0, SEAT_COLORS[w])
+		SeriesResults.win_pip(self, p, GAME_R - 5.0, SEAT_COLORS[w])
 		who = String(m["names"][w])
 		who_col = (SEAT_COLORS[w] as Color).lightened(0.3)
 		var forfeit: bool = i < (m["forfeit"] as Array).size() and bool(m["forfeit"][i])
 		sub = "forfeit" if forfeit else ("turn %d" % int(m["turns"][i]) if i < (m["turns"] as Array).size() and int(m["turns"][i]) > 0 else "")
 	elif i == int(m["current"]):
-		PickPips.draw_socket(self, p, GAME_R - 5.0)
+		SeriesResults.empty_pip(self, p, GAME_R - 5.0)
 		who = "Now" if bool(m["playing"]) else "Next"
-		who_col = UIStyle.GOLD_HI
+		who_col = Gilt.GOLD_L
 	else:
-		PickPips.draw_socket(self, p, GAME_R - 5.0)
+		SeriesResults.empty_pip(self, p, GAME_R - 5.0)
 		faded = bool(m["over"])
 		who = "—" if faded else ""
-	var label_col := Color(UIStyle.GOLD, 0.45 if faded else 0.9)
+	var label_col := Color(Gilt.GOLD, 0.45 if faded else 0.9)
 	Txt.centred(self, f, "GAME %d" % (i + 1), Vector2(p.x, p.y + GAME_R + 16.0), 10, label_col)
 	if who != "":
 		Txt.centred(self, fb, _fit(fb, who, slot, 12), Vector2(p.x, p.y + GAME_R + 31.0), 12, Color(who_col, 0.5) if faded else who_col)
 	if sub != "":
-		Txt.centred(self, UIStyle.font_italic(), sub, Vector2(p.x, p.y + GAME_R + 45.0), 11, sub_col)
+		Txt.centred(self, Gilt.label_font(1.0), sub, Vector2(p.x, p.y + GAME_R + 45.0), 11, sub_col)
 
 
 # The current game's breathing rings (their own canvas item: only they redraw each frame, H7).
@@ -230,8 +230,8 @@ func _draw_breath() -> void:
 	var p := game_pos(int(m["current"]))
 	var t := float(clock.call())
 	var k := 0.75 if UIStyle.reduce_motion else UIStyle.breathe(t, 0.35)
-	_breath.draw_arc(p, GAME_R + 3.5, 0.0, TAU, 40, Color(UIStyle.GOLD_HI, clampf(0.6 * k, 0.0, 1.0)), 2.0, true)
-	_breath.draw_arc(p, GAME_R + 7.0, 0.0, TAU, 40, Color(UIStyle.GOLD, clampf(0.2 * k, 0.0, 1.0)), 3.0, true)
+	_breath.draw_arc(p, GAME_R + 3.5, 0.0, TAU, 40, Color(Gilt.GOLD_L, clampf(0.6 * k, 0.0, 1.0)), 2.0, true)
+	_breath.draw_arc(p, GAME_R + 7.0, 0.0, TAU, 40, Color(Gilt.GOLD, clampf(0.2 * k, 0.0, 1.0)), 3.0, true)
 
 
 ## `text` cut with an ellipsis to fit `w` px at `px`.
@@ -254,18 +254,18 @@ static func game_row(game_no: int, winner: int, winner_name: String, turns: int,
 	var gem := GemDot.new(SEAT_COLORS[clampi(winner, 0, 1)], 9.0)
 	gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(gem)
-	var g := UIStyle.label("Game %d" % game_no, 14, UIStyle.GOLD, false, true)
+	var g := UIStyle.label("Game %d" % game_no, 14, Gilt.GOLD, false, true)
 	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(g)
 	var w := UIStyle.label(winner_name + (" (you)" if mine else ""), 14, (SEAT_COLORS[clampi(winner, 0, 1)] as Color).lightened(0.3))
-	w.add_theme_font_override("font", UIStyle.font_bold())
+	w.add_theme_font_override("font", Gilt.body_font(600))
 	w.clip_text = true
 	w.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(w)
-	var t := UIStyle.label("forfeit" if forfeit else ("turn %d" % turns), 13, UIStyle.MUTED)
-	t.add_theme_font_override("font", UIStyle.font_italic())
+	var t := UIStyle.label("forfeit" if forfeit else ("turn %d" % turns), 13, Gilt.MUTED)
+	t.add_theme_font_override("font", Gilt.label_font(1.0))
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(t)
 	return row
@@ -283,7 +283,21 @@ class GemDot extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		PickPips.draw_gem(self, size / 2.0, r, col)
+		SeriesResults.win_pip(self, size / 2.0, r, col)
+
+
+## A won game as a gradient diamond in the seat's colour (Gilt redesign, 5 Dec 2026: diamond pips, as the
+## designs' score lines; the hexagon is the AP gem's shape). `r` is the pip's half size.
+static func win_pip(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	var d := r * 2.0
+	GiltDraw.diamond(ci, c, d, d, 1.0, [col.lightened(0.45), col, col.darkened(0.45)])
+
+
+## A game still to win: an empty diamond pip.
+static func empty_pip(ci: CanvasItem, c: Vector2, r: float) -> void:
+	var d := r * 2.0
+	var dark := Color("2a221a")
+	GiltDraw.diamond(ci, c, d, d, 1.0, [dark, dark, dark], Gilt.GOLD_D)
 
 
 ## Text helpers.
@@ -301,28 +315,28 @@ class Txt:
 class CoinArt:
 	static func draw_coin(ci: CanvasItem, c: Vector2, r: float, best_of: int) -> void:
 		var k := r / 62.0
-		ci.draw_circle(c, r + 8.0 * k + 2.0, Color(UIStyle.GOLD, 0.07), true, -1.0, true)
+		ci.draw_circle(c, r + 8.0 * k + 2.0, Color(Gilt.GOLD, 0.07), true, -1.0, true)
 		ci.draw_circle(c + Vector2(0, 2.0 + k), r, Color(0, 0, 0, 0.55), true, -1.0, true)
-		ci.draw_circle(c, r, UIStyle.BRONZE, true, -1.0, true)
+		ci.draw_circle(c, r, Gilt.GOLD_D, true, -1.0, true)
 		for i in 24:
 			var a0 := TAU * float(i) / 24.0
 			var lit := 0.5 + 0.5 * cos(a0 + PI * 0.75)
-			ci.draw_arc(c, r - maxf(1.5, 2.5 * k), a0, a0 + TAU / 24.0 + 0.02, 4, UIStyle.BRONZE.lerp(UIStyle.GOLD_HI, lit), maxf(2.5, 5.0 * k), true)
+			ci.draw_arc(c, r - maxf(1.5, 2.5 * k), a0, a0 + TAU / 24.0 + 0.02, 4, Gilt.GOLD_D.lerp(Gilt.GOLD_L, lit), maxf(2.5, 5.0 * k), true)
 		ci.draw_arc(c, r, 0.0, TAU, 48, Color("1a1006"), 1.0, true)
 		var field := r - maxf(3.5, 6.0 * k)
 		ci.draw_circle(c, field, Color("1d1712"), true, -1.0, true)
 		ci.draw_circle(c + Vector2(0, -field * 0.35), field * 0.6, Color(1, 0.9, 0.6, 0.035), true, -1.0, true)
 		ci.draw_arc(c, field - maxf(3.0, 8.0 * k), 0.0, TAU, 48, Color(0, 0, 0, 0.6), 1.2, true)
-		ci.draw_arc(c + Vector2(0, 1), field - maxf(3.0, 8.0 * k), 0.0, TAU, 48, Color(UIStyle.GOLD, 0.3), 1.0, true)
+		ci.draw_arc(c + Vector2(0, 1), field - maxf(3.0, 8.0 * k), 0.0, TAU, 48, Color(Gilt.GOLD, 0.3), 1.0, true)
 		for i in 8:
 			var a := TAU * float(i) / 8.0 - PI / 2.0
-			ci.draw_circle(c + Vector2(cos(a), sin(a)) * (field - maxf(1.8, 3.5 * k)), maxf(0.9, 1.6 * k), Color(UIStyle.GOLD_HI, 0.7), true, -1.0, true)
-		var small := UIStyle.font_display(600)
-		var big := UIStyle.font_display(700)
+			ci.draw_circle(c + Vector2(cos(a), sin(a)) * (field - maxf(1.8, 3.5 * k)), maxf(0.9, 1.6 * k), Color(Gilt.GOLD_L, 0.7), true, -1.0, true)
+		var small := Gilt.heading_font(1.5)
+		var big := Gilt.heading_font(1.5)
 		var spx := maxi(7, int(roundf(12.0 * k * 1.15)))
 		var bpx := maxi(14, int(roundf(44.0 * k)))
-		Txt.centred(ci, small, "BEST OF", c + Vector2(0, -r * 0.24), spx, Color(UIStyle.GOLD, 0.9))
-		Txt.centred(ci, big, str(best_of), c + Vector2(0, r * 0.5), bpx, UIStyle.GOLD_HI)
+		Txt.centred(ci, small, "BEST OF", c + Vector2(0, -r * 0.24), spx, Color(Gilt.GOLD, 0.9))
+		Txt.centred(ci, big, str(best_of), c + Vector2(0, r * 0.5), bpx, Gilt.GOLD_L)
 
 
 ## A laurel branch: leaves along half an ellipse around `c` (radii `rx`, `ry`) on the left (`side`

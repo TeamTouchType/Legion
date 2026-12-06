@@ -1,0 +1,59 @@
+{
+  "id": 99,
+  "prompt": "Anduras, an ordinary villager of the Ocean Tribe, stands at everyday scale on a low reed walkway of a stilt village, holding a plain wooden fishing spear upright with a pale bone tip. He wears a sleeveless tunic of dark woven sea-grass tied with a simple ochre sash, a single cord of white shells at his neck, and his dark hair is pulled back in a short braid. Faint blue tribal markings run across his cheekbones and forearms, and his expression is calm and practical, with no heroic pose. Behind him are a few thatched huts on stilts over still dark water under an overcast evening sky, softly lit by a cool cyan glow from the water. The mood is quiet and steadfast. The image is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with soft, visible brush texture inside every shape (not a 3D render, not flat vector art), built from short, flat-ended strokes that mostly blend into neighbours of similar value and colour, so the figure reads first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft, with a few crisper, more broken marks only on the woven tunic and the thatch, and calmer, blended passages on skin, cloth and the spear shaft. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with near-black shadows, mid-dark tones carrying most of the image and highlights that stop around middle grey. The colour is strongly saturated deep blues and inky navies, with one small warm ochre accent in the sash. The background, water and sky are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, like the painted backdrop of a fantasy illustration, with the brush texture still visible but calm. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Anduras, a weathered fisherman of the Ocean Tribe, stands three-quarter view in a long dark navy wool coat, ochre scarf and dark knit cap over shaggy dark hair, stubbled face gazing calmly off to the right. One hand raises a small fishing hook glinting cyan; the other grips a coarse rope net against his hip. Behind him rise rope-bound wooden pier pilings, and a harbour with ship masts, distant town shapes, dark water with cyan glints and two pale gulls under a stormy sky. Vertical 2:3 portrait: above, more stormy sky over his cap; below, his coat hem, the net hanging to his knees and dark dock planks. Quiet, steadfast, strong mood. A hand-painted 2D digital painting with soft, visible brush texture (not 3D, not flat vector), short flat-ended strokes mostly blending into neighbours of similar value, reading first as solid, lit volumes; mixed crisp and soft edges, slightly broken marks only on net and wood, blended passages on skin and cloth. Sparse detail: a face about a dozen strokes, a hand five or six, no fine strands, no cross-hatching, no photographic or glossy detail. Dark, low-key, near-black shadows, saturated deep blues and inky navies, cool cyan glow, one warm ochre accent. Background painted loosely in broad, soft, rounded, low-contrast strokes. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:49:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:49:22",
+  "rounds": [
+    {
+      "id": "20261204-224804-4582",
+      "created": "2026-12-04T22:48:45",
+      "mode": "change",
+      "notes": "They should be more obviously a villager member of a water tribe not just a regular human guy, no fishing net, not holding a fish hook, holding a spear",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        4,
+        5
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Anduras, an ordinary villager of the Ocean Tribe, stands at everyday scale on a low reed walkway of a stilt village, holding a plain wooden fishing spear upright with a pale bone tip. He wears a sleeveless tunic of dark woven sea-grass tied with a simple ochre sash, a single cord of white shells at his neck, and his dark hair is pulled back in a short braid. Faint blue tribal markings run across his cheekbones and forearms, and his expression is calm and practical, with no heroic pose. Behind him are a few thatched huts on stilts over still dark water under an overcast evening sky, softly lit by a cool cyan glow from the water. The mood is quiet and steadfast. The image is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with soft, visible brush texture inside every shape (not a 3D render, not flat vector art), built from short, flat-ended strokes that mostly blend into neighbours of similar value and colour, so the figure reads first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft, with a few crisper, more broken marks only on the woven tunic and the thatch, and calmer, blended passages on skin, cloth and the spear shaft. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with near-black shadows, mid-dark tones carrying most of the image and highlights that stop around middle grey. The colour is strongly saturated deep blues and inky navies, with one small warm ochre accent in the sash. The background, water and sky are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, like the painted backdrop of a fantasy illustration, with the brush texture still visible but calm. No text, no frame, no border.",
+      "images": [
+        "20261204-224804-4582-1.png",
+        "20261204-224804-4582-2.png",
+        "20261204-224804-4582-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:49:22",
+      "action": "replaced",
+      "round": "20261204-224804-4582",
+      "option": 3,
+      "backup": "20261204-224921.webp",
+      "prev_prompt": "Anduras, a weathered fisherman of the Ocean Tribe, stands three-quarter view in a long dark navy wool coat, ochre scarf and dark knit cap over shaggy dark hair, stubbled face gazing calmly off to the right. One hand raises a small fishing hook glinting cyan; the other grips a coarse rope net against his hip. Behind him rise rope-bound wooden pier pilings, and a harbour with ship masts, distant town shapes, dark water with cyan glints and two pale gulls under a stormy sky. Vertical 2:3 portrait: above, more stormy sky over his cap; below, his coat hem, the net hanging to his knees and dark dock planks. Quiet, steadfast, strong mood. A hand-painted 2D digital painting with soft, visible brush texture (not 3D, not flat vector), short flat-ended strokes mostly blending into neighbours of similar value, reading first as solid, lit volumes; mixed crisp and soft edges, slightly broken marks only on net and wood, blended passages on skin and cloth. Sparse detail: a face about a dozen strokes, a hand five or six, no fine strands, no cross-hatching, no photographic or glossy detail. Dark, low-key, near-black shadows, saturated deep blues and inky navies, cool cyan glow, one warm ochre accent. Background painted loosely in broad, soft, rounded, low-contrast strokes. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape (not a 3D render, not flat vector art), built from short, flat-ended strokes that mostly blend into neighbours of similar value and colour, so the subject reads first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft, with a few crisper, more broken marks only where a surface has texture and calmer, blended passages on skin, cloth and large planes. Detail is sparse: a face is about a dozen strokes, a hand five or six, with no fine strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with near-black shadows, mid-dark tones carrying most of the image and highlights that stop around middle grey. Colour is strongly saturated deep blues and inky navies, lit by a cool cyan glow and set off by one small warm ochre accent. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes, like the painted backdrop of a fantasy illustration, with the brush texture still visible but calm.",
+  "style_from": "99.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

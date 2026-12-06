@@ -1,0 +1,36 @@
+{
+  "id": 109,
+  "prompt": "A small, gaunt goblin-like monster stands in three-quarter view on dark rocky ground, hunched and wary, clutching a ragged dark cloak closed at its chest with both thin hands. It has grey skin, large pointed ears with rose-pink insides, a tuft of spiky grey hair, rose-orange eyes glancing sideways, and a thin glowing pale mark of light over one eye. Its bare legs are thin, with long clawed toes. Behind it is a dim cave of indigo rock walls with faint rose-pink patches. In this vertical 2:3 portrait composition, dark cave ceiling continues above and shadowed stone floor below. Cool pale rim light runs along its edges, and the mood is quiet and uneasy. This is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes; the face takes about a dozen strokes and a hand five or six. Edges are mostly soft, with a few crisp ones along the rim light. Small detail is sparse: no fine strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with near-black shadows and highlights reaching only mid-brightness. Colour is strongly saturated deep indigo and blue with rich rose-pink and violet accents. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, never blurred. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172227-ba5c",
+      "created": "2026-12-05T17:23:05",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172227-ba5c-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small, gaunt goblin-like monster stands in three-quarter view at the centre of a vertical 2:3 portrait composition, hunched and wary, clutching a ragged dark cloak closed at its chest with both thin hands. It has grey skin, large pointed ears with rose-pink insides, a tuft of spiky grey hair, rose-orange eyes glancing sideways, a thin glowing pale mark over one eye, thin bare legs and long clawed toes. Behind it is a dim cave of indigo rock walls with faint rose-pink patches. The cave ceiling continues above in dark indigo rock, and shadowed stone floor spreads below its feet. Cool pale rim light runs along its edges, and the mood is quiet and uneasy. This is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes. A face takes about a dozen strokes and a hand five or six. Edges are mostly soft, with a few crisp ones along the rim light, and small detail is sparse: no fine strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with near-black shadows and highlights reaching only mid-brightness. Colour is strongly saturated deep indigo and blue with rich rose-pink and violet accents. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-172227-ba5c-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from medium-sized strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes; a face takes about a dozen strokes and a hand five or six. Edges are mostly soft with only a few crisp ones along the rim light, and small detail is sparse: no fine individual strands, no cross-hatching, no photographic detail and no glossy rendering. The picture is dark and low-key, with near-black shadows, most of the image sitting in deep shadow tones, and the brightest highlights reaching only mid-brightness as small, cool, pale rim lights along the subject's edges, set against strongly saturated deep indigo and blue with warm rose-pink and violet accents that stay rich rather than greyed. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration, never blurred and with no realistic fog or lens effects.",
+  "style_from": "109.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

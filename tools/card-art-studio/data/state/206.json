@@ -1,0 +1,45 @@
+{
+  "id": 206,
+  "prompt": "A radiant spirit of pure light, a tall hooded and veiled warrior figure made of translucent glowing robes, faces the viewer with head slightly bowed and calm, simple features. Her right hand grips a long golden spear with a diamond-shaped point, raised diagonally toward the upper left. Her left hand hangs open at her side. A golden halo with sun-ray spikes blazes behind her head. Long veils and robes stream downward and dissolve into soft wisps. The composition is a vertical 2:3 portrait: dark sky continues above the halo and spear tip, and below, the trailing robes fade into dark navy haze. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figure is built from overlapping, semi-transparent strokes of moderate size that mostly blend into neighbours of similar warm value, so it reads first as softly lit, luminous volume. A few crisper marks accent the edges only. The face and hands stay calm and simple, a hand five or six strokes and a face about a dozen, with sparse small detail, no fine strands, no cross-hatching and no glossy or photographic rendering. The picture is low-key: near-black navy fills the corners, and the light gathers in the figure as warm gold and creamy near-white glowing softly outward, giving strong contrast. Colour is moderately saturated, deep blue against honey gold, never greyed. The background is painted loosely in broad, soft-edged, rounded navy and blue-grey strokes that blend gently, with lower contrast and far less detail, the soft brush texture visible and nothing blurred. The mood is holy, quiet and majestic. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "accepted",
+  "status_at": "2026-12-05T01:39:18",
+  "rounds": [
+    {
+      "id": "20261205-013530-e91f",
+      "created": "2026-12-05T01:36:19",
+      "mode": "change",
+      "notes": "this figure should bear a slight resemblance to #23 while retaining the ethereal ghost like properties, only a passing similarity",
+      "reference": "current",
+      "card_refs": [
+        23
+      ],
+      "imagination": 2,
+      "sent_reference": "20261205-013530-e91f-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A radiant spirit of pure light, a tall hooded and veiled warrior figure made of translucent glowing robes, faces the viewer with head slightly bowed, and carries a passing likeness to the divine father in reference image 2: a serene, stern face with a straight brow, closed calm eyes and a long soft beard of pale light that melts into the veils, a slender crown of thin upward golden rays at the hood's crest, and faint round shoulder discs glimpsed through the robes. The right hand grips a long golden spear, raised diagonally toward the upper left, its diamond-shaped point with a small ring near the tip. The left hand hangs open at the side. A golden halo with sun-ray spikes blazes behind the head. Long robes stream downward and dissolve into soft wisps. In this vertical 2:3 portrait, dark sky continues above the halo and spear tip, and below, the trailing robes fade into dark navy haze. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Overlapping semi-transparent strokes blend into neighbours of similar warm value, so forms read first as softly lit, luminous volumes, with a few crisper accents along edges. The face and hands stay simple, with sparse small detail, no fine strands and no cross-hatching. Near-black navy fills the frame against warm gold and creamy near-white glow. The background is broad, soft-edged, rounded navy and blue-grey strokes that blend gently, with low contrast. The mood is holy, quiet and majestic. No text, no frame, no border.",
+      "images": [
+        "20261205-013530-e91f-1.png",
+        "20261205-013530-e91f-2.png",
+        "20261205-013530-e91f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:39:18",
+      "action": "accepted current"
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from overlapping, semi-transparent strokes of moderate size that mostly blend into neighbours of similar warm value, so forms read first as softly lit, luminous volumes and the strokes second; a few crisper, slightly angular marks appear only as accents along edges, while the face and hands stay calm and simple, a hand five or six strokes and a face about a dozen, with sparse small detail and no fine strands, no cross-hatching and no photographic or glossy rendering. The picture is low-key and dark overall: near-black deep navy fills the corners and much of the frame, and the light concentrates in the subject as warm gold and creamy near-white highlights that glow softly outward, creating strong contrast between the radiant subject and its dark surroundings. Colour is moderately saturated, a cool deep blue and slate set against warm honey gold, never greyed or washed out. The background is painted loosely with broad, soft-edged, rounded strokes of navy and muted blue-grey that blend gently into one another, with lower contrast and far less detail than the subject; the soft brush texture stays visible, and nothing is blurred, misted photographically or broken into small sharp marks.",
+  "style_from": "206.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

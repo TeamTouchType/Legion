@@ -116,9 +116,13 @@ static func kind_text(d: Dictionary) -> String:
 ## row never grows and the details pane never has to scroll. A gem pops in when the count rises
 ## (static under reduce motion). Drawn only on a change (no per-frame work).
 class CopyGems extends ApGemRow:
+	## The gem geometry, pinned here (the field's AP gems grew in the Gilt redesign; these keep the
+	## H27 copy row's 20 px sockets 4 px apart).
+	const GEM_SOCKET := 20.0
+	const GEM_GAP := 4.0
 	## Most rows the gems wrap into, and the row's fixed height (one full-size AP socket).
 	const ROWS := 3
-	const ROW_H := SOCKET + 2.0
+	const ROW_H := GEM_SOCKET + 2.0
 	## Smallest gem scale (1 = the AP gem's 20 px socket); 99 copies still fit a 240 px row at it.
 	const MIN_K := 0.25
 	## Copies shown.
@@ -157,7 +161,7 @@ class CopyGems extends ApGemRow:
 		var w := width if width > 1.0 else 240.0
 		var k := 1.0
 		while true:
-			var per_row := maxi(1, floori((w - 2.0 + GAP * k) / ((SOCKET + GAP) * k)))
+			var per_row := maxi(1, floori((w - 2.0 + GEM_GAP * k) / ((GEM_SOCKET + GEM_GAP) * k)))
 			var rows := ceili(float(maxi(1, n)) / float(per_row))
 			if (rows <= ROWS and block_h(rows, k) <= ROW_H) or k <= MIN_K:
 				return {"k": k, "per_row": per_row, "rows": rows}
@@ -166,7 +170,7 @@ class CopyGems extends ApGemRow:
 
 	## Height (px) of `rows` rows of sockets at scale `k` (rows half a gap apart).
 	static func block_h(rows: int, k: float) -> float:
-		return float(rows) * SOCKET * k + float(rows - 1) * GAP * k * 0.5
+		return float(rows) * GEM_SOCKET * k + float(rows - 1) * GEM_GAP * k * 0.5
 
 	## Shows `n` copies; a rising count pops the newest gem in.
 	func set_count(n: int) -> void:
@@ -191,8 +195,8 @@ class CopyGems extends ApGemRow:
 		@warning_ignore("integer_division")
 		var row := i / per_row
 		var col := i % per_row
-		return Vector2(1.0 + SOCKET * k / 2.0 + float(col) * (SOCKET + GAP) * k,
-			top + SOCKET * k / 2.0 + float(row) * (SOCKET + GAP * 0.5) * k)
+		return Vector2(1.0 + GEM_SOCKET * k / 2.0 + float(col) * (GEM_SOCKET + GEM_GAP) * k,
+			top + GEM_SOCKET * k / 2.0 + float(row) * (GEM_SOCKET + GEM_GAP * 0.5) * k)
 
 	func _draw() -> void:
 		var n := sockets_for(count)
@@ -202,9 +206,9 @@ class CopyGems extends ApGemRow:
 			_draw_socket(c, k, false, true)
 			if count == 0:
 				# The waiting socket: a faint gold ring inside it reads as "a slot to fill".
-				draw_arc(c, SOCKET * k * 0.5 - 4.0 * k, 0.0, TAU, 24, Color(UIStyle.GOLD_HI, 0.4), 1.2, true)
+				draw_arc(c, GEM_SOCKET * k * 0.5 - 4.0 * k, 0.0, TAU, 24, Color(UIStyle.GOLD_HI, 0.4), 1.2, true)
 			if i < filled_for_count(count):
 				var g := pop if i == pop_at else 1.0
 				if g < 1.0:
-					draw_arc(c, SOCKET * k * (0.5 + 0.45 * clampf(g, 0.0, 1.0)), 0.0, TAU, 28, Color(UIStyle.GOLD_HI, 0.75 * (1.0 - clampf(g, 0.0, 1.0))), 1.5, true)
+					draw_arc(c, GEM_SOCKET * k * (0.5 + 0.45 * clampf(g, 0.0, 1.0)), 0.0, TAU, 28, Color(UIStyle.GOLD_HI, 0.75 * (1.0 - clampf(g, 0.0, 1.0))), 1.5, true)
 				_draw_gem(c, GEM * k * 0.5 * clampf(g, 0.0, 1.2), 0.0, 1.0)

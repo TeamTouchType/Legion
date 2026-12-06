@@ -1,0 +1,84 @@
+{
+  "id": 92,
+  "prompt": "A small pale creature, like a hairless lizard curled with folded limbs and closed eyes, floats in stasis inside a large glass vat of glowing teal liquid, a few round bubbles drifting up around it. The human-height vat has a plain copper base and lid and stands in a dim laboratory beside a simple workbench with two glass flasks, seen at eye level. Vertical 2:3 portrait composition, quiet and faintly eerie. A hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector: medium strokes mostly blend into neighbours of similar value, edges mix crisp and soft, forms read as solid lit volumes, with blended passages on glass and skin and sparse detail. Low-key and dark, with near-black shadows, highlights only a light mid-tone, saturated deep blues and teals lit by the vat, and small copper-orange accents. The background is painted loosely in broad, soft, rounded, low-contrast strokes with the brush texture softly visible, with no blur or fog. No fine strands, no cross-hatching, no airbrushed gradients on the subject, no glossy 3D render. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A glass preservation jar glowing from within with deep teal-blue light, a slender leafy branch suspended inside among drifting pale pink petals and one small luminous droplet. It has a copper lid and band closed with a round orange wax seal trailing a ribbon, and sits in a pointed copper cradle set with a small teal gem. The jar stands on a stone ledge strewn with a few dry brown leaves, with dim stacked books and a small candle flame to the left and a dark blue hanging cloth to the right. It is a vertical 2:3 portrait, with dark wall continuing above the lid and the ledge fading into shadow below. The mood is quiet and arcane. It is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector. Medium flat-ended strokes mostly blend into similar neighbours, with mixed crisp and soft edges and sparse detail. It is low-key with near-black darks and strongly saturated blues and teals with small copper-orange accents. The background is painted loosely in broad, soft, rounded, low-contrast strokes, with no blur or fog. There are no fine strands, no cross-hatching and no airbrushed gradients on the jar. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:45:02"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:45:02",
+  "rounds": [
+    {
+      "id": "20261204-224138-4894",
+      "created": "2026-12-04T22:42:16",
+      "mode": "change",
+      "notes": "A creature in a large vat of liquid in a science lab, held in stasis, floating with bubbles",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        217,
+        91
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small pale creature, like a hairless lizard curled with folded limbs and closed eyes, floats in stasis inside a large glass vat of glowing teal liquid, a few round bubbles drifting up around it. The human-height vat has a plain copper base and lid and stands in a dim laboratory beside a simple workbench with two glass flasks, seen at eye level. Vertical 2:3 portrait composition, quiet and faintly eerie. A hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector: medium strokes mostly blend into neighbours of similar value, edges mix crisp and soft, forms read as solid lit volumes, with blended passages on glass and skin and sparse detail. Low-key and dark, with near-black shadows, highlights only a light mid-tone, saturated deep blues and teals lit by the vat, and small copper-orange accents. The background is painted loosely in broad, soft, rounded, low-contrast strokes with the brush texture softly visible, with no blur or fog. No fine strands, no cross-hatching, no airbrushed gradients on the subject, no glossy 3D render. No text, no frame, no border.",
+      "images": [
+        "20261204-224138-4894-1.png",
+        "20261204-224138-4894-2.png",
+        "20261204-224138-4894-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-223409-cabe",
+      "created": "2026-12-04T22:34:42",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        215,
+        50
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small, plain glass pantry jar sits at eye level on a rough wooden cellar shelf. Inside, a single pale blossom hangs suspended in still brine and gives off a soft sea-green glow. A cloth cap is tied over the mouth with copper-coloured twine, and one weathered hand rests lightly on top. The jar is modest and ordinary, centred and large in the middle of a vertical 2:3 portrait composition. The lower quarter is just the dark, simple plank of the shelf. Behind it, a cellar wall is painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast dark shapes, with the brush texture softly visible and no blur, fog or lens effects. A faint warm edge of light from off-frame touches the twine and knuckles. The mood is quiet and careful.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized, flat-ended strokes that mostly blend into neighbours of similar value. Edges are a mix of crisp and soft, so forms read first as solid, lit volumes. Calmer, blended passages cover the glass and the skin, and detail is sparse: the hand is five or six strokes. The picture is low-key, with near-black darks and highlights reaching only a light mid-tone. Colour is strongly saturated, deep cool blues and teals with small orange-copper accents. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. No text, no frame, no border.",
+      "images": [
+        "20261204-223409-cabe-1.png",
+        "20261204-223409-cabe-2.png",
+        "20261204-223409-cabe-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:45:02",
+      "action": "replaced",
+      "round": "20261204-224138-4894",
+      "option": 3,
+      "backup": "20261204-224502.webp",
+      "prev_prompt": "A glass preservation jar glowing from within with deep teal-blue light, a slender leafy branch suspended inside among drifting pale pink petals and one small luminous droplet. It has a copper lid and band closed with a round orange wax seal trailing a ribbon, and sits in a pointed copper cradle set with a small teal gem. The jar stands on a stone ledge strewn with a few dry brown leaves, with dim stacked books and a small candle flame to the left and a dark blue hanging cloth to the right. It is a vertical 2:3 portrait, with dark wall continuing above the lid and the ledge fading into shadow below. The mood is quiet and arcane. It is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector. Medium flat-ended strokes mostly blend into similar neighbours, with mixed crisp and soft edges and sparse detail. It is low-key with near-black darks and strongly saturated blues and teals with small copper-orange accents. The background is painted loosely in broad, soft, rounded, low-contrast strokes, with no blur or fog. There are no fine strands, no cross-hatching and no airbrushed gradients on the jar. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from medium-sized, flat-ended strokes that mostly blend into neighbours of similar value and colour. Edges are a mix of crisp and soft, so forms read first as solid, lit volumes and the strokes second. Broken marks appear only as an accent where a surface has texture, with calmer, more blended passages on smooth surfaces, and detail stays sparse: a hand would be five or six strokes, a face about a dozen. The picture is low-key and dark, with most of it in deep shadow, the darkest areas near-black and the brightest highlights reaching only a light mid-tone. Colour is strongly saturated, with deep cool blues and teals lit by a glowing core and small warm orange-copper accents, and contrast is strong where the light meets the shadow. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast, dark shapes with the brush texture still softly visible, like the painted backdrop of a fantasy illustration, with no blur, fog or lens effects. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render.",
+  "style_from": "92.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

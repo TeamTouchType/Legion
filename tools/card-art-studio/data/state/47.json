@@ -1,0 +1,55 @@
+{
+  "id": 47,
+  "prompt": "A small hooded woman, a dark silhouette, braces with one palm raised against a huge silhouetted bear rearing over her. The bear blasts a torrent of vivid red splintered energy at her, and a small round forcefield at her palm catches it and turns it into soft green light that spills around her. They stand on open rocky ground under a dim blue night sky. The mood is tense and defiant. Vertical 2:3 portrait composition. Hand-painted 2D digital painting with visible brush texture inside every mark, not low-poly 3D, not flat vector. Forms are sharp, splintered, angular strokes laid like shards: a hand is five or six planes, and cloak and fur break into long jagged slivers with almost no small detail. Sky and ground are painted with larger, calmer, softer-edged dabs, low in contrast and sparse in detail, not flat fills or smooth gradients. Values are very low-key, with deep ink blues near true black and never pure white. Colour is strongly saturated: crisp red streaks and a gentler green glow cast only local light. No fine strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy sheen. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded young woman in a ragged dark cloak looks down with a calm, focused frown, fingers hovering above her bandaged forearm, where a glowing golden spiral with acid green shards winds around the wrappings. Vivid red splintered energy streams past her shoulder on the left, and a small round gold clasp sits at her throat. Behind her stand dark ruined towers under a dim blue night sky. The mood is quiet and secretive. Vertical 2:3 portrait: above, more hood and dark sky; below, the cloak falls into near-black. Hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. Forms are built from sharp, splintered, angular strokes laid like shards: a face is about a dozen planes, a hand five or six, and dark cloth breaks into long jagged overlapping slivers with almost no small detail. The sky and ruins are painted with larger, calmer, softer-edged dabs and vertical strokes, low in contrast and sparse in detail, not flat fills or smooth gradients. Values are very low-key: deep ink blues near true black, with few lit planes and never pure white. Colour is strongly saturated, with muted ochre skin and crisp, hard-edged glowing accents that cast only local light. No fine strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy sheen. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:01:38"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:01:38",
+  "rounds": [
+    {
+      "id": "20261204-205951-7e85",
+      "created": "2026-12-04T21:00:38",
+      "mode": "change",
+      "notes": "Two silhouetted characters, one large bear attacking the other with a red energy force and the chcarcter being attacked defending with a small forcefield that is converting the energy into a soft green light",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small hooded woman, a dark silhouette, braces with one palm raised against a huge silhouetted bear rearing over her. The bear blasts a torrent of vivid red splintered energy at her, and a small round forcefield at her palm catches it and turns it into soft green light that spills around her. They stand on open rocky ground under a dim blue night sky. The mood is tense and defiant. Vertical 2:3 portrait composition. Hand-painted 2D digital painting with visible brush texture inside every mark, not low-poly 3D, not flat vector. Forms are sharp, splintered, angular strokes laid like shards: a hand is five or six planes, and cloak and fur break into long jagged slivers with almost no small detail. Sky and ground are painted with larger, calmer, softer-edged dabs, low in contrast and sparse in detail, not flat fills or smooth gradients. Values are very low-key, with deep ink blues near true black and never pure white. Colour is strongly saturated: crisp red streaks and a gentler green glow cast only local light. No fine strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-205951-7e85-1.png",
+        "20261204-205951-7e85-2.png",
+        "20261204-205951-7e85-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:01:38",
+      "action": "replaced",
+      "round": "20261204-205951-7e85",
+      "option": 2,
+      "backup": "20261204-210138.webp",
+      "prev_prompt": "A hooded young woman in a ragged dark cloak looks down with a calm, focused frown, fingers hovering above her bandaged forearm, where a glowing golden spiral with acid green shards winds around the wrappings. Vivid red splintered energy streams past her shoulder on the left, and a small round gold clasp sits at her throat. Behind her stand dark ruined towers under a dim blue night sky. The mood is quiet and secretive. Vertical 2:3 portrait: above, more hood and dark sky; below, the cloak falls into near-black. Hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. Forms are built from sharp, splintered, angular strokes laid like shards: a face is about a dozen planes, a hand five or six, and dark cloth breaks into long jagged overlapping slivers with almost no small detail. The sky and ruins are painted with larger, calmer, softer-edged dabs and vertical strokes, low in contrast and sparse in detail, not flat fills or smooth gradients. Values are very low-key: deep ink blues near true black, with few lit planes and never pure white. Colour is strongly saturated, with muted ochre skin and crisp, hard-edged glowing accents that cast only local light. No fine strands, no cross-hatching, no smooth gradients, no photographic detail, no glossy sheen. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every mark, not low-poly 3D and not flat vector: forms are built from sharp, splintered, angular strokes laid like shards, so a face is about a dozen planes, a hand five or six, and dark cloth breaks into long, jagged, overlapping slivers with hard edges and almost no small detail. The quiet areas, sky and distant background, are painted with larger, calmer, softer-edged dabs and vertical strokes in the same brushy technique, kept low in contrast and sparse in detail so they recede; they are not flat fills or smooth gradients. The value range is very low-key: most of the picture sits in deep near-black blues and blue-blacks, the darkest areas are close to true black, and only small focal areas of light rise to bright mid-high values, never pure white, which gives strong contrast between the dark mass and its few lit planes. Colour is strongly saturated rather than greyed: the shadows are rich ink blue, not neutral grey, warm ochre midtones are muted, and intense luminous accents of acid green, golden yellow and vivid red glow with crisp, hard-edged streaks, casting only local light. There are no fine individual hair or fabric strands, no cross-hatching, no smooth airbrushed gradients, no photographic detail and no glossy rendered sheen.",
+  "style_from": "47.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

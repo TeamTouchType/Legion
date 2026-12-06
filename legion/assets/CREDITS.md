@@ -17,7 +17,9 @@ The in-game list (main menu, Options > Credits) is read from `legion/data/credit
 | Painted card backs (6) | `assets/art/card_backs/back_<id>.webp` | Generated with GPT Image 2 (`gpt-image-2`, via ElevenLabs), Nov 2026; one take picked per back, resized to 512x768 WebP; the frame and the Violet Sigil are drawn in code (`src/ui/card/card_back.gd`) | AI-generated output made for Legion; no third-party artwork |
 | Status icons | `assets/icons/status/*.svg` | [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Surface relief maps | `assets/art/materials/*.png` | [ambientCG](https://ambientcg.com) scans, converted by `tools/godot/bake_ui_materials.gd` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Fonts | `assets/fonts/` | Cinzel, Alegreya Sans; Legion Symbols, a subset of Noto Sans Symbols 2 made by `tools/fonts/make_symbols.py` (see the `*-OFL.txt` files) | SIL OFL 1.1 |
+| Card parts, race and type icons (UI redesign, 5 Dec 2026) | `assets/art/card_parts/` | Legion team (owner's card-elements); trimmed and tinted per card category by `tools/card_parts/build_card_parts.py` | Project-owned |
+| UI icons (UI redesign, 5 Dec 2026) | `assets/icons/gilt/*.svg` | [Lucide](https://lucide.dev) (outlines taken from the owner's design exports; `_check_*`, `_radio_*`, `_knob` are Legion's own) | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) |
+| Fonts | `assets/fonts/` | Cinzel, Cormorant Garamond, EB Garamond (UI redesign, 5 Dec 2026), Alegreya Sans; Legion Symbols, a subset of Noto Sans Symbols 2 made by `tools/fonts/make_symbols.py` (see the `*-OFL.txt` files) | SIL OFL 1.1 |
 
 ## Status icons (game-icons.net, CC BY 3.0)
 

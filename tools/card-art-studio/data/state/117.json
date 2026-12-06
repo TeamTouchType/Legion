@@ -1,0 +1,38 @@
+{
+  "id": 117,
+  "prompt": "A young warrior stands in a three-quarter view seen from slightly below, steady and plain, a modest common soldier. He has dark, tousled hair, a lean face and a calm, stern gaze. He wears a loose olive-ochre padded tunic over dark sleeves and dark trousers, with a red sash knotted at the waist and one end hanging. His right hand holds a short spear low, angled down across the body. A round wooden shield with a dark rim and iron boss hangs on his left arm. Grey mountain crags rise behind him under a stormy slate sky with pale ochre breaks. The scene continues above with more sky over his head and below to his boots on rocky ground: a vertical 2:3 portrait composition. Cool, overcast side light. The palette is muted slate grey-blue, olive, ochre and umber, with the red sash as the one warm accent. The image is low-key and dark, with near-black shadows, highlights at about two-thirds brightness and moderate contrast. It is a hand-painted 2D digital painting with soft brush texture inside every shape, not a 3D render, not flat vector, not photographic. Broad strokes blend into similar neighbours and forms read as solid, lit volumes, with soft edges and a few crisp ones at the silhouette. A hand is five or six strokes and a face about a dozen. There are no strands, no cross-hatching, no airbrushed gradients on the figure and no gloss. The background is painted loosely in broad, soft, rounded, gently blending strokes, calmer than the figure and never blurred. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172350-beb9",
+      "created": "2026-12-05T17:24:42",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-172350-beb9-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A young common soldier stands in three-quarter view, seen from slightly below, steady and plain. Dark tousled hair, a lean face, a calm, stern gaze. He wears a loose olive-ochre padded tunic over dark sleeves and trousers, a red sash knotted at the waist, one end hanging. His right hand holds a short spear low and angled down across his body. A round wooden shield with dark rim and iron boss hangs on his left arm. The figure stays centred; above, more stormy slate sky with pale ochre breaks, below, his boots on rocky ground before grey crags: a vertical 2:3 portrait composition. Cool, overcast side light; muted slate grey-blue, olive, ochre and umber, the red sash the one warm accent. Low-key and dark: near-black shadows, highlights near two-thirds brightness, moderate contrast. A hand-painted 2D digital painting with soft brush texture inside every shape, not 3D, not flat vector art, not photographic. Broad strokes blend into similar neighbours; forms read as solid, lit volumes, edges soft with a few crisp at the silhouette. A hand is five or six strokes, a face about a dozen; no strands, no cross-hatching, no gloss. Sky, crags and ground are painted loosely in broad, soft, rounded, gently blending strokes, calmer than the figure, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-172350-beb9-1.png",
+        "20261205-172350-beb9-2.png",
+        "20261205-172350-beb9-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible, soft brush texture inside every shape; not a 3D render, not flat vector art, not photographic. On the subject, broad strokes mostly blend into neighbours of similar value and colour, and forms read first as solid, lit volumes. Edges are mostly soft with a few crisp ones at the main silhouette, and slightly broken marks appear only as a light accent where a surface has texture. Strokes are large against the whole picture: a hand is five or six strokes and a face about a dozen, so fine detail is sparse, with no individual strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy render look. The picture is low-key and dark overall, with deep near-black shadows, mid-dark midtones and highlights that rarely rise above a soft two-thirds brightness, all in moderate contrast under a cool, overcast side light. Colour is muted slate grey-blue, olive, ochre and umber, relieved by at most one small accent of warmer, more saturated colour. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration, never blurred and with no fog or lens effects.",
+  "style_from": "117.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

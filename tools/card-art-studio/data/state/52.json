@@ -1,0 +1,78 @@
+{
+  "id": 52,
+  "prompt": "A young, ordinary warrior kneels small in the middle distance of a dark battlefield, landed on one knee with one hand braced on the muddy ground and a short spear held low in the other, no shield. He is seen whole at eye level, filling about a third of the frame's height, and reads as a near-black silhouette: short untidy hair, a simple quilted tunic and a belt, edged by a thin golden rim of light. A brilliant golden-white beam falls straight down from a break in the storm clouds and strikes the ground just behind him, so his dark shape stands out against its glow and a soft pool of warm light spreads across the mud. A dented helmet lies near his hand. Far off to one side, a hunched ogre and a few tattered banners stand as soft dark shapes. This is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat-ended strokes that mostly blend softly into neighbours of similar value, with crisp and soft edges. Detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. Values are dark and low-key with near-black shadows. Colour is saturated indigo and cobalt against the golden-white beam and small rust accents. Sky, ground and distance are painted loosely in broad, soft, rounded strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:49:28",
+  "rounds": [
+    {
+      "id": "20261205-024752-ed23",
+      "created": "2026-12-05T02:48:14",
+      "mode": "change",
+      "notes": "sillhouette the main character, have him further away from camera, Get rid of the shield, emphasise/add a brilliant golden white beam of light coming down from the sky",
+      "reference": "20261205-021653-2ea9/0",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-024752-ed23-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A young, ordinary warrior kneels small in the middle distance of a dark battlefield, landed on one knee with one hand braced on the muddy ground and a short spear held low in the other, no shield. He is seen whole at eye level, filling about a third of the frame's height, and reads as a near-black silhouette: short untidy hair, a simple quilted tunic and a belt, edged by a thin golden rim of light. A brilliant golden-white beam falls straight down from a break in the storm clouds and strikes the ground just behind him, so his dark shape stands out against its glow and a soft pool of warm light spreads across the mud. A dented helmet lies near his hand. Far off to one side, a hunched ogre and a few tattered banners stand as soft dark shapes. This is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat-ended strokes that mostly blend softly into neighbours of similar value, with crisp and soft edges. Detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. Values are dark and low-key with near-black shadows. Colour is saturated indigo and cobalt against the golden-white beam and small rust accents. Sky, ground and distance are painted loosely in broad, soft, rounded strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-024752-ed23-1.png",
+        "20261205-024752-ed23-2.png",
+        "20261205-024752-ed23-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-021653-2ea9",
+      "created": "2026-12-05T02:17:25",
+      "mode": "new",
+      "notes": "This should look like a saviour appears but the character should have less armour, be a more basic warrior, and the ogre in the background should be smaller and less imposing",
+      "reference": "",
+      "card_refs": [
+        165,
+        3
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        231,
+        44
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young, ordinary warrior has just dropped into a battlefield, landing on one knee in a three-point crouch with one hand braced on the dark ground, the pose of reference image 1, and he is the basic soldier of reference image 2: plain, homely face, short untidy brown hair, a simple quilted brown tunic with a rust leather belt, no armour, a round wooden shield on his arm and a short spear held low. He looks up at eye level, steady but unheroic, centred in the middle third. A thin, gentle shaft of pale moonlight falls on him from a break in the clouds. Behind him, small and distant across a muddy field, a hunched ogre, no taller than a cottage roof, stands among a few tattered banners and broken fence posts, painted as soft dark shapes. A dented helmet lies near his hand. The lower quarter is plain dark ground. It is a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat-ended strokes that mostly blend softly into neighbours of similar value, with a mix of crisp and soft edges and calm, blended passages on face and skin. Detail is sparse: a hand is five or six strokes, a face about a dozen. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the figure, no photographic detail and no glossy render. Values are dark and low-key, with near-black shadows and a few bright pale highlights. Colour is saturated indigo, cobalt and ice-blue with small rust and ochre accents. The background is painted loosely in broad, soft, rounded strokes, darker and lower in contrast than the warrior, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-021653-2ea9-1.png",
+        "20261205-021653-2ea9-2.png",
+        "20261205-021653-2ea9-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:49:28",
+      "action": "replaced",
+      "round": "20261205-024752-ed23",
+      "option": 3,
+      "backup": "20261205-024928.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from short, flat-ended strokes, most of which blend softly into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second, with a mix of crisp and soft edges and slightly broken marks kept as an accent on rougher, textured surfaces while faces, skin and smooth planes stay calmer and more blended. Detail is sparse and the strokes are large for the picture: a hand is five or six strokes, a face about a dozen, with no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The values are dark and low-key: most of the image sits in deep, near-black shadow, and a single cool light source pushes a few passages up to bright pale highlights, giving strong, concentrated contrast without lifting the shadows. Colour is strongly saturated, deep indigo, cobalt and ice-blue against small accents of warm rust and ochre, never greyed out. The background and large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, kept darker, lower in contrast and less detailed than the subject. Any setting elements are a few large soft shapes with visible but gentle brush texture, with no blur, bokeh or realistic fog.",
+  "style_from": "52.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

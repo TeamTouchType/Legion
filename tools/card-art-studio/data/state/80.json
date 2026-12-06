@@ -1,0 +1,81 @@
+{
+  "id": 80,
+  "prompt": "A large spectral golden eagle glides across a dark night sky above a rocky mountain slope, its broad wings spread wide and its head turned to the right, the body made of glowing gold feathers. It is the only figure in the scene. Distant cliffs with a few small ruined towers sit low on the right, dark sky fills the space above, and plain rocky slope fills the space below. Vertical 2:3 portrait composition. A hand-painted 2D digital painting, not low-poly 3D and not flat vector: the eagle is built from short, flat, angular hard-edged strokes like palette-knife facets with faint brush texture, a wing about a dozen strokes. Small detail is sparse, with no fine individual strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The picture is dark and low-key, in deep navy, indigo and charcoal dropping to near-black, with moderately saturated warm gold light rising to pale cream, never white, sitting crisply against the cool darks. The sky, cliffs and slope are loose, broad, soft-edged rounded strokes in a few low-contrast muted blue-grey shapes, not faceted, with no blur or fog. The mood is quiet, swift and hopeful. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded young woman with long dark hair strides down a rocky slope gripping a wooden staff, her navy cloak with a gold pendant streaming back; a bearded traveller with a pack follows. Above them a vast spectral golden eagle spreads its wings, and glowing feathers swirl around their legs; ruined towers rise from distant cliffs. Vertical 2:3 portrait composition, with more wing and dark sky above and more rocky slope below. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the subject is built from short, flat, angular hard-edged strokes like palette-knife facets with faint brush texture. A face takes a dozen strokes and a hand five or six. Small detail is sparse, with no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The palette is dark and low-key, deep navy, indigo and charcoal dropping to near-black, with moderately saturated warm gold light rising to pale cream and sitting crisply against the cool darks. The background is loose, broad, soft-edged rounded strokes in a few low-contrast blue-grey shapes, not faceted, no blur. The mood is swift and hopeful. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:13:25"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:13:25",
+  "rounds": [
+    {
+      "id": "20261204-220448-cd32",
+      "created": "2026-12-04T22:05:07",
+      "mode": "change",
+      "notes": "No people/characters in the shot, just the large glowing spectral eagle flying",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-220448-cd32-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A large spectral golden eagle glides across a dark night sky above a rocky mountain slope, its broad wings spread wide and its head turned to the right, the body made of glowing gold feathers. It is the only figure in the scene. Distant cliffs with a few small ruined towers sit low on the right, dark sky fills the space above, and plain rocky slope fills the space below. Vertical 2:3 portrait composition. A hand-painted 2D digital painting, not low-poly 3D and not flat vector: the eagle is built from short, flat, angular hard-edged strokes like palette-knife facets with faint brush texture, a wing about a dozen strokes. Small detail is sparse, with no fine individual strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The picture is dark and low-key, in deep navy, indigo and charcoal dropping to near-black, with moderately saturated warm gold light rising to pale cream, never white, sitting crisply against the cool darks. The sky, cliffs and slope are loose, broad, soft-edged rounded strokes in a few low-contrast muted blue-grey shapes, not faceted, with no blur or fog. The mood is quiet, swift and hopeful. No text, no frame, no border.",
+      "images": [
+        "20261204-220448-cd32-1.png",
+        "20261204-220448-cd32-2.png",
+        "20261204-220448-cd32-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-220105-561f",
+      "created": "2026-12-04T22:01:48",
+      "mode": "change",
+      "notes": "No people/characters in the shot, just the glowing bird",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        124,
+        1
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A single small spectral hawk glowing soft warm gold flies low with wings spread in a quick upward beat, a few loose glowing feathers trailing behind it, over a plain dusky hillside under an open evening sky. There are no people. Vertical 2:3 portrait composition, the bird modest in size with open sky around it. A hand-painted 2D digital painting, not low-poly 3D and not flat vector: the bird is built from short, flat, angular strokes laid side by side like palette-knife facets, each a hard-edged plane of colour with faint brush texture inside it. Small detail is sparse: no fine individual strands, no cross-hatching, no smooth gradients on the subject, no glossy render or photographic detail. The picture is dark and low-key, deep navy, indigo and charcoal dropping to near-black. The bird's moderately saturated gold rises to pale cream, never pure white, and sits crisply against the cool darks, never greyed out. Hillside and sky are painted loosely with broad, soft-edged, rounded strokes blending gently into a few large, low-contrast muted blue-grey shapes with soft visible brush texture, not faceted, no blur, bokeh or fog. The mood is quiet and swift. No text, no frame, no border.",
+      "images": [
+        "20261204-220105-561f-1.png",
+        "20261204-220105-561f-2.png",
+        "20261204-220105-561f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:13:25",
+      "action": "replaced",
+      "round": "20261204-220448-cd32",
+      "option": 3,
+      "backup": "20261204-221325.webp",
+      "prev_prompt": "A hooded young woman with long dark hair strides down a rocky slope gripping a wooden staff, her navy cloak with a gold pendant streaming back; a bearded traveller with a pack follows. Above them a vast spectral golden eagle spreads its wings, and glowing feathers swirl around their legs; ruined towers rise from distant cliffs. Vertical 2:3 portrait composition, with more wing and dark sky above and more rocky slope below. A hand-painted 2D digital painting, not low-poly 3D, not flat vector: the subject is built from short, flat, angular hard-edged strokes like palette-knife facets with faint brush texture. A face takes a dozen strokes and a hand five or six. Small detail is sparse, with no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The palette is dark and low-key, deep navy, indigo and charcoal dropping to near-black, with moderately saturated warm gold light rising to pale cream and sitting crisply against the cool darks. The background is loose, broad, soft-edged rounded strokes in a few low-contrast blue-grey shapes, not faceted, no blur. The mood is swift and hopeful. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector: the subject is built from short, flat, angular strokes laid side by side like palette-knife facets, each a single hard-edged plane of colour with faint brush texture inside it, so a face takes about a dozen strokes and a hand five or six, and small detail is sparse, with no fine individual strands, no cross-hatching, no smooth gradients on the subject and no glossy render or photographic detail. The picture is dark and low-key, with most of it sitting in deep navy, indigo and charcoal shadow that drops to near-black in the darkest pockets, while the light is a moderately saturated warm gold that rises to pale cream highlights but never to pure white. Contrast is strong only where that golden light strikes the subject's edges and planes, which sit crisply against the cool blue darks; the colour stays moderately saturated throughout, never greyed out or washed pale. The background and every large quiet area are painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other in a few large, low-contrast shapes of muted blue-grey with little detail, like the painted backdrop of a fantasy illustration, with soft visible brush texture, not angular, faceted or tiled, and not photographic, with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "80.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

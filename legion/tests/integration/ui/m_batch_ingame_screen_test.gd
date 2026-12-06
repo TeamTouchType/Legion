@@ -151,6 +151,8 @@ func test_m9_plates_clear_every_zone_at_every_size() -> void:
 		await await_idle_frame()
 
 
+## Gilt field (owner 5 Dec 2026, field.png "Top Tools"): the icon Menu button ends just left of the
+## sidebar, level with the opponent's plate, and never over a plate.
 func test_m9_icon_menu_button_sits_left_of_the_opponent_plate() -> void:
 	for sz in SIZES:
 		var gs := await _screen(sz)
@@ -159,7 +161,7 @@ func test_m9_icon_menu_button_sits_left_of_the_opponent_plate() -> void:
 		var opp := (gs.board.plates[0] as Control).get_global_rect()
 		assert_str(mb.text).is_empty()
 		assert_str(mb.tooltip_text).is_equal("Menu")
-		assert_float(br.end.x).is_equal_approx(opp.position.x - GameMenu.PLATE_GAP, 1.0)
+		assert_float(br.end.x).is_equal_approx(gs.size.x - gs.sidebar_w - GameMenu.SIDEBAR_GAP, 1.0)
 		assert_float(br.position.y).is_equal_approx(opp.position.y, 1.0)
 		assert_bool(br.intersects(opp)).is_false()
 		# The menu opens under the button, right edges aligned, and on screen.

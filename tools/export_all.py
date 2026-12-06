@@ -6,22 +6,22 @@
     python -I -X utf8 tools/export_all.py --build-dir D:/somewhere/build   # default: <repo>/build
 
 Outputs (what tools/publish_github.py uploads):
-    build/windows/Legion.exe + Legion.pck (+ the GodotSteam dll, steam_api64.dll, steam_appid.txt)
+    build/windows-playtest/Legion-playtest.exe + Legion-playtest.pck (+ the GodotSteam dll, steam_api64.dll,
+    steam_appid.txt)
     build/windows-dev/Legion-dev.exe + Legion-dev.pck (written by the legion_export editor plugin)
-    build/release/Legion-macos-playtest-<version>.zip (Legion.app, universal, ad-hoc signed)
-    build/release/Legion-macos-dev-<version>.zip (Legion-dev.app: the same build, telemetry `dev`; a Mac only)
-    build/macos/Legion.app, build/macos/Legion-dev.app (on a Mac: unpacked from those zips, ready to play
-    locally; not uploaded)
+    build/macos-playtest/Legion-playtest.app, build/macos-dev/Legion-dev.app (a Mac only; ready to play locally,
+    unpacked from the zips below)
+    build/release/Legion-<windows|macos>-<playtest|dev>-<version>.zip (the four release zips)
 
 Build rules (owner, 3-4 Dec 2026; every build must follow them, tools/tests/test_build_rules.py checks):
-    every release zip is build/release/Legion-<windows|macos>-<playtest|dev>-<version>.zip; older versions
-    and the old names (Legion-friends, Legion-dev, Legion-macos) are removed; a macOS export also leaves
-    playable apps in build/macos/.
+    every build is build/<platform>-<channel>/Legion-<channel>.<exe|app> (channel playtest or dev); every
+    release zip is build/release/Legion-<platform>-<channel>-<version>.zip; older versions, the old zip names
+    (Legion-friends, Legion-dev, Legion-macos) and the old folders build/windows and build/macos are removed.
 
 macOS signing (2 Dec 2026): Godot 4.7.2's built-in signer writes the entitlements' DER blob in a layout current
 macOS rejects ("codesign: could not validate entitlement data"), so the app is killed at launch. On a Mac this
-script re-signs Legion.app with Apple's codesign (same entitlements as the preset) before checking the zip. On
-other systems codesign is unavailable: the zip is exported as before and a WARNING says it will not launch.
+script renames the exported Legion.app into the playtest and dev apps and signs each with Apple's codesign (same
+entitlements as the preset). Other systems have no codesign: there the macOS export is NOT RUN (a Mac makes it).
 
 Safety:
 - After a Windows export, rebuilds build/release/Legion-windows-playtest-<version>.zip and
@@ -29,7 +29,7 @@ Safety:
   (owner, 17 Nov). Zip names carry config/version (owner, 3 Dec); older versions of each zip are removed.
 - Refuses to run while any process named Legion* is running (the game or the dev build): overwriting the
   pck under a live game breaks its art loading. It never kills anything.
-- The macOS zip is exported to a scratch folder, checked, and only then moved into build/macos, so a failed
+- The macOS zips are made in a scratch folder, checked, and only then moved into build/release, so a failed
   export never replaces a good zip with a half-written one.
 - Every step is verified (exit code, fresh files, contents) and a failed step makes the whole run exit 1
   with FAILED in the summary. Nothing is reported as exported unless it was checked.
@@ -54,11 +54,13 @@ PROJECT = os.path.join(ROOT, "legion")
 DEFAULT_GODOT = os.path.join(os.path.expanduser("~"), "Downloads", "Godot_v4.7.2-stable_win64.exe", "Godot_v4.7.2-stable_win64_console.exe")
 WINDOWS_PRESET = "Windows Desktop"
 MACOS_PRESET = "macOS"
-WINDOWS_FILES = ["Legion.exe", "Legion.pck", "libgodotsteam.windows.template_release.x86_64.dll", "steam_api64.dll",
-                 "steam_appid.txt"]
-DEV_FILES = ["Legion-dev.exe", "Legion-dev.pck"]
-def macos_required(app="Legion"):
-    """Members an exported macOS zip of `app` ("Legion" or the dev copy "Legion-dev") must hold."""
+PLAYTEST_APP = publish_github.MACOS_APPS[publish_github.MACOS_BASE]   # "Legion-playtest" (owner, 4 Dec 2026)
+DEV_APP = publish_github.MACOS_APPS[publish_github.MACOS_DEV_BASE]    # "Legion-dev"
+GODOT_APP = "Legion"   # the .app and executable name Godot's macOS export writes (config/name)
+
+
+def macos_required(app=PLAYTEST_APP):
+    """Members an exported macOS zip of `app` ("Legion-playtest" or "Legion-dev") must hold."""
     return ["%s.app/Contents/MacOS/%s" % (app, app), "%s.app/Contents/Info.plist" % app,
             "%s.app/Contents/Resources/%s.pck" % (app, app), "%s.app/Contents/_CodeSignature/CodeResources" % app,
             "%s.app/Contents/Frameworks/libgodotsteam.macos.template_release.universal.dylib" % app,
@@ -66,7 +68,6 @@ def macos_required(app="Legion"):
 
 
 MACOS_REQUIRED = macos_required()
-DEV_APP = "Legion-dev"   # owner, 4 Dec 2026: a macOS dev build, like build/windows-dev
 FORBIDDEN_IN_PCK = ("tests/", "addons/gdUnit4", "addons/legion_export", "reports/")
 # The macOS preset's codesign/entitlements/* switches that are on, as Apple entitlement keys.
 MACOS_ENTITLEMENTS = ["com.apple.security.cs.allow-jit", "com.apple.security.cs.allow-unsigned-executable-memory",
@@ -118,7 +119,7 @@ def pck_paths(data):
     return out
 
 
-def check_macos_zip(path, app="Legion"):
+def check_macos_zip(path, app=PLAYTEST_APP):
     """Problems with an exported macOS zip of `app`, as a list of strings (empty = good)."""
     problems = []
     try:
@@ -150,14 +151,26 @@ def check_macos_zip(path, app="Legion"):
 def check_windows(build_dir, since):
     """Problems with the Windows playtest and dev folders after an export that started at `since`."""
     problems = []
-    for folder, files in (("windows", WINDOWS_FILES), ("windows-dev", DEV_FILES)):
-        for f in files:
+    for folder, exe, pck in publish_github.BUILDS.values():
+        folder = os.path.basename(folder)
+        for f in [exe, pck] + publish_github.SHARED_FILES:
             p = os.path.join(build_dir, folder, f)
             if not os.path.exists(p):
                 problems.append("missing %s/%s" % (folder, f))
             elif f.endswith((".exe", ".pck")) and os.path.getmtime(p) < since:
                 problems.append("%s/%s was not rewritten by this export" % (folder, f))
     return problems
+
+
+def remove_legacy_folder(build_dir, platform):
+    """Owner, 4 Dec 2026: after a good export of `platform`, removes its pre-4-Dec build folder (build/windows or
+    build/macos), which the new per-channel folders replace. Returns the removed path or None."""
+    old = os.path.join(build_dir, publish_github.LEGACY_FOLDERS[platform])
+    if not os.path.isdir(old):
+        return None
+    shutil.rmtree(old)
+    print("Removed the old build folder " + old, flush=True)
+    return old
 
 
 def godot(godot_exe, *args):
@@ -174,10 +187,11 @@ def tail(text, n=25):
 
 def export_windows(godot_exe, build_dir):
     since = time.time() - 2
-    out = os.path.join(build_dir, "windows", "Legion.exe")
+    folder, exe, pck = publish_github.BUILDS[publish_github.build_name("windows", "playtest")]
+    out = os.path.join(build_dir, os.path.basename(folder), exe)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     appid = os.path.join(os.path.dirname(out), "steam_appid.txt")
-    if not os.path.exists(appid):   # hand-placed once in build/windows; the exporter does not create it
+    if not os.path.exists(appid):   # the exporter does not create it; the dev copy takes it from here
         with open(appid, "w", encoding="ascii", newline="") as f:
             f.write("480")          # Spacewar, the Steam dev App ID (project.godot [steam] app_id)
         print("Wrote %s (App ID 480)." % appid)
@@ -185,10 +199,15 @@ def export_windows(godot_exe, build_dir):
     if code != 0:
         return ["godot exited %d:\n%s" % (code, tail(text))]
     # The legion_export plugin writes the dev copy; if its pck is older, copy it (as the handoff says).
-    dev_pck = os.path.join(build_dir, "windows-dev", "Legion-dev.pck")
-    if os.path.exists(dev_pck) and os.path.getmtime(dev_pck) < os.path.getmtime(out.replace(".exe", ".pck")):
-        shutil.copyfile(out.replace(".exe", ".pck"), dev_pck)
-    return check_windows(build_dir, since)
+    dev_folder, _, dev_pck_name = publish_github.BUILDS[publish_github.build_name("windows", "dev")]
+    dev_pck = os.path.join(build_dir, os.path.basename(dev_folder), dev_pck_name)
+    play_pck = os.path.join(os.path.dirname(out), pck)
+    if os.path.exists(dev_pck) and os.path.getmtime(dev_pck) < os.path.getmtime(play_pck):
+        shutil.copyfile(play_pck, dev_pck)
+    problems = check_windows(build_dir, since)
+    if not problems:
+        remove_legacy_folder(build_dir, "windows")
+    return problems
 
 
 def run(*cmd):
@@ -235,56 +254,50 @@ def zip_app(app, zip_path):
     return []
 
 
-def resign_macos_zip(zip_path, scratch):
-    """Re-signs Legion.app inside zip_path (see sign_app) and rezips it in place, leaving the signed app in
-    <scratch>/unpacked/Legion.app. macOS only. Returns problems as a list of strings (empty = good)."""
+def unpack_export(zip_path, scratch):
+    """Unpacks the Godot export zip into <scratch>/unpacked. Returns (path of its Legion.app, problems)."""
     unpacked = os.path.join(scratch, "unpacked")
-    app = os.path.join(unpacked, "Legion.app")
+    app = os.path.join(unpacked, GODOT_APP + ".app")
     code, text = run("ditto", "-x", "-k", zip_path, unpacked)
     if code != 0:
-        return ["ditto (unzip) exited %d:\n%s" % (code, tail(text))]
+        return app, ["ditto (unzip) exited %d:\n%s" % (code, tail(text))]
     if not os.path.isdir(app):
-        return ["the zip holds no Legion.app to re-sign"]
-    problems = sign_app(app, scratch)
-    if problems:
-        return problems
-    os.remove(zip_path)
-    code, text = run("ditto", "-c", "-k", "--norsrc", "--keepParent", app, zip_path)
-    if code != 0:
-        return ["ditto (rezip) exited %d:\n%s" % (code, tail(text))]
-    return []
+        return app, ["the export zip holds no %s.app" % GODOT_APP]
+    return app, []
 
 
-def make_dev_app(app, scratch):
-    """Owner, 4 Dec 2026: the macOS dev build. Copies the signed Legion.app at `app` to <scratch>/dev/Legion-dev.app
-    with its executable and pack renamed "Legion-dev" (the game labels telemetry from an executable whose name
-    ends in "-dev" as `dev`, TelemetryConfig.is_dev_executable; Godot loads <executable>.pck from Resources),
-    a ".dev" bundle id, then signs it again. Returns (path, problems)."""
-    dev = os.path.join(scratch, "dev", DEV_APP + ".app")
-    shutil.rmtree(os.path.dirname(dev), ignore_errors=True)
-    os.makedirs(os.path.dirname(dev))
-    code, text = run("ditto", app, dev)
+def make_channel_app(src_app, scratch, name, id_suffix=""):
+    """Owner, 4 Dec 2026: build/<platform>-<channel>/Legion-<channel>. Copies Godot's Legion.app at `src_app` to
+    <scratch>/<name>/<name>.app with its executable and pack renamed `name` (Godot loads <executable>.pck from
+    Resources; the game labels telemetry `dev` from an executable whose name ends in "-dev",
+    TelemetryConfig.is_dev_executable), its bundle name `name` and `id_suffix` added to the bundle id, then signs
+    it (sign_app). Returns (path, problems)."""
+    app = os.path.join(scratch, name, name + ".app")
+    shutil.rmtree(os.path.dirname(app), ignore_errors=True)
+    os.makedirs(os.path.dirname(app))
+    code, text = run("ditto", src_app, app)
     if code != 0:
-        return dev, ["ditto (copy) exited %d:\n%s" % (code, tail(text))]
-    contents = os.path.join(dev, "Contents")
-    os.replace(os.path.join(contents, "MacOS", "Legion"), os.path.join(contents, "MacOS", DEV_APP))
-    os.replace(os.path.join(contents, "Resources", "Legion.pck"), os.path.join(contents, "Resources", DEV_APP + ".pck"))
+        return app, ["ditto (copy) exited %d:\n%s" % (code, tail(text))]
+    contents = os.path.join(app, "Contents")
+    os.replace(os.path.join(contents, "MacOS", GODOT_APP), os.path.join(contents, "MacOS", name))
+    os.replace(os.path.join(contents, "Resources", GODOT_APP + ".pck"), os.path.join(contents, "Resources", name + ".pck"))
     plist = os.path.join(contents, "Info.plist")
     code, text = run("plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-", plist)
     if code != 0:
-        return dev, ["Info.plist has no CFBundleIdentifier:\n" + tail(text)]
-    for key, value in (("CFBundleExecutable", DEV_APP), ("CFBundleIdentifier", text.strip() + ".dev"),
-                       ("CFBundleName", DEV_APP), ("CFBundleDisplayName", DEV_APP)):
+        return app, ["Info.plist has no CFBundleIdentifier:\n" + tail(text)]
+    for key, value in (("CFBundleExecutable", name), ("CFBundleIdentifier", text.strip() + id_suffix),
+                       ("CFBundleName", name), ("CFBundleDisplayName", name)):
         code, text2 = run("plutil", "-replace", key, "-string", value, plist)
         if code != 0:
-            return dev, ["plutil %s exited %d:\n%s" % (key, code, tail(text2))]
-    return dev, sign_app(dev, scratch)
+            return app, ["plutil %s exited %d:\n%s" % (key, code, tail(text2))]
+    return app, sign_app(app, scratch)
 
 
-def install_local_app(zip_path, build_dir, scratch, app_name="Legion"):
-    """Owner, 3 Dec 2026: every macOS export also leaves a playable build/macos/<app_name>.app, unpacked from the
-    exact zip that gets published. The new app is unpacked and verified first, then swapped in, so a failure
+def install_local_app(zip_path, build_dir, scratch, base):
+    """Owner, 3-4 Dec 2026: every macOS export also leaves a playable build/<macos-channel>/<app>.app, unpacked from
+    the exact zip that gets published. The new app is unpacked and verified first, then swapped in, so a failure
     keeps the old app. Returns problems as a list of strings (empty = good)."""
+    app_name = publish_github.MACOS_APPS[base]
     staged = os.path.join(scratch, "local-" + app_name)
     code, text = run("ditto", "-x", "-k", zip_path, staged)
     if code != 0:
@@ -293,7 +306,9 @@ def install_local_app(zip_path, build_dir, scratch, app_name="Legion"):
     code, text = run("codesign", "-v", "--deep", "--strict", new_app)
     if code != 0:
         return ["the local %s.app does not verify:\n%s" % (app_name, tail(text))]
-    app = os.path.join(build_dir, "macos", app_name + ".app")
+    folder = os.path.join(build_dir, publish_github.build_folder(base))
+    os.makedirs(folder, exist_ok=True)
+    app = os.path.join(folder, app_name + ".app")
     shutil.rmtree(app, ignore_errors=True)
     os.replace(new_app, app)
     print("Local build ready to play: " + app, flush=True)
@@ -301,55 +316,50 @@ def install_local_app(zip_path, build_dir, scratch, app_name="Legion"):
 
 
 def export_macos(godot_exe, build_dir):
-    """Exports the macOS playtest zip (Legion.app) and, on a Mac, the dev zip (Legion-dev.app), checks both,
-    moves them to build/release/ and unpacks both apps into build/macos/ to play locally."""
-    scratch = os.path.join(build_dir, "macos", ".export-tmp")
+    """Exports macOS once, makes the playtest app (Legion-playtest.app) and the dev app (Legion-dev.app) from it,
+    signs, zips and checks both, moves the zips to build/release/ and unpacks each app into its own folder
+    (build/macos-playtest, build/macos-dev) to play locally. A Mac only (codesign, ditto, plutil)."""
+    if sys.platform != "darwin":
+        return ["macOS builds are made on a Mac only (codesign); run with --only windows here"]
+    scratch = os.path.join(build_dir, ".export-tmp-macos")
     shutil.rmtree(scratch, ignore_errors=True)
     os.makedirs(scratch)
-    tmp_zip = os.path.join(scratch, "Legion-macos.zip")
-    code, text = godot(godot_exe, "--export-release", MACOS_PRESET, tmp_zip)
-    if code != 0:
-        shutil.rmtree(scratch, ignore_errors=True)
-        return ["godot exited %d:\n%s" % (code, tail(text))]
-    if not os.path.exists(tmp_zip):
-        shutil.rmtree(scratch, ignore_errors=True)
-        return ["godot reported success but wrote no zip:\n" + tail(text)]
-    zips = [(publish_github.MACOS_BASE, "Legion", tmp_zip)]
-    if sys.platform == "darwin":
-        problems = resign_macos_zip(tmp_zip, scratch)
+    try:
+        tmp_zip = os.path.join(scratch, "godot-export.zip")
+        code, text = godot(godot_exe, "--export-release", MACOS_PRESET, tmp_zip)
+        if code != 0:
+            return ["godot exited %d:\n%s" % (code, tail(text))]
+        if not os.path.exists(tmp_zip):
+            return ["godot reported success but wrote no zip:\n" + tail(text)]
+        src_app, problems = unpack_export(tmp_zip, scratch)
         if problems:
-            shutil.rmtree(scratch, ignore_errors=True)
-            return ["re-signing failed: " + p for p in problems]
-        print("Re-signed Legion.app with codesign (entitlements validate).", flush=True)
-        dev_app, problems = make_dev_app(os.path.join(scratch, "unpacked", "Legion.app"), scratch)
-        dev_zip = os.path.join(scratch, "Legion-macos-dev.zip")
-        problems = problems or zip_app(dev_app, dev_zip)
-        if problems:
-            shutil.rmtree(scratch, ignore_errors=True)
-            return ["macOS dev build failed: " + p for p in problems]
-        print("Built and signed Legion-dev.app.", flush=True)
-        zips.append((publish_github.MACOS_DEV_BASE, DEV_APP, dev_zip))
-    else:
-        print("WARNING macOS: exported on %s, where codesign is unavailable. Godot's built-in signature has "
-              "entitlements current macOS rejects, so this Legion.app is killed at launch, and no macOS dev "
-              "build is made. Re-export on a Mac (this script re-signs it there)." % sys.platform, flush=True)
-    problems = []
-    for base, app, z in zips:
-        problems += ["%s: %s" % (base, p) for p in check_macos_zip(z, app)]
-    if not problems:
+            return problems
+        zips = []
+        for base, id_suffix in ((publish_github.MACOS_BASE, ""), (publish_github.MACOS_DEV_BASE, ".dev")):
+            name = publish_github.MACOS_APPS[base]
+            app, problems = make_channel_app(src_app, scratch, name, id_suffix)
+            z = os.path.join(scratch, base + ".zip")
+            problems = problems or zip_app(app, z)
+            problems = problems or check_macos_zip(z, name)
+            if problems:
+                return ["%s: %s" % (base, p) for p in problems]
+            print("Built, signed and checked %s.app." % name, flush=True)
+            zips.append((base, z))
         ver = publish_github.version()
         release_dir = os.path.join(build_dir, publish_github.RELEASE_DIR)   # owner, 4 Dec 2026
         os.makedirs(release_dir, exist_ok=True)
-        for base, app, z in zips:
+        for base, z in zips:
             name = publish_github.asset_file(base, ver)
             final_zip = os.path.join(release_dir, name)
             os.replace(z, final_zip)
             publish_github.tidy_zips(build_dir, base, name)
             print("macOS zip: " + final_zip, flush=True)
-            if sys.platform == "darwin":
-                problems += install_local_app(final_zip, build_dir, scratch, app)
-    shutil.rmtree(scratch, ignore_errors=True)
-    return problems
+            problems += install_local_app(final_zip, build_dir, scratch, base)
+        if not problems:
+            remove_legacy_folder(build_dir, "macos")
+        return problems
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
 
 
 def main():
@@ -383,8 +393,11 @@ def main():
     steps = []
     if a.only in (None, "windows"):
         steps.append(("Windows playtest + dev", export_windows))
-    if a.only in (None, "macos"):
+    mac_here = sys.platform == "darwin" or a.only == "macos"   # --only macos off a Mac fails loudly in export_macos
+    if a.only in (None, "macos") and mac_here:
         steps.append(("macOS", export_macos))
+    elif a.only is None:
+        print("NOT RUN macOS playtest + dev: macOS builds are made on a Mac only.")
     failed = False
     for label, fn in steps:
         problems = fn(a.godot, build_dir)
@@ -398,13 +411,13 @@ def main():
             print("NOT RUN %s (--only %s)" % (label, a.only))
     if failed:
         sys.exit(1)
-    # Owner, 17 Nov: the friends zip (and the dev zip) are rebuilt on every Windows export, so the file to send
-    # to testers is never older than the build. Same packaging as tools/publish_github.py (its zip_build).
+    # Owner, 17 Nov: the Windows playtest zip (and the dev zip) are rebuilt on every Windows export, so the file to
+    # send to testers is never older than the build. Same packaging as tools/publish_github.py (its zip_build).
     if a.only in (None, "windows") and os.path.normcase(build_dir) == os.path.normcase(os.path.join(ROOT, "build")):
         for asset, spec in publish_github.BUILDS.items():
             publish_github.zip_build(asset, *spec)
     elif a.only in (None, "windows"):
-        print("NOT RUN zips: --build-dir is not the repo's build/, so the friends and dev zips were NOT rebuilt.")
+        print("NOT RUN zips: --build-dir is not the repo's build/, so the Windows playtest and dev zips were NOT rebuilt.")
     print("All requested exports done. Next: python -I -X utf8 tools/publish_github.py release")
 
 

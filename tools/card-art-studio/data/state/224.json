@@ -1,0 +1,56 @@
+{
+  "id": 224,
+  "prompt": "Leah, Head Councillor of The Order, a pale woman mage with black hair in a loose, wavy updo and slightly pointed ears, sits upright on a tall dark stone throne, seen from slightly below and kept at the same size in the middle of the picture. Her calm face turns a little aside with an assured gaze. She wears flowing black robes with a high collar, broad gold trim, a gold sash and a round gold emblem on her chest. Her right hand grips a tall gold staff crowned with a pointed sun-ring, and her left arm rests on the throne's armrest. This is a vertical 2:3 portrait. Above her, the throne's high stone back and the dark wall panels with faint gold circle emblems rise on into shadow. Below, the robe pools over broad dark stone steps that fade into near-black. The mood is regal, quiet authority. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Forms read first as solid, lit volumes: strokes are visible but mostly blend into neighbours of similar value and colour, and edges are a mix of crisp and soft. Only a few sharper marks appear as accents in the robe folds, while the face and hands stay calm and blended (a face about a dozen soft strokes, a hand five or six). Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with deep blue-black and charcoal shadow, true near-black darks, and a moderately saturated warm gold light that reaches only a muted mid-tone as it catches her edges. The wall, the throne back above and the steps below are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than her, never blurred or foggy. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Leah, Head Councillor of The Order, a pale woman mage with black hair in a loose, wavy updo and slightly pointed ears, sits upright on a tall dark stone throne, seen from slightly below. Her calm face turns a little aside with an assured gaze. She wears flowing black robes with a high collar, broad gold trim, a gold sash and a round gold emblem on her chest. Her right hand grips a tall gold staff crowned with a pointed sun-ring, and her left arm rests on the throne. Behind her rise dark wall panels with faint gold circle emblems. This is a vertical 2:3 portrait: the throne's high back fills the space above, and the robe pools over dark stone steps below. The mood is regal, quiet authority. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Forms read as solid, lit volumes. Strokes blend into neighbours of similar value, and edges are a mix of crisp and soft. A few sharper marks appear only as accents in the robe folds, while the face and hands stay calm and blended. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The picture is dark and low-key, with near-black darks and muted warm gold light catching the edges. The background is painted loosely in broad, soft, rounded strokes with lower contrast, never blurred. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T02:10:38"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:10:38",
+  "rounds": [
+    {
+      "id": "20261205-015648-b044",
+      "created": "2026-12-05T01:57:26",
+      "mode": "change",
+      "notes": "please reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-015648-b044-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Leah, Head Councillor of The Order, a pale woman mage with black hair in a loose, wavy updo and slightly pointed ears, sits upright on a tall dark stone throne, seen from slightly below and kept at the same size in the middle of the picture. Her calm face turns a little aside with an assured gaze. She wears flowing black robes with a high collar, broad gold trim, a gold sash and a round gold emblem on her chest. Her right hand grips a tall gold staff crowned with a pointed sun-ring, and her left arm rests on the throne's armrest. This is a vertical 2:3 portrait. Above her, the throne's high stone back and the dark wall panels with faint gold circle emblems rise on into shadow. Below, the robe pools over broad dark stone steps that fade into near-black. The mood is regal, quiet authority. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Forms read first as solid, lit volumes: strokes are visible but mostly blend into neighbours of similar value and colour, and edges are a mix of crisp and soft. Only a few sharper marks appear as accents in the robe folds, while the face and hands stay calm and blended (a face about a dozen soft strokes, a hand five or six). Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with deep blue-black and charcoal shadow, true near-black darks, and a moderately saturated warm gold light that reaches only a muted mid-tone as it catches her edges. The wall, the throne back above and the steps below are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than her, never blurred or foggy. No text, no frame, no border.",
+      "images": [
+        "20261205-015648-b044-1.png",
+        "20261205-015648-b044-2.png",
+        "20261205-015648-b044-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:10:38",
+      "action": "replaced",
+      "round": "20261205-015648-b044",
+      "option": 2,
+      "backup": "20261205-021038.webp",
+      "prev_prompt": "Leah, Head Councillor of The Order, a pale woman mage with black hair in a loose, wavy updo and slightly pointed ears, sits upright on a tall dark stone throne, seen from slightly below. Her calm face turns a little aside with an assured gaze. She wears flowing black robes with a high collar, broad gold trim, a gold sash and a round gold emblem on her chest. Her right hand grips a tall gold staff crowned with a pointed sun-ring, and her left arm rests on the throne. Behind her rise dark wall panels with faint gold circle emblems. This is a vertical 2:3 portrait: the throne's high back fills the space above, and the robe pools over dark stone steps below. The mood is regal, quiet authority. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Forms read as solid, lit volumes. Strokes blend into neighbours of similar value, and edges are a mix of crisp and soft. A few sharper marks appear only as accents in the robe folds, while the face and hands stay calm and blended. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The picture is dark and low-key, with near-black darks and muted warm gold light catching the edges. The background is painted loosely in broad, soft, rounded strokes with lower contrast, never blurred. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. Forms read first as solid, lit volumes: strokes are visible but mostly blend into neighbours of similar value and colour, edges are a mix of crisp and soft, and only a few sharper, angled marks appear as accents where a surface has texture, while faces, skin and large planes stay calmer and more blended (a face is about a dozen soft strokes, a hand five or six). Small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key: most of it sits in deep blue-black and charcoal shadow, the darkest areas are true near-black, and the brightest highlights reach only a muted mid-tone, given by a moderately saturated warm gold light that catches the subject's edges against the cool dark. The background and other large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, keeping a soft visible brush texture with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, never blurred, foggy or photographic.",
+  "style_from": "224.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

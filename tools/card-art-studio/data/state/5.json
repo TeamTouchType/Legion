@@ -1,0 +1,54 @@
+{
+  "id": 5,
+  "prompt": "A small, thin goblin-like water creature with brown skin, huge pointed ears, spiky dark hair and glowing cyan eyes stands hunched on dark wet shore rocks, glancing warily at the viewer. Both hands clutch a ragged blue-black cloak at its chest, with a tiny cyan-banded bead on a cord at the shoulder, and its bare clawed feet rest on the stone. Behind it lie a calm dark sea, tall cliffs at left, a low headland at right and a stormy deep blue sky. This vertical 2:3 portrait keeps the original picture unchanged in the middle; above it the stormy sky continues in broad, soft, rounded strokes, and below it dark flat shoreline rocks and shallow tide pools extend toward the viewer. The light is dim twilight, with small cyan rim lights on the ears and cloak, and the mood is wary and lonely. The art is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from broad, fairly large strokes that mostly blend softly into neighbours of similar value, so forms read first as solid, lit volumes: the face takes about a dozen strokes and a hand five or six. Edges are mostly soft, and slightly broken marks appear only as a light accent on the cloak and rocks. Skin stays calm, and small detail is sparse. The image is dark and low-key, with near-black darks and lights reaching only about middle grey, in saturated deep blues and teals against muted warm browns. The background is painted loosely with gently blending strokes, lower in contrast and detail. There are no hair strands, cross-hatching, outlines, blur, bokeh or glossy 3D render; no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A small, thin goblin-like water creature with brown skin, huge pointed ears, spiky dark hair and glowing cyan eyes stands hunched on dark wet shore rocks, glancing warily at the viewer, both hands clutching a ragged blue-black cloak at its chest, bare clawed feet on the stone. Behind it lie a calm dark sea, tall cliffs at left, a low headland at right and a stormy deep blue sky. In this vertical 2:3 portrait the sky continues above and dark shoreline rocks continue below. Dim twilight with small cyan rim lights on the ears and cloak; a wary, lonely mood. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from broad, fairly large strokes that mostly blend softly into neighbours of similar value, so forms read first as solid, lit volumes; the face takes about a dozen strokes, a hand five or six. Edges are mostly soft, a few crisper at the silhouette; slightly broken marks are only a light accent on cloak and rocks, skin stays calm, and small detail is sparse. The image is dark and low-key, with near-black darks and lights reaching only middle grey, in saturated deep blues and teals against muted warm browns. The background is painted loosely with broad, soft-edged, rounded, gently blending strokes, lower in contrast and detail. No hair strands, cross-hatching, outlines, blur, bokeh or glossy 3D render; no text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T17:26:46"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T17:26:46",
+  "rounds": [
+    {
+      "id": "20261205-172208-5329",
+      "created": "2026-12-05T17:22:48",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172208-5329-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small, thin goblin-like water creature with brown skin, huge pointed ears, spiky dark hair and glowing cyan eyes stands hunched on dark wet shore rocks, glancing warily at the viewer. Both hands clutch a ragged blue-black cloak at its chest, with a tiny cyan-banded bead on a cord at the shoulder, and its bare clawed feet rest on the stone. Behind it lie a calm dark sea, tall cliffs at left, a low headland at right and a stormy deep blue sky. This vertical 2:3 portrait keeps the original picture unchanged in the middle; above it the stormy sky continues in broad, soft, rounded strokes, and below it dark flat shoreline rocks and shallow tide pools extend toward the viewer. The light is dim twilight, with small cyan rim lights on the ears and cloak, and the mood is wary and lonely. The art is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from broad, fairly large strokes that mostly blend softly into neighbours of similar value, so forms read first as solid, lit volumes: the face takes about a dozen strokes and a hand five or six. Edges are mostly soft, and slightly broken marks appear only as a light accent on the cloak and rocks. Skin stays calm, and small detail is sparse. The image is dark and low-key, with near-black darks and lights reaching only about middle grey, in saturated deep blues and teals against muted warm browns. The background is painted loosely with gently blending strokes, lower in contrast and detail. There are no hair strands, cross-hatching, outlines, blur, bokeh or glossy 3D render; no text, no frame, no border.",
+      "images": [
+        "20261205-172208-5329-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T17:26:46",
+      "action": "replaced",
+      "round": "20261205-172208-5329",
+      "option": 1,
+      "backup": "20261205-172645.webp",
+      "prev_prompt": "A small, thin goblin-like water creature with brown skin, huge pointed ears, spiky dark hair and glowing cyan eyes stands hunched on dark wet shore rocks, glancing warily at the viewer, both hands clutching a ragged blue-black cloak at its chest, bare clawed feet on the stone. Behind it lie a calm dark sea, tall cliffs at left, a low headland at right and a stormy deep blue sky. In this vertical 2:3 portrait the sky continues above and dark shoreline rocks continue below. Dim twilight with small cyan rim lights on the ears and cloak; a wary, lonely mood. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from broad, fairly large strokes that mostly blend softly into neighbours of similar value, so forms read first as solid, lit volumes; the face takes about a dozen strokes, a hand five or six. Edges are mostly soft, a few crisper at the silhouette; slightly broken marks are only a light accent on cloak and rocks, skin stays calm, and small detail is sparse. The image is dark and low-key, with near-black darks and lights reaching only middle grey, in saturated deep blues and teals against muted warm browns. The background is painted loosely with broad, soft-edged, rounded, gently blending strokes, lower in contrast and detail. No hair strands, cross-hatching, outlines, blur, bokeh or glossy 3D render; no text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from broad, fairly large strokes that mostly blend softly into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second, with a face taking about a dozen strokes and a hand five or six. Edges are mostly soft, with a few crisper ones kept for the silhouette and the strongest light; slightly broken marks appear only as a light accent on rougher textured surfaces, while skin and large planes stay calm and blended, and small detail is sparse throughout. The picture is dark and low-key, with near-black darks, most values in deep shadow tones and the brightest lights reaching only about middle grey; colour is strongly saturated, dominated by deep blues and blue-teals against muted warm browns on the subject, with small, intense cyan rim lights and accents that glow against the dark. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, keeping visible but soft brush texture, lower contrast and much less detail than the subject, with any scene elements rendered as a few large, simple shapes. There are no fine individual hair strands, no cross-hatching, no outlines, no photographic detail or lens effects, no blur or bokeh, and no glossy 3D render.",
+  "style_from": "5.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

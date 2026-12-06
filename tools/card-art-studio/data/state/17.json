@@ -1,0 +1,135 @@
+{
+  "id": 17,
+  "prompt": "A hooded pickpocket rogue crouches on a slanted rooftop ledge at dusk, seen from slightly below, glancing back over his shoulder at the viewer: dark eyes over a grey cloth mask, a pale worn hood, loose black hair, a ragged dark grey mantle whose torn hem hangs in soft, heavy folds, a dull red scarf, bandaged forearms and a red sash with two bone charms. Both hands are empty, open and relaxed: one rests flat on the ledge, the other reaches loosely forward. On his mantle's shoulder are three parallel diagonal violet scratch marks, faintly glowing, the Marked Claw emblem. There are no other runes or symbols. Behind him, tall dark townhouses with a few warm lit windows and faded red banners stand under a slate sky, each a few large soft shapes. The composition is a vertical 2:3 portrait with a tense, furtive mood. This is a hand-painted 2D digital painting with visible, softly blending brush texture, not a 3D render and not flat vector art. Forms read first as solid, lit volumes, with mixed crisp and soft edges and calm, blended cloth, skin and hood. The background is painted loosely in broad, rounded, gently blending strokes with lower contrast. It is dark and low-key, with near-black accents and highlights that stop at warm ochre-cream. Muted blue-greys and charcoals sit against tan, with sparing brick red, under soft directional light. There are no fine strands, no cross-hatching, no photographic detail and no blur. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded pickpocket rogue stands half-turned toward the viewer, dark eyes glaring over a grey cloth mask, a pale tattered hood framing black hair. A jagged mantle of dark grey shards spills over his shoulders, wound with a dull red scarf. His bandaged left hand rises open, a glowing pale gold rune marked across its back, while his right hand grips a curved hooked blade low at his hip beside a red sash hung with bone charms. Behind him rise ruined charcoal towers bearing a ragged red banner with a pale rune, a wooden pole strung with red pennants, and a stormy slate-and-ochre sky. The sky continues above the hood and dark robes and rubble extend below, forming a vertical 2:3 portrait composition. Diffuse overcast light and a muted palette of charcoal, slate blue, sand beige and dried-blood red set a tense, furtive mood. The style is built from blocky, chiseled rectangular brush dabs with hard edges, like a coarse painted mosaic, and every fold and shard is a flat angular plane. It has no smooth gradients, no fine strands, no photographic detail and no glossy render. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:45:11"
+    },
+    {
+      "prompt": "A hooded pickpocket rogue crouches on a slanted rooftop ledge at dusk, seen from slightly below, glancing back over his shoulder: dark eyes over a grey cloth mask, pale tattered hood, black hair, ragged dark grey mantle, dull red scarf, bandaged forearms, red sash with bone charms. Both hands are empty, open and relaxed, one resting flat on the ledge. On his mantle is the Marked Claw emblem from reference image 1: three parallel diagonal violet scratch marks, faintly glowing. There are no runes or symbols anywhere else. Dim rooftops and plain ragged red banners stand under a slate sky in a vertical 2:3 portrait composition with a tense, furtive mood. Forms are built from small, flat, roughly rectangular dabs of colour laid side by side, like short palette-knife strokes, reading as loosely patchworked planes with slightly squared-off edges rather than blended modelling. The palette is muted and earthy: charcoal and slate greys, dusty blue, ochre-tan and dull brick red in a mid-to-dark value range, with soft diffuse light. Detail stays even and coarse. There are no smooth gradients, fine strands, outlines, cross-hatching, photographic texture or glossy rendering, and the blockiness stays subtle rather than tiled or pixelated. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-05T00:59:49"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:59:49",
+  "rounds": [
+    {
+      "id": "20261205-005859-8264",
+      "created": "2026-12-05T00:59:30",
+      "mode": "change",
+      "notes": "Make it less geometric and spiky and hard",
+      "reference": "20261204-194327-5245/1",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-005859-8264-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A hooded pickpocket rogue crouches on a slanted rooftop ledge at dusk, seen from slightly below, glancing back over his shoulder at the viewer: dark eyes over a grey cloth mask, a pale worn hood, loose black hair, a ragged dark grey mantle whose torn hem hangs in soft, heavy folds, a dull red scarf, bandaged forearms and a red sash with two bone charms. Both hands are empty, open and relaxed: one rests flat on the ledge, the other reaches loosely forward. On his mantle's shoulder are three parallel diagonal violet scratch marks, faintly glowing, the Marked Claw emblem. There are no other runes or symbols. Behind him, tall dark townhouses with a few warm lit windows and faded red banners stand under a slate sky, each a few large soft shapes. The composition is a vertical 2:3 portrait with a tense, furtive mood. This is a hand-painted 2D digital painting with visible, softly blending brush texture, not a 3D render and not flat vector art. Forms read first as solid, lit volumes, with mixed crisp and soft edges and calm, blended cloth, skin and hood. The background is painted loosely in broad, rounded, gently blending strokes with lower contrast. It is dark and low-key, with near-black accents and highlights that stop at warm ochre-cream. Muted blue-greys and charcoals sit against tan, with sparing brick red, under soft directional light. There are no fine strands, no cross-hatching, no photographic detail and no blur. No text, no frame, no border.",
+      "images": [
+        "20261205-005859-8264-1.png",
+        "20261205-005859-8264-2.png",
+        "20261205-005859-8264-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-194327-5245",
+      "created": "2026-12-04T19:43:59",
+      "mode": "change",
+      "notes": "There should be no arcane symbols on his arm or anywhere, and his clothes should bear the mark of the marked claw which is the purple scratch marks seen on #198, also he shouldn't be holding anything, and his hand should not be in a claw",
+      "reference": "",
+      "card_refs": [
+        198
+      ],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A hooded pickpocket rogue crouches on a slanted rooftop ledge at dusk, seen from slightly below, glancing back over his shoulder: dark eyes over a grey cloth mask, pale tattered hood, black hair, ragged dark grey mantle, dull red scarf, bandaged forearms, red sash with bone charms. Both hands are empty, open and relaxed, one resting flat on the ledge. On his mantle is the Marked Claw emblem from reference image 1: three parallel diagonal violet scratch marks, faintly glowing. There are no runes or symbols anywhere else. Dim rooftops and plain ragged red banners stand under a slate sky in a vertical 2:3 portrait composition with a tense, furtive mood. Forms are built from small, flat, roughly rectangular dabs of colour laid side by side, like short palette-knife strokes, reading as loosely patchworked planes with slightly squared-off edges rather than blended modelling. The palette is muted and earthy: charcoal and slate greys, dusty blue, ochre-tan and dull brick red in a mid-to-dark value range, with soft diffuse light. Detail stays even and coarse. There are no smooth gradients, fine strands, outlines, cross-hatching, photographic texture or glossy rendering, and the blockiness stays subtle rather than tiled or pixelated. No text, no frame, no border.",
+      "images": [
+        "20261204-194327-5245-1.png",
+        "20261204-194327-5245-2.png",
+        "20261204-194327-5245-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-194136-5c3f",
+      "created": "2026-12-04T19:41:58",
+      "mode": "change",
+      "notes": "There should be no arcane symbols on his arm or anywhere, and his clothes should bear the mark of the marked claw which is the purple scratch marks seen on #198, also he shouldn't be holding anything",
+      "reference": "current",
+      "card_refs": [
+        198
+      ],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A hooded pickpocket rogue stands half-turned toward the viewer, dark eyes glaring over a grey cloth mask, a pale tattered hood framing black hair. A jagged mantle of dark grey shards covers his shoulders, wound with a dull red scarf. Across the chest of his dark tunic sits the Marked Claw emblem from reference image 2: three or four parallel diagonal violet claw slashes with a faint purple glow, as if torn into the cloth. Both hands are empty. His bandaged left hand rises open with fingers curled, its skin plain and unmarked, and his right hand hangs loose beside a red sash hung with bone charms. Behind him rise ruined charcoal towers with a plain ragged red banner, a wooden pole strung with red pennants, and a stormy slate-and-ochre sky. There are no runes, glyphs or symbols anywhere. Diffuse overcast light and a muted palette of charcoal, slate blue, sand beige, dried-blood red and the single violet accent give a tense, furtive mood. The style is built from blocky, chiseled rectangular brush dabs with hard edges, like a coarse painted mosaic, and every fold and shard is a flat angular plane. There are no smooth gradients, no fine strands, no photographic detail and no glossy render. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261204-194136-5c3f-1.png",
+        "20261204-194136-5c3f-2.png",
+        "20261204-194136-5c3f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-193549-6477",
+      "created": "2026-12-04T19:36:22",
+      "mode": "change",
+      "notes": "There should be no arcane symbols on his arm or anywhere, and his clothes should bear the mark of the marked claw which is the purple scratch marks seen on #198, also he shouldn't be holding a knife",
+      "reference": "current",
+      "card_refs": [
+        198
+      ],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "A hooded pickpocket rogue of the Marked Claw stands half-turned toward the viewer, dark eyes glaring over a grey cloth mask, a pale tattered hood framing black hair. A jagged mantle of dark grey shards and a dull red scarf drape his shoulders. Across his dark tunic's chest glow three diagonal violet claw-scratch marks, the gang sign from the bear's chest in reference image 2. His bandaged left hand rises open, fingers curled to lift a purse, and his right hand dangles a stolen leather coin pouch beside a red sash hung with bone charms. He holds no blade. Behind him rise ruined charcoal towers with a ragged red banner slashed by the same three claw marks, red pennants on a wooden pole and a stormy slate-and-ochre sky. The vertical 2:3 portrait composition is lit by diffuse overcast light in muted charcoal, slate blue, sand beige and dried-blood red. The violet marks are the only glow, and the mood is tense and furtive. The image is built from blocky, chiseled rectangular brush dabs with hard edges, like a coarse painted mosaic, with every fold and shard a flat angular plane. There are no runes, glyphs or arcane symbols, no smooth gradients, no fine strands, no photographic detail and no glossy render. No text, no frame, no border.",
+      "images": [
+        "20261204-193549-6477-1.png",
+        "20261204-193549-6477-2.png",
+        "20261204-193549-6477-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:59:49",
+      "action": "replaced",
+      "round": "20261205-005859-8264",
+      "option": 3,
+      "backup": "20261205-005949.webp",
+      "prev_prompt": "A hooded pickpocket rogue crouches on a slanted rooftop ledge at dusk, seen from slightly below, glancing back over his shoulder: dark eyes over a grey cloth mask, pale tattered hood, black hair, ragged dark grey mantle, dull red scarf, bandaged forearms, red sash with bone charms. Both hands are empty, open and relaxed, one resting flat on the ledge. On his mantle is the Marked Claw emblem from reference image 1: three parallel diagonal violet scratch marks, faintly glowing. There are no runes or symbols anywhere else. Dim rooftops and plain ragged red banners stand under a slate sky in a vertical 2:3 portrait composition with a tense, furtive mood. Forms are built from small, flat, roughly rectangular dabs of colour laid side by side, like short palette-knife strokes, reading as loosely patchworked planes with slightly squared-off edges rather than blended modelling. The palette is muted and earthy: charcoal and slate greys, dusty blue, ochre-tan and dull brick red in a mid-to-dark value range, with soft diffuse light. Detail stays even and coarse. There are no smooth gradients, fine strands, outlines, cross-hatching, photographic texture or glossy rendering, and the blockiness stays subtle rather than tiled or pixelated. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-04T19:45:11",
+      "action": "replaced",
+      "round": "20261204-194327-5245",
+      "option": 2,
+      "backup": "20261204-194511.webp",
+      "prev_prompt": "A hooded pickpocket rogue stands half-turned toward the viewer, dark eyes glaring over a grey cloth mask, a pale tattered hood framing black hair. A jagged mantle of dark grey shards spills over his shoulders, wound with a dull red scarf. His bandaged left hand rises open, a glowing pale gold rune marked across its back, while his right hand grips a curved hooked blade low at his hip beside a red sash hung with bone charms. Behind him rise ruined charcoal towers bearing a ragged red banner with a pale rune, a wooden pole strung with red pennants, and a stormy slate-and-ochre sky. The sky continues above the hood and dark robes and rubble extend below, forming a vertical 2:3 portrait composition. Diffuse overcast light and a muted palette of charcoal, slate blue, sand beige and dried-blood red set a tense, furtive mood. The style is built from blocky, chiseled rectangular brush dabs with hard edges, like a coarse painted mosaic, and every fold and shard is a flat angular plane. It has no smooth gradients, no fine strands, no photographic detail and no glossy render. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2,
+  "style": "A hand-painted 2D digital painting with visible flat-ended brush texture inside every shape (not low-poly 3D, not flat vector), built from moderate-sized strokes, most of which blend softly into neighbours of a similar value and colour, so the forms read first as solid, lit volumes and the strokes second; edges mix crisp and soft, broken marks appear only as an accent on textured surfaces, and faces, skin, cloth and large planes are calmer and more blended, with a hand painted in about ten strokes and a face in about a dozen. The picture is dark and low-key: half of it sits in deep charcoal and slate mid-darks, the darkest accents are near-black, and the brightest highlights stop at a warm light ochre-cream rather than white, giving firm contrast that the image model must not lighten or flatten. Colour is muted but not grey: cool blue-greys and charcoals against warm tan and ochre, with a few sparing accents of deep brick red, under soft directional light that models the subject without any glow. The background and every large quiet area is painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene-setting elements are a few large soft shapes, the brush texture stays visible and soft, and nothing is blurred or photographic. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy 3D render, and no depth-of-field blur, bokeh or lens effects.",
+  "style_from": "20261204-194511.webp",
+  "style_v": 8
+}

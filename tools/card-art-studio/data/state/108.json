@@ -1,0 +1,78 @@
+{
+  "id": 108,
+  "prompt": "A lean, wild jackal-like beast with tawny brown and grey-mottled fur stands calmly on a dark rocky hillside at night, seen at eye level in three-quarter view, body angled to the right, all four long legs planted, tail hanging low. Its head turns toward the viewer with tall pointed ears, a narrow muzzle, a black nose and alert amber eyes, nostrils lifted as if catching a scent. A soft pink rim light traces its back and tail. Behind it, low dark hills fall away under a deep blue sky, with a thin pale crescent moon high above. Far down the slope sits the tiny warm glow of a lone campfire. Sparse dry grass tufts edge the ground near its paws. The scene continues upward into deep blue sky and downward into broad, low rocky ground, as a vertical 2:3 portrait composition. The mood is quiet, watchful and modest. A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector art. The beast is built from broad, flat-ended strokes that mostly blend into neighbours of similar value and colour, so it reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few short broken marks only as an accent in the fur. The face takes about a dozen strokes and small detail is sparse. There are no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, in deep, saturated navy and indigo shadows near black. The beast is in warm mid-dark earth tones, and only the rim light and distant fire reach about mid-brightness, with no bright whites and no washed-out colour. The sky, hills and ground are painted loosely in broad, soft-edged, rounded strokes of deep blue that blend gently together, with lower contrast and less detail than the beast and a few muted warm-pink touches. They are calm but visibly brushed, never blurred or foggy. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A lean, wild jackal-like beast with tawny brown and grey-mottled fur stands calmly on dark rocky ground in three-quarter view, body angled to the right, all four long legs planted, tail hanging low behind it. Its head turns toward the viewer with tall pointed ears, a narrow muzzle, a black nose and alert amber eyes. A small curling wisp of warm golden light hovers beside its neck, with a few tiny dots of light around it. A soft pink rim light traces its back and tail. The setting is a dark night hillside; the scene continues upward into more deep blue darkness and downward into more broad, low rocky ground, as a vertical 2:3 portrait composition. The mood is quiet, watchful and modest. This is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. The beast is built from broad, flat-ended strokes that mostly blend into neighbours of similar value and colour, so it reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few short broken marks only as an accent in the fur. The face takes about a dozen strokes, small detail is sparse, and there are no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with deep, saturated navy and indigo shadows near black. The beast is in warm mid-dark earth tones, and only the rim light and golden glow reach mid-brightness, with no bright whites and no washed-out colour. The background and ground are painted loosely in broad, soft-edged, rounded strokes of deep blue that blend gently together, with lower contrast and less detail than the beast and a few muted warm-pink touches. The background is calm but visibly brushed, never blurred or foggy. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T17:20:36"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T17:20:36",
+  "rounds": [
+    {
+      "id": "20261205-171956-b7fe",
+      "created": "2026-12-05T17:20:18",
+      "mode": "change",
+      "notes": "Remove the arcane wispy symbol",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-171956-b7fe-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A lean, wild jackal-like beast with tawny brown and grey-mottled fur stands calmly on a dark rocky hillside at night, seen at eye level in three-quarter view, body angled to the right, all four long legs planted, tail hanging low. Its head turns toward the viewer with tall pointed ears, a narrow muzzle, a black nose and alert amber eyes, nostrils lifted as if catching a scent. A soft pink rim light traces its back and tail. Behind it, low dark hills fall away under a deep blue sky, with a thin pale crescent moon high above. Far down the slope sits the tiny warm glow of a lone campfire. Sparse dry grass tufts edge the ground near its paws. The scene continues upward into deep blue sky and downward into broad, low rocky ground, as a vertical 2:3 portrait composition. The mood is quiet, watchful and modest. A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector art. The beast is built from broad, flat-ended strokes that mostly blend into neighbours of similar value and colour, so it reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few short broken marks only as an accent in the fur. The face takes about a dozen strokes and small detail is sparse. There are no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, in deep, saturated navy and indigo shadows near black. The beast is in warm mid-dark earth tones, and only the rim light and distant fire reach about mid-brightness, with no bright whites and no washed-out colour. The sky, hills and ground are painted loosely in broad, soft-edged, rounded strokes of deep blue that blend gently together, with lower contrast and less detail than the beast and a few muted warm-pink touches. They are calm but visibly brushed, never blurred or foggy. No text, no frame, no border.",
+      "images": [
+        "20261205-171956-b7fe-1.png",
+        "20261205-171956-b7fe-2.png",
+        "20261205-171956-b7fe-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-171625-2c5f",
+      "created": "2026-12-05T17:17:08",
+      "mode": "change",
+      "notes": "Remove the arcane wispy symbol",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-171625-2c5f-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A lean, wild jackal-like beast with tawny brown and grey-mottled fur stands calmly on dark rocky ground in three-quarter view. Its body is angled to the right, all four long legs are planted and its tail hangs low behind it. Its head turns toward the viewer, with tall pointed ears, a narrow muzzle, a black nose and alert amber eyes. A soft pink rim light traces its back and tail. The setting is a dark night hillside, and the scene continues upward into deep blue darkness and downward into broad, low rocky ground in a vertical 2:3 portrait composition. The mood is quiet, watchful and modest. It is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector art. The beast is built from broad, flat-ended strokes that mostly blend into neighbours of similar value, so it reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few short broken marks as an accent in the fur. The face takes about a dozen strokes and small detail is sparse. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with saturated navy and indigo shadows near black and the beast in warm mid-dark earth tones. Only the rim light reaches mid-brightness, and there are no bright whites or washed-out colour. The background and ground are painted loosely in broad, soft-edged, rounded strokes of deep blue that blend gently together, with lower contrast and less detail than the beast and a few muted warm-pink touches. The background is calm but visibly brushed, never blurred or foggy. No text, no frame, no border.",
+      "images": [
+        "20261205-171625-2c5f-1.png",
+        "20261205-171625-2c5f-2.png",
+        "20261205-171625-2c5f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T17:20:36",
+      "action": "replaced",
+      "round": "20261205-171956-b7fe",
+      "option": 3,
+      "backup": "20261205-172036.webp",
+      "prev_prompt": "A lean, wild jackal-like beast with tawny brown and grey-mottled fur stands calmly on dark rocky ground in three-quarter view, body angled to the right, all four long legs planted, tail hanging low behind it. Its head turns toward the viewer with tall pointed ears, a narrow muzzle, a black nose and alert amber eyes. A small curling wisp of warm golden light hovers beside its neck, with a few tiny dots of light around it. A soft pink rim light traces its back and tail. The setting is a dark night hillside; the scene continues upward into more deep blue darkness and downward into more broad, low rocky ground, as a vertical 2:3 portrait composition. The mood is quiet, watchful and modest. This is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art. The beast is built from broad, flat-ended strokes that mostly blend into neighbours of similar value and colour, so it reads first as a solid, lit volume. Edges are a gentle mix of crisp and soft, with a few short broken marks only as an accent in the fur. The face takes about a dozen strokes, small detail is sparse, and there are no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key, with deep, saturated navy and indigo shadows near black. The beast is in warm mid-dark earth tones, and only the rim light and golden glow reach mid-brightness, with no bright whites and no washed-out colour. The background and ground are painted loosely in broad, soft-edged, rounded strokes of deep blue that blend gently together, with lower contrast and less detail than the beast and a few muted warm-pink touches. The background is calm but visibly brushed, never blurred or foggy. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector art. The subject is built from broad, flat-ended strokes that mostly blend into neighbours of similar value and colour, so its forms read first as solid, lit volumes. Edges are a gentle mix of crisp and soft, with a few short, broken marks only as an accent where a surface has texture; a face takes about a dozen strokes, a hand five or six, small detail is sparse, and there are no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key: most of it sits in deep, saturated navy and indigo shadows near black, the subject is in warm mid-dark earth tones, and only small rim lights and one warm accent glow climb to about mid-brightness, with no bright whites, no lifted greys and no washed-out colour. The background and open ground are painted loosely in broad, soft-edged, rounded strokes of deep blue that blend gently into each other, with lower contrast and less detail than the subject and a few muted warm-pink touches echoing the rim light, calm but still visibly brushed, never blurred, foggy or photographic.",
+  "style_from": "108.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -68,7 +68,7 @@ var empty_art: DetailsEmptyArt
 ## #43: the art crop's height in a details scroll `scroll_h` tall: about a third of it, between
 ## ART_MIN_H and ART_MAX_H, so the rules stay above the fold on a short sidebar.
 const ART_MIN_H := 84.0
-const ART_MAX_H := 160.0
+const ART_MAX_H := 112.0
 
 
 static func art_crop_height(scroll_h: float) -> float:
@@ -82,21 +82,23 @@ func _set_empty(on: bool) -> void:
 
 
 ## Builds the details panel into the sidebar column and returns it.
-func build(col: VBoxContainer) -> PanelContainer:
-	var panel := GameUi.side_panel()
+func build(col: VBoxContainer) -> Container:
+	var panel := GameUi.gilt_panel()
+	panel.name = "CardDetails"
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL   # F02-05 / #48: the details take the rest
 	col.add_child(panel)
 	var dv := VBoxContainer.new()
-	dv.add_theme_constant_override("separation", 4)
+	dv.add_theme_constant_override("separation", 12)
 	panel.add_child(dv)
-	var dh := GameUi.header("Card details")
-	details_title = dh.get_child(0)
-	dv.add_child(dh)
+	details_title = Gilt.eyebrow("Card details", 13, Gilt.GOLD, 4.0)
+	details_title.uppercase = true
+	details_title.clip_text = true
+	dv.add_child(details_title)
 	pile_head = HBoxContainer.new()
 	pile_head.add_theme_constant_override("separation", 6)
 	pile_head.visible = false
 	dv.add_child(pile_head)
-	pile_hint = UIStyle.label("", 13, UIStyle.MUTED, true)
+	pile_hint = Gilt.body("", 13, Gilt.MUTED, true)
 	pile_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pile_head.add_child(pile_hint)
 	pile_scroll = ScrollContainer.new()
@@ -118,6 +120,7 @@ func build(col: VBoxContainer) -> PanelContainer:
 	details_view = CardDetailsPanel.new()
 	details_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	details_view.art_crop = true   # #43
+	details_view.gilt = true       # field.png "Card Details"
 	details_scroll.add_child(details_view)
 	# J5: the cue lies over the bottom of the details (not under them), so nothing jumps as it fades.
 	scroll_cue = ScrollCue.new()
@@ -423,8 +426,14 @@ func _pile_row(c: Dictionary) -> Control:
 	var can_act: bool = gs.board.ready_uids.has(uid)
 	var row := StatusHelp.TipPanel.new()
 	row.set_meta("uid", uid)
-	var sb := UIStyle.flat(Color(UIStyle.PANEL_LIGHT, 0.95) if sel else Color(UIStyle.PANEL_INK, 0.9),
-		UIStyle.SELECT if sel else (UIStyle.READY if can_act else Color(UIStyle.BRONZE, 0.6)), 2 if (sel or can_act) else 1, 8)
+	# Gilt row: an ink well with the thin gold line; a selected row wears the warm gold line, a row that can
+	# act the pale blue of the ready glow.
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("1c150d") if sel else Gilt.INK_SOFT
+	sb.border_color = Gilt.GOLD_HI if sel else (Color(Gilt.ACTION_GLOW, 0.8) if can_act else Gilt.LINE_SOFT)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.anti_aliasing = true
 	# #92: 12 px row padding (10 px above and below), so the buttons never sit on the row's edge.
 	sb.content_margin_left = ROW_PAD
 	sb.content_margin_right = ROW_PAD

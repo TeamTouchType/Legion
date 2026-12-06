@@ -1,0 +1,78 @@
+{
+  "id": 70,
+  "prompt": "A colossal kraken surges up out of a dark open sea, seen from a low, menacing angle. Its bulbous mantle and one heavy-lidded eye sit in the centre of the frame, and thick tentacles coil outward, one curling toward the viewer. The mood is powerful and dangerous. This is a vertical 2:3 portrait composition, with a lower quarter of plain dark swell and a calm overcast dusk sky behind. It is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. The kraken is built from large, short, flat angular strokes like palette-knife dabs, each a hard-edged plane with faint brush texture, about a dozen for the eye. It has no fine detail, no cross-hatching, no smooth gradients on the subject and no glossy rendering. Sea and sky are painted loosely in broad, soft-edged, rounded strokes blending gently into a few low-contrast shapes, never angular or tiled, never blurred or misted. Values are low-key with near-black shadows and sparing near-white and cream edge highlights. Colour is moderately saturated deep teal, blue-green and slate blue with dusky cream and umber accents, lit by luminous cyan glints. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:10:06",
+  "rounds": [
+    {
+      "id": "20261204-220224-4e6b",
+      "created": "2026-12-04T22:02:52",
+      "mode": "new",
+      "notes": "A kraken type water beast",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        172,
+        59
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A colossal kraken surges up out of a dark open sea, seen from a low, menacing angle. Its bulbous mantle and one heavy-lidded eye sit in the centre of the frame, and thick tentacles coil outward, one curling toward the viewer. The mood is powerful and dangerous. This is a vertical 2:3 portrait composition, with a lower quarter of plain dark swell and a calm overcast dusk sky behind. It is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. The kraken is built from large, short, flat angular strokes like palette-knife dabs, each a hard-edged plane with faint brush texture, about a dozen for the eye. It has no fine detail, no cross-hatching, no smooth gradients on the subject and no glossy rendering. Sea and sky are painted loosely in broad, soft-edged, rounded strokes blending gently into a few low-contrast shapes, never angular or tiled, never blurred or misted. Values are low-key with near-black shadows and sparing near-white and cream edge highlights. Colour is moderately saturated deep teal, blue-green and slate blue with dusky cream and umber accents, lit by luminous cyan glints. No text, no frame, no border.",
+      "images": [
+        "20261204-220224-4e6b-1.png",
+        "20261204-220224-4e6b-2.png",
+        "20261204-220224-4e6b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-214856-191a",
+      "created": "2026-12-04T21:49:26",
+      "mode": "new",
+      "notes": "A kraken type water beast",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        7,
+        233
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A towering kraken-like water beast rises from a dark open sea, its ridged teal mantle and one great cream-gold eye centred in the frame above a hooked beak, while four thick tentacles coil upward in lithe, poised S-curves, ready to strike. It fills much of the vertical 2:3 portrait composition, menacing and agile. Calm dark swell fills a simple lower quarter beneath a dusky, overcast sky. This is a hand-painted 2D digital painting, not low-poly 3D and not flat vector. The beast is built from short, flat, angular strokes like palette-knife dabs, each a hard-edged plane of colour with faint brush texture. The strokes are large: the eye takes about a dozen, and there are no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy rendered detail. The sea and sky are painted loosely in broad, soft-edged, rounded, gently blended strokes in a few low-contrast shapes, never faceted and never blurred. The key is low, with true near-black shadows and sparse near-white edge highlights. The palette is moderately saturated deep teal, blue-green and slate blue with warm umber accents, lit by a few luminous cyan glints. No text, no frame, no border.",
+      "images": [
+        "20261204-214856-191a-1.png",
+        "20261204-214856-191a-2.png",
+        "20261204-214856-191a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:10:06",
+      "action": "replaced",
+      "round": "20261204-220224-4e6b",
+      "option": 3,
+      "backup": "20261204-221006.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector, in which the subject is built from short, flat, angular strokes, like palette-knife dabs, each a single hard-edged plane of colour with faint brush texture inside it. The strokes are large against the whole picture: a face would take about a dozen, a hand five or six, and textured surfaces are made of one flat angular shape per clump, with no fine individual strands, no cross-hatching, no smooth gradients on the subject and no photographic or glossy rendered detail. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, simplified into a few large low-contrast shapes with visible soft brush texture, never angular, faceted or tiled, and never blurred, bokeh-like or misted like a photograph. Values are low-key overall, with the mid-tones sitting dark: the deepest shadows on and around the subject are true near-black, and crisp near-white and pale cream highlights are used sparingly on edges and catch-lights for strong local contrast. Colour is moderately saturated and kept from greying, dominated by deep teal, blue-green and slate blue against warm dusky cream and umber accents, with the light coming from luminous cyan glints that read as cool glow against the dark masses.",
+  "style_from": "70.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

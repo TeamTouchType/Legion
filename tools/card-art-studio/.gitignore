@@ -1,0 +1,6 @@
+.venv/
+data/settings.json
+data/generations/
+data/backups/
+data/thumbs/
+*.tmp

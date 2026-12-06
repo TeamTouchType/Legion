@@ -1,0 +1,56 @@
+{
+  "id": 233,
+  "prompt": "A monstrous bear-sized crab stands on a wet tidal flat at dusk, facing the viewer head-on with its armoured body low and wide, kept in the middle of the frame as in the reference. One enormous claw is raised high on the left, pincers open with smooth curved blunt tips, dripping seawater and dark weed; the other heavy claw rests lowered on the rocks at the right. Its broad carapace is a smooth rounded dome with a few low blunt knobs along the rim, built from soft curved plates, mottled deep green-grey and slate. Two black bead eyes sit on short stalks above rounded mouthparts, and thick tapering legs plant into shallow pools. Behind it are low surf, a rounded dark sea stack on the right horizon and a stormy sky with a low amber-gold sunset glow. Vertical 2:3 portrait composition: the scene extends upward into more brooding clouds and downward into dark wet rocks and reflective tide pools. Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The crab reads first as solid, lit volume, painted with short strokes that mostly blend into neighbours of similar value, mixing crisp and soft edges, with livelier marks only as an accent on the rough shell. No fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is dark and low-key, with near-black shadows, warm mid-light highlights never reaching white, strong contrast against amber rims and wet glints, and moderately saturated slate, green-grey and charcoal against amber-gold. The sky, sea and distant rocks are painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast and with less detail than the crab, like a painted fantasy backdrop. The mood is menacing and powerful. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A monstrous bear-sized crab stands on a wet tidal flat at dusk, facing the viewer head-on with its armoured body low and wide. One enormous claw is raised high on the left, pincers open and dripping seawater and strands of dark weed; the other heavy claw rests lowered on the rocks at the right. Its broad spiky carapace is mottled deep green-grey and slate, with two black bead eyes on short stalks above layered mouthparts, and thick pointed legs plant into shallow pools. Behind it, low surf, a dark rocky sea spire on the right horizon and a stormy sky with a low amber-gold sunset glow breaking under heavy clouds. This is a vertical 2:3 portrait composition: more brooding clouds above and more dark wet rocks and reflective tide pools below. Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The crab reads first as solid, lit volume, built from short, lively strokes about the size that would paint a hand in five or six marks. Most strokes blend into neighbours of similar value and colour, with a mix of crisp and soft edges. Livelier broken marks are an accent on the rough shell, with calmer, more blended passages on smooth plates. No fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is dark and low-key, with shadows falling to true near-black and highlights reaching only a warm mid-light glow, never white. Contrast between the shadow masses and the amber back-lit rims and wet glints is strong. Colour is moderately saturated: cool slate, green-grey and charcoal against amber-gold. The sky, sea and distant rocks are painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast and with much less detail than the crab, like a painted fantasy backdrop, with no lens blur or realistic fog. The mood is menacing and powerful. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T02:11:23"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:11:23",
+  "rounds": [
+    {
+      "id": "20261205-015928-5712",
+      "created": "2026-12-05T02:00:06",
+      "mode": "change",
+      "notes": "please reframe, also should have less sharp angles and ridges in the image",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261205-015928-5712-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A monstrous bear-sized crab stands on a wet tidal flat at dusk, facing the viewer head-on with its armoured body low and wide, kept in the middle of the frame as in the reference. One enormous claw is raised high on the left, pincers open with smooth curved blunt tips, dripping seawater and dark weed; the other heavy claw rests lowered on the rocks at the right. Its broad carapace is a smooth rounded dome with a few low blunt knobs along the rim, built from soft curved plates, mottled deep green-grey and slate. Two black bead eyes sit on short stalks above rounded mouthparts, and thick tapering legs plant into shallow pools. Behind it are low surf, a rounded dark sea stack on the right horizon and a stormy sky with a low amber-gold sunset glow. Vertical 2:3 portrait composition: the scene extends upward into more brooding clouds and downward into dark wet rocks and reflective tide pools. Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The crab reads first as solid, lit volume, painted with short strokes that mostly blend into neighbours of similar value, mixing crisp and soft edges, with livelier marks only as an accent on the rough shell. No fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is dark and low-key, with near-black shadows, warm mid-light highlights never reaching white, strong contrast against amber rims and wet glints, and moderately saturated slate, green-grey and charcoal against amber-gold. The sky, sea and distant rocks are painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast and with less detail than the crab, like a painted fantasy backdrop. The mood is menacing and powerful. No text, no frame, no border.",
+      "images": [
+        "20261205-015928-5712-1.png",
+        "20261205-015928-5712-2.png",
+        "20261205-015928-5712-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:11:23",
+      "action": "replaced",
+      "round": "20261205-015928-5712",
+      "option": 3,
+      "backup": "20261205-021122.webp",
+      "prev_prompt": "A monstrous bear-sized crab stands on a wet tidal flat at dusk, facing the viewer head-on with its armoured body low and wide. One enormous claw is raised high on the left, pincers open and dripping seawater and strands of dark weed; the other heavy claw rests lowered on the rocks at the right. Its broad spiky carapace is mottled deep green-grey and slate, with two black bead eyes on short stalks above layered mouthparts, and thick pointed legs plant into shallow pools. Behind it, low surf, a dark rocky sea spire on the right horizon and a stormy sky with a low amber-gold sunset glow breaking under heavy clouds. This is a vertical 2:3 portrait composition: more brooding clouds above and more dark wet rocks and reflective tide pools below. Hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The crab reads first as solid, lit volume, built from short, lively strokes about the size that would paint a hand in five or six marks. Most strokes blend into neighbours of similar value and colour, with a mix of crisp and soft edges. Livelier broken marks are an accent on the rough shell, with calmer, more blended passages on smooth plates. No fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is dark and low-key, with shadows falling to true near-black and highlights reaching only a warm mid-light glow, never white. Contrast between the shadow masses and the amber back-lit rims and wet glints is strong. Colour is moderately saturated: cool slate, green-grey and charcoal against amber-gold. The sky, sea and distant rocks are painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast and with much less detail than the crab, like a painted fantasy backdrop, with no lens blur or realistic fog. The mood is menacing and powerful. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject reads first as solid, lit volume. It is built from short, lively, slightly broken strokes, each about the size that would paint a hand in five or six marks. Most strokes blend into neighbours of similar value and colour, with a mix of crisp and soft edges. Livelier broken marks are kept as an accent on textured surfaces, with calmer, more blended passages on smooth planes; there are no fine individual strands, no cross-hatching, no photographic detail and no glossy render.\n\nThe picture is dark and low-key. Large areas sit in deep shadow that falls to true near-black, and the brightest highlights reach only a mid-light, warm glow, never white. Contrast between shadow masses and the lit rims is strong. Colour is moderately saturated: cool slate, deep green-grey and charcoal in the shadows, set against a low warm amber-gold back light that rims edges and glints on wet surfaces.\n\nThe background and every large quiet area is painted loosely with broad, soft-edged, rounded strokes that blend gently into one another. It has lower contrast and much less detail than the subject, and any scene-setting forms are a few large soft shapes, like the painted backdrop of a fantasy illustration, with no lens blur, bokeh or realistic fog.",
+  "style_from": "233.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

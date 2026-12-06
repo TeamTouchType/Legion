@@ -1,0 +1,56 @@
+{
+  "id": 190,
+  "prompt": "A towering white tiger paladin stands in the centre of the frame on a snowy rocky plateau, filling it from crown to boots. He wears silver-white plate armour and a deep navy cloak, with a small gold crown on his striped head and pale blue eyes that are calm and watchful. One clawed hand rests on a huge pale tower shield planted upright before him, with snow dusting its top edge. Behind him rise ruined stone pillars, a broken arch and snowy peaks under a blue sky with soft clouds, continuing upward into more sky and downward into dark rocky ground. Warm pale-gold light breaks low across him. The mood is very epic, protective and majestic, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from lively, fairly broad strokes, a dozen for the face, mostly blending into neighbours of similar value. Edges mix crisp and soft, so forms read as solid, lit volumes. Broken marks are only an accent on fur. Fine detail is sparse, with no fine strands and no cross-hatching. Contrast is strong, with near-black shadows and near-white highlights. The palette is moderately saturated slate blue, steel grey and navy against warm pale-gold light with crisp rims. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail, and no blur, bokeh or fog. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A towering white tiger paladin in silver-white plate armour and a deep navy cloak stands on a snowy rocky plateau, small gold crown on his striped head, pale blue eyes calm and watchful. One clawed hand rests atop a huge pale tower shield planted upright before him. At his feet a small hooded figure in navy crouches sheltered behind it. From the shield a pale-gold dome of light arcs to the right, enclosing a translucent spectral tiger warrior, and glowing gold rune circles shine on the dark stones. Behind rise ruined stone pillars, a broken arch and snowy peaks under a blue sky with soft clouds. The vertical 2:3 portrait composition continues upward into more sky and distant peaks and downward into more rocky ground lit by runes. The mood is very epic, protective and majestic. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from lively, fairly broad strokes, a dozen for the face. Most strokes blend into neighbours of similar value, edges mix crisp and soft, and forms read as solid, lit volumes. Broken marks appear only as an accent on fur. Fine detail is sparse, with no fine strands and no cross-hatching. Contrast is strong, with near-black shadows and near-white highlights. Colour is moderately saturated slate blue, steel grey and navy against warm gold glow with crisp rims. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject. There is no blur, bokeh or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:19:12"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:19:12",
+  "rounds": [
+    {
+      "id": "20261205-011616-abf1",
+      "created": "2026-12-05T01:16:59",
+      "mode": "change",
+      "notes": "Remove the random person behind his shield, remove the glowing golden aura around the shield and the wolf figure within it, and place him in the center of the frame",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-011616-abf1-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A towering white tiger paladin stands in the centre of the frame on a snowy rocky plateau, filling it from crown to boots. He wears silver-white plate armour and a deep navy cloak, with a small gold crown on his striped head and pale blue eyes that are calm and watchful. One clawed hand rests on a huge pale tower shield planted upright before him, with snow dusting its top edge. Behind him rise ruined stone pillars, a broken arch and snowy peaks under a blue sky with soft clouds, continuing upward into more sky and downward into dark rocky ground. Warm pale-gold light breaks low across him. The mood is very epic, protective and majestic, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from lively, fairly broad strokes, a dozen for the face, mostly blending into neighbours of similar value. Edges mix crisp and soft, so forms read as solid, lit volumes. Broken marks are only an accent on fur. Fine detail is sparse, with no fine strands and no cross-hatching. Contrast is strong, with near-black shadows and near-white highlights. The palette is moderately saturated slate blue, steel grey and navy against warm pale-gold light with crisp rims. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail, and no blur, bokeh or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-011616-abf1-1.png",
+        "20261205-011616-abf1-2.png",
+        "20261205-011616-abf1-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:19:12",
+      "action": "replaced",
+      "round": "20261205-011616-abf1",
+      "option": 3,
+      "backup": "20261205-011912.webp",
+      "prev_prompt": "A towering white tiger paladin in silver-white plate armour and a deep navy cloak stands on a snowy rocky plateau, small gold crown on his striped head, pale blue eyes calm and watchful. One clawed hand rests atop a huge pale tower shield planted upright before him. At his feet a small hooded figure in navy crouches sheltered behind it. From the shield a pale-gold dome of light arcs to the right, enclosing a translucent spectral tiger warrior, and glowing gold rune circles shine on the dark stones. Behind rise ruined stone pillars, a broken arch and snowy peaks under a blue sky with soft clouds. The vertical 2:3 portrait composition continues upward into more sky and distant peaks and downward into more rocky ground lit by runes. The mood is very epic, protective and majestic. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from lively, fairly broad strokes, a dozen for the face. Most strokes blend into neighbours of similar value, edges mix crisp and soft, and forms read as solid, lit volumes. Broken marks appear only as an accent on fur. Fine detail is sparse, with no fine strands and no cross-hatching. Contrast is strong, with near-black shadows and near-white highlights. Colour is moderately saturated slate blue, steel grey and navy against warm gold glow with crisp rims. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject. There is no blur, bokeh or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from lively, fairly broad strokes, about six or eight for a hand and a dozen for a face. Most strokes blend into neighbours of similar value and colour, and edges mix crisp and soft, so forms read first as solid, lit volumes. Broken, angular marks appear only as an accent on textured surfaces, while smooth surfaces and large planes stay calmer and more blended; fine detail is sparse, with no fine individual strands, no cross-hatching and no photographic detail. Values are mid-key with real depth and strong contrast: shadows drop to near-black, highlights reach almost pure white where the light strikes, and a wide middle range sits between. Colour is moderately saturated, a cool palette of slate blue, steel grey and deep navy set against a warm pale-gold light that throws crisp bright rims and spills glow onto nearby surfaces. The background and every quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently together, with lower contrast and less detail than the subject; scene elements become a few large soft shapes with visible but soft brush texture, never angular or broken up, never photographic, with no blur, bokeh or fog effects.",
+  "style_from": "190.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

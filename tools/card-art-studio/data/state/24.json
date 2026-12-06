@@ -1,0 +1,71 @@
+{
+  "id": 24,
+  "prompt": "Chidori, a lean warrior monk with warm brown skin and a black topknot, crouches on a rain-wet stone ledge, one hand flat against a dark wall and the other arm reaching toward the viewer. Thin crackling blue-white lightning simply encircles both hands and wrists in loose rings, with no bird or creature shape. She wears black wrapped robes, a slate-blue shoulder cloth with a lightning sign, a copper brooch and copper wrist bands. Misty pagoda towers with blue banners recede through slanting rain. Vertical 2:3 portrait composition, extended upward into stormy sky and spires and downward to the ledge and wall dropping away. The mood is tense and swift. Forms are built from small, flat, slightly angular planes of colour laid down with short straight strokes. Cloth folds and stone break into simple facets, and hair reads as a few dark clumped shapes with a handful of loose strands. Edges are fairly crisp in the foreground, loosening into hazy, diagonally hatched strokes in the background that fade with distance. Muted slate blues and near-blacks, warm mid-tone skin, copper and amber accents, one bright blue-white glow, cool diffuse overcast light. No fine strands, no smooth airbrushed gradients, no ink outlines, no glossy 3D or photographic rendering. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Chidori, a lean young warrior monk with warm brown skin and black hair tied in a topknot, crouches low on a narrow, rain-wet stone ledge, one hand pressed flat against a tall dark wall while the other arm reaches out toward the viewer, fingers trailing a crackling blue-white lightning bird. She wears layered black wrapped robes with a slate-blue shoulder cloth marked by a lightning sign, a copper brooch, and copper-banded wrist wraps. Behind her, a misty city of pagoda towers with blue banners and small amber windows recedes through slanting rain. Vertical 2:3 portrait composition: extend the scene with more stormy sky and tower spires above, and the wet ledge and lower wall dropping away below. Forms are built from small, flat, slightly angular planes of colour laid down with short straight strokes. Cloth folds and the stone wall break into simple facets, and hair reads as a few dark clumped shapes with only a handful of loose strands. Edges are fairly crisp on the foreground but loosen into hazy, diagonally hatched strokes in the background, which fade in value with distance. Muted slate blues and near-blacks, warm mid-tone skin, copper and amber accents, one bright blue-white glow, cool diffuse overcast light; tense, swift mood. No fine individual strands, no smooth airbrushed gradients, no ink outlines, no glossy 3D or photographic rendering. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T19:52:26"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T19:52:26",
+  "rounds": [
+    {
+      "id": "20261204-195050-a286",
+      "created": "2026-12-04T19:51:17",
+      "mode": "change",
+      "notes": "The lightning by her hand should not look like a bird, it should just be encircling her hands",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-195050-a286-ref.png",
+      "prompt_v": 2,
+      "prompt": "Chidori, a lean warrior monk with warm brown skin and a black topknot, crouches on a rain-wet stone ledge, one hand flat against a dark wall and the other arm reaching toward the viewer. Thin crackling blue-white lightning simply encircles both hands and wrists in loose rings, with no bird or creature shape. She wears black wrapped robes, a slate-blue shoulder cloth with a lightning sign, a copper brooch and copper wrist bands. Misty pagoda towers with blue banners recede through slanting rain. Vertical 2:3 portrait composition, extended upward into stormy sky and spires and downward to the ledge and wall dropping away. The mood is tense and swift. Forms are built from small, flat, slightly angular planes of colour laid down with short straight strokes. Cloth folds and stone break into simple facets, and hair reads as a few dark clumped shapes with a handful of loose strands. Edges are fairly crisp in the foreground, loosening into hazy, diagonally hatched strokes in the background that fade with distance. Muted slate blues and near-blacks, warm mid-tone skin, copper and amber accents, one bright blue-white glow, cool diffuse overcast light. No fine strands, no smooth airbrushed gradients, no ink outlines, no glossy 3D or photographic rendering. No text, no frame, no border.",
+      "images": [
+        "20261204-195050-a286-1.png",
+        "20261204-195050-a286-2.png",
+        "20261204-195050-a286-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-194837-1680",
+      "created": "2026-12-04T19:49:12",
+      "mode": "change",
+      "notes": "The lightning by her hand should not look like a bird, it should just be encircling her hands",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "",
+      "prompt_v": 2,
+      "prompt": "Chidori, a lean young warrior monk with warm brown skin and black hair tied in a topknot, sprints along the top of a rain-wet stone rampart, seen from a low three-quarter angle, body leaning hard forward mid-stride with both arms swept back behind her. Thin crackling rings of blue-white lightning coil tightly around both hands and wrists. She wears layered black wrapped robes, a slate-blue shoulder cloth marked with a lightning sign, a copper brooch and copper-banded wrist wraps. Misty pagoda towers with blue banners and small amber windows sink away below through slanting rain. Vertical 2:3 portrait composition. Forms are built from small, flat, slightly angular planes of colour laid down with short straight strokes. Cloth folds and the stone wall break into simple facets, and hair reads as a few dark clumped shapes with only a handful of loose strands. Edges are fairly crisp on the foreground but loosen into hazy, diagonally hatched strokes in the background, which fade in value with distance. The palette is muted slate blues and near-blacks with warm mid-tone skin, small copper and amber accents, and one bright blue-white glow, under cool, diffuse, overcast light. The mood is swift and stealthy. There are no fine individual hair or fabric strands, no smooth airbrushed gradients, no ink outlines, and no glossy 3D or photographic rendering. No text, no frame, no border.",
+      "images": [
+        "20261204-194837-1680-1.png",
+        "20261204-194837-1680-2.png",
+        "20261204-194837-1680-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T19:52:26",
+      "action": "replaced",
+      "round": "20261204-195050-a286",
+      "option": 2,
+      "backup": "20261204-195226.webp",
+      "prev_prompt": "Chidori, a lean young warrior monk with warm brown skin and black hair tied in a topknot, crouches low on a narrow, rain-wet stone ledge, one hand pressed flat against a tall dark wall while the other arm reaches out toward the viewer, fingers trailing a crackling blue-white lightning bird. She wears layered black wrapped robes with a slate-blue shoulder cloth marked by a lightning sign, a copper brooch, and copper-banded wrist wraps. Behind her, a misty city of pagoda towers with blue banners and small amber windows recedes through slanting rain. Vertical 2:3 portrait composition: extend the scene with more stormy sky and tower spires above, and the wet ledge and lower wall dropping away below. Forms are built from small, flat, slightly angular planes of colour laid down with short straight strokes. Cloth folds and the stone wall break into simple facets, and hair reads as a few dark clumped shapes with only a handful of loose strands. Edges are fairly crisp on the foreground but loosen into hazy, diagonally hatched strokes in the background, which fade in value with distance. Muted slate blues and near-blacks, warm mid-tone skin, copper and amber accents, one bright blue-white glow, cool diffuse overcast light; tense, swift mood. No fine individual strands, no smooth airbrushed gradients, no ink outlines, no glossy 3D or photographic rendering. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "Forms are built from small, flat, slightly angular planes of colour laid down with short straight strokes. Cloth folds and the stone wall break into simple facets, and hair reads as a few dark clumped shapes with only a handful of loose strands. Edges are fairly crisp on the foreground but loosen into hazy, diagonally hatched strokes in the background, which fade in value with distance. The palette is muted slate blues and near-blacks with warm mid-tone skin, small copper and amber window accents, and one bright blue-white glow, under cool, diffuse, overcast light. There are no fine individual hair or fabric strands, no smooth airbrushed gradients, no ink outlines, and no glossy 3D or photographic rendering.",
+  "style_from": "24.webp",
+  "prompt_v": 2
+}

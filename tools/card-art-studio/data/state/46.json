@@ -1,0 +1,55 @@
+{
+  "id": 46,
+  "prompt": "A glowing rounded forcefield dome bursts outward over a small village at night. Its curved lavender-white shell flares brightest at the crown, and a ring-shaped violet shockwave rolls out across the dark fields around a cluster of steep-roofed cottages. There are no people, figures or creatures anywhere. Vertical 2:3 portrait composition, with the dome in the lower middle and tall night sky above. It is a hand-painted 2D digital painting built from hard-edged, angular brush strokes laid like shards or palette-knife cuts, each with a little visible brush texture inside it; not low-poly 3D, not flat vector. On the dome, the shockwave and the cottages the strokes are small and splintered: a roof is a few sharp planes, and the dome's rim breaks into angular wedges of light. Sky and open fields are painted with larger, calmer, mostly horizontal blocky strokes and far less detail, never flat fills or smooth gradients. It is very dark and low-key, in deep near-black indigo, navy and dark brown, with true black in the deepest shadows. Strong contrast comes only from the glowing lavender-white and violet light, which casts hard-edged light onto the nearby roofs. Colour is strongly saturated, with dark rust-red accents and no greyed midtones, no cross-hatching, no soft gradients, no photographic texture and no glossy 3D render. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A dark-haired sorceress in a deep violet hooded robe with a round brooch stands at right, glaring sideways with her right palm thrust out. From her hand rise curved, translucent lavender-white shield panels with small glowing diamond shapes, throwing violet shards and light streaks toward a looming dark attacker in brown and rust-red at left foreground, whose gauntleted hand holds a dagger low. Behind her, under a cloudy night sky and pale moon, stand a ruined tower and rocky crags. Vertical 2:3 portrait composition: the frame extends upward into more night sky and the tower's top, and downward into dark rocky ground and her robe's hem. This is a hand-painted 2D digital painting of hard-edged, angular strokes like palette-knife cuts with visible brush texture, not low-poly 3D, not flat vector. Strokes are small and splintered on the figures: a face of a dozen planes, a hand of five or six, hair in long dark clumps. Sky, ruins and ground use larger, calmer, mostly horizontal blocky strokes with little detail. It is very dark and low-key, with near-black indigo, navy, brown and true black, and contrast only from the glowing violet shield. Colour is saturated, with no fine strands, no gradients and no 3D gloss. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:01:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:01:22",
+  "rounds": [
+    {
+      "id": "20261204-205510-b34f",
+      "created": "2026-12-04T20:55:51",
+      "mode": "change",
+      "notes": "No mages/humans/characters just a a magical rounded forcefield burst with a shockwave protecting a village",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A glowing rounded forcefield dome bursts outward over a small village at night. Its curved lavender-white shell flares brightest at the crown, and a ring-shaped violet shockwave rolls out across the dark fields around a cluster of steep-roofed cottages. There are no people, figures or creatures anywhere. Vertical 2:3 portrait composition, with the dome in the lower middle and tall night sky above. It is a hand-painted 2D digital painting built from hard-edged, angular brush strokes laid like shards or palette-knife cuts, each with a little visible brush texture inside it; not low-poly 3D, not flat vector. On the dome, the shockwave and the cottages the strokes are small and splintered: a roof is a few sharp planes, and the dome's rim breaks into angular wedges of light. Sky and open fields are painted with larger, calmer, mostly horizontal blocky strokes and far less detail, never flat fills or smooth gradients. It is very dark and low-key, in deep near-black indigo, navy and dark brown, with true black in the deepest shadows. Strong contrast comes only from the glowing lavender-white and violet light, which casts hard-edged light onto the nearby roofs. Colour is strongly saturated, with dark rust-red accents and no greyed midtones, no cross-hatching, no soft gradients, no photographic texture and no glossy 3D render. No text, no frame, no border.",
+      "images": [
+        "20261204-205510-b34f-1.png",
+        "20261204-205510-b34f-2.png",
+        "20261204-205510-b34f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:01:22",
+      "action": "replaced",
+      "round": "20261204-205510-b34f",
+      "option": 3,
+      "backup": "20261204-210121.webp",
+      "prev_prompt": "A dark-haired sorceress in a deep violet hooded robe with a round brooch stands at right, glaring sideways with her right palm thrust out. From her hand rise curved, translucent lavender-white shield panels with small glowing diamond shapes, throwing violet shards and light streaks toward a looming dark attacker in brown and rust-red at left foreground, whose gauntleted hand holds a dagger low. Behind her, under a cloudy night sky and pale moon, stand a ruined tower and rocky crags. Vertical 2:3 portrait composition: the frame extends upward into more night sky and the tower's top, and downward into dark rocky ground and her robe's hem. This is a hand-painted 2D digital painting of hard-edged, angular strokes like palette-knife cuts with visible brush texture, not low-poly 3D, not flat vector. Strokes are small and splintered on the figures: a face of a dozen planes, a hand of five or six, hair in long dark clumps. Sky, ruins and ground use larger, calmer, mostly horizontal blocky strokes with little detail. It is very dark and low-key, with near-black indigo, navy, brown and true black, and contrast only from the glowing violet shield. Colour is saturated, with no fine strands, no gradients and no 3D gloss. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from hard-edged, angular brush strokes laid like shards or palette-knife cuts, each with a little visible brush texture inside it; not low-poly 3D, not flat vector. On the subject and the forms around it the strokes are small and splintered: a face is a dozen sharp planes, a hand five or six, hair is a few long dark tapering clumps, and cloth breaks into angular wedges. Sky, distant background and open ground are painted with larger, calmer, mostly horizontal blocky strokes and far less detail, so they stay quiet behind the subject in the same painted technique, never as flat fills or smooth gradients. The picture is very dark and low-key, with most of it in deep near-black indigo, navy and dark brown and true black in the deepest shadows. Strong contrast comes only from a few bright, glowing light sources in lavender-white and violet that cast hard-edged light onto nearby planes. The colour is strongly saturated throughout, with rich blue-violet, purple and dark rust-red and no greyed or washed-out midtones. There are no fine individual hair or fabric strands, no cross-hatching, no soft airbrushed gradients, no photographic texture and no glossy 3D render, and small detail is sparse outside the focal area.",
+  "style_from": "46.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

@@ -1,0 +1,78 @@
+{
+  "id": 102,
+  "prompt": "Waang, a lean young elemental warrior woman with dark blue hair in a messy topknot and a calm, focused face, stands in a wide, steady stance on a dark rock ledge, her legs encased to the knees in rough rock rising from the ledge. She wears layered, sleeveless wrapped robes in muted grey-beige with a brown sash and bound forearms. Each open palm holds a small glowing orange flame, a thin ring of pale blue water circles her waist, and small blue lightning sparks flicker from her eyes. Behind her rise a stormy blue sky, floating rock pillars and a distant waterfall, continuing upward into cloudy sky and downward into the ledge. Vertical 2:3 portrait composition. The picture is low-key and dark with a saturated, deep, cool palette and near-black shadows. Highlights stop at mid-light, and the flames, water and lightning give the only bright light with a soft local glow. It is a hand-painted 2D digital painting, not a 3D render, not flat vector. Medium, mostly blended strokes build solid, lit forms, with mixed crisp and soft edges, calm modelling on face and cloth, and no fine strands. The background is painted in broad, soft, rounded strokes blending into a few low-contrast shapes. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Waang, a lean young elemental warrior with dark blue hair tied in a messy topknot and a calm, focused face, stands in a wide, low stance on a dark rock ledge. He wears layered, sleeveless deep-blue wrapped robes with a brown sash, bound forearms and boots. His right hand grips a tall wooden staff ringed with metal bands, where pale blue water swirls in a spiral and blue lightning crackles near a floating stone. His left palm holds up a small, glowing orange flame. Behind him rise stormy blue skies, floating rock pillars, misty cliffs and a distant waterfall. The vertical 2:3 portrait continues with more cloudy sky above and the rock ledge below. The palette is cool, deep and saturated, with dark tones, near-black shadows, firm contrast and a soft local glow from the flame, water and lightning. Hand-painted 2D digital painting, not a 3D render, not flat vector. The figure is built from medium, mostly blended strokes with mixed crisp and soft edges, reading as solid, lit forms with calm modelling on face, skin and cloth. The background is painted loosely in broad, soft, rounded strokes that blend into a few low-contrast shapes. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T23:16:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T23:16:22",
+  "rounds": [
+    {
+      "id": "20261204-230207-2b77",
+      "created": "2026-12-04T23:02:32",
+      "mode": "change",
+      "notes": "Should not be holding a staff, robes should be a more neutral colour like grey or beige not blue, her legs getting covered by rock, fire in both hands, a ring of water around her waist and a sparks of lightning coming from her eyes",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-230207-2b77-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Waang, a lean young elemental warrior woman with dark blue hair in a messy topknot and a calm, focused face, stands in a wide, steady stance on a dark rock ledge, her legs encased to the knees in rough rock rising from the ledge. She wears layered, sleeveless wrapped robes in muted grey-beige with a brown sash and bound forearms. Each open palm holds a small glowing orange flame, a thin ring of pale blue water circles her waist, and small blue lightning sparks flicker from her eyes. Behind her rise a stormy blue sky, floating rock pillars and a distant waterfall, continuing upward into cloudy sky and downward into the ledge. Vertical 2:3 portrait composition. The picture is low-key and dark with a saturated, deep, cool palette and near-black shadows. Highlights stop at mid-light, and the flames, water and lightning give the only bright light with a soft local glow. It is a hand-painted 2D digital painting, not a 3D render, not flat vector. Medium, mostly blended strokes build solid, lit forms, with mixed crisp and soft edges, calm modelling on face and cloth, and no fine strands. The background is painted in broad, soft, rounded strokes blending into a few low-contrast shapes. No text, no frame, no border.",
+      "images": [
+        "20261204-230207-2b77-1.png",
+        "20261204-230207-2b77-2.png",
+        "20261204-230207-2b77-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-225343-6f9e",
+      "created": "2026-12-04T22:54:25",
+      "mode": "change",
+      "notes": "Should not be holding a staff, should more clearly and evenly show the four elements fire water earth and lightning, robes should be a more neutral colour like grey or beige not blue",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-225343-6f9e-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Waang, a lean young elemental warrior with dark blue hair in a messy topknot and a calm, focused face, stands in a wide, low stance on a dark rock ledge, hands raised. He wears layered, sleeveless wrapped robes in muted grey-beige with a brown sash, bound forearms and boots. Four small elements hover evenly around him: a ring of pale blue water and an orange flame at his palms, a floating brown stone and a blue crackle of lightning near his shoulders. Behind him rise stormy blue skies, floating rock pillars and a distant waterfall; the vertical 2:3 portrait adds sky above, ledge below. Low-key, deep, saturated cool palette, true near-black shadows, highlights stopping at mid-light, firm contrast, the four elements the only softly glowing accents. Hand-painted 2D digital painting with soft brush texture, not 3D render, not flat vector; medium, mostly blended strokes, mixed crisp and soft edges, solid lit forms, calm face and cloth, no fine strands or photographic detail. Background painted loosely in broad, soft, rounded strokes blending into a few low-contrast shapes. No text, no frame, no border.",
+      "images": [
+        "20261204-225343-6f9e-1.png",
+        "20261204-225343-6f9e-2.png",
+        "20261204-225343-6f9e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T23:16:22",
+      "action": "replaced",
+      "round": "20261204-230207-2b77",
+      "option": 3,
+      "backup": "20261204-231622.webp",
+      "prev_prompt": "Waang, a lean young elemental warrior with dark blue hair tied in a messy topknot and a calm, focused face, stands in a wide, low stance on a dark rock ledge. He wears layered, sleeveless deep-blue wrapped robes with a brown sash, bound forearms and boots. His right hand grips a tall wooden staff ringed with metal bands, where pale blue water swirls in a spiral and blue lightning crackles near a floating stone. His left palm holds up a small, glowing orange flame. Behind him rise stormy blue skies, floating rock pillars, misty cliffs and a distant waterfall. The vertical 2:3 portrait continues with more cloudy sky above and the rock ledge below. The palette is cool, deep and saturated, with dark tones, near-black shadows, firm contrast and a soft local glow from the flame, water and lightning. Hand-painted 2D digital painting, not a 3D render, not flat vector. The figure is built from medium, mostly blended strokes with mixed crisp and soft edges, reading as solid, lit forms with calm modelling on face, skin and cloth. The background is painted loosely in broad, soft, rounded strokes that blend into a few low-contrast shapes. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from medium-sized, mostly blended strokes (a face takes about a dozen, a hand five or six), so forms read first as solid, lit volumes and the strokes second; edges mix crisp and soft, broken marks appear only as a light accent where a surface has texture, and faces, skin, cloth and large planes stay calmer and smoothly modelled, with no fine individual strands, no cross-hatching, no photographic detail and no glossy render sheen. The picture is low-key and dark overall, with mid-dark tones dominating, true near-black shadows and highlights that stop at mid-light rather than white, giving firm contrast. The palette is strongly saturated, deep and cool, with a few small, intensely glowing warm and cool accents that give the only bright light and a soft local glow. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes with little detail, like the painted backdrop of a fantasy illustration, with brush texture visible but soft, never angular and never photographic, with no depth-of-field blur, bokeh or lens effects.",
+  "style_from": "102.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -40,7 +40,7 @@ func test_art_crop_region_keeps_the_upper_middle() -> void:
 func test_art_crop_height_follows_the_scroll() -> void:
 	assert_float(GameDetails.art_crop_height(1000.0)).is_equal(GameDetails.ART_MAX_H)
 	assert_float(GameDetails.art_crop_height(100.0)).is_equal(GameDetails.ART_MIN_H)
-	assert_float(GameDetails.art_crop_height(400.0)).is_equal(120.0)
+	assert_float(GameDetails.art_crop_height(300.0)).is_equal(90.0)
 
 
 func test_stat_tiles_edge_echoes_the_card_badges() -> void:

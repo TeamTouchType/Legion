@@ -1,0 +1,55 @@
+{
+  "id": 32,
+  "prompt": "Frost Wyvern, a charcoal and steel-blue dragon perched on a ruined stone battlement in three-quarter view, head turned right exhaling pale frost mist, crest of glowing ice shards, wings spread up-left with luminous cyan crystal membranes veined with jagged lightning. Its talons are empty, spread open and resting on bare stone with only thin frost cracks beneath, holding no medallion, ring or object. Crumbling gothic towers and stormy slate sky behind. Vertical 2:3 portrait composition, the scene kept as is in the middle, extended with storm sky and wingtips above, wall and fog-filled chasm below. A hand-painted 2D digital painting of short, angular, flat-edged brush strokes laid side by side like small chiselled planes, faint brush texture inside each, not low-poly 3D, not flat vector, not geometric tiling. Mostly hard edges; a claw is five or six strokes, the head about a dozen; no scales, cross-hatching, smooth gradients or glossy render. Dark low-key values, near-black shadows, saturated electric cyan against charcoal. Sky, towers and stone are painted with larger, calmer diagonal strokes and less detail. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Frost Wyvern, a dark charcoal and steel-blue dragon perched on a ruined stone battlement in three-quarter view, head turned right and exhaling a curl of pale frost mist, with a crest of glowing ice shards. Its wings spread up and left, membranes of luminous cyan crystal veined with jagged lightning patterns, and its black talons grip the wall over a cracking frost-rune sigil. Behind it rise crumbling gothic towers and a stormy slate sky. It is a vertical 2:3 portrait composition: more storm sky and wingtips above, more wall and fog-filled chasm below. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector art and not geometric tiling. It is built from short, angular, flat-edged brush strokes, each with faint brush texture, and the edges are mostly hard. A claw is five or six strokes and the head about a dozen. There are no individual scales, no cross-hatching, no smooth gradients and no glossy render. The values are low-key, with near-black shadows and saturated electric cyan glowing against charcoal. The sky, towers and stone are painted with larger, calmer diagonal strokes and less detail. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:19:25"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:19:25",
+  "rounds": [
+    {
+      "id": "20261204-201807-292f",
+      "created": "2026-12-04T20:18:49",
+      "mode": "change",
+      "notes": "Should not be holding anything in its claws",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-201807-292f-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Frost Wyvern, a charcoal and steel-blue dragon perched on a ruined stone battlement in three-quarter view, head turned right exhaling pale frost mist, crest of glowing ice shards, wings spread up-left with luminous cyan crystal membranes veined with jagged lightning. Its talons are empty, spread open and resting on bare stone with only thin frost cracks beneath, holding no medallion, ring or object. Crumbling gothic towers and stormy slate sky behind. Vertical 2:3 portrait composition, the scene kept as is in the middle, extended with storm sky and wingtips above, wall and fog-filled chasm below. A hand-painted 2D digital painting of short, angular, flat-edged brush strokes laid side by side like small chiselled planes, faint brush texture inside each, not low-poly 3D, not flat vector, not geometric tiling. Mostly hard edges; a claw is five or six strokes, the head about a dozen; no scales, cross-hatching, smooth gradients or glossy render. Dark low-key values, near-black shadows, saturated electric cyan against charcoal. Sky, towers and stone are painted with larger, calmer diagonal strokes and less detail. No text, no frame, no border.",
+      "images": [
+        "20261204-201807-292f-1.png",
+        "20261204-201807-292f-2.png",
+        "20261204-201807-292f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:19:25",
+      "action": "replaced",
+      "round": "20261204-201807-292f",
+      "option": 3,
+      "backup": "20261204-201925.webp",
+      "prev_prompt": "Frost Wyvern, a dark charcoal and steel-blue dragon perched on a ruined stone battlement in three-quarter view, head turned right and exhaling a curl of pale frost mist, with a crest of glowing ice shards. Its wings spread up and left, membranes of luminous cyan crystal veined with jagged lightning patterns, and its black talons grip the wall over a cracking frost-rune sigil. Behind it rise crumbling gothic towers and a stormy slate sky. It is a vertical 2:3 portrait composition: more storm sky and wingtips above, more wall and fog-filled chasm below. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector art and not geometric tiling. It is built from short, angular, flat-edged brush strokes, each with faint brush texture, and the edges are mostly hard. A claw is five or six strokes and the head about a dozen. There are no individual scales, no cross-hatching, no smooth gradients and no glossy render. The values are low-key, with near-black shadows and saturated electric cyan glowing against charcoal. The sky, towers and stone are painted with larger, calmer diagonal strokes and less detail. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from short, angular, flat-edged brush strokes laid side by side like small chiselled planes, each with faint visible brush texture inside it; this is not low-poly 3D, not flat vector art and not geometric tiling. The edges are mostly hard and crisp, and form is carried by stacked facet strokes of slightly different value, so a clawed hand reads as five or six sharp strokes and a head as about a dozen, with very little fine detail anywhere: no individual scales or strands, no cross-hatching, no smooth gradients, no photographic texture and no glossy render. The values are dark and low-key, with most of the picture in deep slate and blue-grey midtones and pockets of near-black shadow, while the brightest touches only reach pale cyan-white on glowing crystalline edges. Colour is strongly saturated, with cold electric blues and cyans glowing against charcoal and steel-blue, and contrast is strongest where the luminous blue strokes meet the darkest planes. The sky, the distant forms and the open stone surfaces are painted in the same technique but with larger, calmer, mostly diagonal strokes and less detail, so they stay restful behind the subject, and the small sharp facets stay concentrated on the subject and the details right around it.",
+  "style_from": "32.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

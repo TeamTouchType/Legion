@@ -1,0 +1,82 @@
+{
+  "id": 235,
+  "prompt": "A hooded seer in a deep blue-violet robe edged with amber-gold trim stands behind a dark stone table, head bowed toward a crystal ball. Her hood falls forward and covers her face in shadow down past the nose, leaving only her lips and chin faintly lit. Both bare hands hover open above the ball, holding nothing. The ball is mostly smoky grey, and only three faint images swirl inside it: a red-tinted golden armillary sphere around a dark orb, the object the thief holds in reference image 2; a green-tinted beast; and a yellow-tinted pointed crystal. Candlelit stone pillars flank her. Dim vaulting rises above, and the table front and floor shadow continue below, in a vertical 2:3 portrait composition at eye level. The mood is hushed and quietly ominous. It is a hand-painted 2D digital painting with soft brush texture in every shape, not a 3D render, not flat vector. Short, softly angled strokes blend into similar values, so forms read as solid, lit volumes. Edges are mostly soft. Hands and robe stay smoothly modelled, and small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is very dark and low-key, near black in blue-violet and charcoal, with amber candlelight giving moderate saturation and firm contrast. The background is painted loosely in broad, soft-edged, rounded strokes, darker and lower in contrast than the subject, never blurred. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A hooded seer stands behind a dark stone altar, eyes closed in calm concentration, a small gold crescent-and-circle sigil on her brow beneath a deep blue-violet hood edged in amber-gold trim. Her right hand raises a plain pale card beside her face. Her left hand rests open, palm up, beneath a softly glowing golden card outline floating at her chest, crossed by a thin vertical line of light, with a small star at its centre and a thin ring around it. Behind her, dark stone pillars rise on both sides, each holding lit candles on ledges that cast warm amber light. This is a vertical 2:3 portrait composition: dim vaulted stonework continues above the hood, and the altar front and floor shadow continue below. The mood is hushed, fateful and quietly ominous. It is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from short, gently angled strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones where light meets shadow. The face, hands and robe planes stay calm and smoothly modelled. Small detail is sparse: a hand is six or seven strokes and the face about a dozen. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is very dark and low-key, with large areas near black in deep blue-violet and charcoal and the brightest accents only mid-bright. The amber-gold glow gives moderately saturated colour and firm contrast against the cool darks. The background, pillars and altar are painted loosely in broad, soft-edged, rounded strokes that blend gently, darker and lower in contrast than the subject, like the painted backdrop of a fantasy illustration. They are never blurred and never photographic. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T02:14:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:14:22",
+  "rounds": [
+    {
+      "id": "20261205-021303-4006",
+      "created": "2026-12-05T02:13:33",
+      "mode": "change",
+      "notes": "The woman should have the hood covering her face in shadow, looking down at a crystal ball on the table that is primarily grey but shows a feint a swirling mixture of the faint image of the object being held in #193 with a faint red tint, and a faint image of a beast with a green tint, and a faint crystal with a slight yellow tint swirling in there too, there should only be those three objects in the ball nothing else, the shadow should cover her nose as well, her hands should be hovering over the crystal ball not holding anything",
+      "reference": "current",
+      "card_refs": [
+        193
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-021303-4006-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A hooded seer in a deep blue-violet robe edged with amber-gold trim stands behind a dark stone table, head bowed toward a crystal ball. Her hood falls forward and covers her face in shadow down past the nose, leaving only her lips and chin faintly lit. Both bare hands hover open above the ball, holding nothing. The ball is mostly smoky grey, and only three faint images swirl inside it: a red-tinted golden armillary sphere around a dark orb, the object the thief holds in reference image 2; a green-tinted beast; and a yellow-tinted pointed crystal. Candlelit stone pillars flank her. Dim vaulting rises above, and the table front and floor shadow continue below, in a vertical 2:3 portrait composition at eye level. The mood is hushed and quietly ominous. It is a hand-painted 2D digital painting with soft brush texture in every shape, not a 3D render, not flat vector. Short, softly angled strokes blend into similar values, so forms read as solid, lit volumes. Edges are mostly soft. Hands and robe stay smoothly modelled, and small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy render. The picture is very dark and low-key, near black in blue-violet and charcoal, with amber candlelight giving moderate saturation and firm contrast. The background is painted loosely in broad, soft-edged, rounded strokes, darker and lower in contrast than the subject, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261205-021303-4006-1.png",
+        "20261205-021303-4006-2.png",
+        "20261205-021303-4006-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261205-020455-a38d",
+      "created": "2026-12-05T02:05:33",
+      "mode": "change",
+      "notes": "The woman should have the hood covering her face in shadow, looking down at a crystal ball on the table that is primarily grey but shows a feint a swirling mixture of the faint image of the object being held in #193 with a faint red tint, and a faint image of a beast with a green tint, and a faint crystal with a slight yellow tint swirling in there too",
+      "reference": "current",
+      "card_refs": [
+        193
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-020455-a38d-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A hooded seer in a deep blue-violet robe with amber-gold trim stands behind a dark stone table, head bowed so the hood casts her whole face into shadow, only the tip of her chin catching faint light. She looks down at a crystal ball on the table, one hand resting lightly beside it and the other loosely holding a plain pale card. The ball is mostly soft grey. Inside it, faint images swirl together: the gilded armillary sphere from reference image 2, a small golden cage of rings around a dark orb, tinted faint red; a shadowy beast tinted faint green; and a small crystal tinted slightly yellow. Dark stone pillars with lit candles stand on either side, and dim vaulted stonework continues above while the table front and floor shadow continue below, in a vertical 2:3 portrait composition at an eye-level view. The mood is hushed, modest and quietly ominous. This is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from short, softly shaped strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones where light meets shadow. Faces, hands and large planes stay calm and smoothly modelled, and small detail is sparse: a hand is six or seven strokes. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is very dark and low-key, with large areas near black in deep blue-violet and charcoal and the brightest accents only mid-bright. A warm amber-gold candle glow gives moderately saturated colour and firm contrast against the cool darks. The background and other large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently, darker and lower in contrast than the subject, like the painted backdrop of a fantasy illustration, never blurred and never photographic. No text, no frame, no border.",
+      "images": [
+        "20261205-020455-a38d-1.png",
+        "20261205-020455-a38d-2.png",
+        "20261205-020455-a38d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:14:22",
+      "action": "replaced",
+      "round": "20261205-021303-4006",
+      "option": 2,
+      "backup": "20261205-021422.webp",
+      "prev_prompt": "A hooded seer stands behind a dark stone altar, eyes closed in calm concentration, a small gold crescent-and-circle sigil on her brow beneath a deep blue-violet hood edged in amber-gold trim. Her right hand raises a plain pale card beside her face. Her left hand rests open, palm up, beneath a softly glowing golden card outline floating at her chest, crossed by a thin vertical line of light, with a small star at its centre and a thin ring around it. Behind her, dark stone pillars rise on both sides, each holding lit candles on ledges that cast warm amber light. This is a vertical 2:3 portrait composition: dim vaulted stonework continues above the hood, and the altar front and floor shadow continue below. The mood is hushed, fateful and quietly ominous. It is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from short, gently angled strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones where light meets shadow. The face, hands and robe planes stay calm and smoothly modelled. Small detail is sparse: a hand is six or seven strokes and the face about a dozen. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is very dark and low-key, with large areas near black in deep blue-violet and charcoal and the brightest accents only mid-bright. The amber-gold glow gives moderately saturated colour and firm contrast against the cool darks. The background, pillars and altar are painted loosely in broad, soft-edged, rounded strokes that blend gently, darker and lower in contrast than the subject, like the painted backdrop of a fantasy illustration. They are never blurred and never photographic. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from short, slightly angular strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes; edges are mostly soft with a few crisp ones where light meets shadow. Faces, hands and large planes stay calm and smoothly modelled, and small detail is sparse: a hand is six or seven strokes and a face about a dozen, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is very dark and low-key, with large areas sitting near black in deep blue-violet and charcoal, the brightest accents only mid-bright, and a warm amber-gold glow giving moderately saturated colour and firm contrast against the cool darks. The background and other large quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently, darker and lower in contrast than the subject, like the painted backdrop of a fantasy illustration, never blurred and never photographic.",
+  "style_from": "235.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

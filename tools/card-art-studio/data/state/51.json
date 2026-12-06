@@ -1,0 +1,57 @@
+{
+  "id": 51,
+  "prompt": "The bearded knight from reference image 1, a broad-shouldered man with tousled dark brown hair, a short beard, dark plated armour and a deep navy cloak, dives in front of a young woman, cloak flaring. Behind him she braces low behind a large tall shield. Thin cyan-teal light edges both shields. They are on an open stone causeway under a dark night sky. Vertical 2:3 portrait composition; the mood is urgent and protective. Hand-painted 2D digital painting of short, angular, hard-edged brush strokes laid side by side like knife-cut planes, with visible dry-brush texture (not low-poly 3D, not flat vector). Detail is sparse: a face about a dozen flat strokes, a hand five or six, hair and cloth a few jagged clumps. There are no fine strands, no cross-hatching, no smooth gradients and no glossy render. The palette is dark and low-key, in near-black blues, slate and charcoal, with strongly saturated inky navy and muted crimson. The cyan-teal glow is the only light. Sky and ground are larger, calmer, softly blended dark blue-grey strokes. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Two defenders lock shields against an attack: a young dark-haired fighter in a crimson scarf crouches behind a tall kite shield, and a bearded man in a navy cloak braces his shield above hers, the two linked by glowing cyan-teal rune lines. At upper right a jagged shadowy attacker strikes down with a blade, stone shards scattering. They stand on ruined stone stairs before broken towers, in a vertical 2:3 portrait with dim sky above and more steps below. The mood is tense and defiant. This is a hand-painted 2D digital painting of short, angular, hard-edged strokes like knife-cut planes, with visible dry-brush texture (not low-poly 3D, not flat vector). Detail is sparse: a face is about a dozen flat strokes, a hand five or six, hair and cloth a few jagged clumps. There are no fine strands, no smooth gradients and no glossy render. The palette is dark and low-key, with near-black blues and charcoal and saturated navy and crimson. The cyan glow, the only light, rims nearby edges. Sky, background and ground are painted in larger, calmer, softly blended dark blue-grey strokes. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:18:42"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:18:42",
+  "rounds": [
+    {
+      "id": "20261204-211440-31b1",
+      "created": "2026-12-04T21:15:24",
+      "mode": "change",
+      "notes": "The male from taunt diving in front of a woman with a large shield, no attacking monster",
+      "reference": "",
+      "card_refs": [
+        231
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "The bearded knight from reference image 1, a broad-shouldered man with tousled dark brown hair, a short beard, dark plated armour and a deep navy cloak, dives in front of a young woman, cloak flaring. Behind him she braces low behind a large tall shield. Thin cyan-teal light edges both shields. They are on an open stone causeway under a dark night sky. Vertical 2:3 portrait composition; the mood is urgent and protective. Hand-painted 2D digital painting of short, angular, hard-edged brush strokes laid side by side like knife-cut planes, with visible dry-brush texture (not low-poly 3D, not flat vector). Detail is sparse: a face about a dozen flat strokes, a hand five or six, hair and cloth a few jagged clumps. There are no fine strands, no cross-hatching, no smooth gradients and no glossy render. The palette is dark and low-key, in near-black blues, slate and charcoal, with strongly saturated inky navy and muted crimson. The cyan-teal glow is the only light. Sky and ground are larger, calmer, softly blended dark blue-grey strokes. No text, no frame, no border.",
+      "images": [
+        "20261204-211440-31b1-1.png",
+        "20261204-211440-31b1-2.png",
+        "20261204-211440-31b1-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:18:42",
+      "action": "replaced",
+      "round": "20261204-211440-31b1",
+      "option": 1,
+      "backup": "20261204-211841.webp",
+      "prev_prompt": "Two defenders lock shields against an attack: a young dark-haired fighter in a crimson scarf crouches behind a tall kite shield, and a bearded man in a navy cloak braces his shield above hers, the two linked by glowing cyan-teal rune lines. At upper right a jagged shadowy attacker strikes down with a blade, stone shards scattering. They stand on ruined stone stairs before broken towers, in a vertical 2:3 portrait with dim sky above and more steps below. The mood is tense and defiant. This is a hand-painted 2D digital painting of short, angular, hard-edged strokes like knife-cut planes, with visible dry-brush texture (not low-poly 3D, not flat vector). Detail is sparse: a face is about a dozen flat strokes, a hand five or six, hair and cloth a few jagged clumps. There are no fine strands, no smooth gradients and no glossy render. The palette is dark and low-key, with near-black blues and charcoal and saturated navy and crimson. The cyan glow, the only light, rims nearby edges. Sky, background and ground are painted in larger, calmer, softly blended dark blue-grey strokes. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from short, angular, hard-edged brush strokes laid side by side like knife-cut planes, each carrying visible dry-brush texture (not low-poly 3D, not flat vector). Detail is sparse and gestural: a face is about a dozen flat strokes, a hand five or six, and hair, cloth and fur are a few jagged clumps, with no fine individual strands, no cross-hatching, no smooth gradients, no photographic detail and no glossy render. The palette is dark and low-key: most of the image sits in deep near-black blues, slate and charcoal, and highlights stay restrained, only reaching mid-light on small edges. Colour is strongly saturated throughout, with inky navy, muted crimson and a sharp luminous cyan-teal glow, the only light source, rimming nearby edges in thin bright strokes against otherwise deep shadow. The sky, distant background and open ground are painted with larger, calmer, softly blended strokes of dark blue-grey in the same brushy technique, quieter and less detailed than the subject, while the small angular facets cluster on the subject and its immediate surroundings.",
+  "style_from": "51.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

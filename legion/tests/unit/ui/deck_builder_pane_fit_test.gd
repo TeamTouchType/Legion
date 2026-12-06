@@ -1,16 +1,21 @@
 extends GdUnitTestSuite
-## H25 (owner, 21 Oct: "I don't want to have to scroll that middle pane ever"): the deck builder's
-## card details pane fits every card in data/cards.json without scrolling at the smallest supported
-## window, 1280x800. The project stretches canvas_items with "expand" from a 1600x1000 base, so a
-## 1280x800 window lays out at 1600x1000 (scale 0.8): the builder runs in a host of that layout size.
-## Also checks the rules are split by timing (one block per effect) as in the match details panel.
+## H25 successor (Gilt redesign, owner 5 Dec 2026, deck-builder.png / card-details.png): the deck builder
+## has no details pane any more; a card's details live on its flipped back and in the Card Details modal
+## (with Add To Deck). The modal shows every card's whole text at the 1600 x 1000 layout (a 1280 x 800
+## window lays out at that size): the big card keeps its size and the information column scrolls when a
+## card is long, so nothing is ever cut off. Also checks the rules are split by timing (one block per
+## effect) as in the match details panel.
 
-const LAYOUT_1280X800 := Vector2(1600, 1000)
+const LAYOUT := Vector2(1600, 1000)
 
 
-func _builder(host_size: Vector2) -> DeckBuilder:
+func after_test() -> void:
+	CardInspector.close_all()
+
+
+func _builder() -> DeckBuilder:
 	var host := Control.new()
-	host.size = host_size
+	host.size = LAYOUT
 	add_child(host)
 	auto_free(host)
 	var db := DeckBuilder.new()
@@ -18,101 +23,101 @@ func _builder(host_size: Vector2) -> DeckBuilder:
 	return db
 
 
-## A long card may need a few frames: each step down of the pane's density (DeckBuilder.FIT_STEPS)
-## is taken one frame after the layout settles.
 func _settle() -> void:
-	for i in 8:
+	for i in 3:
 		await get_tree().process_frame
 
 
-func test_details_pane_fits_every_card_without_scrolling_at_1280x800() -> void:
-	var db := _builder(LAYOUT_1280X800)
+## The information column fits its scroll view, or the view scrolls through all of it.
+func _reachable(ins: CardInspector) -> bool:
+	var sc: ScrollContainer = ins._scroll
+	var need := (sc.get_child(0) as Control).get_combined_minimum_size().y
+	if need <= sc.size.y + 0.5:
+		return true
+	var bar := sc.get_v_scroll_bar()
+	return bar.max_value >= need - 1.0
+
+
+func test_details_show_every_card_whole_at_1280x800() -> void:
+	var db := _builder()
 	await _settle()
-	assert_array(db._pane.find_children("*", "ScrollContainer", true, false)).is_empty()
+	var ins := db.inspect_card(int(CardDB.all()[0]["id"]))
 	var misfits := []
 	for d in CardDB.all():
-		var id := int(d["id"])
-		db.show_preview(id)
-		await _settle()
-		var f := db.preview_fit()
-		assert_float(float(f["room"])).is_greater(0.0)
-		if float(f["need"]) > float(f["room"]) or float(f["used"]) > float(f["room"]) + 0.5:
-			misfits.append("%d %s: need %d, used %d, room %d" % [id, d["name"], f["need"], f["used"], f["room"]])
+		ins.show_card(MatchView.def_view(int(d["id"])))
+		await get_tree().process_frame
+		assert_vector(ins.card_widget().size).is_equal(CardInspector.CARD_SIZE)
+		if not _reachable(ins):
+			misfits.append("%d %s" % [int(d["id"]), d["name"]])
 	assert_array(misfits).is_empty()
 
 
-## The worst cases again with copies in the deck: a Fusion with materials and the longest unit,
-## with the gem row holding many copies (the gems wrap inside a fixed height).
-func test_long_cards_with_many_copies_still_fit() -> void:
-	var db := _builder(LAYOUT_1280X800)
+## The longest cards and a Fusion with materials: the column scrolls instead of growing the modal.
+func test_long_cards_scroll_inside_the_modal() -> void:
+	var db := _builder()
 	await _settle()
 	var longest := -1
 	var longest_len := -1
-	var fusion := -1
 	for d in CardDB.all():
 		var n := MatchView._rules_text(d).length()
 		if n > longest_len:
 			longest_len = n
 			longest = int(d["id"])
-		if d["category"] == "fusion" and String(d["material"]) != "" and fusion < 0:
-			fusion = int(d["id"])
-	for id in [longest, fusion]:
-		db.add_card(id, DeckStore.MAX_EXTRA if DeckStore.is_extra(id) else 40)
-		db.show_preview(id)
+	for id in [longest, 146, 147]:
+		var ins := db.inspect_card(id)
 		await _settle()
-		var f := db.preview_fit()
-		assert_float(float(f["used"])).is_less_equal(float(f["room"]) + 0.5)
-
-
-## 5 Nov (L batch follow-up): the longest cards (146 Akiramari, 147 Demented Apparition) once
-## needed 819 / 794 px of a 770 px pane. When the art at its minimum is not enough, the pane steps
-## down its density (tighter spacing, then slightly smaller text and art) until the card fits.
-## Here the pane is ~150 px shorter than at 1280x800, so the longest cards must step down.
-func test_longest_cards_step_down_to_fit_a_shorter_pane() -> void:
-	# Arrange
-	var db := _builder(LAYOUT_1280X800 - Vector2(0, 150))
-	await _settle()
-	for id in [146, 147, 156]:
-		# Act
-		db.show_preview(id)
+		assert_vector(ins.modal().panel.size).is_equal(CardInspector.MODAL_SIZE)
+		assert_bool(_reachable(ins)).override_failure_message("card %d" % id).is_true()
+		CardInspector.close_all()
 		await _settle()
-		# Assert
-		var f := db.preview_fit()
-		assert_float(float(f["used"])).override_failure_message("%d used %d of %d" % [id, f["used"], f["room"]]) 			.is_less_equal(float(f["room"]) + 0.5)
-		assert_float(float(f["need"])).is_less_equal(float(f["room"]) + 0.5)
 
 
-## A short card keeps the roomy layout: full text size and the big art, also right after a long card.
-func test_short_card_keeps_full_size_text_and_art_after_a_long_one() -> void:
-	# Arrange
-	var db := _builder(LAYOUT_1280X800 - Vector2(0, 150))
+## Add To Deck in the builder's details adds a copy and the pips line counts it; a transformation-only
+## form cannot be added.
+func test_add_to_deck_from_the_details() -> void:
+	var db := _builder()
 	await _settle()
-	db.show_preview(146)
-	await _settle()
-	# Act
-	db.show_preview(1)
-	await _settle()
-	# Assert
-	var f := db.preview_fit()
-	assert_int(int(f["step"])).is_equal(0)
-	assert_float(db._details.text_scale).is_equal(1.0)
-	assert_float(float(f["art_h"])).is_equal(DeckBuilder.ART_MAX_H)
+	var id := -1
+	for d in CardDB.collectible():
+		if not CardDB.is_disabled(int(d["id"])) and not CardDB.is_extra_category(d["category"]):
+			id = int(d["id"])
+			break
+	var ins := db.inspect_card(id)
+	assert_object(ins.add_button()).is_not_null()
+	assert_bool(ins.add_button().disabled).is_false()
+	ins.add_button().pressed.emit()
+	ins.add_button().pressed.emit()
+	assert_int(int(db.counts.get(id, 0))).is_equal(2)
+	assert_str(ins.pips().label()).contains("2 in deck")
+	CardInspector.close_all()
+	var form := db.inspect_card(156)   # Symbiote Larva: transformation-only
+	assert_bool(form.add_button().disabled).is_true()
 
 
-## The pane draws one rule block per timing part, with its heading, like the match panel.
+## Outside the builder (the Collection, a match) there is no Add To Deck.
+func test_no_add_to_deck_outside_the_builder() -> void:
+	var host: Control = auto_free(Control.new())
+	host.size = LAYOUT
+	add_child(host)
+	var ins := CardInspector.open(host, MatchView.def_view(1))
+	assert_object(ins.add_button()).is_null()
+	assert_object(ins.view_art_button()).is_not_null()
+
+
+## The details draw one rule block per timing part, with its heading, like the match panel.
 func test_rules_are_split_into_timing_sections() -> void:
-	var db := _builder(LAYOUT_1280X800)
+	var db := _builder()
 	await _settle()
 	var id := -1
 	for d in CardDB.all():
 		if d["category"] == "fusion" and String(d["material"]) != "" and String(d["on_summon"]) != "":
 			id = int(d["id"])
 			break
-	db.show_preview(id)
-	var text := db._details.all_text()
+	var ins := db.inspect_card(id)
+	var text := ins.details().all_text()
 	assert_bool(text.contains("MATERIALS")).is_true()
 	assert_bool(text.contains("ON SUMMON")).is_true()
 	var parts := MatchView.rules_parts(CardDB.get_def(id))
-	assert_int(db.details_view(id)["text_parts"].size()).is_equal(parts.size())
+	assert_int(CollectionUi.rule_sections(MatchView.def_view(id)).size()).is_greater_equal(parts.size())
 	# The body no longer repeats "Materials:" inline (it is the block's heading).
 	assert_bool(text.contains("Materials:")).is_false()

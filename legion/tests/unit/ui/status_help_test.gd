@@ -62,37 +62,19 @@ func test_a_status_icon_tip_has_the_name_and_an_effect_section() -> void:
 	StatusTip.hide_for(w)
 
 
-func test_hovering_a_status_name_in_a_cards_rules_text_shows_its_effect() -> void:
-	var host: Control = auto_free(Control.new())
-	add_child(host)
-	var v := _UNIT.duplicate(true)
-	v["statuses"] = {}
-	var w := CardWidget.new()
-	w.auto_hover = false
-	w.setup(v, "big")
-	host.add_child(w)
-	w.queue_redraw()
+## Gilt card (5 Dec 2026): a card's rules read in the details panels and on its flipped back; in a
+## GiltRulesBlock every status word is a link whose hover shows the status's effect.
+func test_hovering_a_status_name_in_a_cards_rules_shows_its_effect() -> void:
+	var block: GiltRulesBlock = auto_free(GiltRulesBlock.new([{"title": "On Summon", "text": "Apply 2 Poison to a Unit."}], 15.0, 300.0))
+	add_child(block)
 	await get_tree().process_frame
-	await get_tree().process_frame
-	# Scan the card for a point over the word "Poison" in the rules text.
-	var found := Vector2(-1, -1)
-	var y := 0.0
-	while y < w.size.y and found.x < 0:
-		var x := 0.0
-		while x < w.size.x:
-			if w.text_status_at(Vector2(x, y)) == "poison":
-				found = Vector2(x, y)
-				break
-			x += 2.0
-		y += 2.0
-	assert_float(found.x).override_failure_message("no point over 'Poison' in the rules text").is_greater_equal(0.0)
-	assert_str(w._get_tooltip(found)).is_equal("")
-	var mv := InputEventMouseMotion.new()
-	mv.position = found
-	w._gui_input(mv)
+	var rtl: RichTextLabel = block.find_children("*", "RichTextLabel", true, false)[0]
+	assert_str(rtl.text).contains("[url=%spoison]" % StatusHelp.META)
+	assert_bool(rtl.has_meta("status_help")).is_true()
+	rtl.meta_hover_started.emit(StatusHelp.META + "poison")
 	assert_str(StatusTip.shown_detail()).is_equal(String(CardDB.STATUS_HELP["poison"]))
-	assert_str(w.text_status_at(Vector2(2, 2))).is_equal("")
-	StatusTip.hide_for(w)
+	rtl.meta_hover_ended.emit(StatusHelp.META + "poison")
+	assert_str(StatusTip.shown_detail()).is_equal("")
 
 
 func test_hovering_a_status_word_in_a_label_shows_its_effect() -> void:

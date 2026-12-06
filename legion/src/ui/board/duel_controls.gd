@@ -1,8 +1,8 @@
 class_name DuelControls
 extends Control
-## The local player's duel controls under their plate (owner feedback 2026-10-22), as forged plates
-## in the action row's style (GameActionRow.ActionButton: iron face, gold-leaf rim, rivets and a
-## glyph medallion), stacked, as wide as the plate above them (the longest label always fits):
+## The local player's duel controls under their plate (owner feedback 2026-10-22; Gilt field toggles of
+## field.png): two Gilt boxes in the action row's style (GameActionRow.ActionButton: dark box, thin gold
+## line, a Lucide icon, Cinzel label, a gold diamond for a toggle that is on), stacked, as wide as the plate:
 ## - J11 / L5 "Sacrifice Unit" (ember flame medallion): toggles sacrifice MODE (GameSacrificeMode):
 ##   while it is on the plate stays latched in its lit ember state reading "Stop Sacrificing", and a
 ##   click on a glowing unit sacrifices it at once. Enabled only while a sacrifice is legal (or the
@@ -24,9 +24,9 @@ const SACRIFICE_LABEL := "Sacrifice Unit"
 const SACRIFICE_STOP_LABEL := "Stop Sacrificing"
 ## L5: the tooltip of the button while the mode can start.
 const SACRIFICE_TIP := "Sacrifice mode: click your units to sacrifice each for +1 AP, no confirmation. Click here again to stop."
-const PROMPTS_ON_LABEL := "Trap Prompts: Usable"
-const PROMPTS_ALWAYS_LABEL := "Trap Prompts: Always"
-const PROMPTS_OFF_LABEL := "Trap Prompts: Off"
+const PROMPTS_ON_LABEL := "Trap Prompts · Usable"
+const PROMPTS_ALWAYS_LABEL := "Trap Prompts · Always"
+const PROMPTS_OFF_LABEL := "Trap Prompts · Off"
 const PROMPTS_ON_TIP := "Trap prompts: Usable. You are asked to respond only when one of your Traps can, so your opponent sees you deciding.\n\nClick to change: Usable, Always, Off."
 const PROMPTS_ALWAYS_TIP := "Trap prompts: Always. You are asked whenever you hold a face-down card a Trap could answer from, even if none of yours can, so a pause gives nothing away.\n\nClick to change: Usable, Always, Off."
 const PROMPTS_OFF_TIP := "Trap prompts: Off. You are never asked to respond and your Traps stay down; your opponent never sees you pause.\n\nClick to change: Usable, Always, Off."
@@ -34,7 +34,7 @@ const PROMPTS_OFF_TIP := "Trap prompts: Off. You are never asked to respond and 
 const PROMPT_CYCLE := [EffectEngine.TRAP_PROMPT_ELIGIBLE, EffectEngine.TRAP_PROMPT_ALWAYS, EffectEngine.TRAP_PROMPT_OFF]
 ## Gap (px) under the plate and between the two plates, and their height.
 const TOP_GAP := 8.0
-const GAP := 7.0
+const GAP := 8.0
 const BUTTON_H := 38.0
 ## Narrowest the plates are drawn (px): the player plate's width, so the column reads as one.
 const MIN_W := PlayerPlate.PLATE_W
@@ -53,10 +53,14 @@ var _prompts_mode: String = EffectEngine.TRAP_PROMPT_ELIGIBLE
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sacrifice_btn = GameActionRow.ActionButton.new(SACRIFICE_LABEL, "sacrifice_pick")
+	sacrifice_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	sacrifice_btn.add_theme_font_size_override("font_size", 12)
 	sacrifice_btn.pressed.connect(_on_sacrifice_pressed)
 	add_child(sacrifice_btn)
 	prompts_btn = GameActionRow.ActionButton.new(PROMPTS_ON_LABEL, "prompts", "on")
 	prompts_btn.lamp = 1
+	prompts_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	prompts_btn.add_theme_font_size_override("font_size", 12)
 	prompts_btn.pressed.connect(_on_prompts_pressed)
 	add_child(prompts_btn)
 	_layout()

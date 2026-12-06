@@ -1,0 +1,63 @@
+{
+  "id": 31,
+  "prompt": "A silver-white cosmic dragon with golden crescent horns coils around a ruined domed observatory holding a bronze armillary sphere. Its head is turned right, breathing a pale gold beam, and its spread wings carry star-filled indigo membranes. Thin gold orbital rings dotted with small stars loop around it, and jagged dark ruins fill the foreground under a night sky. It is a vertical 2:3 portrait composition that extends upward into quiet night sky above the wings and downward into dark rubble and broken towers. The mood is majestic and celestial. It is a hand-painted 2D digital painting built from small, hard-edged angular brush dabs, like short palette-knife strokes laid edge to edge, each with a little visible brush texture, not low-poly 3D and not flat vector. On the dragon the strokes are small, overlapping and shard-shaped: a claw takes five or six marks, the face a dozen. There are no strands, no cross-hatching, no fine line detail, no smooth gradients and no glossy sheen. The sky and distance are painted with larger, calmer, softly blended strokes and very little detail, quiet rather than broken up. The palette is strongly saturated and low-key: ultramarine, indigo and cobalt sinking to near-black, with a few cream and gold highlights reaching near-white. Contrast is strong, the darks stay truly dark, and glow is limited to thin gold accents without haze. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "accepted",
+  "status_at": "2026-12-04T20:23:34",
+  "rounds": [
+    {
+      "id": "20261204-202007-1f3f",
+      "created": "2026-12-04T20:20:30",
+      "mode": "new",
+      "notes": "Should be flying though the dark sky breathing cosmic light",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A silver cosmic dragon glides through a dark night sky in side profile, wings spread wide and neck arched forward, breathing a slender stream of pale gold and cream starlight from its open jaws. The dragon and its breath sit in the middle third of a vertical 2:3 portrait composition, and the lower quarter is quiet, empty indigo sky. Its silver scales catch cream light along the spine and wing edges, and the mood is calm and majestic. The image is a hand-painted 2D digital painting built from small, hard-edged angular brush dabs, like short palette-knife strokes laid edge to edge, each with a little visible brush texture; not low-poly 3D, not flat vector. On the dragon the strokes are small, overlapping and shard-shaped, with the head about a dozen marks. There are no individual strands, no cross-hatching, no fine line detail, no smooth gradients and no glossy sheen. The sky is painted in the same technique with noticeably larger, calmer, softly blended strokes and very little detail, so it stays restful behind the dragon. The palette is strongly saturated and low-key: ultramarine, indigo and cobalt sinking to near-black, with a few cream and gold highlights reaching near-white. Contrast is strong, the darks stay truly dark, and glow is kept to thin gold accents with no haze. No text, no frame, no border.",
+      "images": [
+        "20261204-202007-1f3f-1.png",
+        "20261204-202007-1f3f-2.png",
+        "20261204-202007-1f3f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-201741-dd55",
+      "created": "2026-12-04T20:18:24",
+      "mode": "change",
+      "notes": "They should be a bit less epic, and just flying through the dark sky not by a building",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-201741-dd55-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A silver-white cosmic dragon with golden crescent horns glides calmly through an open dark night sky, body in a gentle curve, head turned right with jaws closed, wings spread with star-filled indigo membranes, one thin gold orbital ring looping loosely around it. There are no buildings or ruins. The vertical 2:3 portrait composition continues the night sky upward and downward. The mood is serene and quietly celestial. It is a hand-painted 2D digital painting built from small, hard-edged angular brush dabs, like short palette-knife strokes laid edge to edge, each with a little visible brush texture, not low-poly 3D, not flat vector. On the dragon the strokes are small, overlapping and shard-shaped: a claw takes five or six marks, the face a dozen. There are no strands, no cross-hatching, no fine line detail, no smooth gradients and no glossy sheen. The sky is painted with noticeably larger, calmer, softly blended strokes and very little detail, so it stays quiet rather than broken up. The palette is strongly saturated and low-key: ultramarine, indigo and cobalt sinking to near-black, with a few cream and gold highlights reaching near-white. Contrast is strong and the darks stay truly dark. Glow is kept to thin gold accents without haze. No text, no frame, no border.",
+      "images": [
+        "20261204-201741-dd55-1.png",
+        "20261204-201741-dd55-2.png",
+        "20261204-201741-dd55-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:23:34",
+      "action": "accepted current"
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from small, hard-edged angular brush dabs, like short palette-knife strokes laid edge to edge, each carrying a little visible brush texture; it is not low-poly 3D and not flat vector. On the subject the strokes are small, overlapping and shard-shaped: a form like a hand would take five or six marks and a face a dozen. Texture comes from these strokes alone, with no individual hair or fur strands, no cross-hatching, no fine line detail, no smooth gradients and no glossy render sheen. The sky and distant background are painted in the same technique but with noticeably larger, calmer, softly blended strokes and very little detail, so they stay quiet and restful behind the subject rather than broken up. The palette is strongly saturated and low-key, mostly deep ultramarine, indigo and cobalt sinking to near-black shadows, with a few warm cream and gold highlights reaching near-white; contrast is strong and the darks stay truly dark, with glow kept to thin luminous gold accents rather than a general haze.",
+  "style_from": "31.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

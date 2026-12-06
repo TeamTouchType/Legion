@@ -1,0 +1,81 @@
+{
+  "id": 173,
+  "prompt": "Thunderclap Dragon, a lean, ghostly cobalt dragon spirit with only two front legs and no hind legs. Its body tapers behind the shoulders into a long tail that thins into drifting wisps. It grips the beam of a ruined hilltop bell tower with both forelimbs and lowers its horned head toward the bell, with cold pale eyes and swept-back copper horns. It is semi-transparent: the stone and storm clouds show faintly through its chest and wings. A soft pale-blue ethereal glow outlines it, and a few thin threads of cool-white lightning run along the horns. Below it hangs a plain, worn copper church bell. Behind are dusk storm clouds over dark moorland and a small distant village. The mood is eerie, charged and quietly menacing, with a restrained pose. The image is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. The dragon reads as solid, lit volumes in fairly large strokes that mostly blend into neighbours, with mixed crisp and soft edges and calmer passages on the wings and bell. Detail is sparse, with no fine strands, no cross-hatching and no glossy render. The palette is saturated and low-key, deep cobalt and ultramarine against copper, with near-black darks and small bright cool-white highlights. The background is loosely painted in broad, soft, rounded, gently blended blue-grey strokes, lower in contrast. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Thunderclap Dragon, a lean deep-cobalt dragon perched atop an old stone bell tower, its forelimbs clamped over the top beam with dark claws, its head turned down in three-quarter profile with a cold pale eye. Two swept-back copper horns rise from a crest of blue spines. One great wing spreads up and to the left, its membrane in ultramarine with copper-tipped spines, and the tail curls down along the left edge. Beneath it hangs a large weathered copper bell marked with a glowing zigzag lightning sigil. Thin forked cool-white lightning crackles around the horns, down the neck and over the bell. The background is a stormy blue-grey sky above misty crags, with a ruined castle on a distant peak to the right. It is a vertical 2:3 portrait: storm sky and the wing tip continue above, and the tower's stone pillars descend below to a rocky crag base. The mood is charged and menacing. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. The dragon reads first as solid, lit volumes built from lively, fairly large strokes that mostly blend into neighbours, with a mix of crisp and soft edges. Broken marks are only an accent on the spines and stone, and the wing membrane and bell are calmer. Detail is sparse, with no fine strands, no cross-hatching and no glossy render. The palette is strongly saturated and low-key, deep cobalt against copper and burnt orange, with near-black darks and small bright white highlights. The background is painted loosely in broad, soft, rounded, gently blended strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T00:30:51"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:30:51",
+  "rounds": [
+    {
+      "id": "20261205-002810-59f1",
+      "created": "2026-12-05T00:28:36",
+      "mode": "change",
+      "notes": "No arcane symbol on the church bell, just a regular bell, give him an ethereal aura make him semi transparent and ghost like, also remove the back two legs",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        24,
+        26
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Thunderclap Dragon, a lean, ghostly cobalt dragon spirit with only two front legs and no hind legs. Its body tapers behind the shoulders into a long tail that thins into drifting wisps. It grips the beam of a ruined hilltop bell tower with both forelimbs and lowers its horned head toward the bell, with cold pale eyes and swept-back copper horns. It is semi-transparent: the stone and storm clouds show faintly through its chest and wings. A soft pale-blue ethereal glow outlines it, and a few thin threads of cool-white lightning run along the horns. Below it hangs a plain, worn copper church bell. Behind are dusk storm clouds over dark moorland and a small distant village. The mood is eerie, charged and quietly menacing, with a restrained pose. The image is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. The dragon reads as solid, lit volumes in fairly large strokes that mostly blend into neighbours, with mixed crisp and soft edges and calmer passages on the wings and bell. Detail is sparse, with no fine strands, no cross-hatching and no glossy render. The palette is saturated and low-key, deep cobalt and ultramarine against copper, with near-black darks and small bright cool-white highlights. The background is loosely painted in broad, soft, rounded, gently blended blue-grey strokes, lower in contrast. No text, no frame, no border.",
+      "images": [
+        "20261205-002810-59f1-1.png",
+        "20261205-002810-59f1-2.png",
+        "20261205-002810-59f1-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-002426-2fe8",
+      "created": "2026-12-05T00:25:15",
+      "mode": "change",
+      "notes": "No arcane symbol on the church bell, just a regular bell, give him an ethereal aura make him semi transparent and ghost like, also remove the back two legs",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-002426-2fe8-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Thunderclap Dragon, a lean deep-cobalt spirit dragon perched atop an old stone bell tower. Its two forelimbs clamp over the top beam with dark claws. It has no hind legs: its body tapers into a long tail curling down the left edge. Its head turns down in three-quarter profile with a cold pale eye, and swept-back copper horns rise from a crest of blue spines. One ultramarine wing with copper-tipped spines spreads up and left. The dragon is ghostly and semi-transparent, with stormy sky and tower stone faintly visible through its wing, tail and body, and a soft pale-blue ethereal glow rims its outline. Below hangs a plain weathered copper church bell, unmarked. A few thin cool-white lightning threads crackle around the horns. Behind, a stormy blue-grey sky over crags, with a ruined castle on a distant peak at right. It is a vertical 2:3 portrait: sky and wing tip continue above, and stone pillars descend below to a rocky crag base. The mood is eerie and charged.\n\nIt is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject reads first as solid, lit volumes in fairly large strokes that mostly blend into neighbours, with mixed crisp and soft edges. Broken marks are a light accent on the spines and stone. Detail is sparse: no fine strands, no cross-hatching, no glossy render. The palette is saturated and low-key, cobalt against copper, with near-black darks and small cool-white highlights. The background is painted loosely in broad, soft, rounded, gently blended strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261205-002426-2fe8-1.png",
+        "20261205-002426-2fe8-2.png",
+        "20261205-002426-2fe8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:30:51",
+      "action": "replaced",
+      "round": "20261205-002810-59f1",
+      "option": 3,
+      "backup": "20261205-003050.webp",
+      "prev_prompt": "Thunderclap Dragon, a lean deep-cobalt dragon perched atop an old stone bell tower, its forelimbs clamped over the top beam with dark claws, its head turned down in three-quarter profile with a cold pale eye. Two swept-back copper horns rise from a crest of blue spines. One great wing spreads up and to the left, its membrane in ultramarine with copper-tipped spines, and the tail curls down along the left edge. Beneath it hangs a large weathered copper bell marked with a glowing zigzag lightning sigil. Thin forked cool-white lightning crackles around the horns, down the neck and over the bell. The background is a stormy blue-grey sky above misty crags, with a ruined castle on a distant peak to the right. It is a vertical 2:3 portrait: storm sky and the wing tip continue above, and the tower's stone pillars descend below to a rocky crag base. The mood is charged and menacing. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. The dragon reads first as solid, lit volumes built from lively, fairly large strokes that mostly blend into neighbours, with a mix of crisp and soft edges. Broken marks are only an accent on the spines and stone, and the wing membrane and bell are calmer. Detail is sparse, with no fine strands, no cross-hatching and no glossy render. The palette is strongly saturated and low-key, deep cobalt against copper and burnt orange, with near-black darks and small bright white highlights. The background is painted loosely in broad, soft, rounded, gently blended strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject reads first as solid, lit volumes built from lively, fairly large strokes, most of which blend into neighbours of similar value and colour, with a mix of crisp and soft edges and broken, angular marks kept as an accent where surfaces carry texture, and calmer, more blended passages on smooth surfaces and large planes. Detail is sparse and the marks are large against the whole picture, so a hand is five or six strokes and a face about a dozen, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The palette is strongly saturated and low-key, dominated by deep cobalt and ultramarine blues against warm copper and burnt-orange accents, with true near-black darks, most of the image sitting in dark to mid values, and strong contrast from a few small, bright, cool-white glowing highlights. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other in muted blue-greys, lower in contrast and detail than the subject, with any scene-setting elements rendered as a few large soft shapes; the brush texture stays visible and soft, never angular or broken, and is not photographic, with no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "173.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

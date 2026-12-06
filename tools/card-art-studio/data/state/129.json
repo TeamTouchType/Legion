@@ -1,0 +1,36 @@
+{
+  "id": 129,
+  "prompt": "A small, thin goblin-like monster stands alone in a dark cave, its body turned three-quarters toward the viewer and its head tilted as it looks out with large, glowing violet eyes and a timid, wary expression. It has big pointed ears tinged with purple, a mop of spiky dark hair, olive-grey skin, and a ragged dark wrap that it clutches at its chest with both bony hands. It stands on thin legs and bare clawed feet. Vertical 2:3 portrait composition: open dark cave space continues above its head and dim rocky floor continues below its feet. A soft, cool, dim light falls on it. The mood is quiet, lonely and uneasy, a modest, weak creature. A hand-painted 2D digital painting with soft visible brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes, with mostly soft edges and a few broken marks only on the hair and rag edges. Detail is sparse: a hand is four or five strokes and the face about a dozen. There are no fine strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The image is low-key, with near-black blue shadows, deep indigo and violet mid-darks, dim mid-tone highlights and a few small glowing violet accents. The colour is strongly saturated. The cave walls are painted loosely in broad, soft, rounded strokes of deep blue and violet that blend gently together, with lower contrast and less detail than the subject. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172442-5d27",
+      "created": "2026-12-05T17:25:18",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172442-5d27-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small, thin goblin-like monster stands alone in the middle of a dark cave, body turned three-quarters toward the viewer, head tilted, looking out with large violet eyes and a timid, wary expression. It has big pointed purple-tinged ears, spiky dark hair, olive-grey skin and a ragged dark wrap clutched at its chest with both bony hands, standing on thin legs and bare clawed feet. Vertical 2:3 portrait composition: the creature stays centred at its current size, while the dark cave walls and shadowy ceiling continue upward above its head and the dim rocky floor continues downward below its feet. Soft, cool, dim light; a quiet, lonely, uneasy mood for a modest, weak creature. A hand-painted 2D digital painting with soft visible brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes, with soft and occasional crisp edges and a few broken marks only on the hair and rag edges. Detail is sparse: a hand is four or five strokes, the face about a dozen; no fine strands, no cross-hatching, no airbrushed gradients on the subject, no glossy render. Low-key and strongly saturated: near-black blue shadows, deep indigo and violet mid-darks, dim mid-tone highlights, a few small glowing violet accents. The background is painted loosely in broad, soft, rounded strokes of deep blue and violet that blend gently, with lower contrast and less detail than the subject. No text, no frame, no border.",
+      "images": [
+        "20261205-172442-5d27-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from medium-sized strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes, with a mix of soft and occasional crisp edges and a few broken marks only where a surface is rough. Detail is sparse: a hand is four or five strokes and a face about a dozen, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is low-key and dark throughout: shadows sink to near-black blue, most of the image sits in deep indigo and violet mid-darks, and even the brightest passages stay a dim mid-tone, with only a few small points of brighter, glowing violet as accents. Colour is strongly saturated, with rich indigo, blue-violet and purple against muted olive-grey midtones on the subject, lit by a soft, cool, dim light. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes of deep blue and violet that blend gently into one another, with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration, never blurred and with no fog or lens effects.",
+  "style_from": "129.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

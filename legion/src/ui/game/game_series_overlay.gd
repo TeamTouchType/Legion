@@ -1,62 +1,67 @@
 class_name GameSeriesOverlay
 extends RefCounted
-## Series-stage modal of the match screen (deck choice, rewards, who goes first, series over),
-## the "your deck" popup and the network pause veil. Built on the GameScreen node; it renders
-## from the screen's series view and sends commands through it.
-
-## Series-over screen (design review #65): the score size, the loser's score opacity and the
-## width of the hero Back to main menu button.
-const SCORE_SIZE := 44
-const LOSER_SCORE_ALPHA := 0.6
-const HERO_CTA_W := 240.0
+## The series screens of the match screen: everything between and around the games of a series (UI
+## redesign "Gilt", owner 5 Dec 2026; design/ui-redesign-2026-12-05.md). It decides which series screen
+## shows over or instead of the field and renders it from the screen's series view; choices go back as
+## the usual commands through the screen (GameScreen.send).
+##
+## - Full-screen pages (SeriesPage "page", GiltBackdrop("page")): the deck choice and the pre-series draft
+##   (DeckSelectView), the rewards between games (GameRewardPanels; owner ruling: a full page, no longer a
+##   modal over the field).
+## - Gilt modals over the dimmed field (SeriesPage "modal"): who goes first in the next game, and the
+##   series result.
+## - The "View deck" modal (pile_popup), and the network pause veil.
+## Spectators see the same screens read-only (their progress only; nothing is ever sent).
 
 ## Card kinds in list order (CardDB.KIND_ORDER, M8).
 const DECK_SORT := CardDB.KIND_ORDER
-const PAUSE_W := 440.0
-## P batch (owner, 18 Nov): width of the deck-locked-in waiting modal (and of the rewards wait).
+const PAUSE_W := 460.0
+## P batch (owner, 18 Nov): width of a narrow waiting plate.
 const WAIT_W := 560.0
-## Rewards v2 (owner, 24 Nov): the rewards modal's largest size (it holds the list and the pane).
-const REWARDS_SIZE := Vector2(1260, 880)
-## Draft offer: scale of a hovered card, and the row height that leaves room for it.
+## Hover lift of an offered card (draft, rewards, bonus card).
 const DRAFT_HOVER_SCALE := 1.06
-const DRAFT_CARD_ROOM := 400.0
-
-## The host screen this component works on.
-## When the current network pause began (ms; the "Waiting m:ss" count, #67).
-var _paused_at: int = 0
+## Modal widths: who goes first, the series result, a spectator's wait.
+const FIRST_W := 620.0
+const OVER_W := 660.0
+const SPECTATE_W := 560.0
+## Series result: the loser's score opacity in the score line.
+const LOSER_SCORE_ALPHA := 0.6
+## The View deck modal: its size and the size of its cards.
+const DECK_MODAL := Vector2(1180, 820)
+const DECK_CARD := Vector2(124, 175.3)
 
 var gs: GameScreen
-## Reward sub-panels shown on the rewards stage.
+## Reward panels of the rewards stage.
 var rewards: GameRewardPanels
+## Deck-select stage renderer (deck tiles, the pre-series draft, the locked-in wait).
+var decks: DeckSelectView
 
 ## Dim shown while the match is paused.
 var pause_dim: ColorRect
 ## Panel with the pause message.
-var pause_panel: PanelContainer
+var pause_panel: GiltPanel
 ## Content of the pause panel.
 var pause_box: VBoxContainer
-## Dim behind the series overlay (the whole window; clicks on the top strip's buttons pass through).
+## When the current network pause began (ms; the "Waiting m:ss" count, #67).
+var _paused_at: int = 0
+## Full-window dim under the modal look (the finished field stays out of reach; the top strip's
+## buttons above it still take clicks).
 var overlay_dim: ModalDim
-## Series-stage modal (rewards, decks, results).
-var overlay: PanelContainer
-## Content of the series modal.
-var overlay_box: VBoxContainer
-## Popup listing a pile.
-var pile_popup: PanelContainer
-## Content of the pile popup.
-var pile_box: VBoxContainer
+## The series screen: a full page or a modal (SeriesPage).
+var overlay: SeriesPage
+## Where the current stage builds its content: the page's stage layer or the modal's column.
+var overlay_box: Control
+## Host of the View deck modal (visible while it is open) and the modal itself (rebuilt per opening).
+var pile_popup: Control
+var pile_box: Control
 
 ## Hash of the series view last rendered (0 forces a re-render).
 var overlay_sig: int = 0
-## Deck tile id -> full card list expanded.
+## Deck tile id -> full card list open (kept for the deck choice's in-place updates).
 var deck_open: Dictionary = {}
-var _overlay_want: Vector2 = Vector2(900, 600)
-var _overlay_max: Vector2 = Vector2(900, 600)
 var _overlay_stage: String = ""
-## Deck-select stage renderer (tabs, tiles, waiting state, draft).
-var decks: DeckSelectView
-## True while the modal keeps its full height (a scrolling list inside).
-var _fixed_height: bool = false
+## M2: set by refresh() so the next render rebuilds even when only the opponent's draft progress changed.
+var _force_rebuild := false
 
 
 func _init(screen: GameScreen) -> void:
@@ -65,151 +70,102 @@ func _init(screen: GameScreen) -> void:
 	decks = DeckSelectView.new(self)
 
 
+# ---------------------------------------------------------------- building
+
 ## Builds the pause veil (dim + panel); shown while a network match is paused.
 func build_pause() -> void:
 	pause_dim = ColorRect.new()
-	pause_dim.color = Color(0, 0, 0, 0.6)
+	pause_dim.name = "PauseDim"
+	pause_dim.color = Gilt.DIM_SCRIM
 	pause_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	pause_dim.visible = false
-	# Above the series modal, which used to hide the veil between duels; below the in-game menu so
-	# Menu still works while paused.
+	# Above the series screens; below the in-game menu so Menu still works while paused.
 	pause_dim.z_index = UiLayers.PAUSE
 	gs.add_child(pause_dim)
-	var pp := HousePanel.new("Match paused", "Network", Vector2(22, 18), 8)
-	pause_panel = pp
+	pause_panel = GiltPanel.new(Vector4(32, 28, 32, 28))
+	GiltPanel.modal_style(pause_panel)
+	pause_panel.name = "PausePanel"
 	pause_panel.custom_minimum_size = Vector2(PAUSE_W, 0)
 	pause_dim.add_child(pause_panel)
-	pause_box = pp.body
+	pause_box = VBoxContainer.new()
+	pause_box.add_theme_constant_override("separation", 14)
+	pause_panel.add_child(pause_box)
 
 
-## Builds the stage modal (dim + scrolling panel) and the deck popup.
+## Builds the series screen host (dim + page) and the View deck host.
 func build_modals() -> void:
 	overlay_dim = ModalDim.new()
+	overlay_dim.name = "SeriesDim"
 	overlay_dim.pass_through = gs.menu.over_top_button
-	overlay_dim.color = Color(0, 0, 0, 0.6)
+	overlay_dim.color = Gilt.DIM_SCRIM
 	overlay_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay_dim.visible = false
 	overlay_dim.z_index = UiLayers.SERIES_MODAL   # J10: above every board layer of the finished game
 	gs.add_child(overlay_dim)
-	var op := HousePanel.new("Series", "", Vector2(10, 10), 4)
-	op.arm = 22.0
-	overlay = op
+	overlay = SeriesPage.new()
 	overlay.visible = false
 	overlay.z_index = UiLayers.SERIES_MODAL
+	overlay.leave_pressed.connect(func(): gs.menu.confirm_forfeit(false))
 	gs.add_child(overlay)
+	overlay_box = overlay.content
+	pile_popup = Control.new()
+	pile_popup.name = "DeckModalHost"
+	pile_popup.visible = false
+	pile_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pile_popup.z_index = UiLayers.PILE_POPUP
+	gs.add_child(pile_popup)
 	# Controls take clicks in tree order, not z order: the pause veil and the top strip's popovers (Chat,
-	# Spectators), built earlier but drawn above the modal, must also come after it in the tree, or the
-	# modal and its dim under them would take their clicks.
+	# Spectators), built earlier but drawn above the series screens, must also come after them in the
+	# tree, or the page and its dim under them would take their clicks.
 	for late in [pause_dim, gs.chat.panel, gs.spectate.panel]:
 		if late != null and (late as Node).get_parent() == gs:
 			gs.move_child(late, -1)
-	var sc := SmoothScroll.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	op.body.add_child(sc)
-	overlay_box = VBoxContainer.new()
-	overlay_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	overlay_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	overlay_box.add_theme_constant_override("separation", 12)
-	var wrap := GameUi.glow_room(overlay_box, 14)
-	wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.add_child(wrap)
-	var pp := HousePanel.new("Your deck", "", Vector2(12, 12), 6)
-	pile_popup = pp
-	pile_popup.visible = false
-	gs.add_child(pile_popup)
-	var ps := ScrollContainer.new()
-	ps.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	ps.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pp.body.add_child(ps)
-	pile_box = VBoxContainer.new()
-	pile_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pile_box.add_theme_constant_override("separation", 6)
-	ps.add_child(GameUi.glow_room(pile_box, 12))
 
 
-## Places the pause veil over the play field (below the top strip).
+## Places the pause veil over the window.
 func layout_pause(w: float, h: float) -> void:
-	pause_dim.position = Vector2(0, GameScreen.TOP_H)
-	pause_dim.size = Vector2(w - gs.sidebar_w, h - GameScreen.TOP_H)
-	pause_panel.position = (pause_dim.size - Vector2(PAUSE_W, 160)) / 2.0
+	pause_dim.position = Vector2.ZERO
+	pause_dim.size = Vector2(w, h)
+	var ps := pause_panel.get_combined_minimum_size()
+	pause_panel.size = Vector2(PAUSE_W, ps.y)
+	pause_panel.position = ((pause_dim.size - pause_panel.size) / 2.0).round()
 
 
-## Centres the stage modal (and the pile popup) in the left-hand play area. J15 (owner, 22 Oct): its dim
-## fills the window from the top edge (the top strip's buttons are raised above it in place) and, after a
-## game (next game, series over), the sidebar too. During the deck choice the sidebar stays live: it holds
-## the draft's "Your draft" list. Playtest 2 Dec 2026 (owner: "the side panel should be interactable during
-## the rewards screen"): so does it while choosing rewards (sidebar_live).
+## The series screen, its dim and the View deck host fill the window.
 func place_modals() -> void:
-	var region := modal_region()
 	overlay_dim.position = Vector2.ZERO
-	overlay_dim.size = Vector2(gs.size.x - gs.sidebar_w, gs.size.y) if sidebar_live() else gs.size
-	var sz := Vector2(minf(_overlay_want.x, region.size.x - 40.0), minf(_overlay_want.y, region.size.y - 24.0))
-	# F01: the content's minimum width follows the window, so a small window never forces the
-	# modal wider than the play area (it would clip); the content scrolls inside instead.
-	if overlay_box != null and _overlay_stage != "":
-		var mw := _content_w(sz.x)
-		if not is_equal_approx(overlay_box.custom_minimum_size.x, mw):
-			overlay_box.custom_minimum_size.x = mw
-	overlay.size = sz
-	overlay.position = region.position + (region.size - sz) / 2.0
-	pile_popup.position = Vector2(40, GameScreen.TOP_H + 26.0)
-	pile_popup.size = Vector2(maxf(200.0, gs.size.x - gs.sidebar_w - 80.0), maxf(160.0, gs.size.y - GameScreen.TOP_H - GameScreen.HAND_H - 40.0))
+	overlay_dim.size = gs.size
+	pile_popup.position = Vector2.ZERO
+	pile_popup.size = gs.size
 
 
-## The rect the stage modal is centred in: the play area left of the sidebar, under the top strip.
-## Playtest 2 Dec 2026 (owner: "the reward modal moved over to be centred on the field"): the rewards
-## too (they were centred on the whole window, over the sidebar, since rewards v2).
+## The rect the screens are laid out in: the whole window (the series pages cover the field).
 func modal_region() -> Rect2:
-	return Rect2(0, GameScreen.TOP_H, gs.size.x - gs.sidebar_w, gs.size.y - GameScreen.TOP_H)
+	return Rect2(Vector2.ZERO, gs.size)
 
 
-## True on the series stages whose dim leaves the sidebar uncovered and live: the deck choice and the
-## rewards (playtest 2 Dec 2026). After the rewards (next game, series over) it covers the window.
+## Width of the series screen's frame (at least the 1600 px design).
+func modal_width() -> float:
+	return overlay.frame_size().x if overlay != null else gs.size.x
+
+
+## Owner ruling (5 Dec 2026): the deck choice and the rewards are full-screen pages, so the sidebar is never
+## live under a series screen any more (playtest 2 Dec 2026 kept it live under the old modal).
 func sidebar_live() -> bool:
-	var stage := String(gs.view.get("stage", ""))
+	return false
+
+
+## True on the stages shown as a full page (the rest are modals over the field).
+static func is_page_stage(stage: String) -> bool:
 	return stage == "decks" or stage == Series.STAGE_REWARDS
 
 
-## Shrinks the modal to its content once the layout has settled (two frames).
-func _fit_overlay() -> void:
-	if not gs.is_inside_tree():
-		return
-	var tree := gs.get_tree()
-	await tree.process_frame
-	await tree.process_frame
-	# The screen may have been closed meanwhile (left to the menu right after a re-render).
-	if not is_instance_valid(gs) or not is_instance_valid(overlay) or not overlay.visible:
-		return
-	var need := overlay_box.get_combined_minimum_size().y + _chrome_h()
-	if _fixed_height:
-		# F01: the deck list keeps the modal's full size on every tab (sparse, empty or long), so
-		# switching tabs never collapses or moves it; the list scrolls inside.
-		need = _overlay_max.y
-	_overlay_want = Vector2(_overlay_max.x, minf(need, _overlay_max.y))
-	place_modals()
-
-
-## Width of the stage modal in the current window (its stage maximum, narrowed to the play area).
-func modal_width() -> float:
-	return minf(_overlay_max.x, modal_region().size.x - 40.0)
-
-
-## Minimum width of the modal's content for a modal `w` wide (chrome, glow room and slack off).
-func _content_w(w: float) -> float:
-	return maxf(240.0, w - 84.0 - (overlay as HousePanel).chrome_size().x + 20.0)
-
-
-## Height the modal adds around its content: the house plate's margins and header strip, the glow
-## room around the content (14 px a side) and 20 px of slack.
-func _chrome_h() -> float:
-	return (overlay as HousePanel).chrome_size().y + 28.0 + 20.0
-
+# ---------------------------------------------------------------- pause veil
 
 ## Pause veil: shown while the network match is paused, with the host's claim button.
 func render_pause() -> void:
 	var net: Dictionary = gs.view.get("net", {})
-	# P batch (owner, 18 Nov): once the series is over nothing can be paused; a player who leaves
-	# then just leaves (no "Match paused" / reconnect veil over the final result).
+	# P batch (owner, 18 Nov): once the series is over nothing can be paused.
 	var paused: bool = not net.is_empty() and net.get("paused", false) and String(gs.view.get("stage", "")) != Series.STAGE_OVER
 	var opening := paused and not pause_dim.visible
 	pause_dim.visible = paused
@@ -217,46 +173,51 @@ func render_pause() -> void:
 	if not paused:
 		return
 	if opening:
-		(pause_panel as HousePanel).appear()
 		_paused_at = Time.get_ticks_msec()
-	# Design review #67: a turning rune ring beside the title and a "Waiting m:ss" count, so the
-	# wait reads as alive; a secondary "Leave match" offers the way out (the usual leave choices).
+		if not UIStyle.reduce_motion:
+			pause_panel.modulate.a = 0.0
+			pause_panel.create_tween().tween_property(pause_panel, "modulate:a", 1.0, UIStyle.dur(0.18))
+	# Design review #67: a turning rune ring beside the title and a "Waiting m:ss" count, so the wait reads
+	# as alive; a secondary Leave match offers the way out (the usual leave choices).
 	var hrow := HBoxContainer.new()
-	hrow.add_theme_constant_override("separation", UIStyle.sp("md"))
+	hrow.add_theme_constant_override("separation", 16)
 	pause_box.add_child(hrow)
 	var runes := PauseRunes.new()
 	runes.name = "PauseRunes"
 	hrow.add_child(runes)
-	var head := UIStyle.label("Match paused", 26, UIStyle.BAD, true, true)
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 4)
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hrow.add_child(head)
-	TitleText.apply(head, TitleText.Tier.SCREEN, 26)
-	pause_box.add_child(Ornate.Rule.new(Color(UIStyle.BAD, 0.55), true, 10.0))
-	pause_box.add_child(UIStyle.label(net["message"] if net.get("message", "") != "" else "Waiting for the connection to be restored. Nothing can happen until both players are connected.", 14, UIStyle.TEXT, true))
+	head.add_child(Gilt.eyebrow("NETWORK", 13, Gilt.GOLD, 4.0))
+	head.add_child(Gilt.heading("Match paused", 26, Gilt.IVORY, 3.0))
+	pause_box.add_child(GiltRule.new(true, true))
+	var msg := Gilt.body(net["message"] if net.get("message", "") != "" else "Waiting for the connection to be restored.", 16, Gilt.PARCH, true)
+	pause_box.add_child(msg)
 	if net.get("is_host", false) and gs.view.get("stage", "") == "game" and net.get("claim_in", -1) >= 0:
 		var wait: int = net["claim_in"]
-		var claim := UIStyle.primary_button("Claim this game (opponent absent)" if wait == 0 else "Claim this game available in %d s" % wait, 14)
+		var claim := GiltButton.new("Claim this game" if wait == 0 else "Claim in %d s" % wait, "primary")
+		claim.name = "ClaimGame"
 		claim.disabled = wait > 0
-		claim.tooltip_text = "Wins the current game only; the series continues."
+		claim.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		claim.custom_minimum_size.x = 300.0
 		claim.pressed.connect(func(): gs.send({"t": "claim_game"}))
 		pause_box.add_child(claim)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 16)
+	pause_box.add_child(foot)
 	var since := Elapsed.new(_paused_at)
 	since.name = "PauseElapsed"
-	pause_box.add_child(since)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", UIStyle.sp("md"))
-	pause_box.add_child(foot)
-	var note := UIStyle.label("You can still use Menu or inspect the log.", 13, UIStyle.MUTED, true)
-	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(note)
-	var leave := UIStyle.size_button(UIStyle.secondary_button("Leave match", 14), "small")
+	since.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	since.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(since)
+	var leave := GiltButton.new("Leave match", "secondary", "log-out")
 	leave.name = "LeaveMatch"
-	leave.tooltip_text = "Save the series for later, or forfeit it, and return to the main menu."
 	leave.pressed.connect(func(): gs.menu.confirm_forfeit(false))
 	foot.add_child(leave)
-	pause_panel.set_deferred("size", Vector2(PAUSE_W, 0))
+	layout_pause(gs.size.x, gs.size.y)
+	pause_panel.minimum_size_changed.connect(func(): layout_pause(gs.size.x, gs.size.y), CONNECT_ONE_SHOT)
 
 
 ## J15: the series modal's full-window dim. It takes every click (the finished board stays out of reach)
@@ -278,8 +239,9 @@ class Elapsed extends Label:
 
 	func _init(from_ms: int) -> void:
 		start_ms = from_ms
-		add_theme_font_size_override("font_size", 14)
-		add_theme_color_override("font_color", UIStyle.TEXT)
+		add_theme_font_override("font", Gilt.label_font(1.0))
+		add_theme_font_size_override("font_size", 15)
+		add_theme_color_override("font_color", Gilt.MUTED)
 		_tick()
 
 	func _process(_d: float) -> void:
@@ -292,14 +254,14 @@ class Elapsed extends Label:
 			text = t
 
 
-## A small rune ring turning once every PERIOD seconds beside the pause title (#67); still under
-## reduce motion.
+## A small gold ring of marks turning once every PERIOD seconds beside the pause title (#67); still
+## under reduce motion.
 class PauseRunes extends Control:
 	const PERIOD := 3.0
 	const MARKS := 12
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(36, 36)
+		custom_minimum_size = Vector2(44, 44)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -311,62 +273,95 @@ class PauseRunes extends Control:
 		var c := size / 2.0
 		var r := minf(size.x, size.y) / 2.0 - 2.0
 		var turn := 0.0 if UIStyle.reduce_motion else fposmod(float(Time.get_ticks_msec()) / 1000.0 / PERIOD, 1.0) * TAU
-		draw_circle(c, r + 2.0, Color(UIStyle.BAD, 0.08), true, -1.0, true)
-		draw_arc(c, r, 0.0, TAU, 40, Color(UIStyle.GOLD, 0.55), 1.5, true)
-		draw_arc(c, r - 7.0, 0.0, TAU, 40, Color(UIStyle.GOLD, 0.3), 1.0, true)
+		draw_circle(c, r, Color(0.043, 0.035, 0.031, 0.9), true, -1.0, true)
+		draw_arc(c, r, 0.0, TAU, 48, Color(Gilt.GOLD, 0.8), 1.5, true)
+		draw_arc(c, r - 7.0, 0.0, TAU, 48, Color(Gilt.GOLD, 0.2), 1.0, true)
 		for i in MARKS:
 			var a := turn + TAU * float(i) / MARKS
 			var d := Vector2(cos(a), sin(a))
-			var lit := 0.35 + 0.65 * (float(i) / MARKS)
-			draw_line(c + d * (r - 5.5), c + d * (r - 1.5), Color(UIStyle.GOLD_HI, lit), 1.6, true)
-		draw_circle(c, 2.5, Color(UIStyle.BAD, 0.8), true, -1.0, true)
+			var lit := 0.25 + 0.75 * (float(i) / MARKS)
+			draw_line(c + d * (r - 5.5), c + d * (r - 2.0), Color(Gilt.GOLD_L, lit), 1.6, true)
+		GiltDraw.diamond(self, c, 9.0)
 
 
-## Your current deck (between games): every card once, with its number of copies. Rewards v2 (24 Nov):
-## copies with different upgrades are shown apart, each with its stamps.
+# ---------------------------------------------------------------- View deck
+
+## Your current deck (between games) in a Gilt modal: every card once with its copies (copies with
+## different upgrades apart, each with its stamps), in the sheet's index order; hover flips a card.
 func _show_deck() -> void:
-	GameUi.clear(pile_box)
 	var cards: Array = gs.view.get("deck", [])
+	show_deck_list(cards, "Your deck", "Deck · %d" % cards.size())
+
+
+## Opens the deck modal on `cards` (series card summaries with deck_index / upgrades).
+func show_deck_list(cards: Array, title: String, eyebrow: String) -> GiltModal:
+	for c in pile_popup.get_children():
+		c.queue_free()
 	var groups := GameRewardPanels.deck_groups(cards, true)
-	# Owner, 24 Nov: the sheet's index order, like every card list (was by cost, 18 Nov).
 	var rank := CardDB.catalogue_rank()
 	groups.sort_custom(func(a, b):
 		if a["id"] == b["id"]:
 			return (a["upgrades"] as Array).size() < (b["upgrades"] as Array).size()
 		return int(rank.get(int(a["id"]), 1 << 30)) < int(rank.get(int(b["id"]), 1 << 30)))
-	(pile_popup as HousePanel).set_tag("%d cards" % cards.size())
-	var head := HBoxContainer.new()
-	pile_box.add_child(head)
-	var tl := UIStyle.label("Your deck", 18, UIStyle.GOLD_HI, true, true)   # N batch: no "(N cards)"; the tag has it
-	TitleText.apply(tl, TitleText.Tier.SECTION, 18)
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(tl)
-	var close := UIStyle.button("Close", 13)
-	close.pressed.connect(func(): pile_popup.visible = false)
-	head.add_child(close)
+	var sz := Vector2(minf(DECK_MODAL.x, gs.size.x - 80.0), minf(DECK_MODAL.y, gs.size.y - 60.0))
+	var m := GiltModal.new(eyebrow, title, sz)
+	m.name = "DeckModal"
+	m.scrim_closes = true
+	m.body.add_child(card_grid(groups, DECK_CARD, func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"])))
+	pile_box = m
+	pile_popup.visible = true
+	m.closed.connect(func():
+		if pile_box == m:
+			pile_popup.visible = false)
+	m.open(pile_popup)
+	return m
+
+
+## A scrolling grid of cards with a copy count under stacked ones: `groups` are deck_groups entries
+## (or any {card, count} dictionaries), `view_of` maps an entry to its card view. Hovering flips a card to
+## its rules; right-click inspects it.
+func card_grid(groups: Array, card_sz: Vector2, view_of: Callable) -> Control:
+	var sc := SmoothScroll.new()
+	sc.name = "DeckGrid"
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 10)
-	flow.add_theme_constant_override("v_separation", 10)
-	pile_box.add_child(flow)
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 14)
+	flow.add_theme_constant_override("v_separation", 12)
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		pad.add_theme_constant_override(side, 8)
+	pad.add_child(flow)
+	sc.add_child(pad)
+	DeckSelectView.gilt_scrollbar(sc)
 	for g in groups:
 		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 2)
+		cell.add_theme_constant_override("separation", 4)
 		flow.add_child(cell)
-		var w := CardWidget.new().setup(GameRewardPanels.card_view(g["card"], g["upgrades"]), "hand")
+		var w := CardWidget.new().setup(view_of.call(g), "hand")
+		GameUi.resize_card(w, card_sz)
+		w.flip_on_hover = true
 		w.auto_hover = true
-		w.right_pressed.connect(gs.inspect.inspect_widget)
+		if gs != null:
+			w.right_pressed.connect(gs.inspect.inspect_widget)
 		cell.add_child(w)
-		if int(g["count"]) > 1:
-			var n := UIStyle.label("×%d" % int(g["count"]), 15, UIStyle.GOLD_HI, false, true)
-			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			cell.add_child(n)
-	pile_popup.z_index = UiLayers.PILE_POPUP
-	pile_popup.visible = true
-	(pile_popup as HousePanel).appear()
+		var n := int(g.get("count", 1))
+		var pips := GiltPips.new(n, n, 8.0, 5.0) if n > 1 else null
+		var foot := CenterContainer.new()
+		foot.custom_minimum_size = Vector2(card_sz.x, 10)
+		if pips != null:
+			pips.name = "Copies"
+			foot.add_child(pips)
+		cell.add_child(foot)
+	return sc
 
 
-## Shows the modal for the current series stage (hidden during a game); re-renders only when
-## the series view changed.
+# ---------------------------------------------------------------- render
+
+## Shows the screen for the current series stage (hidden during a game); re-renders only when the series
+## view changed.
 func render() -> void:
 	var view := gs.view
 	var stage: String = view.get("stage", "")
@@ -374,19 +369,19 @@ func render() -> void:
 	if stage != "game" and stage != "" and gs.fx != null and gs.fx.game_end_hold:
 		return   # F03-13: held back until the victory / defeat presentation has played
 	if rewards != null and rewards.folding() and overlay.visible:
-		return   # L2: a reward fold is playing; its end renders the latest view (GameRewardPanels._after)
+		return   # L2: a reward take is playing; its end renders the latest view (GameRewardPanels._after)
 	var sig := _view_sig()
 	if sig == overlay_sig:
 		return
 	overlay_sig = sig
-	# M2: the opponent's draft progress alone updates its chip in place; rebuilding would free the
-	# offer cards under the pointer and drop their hover lift and tilt.
+	# M2: the opponent's draft progress alone updates in place; rebuilding would free the offer cards
+	# under the pointer and drop their hover.
 	var forced := _force_rebuild
 	_force_rebuild = false
 	if not forced and stage == "decks" and overlay.visible and not gs.is_spectator() and decks != null and decks.update_in_place():
 		return
-	rewards.park()   # rewards v2: Add a card's list survives the rebuild
-	GameUi.clear(overlay_box)
+	rewards.park()   # Add a card's list survives the rebuild
+	overlay.clear()
 	if stage != Series.STAGE_REWARDS:
 		rewards.drop_parked()
 	if stage == "game" or stage == "":
@@ -399,54 +394,84 @@ func render() -> void:
 	var opening := not overlay.visible
 	if opening:
 		clear_board_interactions()
+	var page := is_page_stage(stage)
+	var key := stage + ("_page" if page else "")
+	overlay.set_mode("page" if page else "modal")
 	overlay.visible = true
-	overlay_dim.visible = true
-	gs.menu.raise_top_strip(true)
-	var house := overlay as HousePanel
-	house.set_title("Series · %s" % String({"decks": "deck choice", "rewards": "rewards", "first_player": "next game", "over": "final result"}.get(stage, stage)))
-	house.set_tag("Best of %d" % int(view.get("best_of", 3)))
-	if opening:
-		house.appear()
+	overlay_dim.visible = not page
+	# Modal look: the field's top strip (Menu, Chat) stays reachable above the dim. A page has its own top
+	# bar (Leave series; Esc opens the game menu) and covers the strip.
+	gs.menu.raise_top_strip(not page)
+	overlay_box = overlay.content if page else overlay.modal_box
+	overlay.set_top(page_title(stage), "Best of %d" % int(view.get("best_of", 3)))
+	_page_tools()
+	if opening or key != _overlay_stage:
+		overlay.appear()
+	_overlay_stage = key
 	gs.hover.clear()
-	var want := Vector2(1000, 800)
-	# P batch (owner, 18 Nov): the deck-locked-in wait (a finished draft, or a deck chosen) is a
-	# narrow modal, not the full deck-choice width.
-	var key := "decks_wait" if deck_waiting() else stage
-	if stage == "rewards" and bool(view.get("rewards", {}).get("done", false)):
-		key = "rewards_wait"   # rewards v2: the finished player's wait is narrow too
-	match key:
-		"decks": want = Vector2(1180, 860)
-		"decks_wait", "rewards_wait": want = Vector2(WAIT_W, 640)
-		"rewards": want = REWARDS_SIZE
-		"first_player": want = Vector2(660, 640)   # G05: room for the ready plate; fits to content
-		"over": want = Vector2(660, 760)
-	_overlay_max = want
-	# Re-rendering the same stage keeps the current size (no full-size flash); _fit_overlay then
-	# grows or shrinks it to the new content.
-	if key != _overlay_stage:
-		_overlay_want = want
-		_overlay_stage = key
-	overlay_box.custom_minimum_size = Vector2(_content_w(modal_width()), 0)
-	if stage != "over":
-		overlay_box.add_child(_stage_header(stage))
-	_fixed_height = false
 	if gs.is_spectator():
 		_render_spectator(stage)
-		place_modals()
-		_fit_overlay()
-		return
-	match stage:
-		"decks": _render_decks()
-		"rewards": _fixed_height = rewards.render()
-		"first_player": _render_first()
-		"over": _render_over()
-	if stage == "first_player" and view.has("deck"):
-		# N batch (owner, 16 Nov): the same View your deck button as the rewards footer.
-		var see := rewards.view_deck_button()
-		see.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		overlay_box.add_child(see)
+	else:
+		match stage:
+			"decks": decks.render()
+			"rewards": rewards.render()
+			"first_player": _render_first()
+			"over": _render_over()
+	overlay.modal_width = {"first_player": FIRST_W, "over": OVER_W}.get(stage, SPECTATE_W)
 	place_modals()
-	_fit_overlay()
+	overlay.place_modal()
+
+
+## The top bar title of a series page.
+func page_title(stage: String) -> String:
+	match stage:
+		"decks":
+			if String(gs.view.get("deck_mode", "starter")) == "draft":
+				return "Series · Draft"
+			return "Series · Game %d" % maxi(1, int(gs.view.get("game_no", 0)) + 1)
+		"rewards":
+			return "Series rewards"
+	return ""
+
+
+## The page top bar's tools in a network series: Chat (with an unread dot) and the spectator list.
+func _page_tools() -> void:
+	for c in overlay.tools.get_children():
+		c.queue_free()
+	if not gs.is_network():
+		return
+	if gs.chat != null and gs.chat.panel != null:
+		var chat := ChatTool.new(gs)
+		chat.name = "ChatTool"
+		overlay.tools.add_child(chat)
+	if gs.spectate != null and gs.spectate.badge != null and gs.spectate.badge.visible:
+		var watch := GiltChips.round_button("eye", 36.0, 16.0)
+		watch.name = "SpectatorsTool"
+		watch.pressed.connect(gs.spectate.toggle_list)
+		overlay.tools.add_child(watch)
+
+
+## The page top bar's Chat button: toggles the match chat; a small ember dot while messages are unread.
+class ChatTool extends GiltRoundButton:
+	var _gs: GameScreen
+	var _seen := -1
+
+	func _init(screen: GameScreen) -> void:
+		super("message-square", 36.0, 16.0)
+		_gs = screen
+		pressed.connect(func(): _gs.chat.toggle())
+
+	func _process(_d: float) -> void:
+		var n: int = _gs.chat.unread if is_instance_valid(_gs) and _gs.chat != null else 0
+		if n != _seen:
+			_seen = n
+			queue_redraw()
+
+	func _draw() -> void:
+		super()
+		if _seen > 0:
+			draw_circle(Vector2(size.x - 6.0, 6.0), 4.5, Color(0.07, 0.05, 0.04))
+			draw_circle(Vector2(size.x - 6.0, 6.0), 3.5, Gilt.BAD)
 
 
 ## P batch: true while this player's deck is locked in and the deck stage waits for the opponent.
@@ -457,7 +482,7 @@ func deck_waiting() -> bool:
 
 ## J9 / J10 (owner, 22 Oct): drops everything the finished game left in hand: the click-selection and its
 ## action row, a hover lift, an open card inspector or pile browser, the Fusion-method picker and a status
-## tip. Called when the killing blow's view arrives and again when the series modal opens.
+## tip. Called when the killing blow's view arrives and again when a series screen opens.
 func clear_board_interactions() -> void:
 	gs.selection.deselect()
 	gs.keyboard.kb_uid = -1
@@ -468,96 +493,20 @@ func clear_board_interactions() -> void:
 	StatusTip.hide_all()
 
 
-## Shared stage header: Cinzel title between flourished rules, then seat plates around the score.
-func _stage_header(stage: String) -> Control:
-	var view := gs.view
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	var t := UIStyle.label(stage_title(stage), 30, UIStyle.GOLD, false, true)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
-	TitleText.apply(t, TitleText.Tier.SCREEN, 30)   # D3: T2 screen title
-	v.add_child(Ornate.Rule.new(Color(UIStyle.GOLD, 0.8), true, 16.0))
-	var score := func(t: String) -> Label:
-		var sc := UIStyle.label(t, 26, UIStyle.GOLD_HI, false, true)
-		sc.add_theme_font_override("font", UIStyle.font_display(700))
-		return sc
-	var spec := gs.is_spectator()
-	var ready := [opponent_ready_tick(0), opponent_ready_tick(1)]
-	v.add_child(score_row(_seat_plate(String(view["names"][0]), gs.me() == 0 and not spec, ready[0]), _seat_plate(String(view["names"][1]), gs.me() == 1 and not spec, ready[1]),
-		view["scores"], score, 14))
-	return v
-
-
-## P batch (owner, 18 Nov): true when seat `seat`'s plate in the header shows a ready tick: the
-## online opponent has pressed Ready up on the next-game screen (it replaced "<name> is ready.").
-## Never against the bot (it is ready at once) nor in hot-seat (one press counts for both).
+## P batch (owner, 18 Nov): true when seat `seat` shows a ready tick: the online opponent has pressed Ready
+## up on the next-game screen, or (rewards v2) has finished choosing rewards. Never against the bot on
+## the next-game screen (it is ready at once) nor in hot-seat (one press counts for both).
 func opponent_ready_tick(seat: int) -> bool:
 	if gs.is_spectator() or seat == gs.me():
 		return false
 	if String(gs.view.get("stage", "")) == Series.STAGE_REWARDS:
-		# Rewards v2 (24 Nov): the opponent has finished choosing (was a "has finished choosing" chip).
 		return bool(gs.view.get("rewards", {}).get("opponent_done", false))
 	if String(gs.view.get("stage", "")) != "first_player" or not gs.is_network():
 		return false
 	return bool(gs.view.get("next", {}).get("opponent_ready", false))
 
 
-## "<left> 2 – 1 <right>" with the dash on the row's centre line, whatever the names' or scores'
-## widths: each half (seat and its score) fills half the row and hugs the dash. `make_label` builds
-## each piece of score text (Callable(String) -> Label).
-static func score_row(left: Control, right: Control, scores: Array, make_label: Callable, sep: int) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", sep)
-	var halves := []
-	for i in 2:
-		var h := HBoxContainer.new()
-		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.alignment = BoxContainer.ALIGNMENT_END if i == 0 else BoxContainer.ALIGNMENT_BEGIN
-		h.add_theme_constant_override("separation", sep)
-		halves.append(h)
-	var n0: Control = make_label.call(str(scores[0]))
-	var n1: Control = make_label.call(str(scores[1]))
-	for c in [left, n0, n1, right]:
-		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	halves[0].add_child(left)
-	halves[0].add_child(n0)
-	halves[1].add_child(n1)
-	halves[1].add_child(right)
-	var dash: Control = make_label.call("–")
-	dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(halves[0])
-	row.add_child(dash)
-	row.add_child(halves[1])
-	return row
-
-
-func _seat_plate(nm: String, mine: bool, ready: bool = false) -> Control:
-	var p := PanelContainer.new()
-	var col: Color = UIStyle.GOLD if mine else UIStyle.BRONZE
-	var sb := UIStyle.flat(Color(col.darkened(0.8), 0.95), col, 1, 14)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 3
-	sb.content_margin_bottom = 3
-	p.add_theme_stylebox_override("panel", sb)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
-	p.add_child(h)
-	if mine:
-		var yt := UIStyle.label("YOU", 11, UIStyle.GOLD, false, true)
-		yt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(yt)
-	h.add_child(UIStyle.label(nm, 17, UIStyle.TEXT if mine else UIStyle.MUTED, false, true))
-	if ready:
-		var tick := TickMedallion.new(UIStyle.GOOD, 18.0)
-		tick.name = "ReadyTick"
-		tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(tick)
-	return p
-
-
-## Signature of what the modal shows: the series view (without the match) and the open deck tile.
+## Signature of what the screen shows: the series view (without the match) and the open deck tile.
 func _view_sig() -> int:
 	var view := gs.view
 	if String(view.get("stage", "")) == "game":
@@ -567,48 +516,37 @@ func _view_sig() -> int:
 	return hash([vv, deck_open])
 
 
-## Records the current content as rendered after a change made in place (G02: a deck tile opened
-## or closed without a rebuild), so the next view update does not rebuild for it.
+## Records the current content as rendered after a change made in place.
 func mark_rendered() -> void:
 	overlay_sig = _view_sig()
 
 
-## Forces the modal to rebuild now (after a local choice that the view does not reflect).
+## Forces the screen to rebuild now (after a local choice that the view does not reflect).
 func refresh() -> void:
 	overlay_sig = 0
 	_force_rebuild = true
 	render()
 
 
-## M2: set by refresh() so the next render rebuilds even when only the opponent's draft progress
-## changed (see DeckSelectView.update_in_place).
-var _force_rebuild := false
-
-
-## Title of a series stage ("" for the game itself).
+## Title of a series stage ("" for the game itself); the sidebar's turn title between games.
 func stage_title(stage: String) -> String:
 	if gs.is_spectator():
 		match stage:
 			"decks": return "The players are choosing decks" if gs.view.get("deck_mode", "starter") == "starter" else "The players are drafting"
-			"rewards": return "Rewards"   # P batch (owner, 18 Nov): no "Game N complete"
+			"rewards": return "Rewards"
 			"first_player": return "Next game"
 			"over": return "Series over"
 	if stage == "decks" and decks != null and decks.bot_stage():
 		return "Choose the bot's deck"   # J24: the second deck screen of a bot series
 	match stage:
 		"decks": return "Choose your deck" if gs.view.get("deck_mode", "starter") == "starter" else "Draft your deck"
-		"rewards": return "Rewards"   # P batch (owner, 18 Nov): no "Game N complete"
+		"rewards": return "Rewards"
 		"first_player": return "Next game"
 		"over": return "Series over"
 	return ""
 
 
-func _render_decks() -> void:
-	_fixed_height = decks.render()
-	decks.restore_scroll()
-
-
-## Hover lift of a draft / reward card: eases its lift (lift_k, about its centre: real size, resting text layout, F04-05 / F05-03) to `to`.
+## Hover lift of an offered card: eases its lift_k to `to`.
 func _lift(cw: CardWidget, to: float) -> void:
 	if not is_instance_valid(cw):
 		return
@@ -616,7 +554,7 @@ func _lift(cw: CardWidget, to: float) -> void:
 	t.tween_property(cw, "lift_k", to, UIStyle.dur(0.12)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-## The one or two Types most units of a deck share (crest colours).
+## The one or two Types most units of a deck share (deck tile tags).
 static func _dominant_types(cards: Array) -> Array:
 	var counts := {}
 	for c in cards:
@@ -630,6 +568,20 @@ static func _dominant_types(cards: Array) -> Array:
 		if out.is_empty() or (out.size() < 2 and counts[k] * 3 >= counts[keys[0]]):
 			out.append(k)
 	return out
+
+
+## The Race most of a deck's units share ("" when it has no unit with a Race): the deck tile's pennant.
+static func _dominant_race(cards: Array) -> String:
+	var counts := {}
+	for c in cards:
+		var r: String = String(c.get("race", ""))
+		if r != "" and c.get("atk") != null:
+			counts[r] = counts.get(r, 0) + (1 if String(c.get("category", "")) == "basic_unit" else 2)
+	var best := ""
+	for k in counts:
+		if best == "" or int(counts[k]) > int(counts[best]):
+			best = k
+	return best
 
 
 ## Up to five showcase cards: Extra Deck cards first, then the strongest units.
@@ -653,22 +605,112 @@ static func _key_cards(main: Array, extra: Array) -> Array:
 	return out
 
 
-## "Name ×2, Other" list of a deck's cards in first-seen order.
-static func _grouped_names(cards: Array) -> String:
-	var order := []
-	var n := {}
-	for c in cards:
-		if not n.has(c["id"]):
-			order.append(c)
-		n[c["id"]] = n.get(c["id"], 0) + 1
-	return ", ".join(order.map(func(c): return c["name"] + (" ×%d" % n[c["id"]] if n[c["id"]] > 1 else "")))
+# ---------------------------------------------------------------- shared pieces
+
+## The series panel ("THE SERIES") of a page: the dial and both players (mine first) with their scores;
+## each row's status is set by the stage. Returns the panel; `rows` gets [mine, theirs].
+func series_panel(orbit: bool, gap: int = 22) -> SeriesPanel:
+	var view := gs.view
+	var sp := SeriesPanel.new(int(view.get("best_of", 3)), orbit, gap)
+	var me := gs.me()
+	var spec := gs.is_spectator()
+	var scores: Array = view.get("scores", [0, 0])
+	var names: Array = view.get("names", ["", ""])
+	for seat in [me, 1 - me]:
+		var other: int = 1 - int(seat)
+		var nm := "You" if seat == me and not spec else String(names[seat])
+		var row := sp.add_player(nm, int(scores[seat]), int(scores[seat]) >= int(scores[other]))
+		row.lead = int(scores[seat]) > int(scores[other])
+	return sp
 
 
-## Who-goes-first stage (G05 / G06), centred: the loser's choice and the Ready up button. The next
-## duel starts once the loser has chosen and both seats have pressed Ready up (the bot presses at
-## once; in hot-seat one press counts for both players). P batch (owner, 18 Nov): no result line, no
-## "you lost, so you choose" / "<name> chose you to go first" / "<name> is ready" text: the header's
-## score shows the result, and an online opponent's readiness is a tick on their seat plate.
+## Places the series panel at the right of a page (design: x 1212 of 1600, y 104, 340 x 848).
+func place_right(c: Control, frame: Vector2) -> void:
+	c.position = Vector2(frame.x - 48.0 - 340.0, 104.0)
+	c.size = Vector2(340.0, frame.y - 152.0)
+
+
+## Places a left panel of a page (design: x 48, y 104, 330 x 848).
+func place_left(c: Control, frame: Vector2) -> void:
+	c.position = Vector2(48.0, 104.0)
+	c.size = Vector2(330.0, frame.y - 152.0)
+
+
+## The centre column of a page between the side panels (design: x 410, 770 wide), from `top` down.
+func centre_rect(frame: Vector2, top: float, bottom_pad: float = 48.0) -> Rect2:
+	var l := 48.0 + 330.0 + 32.0
+	var r := frame.x - 48.0 - 340.0 - 32.0
+	return Rect2(l, top, r - l, frame.y - top - bottom_pad)
+
+
+## The GAMES list of a series panel: each played game (winner, its turns and the winner's HP left), then
+## the next game "Up next" while the series goes on.
+func fill_games(list: VBoxContainer) -> void:
+	var view := gs.view
+	var names: Array = view.get("names", ["", ""])
+	var hist: Array = view.get("history", [])
+	for h in hist:
+		var w := int(h.get("winner", 0))
+		var hp: Array = h.get("hp", [0, 0])
+		var sub := "Turn %d · %d HP left" % [int(h.get("turns", 0)), int(hp[w]) if w < hp.size() else 0]
+		var wn := "You" if w == gs.me() and not gs.is_spectator() else String(names[w])
+		list.add_child(SeriesPanel.game_item("Game %d · %s" % [int(h.get("game", 0)), wn], sub, true))
+	if String(view.get("stage", "")) != Series.STAGE_OVER:
+		list.add_child(SeriesPanel.game_item("Game %d" % (hist.size() + 1), "Up next", false))
+
+
+## A centred column at the top of a page's centre: eyebrow, gilded title, rule and (optional) score line.
+func page_header(eyebrow: String, title: String, title_px: int, with_score: bool) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.name = "PageHeader"
+	v.add_theme_constant_override("separation", 14)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if eyebrow != "":
+		var e := Gilt.eyebrow(eyebrow.to_upper(), 13, Gilt.GOLD, 4.0)
+		e.name = "Eyebrow"
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(e)
+	var t := SeriesTitle.new(title, title_px, 6.0 if title_px >= 36 else 5.0)
+	t.name = "Title"
+	v.add_child(t)
+	var rule := GiltRule.new(true, true)
+	rule.custom_minimum_size = Vector2(460, 10)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(rule)
+	if with_score:
+		v.add_child(score_line())
+	return v
+
+
+## "You ◆◇ 0 — 1 ◆◇ <opponent>" for this seat (a spectator sees the seats in order).
+func score_line(gap: int = 14) -> SeriesScoreLine:
+	var view := gs.view
+	var me := gs.me()
+	var names: Array = view.get("names", ["", ""])
+	var scores: Array = view.get("scores", [0, 0])
+	var left := "You" if not gs.is_spectator() else String(names[me])
+	return SeriesScoreLine.new([left, String(names[1 - me])], [int(scores[me]), int(scores[1 - me])], int(view.get("best_of", 3)), gap)
+
+
+## "GAME 1 · THE ASHEN COURT WINS": the last game's number and winner ("" before any game).
+func last_game_line() -> String:
+	var hist: Array = gs.view.get("history", [])
+	if hist.is_empty():
+		return ""
+	var h: Dictionary = hist[-1]
+	var w := int(h.get("winner", 0))
+	var names: Array = gs.view.get("names", ["", ""])
+	if w == gs.me() and not gs.is_spectator():
+		return "Game %d · Victory" % int(h.get("game", hist.size()))
+	return "Game %d · %s wins" % [int(h.get("game", hist.size())), String(names[w])]
+
+
+# ---------------------------------------------------------------- who goes first (modal)
+
+## Who-goes-first stage (G05 / G06): the loser's choice and Ready up. The next duel starts once the loser
+## has chosen and both seats have pressed Ready up (the bot presses at once; in hot-seat one press counts
+## for both). P batch: no result line nor "you lost, so you choose" text; an online opponent's readiness is
+## a tick beside their name.
 func _render_first() -> void:
 	var view := gs.view
 	var me := gs.me()
@@ -679,180 +721,250 @@ func _render_first() -> void:
 	var you_ready: bool = bool(nx.get("you_ready", false))
 	var next_no: int = int(view["game_no"]) + 1
 	var chooser: bool = int(view["last_loser"]) == me
+	var box := overlay_box as VBoxContainer
+	box.add_theme_constant_override("separation", 18)
+	var head := page_header(last_game_line(), "Game %d" % next_no, 34, false)
+	box.add_child(head)
+	var sl := score_line()
+	if opponent_ready_tick(1 - me):
+		var tick := Gilt.icon_rect("circle-check", 16.0, Gilt.GOOD)
+		tick.name = "ReadyTick"
+		tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sl.add_child(tick)
+	head.add_child(sl)
 	if chooser:
-		# Design review #60: the two answers are one segmented choice (the chosen one fills gold with a
-		# check mark); Ready up below is the screen's primary, disabled until a choice is made.
+		# Design review #60: the two answers are one segmented choice; Ready up is the primary, disabled
+		# until a choice is made.
 		var whos := [me, 1 - me]
-		var sel := -1
-		if chosen:
-			sel = whos.find(first)
-		# H22 (owner, 21 Oct): the two answers stand SPLIT_GAP apart, with extra room above and below.
-		var seg := SegmentedChoice.new(["I go first", "My opponent goes first"], sel, 17, SegmentedChoice.SPLIT_GAP)
-		seg.name = "FirstPlayerChoice"
-		seg.set_disabled(you_ready)
-		for i in seg.buttons.size():
-			seg.buttons[i].tooltip_text = "Chosen" if i == sel else "Choose this"
-		seg.chosen.connect(func(i: int): gs.send({"t": "first_player", "who": int(whos[i])}))
-		var room := MarginContainer.new()
-		room.name = "FirstPlayerRoom"
-		room.add_theme_constant_override("margin_top", UIStyle.sp("sm"))
-		room.add_theme_constant_override("margin_bottom", UIStyle.sp("md"))
-		room.add_child(seg)
-		overlay_box.add_child(room)
+		var row := HBoxContainer.new()
+		row.name = "FirstPlayerChoice"
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 12)
+		for i in 2:
+			var b := GiltButton.segment("I go first" if i == 0 else "%s goes first" % opp, chosen and first == int(whos[i]))
+			b.name = "First%d" % i
+			b.height = 48.0
+			b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 230.0)
+			b.disabled = you_ready
+			var who := int(whos[i])
+			b.pressed.connect(func():
+				b.button_pressed = true
+				gs.send({"t": "first_player", "who": who}))
+			row.add_child(b)
+		box.add_child(row)
 	if you_ready:
-		var sub := "Waiting for %s to choose who goes first…" % opp if not chosen else "Waiting for %s to ready up…" % opp
-		# N batch (owner, 16 Nov): no status chips on the waiting plate; the line says what it waits for.
+		var sub := "Waiting for %s to choose who goes first" % opp if not chosen else "Waiting for %s to ready up" % opp
 		var wp := WaitPlate.new("Ready for game %d" % next_no, sub, [])
 		wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		wp.custom_minimum_size = Vector2(minf(420.0, overlay_box.custom_minimum_size.x), 0)
-		overlay_box.add_child(wp)
-		return
-	var start := UIStyle.primary_button("Ready up", 19)
-	start.name = "ReadyUp"
-	start.custom_minimum_size = Vector2(260, 52)
-	start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	start.disabled = chooser and not chosen
-	start.tooltip_text = "Choose who goes first" if start.disabled else ""
-	start.pressed.connect(func(): gs.send({"t": "start_duel"}))
-	overlay_box.add_child(start)
+		wp.custom_minimum_size = Vector2(440, 0)
+		box.add_child(wp)
+	else:
+		var start := GiltButton.new("Ready up", "primary")
+		start.name = "ReadyUp"
+		start.custom_minimum_size.x = maxf(start.custom_minimum_size.x, 280.0)
+		start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		start.disabled = chooser and not chosen
+		start.set_meta(Sfx.BUTTON_META, "confirm")
+		start.pressed.connect(func(): gs.send({"t": "start_duel"}))
+		box.add_child(start)
+	if view.has("deck"):
+		var see := rewards.view_deck_button()
+		see.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(see)
 
 
-## A2: what a spectator sees between duels: each player's public progress as a ready plate, the
-## last result and, at the end, the winner (no Victory / Defeat: the spectator did not play). Only
-## "Stop watching" / "Back to main menu" can be pressed; nothing is sent to the host.
+# ---------------------------------------------------------------- series result (modal)
+
+func _render_over() -> void:
+	var view := gs.view
+	var names: Array = view["names"]
+	var w := 0 if int(view["scores"][0]) > int(view["scores"][1]) else 1
+	var forfeit: int = int(view.get("forfeit_by", -1))
+	if forfeit != -1:
+		w = 1 - forfeit
+	var spec := gs.is_spectator()
+	var won: bool = w == gs.me() or spec
+	var box := overlay_box as VBoxContainer
+	box.add_theme_constant_override("separation", 16)
+	var e := Gilt.eyebrow("SERIES OVER · BEST OF %d" % int(view.get("best_of", 3)), 13, Gilt.GOLD, 4.0)
+	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(e)
+	var title_text := ("%s wins" % String(names[w])) if spec else ("Victory" if won else "Defeat")
+	var res: Control
+	if won:
+		res = SeriesTitle.new(title_text, 56 if not spec else 40, 8.0)
+	else:
+		var l := Gilt.heading(title_text.to_upper(), 56, Color("e8705f"), 8.0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		res = l
+	res.name = "ResultTitle"
+	box.add_child(res)
+	if not spec:
+		var sub := Gilt.body("%s wins the series" % ("You" if w == gs.me() else String(names[w])), 18, Gilt.PARCH)
+		sub.name = "ResultSub"
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(sub)
+	if forfeit != -1:
+		var ff := Gilt.body("%s left and forfeited the series." % String(names[forfeit]), 16, Gilt.BAD)
+		ff.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(ff)
+	var rule := GiltRule.new(true, true)
+	rule.custom_minimum_size = Vector2(420, 10)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(rule)
+	var sl := score_line(18)
+	sl.name = "ScoreRow"
+	sl.score_label.add_theme_font_size_override("font_size", 30)
+	box.add_child(sl)
+	var gsec := GiltSection.new("Games", 13)
+	box.add_child(gsec)
+	var list := VBoxContainer.new()
+	list.name = "GamesList"
+	list.add_theme_constant_override("separation", 6)
+	box.add_child(list)
+	for h in view.get("history", []):
+		list.add_child(_history_row(h))
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_theme_constant_override("separation", 14)
+	box.add_child(foot)
+	var b := GiltButton.new("Back to main menu", "primary")
+	b.name = "BackToMenu"
+	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 320.0)
+	b.pressed.connect(func(): gs.back_to_menu.emit())
+	foot.add_child(b)
+
+
+## Game history rows of the series result: side padding and height (px).
+const HISTORY_PAD_X := 14
+const HISTORY_ROW_H := 44
+
+
+## One game of the series result: a dark well (a win's line gold, a loss's ember), the winner's diamond,
+## "Game 1 · <winner>" and the game's turn count and HP at the end.
+func _history_row(h: Dictionary) -> Control:
+	var view := gs.view
+	var names: Array = view["names"]
+	var w := int(h.get("winner", 0))
+	var mine: bool = w == gs.me() and not gs.is_spectator()
+	var row := HistoryRow.new(mine or gs.is_spectator())
+	row.name = "HistoryRow"
+	row.custom_minimum_size.y = HISTORY_ROW_H
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(hb)
+	var d := GiltDiamond.new(10.0, mine or gs.is_spectator())
+	d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(d)
+	var wn := "You" if mine else String(names[w])
+	var t := Gilt.heading("Game %d · %s" % [int(h.get("game", 0)), wn], 15, Gilt.IVORY, 1.0, false)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(t)
+	var hp: Array = h.get("hp", [0, 0])
+	var me := gs.me()
+	var s := Gilt.eyebrow("Turn %d · %d – %d HP" % [int(h.get("turns", 0)), int(hp[me]) if hp.size() > me else 0, int(hp[1 - me]) if hp.size() > 1 - me else 0], 14, Gilt.MUTED, 0.5)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(s)
+	return row
+
+
+## A dark well holding one row of the series result (a win gold-edged, a loss ember).
+class HistoryRow extends Container:
+	var win := true
+
+	func _init(p_win: bool) -> void:
+		win = p_win
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			for c in get_children():
+				fit_child_in_rect(c, Rect2(Vector2(HISTORY_PAD_X, 0), size - Vector2(HISTORY_PAD_X * 2, 0)))
+
+	func _get_minimum_size() -> Vector2:
+		var m := Vector2.ZERO
+		for c in get_children():
+			m = m.max((c as Control).get_combined_minimum_size())
+		return m + Vector2(HISTORY_PAD_X * 2, 0)
+
+	func _draw() -> void:
+		var line := Color(0.788, 0.631, 0.369, 0.45) if win else Color(0.91, 0.34, 0.29, 0.4)
+		GiltDraw.box(self, Rect2(Vector2.ZERO, size), Color(0.043, 0.035, 0.031, 0.6), line, 3.0)
+
+
+# ---------------------------------------------------------------- spectators
+
+## A2: what a spectator sees between duels: the same screens read-only, with each player's public
+## progress. Only Stop watching (the page's Leave series, the menu) / Back to main menu can be pressed;
+## nothing is sent to the host.
 func _render_spectator(stage: String) -> void:
 	var view := gs.view
 	var names: Array = view["names"]
 	if stage == "over":
-		var w := 0 if int(view["scores"][0]) > int(view["scores"][1]) else 1
-		var forfeit: int = int(view.get("forfeit_by", -1))
-		if forfeit != -1:
-			w = 1 - forfeit
-		var res := UIStyle.label("%s WINS" % String(names[w]).to_upper(), 46, UIStyle.GOLD_HI, true, true)
-		res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		overlay_box.add_child(res)
-		TitleText.apply(res, TitleText.Tier.HERO, 46)
-		overlay_box.add_child(_centred("Series won %d – %d" % [maxi(view["scores"][0], view["scores"][1]), mini(view["scores"][0], view["scores"][1])], 19, UIStyle.TEXT))
-		if forfeit != -1:
-			overlay_box.add_child(_centred("%s left and forfeited the series." % names[forfeit], 16, UIStyle.BAD))
-		overlay_box.add_child(score_row(UIStyle.label(names[0], 20, UIStyle.TEXT, false, true), UIStyle.label(names[1], 20, UIStyle.TEXT, false, true),
-			view["scores"], func(t: String) -> Label: return UIStyle.label(t, 40, UIStyle.GOLD, false, true), 18))
-		for h in view.get("history", []):
-			overlay_box.add_child(_centred("Game %d — %s won (turn %d, HP %d–%d)" % [h["game"], names[h["winner"]], h["turns"], h["hp"][0], h["hp"][1]], 15, UIStyle.MUTED))
-		var b := UIStyle.primary_button("Back to main menu", 17)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		b.pressed.connect(func(): gs.back_to_menu.emit())
-		overlay_box.add_child(b)
+		_render_over()
 		return
-	# P batch (owner, 18 Nov): no "X won game N (turn ...)" line; the header's score shows the result.
+	if stage == "first_player":
+		var nx: Dictionary = view.get("next", {})
+		var box := overlay_box as VBoxContainer
+		box.add_child(page_header(last_game_line(), "Game %d" % (int(view["game_no"]) + 1), 34, true))
+		var sub := ""
+		if bool(nx.get("first_chosen", false)):
+			sub = "%s goes first" % names[int(nx.get("first_player", 0))]
+		else:
+			sub = "%s is choosing who goes first" % names[int(view.get("last_loser", 0))]
+		var rdy: Array = nx.get("ready", [false, false])
+		var chips := []
+		for p in 2:
+			chips.append({"text": String(names[p]), "done": bool(rdy[p])})
+		var wp := WaitPlate.new("Next game", sub, chips)
+		wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		wp.custom_minimum_size = Vector2(440, 0)
+		box.add_child(wp)
+		return
+	# Decks and rewards: the page with the series panel (each player's progress) and a waiting plate.
+	var frame := overlay.frame_size()
+	var sp := series_panel(stage == "decks", 22 if stage == "decks" else 20)
+	sp.name = "SeriesPanel"
+	overlay_box.add_child(sp)
+	place_right(sp, frame)
 	var title := ""
-	var sub := ""
-	var chips := []
-	match stage:
-		"decks":
-			title = "Deck choice"
-			sub = "The duel starts once both players have locked in a deck."
-			var dp: Array = view.get("draft_progress", [])
-			for p in 2:
-				var ready: bool = bool(view["deck_ready"][p])
-				var prog := ""
-				var doing := "choosing"
-				if not ready and dp.size() == 2 and int(dp[p].get("total", 0)) > 0:
-					prog = " (%d / %d picks)" % [int(dp[p]["step"]), int(dp[p]["total"])]
-					if int(dp[p]["step"]) >= int(dp[p]["total"]):
-						doing = "confirming"   # J30: every card drafted, not yet confirmed
-				chips.append({"text": "%s: %s" % [names[p], "deck ready" if ready else doing + prog], "done": ready})
-		"rewards":
-			title = "Choosing rewards"
-			sub = "Each player picks new cards for their deck. You will see the next duel when it starts."
-			var rd: Array = view.get("rewards_done", [false, false])
-			for p in 2:
-				chips.append({"text": "%s: %s" % [names[p], "done" if rd[p] else "choosing"], "done": bool(rd[p])})
-		"first_player":
-			var nx: Dictionary = view.get("next", {})
-			var loser := int(view.get("last_loser", 0))
-			title = "Game %d" % (int(view["game_no"]) + 1)
-			if bool(nx.get("first_chosen", false)):
-				var fp := int(nx.get("first_player", 0))
-				sub = "%s will go first." % names[fp]
-			else:
-				sub = "%s lost the last game and is choosing who goes first." % names[loser]
-			var rdy: Array = nx.get("ready", [false, false])
-			for p in 2:
-				chips.append({"text": "%s: %s" % [names[p], "ready" if rdy[p] else "not ready yet"], "done": bool(rdy[p])})
-	var wp := WaitPlate.new(title, sub, chips)
-	wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	wp.custom_minimum_size = Vector2(minf(460.0, overlay_box.custom_minimum_size.x), 0)
-	overlay_box.add_child(wp)
-	overlay_box.add_child(_centred("You are spectating. The players make every choice here.", 14, GameChat.SPECTATOR_COLOR))
-
-
-## A centred, wrapping label for the stage modal.
-func _centred(text: String, fs: int, col: Color) -> Label:
-	var l := UIStyle.label(text, fs, col, true)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
-
-
-## Game history rows on the series-over screen (#66): side padding and height (px).
-const HISTORY_PAD_X := 14
-const HISTORY_ROW_H := 36
-
-
-func _render_over() -> void:
-	var view := gs.view
-	var w := 0 if view["scores"][0] > view["scores"][1] else 1
-	var forfeit: int = view.get("forfeit_by", -1)
-	if forfeit != -1:
-		w = 1 - forfeit
-	var won: bool = w == gs.me()
-	var res := UIStyle.label("VICTORY" if won else "DEFEAT", 64, UIStyle.GOLD_HI if won else UIStyle.BAD, false, true)
-	res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	res.name = "ResultTitle"
-	overlay_box.add_child(res)
-	TitleText.apply(res, TitleText.Tier.HERO if won else TitleText.Tier.HERO_DEFEAT, 64)   # D3 / #64
-	var sub := UIStyle.label("%s wins the series" % view["names"][w], 20, UIStyle.TEXT, true)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay_box.add_child(sub)
-	if forfeit != -1:
-		var ff := UIStyle.label("%s left and forfeited the series." % view["names"][forfeit], 16, UIStyle.BAD, true)
-		ff.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		overlay_box.add_child(ff)
-	# Design review #65: the score is the headline number (44 px), the loser's at 60% opacity.
-	var srow := score_row(UIStyle.label(view["names"][0], 20, UIStyle.TEXT, false, true), UIStyle.label(view["names"][1], 20, UIStyle.TEXT, false, true),
-		view["scores"], func(t: String) -> Label: return UIStyle.label(t, SCORE_SIZE, UIStyle.GOLD, false, true), 18)
-	srow.name = "ScoreRow"
-	var nums := [srow.get_child(0).get_child(1), srow.get_child(2).get_child(0)]
-	(nums[1 - w] as Control).modulate.a = LOSER_SCORE_ALPHA
-	overlay_box.add_child(srow)
-	overlay_box.add_child(GameUi.header("Game history"))
-	for h in view["history"]:
-		var hw: bool = h["winner"] == gs.me()
-		# Design review #66: a win row has a gold edge, a loss an ember edge at 50%; 14 px sides, 36 px rows.
-		var rowp := PanelContainer.new()
-		var rsb := UIStyle.flat(Color(UIStyle.PANEL_LIGHT, 0.9), Color(UIStyle.GOLD, 0.8) if hw else Color(UIStyle.BAD, 0.5), 1, 6)
-		UIStyle.pad(rsb, "lg", "xs")
-		rsb.content_margin_left = HISTORY_PAD_X
-		rsb.content_margin_right = HISTORY_PAD_X
-		if hw:
-			UIStyle.lift_style(rsb, Color(UIStyle.GOLD, 0.18), 6, 0)
-		rowp.add_theme_stylebox_override("panel", UiSurface.box(rsb, UiSurface.LEATHER, UIStyle.PANEL_GRAIN * 0.5))
-		rowp.custom_minimum_size.y = HISTORY_ROW_H
-		rowp.name = "HistoryRow"
-		overlay_box.add_child(rowp)
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 10)
-		hb.alignment = BoxContainer.ALIGNMENT_CENTER
-		rowp.add_child(hb)
-		hb.add_child(GameUi.pill("WIN" if hw else "LOSS", UIStyle.GOOD if hw else UIStyle.BAD))
-		var t := UIStyle.label("Game %d — %s won" % [h["game"], view["names"][h["winner"]]], 16, UIStyle.TEXT)
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hb.add_child(t)
-		hb.add_child(UIStyle.label("Turn %d · HP %d–%d" % [h["turns"], h["hp"][0], h["hp"][1]], 14, UIStyle.MUTED))
-	# Design review #65: the final call to action is a hero CTA (52 px high, 240 px wide).
-	var b := UIStyle.size_button(UIStyle.primary_button("Back to main menu", 18), "hero")
-	b.name = "BackToMenu"
-	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, HERO_CTA_W)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	b.pressed.connect(func(): gs.back_to_menu.emit())
-	overlay_box.add_child(b)
+	for p in 2:
+		var row: SeriesPlayerRow = sp.players[0 if p == gs.me() else 1]
+		var done := false
+		var doing := ""
+		match stage:
+			"decks":
+				done = bool(view["deck_ready"][p])
+				doing = "Choosing a deck…" if String(view.get("deck_mode", "starter")) == "starter" else "Drafting…"
+				var dp: Array = view.get("draft_progress", [])
+				if not done and dp.size() == 2 and int(dp[p].get("total", 0)) > 0:
+					var st := int(dp[p]["step"])
+					var tot := int(dp[p]["total"])
+					doing = "Confirming…" if st >= tot else "Drafting · %d of %d" % [st, tot]
+				title = stage_title("decks")
+			"rewards":
+				done = bool((view.get("rewards_done", [false, false]) as Array)[p])
+				doing = "Picking rewards"
+				title = "Choosing rewards"
+		if done:
+			row.set_status("Deck ready" if stage == "decks" else "Done", "circle-check", Gilt.GOOD)
+		else:
+			row.set_status(doing, "loader")
+	var games := sp.add_section("Games")
+	fill_games(games)
+	var c := centre_rect(frame, 104.0)
+	var col := VBoxContainer.new()
+	col.name = "SpectatorWait"
+	col.add_theme_constant_override("separation", 22)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.position = c.position
+	col.size = c.size
+	overlay_box.add_child(col)
+	col.add_child(page_header("Spectating", title, 34, true))
+	var eye := Gilt.icon_rect("eye", 40.0, Color(GameChat.SPECTATOR_COLOR, 0.9))
+	eye.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(eye)
+	var dots := WaitingDots.new("The players are choosing", 18, Gilt.MUTED)
+	col.add_child(dots)

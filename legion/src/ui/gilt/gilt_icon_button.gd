@@ -1,0 +1,50 @@
+class_name GiltIconButton
+extends BaseButton
+## A bare Lucide icon that acts as a button (no box): the main menu's settings gear, the settings
+## screen's speaker (mute) toggle. Muted at rest, pale gold on hover; a toggle can show another icon
+## while pressed (`icon_on`, e.g. "volume-x" for a muted speaker) in `color_on`.
+
+var icon_name := "settings":
+	set(v):
+		icon_name = v
+		queue_redraw()
+## Icon shown while a toggle is pressed ("" = the same icon).
+var icon_on := "":
+	set(v):
+		icon_on = v
+		queue_redraw()
+var px := 20.0
+var color := Gilt.MUTED
+var color_hover := Gilt.GOLD_L
+var color_on := Gilt.DIM
+var _hover := false
+
+
+func _init(p_icon: String = "settings", p_px: float = 20.0, p_toggle: bool = false, p_icon_on: String = "") -> void:
+	icon_name = p_icon
+	px = p_px
+	toggle_mode = p_toggle
+	icon_on = p_icon_on
+	custom_minimum_size = Vector2(p_px + 8.0, p_px + 8.0)
+	focus_mode = Control.FOCUS_NONE
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	mouse_entered.connect(func(): _hover = true; queue_redraw())
+	mouse_exited.connect(func(): _hover = false; queue_redraw())
+	toggled.connect(func(_on): queue_redraw())
+
+
+func _draw() -> void:
+	var on := toggle_mode and button_pressed
+	var name_now := icon_on if (on and icon_on != "") else icon_name
+	var ic := Gilt.icon(name_now)
+	if ic == null:
+		return
+	var col := color_on if on else color
+	if _hover:
+		col = color_hover
+	if disabled:
+		col.a *= 0.4
+	var r := Rect2((size - Vector2(px, px)) / 2.0, Vector2(px, px))
+	if _hover:
+		draw_circle(size / 2.0, px * 0.72, Color(Gilt.GOLD, 0.08))
+	draw_texture_rect(ic, r, false, col)

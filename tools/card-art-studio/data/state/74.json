@@ -1,0 +1,86 @@
+{
+  "id": 74,
+  "prompt": "A young Black mage with deep brown-black skin stands at waist-up framing in the middle of the picture. He has a plain, ordinary face, short close-cropped hair and a calm, slightly unsure expression. He holds out a flat, round grey rune stone on his open palm, as if about to hand it over. The stone is like reference image 2, a smooth pebble with simple thin rune lines glowing a small, sharp cool blue, the only bright point in the image. His robes follow reference image 1: a hooded deep burgundy robe pushed back off his head, over a dark tunic, with a dull copper-trimmed collar, a belt with a plain buckle and cloth-wrapped forearms. A small leather pouch of more stones hangs at his hip. He stands on a simple stone balcony of a mage tower at night. Behind him, rain clouds roll over a distant sleeping town of a few dark rooftops, with one faint, far-off flicker of lightning. The lower quarter is dark robe fading into shadow.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. Broad, flat-ish strokes blend softly into neighbours of similar value, so forms read first as solid, quietly lit volumes, with crisp edges only where light meets shadow. Strokes are large: a face is about a dozen, a hand five or six. Small detail is sparse, with no fine hair strands, no cross-hatching, no airbrushed gradients on the subject and no photographic detail. Values are dark and low-key with near-black shadows. Strongly saturated inky blues dominate, with a muted burgundy robe and warm-lit dark skin. The background is loose, broad, soft-edged, rounded strokes in dark blues that blend gently, lower in contrast and never blurred. The mood is humble and quiet, in a vertical 2:3 portrait composition. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A slim young mage with messy dark brown hair and a pale, quiet face stands in three-quarter view, head tilted down, eyes lowered to a small copper coin pinched between thumb and forefinger of his raised left hand, a thin crackling spark of cool blue lightning rising from it. He wears a long, loose deep navy coat with a high turned-up collar over a dark brown layered tunic with crossing straps, a grey undershirt and a wooden toggle; his other arm hangs at his side. He is framed from head to knees in a vertical 2:3 portrait composition, with open dark backdrop above his head and the coat falling to his knees below. The mood is calm, private and quietly charged. This is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. Broad strokes blend softly into neighbours of similar value, so forms read first as solid, quietly lit volumes, with a few crisp edges where light meets shadow. A face is about a dozen strokes, a hand five or six, and small detail is sparse: no fine hair strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render. The values are low-key, with near-black darks and lit skin reaching only a middle value, apart from the small, sharp blue glow of the spark. The palette is saturated inky blue with muted warm skin. The background is calm, loose, soft-edged, rounded strokes of dark blue and near-black that blend gently into each other. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T02:26:30"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T02:26:30",
+  "rounds": [
+    {
+      "id": "20261205-022233-059c",
+      "created": "2026-12-05T02:23:01",
+      "mode": "new",
+      "notes": "A simple mage in robes similar to #16, holding a rune stone and he should be dressed more like a mage, with an interesting background, he is african american with black skin",
+      "reference": "",
+      "card_refs": [
+        16,
+        83
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        133,
+        130
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young Black mage with deep brown-black skin stands at waist-up framing in the middle of the picture. He has a plain, ordinary face, short close-cropped hair and a calm, slightly unsure expression. He holds out a flat, round grey rune stone on his open palm, as if about to hand it over. The stone is like reference image 2, a smooth pebble with simple thin rune lines glowing a small, sharp cool blue, the only bright point in the image. His robes follow reference image 1: a hooded deep burgundy robe pushed back off his head, over a dark tunic, with a dull copper-trimmed collar, a belt with a plain buckle and cloth-wrapped forearms. A small leather pouch of more stones hangs at his hip. He stands on a simple stone balcony of a mage tower at night. Behind him, rain clouds roll over a distant sleeping town of a few dark rooftops, with one faint, far-off flicker of lightning. The lower quarter is dark robe fading into shadow.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector. Broad, flat-ish strokes blend softly into neighbours of similar value, so forms read first as solid, quietly lit volumes, with crisp edges only where light meets shadow. Strokes are large: a face is about a dozen, a hand five or six. Small detail is sparse, with no fine hair strands, no cross-hatching, no airbrushed gradients on the subject and no photographic detail. Values are dark and low-key with near-black shadows. Strongly saturated inky blues dominate, with a muted burgundy robe and warm-lit dark skin. The background is loose, broad, soft-edged, rounded strokes in dark blues that blend gently, lower in contrast and never blurred. The mood is humble and quiet, in a vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261205-022233-059c-1.png",
+        "20261205-022233-059c-2.png",
+        "20261205-022233-059c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261205-021852-4114",
+      "created": "2026-12-05T02:19:39",
+      "mode": "change",
+      "notes": "He should be holding a rune stone and he should be dressed more like a mage, with a more interesting background, and have black skin",
+      "reference": "current",
+      "card_refs": [
+        83
+      ],
+      "imagination": 3,
+      "sent_reference": "20261205-021852-4114-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A slim young Black mage with deep brown skin, messy short dark hair and a quiet, calm face stands in three-quarter view, head tilted down, eyes lowered to a small rune stone on the fingertips of his raised left hand. The stone is a flat, rounded grey pebble like reference image 2, carved with a simple circle-and-diamond rune glowing faint pale blue, with one thin blue spark flickering above it. He wears a plain deep navy mage's robe with wide sleeves and a hood fallen back on his shoulders, belted with a dark brown sash and a small pouch; his other arm hangs at his side. Behind him is a modest study at night: a tall window showing a distant storm with a faint lightning flash, a shelf of books and jars, and a single candle on a desk. He is framed head to knees in a vertical 2:3 portrait composition, with dim rafters above and the robe hem on wooden floorboards below. The mood is calm, private and quietly charged. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Broad strokes blend softly into neighbours of similar value, so forms read as solid, quietly lit volumes, with a few crisp edges where light meets shadow. A face is about a dozen strokes and a hand five or six. There are no fine hair strands, no cross-hatching, no airbrushed gradients on the subject and no photographic or glossy detail. Values are low-key with near-black darks, and lit planes reach only a middle value except for the rune's small sharp blue glow. Saturated inky blues dominate, with warm brown light on his skin. The room is painted in loose, broad, soft-edged rounded strokes of dark blue that blend gently, lower in contrast and detail than the mage. No text, no frame, no border.",
+      "images": [
+        "20261205-021852-4114-1.png",
+        "20261205-021852-4114-2.png",
+        "20261205-021852-4114-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T02:26:30",
+      "action": "replaced",
+      "round": "20261205-022233-059c",
+      "option": 3,
+      "backup": "20261205-022630.webp",
+      "prev_prompt": "A slim young mage with messy dark brown hair and a pale, quiet face stands in three-quarter view, head tilted down, eyes lowered to a small copper coin pinched between thumb and forefinger of his raised left hand, a thin crackling spark of cool blue lightning rising from it. He wears a long, loose deep navy coat with a high turned-up collar over a dark brown layered tunic with crossing straps, a grey undershirt and a wooden toggle; his other arm hangs at his side. He is framed from head to knees in a vertical 2:3 portrait composition, with open dark backdrop above his head and the coat falling to his knees below. The mood is calm, private and quietly charged. This is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D, not flat vector. Broad strokes blend softly into neighbours of similar value, so forms read first as solid, quietly lit volumes, with a few crisp edges where light meets shadow. A face is about a dozen strokes, a hand five or six, and small detail is sparse: no fine hair strands, no cross-hatching, no airbrushed gradients on the subject, no photographic detail, no glossy render. The values are low-key, with near-black darks and lit skin reaching only a middle value, apart from the small, sharp blue glow of the spark. The palette is saturated inky blue with muted warm skin. The background is calm, loose, soft-edged, rounded strokes of dark blue and near-black that blend gently into each other. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from broad, flat-ish strokes that mostly blend softly into neighbours of similar value and colour, so forms read first as solid, quietly lit volumes, with a few crisp edges only where light meets shadow and slightly more broken marks as a light accent where a surface has texture. Strokes are large against the whole picture, a face is about a dozen and a hand five or six, and small detail is sparse: no fine individual hair strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The values are dark and low-key throughout, with most of the image in deep shadow, the darks near-black, and even the brightest lit planes only reaching a middle value, apart from one small, sharp point of cool glowing light. The colour is strongly saturated, with deep inky blues and blue-blacks dominating and muted warm tones on lit skin, under a dim, moody light that leaves strong contrast between the few lit planes and the surrounding dark. The background is a calm, painted backdrop of loose, broad, soft-edged, rounded brush strokes in dark saturated blues and near-black that sweep and blend gently into each other, lower in contrast and detail than the subject, never blurred, angular or photographic.",
+  "style_from": "74.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -1,0 +1,36 @@
+{
+  "id": 120,
+  "prompt": "A young woman earth mage stands in a dark forest, a quiet, modest apprentice shown from the knees up. She wears a loose moss-green hooded robe with wide sleeves and a simple brown cloth sash. Brown hair frames her calm face, turned toward her raised left hand, where a small green sprout curls in a glowing spiral above her open palm. Her other hand grips a tall, twisted wooden staff with a few small leaves. Dark green foliage surrounds her. It is a vertical 2:3 portrait composition, with dark leaves above the hood and the robe and staff continuing down below the sash. A hand-painted 2D digital painting with soft brush texture inside every shape, not a 3D render and not flat vector art. Medium-sized strokes, a face in about a dozen and a hand in five or six, blend into neighbours of similar value, so forms read first as solid, gently lit volumes. Edges are mostly soft, with a few crisp contours. Slightly broken marks appear only lightly on the staff and leaves. Skin and cloth stay calm and blended, with sparse small detail, no fine strands, no cross-hatching and no glossy render. The picture is low-key, with near-black darks. The brightest lights reach only middle brightness on her skin and the sprout's soft, saturated green glow. Rich cool greens and blue-teal shadows sit against warm muted skin and earth tones. The background is painted loosely with broad, soft, rounded, blending strokes, darker and calmer than her, with no blur or bokeh. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172403-3907",
+      "created": "2026-12-05T17:24:44",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172403-3907-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young woman earth mage, a quiet, modest apprentice, stands in a dark forest, kept exactly as in the reference at the centre of a vertical 2:3 portrait composition. She wears a loose moss-green hooded robe with the hood up, wide sleeves and a simple knotted brown cloth sash. Brown hair frames her calm face, turned toward her raised left hand, where a small green sprout curls in a glowing spiral above her open palm. Her right hand grips a tall, twisted wooden staff with a few small leaves. Above, the scene extends into dark forest canopy with a few large leaf shapes over the hood. Below, the robe falls to her knees and the staff continues down toward shadowy undergrowth. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not a 3D render and not flat vector art. Medium-sized strokes, a face in about a dozen and a hand in five or six, blend into neighbours of similar value, so forms read first as solid, gently lit volumes. Edges are mostly soft with a few crisp contours. Slightly broken marks are only a light accent on the staff and leaves. Skin and cloth stay calm and blended, with sparse small detail, no fine strands, no cross-hatching and no glossy render. The picture is low-key with near-black darks. The brightest lights reach only middle brightness on her skin and the sprout's soft, saturated green glow. Rich cool greens and blue-teal shadows sit against warm muted skin and earth tones. The background is painted loosely with broad, soft-edged, rounded, blending strokes, darker and calmer than her, with no blur or bokeh. No text, no frame, no border.",
+      "images": [
+        "20261205-172403-3907-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art; the subject is built from medium-sized strokes, a face in about a dozen and a hand in five or six, that mostly blend into neighbours of similar value and colour, so forms read first as solid, gently lit volumes and the strokes second. Edges are mostly soft with a few crisp ones where the light catches a contour; slightly broken marks appear only as a light accent on textured surfaces, while skin, cloth and large planes stay calm and blended, with sparse small detail, no fine individual strands, no cross-hatching and no photographic detail or glossy render. The picture is low-key and dark overall: darks sink to near-black, most of the image sits in deep shadowy mid-darks, and the brightest lights reach only about middle brightness on the subject's lit skin and on one small glowing light source that casts a soft, saturated local glow. Colour is moderately saturated, with cool deep greens and blue-teal shadows set against warm muted skin and earth tones, rich rather than greyed. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, darker, lower in contrast and less detailed than the subject, like the painted backdrop of a fantasy illustration, with visible soft brush texture and no blur, bokeh, fog or lens effects.",
+  "style_from": "120.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

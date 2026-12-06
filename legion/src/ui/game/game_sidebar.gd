@@ -1,14 +1,17 @@
 class_name GameSidebar
 extends RefCounted
-## Right-hand column of the match screen: game log (top), card details / own pile list
-## (middle) and the turn panel (bottom), or the series summary between games.
+## Right-hand column of the match screen (Gilt field, owner 5 Dec 2026; field.png): three framed Gilt
+## panels 312 px wide, 12 px apart, 20 px from the window's top, right and bottom edges: the game log
+## (top), card details / own pile list (middle) and the turn panel (bottom); the series summary between games.
 
 ## The host screen this component works on.
 var gs: GameScreen
 ## Root of the sidebar column.
 var side_root: Control
-## The turn number (J7: not whose turn it is; the player plates mark that).
+## The turn number (J7) in Cinzel, under the eyebrow.
 var turn_title: Label
+## The eyebrow over it: whose turn ("YOUR TURN", "BEN'S TURN").
+var turn_eyebrow: Label
 ## Secondary turn text.
 var turn_note: Label
 ## Game and turn clock beside the turn title (C2).
@@ -17,7 +20,7 @@ var clock_view: DuelClockView
 var pips: PhasePips
 ## Turn-bar row: the phase button, or the state chip while a choice is pending.
 var brow: HBoxContainer
-## Advance-phase button.
+## Advance-phase button (the primary Gilt banner button, field.png "GO TO BATTLE").
 var phase_btn: Button
 ## #41: its "do this next" cue (breathing rim and sweep) while nothing else is left to do.
 var cta: CtaCue
@@ -28,7 +31,7 @@ var state_chip: PanelContainer
 ## Text of the state chip.
 var state_label: Label
 ## Series score panel.
-var series_panel: PanelContainer
+var series_panel: Container
 ## Content of the series panel.
 var series_box: VBoxContainer
 ## The turn panel (turn title, phase track, the main action); hidden between games (#49: it only
@@ -37,9 +40,9 @@ var turn_panel: Control
 ## The series medallion while no game is being played (#49).
 var medallion: SeriesMedallion
 ## Panel holding the card details.
-var details_panel: PanelContainer
+var details_panel: Container
 ## Panel holding the game log.
-var log_panel: PanelContainer
+var log_panel: Container
 ## Hash of the series summary last rendered (0 forces a re-render).
 var series_sig: int = 0
 ## FB-11 (owner, 3 Dec 2026): the red rim drawn over the phase button while it skips the Battle Phase
@@ -83,33 +86,43 @@ func _init(screen: GameScreen) -> void:
 ## Builds the sidebar column (with the details and log panels of their components).
 func build() -> void:
 	side_root = Control.new()
+	side_root.name = "Sidebar"
 	side_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gs.add_child(side_root)
 	var col := VBoxContainer.new()
+	col.name = "Column"
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# M batch (owner, 10 Nov): the panels run right up to the screen's edges (no table showing round
-	# them) with only a hairline xs gap between sections. Replaces D5 / #109's HUD-safe outer margin.
 	col.offset_left = 0
-	col.offset_right = 0
-	col.offset_top = 0
-	col.offset_bottom = 0
-	UIStyle.pad(col, "xs")
+	col.offset_right = -FieldGeo.SIDE_RIGHT
+	col.offset_top = FieldGeo.LOG_Y
+	col.offset_bottom = -FieldGeo.SIDE_RIGHT
+	col.add_theme_constant_override("separation", int(FieldGeo.SIDE_GAP))
 	side_root.add_child(col)
-	# Turn bar
-	var tp := GameUi.side_panel()
+	# Turn panel (field.png "Turn Panel"): eyebrow and turn number with the timer box at the right, the
+	# phase segments, then the primary action.
+	var tp := GameUi.gilt_panel()
+	tp.name = "TurnPanel"
+	tp.custom_minimum_size = Vector2(0, FieldGeo.TURN_H)
 	turn_panel = tp
 	col.add_child(tp)
 	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 6)
+	tv.add_theme_constant_override("separation", 14)
 	tp.add_child(tv)
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 10)
 	tv.add_child(title_row)
-	turn_title = UIStyle.label("", 19, UIStyle.TEXT, false, true)
+	var titles := VBoxContainer.new()
+	titles.add_theme_constant_override("separation", 2)
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_row.add_child(titles)
+	turn_eyebrow = Gilt.eyebrow("", 12, Gilt.GOLD, 4.0)
+	turn_eyebrow.clip_text = true
+	turn_eyebrow.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	titles.add_child(turn_eyebrow)
+	turn_title = Gilt.heading("", 22, Gilt.IVORY, 3.0)
 	turn_title.clip_text = true
-	turn_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	turn_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title_row.add_child(turn_title)
+	titles.add_child(turn_title)
 	clock_view = DuelClockView.new()
 	clock_view.visible = false
 	title_row.add_child(clock_view)
@@ -117,9 +130,11 @@ func build() -> void:
 	tv.add_child(pips)
 	brow = HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 6)
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_child(brow)
-	phase_btn = UIStyle.primary_button("", 16)
-	phase_btn.custom_minimum_size = Vector2(0, 44)
+	phase_btn = FieldButton.primary("", 16)
+	phase_btn.name = "PhaseButton"
+	phase_btn.custom_minimum_size = Vector2(0, 52)
 	phase_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	phase_btn.pressed.connect(func(): gs.send({"t": "next_phase"}))
 	brow.add_child(phase_btn)
@@ -128,26 +143,30 @@ func build() -> void:
 	blocked_rim = BlockedRim.new()
 	phase_btn.add_child(blocked_rim)
 	# Status line (NOT a button, design review #40): shown instead of the phase button while a choice
-	# is pending or it is not this player's move. An engraved F3 inset with italic MUTED text, so a
-	# status never shares the call-to-action's look; when the choice is the player's, a gold arrow
-	# bobs towards the prompt pane on the left of the board.
+	# is pending or it is not this player's move: an ink well with italic text; when the choice is the
+	# player's, a gold arrow bobs towards the prompt panel on the left.
 	state_chip = PanelContainer.new()
-	var cs := UIStyle.inset_style(Color(UIStyle.PANEL_INK, 0.92))
-	UIStyle.pad(cs, "md", "sm")
+	var cs := StyleBoxFlat.new()
+	cs.bg_color = Gilt.INK
+	cs.border_color = Gilt.LINE_SOFT
+	cs.set_border_width_all(1)
+	cs.set_corner_radius_all(3)
+	cs.anti_aliasing = true
+	cs.content_margin_left = 12
+	cs.content_margin_right = 12
 	state_chip.add_theme_stylebox_override("panel", cs)
 	state_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	state_chip.custom_minimum_size = Vector2(0, 44)
+	state_chip.custom_minimum_size = Vector2(0, 52)
 	state_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	state_chip.visible = false
 	var srow := HBoxContainer.new()
-	UIStyle.pad(srow, "sm")
+	srow.add_theme_constant_override("separation", 8)
 	srow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	state_chip.add_child(srow)
 	state_arrow = PromptArrow.new()
 	state_arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	srow.add_child(state_arrow)
-	state_label = UIStyle.label("", 14, UIStyle.MUTED)
-	state_label.add_theme_font_override("font", UIStyle.font_italic())
+	state_label = Gilt.eyebrow("", 16, Gilt.MUTED, 1.0)
 	state_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	state_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -155,11 +174,11 @@ func build() -> void:
 	state_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	srow.add_child(state_label)
 	brow.add_child(state_chip)
-	turn_note = UIStyle.label("", 13, Color("ff9ff3"), true)
+	turn_note = Gilt.body("", 13, Color("ff9ff3"), true)
 	turn_note.visible = false
 	tv.add_child(turn_note)
 	# Series summary (deck selection, rewards, between games, series over)
-	series_panel = GameUi.side_panel()
+	series_panel = GameUi.gilt_panel()
 	series_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(series_panel)
 	series_box = VBoxContainer.new()
@@ -172,7 +191,7 @@ func build() -> void:
 	col.move_child(tp, col.get_child_count() - 1)
 
 
-## Pins the column to the right edge, scaled by the screen's sidebar factor.
+## Pins the column to the right edge (field.png: x 1268 on the 1600 frame).
 func layout(w: float, h: float) -> void:
 	side_root.scale = Vector2(gs.side_k, gs.side_k)
 	side_root.position = Vector2(w - gs.sidebar_w, 0)
@@ -183,13 +202,13 @@ func layout(w: float, h: float) -> void:
 	log_panel.custom_minimum_size.y = log_height(_col_h, GameLog.expanded(), GameLog.hidden())
 
 
-## #48 / H11 (owner, 21 Oct): the game log takes LOG_SHARE of the sidebar's height (at least
-## LOG_MIN_H) by default, or LOG_SHARE_TALL (at least LOG_MIN_TALL, a little more than the 0.28 / 180
-## it used to have) once the viewer expands it; the card details below get the rest.
-const LOG_SHARE := 0.22
+## #48 / H11: the game log's height in a window `col_h` tall: the design's 232 px on the 1000 px frame
+## (LOG_SHARE), at least LOG_MIN_H; the taller choice LOG_SHARE_TALL (at least LOG_MIN_TALL); the
+## card details below get the rest.
+const LOG_SHARE := 0.232
 const LOG_MIN_H := 150.0
-const LOG_SHARE_TALL := 0.34
-const LOG_MIN_TALL := 220.0
+const LOG_SHARE_TALL := 0.36
+const LOG_MIN_TALL := 240.0
 
 ## Sidebar height (layout px) of the last layout, and the log's height tween.
 var _col_h: float = 0.0
@@ -243,12 +262,18 @@ func render_turnbar() -> void:
 	if not in_game:
 		# Between games / before the first game nothing of the finished game's turn state is shown.
 		turn_title.text = gs.overlays.stage_title(stage) if stage != "" else "Series"
+		turn_eyebrow.text = ""
 		turn_note.visible = false
 		return
 	var owner_name: String = gs.pv(mv["active"])["name"]
 	# J7 (owner, 22 Oct): the turn number only; the player plates already mark whose turn it is, and
 	# the name ran into the clock.
 	turn_title.text = "Turn %d" % mv["turn"]
+	turn_eyebrow.text = turn_eyebrow_text(int(mv["active"]))
+	# A long name keeps the whole eyebrow: tighter tracking and a smaller size before it would clip.
+	var long_name := turn_eyebrow.text.length() > 16
+	turn_eyebrow.add_theme_font_override("font", Gilt.label_font(1.5 if long_name else 4.0))
+	turn_eyebrow.add_theme_font_size_override("font_size", 11 if long_name else 12)
 	pips.phase = mv["phase"]
 	pips.queue_redraw()
 	var pd := gs.pending()
@@ -277,7 +302,7 @@ func render_turnbar() -> void:
 		elif mv["resolving"]:
 			chip = "Resolving…"
 		else:
-			chip = "%s's turn" % owner_name
+			chip = "Watching…"   # the eyebrow names whose turn it is
 		state_chip.visible = true
 		phase_btn.visible = false
 		state_label.text = chip
@@ -298,7 +323,7 @@ func render_turnbar() -> void:
 		else:
 			chip = "Opponent is responding…" if resp else "Opponent is choosing…"
 	elif mv["active"] != gs.me():
-		chip = "Opponent's turn"
+		chip = "Waiting…"   # the eyebrow above already names whose turn it is
 	elif mv["resolving"]:
 		chip = "Resolving…"
 	elif label == "":
@@ -312,7 +337,7 @@ func render_turnbar() -> void:
 	state_label.text = chip
 	state_label.add_theme_color_override("font_color", UIStyle.TEXT if chip_mine else UIStyle.MUTED)
 	state_arrow.visible = chip_mine
-	phase_btn.text = label
+	phase_btn.text = label.trim_suffix(" Phase")   # field.png: "GO TO BATTLE"
 	phase_btn.disabled = not ok
 	cta.set_on(chip == "" and ok and nothing_left(mv.get("actions", [])))
 	phase_btn.tooltip_text = tip
@@ -321,6 +346,16 @@ func render_turnbar() -> void:
 	var note := ""
 	turn_note.text = note
 	turn_note.visible = note != ""
+
+
+## The turn panel's eyebrow for active seat `active`: "YOUR TURN", or "<NAME>'S TURN" (the opponent's, or
+## either player's for a spectator).
+func turn_eyebrow_text(active: int) -> String:
+	if active == gs.me() and not gs.is_spectator():
+		return "YOUR TURN"
+	if not gs.is_spectator() and not gs.is_hotseat():
+		return "OPPONENT'S TURN"
+	return ("%s's turn" % String(gs.pv(active)["name"])).to_upper()
 
 
 ## FB-11: true while the local player's own turn skips its Battle Phase (Instant Gratification). Read
@@ -373,7 +408,7 @@ func render_series() -> void:
 		return
 	series_sig = sig
 	GameUi.clear(series_box)
-	series_box.add_child(GameUi.header("Series"))
+	series_box.add_child(GameUi.gilt_header("Series"))
 	var names: Array = view["names"]
 	var history: Array = view.get("history", [])
 	# #49: the Best-of medallion with one socket per game (won / lost gems, the next one breathing).
@@ -391,7 +426,7 @@ func render_series() -> void:
 		series_box.add_child(_seat_plate(p, String(names[p]) + ("  (you)" if p == gs.me() and not gs.is_spectator() else ""), int(view["scores"][p]), stage, bool(view["deck_ready"][p])))
 	if not history.is_empty():
 		series_box.add_child(_gap(UIStyle.sp("md")))
-		series_box.add_child(GameUi.header("Games"))
+		series_box.add_child(GameUi.gilt_header("Games"))
 	# L26: one row per game, its gem in the winner's colour (it was a plain line of text).
 	for h in history:
 		var w := int(h["winner"])

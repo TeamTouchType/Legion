@@ -1,0 +1,95 @@
+{
+  "id": 60,
+  "prompt": "Rotmaw Risen, a colossal hunched monster of grey-black hide and jutting bone plates rising from dark ground to fill most of the frame, with a broad skull, small deep-set eyes and a vast jagged maw splitting its face. It holds both great clawed hands forward at chest height, in the middle third: one cradles a small, steady pool of warm gold light (blessing), the other a pool of deep crimson-violet light (curse). Each lights its own side of the body. Behind it is a barren night plain under a heavy sky, and the lower quarter is simple dark ground. The mood is dread and power. This is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D and not flat vector. The subject is built from short, flat, angular, chisel-like strokes with hard edges, moderately dense and rough, with no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The sky and ground are broad, soft-edged, rounded, gently blended strokes in a few large low-contrast shapes, with no blur or fog. The values are dark and low-key with near-black shadows, slate and blue-grey darks, and gold and crimson as the brightest notes, with no green. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:02:13",
+  "rounds": [
+    {
+      "id": "20261204-215215-86c2",
+      "created": "2026-12-04T21:52:39",
+      "mode": "new",
+      "notes": "No poison affiliation, no green colour or swamp affiliation, still large epic and dark, focus on his buff and debuff nature, good and bad",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        68,
+        125
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Rotmaw Risen, a colossal hunched monster of grey-black hide and jutting bone plates rising from dark ground to fill most of the frame, with a broad skull, small deep-set eyes and a vast jagged maw splitting its face. It holds both great clawed hands forward at chest height, in the middle third: one cradles a small, steady pool of warm gold light (blessing), the other a pool of deep crimson-violet light (curse). Each lights its own side of the body. Behind it is a barren night plain under a heavy sky, and the lower quarter is simple dark ground. The mood is dread and power. This is a hand-painted 2D digital painting with visible brush texture in every shape, not low-poly 3D and not flat vector. The subject is built from short, flat, angular, chisel-like strokes with hard edges, moderately dense and rough, with no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The sky and ground are broad, soft-edged, rounded, gently blended strokes in a few large low-contrast shapes, with no blur or fog. The values are dark and low-key with near-black shadows, slate and blue-grey darks, and gold and crimson as the brightest notes, with no green. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261204-215215-86c2-1.png",
+        "20261204-215215-86c2-2.png",
+        "20261204-215215-86c2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261204-213808-b759",
+      "created": "2026-12-04T21:38:45",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "swatch",
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Rotmaw Risen, a hunched monster of black mud and pale bone rising waist-deep from still swamp water, its broad chest split by one huge lipless jaw, centred in the middle third of a vertical 2:3 portrait composition. One open hand lifts a small orb of acid yellow-green light, and the other hangs low with one dark drop falling from its claws. Behind it is a quiet dusk marsh in a few large shapes, and the lower quarter is plain dark water. The mood is patient and ominous. Hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat, angular, chisel-like hard-edged strokes, about a dozen to a hand, with moderately dense rough detail but no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The background uses broad, soft-edged, rounded blending strokes with low contrast, not faceted, and no blur or fog. Values are dark and low-key with near-black accents and strong contrast. Colour is moderately saturated slate, brown and olive, with the orb as the brightest note. No text, no frame, no border.",
+      "images": [
+        "20261204-213808-b759-1.png",
+        "20261204-213808-b759-2.png",
+        "20261204-213808-b759-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-212953-209b",
+      "created": "2026-12-04T21:30:24",
+      "mode": "new",
+      "notes": "",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Rotmaw Risen, a hulking rotting monster of bark, roots and fungus shelves, stands still and watchful in the centre of the frame. Its chest splits into a wide jagged maw glowing faintly lime-green. One clawed hand lifts a single luminous lime pod, and the other lets one dark drop fall. It stands in a quiet misty swamp at dusk, and the lower quarter is plain dark ground. Vertical 2:3 portrait composition with the focal point in the middle third. Hand-painted 2D digital painting with visible palette-knife-like brush texture inside every shape (not low-poly 3D, not flat vector). The subject is built from short, flat, angular strokes with mostly hard edges: a clawed hand is roughly a dozen strokes, and moss is loose tapering dabs. There are no fine fibres, no cross-hatching, no smooth gradients on the subject and no glossy 3D render. The image is dark and low-key, with near-black crevices and strong local contrast where light catches edges. Moderately saturated earthy browns, mossy olive and slate blue-grey sit against a soft acid lime-green rim glow. The background is smooth, soft, low-contrast and out of focus. Calm, ominous mood. no text, no frame, no border.",
+      "images": [
+        "20261204-212953-209b-1.png",
+        "20261204-212953-209b-2.png",
+        "20261204-212953-209b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:02:13",
+      "action": "replaced",
+      "round": "20261204-215215-86c2",
+      "option": 2,
+      "backup": "20261204-220212.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector): the subject is built from many short, flat, angular, chisel-like strokes with hard edges, layered so that a hand takes ten to fifteen strokes and a face about a dozen, giving moderately dense, rough detail on the subject and what it touches but no fine individual strands, no cross-hatching, no smooth gradients on the subject, no photographic detail and no glossy render. The background and every large quiet area are painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other, simplified into a few large swirling shapes with low contrast and little detail, like the painted backdrop of a fantasy illustration, with soft visible brush texture; they are not angular, faceted or mosaic-like, and there is no depth-of-field blur, bokeh, realistic fog or lens effect. Values are dark and low-key: most of the picture sits in deep shadow tones, the darkest accents are near-black, mid-tones stay dim, and only small areas reach light values, so keep the shadows deep and the overall contrast strong rather than lifting the darks. Colour is moderately saturated, with cool blue-grey and slate darks and muted earthy browns and olive greens, broken by small, intense pools of acid yellow-green light that are the most saturated and brightest notes in the image. The light comes mainly from these luminous accents and a dim cool ambient light, catching the edges of the angular strokes on the subject while the rest falls into rich dark shadow.",
+  "style_from": "60.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

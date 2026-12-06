@@ -1,0 +1,78 @@
+{
+  "id": 183,
+  "prompt": "Yamata, an eight-headed fire serpent spirit about the height of a two-storey house, rises from a wide fire pit dug into open ground, filling much of the frame. Exactly eight true snake heads fan out, four left and four right. Each has dark charcoal scales, a wedge-shaped skull, glowing orange eyes and open fanged jaws. Thick coils loop over the stone-ringed rim through swirling ribbons of flame. A few dark standing stones with faint orange glyphs circle the pit, and a timber hut beside it stands shoulder-high to the lowest coils, showing his size. Charred offerings lie at the rim. Behind, a dusk valley holds misty cliffs, trees and thin waterfalls under a stormy sky. Vertical 2:3 portrait composition, low angle, menacing and powerful. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. On the subject, short strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with crisp and soft edges and broken marks only as an accent on the scales. Strokes are large and small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no glossy rendering. Dark and low-key, near-black shadows, strong contrast, highlights short of white. A moderately saturated orange firelight against slate blues and charcoal casts warm rim light. The cliffs, sky and ground are painted loosely with broad, soft, rounded, gently blended strokes in lower contrast, with no blur or fog effects. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Yamata, an eight-headed serpent spirit of fire with long coiling necks of dark charcoal scales, rises from a burning stepped stone altar. Each head wears a pale horned skull mask, and under each jaw hangs a small glowing flame like a lantern. The necks spread in a fan against a large faint ring of orange light. Thick body coils loop around the altar, and ribbons of orange flame swirl through and around them. A bright fire burns at the altar's top, above a central stairway flanked by dark standing stones marked with glowing orange glyphs. Behind it, tall misty cliffs with trees and thin waterfalls rise into a stormy slate-blue sky. Vertical 2:3 portrait composition: the sky and swirling flame continue above the heads, and the stairway, stones and low clouds continue below. The mood is menacing and majestic. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject the brushwork is lively, with short broken strokes that mostly blend into neighbours of a similar value, so forms read first as solid, lit volumes, with a mix of crisp and soft edges. Strokes are large against the whole picture and small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no glossy rendering. The picture is dark and low-key, with near-black shadows and strong contrast. Moderately saturated orange glow cuts against cool slate blues and charcoal, casting warm rim light on nearby edges. The cliffs, sky and clouds are painted loosely with broad, soft, rounded, gently blended strokes, lower in contrast, with no blur or fog effects. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T00:54:37"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T00:54:37",
+  "rounds": [
+    {
+      "id": "20261205-005309-4aae",
+      "created": "2026-12-05T00:53:31",
+      "mode": "change",
+      "notes": "Don't have him atop a mountain, have him emerging from a regular fire pit on the ground, his scale should be much smaller, no more than the size of a house",
+      "reference": "20261205-004827-f8a2/1",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-005309-4aae-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Yamata, an eight-headed fire serpent spirit about the height of a two-storey house, rises from a wide fire pit dug into open ground, filling much of the frame. Exactly eight true snake heads fan out, four left and four right. Each has dark charcoal scales, a wedge-shaped skull, glowing orange eyes and open fanged jaws. Thick coils loop over the stone-ringed rim through swirling ribbons of flame. A few dark standing stones with faint orange glyphs circle the pit, and a timber hut beside it stands shoulder-high to the lowest coils, showing his size. Charred offerings lie at the rim. Behind, a dusk valley holds misty cliffs, trees and thin waterfalls under a stormy sky. Vertical 2:3 portrait composition, low angle, menacing and powerful. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. On the subject, short strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes, with crisp and soft edges and broken marks only as an accent on the scales. Strokes are large and small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no glossy rendering. Dark and low-key, near-black shadows, strong contrast, highlights short of white. A moderately saturated orange firelight against slate blues and charcoal casts warm rim light. The cliffs, sky and ground are painted loosely with broad, soft, rounded, gently blended strokes in lower contrast, with no blur or fog effects. No text, no frame, no border.",
+      "images": [
+        "20261205-005309-4aae-1.png",
+        "20261205-005309-4aae-2.png",
+        "20261205-005309-4aae-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261205-004827-f8a2",
+      "created": "2026-12-05T00:49:13",
+      "mode": "change",
+      "notes": "Replace the masks with snake heads, make sure there's 8 of them, and make him smaller, and remove th lanterns they are holding in their mouths",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261205-004827-f8a2-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Yamata, an eight-headed fire serpent spirit, rises from a burning stepped stone altar. He sits smaller in the frame, with open stormy sky around him, yet remains the imposing focus. He has exactly eight true snake heads, four fanning left and four right. Each has dark charcoal scales, a wedge-shaped skull, glowing orange eyes and open fanged jaws, with nothing held in the mouths. Long coiling necks spread against a faint ring of orange light, and thick coils loop around the altar through swirling ribbons of flame. A bright fire burns atop the altar above a central stairway flanked by dark standing stones with glowing orange glyphs. Misty cliffs with trees and thin waterfalls rise behind. Vertical 2:3 portrait composition from a low angle: sky and flame continue above, and the stairway, stones and low clouds continue below. Menacing and majestic. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. On the subject, lively short strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with crisp and soft edges and broken marks only on scales. Strokes are large and small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no glossy rendering. The picture is dark and low-key, with near-black shadows, strong contrast and highlights short of white. Moderately saturated orange glow against slate blues and charcoal casts warm rim light. Cliffs, sky and clouds are painted loosely with broad, soft, rounded, gently blended strokes, lower in contrast, no blur or fog effects. No text, no frame, no border.",
+      "images": [
+        "20261205-004827-f8a2-1.png",
+        "20261205-004827-f8a2-2.png",
+        "20261205-004827-f8a2-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T00:54:37",
+      "action": "replaced",
+      "round": "20261205-005309-4aae",
+      "option": 2,
+      "backup": "20261205-005437.webp",
+      "prev_prompt": "Yamata, an eight-headed serpent spirit of fire with long coiling necks of dark charcoal scales, rises from a burning stepped stone altar. Each head wears a pale horned skull mask, and under each jaw hangs a small glowing flame like a lantern. The necks spread in a fan against a large faint ring of orange light. Thick body coils loop around the altar, and ribbons of orange flame swirl through and around them. A bright fire burns at the altar's top, above a central stairway flanked by dark standing stones marked with glowing orange glyphs. Behind it, tall misty cliffs with trees and thin waterfalls rise into a stormy slate-blue sky. Vertical 2:3 portrait composition: the sky and swirling flame continue above the heads, and the stairway, stones and low clouds continue below. The mood is menacing and majestic. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject the brushwork is lively, with short broken strokes that mostly blend into neighbours of a similar value, so forms read first as solid, lit volumes, with a mix of crisp and soft edges. Strokes are large against the whole picture and small detail is sparse: no fine strands, no cross-hatching, no airbrushed gradients on the subject, no glossy rendering. The picture is dark and low-key, with near-black shadows and strong contrast. Moderately saturated orange glow cuts against cool slate blues and charcoal, casting warm rim light on nearby edges. The cliffs, sky and clouds are painted loosely with broad, soft, rounded, gently blended strokes, lower in contrast, with no blur or fog effects. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject the brushwork is lively, with plenty of short, broken strokes. Most of them blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second, with a mix of crisp and soft edges. Broken marks are an accent on textured surfaces, and smoother surfaces are calmer and more blended. Strokes are large against the whole picture (a hand would be five or six strokes), and small detail is sparse: no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy rendering. The picture is dark and low-key, with true near-black shadows, strong contrast and highlights that stop well short of white. Moderately saturated warm orange glow cuts against deep cool slate blues and charcoal greys, and the light comes from glowing sources that cast warm rim light on nearby edges while the rest stays in shadow. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, with no blur, bokeh, realistic fog or lens effects.",
+  "style_from": "183.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

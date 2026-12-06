@@ -1,0 +1,56 @@
+{
+  "id": 199,
+  "prompt": "Angered Komodo, a huge charcoal-grey komodo dragon banded with ochre-gold stripes, lunges toward the right in a low crouch at the centre of a vertical 2:3 portrait composition, with its whole body inside the frame, including the arched tail tip and the forked tongue. A crest of dark spines runs down its neck and back, and its tail arcs up over its body. Its jaws gape in a furious hiss, showing ivory fangs, an ember-orange throat, a long red forked tongue and a glaring amber eye. Blood-red wounds score its flank and foreleg. Its claws grip a broken round shield on a heap of fallen spears, shields and blood-stained red cloth. Behind it stand leaning spear poles, tattered red banners and an orange fire glow along a ruined skyline. Above, smoky slate sky and dark smoke continue upward past the tops of the poles and banners. Below, the heap of spears, shields and red cloth continues to the bottom edge. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Short lively strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with livelier accents on the scales and spines and a mix of crisp and soft edges. There are no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The palette is dark and low-key, with deep charcoal and near-black shadows against moderately saturated ochre-gold, blood red and ember orange, and the lights stay warm, never white. The background is painted loosely in broad, soft, rounded, gently blended strokes, with lower contrast and less detail than the subject. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Angered Komodo, a huge charcoal-grey komodo dragon banded with ochre-gold stripes, lunging toward the right in a low crouch. A crest of dark spines runs down its neck and back, and its long tail arcs up over its body. Its jaws gape in a furious hiss, with ivory fangs, an ember-orange throat, a long red forked tongue and a glaring amber eye; blood-red wounds score its flank and foreleg. Its claws grip a broken round shield atop a heap of fallen spears, shields and blood-stained red cloth. Behind it lies a battlefield of leaning spear poles, tattered red banners, smoky slate sky and an orange fire glow along a ruined skyline. As a vertical 2:3 portrait, the scene continues above into dark smoke and below into more battlefield debris. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. Short lively strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Livelier marks are an accent on the scales and spines, with calmer passages on large planes and a mix of crisp and soft edges. There are no fine strands, no cross-hatching, no smooth gradients on the subject, no photographic detail and no glossy render. The image is dark and low-key, deep charcoal with near-black shadows set against moderately saturated ochre-gold, blood red and ember orange, and the lights stay warm, never white. The background is painted loosely in broad, soft, rounded, gently blended strokes, with lower contrast and less detail. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-05T01:28:35"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-05T01:28:35",
+  "rounds": [
+    {
+      "id": "20261205-012655-a65b",
+      "created": "2026-12-05T01:27:49",
+      "mode": "change",
+      "notes": "please fix the framing",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-012655-a65b-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Angered Komodo, a huge charcoal-grey komodo dragon banded with ochre-gold stripes, lunges toward the right in a low crouch at the centre of a vertical 2:3 portrait composition, with its whole body inside the frame, including the arched tail tip and the forked tongue. A crest of dark spines runs down its neck and back, and its tail arcs up over its body. Its jaws gape in a furious hiss, showing ivory fangs, an ember-orange throat, a long red forked tongue and a glaring amber eye. Blood-red wounds score its flank and foreleg. Its claws grip a broken round shield on a heap of fallen spears, shields and blood-stained red cloth. Behind it stand leaning spear poles, tattered red banners and an orange fire glow along a ruined skyline. Above, smoky slate sky and dark smoke continue upward past the tops of the poles and banners. Below, the heap of spears, shields and red cloth continues to the bottom edge. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Short lively strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with livelier accents on the scales and spines and a mix of crisp and soft edges. There are no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy render. The palette is dark and low-key, with deep charcoal and near-black shadows against moderately saturated ochre-gold, blood red and ember orange, and the lights stay warm, never white. The background is painted loosely in broad, soft, rounded, gently blended strokes, with lower contrast and less detail than the subject. No text, no frame, no border.",
+      "images": [
+        "20261205-012655-a65b-1.png",
+        "20261205-012655-a65b-2.png",
+        "20261205-012655-a65b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-05T01:28:35",
+      "action": "replaced",
+      "round": "20261205-012655-a65b",
+      "option": 2,
+      "backup": "20261205-012832.webp",
+      "prev_prompt": "Angered Komodo, a huge charcoal-grey komodo dragon banded with ochre-gold stripes, lunging toward the right in a low crouch. A crest of dark spines runs down its neck and back, and its long tail arcs up over its body. Its jaws gape in a furious hiss, with ivory fangs, an ember-orange throat, a long red forked tongue and a glaring amber eye; blood-red wounds score its flank and foreleg. Its claws grip a broken round shield atop a heap of fallen spears, shields and blood-stained red cloth. Behind it lies a battlefield of leaning spear poles, tattered red banners, smoky slate sky and an orange fire glow along a ruined skyline. As a vertical 2:3 portrait, the scene continues above into dark smoke and below into more battlefield debris. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. Short lively strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Livelier marks are an accent on the scales and spines, with calmer passages on large planes and a mix of crisp and soft edges. There are no fine strands, no cross-hatching, no smooth gradients on the subject, no photographic detail and no glossy render. The image is dark and low-key, deep charcoal with near-black shadows set against moderately saturated ochre-gold, blood red and ember orange, and the lights stay warm, never white. The background is painted loosely in broad, soft, rounded, gently blended strokes, with lower contrast and less detail. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from short, squarish, lively strokes, but most of them blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the marks second. Broken, livelier strokes are kept as an accent where a surface has texture, with calmer, more blended passages across large planes and smooth surfaces. Edges are a mix of crisp and soft, and a face or a hand takes only a dozen or so strokes; there are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, mostly deep charcoal and smoky slate in the low-to-middle values, with true near-black in the deepest shadows. Against this sit moderately saturated warm ochre-gold, deep blood red and a glowing ember orange, and even the brightest lights stay at mid-tone warmth rather than white, so contrast comes from warm colour set against near-black. The background and every large quiet area is painted loosely with broad, soft-edged, rounded strokes that blend gently into one another, with lower contrast and far less detail than the subject. Scene elements there are each rendered as a few large soft shapes, never blurred, fogged or broken into small marks.",
+  "style_from": "199.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

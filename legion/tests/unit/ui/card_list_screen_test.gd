@@ -28,10 +28,12 @@ func test_opens_with_every_card_and_first_selected() -> void:
 	assert_bool(s.preview_is_empty()).is_false()
 
 
-func test_title_reads_card_list_and_sort_reads_sort() -> void:
-	# 2026-12-03 batch 2 (owner FB-2, FB-3).
+func test_tab_reads_collection_and_sort_reads_sort() -> void:
+	# 2026-12-03 batch 2 (owner FB-3); Gilt redesign 5 Dec 2026 (owner answer 6): the card list is the
+	# COLLECTION tab of the top bar.
 	var s := _screen()
-	assert_str(s.header.title.text.to_lower()).is_equal("card list")
+	assert_str(CollectionUi.tab_text(s.header, CollectionUi.TAB_COLLECTION)).is_equal("COLLECTION")
+	assert_bool(s.header.tabs[CollectionUi.TAB_COLLECTION].active).is_true()
 	assert_str(s.browser.sort_opt.get_item_text(0)).is_equal("Sort")
 	assert_str(String(s.browser.sort_opt.get_item_metadata(0))).is_equal("index")
 	assert_str(s.browser.sort_opt.get_item_text(s.browser.sort_opt.selected)).is_equal("Sort")
@@ -55,10 +57,38 @@ func test_click_selects_into_preview_and_right_click_inspects() -> void:
 	var w := s.browser.cell_widget(id)
 	w.pressed.emit(w)
 	assert_int(s.shown_id()).is_equal(id)
-	assert_bool(w.selected).is_true()
-	assert_bool(s.browser.cell_widget(int(CardDB.all()[0]["id"])).selected).is_false()
+	assert_bool(s.browser.is_selected_cell(id)).is_true()
+	assert_bool(s.browser.is_selected_cell(int(CardDB.all()[0]["id"]))).is_false()
+	assert_int(CardInspector.open_count()).is_equal(0)   # the first click only selects
 	w.right_pressed.emit(w)
 	assert_int(CardInspector.open_count()).is_equal(1)
+
+
+func test_second_click_on_the_shown_card_opens_its_details() -> void:
+	var s := _screen()
+	var id := int(CardDB.all()[5]["id"])
+	var w := s.browser.cell_widget(id)
+	w.pressed.emit(w)
+	assert_int(CardInspector.open_count()).is_equal(0)
+	w.pressed.emit(w)
+	assert_int(CardInspector.open_count()).is_equal(1)
+	assert_int(int(CardInspector.topmost().card()["id"])).is_equal(id)
+
+
+func test_decks_tab_asks_for_the_deck_list_once() -> void:
+	var s := _screen()
+	var n := [0]
+	s.decks_requested.connect(func(): n[0] += 1)
+	s.header.tab_selected.emit(CollectionUi.TAB_DECKS)
+	s.header.tab_selected.emit(CollectionUi.TAB_DECKS)
+	assert_int(n[0]).is_equal(1)
+
+
+func test_foot_counts_the_collectable_cards() -> void:
+	var s := _screen()
+	assert_str(s.collected_label.text).is_equal("%d of %d cards collected" % [PlayerProfile.COLLECTED, CardDB.collectible().size()])
+	var id := int(s.browser.visible_ids()[0])
+	assert_str(s.browser.pips(id).text).is_equal("%d owned" % PlayerProfile.owned_count(id))
 
 
 func test_search_and_no_results_state() -> void:

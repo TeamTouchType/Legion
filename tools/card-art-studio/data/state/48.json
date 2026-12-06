@@ -1,0 +1,103 @@
+{
+  "id": 48,
+  "prompt": "An armoured knight in dark steel plate and a torn navy cloak lunges too far off a rocky cliff edge, both gauntleted hands empty and reaching out over the drop, teeth gritted under his helm. Beneath his front boot the ledge is crumbling: the rim breaks away in slabs and loose rocks tumble down the cliff face into the dark abyss below. Behind him on the ledge, fully inside the frame, a hooded woman with a staff and a bearded shield-bearer watch. Ruined towers rise at right against a stormy night sky. Vertical 2:3 portrait, sky above, the collapsing cliff falling into darkness below. Ominous mood, no magic or glow. A hand-painted 2D digital painting of small, hard-edged, angular strokes as flat colour planes with faint brush texture, not low-poly 3D, not flat vector. On the figures and breaking rock the strokes are tight chiselled facets: a face about a dozen strokes, a gauntlet five or six. No fine strands, cross-hatching, smooth gradients or glossy sheen. Sky, ruins and distant cliffs use larger, calmer, softer-edged strokes with little detail, restful, not fractured or tiled. Very low-key values: deep navy and charcoal, true-black shadows, highlights only dim steel-grey and muted gold. Saturated midnight-blue and indigo. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "An armoured knight in dark steel plate and a torn navy cloak lunges off a rocky cliff edge, sword arm thrust out over the drop and teeth gritted under his helm, while thin crimson lines coil around his arm and blade and trail into the sky, dragging him forward. Behind him on the ledge a hooded woman with a staff and a bearded shield-bearer watch. Ruined towers rise at right against a stormy night sky. Vertical 2:3 portrait, with more sky above and the cliff falling into dark abyss below. Ominous mood. A hand-painted 2D digital painting of small, hard-edged, angular strokes as flat colour planes with faint brush texture, not low-poly 3D, not flat vector. On the figure and nearby rock the strokes are tight chiselled facets: a face about a dozen strokes, a gauntlet five or six. No fine strands, cross-hatching, smooth gradients, photographic texture or glossy sheen. Sky, ruins and cliffs use larger, calmer, softer-edged strokes with little detail, restful and not fractured or tiled. Very low-key values: deep navy and charcoal, true-black shadows, highlights only dim steel-grey and muted gold. Saturated midnight-blue and indigo against one thin vivid crimson glow with a faint red rim. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:23:03"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:23:03",
+  "rounds": [
+    {
+      "id": "20261204-211640-c26a",
+      "created": "2026-12-04T21:17:07",
+      "mode": "change",
+      "notes": "No magical glow effect, fit the three characters in frame, and have more emphasis on the crumbling ground below the main subject, not holding anything",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-211640-c26a-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "An armoured knight in dark steel plate and a torn navy cloak lunges too far off a rocky cliff edge, both gauntleted hands empty and reaching out over the drop, teeth gritted under his helm. Beneath his front boot the ledge is crumbling: the rim breaks away in slabs and loose rocks tumble down the cliff face into the dark abyss below. Behind him on the ledge, fully inside the frame, a hooded woman with a staff and a bearded shield-bearer watch. Ruined towers rise at right against a stormy night sky. Vertical 2:3 portrait, sky above, the collapsing cliff falling into darkness below. Ominous mood, no magic or glow. A hand-painted 2D digital painting of small, hard-edged, angular strokes as flat colour planes with faint brush texture, not low-poly 3D, not flat vector. On the figures and breaking rock the strokes are tight chiselled facets: a face about a dozen strokes, a gauntlet five or six. No fine strands, cross-hatching, smooth gradients or glossy sheen. Sky, ruins and distant cliffs use larger, calmer, softer-edged strokes with little detail, restful, not fractured or tiled. Very low-key values: deep navy and charcoal, true-black shadows, highlights only dim steel-grey and muted gold. Saturated midnight-blue and indigo. No text, no frame, no border.",
+      "images": [
+        "20261204-211640-c26a-1.png",
+        "20261204-211640-c26a-2.png",
+        "20261204-211640-c26a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261204-211008-e00f",
+      "created": "2026-12-04T21:10:30",
+      "mode": "change",
+      "notes": "A wide shot of a rickety bridge crossing a chasm, view from an angle, with two basic warriorrs #112 and a basic mage walking over it in the distance one of them beginning to fall through a broken part",
+      "reference": "",
+      "card_refs": [
+        112,
+        1
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A wide, angled view of a rickety rope-and-plank bridge sagging across a deep chasm. Far out on it walk two plain foot soldiers from reference image 1, young dark-haired men in dark brown quilted tunics with rust sashes, round wooden shields and spears, and the hooded mage from reference image 2 in a navy robe with a gnarled staff. The middle warrior drops through a gap of snapped planks, arms flung up, a thin crimson glow tracing the broken edge. Cliffs frame the chasm under a stormy night sky. Vertical 2:3 portrait composition; tense, ominous mood. A hand-painted 2D digital painting of small, hard-edged, angular strokes as flat colour planes with faint brush texture, not low-poly 3D, not flat vector. On the figures and bridge the strokes are tight chiselled facets, with no fine strands, cross-hatching, smooth gradients, photographic texture or glossy sheen. The sky, chasm depths and far cliffs use larger, calmer, softer-edged strokes with little detail, restful and not fractured or tiled. Very low-key values: deep navy and charcoal, true-black shadows, highlights only dim steel-grey and muted gold. Saturated midnight-blue and indigo against that one thin vivid crimson glow casting a faint red rim. No text, no frame, no border.",
+      "images": [
+        "20261204-211008-e00f-1.png",
+        "20261204-211008-e00f-2.png",
+        "20261204-211008-e00f-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261204-210711-5ae0",
+      "created": "2026-12-04T21:07:56",
+      "mode": "change",
+      "notes": "A rickety bridge with two basic warriorrs #112 and a basic mage walking over it one of them beginning to fall through a broken part",
+      "reference": "",
+      "card_refs": [
+        112,
+        1
+      ],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": true,
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Three young adventurers cross a rickety rope-and-plank bridge over a dark chasm: two warriors as in reference image 1 (short dark hair, brown quilted gambeson, rust-red sash, round wooden shield, short spear) and a mage as in reference image 2 (deep-blue hooded robe, rope belt, gnarled wooden staff). A plank snaps under the middle warrior, who drops through to the waist with arms flung out while the others lurch and grab the ropes. Thin vivid crimson light traces the jagged cracks. Vertical 2:3 portrait composition, with the bridge across the middle, abyss below and stormy night sky and distant cliffs above. Tense, precarious mood. Hand-painted 2D digital painting of small, hard-edged, angular strokes as flat colour planes with faint brush texture, not low-poly 3D, not flat vector. On figures and bridge, tight chiselled facets: a face about a dozen strokes, a hand five or six. No fine strands, cross-hatching, smooth gradients, photographic texture or glossy sheen. Sky, cliffs and abyss use larger, calmer, softer-edged strokes with little detail, restful and not fractured or tiled. Very low-key, saturated midnight-blue, indigo and charcoal, true-black shadows, dim steel-grey and muted gold highlights, and the crimson glow casting a faint red rim. No text, no frame, no border.",
+      "images": [
+        "20261204-210711-5ae0-1.png",
+        "20261204-210711-5ae0-2.png",
+        "20261204-210711-5ae0-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:23:03",
+      "action": "replaced",
+      "round": "20261204-211640-c26a",
+      "option": 1,
+      "backup": "20261204-212303.webp",
+      "prev_prompt": "An armoured knight in dark steel plate and a torn navy cloak lunges off a rocky cliff edge, sword arm thrust out over the drop and teeth gritted under his helm, while thin crimson lines coil around his arm and blade and trail into the sky, dragging him forward. Behind him on the ledge a hooded woman with a staff and a bearded shield-bearer watch. Ruined towers rise at right against a stormy night sky. Vertical 2:3 portrait, with more sky above and the cliff falling into dark abyss below. Ominous mood. A hand-painted 2D digital painting of small, hard-edged, angular strokes as flat colour planes with faint brush texture, not low-poly 3D, not flat vector. On the figure and nearby rock the strokes are tight chiselled facets: a face about a dozen strokes, a gauntlet five or six. No fine strands, cross-hatching, smooth gradients, photographic texture or glossy sheen. Sky, ruins and cliffs use larger, calmer, softer-edged strokes with little detail, restful and not fractured or tiled. Very low-key values: deep navy and charcoal, true-black shadows, highlights only dim steel-grey and muted gold. Saturated midnight-blue and indigo against one thin vivid crimson glow with a faint red rim. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from small, hard-edged, angular brush strokes that sit as flat planes of colour with faint visible brush texture inside each one, not low-poly 3D, not flat vector. On the subject and the ground right around it the strokes are tight, chiselled facets: a face is about a dozen strokes, a gauntlet five or six, and cloth and metal are carved into blocky planes, with no fine strands, no cross-hatching, no smooth gradients, no photographic texture and no glossy render sheen. The sky, distant ruins and background cliffs use noticeably larger, calmer, softer-edged strokes in the same painted technique, with little detail, so they stay restful behind the figure rather than fractured or tiled. Values are very low-key: most of the image sits in deep navy and charcoal near black, the darkest shadows are true black, and even the brightest highlights are only dim cold steel-grey and muted gold edges, never pale or white. Colour is strongly saturated rather than greyed, a dense midnight-blue and indigo field set against a single thin, vivid crimson glow traced in sharp angular lines, and that glow casts only a faint red rim onto nearby surfaces.",
+  "style_from": "48.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

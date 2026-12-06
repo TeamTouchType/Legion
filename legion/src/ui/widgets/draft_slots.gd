@@ -10,7 +10,7 @@ extends Control
 ##     s.setup(12, [card_view_a, card_view_b])     # 12 picks, two made (MatchView.def_view)
 
 ## Slot size (the duel's pile-row card, 56 x 84), gaps and columns (px).
-const SLOT := Vector2(56, 84)
+const SLOT := Vector2(56, 79.25)   # the Gilt card shape (764:1080), exactly representable
 const GAP := Vector2(10, 10)
 const COLS := 4
 ## J29: seconds of the newest card's arrival (a lift into its slot); none under reduce motion.
@@ -85,9 +85,10 @@ func _build_cards(arrive_last: bool) -> void:
 			continue
 		var w := CardWidget.new()
 		w.name = "Pick%d" % i
-		w.setup(GamePromptBanner.pane_view(v), "mini")   # tooltip_text is set by setup (show_tooltip)
+		w.setup(GamePromptBanner.pane_view(v), "mini")
 		GameUi.resize_card(w, SLOT)
 		w.hover_sound = true
+		w.flip_on_hover = true   # owner (5 Dec 2026): off the field a hovered card turns to its rules
 		w.mouse_default_cursor_shape = Control.CURSOR_HELP
 		w.set_meta("pick_index", i)
 		add_child(w)
@@ -135,7 +136,7 @@ func _draw_ring() -> void:
 		_ring_sb.bg_color = Color(0, 0, 0, 0)
 		_ring_sb.set_corner_radius_all(4)
 		_ring_sb.set_border_width_all(2)
-	_ring_sb.border_color = Color(UIStyle.GOLD_HI, 0.55 * k)
+	_ring_sb.border_color = Color(Gilt.GOLD_HI, 0.55 * k)
 	_ring_layer.draw_style_box(_ring_sb, Rect2(slot_pos(i), SLOT).grow(1.0))
 
 
@@ -144,48 +145,26 @@ func _draw() -> void:
 		var r := Rect2(slot_pos(i), SLOT)
 		if i < kinds.size():
 			if i < views.size() and not (views[i] as Dictionary).is_empty():
-				# The card widget fills the slot; a soft drop shadow seats it in the leather.
-				draw_rect(Rect2(r.position + Vector2(1, 3), r.size), Color(0, 0, 0, 0.4))
+				# The card widget fills the slot; a soft drop shadow seats it.
+				GiltDraw.shadow(self, r, Color(0, 0, 0, 0.55), 6.0, 2.0, 3.0)
 			else:
 				_filled(r, String(kinds[i]))
 		else:
 			_engraved(r, i == kinds.size())
 
 
-## An empty slot: an engraved card outline (a dark line with a faint lit line under it) and a
-## small diamond; the next slot's rim breathes gold (_draw_ring).
+## An empty slot (Gilt): an ink well with the thin gold line and a small gold diamond; the next slot's
+## line breathes gold (_draw_ring).
 func _engraved(r: Rect2, next: bool) -> void:
-	var rad := 4
-	var well := StyleBoxFlat.new()
-	well.bg_color = Color(0, 0, 0, 0.22)
-	well.set_corner_radius_all(rad)
-	draw_style_box(well, r)
-	var lit := StyleBoxFlat.new()
-	lit.bg_color = Color(0, 0, 0, 0)
-	lit.set_corner_radius_all(rad)
-	lit.set_border_width_all(1)
-	lit.border_color = Color(UIStyle.GOLD, 0.16)
-	draw_style_box(lit, Rect2(r.position + Vector2(0, 1), r.size))
-	var dark := lit.duplicate() as StyleBoxFlat
-	dark.border_color = Color(0, 0, 0, 0.6)
-	draw_style_box(dark, r)
-	var c := r.get_center()
-	var d := 6.0
-	var dia := PackedVector2Array([c + Vector2(0, -d), c + Vector2(d, 0), c + Vector2(0, d), c + Vector2(-d, 0), c + Vector2(0, -d)])
-	draw_polyline(dia, Color(UIStyle.GOLD, 0.2 if not next else 0.45), 1.0, true)
+	GiltDraw.box(self, r, Gilt.INK_SOFT, Gilt.LINE_SOFT if not next else Gilt.LINE, 3.0)
+	var dark := Color("2a221a")
+	GiltDraw.diamond(self, r.get_center(), 8.0, 8.0, 1.0 if next else 0.6, [dark, dark, dark], Gilt.GOLD_D)
 
 
-## A picked slot known only by its kind: a little card in its kind colour, lit from the top, with
-## a gold rim and its glyph.
+## A picked slot known only by its kind (Gilt): a dark tile in the kind's colour with a thin line in it
+## and its glyph.
 func _filled(r: Rect2, kind: String) -> void:
-	var col: Color = UIStyle.CATEGORY_COLORS.get(kind, UIStyle.BRONZE)
-	draw_rect(Rect2(r.position + Vector2(1, 2), r.size), Color(0, 0, 0, 0.45))
-	Ornate.vgradient(self, r, col.lightened(0.12), col.darkened(0.55))
-	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color(0, 0, 0, 0)
-	frame.set_corner_radius_all(4)
-	frame.set_border_width_all(1)
-	frame.border_color = Color(UIStyle.GOLD, 0.85)
-	draw_style_box(frame, r)
-	draw_line(r.position + Vector2(4, 2.5), Vector2(r.end.x - 4, r.position.y + 2.5), Color(UIStyle.GOLD_HI, 0.45), 1.0)
-	CardArt.draw_glyph(self, CardArt._glyph_kind({"category": kind}), r.get_center(), r.size.x * 0.22, Color(1, 1, 1, 0.6))
+	var col: Color = Gilt.category_color(kind)
+	GiltDraw.shadow(self, r, Color(0, 0, 0, 0.5), 6.0, 2.0, 3.0)
+	GiltDraw.box(self, r, Color(col.darkened(0.78), 0.95), Color(col, 0.8), 3.0)
+	CardArt.draw_glyph(self, CardArt._glyph_kind({"category": kind}), r.get_center(), r.size.x * 0.22, Color(col.lightened(0.3), 0.8))

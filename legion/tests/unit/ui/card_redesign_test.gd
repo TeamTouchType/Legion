@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-## 2026-10-18 card redesign: card art found by id, statuses as icons over the art with an instant
-## name tip, the square art window on every card kind, and the material surfaces (UiSurface).
+## 2026-10-18 card redesign, updated for the Gilt card (5 Dec 2026): card art found by id, statuses as chips
+## with an instant name tip, the full-bleed art on every card kind, and the material surfaces (UiSurface).
 
 const _UNIT := {"uid": 13, "id": 13, "name": "Chaos Witch", "category": "unit", "cost_kind": "ap", "cost": 3,
 	"printed_cost": 3, "zone": "unit", "slot": 0, "face_up": true, "statuses": {"poison": 2, "eternal": 1}, "runes": 3,
@@ -74,15 +74,20 @@ func test_every_status_has_an_icon() -> void:
 		assert_object(CardStatusIcons.texture(s)).override_failure_message("no icon for %s" % s).is_not_null()
 
 
-func test_field_card_draws_its_icons_over_the_art() -> void:
+## Gilt card (5 Dec 2026): statuses are chips in a row along the foot of the art, above the ATK / DEF
+## badges, inside the card.
+func test_field_card_draws_its_status_chips_inside_the_card_above_the_stats() -> void:
 	var w := _widget(_UNIT, "board")
 	await _drawn(w)
 	var hits := w.status_hits()
 	assert_int(hits.size()).is_equal(3)
-	var k := w.card_rect().size.x / 85.0
-	var art := Rect2(w.card_rect().position + Vector2(3, 3) * k, Vector2(79, 79) * k)
+	var cr := w.card_rect()
+	var m := cr.size.x / GiltCardFace.W
+	var stats_top := cr.position.y + (GiltCardFace.H - (41.0 + 163.0) * GiltCardFace.COMPACT_K) * m
 	for h in hits:
-		assert_bool(art.encloses((h["rect"] as Rect2).grow(-1.0))).override_failure_message("%s off the art" % h["label"]).is_true()
+		var r := (h["rect"] as Rect2).grow(-1.0)
+		assert_bool(cr.encloses(r)).override_failure_message("%s off the card" % h["label"]).is_true()
+		assert_float(r.end.y).override_failure_message("%s over the stats" % h["label"]).is_less_equal(stats_top + 0.5)
 
 
 func test_tall_and_rotated_cards_draw_icons_too() -> void:
@@ -97,21 +102,24 @@ func test_tall_and_rotated_cards_draw_icons_too() -> void:
 		assert_bool(d.card_rect().encloses(h["rect"])).is_true()
 
 
-func test_too_many_statuses_collapse_into_a_plus_token_listing_the_rest() -> void:
+## Many statuses wrap onto more rows (no "+N" token on the Gilt card): every status keeps its own chip
+## and hover name.
+func test_many_statuses_wrap_into_rows_and_each_keeps_its_chip() -> void:
 	var v := _UNIT.duplicate(true)
-	for s in CardDB.STATUS_ORDER:
-		v["statuses"][s] = 1
+	for st in CardDB.STATUS_ORDER:
+		v["statuses"][st] = 1
 	v["zone"] = "unit"
 	var w := _widget(v, "board")
 	await _drawn(w)
 	var hits := w.status_hits()
-	var total := CardStatusIcons.entries(v).size()
-	var last: Dictionary = hits[hits.size() - 1]
-	assert_int(hits.size()).is_less(total)
-	assert_int(String(last["label"]).split("\n").size()).is_equal(total - hits.size() + 1)
+	assert_int(hits.size()).is_equal(CardStatusIcons.entries(v).size())
+	var ys := {}
+	for h in hits:
+		ys[roundi((h["rect"] as Rect2).position.y)] = true
+	assert_int(ys.size()).is_greater(1)
 
 
-func test_hovering_an_icon_names_it_at_once_and_holds_back_the_card_tooltip() -> void:
+func test_hovering_an_icon_names_it_at_once_and_the_card_shows_no_tooltip() -> void:
 	var v := _UNIT.duplicate(true)
 	v["zone"] = "hand"
 	var w := _widget(v, "hand")
@@ -120,7 +128,8 @@ func test_hovering_an_icon_names_it_at_once_and_holds_back_the_card_tooltip() ->
 	var at := (h["rect"] as Rect2).get_center()
 	assert_dict(w.status_hit_at(at)).is_equal(h)
 	assert_str(w._get_tooltip(at)).is_equal("")
-	assert_str(w._get_tooltip(Vector2(2, 2))).is_equal(w.tooltip_text)
+	# Owner, 5 Dec 2026: no card-details tooltip anywhere on the card.
+	assert_str(w._get_tooltip(Vector2(2, 2))).is_equal("")
 	var mv := InputEventMouseMotion.new()
 	mv.position = at
 	w._gui_input(mv)
@@ -142,20 +151,12 @@ func test_the_tip_belongs_to_the_card_that_shows_it() -> void:
 
 # ---------------------------------------------------------------- layout
 
-func test_art_windows_are_square_on_every_kind() -> void:
-	for g in [CardLayouts.FIELD, CardLayouts.TALL]:
-		var a: Array = g["art"]
-		assert_float(float(a[2])).is_equal(float(a[3]))
-
-
-func test_tall_card_badges_sit_on_the_art_above_the_banner() -> void:
-	var g := CardLayouts.TALL
-	var art: Array = g["art"]
-	var banner: Array = g["banner"]
-	for key in ["atk", "def"]:
-		var r: Array = g[key]
-		assert_bool(float(r[1]) >= float(art[1]) and float(r[1]) + float(r[3]) <= float(banner[1]) + float(banner[3]) * 0.5).override_failure_message(key).is_true()
-	assert_float(float(g["text"][1])).is_greater_equal(float(banner[1]) + float(banner[3]))
+func test_gilt_art_fills_the_whole_face_on_every_kind() -> void:
+	# The art is full bleed (cover-fitted): the face is the card rect at the 764:1080 aspect.
+	for kind in ["board", "hand", "mini", "big"]:
+		var w := _widget(_UNIT, kind)
+		var cr := w.card_rect()
+		assert_float(cr.size.x / cr.size.y).is_equal_approx(GiltCardFace.ASPECT, 0.002)
 
 
 # ---------------------------------------------------------------- surfaces

@@ -1,0 +1,57 @@
+{
+  "id": 38,
+  "prompt": "The Lone Warrior, the same young man as The Sweeper (reference image 2): lean face, tousled dark hair, pointed elf ears and cracked brass goggles pushed up on his brow, now hollow-eyed with grief, his eyes faintly violet. He keeps the high-collared black coat, raven-head pauldron of violet-tipped feathers and torn violet sash, with a frayed ochre scrap of his old cloak knotted at one gloved wrist. He stands alone, blade angled low, violet shards splintering toward a glowing rune at right, dark violet veins creeping up his neck. Empty gothic ruins and one raven sit behind him. The vertical 2:3 portrait extends upward into sky and down to his coat hem and dark ground. The mood is bereaved and menacing. Hand-painted 2D digital painting of angular, knife-like strokes with crisp edges and dry brush texture, not low-poly 3D, not flat vector. On the figure the strokes are small sharp planes: a face about a dozen, a hand five or six, hair a few jagged clumps, with sparse detail. Sky and background are much larger, calmer slate-blue diagonal slabs, restful, never fractured or tiled. Ground fades into broad dark strokes. Low-key and contrasty with near-black darks; cold indigo and steel blue, and violet is the only luminous light. No fur strands, no cross-hatching, no smooth gradients, no glossy sheen. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A brooding lone warrior with shaggy black hair and a stern face stands in a long high-collared black coat, a raven-head pauldron of violet-tipped feathers on his shoulder and a torn violet sash at his waist; his gloved hand holds a long blade angled low, violet shards splintering off toward a glowing violet rune at right. Gothic spires and a raven silhouette rise behind; vertical 2:3 portrait, more sky above, coat hem and dark ground below. Hand-painted 2D digital painting of angular, knife-like strokes, crisp hard edges, dry brush texture inside each, not low-poly 3D, not flat vector. On the figure, small sharp planes: a face about a dozen, a hand five or six, hair a few jagged clumps; sparse detail beyond crisp highlights on metal trim. Sky and background are larger, calmer diagonal slabs of slate blue and grey-blue, restful, never fractured; ground fades into broad dark strokes. Low-key, contrasty, near-black darks; moderately saturated cold indigo and steel blue, violet the only luminous light; no fur strands, no cross-hatching, no smooth gradients, no glossy sheen. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T20:30:09"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T20:30:09",
+  "rounds": [
+    {
+      "id": "20261204-202713-58b3",
+      "created": "2026-12-04T20:28:09",
+      "mode": "change",
+      "notes": "This person should look like the sweeper but he empowered by a dark force and is now alone after a tragic loss",
+      "reference": "current",
+      "card_refs": [
+        29
+      ],
+      "imagination": 3,
+      "sent_reference": "20261204-202713-58b3-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "The Lone Warrior, the same young man as The Sweeper (reference image 2): lean face, tousled dark hair, pointed elf ears and cracked brass goggles pushed up on his brow, now hollow-eyed with grief, his eyes faintly violet. He keeps the high-collared black coat, raven-head pauldron of violet-tipped feathers and torn violet sash, with a frayed ochre scrap of his old cloak knotted at one gloved wrist. He stands alone, blade angled low, violet shards splintering toward a glowing rune at right, dark violet veins creeping up his neck. Empty gothic ruins and one raven sit behind him. The vertical 2:3 portrait extends upward into sky and down to his coat hem and dark ground. The mood is bereaved and menacing. Hand-painted 2D digital painting of angular, knife-like strokes with crisp edges and dry brush texture, not low-poly 3D, not flat vector. On the figure the strokes are small sharp planes: a face about a dozen, a hand five or six, hair a few jagged clumps, with sparse detail. Sky and background are much larger, calmer slate-blue diagonal slabs, restful, never fractured or tiled. Ground fades into broad dark strokes. Low-key and contrasty with near-black darks; cold indigo and steel blue, and violet is the only luminous light. No fur strands, no cross-hatching, no smooth gradients, no glossy sheen. No text, no frame, no border.",
+      "images": [
+        "20261204-202713-58b3-1.png",
+        "20261204-202713-58b3-2.png",
+        "20261204-202713-58b3-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T20:30:09",
+      "action": "replaced",
+      "round": "20261204-202713-58b3",
+      "option": 3,
+      "backup": "20261204-203009.webp",
+      "prev_prompt": "A brooding lone warrior with shaggy black hair and a stern face stands in a long high-collared black coat, a raven-head pauldron of violet-tipped feathers on his shoulder and a torn violet sash at his waist; his gloved hand holds a long blade angled low, violet shards splintering off toward a glowing violet rune at right. Gothic spires and a raven silhouette rise behind; vertical 2:3 portrait, more sky above, coat hem and dark ground below. Hand-painted 2D digital painting of angular, knife-like strokes, crisp hard edges, dry brush texture inside each, not low-poly 3D, not flat vector. On the figure, small sharp planes: a face about a dozen, a hand five or six, hair a few jagged clumps; sparse detail beyond crisp highlights on metal trim. Sky and background are larger, calmer diagonal slabs of slate blue and grey-blue, restful, never fractured; ground fades into broad dark strokes. Low-key, contrasty, near-black darks; moderately saturated cold indigo and steel blue, violet the only luminous light; no fur strands, no cross-hatching, no smooth gradients, no glossy sheen. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting built from angular, knife-like strokes with crisp hard edges and visible dry brush texture inside each stroke, not low-poly 3D and not flat vector art. On the subject the forms break into small, sharp-cornered planes and splintered flicks: a face takes about a dozen planes, a hand five or six, hair and feathery or ragged shapes are a few jagged clumps rather than strands, and small detail stays sparse beyond a few crisp highlight edges on metal trim. The sky and distant background are painted with much larger, calmer diagonal slabs of slate blue and dusky grey-blue, loosely layered so they stay restful behind the subject, never fractured or tiled, while flat open areas fade into broad dark strokes. Values are low-key and contrasty: most of the picture sits in deep blue-blacks and charcoal, the darkest darks are near-black, and the brightest passages reach only a cool mid-light blue-grey on the sky and edges. Colour is moderately saturated, mostly cold indigo and steel blue with a few concentrated accents of glowing violet that carry the only luminous light, with no fine fur strands, no cross-hatching, no smooth airbrushed gradients, no photographic texture and no glossy rendered sheen.",
+  "style_from": "38.webp",
+  "style_v": 4,
+  "prompt_v": 2
+}

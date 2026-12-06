@@ -1,0 +1,77 @@
+{
+  "id": 62,
+  "prompt": "Naturewrath, a towering bear-like forest cryptid with huge pale bone-white antlers, rears upright on mossy rocks and fills most of the frame. Its head tilts back toward a full moon, its heavy clawed forepaws hang at its sides, and its shaggy brown chest is bound in thorny vines around a small, dim violet sigil with only a faint, contained glow. Cool moonlight rims the antlers and fur. The night sky around it is calm and empty except for the moon, with dark pines at both sides, distant mountains on the right, sky continuing above the antlers and mossy rock below its feet. Vertical 2:3 portrait composition; eerie, ancient, quietly menacing mood. Hand-painted 2D digital painting in the manner of palette-knife work, not low-poly 3D, not flat vector. The subject is built from short, flat, wedge-shaped, hard-edged strokes overlapping like loose shingles, with fur as stacked angular clumps and about ten to fifteen strokes per paw. It has no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy render. The sky, mountains and distant forest are broad, soft-edged, rounded strokes blending into a few large low-contrast shapes, not faceted, with no bokeh or fog. Dark low-key values with near-black recesses and pale cream highlights; moderately saturated deep blues, earthy browns and muted greens. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Naturewrath, a towering bear-like forest cryptid with huge pale bone-white antlers, rears upright on mossy rocks, head tilted back toward a full moon, its chest bound in thorny vines around a glowing violet sigil; violet spirit wisps shaped like a wolf, stag and bird swirl around it. Dark pines stand at both sides, distant mountains on the right, the night sky continuing above the antlers and mossy rock below its clawed feet, in a vertical 2:3 portrait composition. The mood is eerie and ancient. Hand-painted 2D digital painting with visible brush texture, short flat hard-edged angular strokes like palette-knife dabs, not low-poly 3D, not flat vector. Fur, bark and foliage on the subject are overlapping shard-shaped strokes, one per clump; a paw is about ten strokes; sparse small detail, no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy render. Sky, mountains and distant forest are broad soft-edged rounded strokes blending into a few large low-contrast shapes, not faceted, no bokeh or fog. Dark low-key values, near-black pockets, small pale cream lights; moderately saturated night blues, browns, mossy greens, vivid violet glow. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T21:48:06"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T21:48:06",
+  "rounds": [
+    {
+      "id": "20261204-214223-2f39",
+      "created": "2026-12-04T21:42:52",
+      "mode": "change",
+      "notes": "No purple nature spirits above his head or anywhere, less magical glow, more focus on the main subject only",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-214223-2f39-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Naturewrath, a towering bear-like forest cryptid with huge pale bone-white antlers, rears upright on mossy rocks and fills most of the frame. Its head tilts back toward a full moon, its heavy clawed forepaws hang at its sides, and its shaggy brown chest is bound in thorny vines around a small, dim violet sigil with only a faint, contained glow. Cool moonlight rims the antlers and fur. The night sky around it is calm and empty except for the moon, with dark pines at both sides, distant mountains on the right, sky continuing above the antlers and mossy rock below its feet. Vertical 2:3 portrait composition; eerie, ancient, quietly menacing mood. Hand-painted 2D digital painting in the manner of palette-knife work, not low-poly 3D, not flat vector. The subject is built from short, flat, wedge-shaped, hard-edged strokes overlapping like loose shingles, with fur as stacked angular clumps and about ten to fifteen strokes per paw. It has no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy render. The sky, mountains and distant forest are broad, soft-edged, rounded strokes blending into a few large low-contrast shapes, not faceted, with no bokeh or fog. Dark low-key values with near-black recesses and pale cream highlights; moderately saturated deep blues, earthy browns and muted greens. No text, no frame, no border.",
+      "images": [
+        "20261204-214223-2f39-1.png",
+        "20261204-214223-2f39-2.png",
+        "20261204-214223-2f39-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261204-213553-6494",
+      "created": "2026-12-04T21:36:32",
+      "mode": "change",
+      "notes": "No purple nature spirits above his head or anywhere, less magical glow, more focus on the main subject only",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 2,
+      "sent_reference": "20261204-213553-6494-ref.png",
+      "style_ref": true,
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Naturewrath, a towering bear-like forest cryptid with huge pale bone-white antlers, rears upright on mossy rocks, head tilted back toward a full moon. Its brown-furred chest is bound in thorny vines around a small, dim violet sigil with a faint soft glow. The night air around it is clear and empty, and the creature fills the centre of a vertical 2:3 portrait composition. Plain night sky continues above the antlers and mossy rock below its clawed feet, with dark pines at both sides and distant mountains on the right as simple quiet shapes. The mood is eerie and ancient. Hand-painted 2D digital painting with visible brush texture in every mark, short flat hard-edged angular strokes like palette-knife dabs, not low-poly 3D, not flat vector. On the subject, fur, bark and foliage are overlapping shard-shaped strokes, one per clump. A paw is about ten strokes, and small detail is sparse: no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy render. Sky, mountains and distant forest are broad, soft-edged, rounded strokes blending gently into a few large low-contrast shapes, not faceted, with no bokeh or fog. Dark low-key values with near-black pockets and small pale cream moonlight; moderately saturated night blues, earthy browns and mossy greens, with muted violet only on the sigil. No text, no frame, no border.",
+      "images": [
+        "20261204-213553-6494-1.png",
+        "20261204-213553-6494-2.png",
+        "20261204-213553-6494-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T21:48:06",
+      "action": "replaced",
+      "round": "20261204-214223-2f39",
+      "option": 3,
+      "backup": "20261204-214806.webp",
+      "prev_prompt": "Naturewrath, a towering bear-like forest cryptid with huge pale bone-white antlers, rears upright on mossy rocks, head tilted back toward a full moon, its chest bound in thorny vines around a glowing violet sigil; violet spirit wisps shaped like a wolf, stag and bird swirl around it. Dark pines stand at both sides, distant mountains on the right, the night sky continuing above the antlers and mossy rock below its clawed feet, in a vertical 2:3 portrait composition. The mood is eerie and ancient. Hand-painted 2D digital painting with visible brush texture, short flat hard-edged angular strokes like palette-knife dabs, not low-poly 3D, not flat vector. Fur, bark and foliage on the subject are overlapping shard-shaped strokes, one per clump; a paw is about ten strokes; sparse small detail, no fine strands, no cross-hatching, no smooth gradients on the subject, no glossy render. Sky, mountains and distant forest are broad soft-edged rounded strokes blending into a few large low-contrast shapes, not faceted, no bokeh or fog. Dark low-key values, near-black pockets, small pale cream lights; moderately saturated night blues, browns, mossy greens, vivid violet glow. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting in the manner of palette-knife work, not low-poly 3D and not flat vector: the subject is built from short, flat, wedge-shaped strokes with hard, angular edges. Each stroke is laid as one clean plane of colour with soft brush texture inside it, and they overlap like loose shingles, so a hand-sized area takes about ten to fifteen strokes and textured surfaces read as stacked angular clumps rather than fine individual strands. The values are dark and low-key, with most of the picture in deep shadow tones and true near-black darks in the recesses. The few light accents rise only to a pale, not pure-white, highlight, and the contrast between shadow masses and lit edges is firm. Colour is moderately saturated: cool deep blues and blue-violets, warm earthy browns and muted greens, plus a single concentrated glowing light of intense saturated violet that casts a soft coloured rim onto nearby edges. The background and every quiet area is painted loosely with broad, soft-edged, rounded strokes that blend gently into a few large, low-contrast shapes with visible soft brush texture and little detail, like a painted fantasy backdrop, never faceted, shard-like or tiled, and with no depth-of-field blur, bokeh or realistic fog; the subject has no cross-hatching, no smooth airbrushed gradients, no photographic detail and no glossy 3D-render sheen.",
+  "style_from": "62.webp",
+  "style_v": 7,
+  "prompt_v": 2
+}

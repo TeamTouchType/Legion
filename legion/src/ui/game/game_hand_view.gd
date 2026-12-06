@@ -1,11 +1,19 @@
 class_name GameHandView
 extends RefCounted
-## My hand along the bottom of the play area: one widget per card (kept across renders so
-## hover state and tweens survive), a gentle fan from five cards and the deal-in animation for
-## cards drawn since the last view.
+## My hand along the bottom of the field (Gilt field, owner 5 Dec 2026; field.png, fieldlib `hand`): full
+## Gilt cards 152.8 x 216 fanned about the field's centre line, 128 px apart, each turned 2 degrees per
+## step from the middle and set 8 px lower per step (an arc), with a soft drop shadow; one widget per card
+## (kept across renders so hover state and tweens survive) and the deal-in animation for cards drawn since
+## the last view. A large hand squeezes its spacing to stay between the plates and the sidebar.
 
-const SPAN_MAX := 1000.0
-const CARD_GAP := 8.0
+## Widest the hand may spread (px, card left edge to last card right edge) and the gap it keeps from the
+## sidebar.
+const SPAN_MAX := 960.0
+const CARD_GAP := 12.0
+## Room (px) kept for an end card's corner turned past its upright box.
+const ROT_PAD := 12.0
+## The end cards turn at most this far (degrees), however large the hand.
+const ROT_MAX := 6.0
 ## Owner (10 Nov): seconds between drawn cards leaving the deck (each with its own card_draw); also
 ## the opponent's draw ghosts (FxResourceEffects.draw_opp). Was 0.07, which read as all at once.
 const DRAW_STEP := 0.22
@@ -71,31 +79,35 @@ func layout(new_ids: Array, instant: bool) -> void:
 	if n == 0:
 		return
 	var hv := gs.hover.hv
-	var cw: float = CardWidget.SIZES["hand"].x
-	var step := cw + CARD_GAP
-	if n * cw + (n - 1) * CARD_GAP > SPAN_MAX:
-		step = (SPAN_MAX - cw) / float(n - 1)
-	# J6 / J11: the hand keeps clear of the duel controls under the plate: centred when it fits,
-	# else moved right, and squeezed only when it still would not fit beside them.
-	var left := gs.board.hand_left_min()
-	var room := area.size.x - left - CARD_GAP
-	if left > 0.0 and n > 1 and step * (n - 1) + cw > room:
-		step = maxf((room - cw) / float(n - 1), cw * 0.35)
-	var span := step * (n - 1) + cw
-	var x0 := maxf(area.size.x / 2.0 - span / 2.0, left)
-	var top := sy - GameScreen.HAND_H + 6.0
-	var fan := n >= 5 and not UIStyle.reduce_motion
+	var cw: float = FieldGeo.HAND_CARD.x
+	var ch: float = FieldGeo.HAND_CARD.y
+	var mid := gs.board.mid_x()
+	# The room between the duel controls / plates on the left and the sidebar on the right.
+	# ROT_PAD: a turned end card reaches a few px past its upright box.
+	var left := maxf(gs.board.hand_left_min(), FieldGeo.PLATE_X + FieldGeo.PLATE_W + CARD_GAP) + ROT_PAD
+	var right := area.end.x - CARD_GAP - ROT_PAD
+	var step := FieldGeo.HAND_SPREAD
+	if n > 1:
+		var room := minf(SPAN_MAX, right - left) - cw
+		step = clampf(room / float(n - 1), FieldGeo.HAND_SPREAD_MIN, FieldGeo.HAND_SPREAD)
+	var span := step * float(n - 1) + cw
+	# Centred on the field's line, kept inside the room.
+	var x0 := clampf(mid - span / 2.0, left, maxf(left, right - span))
+	var top := sy - (1000.0 - FieldGeo.HAND_TOP)
+	var fan := not UIStyle.reduce_motion
 	var deck := gs.pile_anchor(gs.me(), "draw") if not gs.mv.is_empty() else Vector2(100, sy)
 	var new_i := 0
+	var m := float(n - 1) / 2.0
 	for i in n:
 		var uid: int = order[i]
 		var it: Dictionary = items[uid]
 		var holder: Control = it["holder"]
-		var t := 0.0
-		if n > 1:
-			t = (float(i) - float(n - 1) / 2.0) / (float(n - 1) / 2.0)
-		var pos := Vector2(x0 + i * step, top + (t * t * 6.0 if fan else 0.0))
-		var rot := deg_to_rad(t * 2.0) if fan else 0.0
+		var d := float(i) - m
+		var pos := Vector2(x0 + float(i) * step, top + (absf(d) * FieldGeo.HAND_ARC if fan else 0.0))
+		var rot_step := minf(FieldGeo.HAND_ROT, ROT_MAX / maxf(m, 1.0))
+		var rot := deg_to_rad(d * rot_step) if fan else 0.0
+		holder.size = Vector2(cw, ch)
+		holder.pivot_offset = holder.size / 2.0
 		holder.set_meta("rest_rot", rot)
 		holder.set_meta("rest_pos", pos)
 		var is_hv: bool = (not hv.is_empty() and hv.get("uid", -9) == uid and hv.get("kind", "") == "hand") or (gs.row_open and uid == gs.selected_uid)
@@ -151,7 +163,7 @@ func render(targeting: bool) -> void:
 		if it.is_empty():
 			var holder := Control.new()
 			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			holder.size = CardWidget.SIZES["hand"]
+			holder.size = FieldGeo.HAND_CARD
 			holder.pivot_offset = holder.size / 2.0
 			var w := CardWidget.new()
 			w.auto_hover = false
@@ -159,6 +171,7 @@ func render(targeting: bool) -> void:
 			w.pressed.connect(sel.on_widget_pressed)
 			w.right_pressed.connect(sel.on_widget_right)
 			holder.add_child(w)
+			CardShadow.attach(w, 18.0, 8.0, Color(0, 0, 0, 0.8))
 			layer.add_child(holder)
 			it = {"holder": holder, "widget": w, "hash": -1, "placed": false}
 			items[uid] = it
@@ -188,7 +201,7 @@ func render(targeting: bool) -> void:
 	if anim.size() > draws_me:
 		anim = anim.slice(anim.size() - draws_me)
 	layout(anim, false)
-	rail.visible = not mv.is_empty()
+	rail.visible = false   # Gilt field: the hand floats over the table (no rail)
 
 
 ## The hand's ground (#31): a dark-wood gradient rising from the bottom edge (#000 at RAIL_A to clear)

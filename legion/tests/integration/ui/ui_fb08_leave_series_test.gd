@@ -193,8 +193,8 @@ func test_ready_up_button_is_centred_and_waits_for_the_choice() -> void:
 	assert_str(host.series.stage).is_equal(Series.STAGE_FIRST)
 
 
-func _button(gs: GameScreen, text: String) -> Button:
-	for b in gs.overlays.overlay_box.find_children("*", "Button", true, false):
-		if (b as Button).text == text:
+func _button(gs: GameScreen, text: String) -> GiltButton:
+	for b in gs.overlays.overlay_box.find_children("*", "BaseButton", true, false):
+		if b is GiltButton and (b as GiltButton).text == text:
 			return b
 	return null

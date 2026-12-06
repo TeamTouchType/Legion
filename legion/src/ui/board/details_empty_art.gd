@@ -1,9 +1,9 @@
 class_name DetailsEmptyArt
 extends Control
-## The Card Details panel's empty state (design review #42): instead of one dim line over a large empty
-## leather field, an engraved card outline (bronze line art at LINE_A, a double frame, corner studs and a
-## sunburst diamond like the card back) centred in the space, with the hint under it. The engraving
-## breathes slowly; still under reduce motion. Click-through.
+## The Card Details panel's empty state (design review #42; Gilt field 5 Dec 2026): a faint card outline in
+## thin gold (a double frame, corner studs and a sunburst diamond like the card back) centred in the
+## space. No hint text (CLAUDE.md, show don't tell): `hint` is kept for callers and only shown as the
+## tooltip. The engraving breathes slowly; still under reduce motion. Click-through.
 
 ## The outline's size at rest (px; it shrinks to fit a short panel) and the line alpha.
 const CARD := Vector2(140, 196)
@@ -62,15 +62,7 @@ static func card_rect(area: Vector2) -> Rect2:
 
 
 func _draw() -> void:
-	if size.y < 60.0:
-		return
-	var r := card_rect(size)
-	# The hint.
-	var f := UIStyle.font_italic()
-	var y := r.end.y + GAP + float(HINT_PX)
-	draw_string(f, Vector2(0, y), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x, HINT_PX, UIStyle.MUTED)
-	if not sub.is_empty():
-		draw_string(UIStyle.font_body(), Vector2(0, y + float(SUB_PX) * 1.5), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, SUB_PX, UIStyle.TEXT_DIM)
+	pass   # Gilt: the outline alone (the engraving layer); no hint line
 
 
 # The engraving at full breath (k = 1), on the _art layer whose alpha breathes.
@@ -78,8 +70,8 @@ func _draw_engraving() -> void:
 	if size.y < 60.0:
 		return
 	var r := card_rect(size)
-	var col := Color(UIStyle.BRONZE.lightened(0.25), LINE_A)
-	var lit := Color(UIStyle.GOLD_HI, 0.06)
+	var col := Color(Gilt.GOLD, 0.2)
+	var lit := Color(Gilt.GOLD_HI, 0.04)
 	var s := r.size.x / CARD.x
 	# The engraving: each line has a lit edge 1 px below it (cut into the leather).
 	_frame(r, 10.0 * s, col, lit)

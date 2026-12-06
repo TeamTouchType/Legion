@@ -1,0 +1,56 @@
+{
+  "id": 135,
+  "prompt": "A blonde warrior woman in navy armour with a steel pauldron and a rust-orange scarf, seen close up from the waist up in a leather saddle on a dragon's back, one hand on the reins, the other holding an upright barbed spear. Her shoulder-length blonde hair stirs in the wind, and her face is calm and watchful. Only the saddle, a little slate-blue scaled neck and one rust-and-navy wing edge appear; the rest of the dragon is out of frame. A stormy sky with a faint lightning fork extends upward and the wing continues downward in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Short square-ended strokes blend into similar neighbours, livelier on scales and calmer on face and cloth. Edges mix crisp and soft, forms read as solid lit volumes, and there are no fine strands, no cross-hatching and no glossy finish. The picture is low-key, with near-black shadows, dim mid-tones and moderately saturated cold blues with rust-orange accents and small blue-white glows. The sky is painted loosely in broad, soft-edged, rounded blending strokes. The mood is brooding. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A dark-haired warrior woman in navy armour with a steel pauldron and a rust-orange scarf sits astride a tall slate-blue dragon, gripping an upright barbed spear. The dragon stands on a dark rocky peak with a rust crest, a glowing blue eye and wide rust-and-navy wings spread, small blue-white lightning crackling along its chain harness. The view is from a low angle in a vertical 2:3 portrait composition: the storm sky and a lightning fork continue above, the rock and the dragon's clawed feet below, and distant dark ruined spires rise on the right. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Short square-ended strokes are lively on the scales and wings but mostly blend into similar neighbours, calmer on the face and large planes. Edges mix crisp and soft, and forms read first as solid lit volumes. There are no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy finish. The picture is low-key and dark, with deep navy and near-black shadows, dim mid-tones and compact strong contrast in moderately saturated cold blues with rust-orange accents and small bright blue-white glows. The background is painted loosely in broad, soft-edged, rounded blending strokes, a few large low-contrast shapes. The mood is brooding and stormy. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-04T22:59:24"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-04T22:59:24",
+  "rounds": [
+    {
+      "id": "20261204-225609-6890",
+      "created": "2026-12-04T22:56:52",
+      "mode": "change",
+      "notes": "We should be focused much more on the rider, most of the dragon should not be in frame it should just be a warrior and the saddle and possibly wing of the dragon, close up of the rider with blonde hair",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261204-225609-6890-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A blonde warrior woman in navy armour with a steel pauldron and a rust-orange scarf, seen close up from the waist up in a leather saddle on a dragon's back, one hand on the reins, the other holding an upright barbed spear. Her shoulder-length blonde hair stirs in the wind, and her face is calm and watchful. Only the saddle, a little slate-blue scaled neck and one rust-and-navy wing edge appear; the rest of the dragon is out of frame. A stormy sky with a faint lightning fork extends upward and the wing continues downward in a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Short square-ended strokes blend into similar neighbours, livelier on scales and calmer on face and cloth. Edges mix crisp and soft, forms read as solid lit volumes, and there are no fine strands, no cross-hatching and no glossy finish. The picture is low-key, with near-black shadows, dim mid-tones and moderately saturated cold blues with rust-orange accents and small blue-white glows. The sky is painted loosely in broad, soft-edged, rounded blending strokes. The mood is brooding. No text, no frame, no border.",
+      "images": [
+        "20261204-225609-6890-1.png",
+        "20261204-225609-6890-2.png",
+        "20261204-225609-6890-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-04T22:59:24",
+      "action": "replaced",
+      "round": "20261204-225609-6890",
+      "option": 3,
+      "backup": "20261204-225923.webp",
+      "prev_prompt": "A dark-haired warrior woman in navy armour with a steel pauldron and a rust-orange scarf sits astride a tall slate-blue dragon, gripping an upright barbed spear. The dragon stands on a dark rocky peak with a rust crest, a glowing blue eye and wide rust-and-navy wings spread, small blue-white lightning crackling along its chain harness. The view is from a low angle in a vertical 2:3 portrait composition: the storm sky and a lightning fork continue above, the rock and the dragon's clawed feet below, and distant dark ruined spires rise on the right. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Short square-ended strokes are lively on the scales and wings but mostly blend into similar neighbours, calmer on the face and large planes. Edges mix crisp and soft, and forms read first as solid lit volumes. There are no fine strands, no cross-hatching, no smooth gradients on the subject and no glossy finish. The picture is low-key and dark, with deep navy and near-black shadows, dim mid-tones and compact strong contrast in moderately saturated cold blues with rust-orange accents and small bright blue-white glows. The background is painted loosely in broad, soft-edged, rounded blending strokes, a few large low-contrast shapes. The mood is brooding and stormy. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, directional, square-ended strokes, lively and broken where a surface has texture but mostly blending into neighbours of similar value and colour, with calmer, more blended passages on faces, skin and large planes. Edges mix crisp and soft, and forms read first as solid, lit volumes and only then as strokes; a face takes about a dozen strokes, there are no fine individual strands or hairline detail, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy render finish. The picture is low-key and dark overall, with deep navy, slate and near-black shadows, mid-tones staying dim, contrast strong but compact, and only small areas lifting to a cool light grey. Colour is moderately saturated: cold blues and blue-greys dominate, set against warm rust-orange accents and a few small, bright, cold blue-white points of light that glow against the dark. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into a few large shapes, low in contrast and sparse in detail like a painted fantasy backdrop, with no blur, bokeh, fog effects or angular breakup.",
+  "style_from": "135.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

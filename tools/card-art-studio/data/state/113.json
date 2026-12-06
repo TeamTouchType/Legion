@@ -1,0 +1,36 @@
+{
+  "id": 113,
+  "prompt": "An African wild dog stands alone, seen in three-quarter view with its body angled to the right and its head turned toward the viewer, all four long legs planted firmly and its white-tipped bushy tail hanging low. It has large rounded upright ears, a dark muzzle and calm amber eyes, and its coat is a patchwork of tan, ochre, cream and near-black blotches. It stands on dark open ground in an empty, deep red space. The vertical 2:3 portrait composition shows the dog whole, with more dark red backdrop above its ears and more shadowed ground below its paws. This is a hand-painted 2D digital painting with soft, visible brush texture inside every shape (not a 3D render, not flat vector art). The dog reads first as a solid, lit volume. Its strokes are fairly broad and mostly melt into neighbours of similar value and colour, with only a few crisp accents along the silhouette and in the fur, so the face takes about a dozen strokes. Small detail is sparse: no fine individual strands, no cross-hatching, no photographic or glossy rendering. The picture is low-key and dark, with near-black darks and muted highlights that stay at a dim mid-tone. Colour is strongly saturated, with deep wine-reds and maroons against warm ochre and tan. A thin, vivid orange-red rim light along the ear and neck is the only glow. The mood is quiet and watchful. The background and ground are painted loosely in broad, soft-edged, rounded strokes of dark saturated red that blend gently into each other, with lower contrast and less detail than the dog, like a calm painted backdrop, not blurred and not foggy. No text, no frame, no border.",
+  "prompt_source": "described",
+  "prompt_history": [],
+  "status": "",
+  "status_at": "",
+  "rounds": [
+    {
+      "id": "20261205-172240-4d5a",
+      "created": "2026-12-05T17:23:13",
+      "mode": "change",
+      "notes": "Reframe",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261205-172240-4d5a-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "An African wild dog stands alone in the middle of a vertical 2:3 portrait composition, kept at its current size and position. It is seen in three-quarter view, its body angled to the right and its head turned toward the viewer, all four long legs planted firmly and its white-tipped bushy tail hanging low at the left. It has large rounded upright ears, a dark muzzle and calm amber eyes, and its coat is a patchwork of tan, ochre, cream and near-black blotches. It stands on dark open ground in an empty, deep red space; the scene continues upward into more dark red backdrop above its ears and downward into more shadowed ground below its paws, so the dog is shown whole with open space at top and bottom. The mood is quiet and watchful. This is a hand-painted 2D digital painting with soft, visible brush texture inside every shape (not a 3D render, not flat vector art). The dog reads first as a solid, lit volume: its strokes are fairly broad and mostly melt into neighbours of similar value and colour, with only a few crisp edges as accents along the silhouette and in the fur, so the face takes about a dozen strokes. Small detail is sparse: no fine individual strands, no cross-hatching, no photographic or glossy rendering. The picture is low-key and dark, with near-black darks and muted highlights that stay at a dim mid-tone. Colour is strongly saturated, with deep wine-reds and maroons against warm ochre and tan. A thin, vivid orange-red rim light along the right ear and neck is the only glow. The background and ground are painted loosely in broad, soft-edged, rounded strokes of dark saturated red that blend gently into each other, with lower contrast and less detail than the dog, like a calm painted backdrop, not blurred and not foggy. No text, no frame, no border.",
+      "images": [
+        "20261205-172240-4d5a-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [],
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape (not a 3D render, not flat vector art). The subject reads first as a solid, lit volume: its strokes are fairly broad and mostly melt into neighbours of similar value and colour, with only a few crisp edges kept as accents along the silhouette and where a surface has texture, so a face takes about a dozen strokes and small detail is sparse, with no fine individual strands, no cross-hatching and no photographic or glossy rendering. The whole picture is low-key and dark, with most values deep in shadow and near-black darks, and highlights that stay muted and never climb past a dim mid-tone. Colour is strongly saturated, mostly deep wine-reds and maroons against warm ochre and tan, with a thin, vivid orange-red rim light as the only glow, never greyed or washed out. The background and open ground are painted loosely in broad, soft-edged, rounded strokes of dark saturated red that blend gently into each other, with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration, not blurred, not foggy and not photographic.",
+  "style_from": "113.webp",
+  "style_v": 8,
+  "prompt_v": 2
+}

@@ -73,21 +73,10 @@ func _init(screen: GameScreen) -> void:
 func build(row: HBoxContainer, before: Control) -> void:
 	# P batch B6 (owner, 18 Nov): an icon button (the speech-bubble ChatGlyph), no "Chat" text, in the
 	# Menu button's style; the tooltip names it.
-	button = UIStyle.secondary_button("", 15)
+	button = FieldButton.tool("message-square")
 	button.name = "ChatButton"
 	button.custom_minimum_size = GameMenu.MENU_BUTTON
 	button.tooltip_text = "Chat"
-	var glyph := ChatGlyph.new(22.0)
-	glyph.name = "ChatIcon"
-	glyph.col = UIStyle.GOLD
-	glyph.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	glyph.offset_left = -11.0
-	glyph.offset_top = -11.0
-	glyph.offset_right = 11.0
-	glyph.offset_bottom = 11.0
-	button.add_child(glyph)
-	button.mouse_entered.connect(func(): glyph.col = UIStyle.GOLD_HI)
-	button.mouse_exited.connect(func(): glyph.col = UIStyle.GOLD)
 	button.visible = false
 	button.pressed.connect(toggle)
 	row.add_child(button)

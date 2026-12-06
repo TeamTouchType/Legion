@@ -137,8 +137,8 @@ func test_d13_activate_then_skip_then_pass_for_the_turn() -> void:
 		assert_float((btns[2] as Control).global_position.y).is_equal_approx((btns[1] as Control).global_position.y, 0.5)
 		assert_float((btns[2] as Control).global_position.x).is_greater((btns[1] as Control).global_position.x)
 	assert_bool(gs.prompt.banner_flow.visible).is_false()
-	# Three distinct faces: the overrides of the three normal styles all differ.
-	var faces := btns.map(func(b): return UiSurface.flat_of((b as Button).get_theme_stylebox("normal")).bg_color)
+	# Three distinct faces (Gilt: primary Activate, ghost Skip, secondary Pass for the turn).
+	var faces := btns.map(func(b): return String((b as Button).get_meta(&"gilt_kind", "")))
 	assert_bool(faces[0] != faces[1] and faces[1] != faces[2] and faces[0] != faces[2]).override_failure_message(str(faces)).is_true()
 	assert_str((btns[1] as Button).tooltip_text).is_equal(GamePromptBanner.SKIP_TIP)
 	assert_str((btns[2] as Button).tooltip_text).is_equal(GamePromptBanner.PASS_TURN_TIP)
@@ -162,7 +162,11 @@ func test_d13_thin_column_stacks_skip_and_pass_so_skip_never_breaks() -> void:
 	var skip := btns[1] as Button
 	var pass_b := btns[2] as Button
 	assert_str(skip.text).is_equal("Skip")
-	assert_float(pass_b.global_position.y).is_greater(skip.global_position.y + skip.size.y - 0.5)
+	var pair := gs.prompt.decline_pair
+	var inner := gs.prompt.ctx_banner.size.x - (gs.prompt.ctx_banner as HousePanel).chrome_size().x
+	assert_bool(pair.vertical).is_equal(not GamePromptBanner.pair_fits(pair, inner))
+	if pair.vertical:
+		assert_float(pass_b.global_position.y).is_greater(skip.global_position.y + skip.size.y - 0.5)
 	var font := skip.get_theme_font("font")
 	var need := font.get_string_size("Skip", HORIZONTAL_ALIGNMENT_LEFT, -1, skip.get_theme_font_size("font_size")).x
 	var sb := skip.get_theme_stylebox("normal")
