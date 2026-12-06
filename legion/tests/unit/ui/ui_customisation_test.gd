@@ -118,7 +118,7 @@ func test_board_table_is_the_chosen_art_under_its_veil() -> void:
 	assert_str(String(bg.name)).is_equal("Table_lagoon")
 
 
-# ---------------------------------------------------------------- the Options menu
+# ---------------------------------------------------------------- the cog menu (former Options)
 
 func _menu() -> MainMenu:
 	var host := Control.new()
@@ -130,77 +130,59 @@ func _menu() -> MainMenu:
 	return mm
 
 
-func test_root_menu_has_options_instead_of_settings_and_credits() -> void:
-	# Arrange / Act
-	var labels := []
-	for e in MainMenu.MENU["root"]:
-		labels.append(String(e[0]))
-	var sections := []
-	for e in MainMenu.MENU["options"]:
-		sections.append(String(e[1]))
-	# Assert
-	assert_array(labels).contains(["Options"])
-	assert_array(labels).not_contains(["Settings", "Credits"])
-	assert_array(sections).contains_exactly(["settings", "customisation", "credits"])
+func test_cog_menu_holds_the_former_options_and_statistics() -> void:
+	# Owner M2 / M5 (6 Dec 2026): Options left the main list; the cog's dropdown holds Settings,
+	# Customisation, Statistics and Credits.
+	var labels := MainMenu.ROOT_ITEMS.map(func(e): return String(e[0]))
+	var sections := MainMenu.COG_ITEMS.map(func(e): return String(e[1]))
+	assert_array(labels).not_contains(["Options", "Settings", "Credits"])
+	assert_array(sections).contains_exactly(["settings", "customisation", "stats", "credits"])
 
 
-func test_m10_opening_options_selects_no_section() -> void:
-	# M batch (owner, 9 Nov): Options lists its sections with none chosen and the centre clear.
-	# Arrange
+func test_m10_opening_the_cog_menu_selects_no_section() -> void:
+	# M batch (owner, 9 Nov): the sections are listed with none chosen and the centre clear.
 	var mm := _menu()
-	# Act
-	mm.pick("@options")
+	mm.toggle_cog_menu()
 	await get_tree().process_frame
-	# Assert
-	assert_array(mm._menu_path).is_equal(["root", "options"])
+	assert_bool(mm.cog_menu_open()).is_true()
 	assert_str(mm._menu_leaf).is_equal("")
 	assert_object(mm.find_child("SettingsForm", true, false)).is_null()
 	assert_int(mm._menu_center.get_child_count()).is_equal(0)
-	var labels := []
-	for it in mm.side_nav.items:
-		assert_bool(it.active).override_failure_message("%s is selected" % it.title).is_false()
-		labels.append(it.title)
-	assert_array(labels).contains_exactly(["SETTINGS", "CUSTOMISATION", "CREDITS"])
-	# The crumb back to the top level ("< OPTIONS") plays the back sound.
-	assert_str(mm.side_nav.crumb.text).is_equal("Options")
-	assert_str(Sfx.button_sound(mm.side_nav.crumb)).is_equal("back")
+	var labels := mm.cog_menu.rows.map(func(r): return r.label)
+	assert_array(labels).contains_exactly(["Settings", "Customisation", "Statistics", "Credits"])
 
 
-func test_picking_a_section_marks_it_in_the_side_nav() -> void:
+func test_picking_a_section_shows_it() -> void:
 	var mm := _menu()
-	mm.pick("@options")
-	mm.pick("customisation")
-	assert_bool(mm.side_nav.items[1].active).is_true()
-	assert_bool(mm.side_nav.items[0].active).is_false()
+	mm.toggle_cog_menu()
+	mm.cog_menu.rows[1].pressed.emit()
+	assert_str(mm._menu_leaf).is_equal("customisation")
+	assert_object(mm.find_child("CustomisationPanel", true, false)).is_not_null()
 	assert_int(mm._menu_center.get_child_count()).is_equal(1)
 
 
-func test_m10_closing_an_options_section_stays_in_options() -> void:
+func test_m10_closing_a_section_returns_to_the_main_menu() -> void:
 	# Arrange
 	var mm := _menu()
-	mm.pick("@options")
 	mm.pick("customisation")
 	# Act: the section's Close (and Esc) close the section only.
 	mm.step_back()
 	# Assert
-	assert_array(mm._menu_path).is_equal(["root", "options"])
 	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(mm.page).is_equal("")
 	assert_int(mm._menu_center.get_child_count()).is_equal(0)
-	# Esc again returns to the main menu.
-	mm.step_back()
-	assert_array(mm._menu_path).is_equal(["root"])
+	assert_bool(mm._showcase.visible).is_true()
 
 
-func test_m10_back_from_an_options_section_returns_to_the_main_menu() -> void:
+func test_m10_back_from_a_section_returns_to_the_main_menu() -> void:
 	# Arrange
 	var mm := _menu()
-	mm.pick("@options")
 	mm.pick("settings")
 	# Act
 	mm.back_out()
 	# Assert
-	assert_array(mm._menu_path).is_equal(["root"])
 	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(mm.page).is_equal("")
 
 
 func test_m12_match_table_recedes_behind_the_cards() -> void:

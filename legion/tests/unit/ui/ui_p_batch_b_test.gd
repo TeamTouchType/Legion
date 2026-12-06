@@ -115,8 +115,11 @@ func test_b9_catalogue_facts_have_no_kind_line() -> void:
 		assert_str(String(l)).not_contains("Fusion summon")
 
 
-## B9 asked for a wider pane (was 380); the Gilt redesign (card-list.png) sets the Selected Card panel
-## at the design's 356 px with the grid's cards at 206 px, the panel's card the same size.
-func test_b9_card_list_details_pane_matches_the_design() -> void:
-	assert_int(CardListScreen.PREVIEW_W).is_equal(356)
-	assert_vector(CardListScreen.PANEL_CARD).is_equal(Vector2(206.3, 291.6))
+## B9 asked for a wider pane (was 380); the Gilt redesign set it at 356 px; owner feedback D5 (6 Dec 2026)
+## removed it: the Collection's grid takes the page in five columns.
+func test_b9_card_list_has_no_pane_and_five_columns() -> void:
+	assert_int(CardListScreen.COLUMNS).is_equal(5)
+	var s: CardListScreen = auto_free(CardListScreen.new())
+	add_child(s)
+	assert_int(s.browser.fit_columns).is_equal(5)
+	assert_object(s.find_child("SelectedPanel", true, false)).is_null()

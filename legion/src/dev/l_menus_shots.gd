@@ -119,7 +119,7 @@ func _menu() -> MainMenu:
 
 
 func _has_options() -> bool:
-	return MainMenu.MENU.has("options")
+	return false   # Options left the main menu (owner M2, 6 Dec 2026): its sections are in the cog menu
 
 
 ## Options: every section (after), or the old Settings / Credits panels (before).
@@ -175,7 +175,7 @@ func _options() -> void:
 
 func _root_labels() -> Array:
 	var out := []
-	for e in MainMenu.MENU["root"]:
+	for e in MainMenu.ROOT_ITEMS:
 		out.append(String(e[0]))
 	return out
 

@@ -153,15 +153,18 @@ func test_folder_tabs_baseline_shift_aligns_a_smaller_face() -> void:
 # ---------------------------------------------------------------- draft (#56, #57)
 
 func test_draft_offer_cards_shrink_to_fit_their_rect() -> void:
-	# Gilt (5 Dec 2026): the spoils cards are the design's 320.9 x 453.6 when there is room, smaller otherwise.
+	# Owner, 6 Dec 2026 (P11): the spoils cards fill the rect's width with a tight gap, capped by its height
+	# and by MAX_K; a small rect shrinks them below the design's 320.9 x 453.6.
 	CardDB.ensure_loaded()
 	var views := [1, 2, 3].map(func(id): return MatchView.summary_view(Series.card_summary(id)))
 	var o: SpoilsOffer = auto_free(SpoilsOffer.new(views, 0))
-	o.size = Vector2(1320, 540)
-	assert_vector(o._fit_size()).is_equal(SpoilsOffer.CARD.round())
+	o.size = Vector2(1320, 700)
+	assert_float(o._fit_size().x).is_greater(SpoilsOffer.CARD.x)
+	assert_float(o._fit_size().x * 3.0 + SpoilsOffer.GAP * 2.0).is_less_equal(1320.0 + 1.0)
 	o.size = Vector2(770, 420)
 	assert_float(o._fit_size().x).is_less(SpoilsOffer.CARD.x)
-	assert_float(o._fit_size().x * 3.0 + SpoilsOffer.GAP * 2.0).is_less_equal(770.0)
+	assert_float(o._fit_size().x * 3.0 + SpoilsOffer.GAP * 2.0).is_less_equal(770.0 + 1.0)
+	assert_float(o._fit_size().y).is_less_equal(420.0 - SpoilsOffer.HALO_PAD * 2.0 + 0.5)
 
 
 func test_draft_offer_sig_changes_with_the_offer_only() -> void:
@@ -204,12 +207,13 @@ func test_title_block_is_the_gilt_logo_at_its_design_place() -> void:
 	# Arrange / Act
 	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
 	var block: Control = mm.find_child("TitleBlock", true, false)
-	# Assert: eyebrow, the 112 px LEGION wordmark and the rule, at (120, 150).
+	# Assert: the 112 px LEGION wordmark, the tagline under it (owner M1) and the rule.
 	assert_vector(block.position).is_equal(MainMenu.TITLE_POS)
 	var logo: GiltLogo = block.find_child("Logo", false, false)
 	assert_int(logo.font_size).is_equal(MainMenu.LOGO_PX)
 	assert_str(logo.text).is_equal("LEGION")
-	assert_str((block.find_child("Eyebrow", false, false) as Label).text).is_equal("A ROGUELIKE CARD SERIES")
+	assert_str((block.find_child("Tagline", false, false) as GiltTagline).text).is_equal("RISE OF THE ORDER")
+	assert_object(block.find_child("Eyebrow", false, false)).is_null()
 
 
 func test_first_run_tutorial_item_is_one_word() -> void:

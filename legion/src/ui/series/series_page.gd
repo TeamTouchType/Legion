@@ -5,8 +5,10 @@ extends Control
 ##
 ## Two looks:
 ## - "page": a full-screen Gilt page (deck choice, the pre-series draft, the rewards between games): the
-##   leather GiltBackdrop("page"), a GiltTopBar ("< LEAVE SERIES", the page title between diamonds, "Best of
-##   n" at the right) and `content`, a layer in which the stage lays its panels out in design coordinates.
+##   leather GiltBackdrop("page"), a GiltTopBar (the page title between diamonds; at the right, online, the
+##   chat / spectators tools and the settings cog, which opens the in-game menu as Escape does: leave the
+##   series, the lobby, settings; owner, 6 Dec 2026, P16: no "< Leave series" crumb, no "Best of n") and
+##   `content`, a layer in which the stage lays its panels out in design coordinates.
 ## - "modal": a framed Gilt panel (`modal_box` inside it) centred over the dimmed field (who goes first,
 ##   the series result); the overlay's full-window dim lies under it.
 ##
@@ -14,10 +16,13 @@ extends Control
 ## frame is laid out at the design size and scaled down to fit (the game's stretch mode keeps the real
 ## window at least that large, so in play the scale is 1).
 
-signal leave_pressed
+## The settings cog at the top right was pressed (the overlay opens the in-game menu).
+signal menu_pressed
 
 const DESIGN := Vector2(1600, 1000)
 const TOP_H := 72.0
+## The settings cog's icon size (the main menu's cog).
+const COG_PX := 20.0
 
 var mode := "page"
 var backdrop: GiltBackdrop
@@ -28,9 +33,9 @@ var content: Control
 ## Modal look: the framed panel and its content column.
 var modal_panel: GiltPanel
 var modal_box: VBoxContainer
-## Right end of the top bar: "Best of n" and, online, the chat / spectators buttons.
-var best_label: Label
+## Right end of the top bar: online, the chat / spectators buttons; then the settings cog.
 var tools: HBoxContainer
+var cog: GiltIconButton
 var modal_width := 640.0
 var _tw: Tween
 
@@ -51,19 +56,23 @@ func _init() -> void:
 	content.name = "Content"
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(content)
-	top_bar = GiltTopBar.new("Leave series", "", false)
-	top_bar.back_pressed.connect(func(): leave_pressed.emit())
+	top_bar = GiltTopBar.new("", "", false)
 	top_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	# P16: no back crumb (Leave series lives in the cog's menu).
+	top_bar.back_button.visible = false
+	top_bar.back_button.disabled = true
 	frame.add_child(top_bar)
 	tools = HBoxContainer.new()
 	tools.name = "Tools"
 	tools.add_theme_constant_override("separation", 10)
 	tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tools.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top_bar.right_box.add_child(tools)
-	best_label = Gilt.eyebrow("", 15, Gilt.MUTED, 2.0)
-	best_label.name = "BestOf"
-	best_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top_bar.right_box.add_child(best_label)
+	cog = GiltIconButton.new("settings", COG_PX)
+	cog.name = "SettingsCog"
+	cog.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cog.pressed.connect(func(): menu_pressed.emit())
+	top_bar.right_box.add_child(cog)
 	modal_panel = GiltPanel.new(Vector4(40, 34, 40, 34))
 	GiltPanel.modal_style(modal_panel)
 	modal_panel.name = "ModalPanel"
@@ -91,11 +100,9 @@ func set_mode(m: String) -> void:
 	_fit()
 
 
-## The top bar's title (between diamonds) and right text ("Best of 3"; "" hides it).
-func set_top(title: String, right: String) -> void:
+## The top bar's title (between diamonds).
+func set_top(title: String) -> void:
 	top_bar.set_title(title)
-	best_label.text = right
-	best_label.visible = right != ""
 
 
 ## The frame's size in design pixels (at least 1600 x 1000).

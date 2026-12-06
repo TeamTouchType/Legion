@@ -37,7 +37,9 @@ func test_plan_b_over_network_resolves_depth_first_heals_last_and_client_view_ma
 	assert_array(_labels(hpend())).not_contains(["Activate Dimensional Redirect"])   # column 3, not eligible
 	_host_choose(["Plan B"])
 	assert_bool(await _await_pending(m, 0, "select")).is_true()
-	# The waiting client sees only that the host is choosing.
+	# The waiting client sees only that the host is choosing (T1: _await_pending waits for the client's
+	# view of this very prompt, so this never reads the client's previous one).
+	assert_int(int(cpend().get("id", -1))).is_equal(int(m.pending["id"]))
 	assert_bool(cpend().get("mine", true)).is_false()
 	assert_bool(cpend().has("options")).is_false()
 	_host_choose(["Basic Dragon", "Basic Warrior"])     # ordered: Fire first

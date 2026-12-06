@@ -59,11 +59,11 @@ func test_pause_wait_counts_minutes_and_seconds() -> void:
 
 # ---------------------------------------------------------------- #82 count (Gilt redesign)
 
-## #82 (a passive count, not a button), Gilt redesign 5 Dec 2026: a deck row draws its "×3" in gold
-## Cinzel on the row itself; the row holds no button.
-func test_deck_row_count_is_drawn_not_a_button() -> void:
-	var r: DeckBuilder.DeckRow = auto_free(DeckBuilder.DeckRow.new(MatchView.def_view(1)))
-	r.set_count(3)
-	assert_str(r.count_text()).is_equal("×3")
-	assert_array(r.find_children("*", "BaseButton", true, false)).is_empty()
-	assert_int(r.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
+## #82 (a passive count, not a button); owner feedback 6 Dec 2026 (D9): the deck builder shows a deck card
+## per copy instead of a counted row, and a deck card holds no button.
+func test_deck_card_holds_no_button() -> void:
+	var t: DeckBuilder.DeckCardTile = auto_free(DeckBuilder.DeckCardTile.new())
+	t.bind(MatchView.def_view(1), Vector2(64, 90.5))
+	assert_int(t.card_id).is_equal(1)
+	assert_array(t.find_children("*", "BaseButton", true, false)).is_empty()
+	assert_int(t.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)

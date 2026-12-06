@@ -20,6 +20,8 @@ const CALM_FLAG := "--calm"
 ## Frame cap while the window is in the background (F05-04).
 const BACKGROUND_FPS := 30
 const DECKBUILDER_SHOT_DRIVER := "res://src/dev/deck_builder_shot_driver.gd"
+## Seconds Main waits for a new lobby before giving up on the invite dialog (the Open Seat, owner M6).
+const INVITE_WAIT := 30.0
 
 ## Current non-game screen: the MainMenu, DeckListScreen, DeckBuilder or CardListScreen (null during a game).
 var menu: Control
@@ -231,6 +233,11 @@ func _notification(what: int) -> void:
 			get_tree().quit()
 
 
+## Quitting: let go of what the Steam bridge holds before the engine tears down (see SteamBridge.shutdown).
+func _exit_tree() -> void:
+	SteamBridge.shutdown()
+
+
 ## Esc in the main menu closes the shown panel or steps back one level.
 func _unhandled_input(event: InputEvent) -> void:
 	if menu == null or not is_instance_valid(menu) or not (menu is MainMenu):
@@ -293,18 +300,19 @@ func _show_menu() -> void:
 	m.lan_host_requested.connect(func(port: int): _go(func(): _start_lan_host(port, opts.duplicate(true))))
 	m.lan_join_requested.connect(func(host: String, port: int): _go(func(): _start_lan_join(host, port)))
 	m.steam_host_requested.connect(func(): _go(func(): _start_steam_host()))
-	m.steam_browse_requested.connect(_start_steam_browse)
+	m.steam_invite_requested.connect(func(): _go(func(): _start_steam_host({}, true)))
 	m.resume_requested.connect(_resume)
 	m.delete_save_requested.connect(func(id: String): _confirm_leave("Delete save?", "Delete this saved series?", func():
 		SeriesStore.delete(id)
 		_show_menu(), "Delete", "Cancel"))
+	m.decks_requested.connect(func(): _go(_show_decks))
 	m.deck_builder_requested.connect(func(): _go(_show_deck_builder))
 	m.card_list_requested.connect(func(): _go(_show_card_list))
 	m.tutorial_requested.connect(func(lesson: int): _go(func(): _start_tutorial(lesson)))
 
 
 ## The main menu's deck builder entry (Gilt redesign, owner 5 Dec 2026: Decks = the deck list page,
-## clicking a deck opens the builder): the Decks page.
+## clicking a deck opens the builder): the Decks page. The menu's Decks item (owner M4) opens it too.
 func _show_deck_builder() -> void:
 	_show_decks()
 
@@ -384,27 +392,29 @@ func _start_lan_join(host: String, port: int) -> void:
 	_sessions.start_lan_join(host, port)
 
 
-func _start_steam_host(cfg: Dictionary = {}) -> void:
+## Hosts a Steam lobby with `cfg` (the menu's options when empty). `invite` (the Host Game panel's Open
+## Seat, owner M6) also opens Steam's invite dialog as soon as the lobby exists.
+func _start_steam_host(cfg: Dictionary = {}, invite: bool = false) -> void:
 	if not SteamBridge.available():
-		status_label.text = SteamBridge.describe()
+		if status_label != null:
+			status_label.text = SteamBridge.describe()
 		return
 	_clear_screens()
 	_sessions.start_steam_host(cfg)
+	if invite:
+		invite_when_hosted(get_tree(), net)
 
 
-## Searches public Steam lobbies over the menu (which stays as it is); the results open in a
-## LobbyListPanel. Back closes the panel and ends the search.
-func _start_steam_browse() -> void:
-	if not SteamBridge.available():
-		status_label.text = SteamBridge.describe()
-		return
-	var panel := LobbyListPanel.new()
-	add_child(panel)
-	panel.join_chosen.connect(func(id: int): _go(func(): join_steam_lobby(id)))
-	panel.back_chosen.connect(_sessions.clear)
-	_sessions.start_steam_browse(func(lobbies: Array):
-		if is_instance_valid(panel):
-			panel.show_lobbies(lobbies))
+## Opens the invite dialog of `session` (a NetSession, or anything with `lobby_id` and
+## `invite_friend()`) once its Steam lobby has been created; gives up after `wait` seconds or when the
+## session is gone. Lobby creation is asynchronous, so this polls once per frame of `tree`.
+static func invite_when_hosted(tree: SceneTree, session: Object, wait: float = INVITE_WAIT) -> void:
+	var until := Time.get_ticks_msec() + int(wait * 1000.0)
+	while is_instance_valid(session) and Time.get_ticks_msec() < until:
+		if int(session.get("lobby_id")) != 0:
+			session.call("invite_friend")
+			return
+		await tree.process_frame
 
 
 ## Joins Steam lobby `lobby_id`, replacing whatever is on screen.

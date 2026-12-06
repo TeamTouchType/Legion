@@ -11,8 +11,8 @@ extends RefCounted
 ## A "compact" face (field tokens) drops the category line and pennant, enlarges the badges (COMPACT_K) and
 ## shows the name in a wide banner just above them, sized to read at field size (owner, 5 Dec 2026: "the
 ## cards on the field should have the name as well").
-## The rules back (hover flip off the field) shows name, race / type / category, the rules sections,
-## upgrades and, for units, the ATK / DEF badges.
+## The rules back (hover flip off the field) shows name, race / type / category, the rules sections and
+## upgrades, the text scaled to fill the back (owner, 6 Dec 2026: no ATK / DEF on the back).
 ##
 ## Geometry is authored on the design's 764 x 1080 master and scaled to the face (pt.ps.x / 764).
 
@@ -30,6 +30,17 @@ const NAME_COL := Color("efe5d2")
 const COST_INK := Color("2b1a04")
 const FOOT := Color("0c0a09")
 const BACK_FILL := Color("100c0a")
+## Corner radius of every Gilt card in master units (owner, 6 Dec 2026, C2: "cards are rounded everywhere";
+## up from the design's 24, which read as nearly square at grid sizes), and its floor in px (cards 40 px and up).
+const CORNER := 40.0
+const CORNER_MIN_PX := 4.0
+## Rules back type scale (C3): the text grows up to BACK_K_MAX to fill the back and shrinks down to
+## BACK_K_MIN for long text; the name and the race / type line grow at BACK_HEAD_SHARE of the body's growth.
+const BACK_K_MAX := 1.6
+const BACK_K_MIN := 0.34
+const BACK_HEAD_SHARE := 0.5
+## Share of the room a short back leaves that goes above its text (the rest below it).
+const BACK_SLACK_TOP := 0.38
 
 ## TextParagraph cache for the rules back: key -> {"paras": [...], "fs": px}.
 static var _back_cache := {}
@@ -48,8 +59,35 @@ static func is_unit(v: Dictionary) -> bool:
 	return String(v.get("category", "")) in UNIT_CATS
 
 
+## The card's corner radius (px) for a face `pt.ps` wide.
 static func corner_radius(pt: CardPainter) -> float:
-	return maxf(3.0, 24.0 * _m(pt))
+	return radius_for(pt.ps.x)
+
+
+## The corner radius (px) of a Gilt card `width` px wide (portrait width; for a turned card its height).
+## Every card-shaped thing (the face, the back, glows, highlights, a screen's own shadow under a card)
+## should round with this so they all share one corner.
+static func radius_for(width: float) -> float:
+	# The floor (CORNER_MIN_PX) eases off below 40 px so a tiny card (the opponent's 26 px hand backs) is not
+	# rounder than a big one.
+	return maxf(minf(CORNER_MIN_PX, width * 0.1), CORNER * width / W)
+
+
+## Segments per rounded corner for a radius `rad` px (smooth at every size, cheap at small ones).
+static func corner_seg(rad: float) -> int:
+	return clampi(ceili(rad / 1.5), 4, 16)
+
+
+## `tex` stretched over `rect` and clipped to its rounded outline (corner `rad`): a full-rect overlay such as
+## the inner shadow must not darken the corners outside the card (C2: they made the card read as square).
+static func tex_rounded(ci: CanvasItem, tex: Texture2D, rect: Rect2, rad: float, modulate: Color = Color.WHITE) -> void:
+	if tex == null:
+		return
+	var pts := CardGeometry.round_rect_pts(rect, rad, corner_seg(rad))
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append((p - rect.position) / rect.size)
+	ci.draw_colored_polygon(pts, modulate, uvs, tex)
 
 
 # ---------------------------------------------------------------- front
@@ -63,7 +101,7 @@ static func draw_front(pt: CardPainter, compact: bool = false) -> void:
 	var cat := String(v.get("category", "unit"))
 	var unit := is_unit(v)
 	_art(pt, face, rad, compact)
-	GiltDraw.tex(pt.ci, Gilt.part("inner_shadow"), face)
+	tex_rounded(pt.ci, Gilt.part("inner_shadow"), face, rad)
 	GiltDraw.tex(pt.ci, Gilt.part_for("border", cat), _rr(pt, 12, 10, 740, 1060))
 	if compact:
 		_compact_name(pt, cat)
@@ -85,7 +123,7 @@ static func draw_front(pt: CardPainter, compact: bool = false) -> void:
 ## Art window: the card art cover-fitted (centred; old square art is cropped at the sides, the new tall
 ## art fills the card) in the rounded face, then the dark foot gradient. No art: a dark type-tinted field.
 static func _art(pt: CardPainter, face: Rect2, rad: float, compact: bool) -> void:
-	var pts := CardGeometry.round_rect_pts(face, rad, 6)
+	var pts := CardGeometry.round_rect_pts(face, rad, corner_seg(rad))
 	var t := CardArt.texture_for(pt.view)
 	if t != null:
 		var ts := Vector2(t.get_size())
@@ -105,35 +143,25 @@ static func _art(pt: CardPainter, face: Rect2, rad: float, compact: bool) -> voi
 	_vgrad_in(pt, face, rad, stops, FOOT)
 
 
-## Vertical alpha gradient of `col` over the rounded face, stops [[y fraction, alpha]...].
+## Vertical alpha gradient of `col` over the rounded face, stops [[y fraction, alpha]...]. Each band between
+## two stops is the face's rounded outline cut to that slab (C2: full-width bands squared the top corners off).
 static func _vgrad_in(pt: CardPainter, face: Rect2, rad: float, stops: Array, col: Color) -> void:
 	var h := face.size.y
 	var w := face.size.x
-	var y_flat := h - rad   # below this the corners round off
+	var outline := CardGeometry.round_rect_pts(face, rad, corner_seg(rad))
 	for i in range(stops.size() - 1):
 		var y0 := float(stops[i][0]) * h
 		var y1 := float(stops[i + 1][0]) * h
 		var a0 := float(stops[i][1])
 		var a1 := float(stops[i + 1][1])
-		if y0 >= y_flat:
+		if y1 - y0 < 0.01 or (a0 <= 0.0 and a1 <= 0.0):
 			continue
-		var yb := minf(y1, y_flat)
-		var ab := lerpf(a0, a1, (yb - y0) / maxf(1.0, y1 - y0))
-		var c0 := Color(col, a0)
-		var c1 := Color(col, ab)
-		pt.ci.draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(w, y0), Vector2(w, yb), Vector2(0, yb)]),
-			PackedColorArray([c0, c0, c1, c1]))
-	# The rounded foot band: the last stop's alpha.
-	var last := Color(col, float(stops[stops.size() - 1][1]))
-	var band := CardGeometry.round_rect_pts(Rect2(0, y_flat - rad, w, rad * 2.0), rad, 6)
-	var lower := PackedVector2Array()
-	for p in band:
-		if p.y >= y_flat - 0.01:
-			lower.append(p)
-	if lower.size() >= 3:
-		lower.append(Vector2(0, y_flat))
-		lower.insert(0, Vector2(w, y_flat))
-		pt.ci.draw_colored_polygon(lower, last)
+		var slab := PackedVector2Array([Vector2(-1.0, y0), Vector2(w + 1.0, y0), Vector2(w + 1.0, y1), Vector2(-1.0, y1)])
+		for poly in Geometry2D.intersect_polygons(outline, slab):
+			var cols := PackedColorArray()
+			for p in poly:
+				cols.append(Color(col, lerpf(a0, a1, clampf((p.y - y0) / (y1 - y0), 0.0, 1.0))))
+			pt.ci.draw_polygon(poly, cols)
 
 
 static func _name_banner(pt: CardPainter, cat: String) -> void:
@@ -476,30 +504,45 @@ static func _status_chips(pt: CardPainter, compact: bool) -> void:
 ## Face-down card (opponent hand, piles, face-down field cards): the chosen card back cover-fitted in the
 ## rounded face with a thin gold line (giltlib Pile Card / Opp Hand Card).
 static func draw_card_back(pt: CardPainter) -> void:
-	var face := Rect2(Vector2.ZERO, pt.ps)
-	var rad := maxf(2.0, 24.0 * _m(pt) * 0.7)
-	var pts := CardGeometry.round_rect_pts(face, rad, 5)
-	var t := CardBack.texture()
-	pt.ci.draw_colored_polygon(pts, Color("0f0c0b"))
-	if t != null:
-		var ts := Vector2(t.get_size())
-		var kk := maxf(face.size.x / ts.x, face.size.y / ts.y)
-		var vis := face.size / (ts * kk)
-		var off := (Vector2.ONE - vis) / 2.0
-		var uvs := PackedVector2Array()
-		for p in pts:
-			uvs.append(off + (p / face.size) * vis)
-		pt.ci.draw_colored_polygon(pts, CardBack.style().get("tint", Color.WHITE), uvs, t)
-	GiltDraw.tex(pt.ci, Gilt.part("inner_shadow"), face, Color(1, 1, 1, 0.8))
-	pt.ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(face.grow(-0.5), rad, 5)),
-		Color(0.831, 0.686, 0.416, 0.6), 1.0, true)
+	draw_back_in(pt.ci, Rect2(Vector2.ZERO, pt.ps), corner_radius(pt))
+
+
+## The card back in `r` on any canvas item (piles, the opponent's hand fan): the chosen back cover-fitted in
+## the card's rounded outline (corner `rad`; < 0: radius_for the rect's width), the inner shadow and a thin
+## gold line of alpha `line_a`.
+static func draw_back_in(ci: CanvasItem, r: Rect2, rad: float = -1.0, line_a: float = 0.6) -> void:
+	if rad < 0.0:
+		rad = radius_for(minf(r.size.x, r.size.y))
+	var seg := corner_seg(rad)
+	ci.draw_colored_polygon(CardGeometry.round_rect_pts(r, rad, seg), Color("0f0c0b"))
+	cover_rounded(ci, CardBack.texture(), r, rad, CardBack.style().get("tint", Color.WHITE))
+	tex_rounded(ci, Gilt.part("inner_shadow"), r, rad, Color(1, 1, 1, 0.8))
+	ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(r.grow(-0.5), maxf(0.5, rad - 0.5), seg)),
+		Color(0.831, 0.686, 0.416, line_a), 1.0, true)
+
+
+## `tex` cover-fitted into `r` (centred on `focus`, 0..1 of the texture) and clipped to its rounded outline.
+static func cover_rounded(ci: CanvasItem, tex: Texture2D, r: Rect2, rad: float, modulate: Color = Color.WHITE,
+		focus: Vector2 = Vector2(0.5, 0.5)) -> void:
+	if tex == null:
+		return
+	var pts := CardGeometry.round_rect_pts(r, rad, corner_seg(rad))
+	var ts := Vector2(tex.get_size())
+	var kk := maxf(r.size.x / ts.x, r.size.y / ts.y)
+	var vis := r.size / (ts * kk)
+	var off := (Vector2.ONE - vis) * focus
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append(off + ((p - r.position) / r.size) * vis)
+	ci.draw_colored_polygon(pts, modulate, uvs, tex)
 
 
 ## A face-down card lying in a Trap / Spell zone (the design's "Set Card"): the back, landscape, with a
 ## gold line and a fine inner trim 3 px inside. Drawn in widget space into `r`.
 static func draw_set_card(ci: CanvasItem, r: Rect2) -> void:
-	var rad := 4.0
-	var pts := CardGeometry.round_rect_pts(r, rad, 5)
+	var rad := radius_for(minf(r.size.x, r.size.y))
+	var seg := corner_seg(rad)
+	var pts := CardGeometry.round_rect_pts(r, rad, seg)
 	ci.draw_colored_polygon(pts, Color("0f0c0b"))
 	var t := CardBack.texture()
 	if t != null:
@@ -511,20 +554,21 @@ static func draw_set_card(ci: CanvasItem, r: Rect2) -> void:
 		for p in pts:
 			uvs.append(off + ((p - r.position) / r.size) * vis)
 		ci.draw_colored_polygon(pts, CardBack.style().get("tint", Color.WHITE), uvs, t)
-	GiltDraw.tex(ci, Gilt.part("inner_shadow"), r, Color(1, 1, 1, 0.9))
-	ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(r.grow(-0.5), rad, 5)), Color(0.831, 0.686, 0.416, 0.7), 1.0, true)
-	ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(r.grow(-3.0), 2.0, 4)), Color(0.831, 0.686, 0.416, 0.35), 0.75, true)
+	tex_rounded(ci, Gilt.part("inner_shadow"), r, rad, Color(1, 1, 1, 0.9))
+	ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(r.grow(-0.5), rad - 0.5, seg)), Color(0.831, 0.686, 0.416, 0.7), 1.0, true)
+	ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(r.grow(-3.0), maxf(1.0, rad - 3.0), seg)), Color(0.831, 0.686, 0.416, 0.35), 0.75, true)
 
 
 ## The rules back shown when a card flips on hover (giltlib rulesCard): the art faint under a dark wash,
-## the tinted border, the name, "Race · Type · Category", a small Gilt Rule and the rules sections; units
-## add their ATK / DEF badges at the foot. Text shrinks until everything fits.
+## the tinted border, the name, "Race · Type · Category", a small Gilt Rule and the rules sections. Owner,
+## 6 Dec 2026 (C3): no ATK / DEF badges on the back, and the text is set at the largest size that fits the
+## back (BACK_K_MAX for a short text, down to BACK_K_MIN for a long one).
 static func draw_rules_back(pt: CardPainter) -> void:
 	var v := pt.view
 	var m := _m(pt)
 	var face := Rect2(Vector2.ZERO, pt.ps)
 	var rad := corner_radius(pt)
-	var pts := CardGeometry.round_rect_pts(face, rad, 6)
+	var pts := CardGeometry.round_rect_pts(face, rad, corner_seg(rad))
 	pt.ci.draw_colored_polygon(pts, BACK_FILL)
 	var t := CardArt.texture_for(v)
 	if t != null:
@@ -542,46 +586,39 @@ static func draw_rules_back(pt: CardPainter) -> void:
 	var plan := back_plan(v, pt.ps)
 	var content: Rect2 = plan["rect"]
 	var lay: Dictionary = plan["lay"]
-	var show_stats: bool = plan["stats"]
-	var y := content.position.y
+	# A text that does not fill the back even at BACK_K_MAX sits a little above the middle of it.
+	var y := content.position.y + maxf(0.0, content.size.y - float(lay["h"])) * BACK_SLACK_TOP
 	for item in lay["items"]:
 		var kind := String(item["kind"])
 		var tp: TextParagraph = item.get("tp")
 		match kind:
 			"name", "sub":
-				tp.draw(pt.ci.get_canvas_item(), Vector2(content.position.x, y) + Vector2(0, 0), item["col"])
+				pt.para(tp, Vector2(content.position.x, y), item["col"])
 			"rule":
-				GiltDraw.rule(pt.ci, Rect2(content.position.x, y, content.size.x, float(item["h"])), true, true, float(item["d"]), 6.0 * m * 4.0)
+				var hs := float(item["hs"])
+				GiltDraw.rule(pt.ci, Rect2(content.position.x, y, content.size.x, float(item["h"])), true, true, float(item["d"]), 24.0 * m * hs)
 			"head":
 				var ic := Gilt.icon(String(item["icon"]))
 				var isz := float(item["isz"])
 				if ic != null:
 					pt.ci.draw_texture_rect(ic, Rect2(Vector2(content.position.x, y + (float(item["h"]) - isz) / 2.0), Vector2(isz, isz)), false, item["col"])
-				tp.draw(pt.ci.get_canvas_item(), Vector2(content.position.x + isz + 5.0 * m * 3.0, y), item["col"])
+				pt.para(tp, Vector2(content.position.x + isz + float(item["igap"]), y), item["col"])
 			"text":
-				tp.draw(pt.ci.get_canvas_item(), Vector2(content.position.x, y), Gilt.PARCH)
+				pt.para(tp, Vector2(content.position.x, y), Gilt.PARCH)
 		y += float(item["h"]) + float(item["gap"])
-	if show_stats:
-		_stat(pt, true, 1.0)
-		_stat(pt, false, 1.0)
 
 
-## How the rules back of a face `ps` px is laid out: {"rect": content box (face space), "lay": the layout,
-## "stats": whether the unit's ATK / DEF badges show}. Steps: the normal box (above the badges); for a text
-## that does not fit even at the smallest type, a unit gives the badges' room to it; last, the box widens
-## towards the border.
+## How the rules back of a face `ps` px is laid out: {"rect": content box (face space), "lay": the layout}.
+## The box runs from under the top of the border to above its foot (no ATK / DEF badges: owner, 6 Dec 2026);
+## a text that does not fit even at BACK_K_MIN gets a wider box reaching towards the border.
 static func back_plan(v: Dictionary, ps: Vector2) -> Dictionary:
 	var m := ps.x / W
-	var unit := is_unit(v)
-	var boxes: Array = [[74.0, 82.0, 616.0, H - 82.0 - (250.0 if unit else 90.0), unit]]
-	if unit:
-		boxes.append([74.0, 82.0, 616.0, H - 82.0 - 90.0, false])
-	boxes.append([46.0, 70.0, 672.0, H - 70.0 - 60.0, false])
+	var boxes: Array = [[74.0, 82.0, 616.0, H - 82.0 - 90.0], [46.0, 70.0, 672.0, H - 70.0 - 60.0]]
 	var out := {}
 	for b in boxes:
 		var r := Rect2(float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m)
 		var lay := _back_layout(v, r.size.x, r.size.y, m)
-		out = {"rect": r, "lay": lay, "stats": bool(b[4])}
+		out = {"rect": r, "lay": lay}
 		if float(lay["h"]) <= r.size.y + 0.5:
 			break
 	return out
@@ -602,8 +639,9 @@ static func sub_line(v: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-## Lays out the rules back for a content box `w` x `h` (px), stepping the type scale down until it fits.
-## Cached by card and box size.
+## Lays out the rules back for a content box `w` x `h` (px) at the largest type scale k (BACK_K_MIN ..
+## BACK_K_MAX) whose layout fits the box: a short text grows to fill the back, a long one shrinks (to
+## BACK_K_MIN at the least). The layout's "k" is the scale chosen. Cached by card and box size.
 static func _back_layout(v: Dictionary, w: float, h: float, m: float) -> Dictionary:
 	var key := hash([v.get("id"), v.get("name"), v.get("text_parts"), v.get("upgrades"), roundi(w), roundi(h)])
 	if _back_cache.has(key):
@@ -612,17 +650,39 @@ static func _back_layout(v: Dictionary, w: float, h: float, m: float) -> Diction
 	for u in CardStamps.entries(v):
 		sections.append({"title": CardStamps.name_of(String(u["key"])), "text": CardStamps.text_of(String(u["key"])),
 			"stamp": true})
-	var k := 1.0
-	var out := {}
-	for _i in 14:
-		out = _layout_at(v, sections, w, m * k, m)
-		if float(out["h"]) <= h or k < 0.3:
-			break
-		k *= 0.92
-	if _back_cache.size() > 160:
+	var out := _layout_k(v, sections, w, m, BACK_K_MAX)
+	if float(out["h"]) > h:
+		# Bisect on the scale between a size that fits and one that does not (font sizes are whole px, so
+		# ~1% steps are as fine as the type gets).
+		var lo := BACK_K_MIN
+		var hi := BACK_K_MAX
+		var at1 := _layout_k(v, sections, w, m, 1.0)
+		if float(at1["h"]) <= h:
+			lo = 1.0
+			out = at1
+		else:
+			hi = 1.0
+			out = _layout_k(v, sections, w, m, BACK_K_MIN)
+		for _i in 7:
+			var mid := (lo + hi) / 2.0
+			var lay := _layout_k(v, sections, w, m, mid)
+			if float(lay["h"]) <= h:
+				lo = mid
+				out = lay
+			else:
+				hi = mid
+	if _back_cache.size() > 240:
 		_back_cache.clear()
 	_back_cache[key] = out
 	return out
+
+
+## The back laid out at type scale `k`: the rules at k, the name / race line at the damped head scale.
+static func _layout_k(v: Dictionary, sections: Array, w: float, m: float, k: float) -> Dictionary:
+	var hk := k if k <= 1.0 else 1.0 + (k - 1.0) * BACK_HEAD_SHARE
+	var lay := _layout_at(v, sections, w, m * k, m, m * hk)
+	lay["k"] = k
+	return lay
 
 
 static func _para(text: String, font: Font, fs: int, w: float, align: HorizontalAlignment, line_sp: float = 0.0) -> TextParagraph:
@@ -636,30 +696,37 @@ static func _para(text: String, font: Font, fs: int, w: float, align: Horizontal
 	return tp
 
 
-static func _layout_at(v: Dictionary, sections: Array, w: float, s: float, m: float) -> Dictionary:
+## The back's items at body scale `s` (px per master unit) and head scale `hs` (the name, the race line, the
+## rule and the section titles; < 0: the same as `s`). Each item: kind, tp (TextParagraph), h, gap, and the font size "fs" of text.
+static func _layout_at(v: Dictionary, sections: Array, w: float, s: float, m: float, hs: float = -1.0) -> Dictionary:
+	if hs < 0.0:
+		hs = s
 	var items: Array = []
 	var total := 0.0
-	var nm := _para(String(v.get("name", "")), Gilt.heading_font(0.0, 600), maxi(6, roundi(48.0 * s)), w, HORIZONTAL_ALIGNMENT_CENTER)
-	var gap7 := 26.0 * s
-	items.append({"kind": "name", "tp": nm, "h": nm.get_size().y, "gap": gap7 * 0.6, "col": NAME_COL})
-	var sub := _para(sub_line(v), Gilt.font("l", 600, maxf(0.5, 4.4 * s)), maxi(5, roundi(39.0 * s)), w, HORIZONTAL_ALIGNMENT_CENTER)
-	items.append({"kind": "sub", "tp": sub, "h": sub.get_size().y, "gap": gap7, "col": Gilt.MUTED})
-	items.append({"kind": "rule", "h": 30.0 * s, "d": maxf(4.0, 22.0 * s), "gap": gap7 * 1.2})
-	var head_fs := maxi(4, roundi(37.0 * s))
+	var name_fs := maxi(6, roundi(48.0 * hs))
+	var nm := _para(String(v.get("name", "")), Gilt.heading_font(0.0, 600), name_fs, w, HORIZONTAL_ALIGNMENT_CENTER)
+	var gap7 := 26.0 * hs
+	items.append({"kind": "name", "tp": nm, "h": nm.get_size().y, "gap": gap7 * 0.6, "col": NAME_COL, "fs": name_fs})
+	var sub_fs := maxi(5, roundi(39.0 * hs))
+	var sub := _para(sub_line(v), Gilt.font("l", 600, maxf(0.5, 4.4 * hs)), sub_fs, w, HORIZONTAL_ALIGNMENT_CENTER)
+	items.append({"kind": "sub", "tp": sub, "h": sub.get_size().y, "gap": gap7, "col": Gilt.MUTED, "fs": sub_fs})
+	items.append({"kind": "rule", "h": 30.0 * hs, "d": maxf(4.0, 22.0 * hs), "gap": 26.0 * s * 1.2, "hs": hs / maxf(m, 1e-6)})
+	# Section titles (tracked italic capitals) grow with the head scale: at the body's scale they wrapped.
+	var head_fs := maxi(4, roundi(37.0 * hs))
 	var text_fs := maxi(4, roundi(39.0 * s))
-	var hf := Gilt.font("l", 700, maxf(0.5, 6.7 * s))
+	var hf := Gilt.font("l", 700, maxf(0.5, 6.7 * hs))
 	var bf := Gilt.body_font()
 	for sec in sections:
 		var title := String(sec.get("title", ""))
 		if title != "":
 			var st := GiltRulesBlock.style_for(title) if not sec.get("stamp", false) else [Gilt.GOLD, "circle-arrow-up"]
-			var htp := _para(title.to_upper(), hf, head_fs, w - 40.0 * s, HORIZONTAL_ALIGNMENT_LEFT)
+			var htp := _para(title.to_upper(), hf, head_fs, w - 48.0 * hs, HORIZONTAL_ALIGNMENT_LEFT)
 			items.append({"kind": "head", "tp": htp, "h": htp.get_size().y, "gap": 10.0 * s, "col": st[0],
-				"icon": st[1], "isz": 33.0 * s})
+				"icon": st[1], "isz": 33.0 * hs, "igap": 15.0 * hs, "fs": head_fs})
 		var txt := String(sec.get("text", ""))
 		if txt != "":
 			var ttp := _para(txt, bf, text_fs, w, HORIZONTAL_ALIGNMENT_LEFT, maxf(0.0, (52.0 - 39.0 * 1.25) * s))
-			items.append({"kind": "text", "tp": ttp, "h": ttp.get_size().y, "gap": 33.0 * s})
+			items.append({"kind": "text", "tp": ttp, "h": ttp.get_size().y, "gap": 33.0 * s, "fs": text_fs})
 	for it in items:
 		total += float(it["h"]) + float(it["gap"])
 	return {"items": items, "h": total}

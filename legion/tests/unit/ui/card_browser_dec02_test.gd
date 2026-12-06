@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## Owner playtest of 2 Dec 2026, items 1 and 3 (CardBrowser):
-##   1. the card list lists the transformation-only forms in their sheet-index place, marked (no text),
-##      and its pane links the card each transforms from; the deck builder and a pool browser (the
-##      Add a card reward) stay collectible-only;
+##   1. the card list lists the transformation-only forms in their sheet-index place (owner D3, 6 Dec
+##      2026: looking like every other card, no dark tint; the footer reads "Transformed"), and their
+##      Card Details show the transformation line; a pool browser (the Add a card reward) stays
+##      collectible-only;
 ##   3. filtering is fast: cached search text, a filtered-out cell is parked by the grid (never hidden,
 ##      so no card face is redrawn when it returns), the order is only rebuilt when the sort changes,
 ##      and typing is throttled (immediate first refresh, one trailing refresh per window).
@@ -55,18 +56,25 @@ func test_card_list_lists_every_card_in_catalogue_order() -> void:
 	assert_int(ids.find(GOD)).is_equal(ids.find(SOUL) + 1)
 
 
-func test_only_transformation_only_forms_are_marked() -> void:
+## D3 (6 Dec 2026): a transformation-only form wears no dark tint, frame or medallion: only its footer
+## (the Transform blossom and "Transformed" instead of an owned count) tells it apart.
+func test_forms_look_like_every_other_card() -> void:
 	var s := _list()
 	for id in s.browser.visible_ids():
-		var marked: bool = s.browser.cell_widget(int(id)).get_node_or_null("TransformOnlyMark") != null
-		assert_bool(marked).override_failure_message("card %d" % int(id)).is_equal(not CardDB.is_collectible(int(id)))
+		var w := s.browser.cell_widget(int(id))
+		assert_object(w.get_node_or_null("TransformOnlyMark")).is_null()
+		if not CardDB.is_disabled(int(id)):
+			assert_that(w.modulate).override_failure_message("card %d" % int(id)).is_equal(Color.WHITE)
+		var form: bool = s.browser.pips(int(id)).mode == "form"
+		assert_bool(form).override_failure_message("card %d" % int(id)).is_equal(not CardDB.is_collectible(int(id)))
 
 
-func test_mark_is_a_graphic_without_text() -> void:
+func test_form_footer_is_the_blossom_and_one_word() -> void:
 	var s := _list()
-	var mark: Control = s.browser.cell_widget(GOD).get_node("TransformOnlyMark")
-	assert_array(mark.find_children("*", "Label", true, false)).is_empty()
-	assert_int(mark.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+	var p := s.browser.pips(GOD)
+	assert_str(p.mode).is_equal("form")
+	assert_str(p.label()).is_equal("Transformed")
+	assert_array(p.find_children("*", "Label", true, false)).is_empty()
 
 
 func test_transforms_from_finds_the_card_that_transforms_into_it() -> void:
@@ -77,36 +85,25 @@ func test_transforms_from_finds_the_card_that_transforms_into_it() -> void:
 	assert_int(CardListScreen.transforms_from(SPAWN)).is_equal(-1)
 
 
-func test_pane_links_the_base_card_and_drops_deck_usage() -> void:
+## The details of a form read "Transformed" (never owned or in a deck); its base card's read its owned count.
+func test_form_details_drop_deck_usage() -> void:
 	var s := _list()
-	s.browser.select(GOD)
-	assert_bool(s._from.visible).is_true()
-	assert_int(s._from.base_id).is_equal(SOUL)
-	assert_bool(s._preview_card.get_node_or_null("TransformOnlyMark") != null).is_true()
-	# A transformed form is never in a deck: its details read "Transformed", no owned count or deck use.
 	var ins := s.inspect_card(GOD)
 	assert_str(ins.pips().mode).is_equal("form")
 	assert_str(ins.pips().suffix).is_empty()
 	CardInspector.close_all()
-	s.browser.select(SOUL)
-	assert_bool(s._from.visible).is_false()
-	assert_bool(s._into.visible).is_true()          # the Soul links the God it transforms into
-	assert_int(s._into.base_id).is_equal(GOD)
-	assert_bool(s._preview_card.get_node_or_null("TransformOnlyMark") == null).is_true()
 	var ins2 := s.inspect_card(SOUL)
 	assert_str(ins2.pips().mode).is_equal("owned")
 
 
-func test_clicking_the_linked_card_goes_there_clearing_hiding_filters() -> void:
+## go_to_card clears the filters that hide a card, then brings it into view.
+func test_go_to_card_clears_hiding_filters() -> void:
 	var s := _list()
 	s.browser.set_query("Zadus")
 	assert_bool(s.browser.is_shown(SOUL)).is_false()
-	s.browser.select(GOD)
-	var w := s._from.base_card()
-	w.pressed.emit()
+	await s.go_to_card(SOUL)
 	await _settle()
 	assert_int(s.browser.selected_id).is_equal(SOUL)
-	assert_int(s.shown_id()).is_equal(SOUL)
 	assert_bool(s.browser.is_shown(SOUL)).is_true()
 	assert_str(s.browser.search.text).is_empty()
 

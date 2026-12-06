@@ -14,15 +14,18 @@ func _dr(complete: bool) -> Dictionary:
 		"basic": Series.card_summary(Series.basic_for("Water", "Mage"))}
 
 
-func test_j30_left_panel_keeps_the_basic_unit_while_drafting() -> void:
-	var v: DeckSelectView = View.new(null)
-	var ft: Control = auto_free(v.category_tabs(_dr(false)))
-	add_child(ft)
-	assert_object(ft.find_child("BasicChip", true, false)).is_not_null()
+func test_p9_left_panel_has_no_basic_unit_row() -> void:
+	# Owner, 6 Dec 2026 (P9): Change basic units leaves the left list (it is on Your Deck only).
+	for complete in [false, true]:
+		var v: DeckSelectView = View.new(null)
+		var ft: Control = auto_free(v.category_tabs(_dr(complete)))
+		add_child(ft)
+		assert_object(ft.find_child("BasicChip", true, false)).is_null()
+		assert_array(ft.find_children("*", "GiltSection", true, false)).is_empty()
 
 
 func test_j30_complete_draft_opens_no_category_and_confirms_from_the_pane() -> void:
-	# Gilt (5 Dec 2026): the basic unit stays changeable from the left panel until Confirm deck.
+	# The basic unit stays changeable from Your Deck (its Change) until Confirm deck.
 	var v: DeckSelectView = View.new(null)
 	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(true)))
 	add_child(ft)

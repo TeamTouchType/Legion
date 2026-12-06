@@ -181,8 +181,10 @@ class Stage extends BaseButton:
 				edge = Color(Gilt.GOLD_HI, 0.6)
 			GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.7), edge, 3.0)
 		var ar := Rect2(10, (size.y - 76.0) / 2.0, 54, 76)
-		GiltDraw.shadow(self, ar, Color(0, 0, 0, 0.7), 10.0, 4.0, 4.0)
-		draw_rect(ar, Color("0f0c0b"))
+		# A small card: rounded with every card's corner (owner, 6 Dec 2026).
+		var rad := GiltCardFace.radius_for(ar.size.x)
+		GiltDraw.shadow(self, ar, Color(0, 0, 0, 0.7), 10.0, 4.0, rad)
+		GiltDraw.box(self, ar, Color("0f0c0b"), Color.TRANSPARENT, rad)
 		if _art != null:
-			GiltDraw.tex_cover(self, _art, ar, Color.WHITE, Vector2(0.5, 0.3))
-		GiltDraw.box(self, ar, Color.TRANSPARENT, Color(0.831, 0.686, 0.416, 0.6), 4.0)
+			GiltCardFace.cover_rounded(self, _art, ar, rad, Color.WHITE, Vector2(0.5, 0.3))
+		GiltDraw.box(self, ar, Color.TRANSPARENT, Color(0.831, 0.686, 0.416, 0.6), rad)

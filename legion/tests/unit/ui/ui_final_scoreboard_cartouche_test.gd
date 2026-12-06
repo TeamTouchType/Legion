@@ -32,7 +32,7 @@ func _inside(inner: Rect2, outer: Rect2, room: float) -> bool:
 
 
 func test_caption_and_dots_breathe_inside_the_cartouche_for_every_series_length() -> void:
-	for best in [3, 5, 7]:
+	for best in [3, 5, 7, 9, 11]:   # 9 and 11: Q1, 6 Dec 2026
 		# Arrange: the middle game in play (its ring breathing round its dot).
 		var sb := _board(best, [0, 1])
 		# Act

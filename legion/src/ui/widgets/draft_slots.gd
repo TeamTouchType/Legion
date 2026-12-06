@@ -11,6 +11,11 @@ extends Control
 
 ## Slot size (the duel's pile-row card, 56 x 84), gaps and columns (px).
 const SLOT := Vector2(56, 79.25)   # the Gilt card shape (764:1080), exactly representable
+
+
+## Corner radius of a slot: every card's at this size (owner, 6 Dec 2026: cards rounded everywhere).
+static func slot_radius() -> float:
+	return GiltCardFace.radius_for(SLOT.x)
 const GAP := Vector2(10, 10)
 const COLS := 4
 ## J29: seconds of the newest card's arrival (a lift into its slot); none under reduce motion.
@@ -134,7 +139,8 @@ func _draw_ring() -> void:
 	if _ring_sb == null:
 		_ring_sb = StyleBoxFlat.new()
 		_ring_sb.bg_color = Color(0, 0, 0, 0)
-		_ring_sb.set_corner_radius_all(4)
+		_ring_sb.set_corner_radius_all(roundi(slot_radius() + 1.0))
+		_ring_sb.anti_aliasing = true
 		_ring_sb.set_border_width_all(2)
 	_ring_sb.border_color = Color(Gilt.GOLD_HI, 0.55 * k)
 	_ring_layer.draw_style_box(_ring_sb, Rect2(slot_pos(i), SLOT).grow(1.0))
@@ -146,7 +152,7 @@ func _draw() -> void:
 		if i < kinds.size():
 			if i < views.size() and not (views[i] as Dictionary).is_empty():
 				# The card widget fills the slot; a soft drop shadow seats it.
-				GiltDraw.shadow(self, r, Color(0, 0, 0, 0.55), 6.0, 2.0, 3.0)
+				GiltDraw.shadow(self, r, Color(0, 0, 0, 0.55), 6.0, 2.0, slot_radius())
 			else:
 				_filled(r, String(kinds[i]))
 		else:
@@ -156,7 +162,7 @@ func _draw() -> void:
 ## An empty slot (Gilt): an ink well with the thin gold line and a small gold diamond; the next slot's
 ## line breathes gold (_draw_ring).
 func _engraved(r: Rect2, next: bool) -> void:
-	GiltDraw.box(self, r, Gilt.INK_SOFT, Gilt.LINE_SOFT if not next else Gilt.LINE, 3.0)
+	GiltDraw.box(self, r, Gilt.INK_SOFT, Gilt.LINE_SOFT if not next else Gilt.LINE, slot_radius())
 	var dark := Color("2a221a")
 	GiltDraw.diamond(self, r.get_center(), 8.0, 8.0, 1.0 if next else 0.6, [dark, dark, dark], Gilt.GOLD_D)
 
@@ -165,6 +171,6 @@ func _engraved(r: Rect2, next: bool) -> void:
 ## and its glyph.
 func _filled(r: Rect2, kind: String) -> void:
 	var col: Color = Gilt.category_color(kind)
-	GiltDraw.shadow(self, r, Color(0, 0, 0, 0.5), 6.0, 2.0, 3.0)
-	GiltDraw.box(self, r, Color(col.darkened(0.78), 0.95), Color(col, 0.8), 3.0)
+	GiltDraw.shadow(self, r, Color(0, 0, 0, 0.5), 6.0, 2.0, slot_radius())
+	GiltDraw.box(self, r, Color(col.darkened(0.78), 0.95), Color(col, 0.8), slot_radius())
 	CardArt.draw_glyph(self, CardArt._glyph_kind({"category": kind}), r.get_center(), r.size.x * 0.22, Color(col.lightened(0.3), 0.8))

@@ -66,8 +66,8 @@ func test_l3_a_draft_pick_plays_the_draft_pick_cue_and_lands() -> void:
 	var w: CardWidget = _offer_cards(gs)[1]
 	var id := int(w.view["id"])
 	Sfx.debug_ui.clear()
-	# Gilt (5 Dec 2026): a click chooses the offered card, Claim takes it.
+	# Owner, 6 Dec 2026 (P8): a click on the offered card claims it (no Claim button).
 	w.pressed.emit(w)
-	(gs.overlays.overlay_box.find_child("ClaimCard", true, false) as BaseButton).pressed.emit()
+	assert_object(gs.overlays.overlay_box.find_child("ClaimCard", true, false)).is_null()
 	assert_array(Sfx.debug_ui).contains(["draft_pick"])
 	assert_array(host.series.draft[0]["picked"]).is_equal([id])

@@ -33,6 +33,7 @@ func test_client_summon_then_defense_keeps_both_views_consistent() -> void:
 	# Assert: authority, client's own view and the host's view of the opponent all agree
 	assert_str(m.cards[u]["stance"]).is_equal("def")
 	assert_int(m.players[1]["ap"]).is_equal(ap0 - m.current_cost(u))
+	assert_bool(await _await_client_caught_up(m)).is_true()   # T1: never read a client view in flight
 	var cu: Dictionary = cview()["match"]["players"][1]["units"][4]
 	var hu: Dictionary = host.local_seat.last_view["match"]["players"][1]["units"][4]
 	assert_str(cu["stance"]).is_equal("def")

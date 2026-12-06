@@ -101,7 +101,7 @@ func test_no_add_to_deck_outside_the_builder() -> void:
 	add_child(host)
 	var ins := CardInspector.open(host, MatchView.def_view(1))
 	assert_object(ins.add_button()).is_null()
-	assert_object(ins.view_art_button()).is_not_null()
+	# C5 (owner, 6 Dec 2026): no View Art button any more; clicking the image opens the art (collection tests).
 
 
 ## The details draw one rule block per timing part, with its heading, like the match panel.

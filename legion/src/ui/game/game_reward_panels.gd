@@ -18,8 +18,8 @@ extends RefCounted
 ## State machine: `mode` is the open reward. With an offer pending (Draft a card's cards, the upgrade roll)
 ## the centre shows it and the list is locked. Otherwise the open reward stays open after it is taken, and
 ## when it cannot be taken the first reward that can is opened, so the centre is never empty. Local choices
-## not sent yet (the banner, the copy, the card picked in the list, the basic unit's Type and Race, the
-## offered card) live here.
+## not sent yet (the banner, the copy, the card picked in the list, the basic unit's Type and Race) live
+## here; an offered card has no local choice (a click claims it).
 
 ## The footer's secondary buttons (View deck, Skip / Finish): design size.
 const FOOTER_BUTTON_W := 192.0
@@ -34,6 +34,12 @@ const STAMP_CHOICE_W := 148.0
 const ROLL_CARD := Vector2(206.3, 291.6)
 ## Seconds the other offered cards take to fade once one is claimed.
 const COLLAPSE_TIME := 0.24
+## "Choose your spoils": the offered cards' rect, under the header (top), the page's side margins and the room
+## kept at the foot (P11, owner 6 Dec 2026: the cards fill the page, no Claim button under them).
+const SPOILS_TOP := 246.0
+const SPOILS_TOP_COMPACT := 236.0
+const SPOILS_SIDE := 80.0
+const SPOILS_BOTTOM := 44.0
 ## Most chips of chosen rewards listed before a "+N" chip.
 const LEDGER_CHIPS := 6
 ## Reward rows: height and gap (design 56, 6).
@@ -91,10 +97,8 @@ var _choose_sel: int = -1
 ## Basic-unit change being composed.
 var _basic_race: String = ""
 var _basic_type: String = ""
-## Draft a card: the chosen category banner ("" = the first) and the chosen offered card.
+## Draft a card: the chosen category banner ("" = the first).
 var _banner := ""
-var _offer_pick := 0
-var _offer_pick_sig := 0
 ## Chosen-reward chips already shown.
 var _ledger_seen: int = 0
 ## L2: true while a claimed card's fold plays, before its `reward_add` is sent.
@@ -766,8 +770,9 @@ func _draft_banners(r: Dictionary) -> Control:
 
 
 ## The full "Choose your spoils" page of a pending Draft a card offer (draft-rewards.png): the last game,
-## the gilded title, the score, the three cards (the chosen one raised in a warm glow; hover flips to its
-## rules; a kind line under each), Claim <card> and the deck chip at the top right.
+## the gilded title, the score, the offered cards filling the page under them (hover flips one to its rules,
+## right click inspects it) and the deck chip at the top right. Owner, 6 Dec 2026: clicking a card claims it
+## (P8: no Claim button, no selection), no kind line under the cards (P7), bigger cards closer together (P11).
 func _spoils_page(r: Dictionary) -> void:
 	var ov := gs.overlays
 	ov.overlay.top_bar.visible = false
@@ -797,41 +802,20 @@ func _spoils_page(r: Dictionary) -> void:
 	chip.pressed.connect(ov._show_deck)
 	box.add_child(chip)
 	var sig := offer_sig(r)
-	if _offer_pick_sig != sig:
-		_offer_pick_sig = sig
-		_offer_pick = 0
 	var views: Array = []
 	for c in r["offer"]:
 		views.append(card_view(c))
-	var offer := SpoilsOffer.new(views, mini(_offer_pick, views.size() - 1))
+	var offer := SpoilsOffer.new(views)
 	offer.name = "DraftOffer"
-	offer.position = Vector2(cx - 660.0, 262.0)
-	offer.size = Vector2(1320.0, minf(540.0, frame.y - 262.0 - 170.0))
+	var top := SPOILS_TOP_COMPACT if _compact() else SPOILS_TOP
+	offer.position = Vector2(SPOILS_SIDE, top)
+	offer.size = Vector2(frame.x - SPOILS_SIDE * 2.0, maxf(200.0, frame.y - top - SPOILS_BOTTOM))
 	box.add_child(offer)
 	for i in offer.cards.size():
 		var cw: CardWidget = offer.cards[i]
 		cw.set_meta("reward_offer", i)
 		cw.right_pressed.connect(gs.inspect.inspect_widget)
-	var claim := GiltButton.new("", "primary")
-	claim.name = "ClaimReward"
-	claim.font_size = 20
-	claim.height = 68.0
-	claim.set_meta(Sfx.BUTTON_META, "none")
-	box.add_child(claim)
-	var place := func():
-		claim.size = claim.custom_minimum_size
-		claim.position = Vector2(cx - claim.size.x / 2.0, minf(850.0, frame.y - 150.0))
-	var sync := func(i: int):
-		claim.text = "Claim %s" % _short(String(views[i]["name"])) if i >= 0 and i < views.size() else "Claim"
-		fit_min(claim, 360.0)
-		claim.disabled = i < 0
-		place.call()
-	sync.call(offer.selected)
-	offer.selection_changed.connect(func(i: int):
-		_offer_pick = i
-		sync.call(i))
-	claim.pressed.connect(func(): pick_offer(offer.selected, sig, offer))
-	offer.activated.connect(func(i: int): pick_offer(i, sig, offer))
+	offer.card_claimed.connect(func(i: int): pick_offer(i, sig, offer))
 	if sig != _offer_shown_sig:
 		_offer_shown_sig = sig
 		if offer.is_inside_tree():
@@ -1048,7 +1032,9 @@ func _deck_cell(g: Dictionary, sz: Vector2, ok: bool) -> Control:
 	cw.setup(card_view(g["card"], g["upgrades"]), "hand")
 	GameUi.resize_card(cw, sz)
 	cw.flip_on_hover = true
-	cw.auto_hover = false
+	# A pickable copy lights the card's hover halo (owner, 6 Dec 2026); a copy that cannot take the reward
+	# stays still.
+	cw.auto_hover = ok
 	cw.hover_sound = ok
 	cw.set_meta("deck_group", g["key"])
 	cell.add_child(cw)
@@ -1074,7 +1060,7 @@ func _deck_cell(g: Dictionary, sz: Vector2, ok: bool) -> Control:
 	return cell
 
 
-## The picked copy's cell lights (warm glow, pale gold line).
+## The picked copy's cell lights (its card's selected halo).
 func _mark_grid() -> void:
 	for k in _grid_cells:
 		var c: DeckCell = _grid_cells[k]
@@ -1082,14 +1068,16 @@ func _mark_grid() -> void:
 			c.selected = k == _sel
 
 
-## A deck grid cell: the card at the top, the copies' pips under it; the picked one glows.
+## A deck grid cell: the card at the top, the copies' pips under it; the picked one is marked as a selected
+## card (owner, 6 Dec 2026: the CardWidget's thin bright halo, no wide glow of its own).
 class DeckCell extends Control:
 	var card: CardWidget
 	var pips: GiltPips
 	var selected := false:
 		set(v):
 			selected = v
-			queue_redraw()
+			if card != null:
+				card.set_marks(false, v)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1107,11 +1095,6 @@ class DeckCell extends Control:
 			pips.size = pips.custom_minimum_size
 			pips.position = Vector2((size.x - pips.size.x) / 2.0, size.y - pips.size.y)
 
-	func _draw() -> void:
-		if selected and card != null:
-			var r := Rect2(card.position, card.size)
-			GiltDraw.shadow(self, r, Color(0.941, 0.753, 0.416, 0.5), 14.0, 0.0, 6.0)
-			GiltDraw.box(self, r.grow(2.0), Color.TRANSPARENT, Gilt.GOLD_L, 6.0, 1.5)
 
 
 ## The copy picked in the deck grid (its group key, "" = none).
@@ -1356,15 +1339,17 @@ class CopyPips extends Control:
 		var t := CardBack.texture()
 		for i in have + 1:
 			var r := Rect2(Vector2(2.0 + (W + GAP) * float(i), 4.0), Vector2(W, H))
+			var rad := GiltCardFace.radius_for(W)
 			if i < have:
-				GiltDraw.box(self, Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.45), Color.TRANSPARENT, 3.0)
-				GiltDraw.box(self, r, Color("0f0c0b"), Color.TRANSPARENT, 3.0)
+				GiltDraw.box(self, Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.45), Color.TRANSPARENT, rad)
 				if t != null:
-					GiltDraw.tex_cover(self, t, r.grow(-1.0), CardBack.style().get("tint", Color.WHITE))
-				GiltDraw.box(self, r, Color.TRANSPARENT, Color(Gilt.GOLD, 0.65), 3.0)
+					GiltCardFace.draw_back_in(self, r, rad, 0.65)
+				else:
+					GiltDraw.box(self, r, Color("0f0c0b"), Color(Gilt.GOLD, 0.65), rad)
 			else:
-				GiltDraw.shadow(self, r, Color(0.941, 0.753, 0.416, 0.35), 10.0, 0.0, 3.0)
-				GiltDraw.box(self, r, Color(Gilt.GOLD, 0.14), Gilt.GOLD_L, 3.0)
+				# The copy the reward adds: lit with the card's thin bright halo (owner, 6 Dec 2026).
+				CardOverlays.halo(self, r, rad, CardOverlays.SELECT_HALO, 0.85)
+				GiltDraw.box(self, r, Color(Gilt.GOLD, 0.14), Gilt.GOLD_L, rad)
 				var c := r.get_center()
 				draw_line(c + Vector2(-6, 0), c + Vector2(6, 0), Gilt.GOLD_L, 1.6, true)
 				draw_line(c + Vector2(0, -6), c + Vector2(0, 6), Gilt.GOLD_L, 1.6, true)

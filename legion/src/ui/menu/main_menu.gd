@@ -1,41 +1,44 @@
 class_name MainMenu
 extends Control
-## The main menu (Gilt redesign, owner 5 Dec 2026; main-menu.png, settings.png, customisation.png,
-## statistics.png, host-game.png). Two views over the menu painting (GiltBackdrop "menu"):
+## The main menu (Gilt redesign, owner 5 Dec 2026, and the owner's feedback of 6 Dec 2026: M1-M9,
+## designs main-menu.png, play.png, online.png, host-game.png, join-game.png). Two kinds of view over
+## the menu painting (GiltBackdrop "menu"):
 ##
 ## - The top level: the top bar (placeholder coins, the player's name, placeholder rank and round
-##   avatar, the settings gear), the LEGION title block, the Continue Series banner (only while a
-##   series is saved: it resumes the newest), the menu items with italic sub lines where they carry
-##   real data, the build foot, and on the right three fanned cards and, while a series is saved, the
-##   Current Series panel (clicking it lists every saved series).
-## - A sub-level (Play, Decks, Options): the side nav (logo block, "< PLAY" crumb, items, identity foot)
-##   and the chosen item's content panel on the right at its design rect (MenuLeaf).
+##   avatar, the cog), the LEGION title block with "RISE OF THE ORDER" under it, the Continue Series
+##   banner (only while a series is saved: it resumes the newest), the items Play, Decks and Quit (no
+##   sub lines), the identity foot, and on the right three fanned cards and, while a series is saved,
+##   the Current Series panel (clicking it lists every saved series). The cog opens a small dropdown:
+##   Settings, Customisation, Statistics, Credits; each opens its panel at the right of the top level.
+## - A page (MenuPage): Play (banners Tutorial, Versus Bot, Online), Online (Host Game, Join Game),
+##   Host Game and Versus Bot (the series set-up panel), Join Game (the friends list) and Tutorial (the
+##   lessons). Each has the small wordmark, a crumb to the page above and the page title.
 ##
-## Menu tree (owner, 5 Dec): Continue series | Play (Tutorial, Host game, Join game, Play vs Bot,
-## Hot-seat, Host LAN, Join LAN) | Decks (Deck builder, Card list, Statistics) | Collection (the card
-## list) | Options (Settings, Customisation, Credits) | Quit. Edits the shared SessionOptions;
-## everything that leaves the menu is a signal handled by Main.
+## Hot-seat, Host LAN and Join LAN are no longer offered (owner M9); their panels are still built by
+## `_leaf_panel` for tests and dev drivers. Edits the shared SessionOptions; everything that leaves the
+## menu is a signal handled by Main.
 ##
-## Esc (Main forwards it to step_back) and a panel's Close close the shown panel and stay in the level;
-## Esc again (or the crumb) returns to the top level.
+## Esc (Main forwards it to step_back) closes the cog menu or the shown panel, else goes up one page.
 
 ## Emitted when a game against the bot is chosen.
 signal bot_requested
-## Emitted when a hot-seat game is chosen.
+## Emitted when a hot-seat game is chosen (dev drivers and tests only since M9).
 signal hotseat_requested
-## Emitted to host a LAN game on a port.
+## Emitted to host a LAN game on a port (dev drivers and tests only since M9).
 signal lan_host_requested(port: int)
-## Emitted to join a LAN game.
+## Emitted to join a LAN game (dev drivers and tests only since M9).
 signal lan_join_requested(host: String, port: int)
-## Emitted to host a Steam lobby.
+## Emitted to host a Steam lobby (Host Lobby).
 signal steam_host_requested
-## Emitted to browse Steam lobbies.
-signal steam_browse_requested
+## Emitted to host a Steam lobby and open Steam's invite dialog at once (the Open Seat, owner M6).
+signal steam_invite_requested
 ## Emitted to resume a saved series.
 signal resume_requested(id: String, mode: String)
 ## Emitted to delete a saved series.
 signal delete_save_requested(id: String)
-## Emitted to open the deck builder (the deck list page once it exists).
+## Emitted to open the Decks page on its Decks tab (the Decks item, owner M4).
+signal decks_requested
+## Emitted to open the deck builder (the Decks page).
 signal deck_builder_requested
 ## Emitted to open the card list.
 signal card_list_requested
@@ -44,25 +47,26 @@ signal tutorial_requested(lesson: int)
 ## Emitted when the series length or deck mode changes.
 signal series_options_changed
 
-## Menu tree: level -> items [label, target]. A target starting with "@" opens a sub-level; any
-## other is an action or a content panel. "resume" is the top level's Continue Series banner.
-const MENU := {
-	"root": [["Continue series", "resume"], ["Play", "@play"], ["Decks", "@decks"], ["Collection", "cards"],
-		["Options", "@options"], ["Quit", "quit"]],
-	"play": [["Tutorial", "tutorial"], ["Host game", "host_online"], ["Join game", "join_online"], ["Play vs Bot", "bot"],
-		["Hot-seat", "hotseat"], ["Host LAN", "host_lan"], ["Join LAN", "join_lan"]],
-	"decks": [["Deck builder", "builder"], ["Card list", "cards"], ["Statistics", "stats"]],
-	"options": [["Settings", "settings"], ["Customisation", "customisation"], ["Credits", "credits"]],
+## The top level's items [label, target] (owner M2-M4: no Options, Decks and Collection merged into
+## Decks). "resume" is the Continue Series banner, shown only while a series is saved.
+const ROOT_ITEMS := [["Continue series", "resume"], ["Play", "@play"], ["Decks", "decks"], ["Quit", "quit"]]
+## The cog's dropdown (owner M5): [label, target, icon].
+const COG_ITEMS := [["Settings", "settings", "settings"], ["Customisation", "customisation", "image"],
+	["Statistics", "stats", "trophy"], ["Credits", "credits", "scroll"]]
+## The pages: name -> [title, the page the crumb returns to ("" = the top level)].
+const PAGES := {
+	"play": ["Play", ""], "online": ["Online", "play"], "host": ["Host Game", "online"],
+	"join": ["Join Game", "online"], "bot": ["Versus Bot", "play"], "tutorial": ["Tutorial", "play"],
 }
 ## Top-level item offered first to a profile that has not played yet (F04-09); opens lesson 1.
 const PLAY_TUTORIAL_ITEM := ["Tutorial", "play_tutorial"]   # P batch (owner, 18 Nov): one word
 
-## Layout of the top level (main-menu.png, 1600 x 1000).
-const TITLE_POS := Vector2(120, 150)
+## Layout of the top level (main-menu.png, 1600 x 1000; the tagline now sits under the wordmark).
+const TITLE_POS := Vector2(120, 186)
 const LOGO_PX := 112
-const EYEBROW_PX := 17
+const TAGLINE_PX := 21
 const RULE_W := 440.0
-const MENU_POS := Vector2(120, 372)
+const MENU_POS := Vector2(120, 400)
 const MENU_W := 440.0
 const MENU_GAP := 6
 const CONTINUE_SIZE := Vector2(400, 76)
@@ -70,33 +74,59 @@ const CONTINUE_GAP := 14
 const ITEM_PX := 22
 const FOOT_POS := Vector2(120, 948)
 const STATUS_POS := Vector2(120, 918)
+const PAGE_STATUS_POS := Vector2(56, 900)
 const SERIES_POS := Vector2(850, 740)
 
-## Content panel rects (the designs'); every Options section is OPTIONS_PANEL_W wide.
+## The banners of the Play and Online pages (play.png, online.png): the card whose art each shows,
+## its icon, eyebrow, description and tint. Art by card id (assets/art/cards/<id>.webp).
+const BANNERS := {
+	"tutorial": {"eyebrow": "Learn", "title": "Tutorial", "art": 16, "icon": "graduation-cap", "tint": Color("7bd08f"),
+		"desc": "Learn the field, AP and combat in a guided duel."},
+	"bot": {"eyebrow": "Solo", "title": "Versus Bot", "art": 40, "icon": "swords", "tint": Color("e8c25a"),
+		"desc": "Practise a full series against the AI, with your own deck or a draft."},
+	"online": {"eyebrow": "Steam", "title": "Online", "art": 97, "icon": "globe", "tint": Color("5aa8e6"),
+		"desc": "Host a lobby or join a friend's game for a best-of series."},
+	"host": {"eyebrow": "Create a lobby", "title": "Host Game", "art": 181, "icon": "flag", "tint": Color("e8c25a"),
+		"desc": "Open a lobby, set the series rules and invite a friend."},
+	"join": {"eyebrow": "Find a lobby", "title": "Join Game", "art": 207, "icon": "users", "tint": Color("7bd08f"),
+		"desc": "Join a friend's lobby from your friends list."},
+}
+## Play page banners: left edge, top, gap (play.png); Online page: the wider banners (online.png).
+const PLAY_BANNERS_POS := Vector2(310, 199)
+const PLAY_BANNER_GAP := 28
+const ONLINE_BANNERS_POS := Vector2(422, 196)
+const ONLINE_BANNER_GAP := 40
+const ONLINE_BANNER_W := 358.0
+const ONLINE_ART := Vector2(274, 274)
+
+## Content panel rects (the designs'); every cog section is OPTIONS_PANEL_W wide.
 const LEAF_RECTS := {
 	"settings": Rect2(620, 160, 920, 680), "credits": Rect2(620, 160, 920, 680),
 	"customisation": Rect2(620, 70, 920, 860), "stats": Rect2(620, 150, 920, 700),
-	"host_online": Rect2(700, 150, 780, 700), "bot": Rect2(700, 150, 780, 700), "hotseat": Rect2(700, 150, 780, 700),
-	"host_lan": Rect2(700, 150, 780, 700), "tutorial": Rect2(700, 150, 780, 700), "join_lan": Rect2(700, 300, 780, 400),
+	"host_online": Rect2(410, 192, 780, 675), "bot": Rect2(410, 192, 780, 675), "hotseat": Rect2(700, 150, 780, 700),
+	"host_lan": Rect2(700, 150, 780, 700), "tutorial": Rect2(410, 192, 780, 675), "join_lan": Rect2(700, 300, 780, 400),
 	"saves": Rect2(760, 150, 780, 700),
 }
 const OPTIONS_PANEL_W := 920.0
+## The cog's sections open centred over the dimmed top level (their design rects sit at x 620, beside
+## the old side nav; the 112 px title would run under them): the content area moves by this much.
+const COG_SHIFT := Vector2(-280, 0)
 const OPTIONS_LEAVES := ["settings", "customisation", "credits"]
-## Each panel's eyebrow: [section, context] ("OPTIONS · THIS DEVICE").
+## Each panel's eyebrow: [section, context] ("CONTINUE · SAVED SERIES"). The cog's sections show the
+## context only (Options is no longer a section, owner M2); the page panels have none (host-game.png):
+## the page title above already says where the player is.
 const LEAF_TAGS := {
-	"bot": ["Play", "Against the bot"], "hotseat": ["Play", "This screen"],
-	"host_lan": ["Play", "LAN"], "join_lan": ["Play", "LAN"],
-	"host_online": ["Play online", "Steam lobby"], "join_online": ["Play online", "Steam lobbies"],
-	"tutorial": ["Play", "Guided lessons"], "saves": ["Continue", "Saved series"],
-	"settings": ["Options", "This device"], "customisation": ["Options", "Table & cards"],
-	"credits": ["Options", "Assets & licences"], "stats": ["Decks", ""],
+	"hotseat": ["Play", "This screen"], "host_lan": ["Play", "LAN"], "join_lan": ["Play", "LAN"],
+	"saves": ["Continue", "Saved series"], "settings": ["", "This device"],
+	"customisation": ["", "Table & cards"], "credits": ["", "Assets & licences"],
+	"host_online": ["", ""], "bot": ["", ""], "tutorial": ["", ""],
 }
 const LEAF_TITLES := {
-	"bot": "Play vs Bot", "hotseat": "Hot-seat", "host_lan": "Host LAN", "join_lan": "Join LAN",
-	"host_online": "Host Game", "tutorial": "Tutorial", "saves": "Saved Series", "settings": "Settings",
+	"bot": "Versus Bot", "hotseat": "Hot-seat", "host_lan": "Host LAN", "join_lan": "Join LAN",
+	"host_online": "Host Game", "tutorial": "Lessons", "saves": "Saved Series", "settings": "Settings",
 	"customisation": "Customisation", "credits": "Credits",
 }
-## Third-party asset credits shown under Options > Credits (data/credits.json).
+## Third-party asset credits shown under Credits (data/credits.json).
 const CREDITS_PATH := "res://data/credits.json"
 ## Credits body size, colour and leading (final review #12), the gap between paragraphs and above a
 ## section heading.
@@ -107,7 +137,7 @@ const CREDITS_LINE_GAP := 4
 const CREDITS_HEAD_GAP := 20
 ## Primary start buttons (host-game.png "Host Lobby").
 const START_SIZE := Vector2(300, 57)
-## View cross-fade and the per-item stagger of a level's items.
+## View cross-fade and the per-item stagger of a view's items.
 const FADE_TIME := 0.2
 const STAGGER := 0.035
 
@@ -116,22 +146,30 @@ var backdrop: Control
 ## Notices from Main (a failed Steam action, an unreadable save), at the foot of either view.
 var status_label: Label
 var top_bar: GiltTopBar
-## The sub-level side nav (null at the top level).
-var side_nav: GiltSideNav
+## The cog of the top bar and its dropdown while open (else null).
+var cog: GiltIconButton
+var cog_menu: GiltDropdown
 var card_fan: MenuCardFan
 var series_panel: MenuSeriesPanel
 var continue_button: GiltButton
+## The shown page ("" = the top level) and its view (null at the top level).
+var page := ""
+var page_view: MenuPage
+## The banners of the shown Play / Online page by name ("tutorial", "bot", "online", "host", "join").
+var banners := {}
 
 var _options: SessionOptions
-var _menu_path: Array = ["root"]
 var _menu_leaf: String = ""
 ## The top level's items (the Continue banner and the MenuItems).
 var _menu_list: VBoxContainer
-## Holds the shown content panel (a MenuLeaf) or nothing.
+## Holds the shown top-level content panel (a MenuLeaf) or nothing.
 var _menu_center: Control
 var _root_view: Control
-var _sub_view: Control
+var _page_holder: Control
 var _showcase: Control
+## Dims the top level behind a cog section (and its fade).
+var _scrim: ColorRect
+var _scrim_tw: Tween
 
 
 func _init(options: SessionOptions) -> void:
@@ -140,6 +178,11 @@ func _init(options: SessionOptions) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Sfx.install_button_sounds()
 	_build()
+
+
+func _ready() -> void:
+	# Friends see the player in Legion's menus (owner Q2).
+	SteamBridge.set_presence("online")
 
 
 func _build() -> void:
@@ -152,7 +195,7 @@ func _build() -> void:
 	_root_view.add_child(_showcase)
 	top_bar = _top_bar()
 	_root_view.add_child(top_bar)
-	var title := GiltLogo.block(LOGO_PX, EYEBROW_PX, RULE_W, 7.0, 14.0, 14)
+	var title := GiltLogo.block(LOGO_PX, TAGLINE_PX, RULE_W, 0.0, 14.0, 10)
 	MainMenu.seat_logo(title, LOGO_PX)
 	title.name = "TitleBlock"
 	title.position = TITLE_POS
@@ -167,8 +210,15 @@ func _build() -> void:
 	var foot := identity_block()
 	foot.position = FOOT_POS - Vector2(0, (foot.get_child_count() - 1) * 19.0)
 	_root_view.add_child(foot)
-	_sub_view = _full("SubView")
-	add_child(_sub_view)
+	_page_holder = _full("Pages")
+	add_child(_page_holder)
+	_scrim = ColorRect.new()
+	_scrim.name = "Scrim"
+	_scrim.color = Gilt.DIM_SCRIM
+	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_scrim.visible = false
+	add_child(_scrim)
 	_menu_center = _full("Center")
 	add_child(_menu_center)
 	status_label = Gilt.eyebrow("", 14, Gilt.BAD.lerp(Gilt.PARCH, 0.25), 0.5)
@@ -178,7 +228,8 @@ func _build() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(status_label)
-	_build_menu_level(false)
+	_build_root()
+	_show_view(_root_view, false)
 
 
 ## The design sets the wordmark with a line height equal to its size (CSS 112px/112px): the glyphs
@@ -203,7 +254,7 @@ static func _full(n: String) -> Control:
 
 
 ## The top bar: no season line (owner); the placeholder coins, a hairline, the player's name over the
-## placeholder rank with the round avatar, and the settings gear (opens Options > Settings).
+## placeholder rank with the round avatar, and the cog (opens the cog menu, owner M5).
 func _top_bar() -> GiltTopBar:
 	var tb := GiltTopBar.new("", "", false)
 	tb.back_button.visible = false
@@ -243,12 +294,11 @@ func _top_bar() -> GiltTopBar:
 	prof.add_child(av)
 	prof.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	acct.add_child(prof)
-	var gear := GiltIconButton.new("settings", 20.0)
-	gear.name = "SettingsGear"
-	gear.tooltip_text = "Settings"
-	gear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	gear.pressed.connect(open_settings)
-	acct.add_child(gear)
+	cog = GiltIconButton.new("settings", 20.0)
+	cog.name = "SettingsGear"
+	cog.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cog.pressed.connect(toggle_cog_menu)
+	acct.add_child(cog)
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_right", 4)   # the design's 56 px inset (the bar keeps 48)
 	m.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -260,63 +310,30 @@ func _top_bar() -> GiltTopBar:
 	return tb
 
 
-## F1 (owner feedback 20 Oct): the identity lines at the foot of the top level: why Steam is not
-## available (when it is not; with Steam up the top bar shows the player's name) and the build
-## version (application/config/version). The persona is read live, never stored.
+## The identity foot of the top level and of every page (play.png "Logged in as Fergus · v0.9.4"):
+## with Steam up, who is logged in and the build version on one line; without Steam, why it is off and
+## the version (F1, owner feedback 20 Oct). The persona is read live, never stored.
 static func identity_block() -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "IdentityBlock"
 	box.add_theme_constant_override("separation", 4)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if not SteamBridge.available():
-		var msg := Gilt.eyebrow(SteamBridge.describe(), 13, Gilt.DIM, 1.0)
-		msg.name = "SteamState"
-		box.add_child(msg)
-	var ver := Gilt.eyebrow("Build version %s" % SteamBridge.build_version(), 13, Gilt.DIM, 2.0)
-	ver.name = "BuildVersion"
-	box.add_child(ver)
+	var ver := "v%s" % SteamBridge.build_version()
+	if SteamBridge.available():
+		var who := Gilt.eyebrow("Logged in as %s  ·  %s" % [SteamBridge.persona(), ver], 13, Gilt.DIM, 2.0)
+		who.name = "LoggedIn"
+		box.add_child(who)
+		return box
+	var msg := Gilt.eyebrow(SteamBridge.describe(), 13, Gilt.DIM, 1.0)
+	msg.name = "SteamState"
+	box.add_child(msg)
+	var v := Gilt.eyebrow(ver, 13, Gilt.DIM, 2.0)
+	v.name = "BuildVersion"
+	box.add_child(v)
 	return box
 
 
-# ---------------------------------------------------------------- levels
-
-## Builds the current level: the top level's items and showcase, or a sub-level's side nav.
-## `animate` fades the view in and staggers its items.
-func _build_menu_level(animate: bool = true) -> void:
-	var level: String = _menu_path[-1]
-	if level == "root":
-		_free_children(_sub_view)
-		side_nav = null
-		_build_root()
-		_root_view.visible = true
-		_show_view(_root_view, animate)
-	else:
-		_root_view.visible = false
-		_free_children(_sub_view)
-		var names: Array = MENU[level].map(func(it): return String(it[0]))
-		side_nav = GiltSideNav.new(level.capitalize(), names, _leaf_index(level))
-		side_nav.crumb.set_meta(Sfx.BUTTON_META, "back")
-		# Design pitch (settings.png): a 17 px crumb line and 55 px between items.
-		side_nav.crumb.height = 17.0
-		var logo := side_nav.get_node_or_null("LogoBlock")
-		if logo != null:
-			MainMenu.seat_logo(logo, 72)
-		for it in side_nav.items:
-			it.set_meta(Sfx.BUTTON_META, "click_primary")
-			it.pad_y = 11.5
-			it._refit()
-		side_nav.item_pressed.connect(func(i: int): pick(String(MENU[level][i][1])))
-		side_nav.back_pressed.connect(back_out)
-		_sub_view.add_child(side_nav)
-		_show_view(_sub_view, animate)
-		if animate and not UIStyle.reduce_motion:
-			for i in side_nav.items.size():
-				var it: Control = side_nav.items[i]
-				it.modulate.a = 0.0
-				var tw := it.create_tween()
-				tw.tween_interval(STAGGER * i)
-				tw.tween_property(it, "modulate:a", 1.0, FADE_TIME)
-
+# ---------------------------------------------------------------- the top level
 
 ## The top level: Continue (while a series is saved), the items, the showcase and the series panel.
 func _build_root() -> void:
@@ -342,7 +359,7 @@ func _build_root() -> void:
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_menu_list.add_child(gap)
 			continue
-		var mi := MenuItem.new(String(it[0]), ITEM_PX, false, root_sub(target, saves))
+		var mi := MenuItem.new(String(it[0]), ITEM_PX, false)
 		mi.custom_minimum_size.x = MENU_W
 		mi.pressed.connect(func(): pick(target))
 		_menu_list.add_child(mi)
@@ -358,10 +375,10 @@ func _build_root() -> void:
 
 
 ## The top level's items for `saves`: Continue while a series is saved, Tutorial first for a profile
-## that has not played (F04-09), then Play, Decks, Collection, Options and Quit.
+## that has not played (F04-09), then Play, Decks and Quit.
 func root_items(saves: Array) -> Array:
 	var items: Array = []
-	for it in MENU["root"]:
+	for it in ROOT_ITEMS:
 		if it[1] == "resume" and saves.is_empty():
 			continue
 		items.append(it)
@@ -371,37 +388,18 @@ func root_items(saves: Array) -> Array:
 	return items
 
 
-## The italic sub line of top-level item `target`, only where it carries real data: the next series'
-## length and decks, the number of saved decks, the collection (placeholder count, owner 5 Dec).
-func root_sub(target: String, _saves: Array = []) -> String:
-	match target:
-		"@play":
-			return "%s  ·  %s" % [best_of_text(int(_options.series.get("best_of", 3))),
-				"Draft" if String(_options.series.get("deck_mode", "starter")) == "draft" else "Custom decks"]
-		"@decks":
-			var n := DeckStore.list().size()
-			if n == 0:
-				return ""
-			return "%d saved deck%s" % [n, "" if n == 1 else "s"]
-		"cards":
-			CardDB.ensure_loaded()
-			var total := CardDB.collectible().size()
-			return "%d / %d cards" % [mini(PlayerProfile.COLLECTED, total), total]
-	return ""
-
-
 ## "Single game" / "Best of 3".
 static func best_of_text(n: int) -> String:
 	return "Single game" if n <= 1 else "Best of %d" % n
 
 
-## Index of the shown content panel's item in `level` (-1 when none is shown).
-func _leaf_index(level: String) -> int:
-	var list: Array = MENU.get(level, [])
-	for i in list.size():
-		if String(list[i][1]) == _menu_leaf:
-			return i
-	return -1
+## The top level's MenuItems in order (the Continue banner excluded).
+func menu_items() -> Array[MenuItem]:
+	var out: Array[MenuItem] = []
+	for c in _menu_list.get_children():
+		if c is MenuItem:
+			out.append(c)
+	return out
 
 
 func _show_view(v: Control, animate: bool) -> void:
@@ -418,20 +416,45 @@ static func _free_children(n: Node) -> void:
 		c.queue_free()
 
 
-## Chooses menu target `target`: "@level" opens a sub-level, "resume" continues the newest saved
-## series, "quit" / "builder" / "cards" / "play_tutorial" / "join_online" act, any other target shows
-## its content panel.
+# ---------------------------------------------------------------- the cog menu (owner M5)
+
+## Opens the cog's dropdown (or closes it when open).
+func toggle_cog_menu() -> void:
+	if cog_menu != null and is_instance_valid(cog_menu) and cog_menu.is_open():
+		cog_menu.close()
+		return
+	cog_menu = GiltDropdown.new(COG_ITEMS)
+	cog_menu.name = "CogMenu"
+	cog_menu.chosen.connect(pick)
+	cog_menu.open_at(self, cog.get_global_rect() if cog.is_inside_tree() else Rect2(1520, 22, 28, 28))
+
+
+## True while the cog's dropdown is open.
+func cog_menu_open() -> bool:
+	return cog_menu != null and is_instance_valid(cog_menu) and cog_menu.is_open()
+
+
+## Opens Settings at the top level (the cog menu's first item).
+func open_settings() -> void:
+	pick("settings")
+
+
+# ---------------------------------------------------------------- navigation
+
+## Chooses menu target `target`: "@<page>" opens a page, "resume" continues the newest saved series,
+## "decks" / "quit" / "cards" / "builder" / "play_tutorial" act, "invite" hosts and invites, any other
+## target shows its content panel (at the top level for the cog's sections and the saved series).
 func pick(target: String) -> void:
 	# F25: the item's own click is the sound (Sfx's button hook).
+	_close_cog()
 	if target.begins_with("@"):
-		_menu_path.append(target.substr(1))
-		_menu_leaf = ""
-		_set_center(null)
-		_build_menu_level()
+		open_page(target.substr(1))
 		return
 	match target:
 		"quit":
 			get_tree().quit()
+		"decks":
+			decks_requested.emit()
 		"builder":
 			deck_builder_requested.emit()
 		"cards":
@@ -442,92 +465,129 @@ func pick(target: String) -> void:
 			var saves := SeriesStore.list()
 			if not saves.is_empty():
 				resume_requested.emit(String(saves[0]["id"]), String(saves[0].get("mode", SavedSeriesList.DEFAULT_MODE)))
+		"invite":
+			steam_invite_requested.emit()
+		"host_online":
+			open_page("host")
 		"join_online":
-			# P batch (owner, 18 Nov): Join game opens the public lobby browser straight away (Main
-			# shows it where the content panels sit); friends' invites are accepted in the Steam overlay.
-			_menu_leaf = ""
-			_set_center(null)
-			_mark_active()
-			steam_browse_requested.emit()
-			_track_lobby_list()
+			open_page("join")
+		"bot", "tutorial":
+			open_page(target)
 		_:
 			var panel := _leaf_panel(target)
 			if panel == null:
 				return
+			if page != "":
+				_leave_page()
 			_menu_leaf = target
 			_mark_active()
-			_set_center(panel)
+			_set_center(panel, is_cog_section(target))
 
 
-## Opens Options > Settings (the top bar's gear).
-func open_settings() -> void:
-	_menu_path = ["root", "options"]
+## Shows page `p` (a PAGES key); "" returns to the top level.
+func open_page(p: String) -> void:
+	if p == "":
+		_leave_page()
+		return
+	if not PAGES.has(p):
+		return
+	_close_cog()
 	_menu_leaf = ""
 	_set_center(null)
-	_build_menu_level()
-	pick("settings")
+	page = p
+	_root_view.visible = false
+	_free_children(_page_holder)
+	page_view = _build_page(p)
+	_page_holder.add_child(page_view)
+	status_label.text = ""
+	status_label.position = PAGE_STATUS_POS
+	_show_view(page_view, true)
 
 
-## While Main's lobby browser is open, the side nav marks Join game.
-func _track_lobby_list() -> void:
-	var host := get_parent()
-	if host == null or side_nav == null:
-		return
-	for c in host.get_children():
-		if c is LobbyListPanel and not c.is_queued_for_deletion():
-			var idx := _index_of("join_online")
-			side_nav.set_active(idx)
-			c.tree_exited.connect(func():
-				if is_instance_valid(self) and side_nav != null and _menu_leaf == "":
-					side_nav.set_active(-1))
+## Back to the top level from a page.
+func _leave_page() -> void:
+	page = ""
+	page_view = null
+	_free_children(_page_holder)
+	banners.clear()
+	_root_view.visible = true
+	status_label.text = ""
+	status_label.position = STATUS_POS
+	_showcase.visible = _menu_leaf == ""
+	_show_view(_root_view, true)
 
 
-func _index_of(target: String) -> int:
-	var list: Array = MENU.get(_menu_path[-1], [])
-	for i in list.size():
-		if String(list[i][1]) == target:
-			return i
-	return -1
-
-
-## Marks the shown panel's item in the side nav; at the top level hides the showcase while a panel
-## (the saved series) is shown.
-func _mark_active() -> void:
-	if side_nav != null:
-		side_nav.set_active(_leaf_index(_menu_path[-1]))
-	if _showcase != null:
-		_showcase.visible = _menu_leaf == ""
-
-
-## Goes up one menu level (the crumb).
+## Goes up one page (the crumb); at the top level closes the shown panel.
 func back_out() -> void:
 	Sfx.play("back")   # F22: the crumb and Esc; coalesced with the crumb's own click
-	if _menu_path.size() > 1:
-		_menu_path.pop_back()
+	if page != "":
+		open_page(String(PAGES[page][1]))
+		return
 	_menu_leaf = ""
 	_set_center(null)
-	_build_menu_level()
+	_mark_active()
 
 
-## Esc (and a panel's Close): closes the shown panel and stays in its level, else goes up one level
-## (nothing at the top level).
+## Esc (and a panel's close): closes the cog menu, else the shown top-level panel, else goes up one
+## page (nothing at the top level).
 func step_back() -> void:
+	if cog_menu_open():
+		cog_menu.close()
+		return
 	if _menu_leaf != "":
 		Sfx.play("back")   # F22
 		_menu_leaf = ""
 		_set_center(null)
 		_mark_active()
-	elif _menu_path.size() > 1:
+	elif page != "":
 		back_out()
 
 
-## Shows content panel `panel` (or clears the area when null). The panel opens with the Gilt modal's
-## fade and settle; the one it replaces fades out where it stood.
-func _set_center(panel: Control) -> void:
+func _close_cog() -> void:
+	if cog_menu_open():
+		cog_menu.close()
+
+
+## True for the cog's sections (shown centred over the dimmed top level).
+static func is_cog_section(target: String) -> bool:
+	for it in COG_ITEMS:
+		if String(it[1]) == target:
+			return true
+	return false
+
+
+## At the top level hides the showcase while a panel is shown, and dims the top level behind a cog
+## section.
+func _mark_active() -> void:
+	if _showcase != null:
+		_showcase.visible = _menu_leaf == ""
+	var dim := is_cog_section(_menu_leaf)
+	if _scrim_tw != null and _scrim_tw.is_valid():
+		_scrim_tw.kill()
+	if UIStyle.reduce_motion or not is_inside_tree():
+		_scrim.modulate.a = 1.0
+		_scrim.visible = dim
+		return
+	if not dim and not _scrim.visible:
+		return
+	if dim and not _scrim.visible:
+		_scrim.modulate.a = 0.0
+	_scrim.visible = true
+	_scrim_tw = _scrim.create_tween()
+	_scrim_tw.tween_property(_scrim, "modulate:a", 1.0 if dim else 0.0, UIStyle.dur(0.16))
+	if not dim:
+		_scrim_tw.tween_callback(func(): _scrim.visible = false)
+
+
+## Shows top-level content panel `panel` (or clears the area when null), moved by COG_SHIFT when
+## `centred`. The panel opens with the Gilt modal's fade and settle; the one it replaces fades out
+## where it stood.
+func _set_center(panel: Control, centred: bool = false) -> void:
 	var had := false
 	for ch in _menu_center.get_children():
 		had = true
 		_retire(ch as Control)
+	_menu_center.position = COG_SHIFT if centred else Vector2.ZERO
 	if panel == null:
 		if had:
 			Sfx.play("panel_close")
@@ -547,11 +607,13 @@ func _set_center(panel: Control) -> void:
 func _retire(old: Control) -> void:
 	if old == null:
 		return
+	var at := _menu_center.position
 	_menu_center.remove_child(old)
 	if UIStyle.reduce_motion or not is_inside_tree():
 		old.queue_free()
 		return
 	add_child(old)
+	old.position += at
 	move_child(old, _menu_center.get_index() + 1)
 	old.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c in old.find_children("*", "Control", true, false):
@@ -561,6 +623,122 @@ func _retire(old: Control) -> void:
 	var tw := old.create_tween()
 	tw.tween_property(old, "modulate:a", 0.0, UIStyle.dur(0.12))
 	tw.tween_callback(old.queue_free)
+
+
+# ---------------------------------------------------------------- pages
+
+## The crumb label of page `p`: the title of the page above, or "Main menu".
+static func crumb_text(p: String) -> String:
+	var up := String(PAGES[p][1])
+	return String(PAGES[up][0]) if up != "" else "Main menu"
+
+
+func _build_page(p: String) -> MenuPage:
+	var view := MenuPage.new(String(PAGES[p][0]), crumb_text(p))
+	view.back_pressed.connect(back_out)
+	banners.clear()
+	match p:
+		"play":
+			_banner_row(view, ["tutorial", "bot", "online"], PLAY_BANNERS_POS, PLAY_BANNER_GAP, 308.0, Vector2(224, 258))
+		"online":
+			_banner_row(view, ["host", "join"], ONLINE_BANNERS_POS, ONLINE_BANNER_GAP, ONLINE_BANNER_W, ONLINE_ART)
+		"host", "bot", "tutorial":
+			var leaf := _leaf_panel("host_online" if p == "host" else p) as MenuLeaf
+			leaf.close_requested.connect(step_back)
+			leaf.open(view.content)
+		"join":
+			var fp := FriendsPanel.new(join_friend)
+			view.content.add_child(fp)
+	return view
+
+
+## A row of banners `names` at `pos` (left, top), `gap` apart; each opens its page.
+func _banner_row(view: MenuPage, names: Array, pos: Vector2, gap: int, w: float, art: Vector2) -> void:
+	var row := HBoxContainer.new()
+	row.name = "Banners"
+	row.position = pos
+	row.add_theme_constant_override("separation", gap)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view.content.add_child(row)
+	var i := 0
+	for n in names:
+		var d: Dictionary = BANNERS[n]
+		var b := GiltBanner.new(String(d["eyebrow"]), String(d["title"]), MainMenu.card_art(int(d["art"])),
+			String(d["icon"]), String(d["desc"]), banner_footer(n), d["tint"], w, art)
+		b.name = "Banner_" + n
+		b.set_meta(Sfx.FAMILY_META, "primary")
+		b.pressed.connect(pick.bind("@" + n))
+		row.add_child(b)
+		banners[n] = b
+		if not UIStyle.reduce_motion and is_inside_tree():
+			b.modulate.a = 0.0
+			var tw := b.create_tween()
+			tw.tween_interval(STAGGER * 2.0 * i)
+			tw.tween_property(b, "modulate:a", 1.0, FADE_TIME * 1.5)
+		i += 1
+
+
+## The art texture of card `id` (null when it has none).
+static func card_art(id: int) -> Texture2D:
+	var p := CardArt.path_for(id)
+	return load(p) if ResourceLoader.exists(p) else null
+
+
+## The live line at the foot of banner `n` (owner Q3: real data).
+func banner_footer(n: String) -> String:
+	match n:
+		"tutorial":
+			return tutorial_line()
+		"bot":
+			var r := bot_record()
+			return "Record %d – %d" % [r[0], r[1]]
+		"online", "host":
+			return friends_line(FriendsPanel.online_of(SteamBridge.friends()).size(), "online")
+		"join":
+			var hosting := SteamBridge.friends().filter(func(f): return int(f.get("lobby_id", 0)) != 0).size()
+			return friends_line(hosting, "hosting")
+	return ""
+
+
+## "Recommended first" until a lesson is done, then how many of the lessons are done.
+static func tutorial_line() -> String:
+	var ls := TutorialLessons.all()
+	var done := 0
+	for l in ls:
+		if TutorialProgress.is_done(String(l.get("id", ""))):
+			done += 1
+	if done == 0:
+		return "Recommended first"
+	return "%d of %d lessons done" % [done, ls.size()]
+
+
+## The player's duels against the bot as [won, lost] (PlayerStats; unfinished or drawn duels aside).
+static func bot_record(data: Dictionary = {}) -> Array:
+	if data.is_empty():
+		data = PlayerStats.load_data()
+	var w := 0
+	var l := 0
+	for d in data.get("duels", []):
+		if String(d.get("mode", "")) != "bot" or d.get("won") == null:
+			continue
+		if d.get("won") == true:
+			w += 1
+		else:
+			l += 1
+	return [w, l]
+
+
+## "No friends online" / "1 friend online" / "3 friends online" (`what` = "online", "hosting").
+static func friends_line(n: int, what: String) -> String:
+	if n == 0:
+		return "No friends %s" % what
+	return "%d friend%s %s" % [n, "" if n == 1 else "s", what]
+
+
+## Joins hosting friend `f`'s lobby (Join Game's JOIN); without Steam the foot says why not.
+func join_friend(f: Dictionary) -> void:
+	if not SteamBridge.join_friend(f) and not SteamBridge.available():
+		status_label.text = SteamBridge.describe()
 
 
 # ---------------------------------------------------------------- content panels
@@ -574,7 +752,7 @@ static func leaf_tags(target: String) -> Array:
 ## A content panel for `target` at its design rect with its eyebrow and title.
 static func _leaf(target: String) -> MenuLeaf:
 	var tags := leaf_tags(target)
-	var eb := String(tags[0]) + ("  ·  " + String(tags[1]) if String(tags[1]) != "" else "")
+	var eb := "  ·  ".join(PackedStringArray(tags.filter(func(t): return String(t) != "")))
 	var leaf := MenuLeaf.new(eb, String(LEAF_TITLES.get(target, target.capitalize())), LEAF_RECTS.get(target, Rect2(700, 150, 780, 700)))
 	leaf.name = "Leaf_" + target
 	return leaf
@@ -585,12 +763,13 @@ func _leaf_panel(target: String) -> Control:
 	var leaf: MenuLeaf
 	match target:
 		"bot":
+			# Versus Bot (owner M8): the Host Game panel's look (host-game.png) with the bot's seat.
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 22)
 			_series_rows(leaf.body)
 			leaf.body.add_child(_seats(_you_seat(), GiltSeat.new("Bot", "", null, "swords")))
 			_bot_deck_box(leaf)
-			_footer_start(leaf, "Start series", bot_requested.emit)
+			_footer_start(leaf, "Start series", bot_requested.emit, false)
 		"hotseat":
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 22)
@@ -634,15 +813,18 @@ func _leaf_panel(target: String) -> Control:
 			addr.text_submitted.connect(func(_t): join.call())
 			_footer_start(leaf, "Join", join)
 		"host_online":
+			# Host Game (host-game.png; owner M6, M7, Q1): Best of, Decks, the seats (the Open Seat
+			# hosts and opens Steam's invite dialog), Host Lobby. Lobbies are friends-only: no public
+			# toggle; the close button at the top is the only way out (no Cancel).
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 22)
 			_series_rows(leaf.body)
-			leaf.body.add_child(_seats(_you_seat("Host"), GiltSeat.new("Open Seat", "", null, "user-plus", true)))
-			var pub := _check("List my lobby publicly", bool(_options.series.get("public_lobby", false)),
-				func(on): _options.series["public_lobby"] = on)
-			pub.name = "PublicLobby"
-			leaf.footer.add_child(pub)
-			_footer_start(leaf, "Host lobby", steam_host_requested.emit)
+			var open := GiltSeat.new("Open Seat", "Invite a friend", null, "user-plus", true)
+			open.name = "OpenSeat"
+			open.clickable = true
+			open.pressed.connect(pick.bind("invite"))
+			leaf.body.add_child(_seats(_you_seat("Host"), open))
+			_footer_start(leaf, "Host lobby", steam_host_requested.emit, false)
 		"tutorial":
 			leaf = _leaf(target)
 			var sc := ScrollContainer.new()
@@ -653,6 +835,11 @@ func _leaf_panel(target: String) -> Control:
 			list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			sc.add_child(list)
 			leaf.body.add_child(sc)
+			# The panel fits its lessons (rows of GiltLessonList.ROW_H, 8 apart).
+			var n := list.rows.size()
+			var r: Rect2 = LEAF_RECTS["tutorial"]
+			r.size.y = minf(r.size.y, 28.0 + 41.0 + 18.0 + 10.0 + 18.0 + n * GiltLessonList.ROW_H + (n - 1) * 8.0 + 28.0 + 6.0)
+			leaf.set_rect(r)
 		"saves":
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 10)
@@ -697,7 +884,9 @@ func _leaf_panel(target: String) -> Control:
 			leaf.add_footer_spacer()
 			leaf.add_close()
 		"stats":
-			return StatsDialog.make()
+			var sd := StatsDialog.make()
+			sd.leaf.set_eyebrow("")   # it was Decks > Statistics; now a cog section (owner M5)
+			return sd
 		_:
 			return null
 	return leaf
@@ -719,28 +908,32 @@ static func _fit_customisation(leaf: MenuLeaf, cp: CustomisationPanel) -> void:
 static func _field(label: String, ctl: Control) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.name = "Field_" + label.replace(" ", "")
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 8)
 	v.add_child(Gilt.eyebrow(label.to_upper(), 13, Gilt.GOLD, 4.0))
 	v.add_child(ctl)
 	return v
 
 
-## Series length and deck mode pickers shared by every "start a series" panel.
+## The Best of and Decks pickers shared by every "start a series" panel (host-game.png): one segment
+## per series length (SessionOptions.BEST_OF_CHOICES, numbers only) and the two deck mode tiles.
 func _series_rows(v: VBoxContainer) -> void:
 	var opts := _options.series
 	# J26 (owner, 22 Oct): the draft composition is fixed; a stale count from before J26 is dropped.
 	opts.erase("draft_quota")
 	var labels: Array = []
 	for n in SessionOptions.BEST_OF_CHOICES:
-		labels.append(best_of_text(n))
+		labels.append(str(n))
 	var bo := GiltSegments.new(labels, maxi(0, SessionOptions.BEST_OF_CHOICES.find(int(opts["best_of"]))))
 	bo.name = "SeriesLength"
+	for b in bo.buttons:
+		b.font_size = 17
+		b.track = 1.0
+		b.pad_x = 10.0
 	bo.chosen.connect(func(i):
 		opts["best_of"] = SessionOptions.BEST_OF_CHOICES[i]
 		series_options_changed.emit())
-	v.add_child(_field("Series length", bo))
-	var dm := GiltSegments.new(["Custom decks", "Draft"], 0 if String(opts["deck_mode"]) == "starter" else 1)
-	dm.name = "DeckMode"
+	v.add_child(_field("Best of", bo))
+	var dm := DeckModePicker.new(0 if String(opts["deck_mode"]) == "starter" else 1)
 	dm.chosen.connect(func(i):
 		opts["deck_mode"] = "starter" if i == 0 else "draft"
 		series_options_changed.emit())
@@ -777,10 +970,12 @@ static func _check(text: String, on: bool, toggled: Callable) -> GiltCheck:
 	return cb
 
 
-## The footer's Cancel and the primary start banner (300 x 57) running `fn`.
-func _footer_start(leaf: MenuLeaf, text: String, fn: Callable) -> GiltButton:
+## The footer's primary start banner (300 x 57) running `fn`, after a Cancel when `cancel` (the page
+## panels have none: their close button is enough, owner M7).
+func _footer_start(leaf: MenuLeaf, text: String, fn: Callable, cancel: bool = true) -> GiltButton:
 	leaf.add_footer_spacer()
-	leaf.add_close("Cancel")
+	if cancel:
+		leaf.add_close("Cancel")
 	var b := GiltButton.new(text, "primary")
 	b.name = "Start"
 	b.custom_minimum_size = START_SIZE
@@ -790,8 +985,8 @@ func _footer_start(leaf: MenuLeaf, text: String, fn: Callable) -> GiltButton:
 	return b
 
 
-## J24: the "Choose the bot's deck" toggle of Play vs Bot, shown while Custom decks is chosen (a
-## draft has no deck to choose) and remembered for this viewer (SessionOptions).
+## J24: the "Choose the bot's deck" toggle of Versus Bot, shown while Custom decks is chosen (a draft
+## has no deck to choose) and remembered for this viewer (SessionOptions).
 func _bot_deck_box(leaf: MenuLeaf) -> GiltCheck:
 	var cb := _check("Choose the bot's deck", _options.choose_bot_deck, func(on: bool): _options.set_choose_bot_deck(on))
 	cb.name = "ChooseBotDeck"

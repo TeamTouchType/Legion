@@ -118,3 +118,50 @@ func test_split_name_breaks_before_trailing_parenthetical() -> void:
 	var parts := CardWidget.split_name("Basic Mage (Water)")
 	assert_array(Array(parts)).is_equal(["Basic Mage", "(Water)"])
 	assert_int(CardWidget.split_name("Dragon").size()).is_equal(1)
+
+
+## The internal canvas items a card draws on (the face and the state overlay) and the rect each covers in the
+## widget's space.
+func _inner_rects(w: CardWidget) -> Array:
+	var out := []
+	for c in w.get_children(true):
+		if c is Control and (c.name == "Face" or c.name == "Overlay"):
+			out.append((c as Control).get_rect())
+	return out
+
+
+## D6 (6 Dec 2026, cards vanishing while scrolling): Godot culls a Control by its own rect, so the internal face
+## and overlay Controls must cover the whole card; zero-size Controls at the top-left were culled as soon as the
+## card's top-left corner scrolled out of a clipped list, though most of the card was still in view.
+func test_face_and_overlay_cover_the_whole_card_so_they_are_not_culled_early() -> void:
+	# Arrange
+	var host: Control = auto_free(Control.new())
+	add_child(host)
+	var w := CardWidget.new()
+	host.add_child(w)
+	w.setup(_unit_view(), "hand")
+	await get_tree().process_frame
+	# Act
+	var rects := _inner_rects(w)
+	# Assert: both items, each the widget's own rect.
+	assert_int(rects.size()).is_equal(2)
+	for r in rects:
+		assert_vector((r as Rect2).position).is_equal(Vector2.ZERO)
+		assert_vector((r as Rect2).size).is_equal(w.size)
+
+
+func test_face_and_overlay_follow_the_card_when_lifted_and_rotated() -> void:
+	# Arrange
+	var host: Control = auto_free(Control.new())
+	add_child(host)
+	var w := CardWidget.new()
+	host.add_child(w)
+	w.setup(_unit_view(), "board")
+	# Act: a defence card (turned) lifted by the hover.
+	w.set_rotated(true)
+	w.lift_k = 1.2
+	await get_tree().process_frame
+	# Assert
+	for r in _inner_rects(w):
+		assert_vector((r as Rect2).size).is_equal(w.size)
+		assert_bool((r as Rect2).encloses(w.card_rect())).is_true()

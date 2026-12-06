@@ -79,7 +79,8 @@ func test_l26_results_card_draws_one_medallion_per_game() -> void:
 	var r: SeriesResults = auto_free(SeriesResults.new().setup(SeriesResults.model(_view(7, [0, 1]), 0)))
 	add_child(r)
 	await await_idle_frame()
-	assert_vector(r.size).is_equal(Vector2(SeriesResults.W, SeriesResults.H))
+	# Q1 (6 Dec 2026): from best of 7 the games sit in two rows, the card one row taller.
+	assert_vector(r.size).is_equal(Vector2(SeriesResults.W, SeriesResults.H + SeriesResults.ROW_STEP))
 	assert_float(r.game_pos(6).x).is_less(SeriesResults.W)
 	assert_float(r.game_pos(0).x).is_greater(0.0)
 

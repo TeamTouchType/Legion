@@ -105,8 +105,10 @@ func build_modals() -> void:
 	overlay = SeriesPage.new()
 	overlay.visible = false
 	overlay.z_index = UiLayers.SERIES_MODAL
-	overlay.leave_pressed.connect(func(): gs.menu.confirm_forfeit(false))
+	overlay.menu_pressed.connect(open_menu)
 	gs.add_child(overlay)
+	if gs.menu != null:
+		gs.menu.anchor_override = overlay.cog   # Escape on a series page opens under the cog too
 	overlay_box = overlay.content
 	pile_popup = Control.new()
 	pile_popup.name = "DeckModalHost"
@@ -327,8 +329,8 @@ func card_grid(groups: Array, card_sz: Vector2, view_of: Callable) -> Control:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var flow := HFlowContainer.new()
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 14)
-	flow.add_theme_constant_override("v_separation", 12)
+	flow.add_theme_constant_override("h_separation", FLOW_H_GAP)
+	flow.add_theme_constant_override("v_separation", FLOW_V_GAP)
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
@@ -336,9 +338,28 @@ func card_grid(groups: Array, card_sz: Vector2, view_of: Callable) -> Control:
 	pad.add_child(flow)
 	sc.add_child(pad)
 	DeckSelectView.gilt_scrollbar(sc)
+	_fill_flow(flow, groups, card_sz, view_of)
+	return sc
+
+
+## A flow of cards (card_grid's cells) for `groups`.
+func _card_flow(groups: Array, card_sz: Vector2, view_of: Callable) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.name = "Cards"
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", FLOW_H_GAP)
+	flow.add_theme_constant_override("v_separation", FLOW_V_GAP)
+	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fill_flow(flow, groups, card_sz, view_of)
+	return flow
+
+
+## card_grid's cells: each card (hover flips it to its rules; right-click inspects it) over its copies as pips.
+func _fill_flow(flow: HFlowContainer, groups: Array, card_sz: Vector2, view_of: Callable) -> void:
 	for g in groups:
 		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 4)
+		cell.add_theme_constant_override("separation", COPIES_GAP)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		flow.add_child(cell)
 		var w := CardWidget.new().setup(view_of.call(g), "hand")
 		GameUi.resize_card(w, card_sz)
@@ -350,12 +371,86 @@ func card_grid(groups: Array, card_sz: Vector2, view_of: Callable) -> Control:
 		var n := int(g.get("count", 1))
 		var pips := GiltPips.new(n, n, 8.0, 5.0) if n > 1 else null
 		var foot := CenterContainer.new()
-		foot.custom_minimum_size = Vector2(card_sz.x, 10)
+		foot.custom_minimum_size = Vector2(card_sz.x, COPIES_H)
+		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if pips != null:
 			pips.name = "Copies"
 			foot.add_child(pips)
 		cell.add_child(foot)
+
+
+## P17 / P18 (owner, 6 Dec 2026): a deck's cards as groups under small GiltSection headers (Main deck,
+## Extra deck), each a flow of cards like card_grid's (copies stacked with pips under). `groups` are
+## card_grid entries; `is_extra` maps an entry to true for the Extra Deck. A group with no card is left out.
+## In a scroll (`scroll`) or, for a view that fits every card (the locked-in wait), a plain column.
+func deck_sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extra: Callable, scroll: bool = true) -> Control:
+	var col := VBoxContainer.new()
+	col.name = "DeckSections"
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", SECTION_GAP)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for key in ["main", "extra"]:
+		var part := groups.filter(func(g): return bool(is_extra.call(g)) == (key == "extra"))
+		if part.is_empty():
+			continue
+		var box := VBoxContainer.new()
+		box.name = "MainDeck" if key == "main" else "ExtraDeck"
+		box.add_theme_constant_override("separation", 8)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(box)
+		var n := 0
+		for g in part:
+			n += int(g.get("count", 1))
+		var sec := GiltSection.new("Main deck" if key == "main" else "Extra deck", 12)
+		sec.name = "Header"
+		var val := Gilt.heading(str(n), 13, Gilt.GOLD_L if key == "main" else Color("9fb0ff"), 1.0, false, 700)
+		val.name = "Value"
+		val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sec.add_child(val)
+		box.add_child(sec)
+		box.add_child(_card_flow(part, card_sz, view_of))
+	if not scroll:
+		return col
+	var sc := SmoothScroll.new()
+	sc.name = "DeckGrid"
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		pad.add_theme_constant_override(side, 8)
+	pad.add_child(col)
+	sc.add_child(pad)
+	DeckSelectView.gilt_scrollbar(sc)
 	return sc
+
+
+## Gap between the Main deck and Extra deck groups of deck_sections (px).
+const SECTION_GAP := 18
+## card_grid's gaps between cards (px) and the height of the copies line under a card.
+const FLOW_H_GAP := 14
+const FLOW_V_GAP := 12
+const COPIES_H := 10
+const COPIES_GAP := 4
+
+
+## The largest card size (of `aspect`, at most `max_w` wide) at which groups of `sizes` cards (each group
+## its own rows, as deck_sections lays them out: FLOW_H_GAP / FLOW_V_GAP apart, the copies line under each
+## card) fit `area`, with `extra_h` px of group headers taken off the height (P18: the locked-in wait shows
+## the whole deck, as large as the space allows). Never under 40 px wide.
+static func fit_card_size(sizes: Array, area: Vector2, aspect: float, max_w: float, extra_h: float = 0.0) -> Vector2:
+	var w := floorf(max_w)
+	while w > 40.0:
+		var per_row := maxi(1, int(floorf((area.x + FLOW_H_GAP) / (w + FLOW_H_GAP))))
+		var rows := 0
+		for n in sizes:
+			rows += ceili(float(n) / per_row)
+		var h := rows * (w / aspect + COPIES_GAP + COPIES_H) + maxi(0, rows - sizes.size()) * FLOW_V_GAP + extra_h
+		if h <= area.y:
+			break
+		w -= 2.0
+	w = maxf(w, 40.0)
+	return Vector2(w, floorf(w / aspect))
 
 
 # ---------------------------------------------------------------- render
@@ -400,10 +495,10 @@ func render() -> void:
 	overlay.visible = true
 	overlay_dim.visible = not page
 	# Modal look: the field's top strip (Menu, Chat) stays reachable above the dim. A page has its own top
-	# bar (Leave series; Esc opens the game menu) and covers the strip.
+	# bar (its cog, like Esc, opens the game menu) and covers the strip.
 	gs.menu.raise_top_strip(not page)
 	overlay_box = overlay.content if page else overlay.modal_box
-	overlay.set_top(page_title(stage), "Best of %d" % int(view.get("best_of", 3)))
+	overlay.set_top(page_title(stage))
 	_page_tools()
 	if opening or key != _overlay_stage:
 		overlay.appear()
@@ -427,11 +522,18 @@ func page_title(stage: String) -> String:
 	match stage:
 		"decks":
 			if String(gs.view.get("deck_mode", "starter")) == "draft":
-				return "Series · Draft"
+				return "Draft"   # P1 (owner, 6 Dec 2026): no "Series"
 			return "Series · Game %d" % maxi(1, int(gs.view.get("game_no", 0)) + 1)
 		"rewards":
 			return "Series rewards"
 	return ""
+
+
+## P16 (owner, 6 Dec 2026): the series page's settings cog opens the in-game menu, as Escape does (leave the
+## series, the lobby, settings, quit).
+func open_menu() -> void:
+	gs.menu.anchor_override = overlay.cog
+	gs.menu.toggle()
 
 
 ## The page top bar's tools in a network series: Chat (with an unread dot) and the spectator list.
@@ -608,8 +710,9 @@ static func _key_cards(main: Array, extra: Array) -> Array:
 # ---------------------------------------------------------------- shared pieces
 
 ## The series panel ("THE SERIES") of a page: the dial and both players (mine first) with their scores;
-## each row's status is set by the stage. Returns the panel; `rows` gets [mine, theirs].
-func series_panel(orbit: bool, gap: int = 22) -> SeriesPanel:
+## each row's status is set by the stage. Returns the panel; `rows` gets [mine, theirs]. `scores` false
+## leaves the score numbers out (P6, owner 6 Dec 2026: the pre-series draft, where both are 0).
+func series_panel(orbit: bool, gap: int = 22, scores_shown: bool = true) -> SeriesPanel:
 	var view := gs.view
 	var sp := SeriesPanel.new(int(view.get("best_of", 3)), orbit, gap)
 	var me := gs.me()
@@ -621,6 +724,7 @@ func series_panel(orbit: bool, gap: int = 22) -> SeriesPanel:
 		var nm := "You" if seat == me and not spec else String(names[seat])
 		var row := sp.add_player(nm, int(scores[seat]), int(scores[seat]) >= int(scores[other]))
 		row.lead = int(scores[seat]) > int(scores[other])
+		row.score_shown = scores_shown
 	return sp
 
 

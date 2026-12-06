@@ -47,6 +47,9 @@ var highlighted: bool = false
 ## D9: a valid target shown in the toned-down hover preview of an effect button (a steady, subtle
 ## yellow border; never animated). The full targeting highlight is `highlighted`.
 var preview_target: bool = false
+## Selected: the bright thin pale-gold halo and the breathing corner brackets (CardOverlays). Owner, 6 Dec
+## 2026 (C2): the hover, selected and "can act" glows are thin halos hugging the card's rounded corner
+## (GiltCardFace.radius_for) by default, on every screen; a screen needs no glow of its own.
 var selected: bool = false
 var dimmed: bool = false
 var empty_text: String = ""
@@ -161,14 +164,21 @@ func _init() -> void:
 	_face.texture_filter = texture_filter
 	_face.texture_repeat = texture_repeat
 	_face.use_parent_material = true
+	# D6 (6 Dec 2026): Godot culls a Control by its own rect. A zero-size face at the top-left vanished from
+	# a scrolling list as soon as that corner left the visible area; covering the whole widget (it follows
+	# every resize, the hover lift included) keeps it drawn while any of the card is in view. Draw positions
+	# are unchanged: the child's origin is still the widget's.
+	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_face.draw.connect(_draw_face)
 	add_child(_face, false, Node.INTERNAL_MODE_FRONT)
 	# Performance (21 Oct): the state overlays (selection brackets, target / ready glow, FX flash, order
 	# badge) live on an internal child canvas item, drawn over the face. The per-frame redraw of an
 	# animated overlay repaints only it, never the face (frame, art, text, gems).
 	_overlay = Control.new()
+	_overlay.name = "Overlay"
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.texture_filter = texture_filter
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # D6: not culled early (see _face)
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay, false, Node.INTERNAL_MODE_FRONT)
 
@@ -258,7 +268,8 @@ func set_preview_target(on: bool) -> void:
 		request_face()
 
 
-## "This card can act now" highlight (F02-11). Static (no per-frame redraw); independent of hover/select/target.
+## "This card can act now" highlight (F02-11): the thin pale blue (UIStyle.READY) halo, breathing its brightness
+## (steady under reduced motion); independent of hover/select/target.
 func set_ready(on: bool) -> void:
 	if _is_ready != on:
 		_is_ready = on

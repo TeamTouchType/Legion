@@ -1,7 +1,9 @@
 extends GdUnitTestSuite
-## DeckBuilder (F03-24 grid, F15-F24 production pass; Gilt redesign 5 Dec 2026, deck-builder.png): one
-## cell per card, a catalogue click selects and adds a copy, a deck-row click selects and removes one,
-## + / - on the shown card, caps, canonical order, the deck panel's count / curve / Types, Esc.
+## DeckBuilder (F03-24 grid, F15-F24 production pass; Gilt redesign 5 Dec 2026, deck-builder.png; owner
+## feedback 6 Dec 2026, D8-D10, D12): one cell per card, a catalogue click selects and adds a copy, a deck
+## card click selects and removes one, + / - on the shown card, caps, canonical order, the deck as one small
+## card per copy, the hover back preview, the composition behind its button (count / curve / Types / races /
+## categories / average), the description, Esc.
 ## Backs up and restores the player's saved decks.
 
 var _backup: String = ""
@@ -214,14 +216,14 @@ func test_no_plus_minus_buttons_on_entries() -> void:
 			assert_bool((c as Control).is_visible_in_tree()).is_false()
 
 
-func test_quantity_reads_on_the_row_and_pips_sit_below_the_card() -> void:
+## D9 (owner, 6 Dec 2026): copies are not stacked; the quantity reads as one deck card per copy.
+func test_quantity_reads_as_deck_cards_and_pips_sit_below_the_card() -> void:
 	var db := _builder()
 	var id := _first(false)
 	db.add_card(id, 3)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var row := db.deck_widget(id)
-	assert_str(row.count_text()).is_equal("×3")
+	assert_int(db.deck_tiles_of(id).size()).is_equal(3)
 	var pips: Control = db.browser.pips(id)
 	assert_float(pips.get_global_rect().position.y).is_greater_equal(db.cell_widget(id).get_global_rect().end.y)
 	assert_str(db.cell_count_text(id)).is_equal("3 in deck")
@@ -310,7 +312,7 @@ func test_deck_order_is_catalogue_order_regardless_of_insertion() -> void:
 			break
 	for id in [mains[4], mains[1], mains[3], mains[0], mains[2]]:
 		db.add_card(id)
-	var flow: VBoxContainer = db._sections["main"]["list"]
+	var flow: GridContainer = db._sections["main"]["list"]
 	var order := flow.get_children().map(func(t): return int(t.card_id))
 	assert_array(order).is_equal(mains)
 	db.remove_card(mains[2])
@@ -485,3 +487,191 @@ func test_construction_stats_have_no_base_split() -> void:
 	var live: CardDetailsPanel = auto_free(CardDetailsPanel.new())
 	live.show_card(MatchView.summary_view(Series.card_summary(plain)))
 	assert_int(live.count_text("Base:")).is_equal(2)
+
+
+# ---------------------------------------------------------------- owner feedback 6 Dec 2026
+
+func _first_n(extra: bool, n: int) -> Array:
+	var out := []
+	for d in CardDB.all():
+		if CardDB.is_extra_category(d["category"]) == extra and not CardDB.is_disabled(int(d["id"])) \
+				and not CardBrowser.is_transform_only(int(d["id"])):
+			out.append(int(d["id"]))
+		if out.size() == n:
+			break
+	return out
+
+
+## D9: one small card front per copy, copies side by side in catalogue order, Main and Extra apart; a
+## removal takes one card away.
+func test_one_deck_card_per_copy_in_two_sections() -> void:
+	var db := _builder()
+	var m := _first_n(false, 2)
+	var e := _first(true)
+	db.add_card(m[1], 2)
+	db.add_card(m[0], 3)
+	db.add_card(e, 2)
+	var main_list: GridContainer = db._sections["main"]["list"]
+	var extra_list: GridContainer = db._sections["extra"]["list"]
+	assert_array(main_list.get_children().map(func(t): return int(t.card_id))).is_equal([m[0], m[0], m[0], m[1], m[1]])
+	assert_array(extra_list.get_children().map(func(t): return int(t.card_id))).is_equal([e, e])
+	assert_int(db.deck_tiles().size()).is_equal(7)
+	for t in db.deck_tiles():
+		assert_bool(t is CardWidget).is_true()
+		assert_bool((t as CardWidget).flip_on_hover).is_false()
+	db.remove_card(m[0])
+	await get_tree().process_frame
+	assert_int(db.deck_tiles_of(m[0]).size()).is_equal(2)
+	assert_int(main_list.get_child_count()).is_equal(4)
+
+
+## D8: the deck panel is thin (about 300-330 px) and the catalogue takes the freed width.
+func test_deck_panel_is_thin_and_the_grid_takes_the_rest() -> void:
+	var host := Control.new()
+	host.size = Vector2(1600, 1000)
+	add_child(host)
+	auto_free(host)
+	var db := DeckBuilder.new()
+	host.add_child(db)
+	for i in 3:
+		await get_tree().process_frame
+	assert_float(db._panel.size.x).is_between(300.0, 330.0)
+	assert_float(db.browser.size.x).is_greater(1600.0 - 48.0 * 2.0 - 330.0 - 40.0)
+	db.add_card(_first(false), 5)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var t: Control = db.deck_tiles()[0]
+	assert_float(t.size.x).is_less(CardWidget.SIZES["mini"].x)
+	assert_float(t.size.x / t.size.y).is_equal_approx(GiltCardFace.ASPECT, 0.01)
+
+
+## D9: hovering a deck card floats its rules back (the flipped side) beside the panel; leaving hides it.
+func test_hovering_a_deck_card_shows_its_back() -> void:
+	var db := _builder()
+	var id := _first(false)
+	db.add_card(id, 2)
+	await get_tree().process_frame
+	assert_object(db.hover_preview()).is_null()
+	var t := db.deck_widget(id)
+	t.mouse_entered.emit()
+	var p := db.hover_preview()
+	assert_object(p).is_not_null()
+	assert_int(int(p.view.get("id", -1))).is_equal(id)
+	assert_float(p.flip_t).is_equal(1.0)
+	assert_bool(p.flip_on_hover).is_false()
+	assert_float(t.flip_t).is_equal(0.0)   # the deck card itself stays face up
+	t.mouse_exited.emit()
+	assert_object(db.hover_preview()).is_null()
+
+
+## The deck card keeps the row's other interaction: right-click opens the details without editing.
+func test_deck_card_right_click_inspects_without_editing() -> void:
+	var db := _builder()
+	var id := _first(false)
+	db.add_card(id, 2)
+	db.dirty = false
+	var t := db.deck_widget(id)
+	t.right_pressed.emit(t)
+	assert_int(CardInspector.open_count()).is_equal(1)
+	assert_int(int(db.counts[id])).is_equal(2)
+	assert_bool(db.dirty).is_false()
+
+
+## D10: the composition is hidden by default; the chart button shows and hides it; Esc hides it first.
+func test_stats_are_hidden_by_default_behind_the_chart_button() -> void:
+	var db := _builder()
+	var closed := [0]
+	db.closed.connect(func(): closed[0] += 1)
+	assert_bool(db.stats_shown()).is_false()
+	assert_bool(db.stats().is_visible_in_tree()).is_false()
+	db.stats_button().button_pressed = true
+	assert_bool(db.stats_shown()).is_true()
+	assert_bool(db.stats().is_visible_in_tree()).is_true()
+	db.stats_button().button_pressed = false
+	assert_bool(db.stats_shown()).is_false()
+	db.set_stats_shown(true)
+	db._input(_esc())
+	assert_bool(db.stats_shown()).is_false()
+	assert_int(closed[0]).is_equal(0)
+
+
+## D10: the composition counts races and categories (a Basic unit counts as a Unit) and the average cost.
+func test_stats_count_races_categories_and_average() -> void:
+	var db := _builder()
+	var unit := -1
+	var basic := -1
+	var spell := -1
+	for d in CardDB.collectible():
+		if CardDB.is_disabled(int(d["id"])) or d["cost_kind"] != "ap" or d["cost"] == null:
+			continue
+		if unit < 0 and d["category"] == "unit" and d["race"] != null:
+			unit = int(d["id"])
+		if basic < 0 and d["category"] == "basic_unit" and d["race"] != null:
+			basic = int(d["id"])
+		if spell < 0 and d["category"] == "spell":
+			spell = int(d["id"])
+	db.add_card(unit, 2)
+	db.add_card(basic, 1)
+	db.add_card(spell, 1)
+	var cards := DeckBuilder.counts_to_cards(db.counts)
+	var st := db.stats()
+	assert_array(st.races).is_equal(DeckFacts.race_counts(cards))
+	assert_array(st.categories).is_equal([["unit", 3], ["spell", 1]])
+	var want := (2.0 * float(CardDB.get_def(unit)["cost"]) + float(CardDB.get_def(basic)["cost"]) + float(CardDB.get_def(spell)["cost"])) / 4.0
+	assert_float(st.avg).is_equal_approx(want, 0.0001)
+	assert_str(st.avg_text()).is_equal("%.1f" % want)
+
+
+## D12: the description under the name is part of the deck: editing it makes the deck dirty, Save Deck
+## stores it, opening the deck shows it, an old deck opens with an empty box.
+func test_description_is_saved_and_loaded_with_the_deck() -> void:
+	var db := _builder()
+	db.add_card(_first(false))
+	db.deck_name_edit.text = "Described"
+	assert_bool(db.save()).is_true()
+	assert_bool(db.dirty).is_false()
+	var box := db.description_box()
+	box.text = "Hold the line, then fuse."
+	box.text_changed.emit()
+	assert_bool(db.dirty).is_true()
+	assert_bool(db.save_button().disabled).is_false()
+	assert_bool(db.save()).is_true()
+	assert_str(DeckStore.description_of("Described")).is_equal("Hold the line, then fuse.")
+	db.new_deck()
+	assert_str(db.description()).is_equal("")
+	assert_bool(db.open_saved("Described")).is_true()
+	assert_str(db.description()).is_equal("Hold the line, then fuse.")
+	assert_bool(db.dirty).is_false()
+	var f := FileAccess.open(DeckStore.PATH, FileAccess.WRITE)
+	f.store_string('[{"name": "Old", "cards": [1]}]')
+	f = null
+	assert_bool(db.open_saved("Old")).is_true()
+	assert_str(db.description()).is_equal("")
+
+
+## Boundary: the description box takes at most 280 characters.
+func test_description_box_stops_at_280_characters() -> void:
+	var db := _builder()
+	var box := db.description_box()
+	box.text = "y".repeat(300)
+	box.text_changed.emit()
+	assert_int(box.text.length()).is_equal(DeckStore.MAX_DESCRIPTION)
+
+
+## Renaming the loaded deck keeps its description.
+func test_rename_keeps_the_description() -> void:
+	var db := _builder()
+	db.add_card(_first(false))
+	db.deck_name_edit.text = "First"
+	db.description_box().set_value("Notes")
+	assert_bool(db.save()).is_true()
+	db.deck_name_edit.text = "Second"
+	assert_bool(db.rename_loaded()).is_true()
+	assert_str(DeckStore.description_of("Second")).is_equal("Notes")
+
+
+## Opening the builder tells Steam friends the player is building a deck (a no-op without Steam).
+func test_opening_the_builder_sets_deck_building_presence() -> void:
+	SteamBridge.set_presence("online")
+	_builder()
+	assert_str(String(SteamBridge.presence["state"])).is_equal("deck_building")

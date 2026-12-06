@@ -7,7 +7,7 @@ extends BaseButton
 
 const SIZE := Vector2(560, 150)
 const PAD := Vector2(32, 24)
-const NUMBERS := ["ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"]
+const NUMBERS := ["ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN"]
 
 ## The save shown (a SeriesStore.list() entry) and its deck names [yours, theirs].
 var save: Dictionary = {}

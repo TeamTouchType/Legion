@@ -106,6 +106,8 @@ var spectator_id := 0
 var chat_log: Array = []
 var _chat_guard := NetChat.Guard.new()   # host: per sender; client: its own sends
 var _cursor_last := [0, 0]               # host: last relayed cursor per seat (msec)
+## Q2: the Steam rich presence this session last published ([state, data]; empty: none yet).
+var _presence_set: Array = []
 
 ## Player-facing text for a host that saved and left (shown to the client).
 const HOST_SAVED_MESSAGE := "The host saved this series and left. When they resume it, join their game again to continue. Use Menu to return to the main menu."
@@ -157,6 +159,8 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if not _presence_set.is_empty() and String(_presence_set[0]) != "online":
+		SteamBridge.set_presence("online")
 	if api != null and api.multiplayer_peer != null:
 		api.multiplayer_peer.close()
 	if lobby_id != 0 and SteamBridge.available():
@@ -183,6 +187,8 @@ func is_active() -> bool:
 # ---------------------------------------------------------------- hosting
 
 func _start_series(cfg: Dictionary) -> void:
+	# Owner Q1 (6 Dec 2026): lobbies are always friends-only; an old "public_lobby" choice is dropped.
+	cfg.erase("public_lobby")
 	_cfg = cfg
 	is_host = true
 	local_seat.seat = HOST_SEAT
@@ -190,6 +196,7 @@ func _start_series(cfg: Dictionary) -> void:
 		# Resuming a saved series: the original opponent rejoins (any token on first bind;
 		# on Steam the saved SteamID must match).
 		series = cfg["resume"]
+		series.cfg.erase("public_lobby")   # saved before Q1
 		client_steam_id = series.seat_ids[CLIENT_SEAT]
 		_resume_token = series.client_token
 		opponent_ever_joined = false
@@ -225,8 +232,10 @@ func host_steam(cfg: Dictionary) -> void:
 	_start_series(cfg)
 	if not s.lobby_created.is_connected(_on_lobby_created):
 		s.lobby_created.connect(_on_lobby_created)
-	# Friends-only lobbies are invite-only and never appear in lobby searches.
-	s.createLobby(SteamBridge.LOBBY_PUBLIC if cfg.get("public_lobby", false) else SteamBridge.LOBBY_FRIENDS_ONLY, LOBBY_MAX_MEMBERS)
+	# Owner Q1 (6 Dec 2026): always friends-only. Such a lobby never appears in lobby searches; friends
+	# see it through the host's rich presence and Steam's game info (SteamBridge.friends: lobby_id) and
+	# join it from the Join Game screen, Steam's "Join Game" or an invite.
+	s.createLobby(SteamBridge.LOBBY_FRIENDS_ONLY, LOBBY_MAX_MEMBERS)
 	_status("Creating a Steam lobby…")
 	_broadcast()
 
@@ -635,6 +644,7 @@ func _s2c_view(data: PackedByteArray, raw_size: int) -> void:
 		host_suspended = true
 	_status("")
 	local_seat.deliver(v)
+	_update_presence()
 	if is_spectator or v.get("spectator", false):
 		return   # a spectator's watching is never reported as a played game (telemetry, statistics)
 	# After delivery, so the statistics observer can never delay or break the player's view.
@@ -756,10 +766,45 @@ func _error(seat: int, text: String) -> void:
 func _broadcast() -> void:
 	if not is_host:
 		return
+	_update_presence()
 	_send_view(HOST_SEAT)
 	_send_view(CLIENT_SEAT)
 	for pid in spectators.keys():
 		_send_spectator_view(pid)
+
+
+## Q2: the rich presence this session stands for, [state, data] (SteamBridge.set_presence): a host
+## waiting for its opponent is "hosting" (best_of, lobby_id; the lobby is 0 on LAN), a player of a live
+## series "in_series" (game: the game being played or next, best_of), anyone else "online" (a series
+## that is over, a spectator, a client before the host's first view or after the host left).
+func presence_now() -> Array:
+	if is_host:
+		if series == null or series.stage == Series.STAGE_OVER:
+			return ["online", {}]
+		var best := int(series.cfg.get("best_of", 1))
+		if not opponent_ever_joined:
+			return ["hosting", {"best_of": best, "lobby_id": lobby_id}]
+		return ["in_series", {"game": maxi(1, series_game_number(series.game_no, series.stage)), "best_of": best}]
+	var v := local_seat.last_view
+	if is_spectator or v.is_empty() or host_gone or String(v.get("stage", "")) == Series.STAGE_OVER:
+		return ["online", {}]
+	return ["in_series", {"game": maxi(1, series_game_number(int(v.get("game_no", 0)), String(v.get("stage", "")))),
+		"best_of": int(v.get("best_of", 1))}]
+
+
+## The game a series is on for presence: during a game its number; between games (deck choice,
+## rewards, choosing who goes first) the next one.
+static func series_game_number(game_no: int, stage: String) -> int:
+	return game_no if stage == Series.STAGE_GAME else game_no + 1
+
+
+## Publishes presence_now() to Steam friends when it changed.
+func _update_presence() -> void:
+	var p := presence_now()
+	if p == _presence_set:
+		return
+	_presence_set = p
+	SteamBridge.set_presence(String(p[0]), p[1])
 
 
 func _net_info(seat: int) -> Dictionary:

@@ -14,10 +14,11 @@ const MAX_LAYERS := 3
 const LAYER_STEP := 1.5
 ## Cards one drawn back stands for.
 const CARDS_PER_LAYER := 1.0
-## The back card (88 x 122 at 4, 6 in the zone) and its corner radius.
+## The back card (88 x 122 at 4, 6 in the zone). Its corner is every card's (GiltCardFace.radius_for, owner
+## 6 Dec 2026: cards rounded everywhere); RADIUS is the one at the authored size, kept for older callers.
 const BACK := Vector2(88, 122)
 const BACK_AT := Vector2(4, 6)
-const RADIUS := 4
+const RADIUS := 5
 ## Base width of the zone the geometry is authored on (a side zone).
 const BACK_BASE_W := 98.0
 ## The count well: diameter 40 at (29, 40) on the 98 x 134 zone.
@@ -42,7 +43,8 @@ var count: int = 0
 var clickable: bool = false
 ## The pale blue "can act" glow (an Arcane / Spirit summon or a Fusion is available from it).
 var ready_mark: bool = false
-## Selected brackets while this pile's list is open in the side panel.
+## Selected (the card's thin pale-gold halo and brackets, CardOverlays.selected_mark) while this pile's list is
+## open in the side panel.
 var selected: bool = false
 ## The number shown (counts towards `count`).
 var shown_count: float = 0.0:
@@ -193,28 +195,29 @@ func _draw() -> void:
 	for i in range(n - 1, -1, -1):
 		var j := float(n - 1 - i)
 		var r := Rect2((BACK_AT + Vector2(j * LAYER_STEP, -j * LAYER_STEP)) * k, BACK * k)
-		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.6), 4.0, 2.0, RADIUS)
-		GiltDraw.box(self, r, Color("0f0c0b"), Color.TRANSPARENT, RADIUS)
+		var rad := back_radius(r)
+		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.6), 4.0, 2.0, rad)
 		if t != null:
-			_cover(t, r.grow(-1.0))
-		GiltDraw.box(self, r, Color.TRANSPARENT, Color(0.831, 0.686, 0.416, 0.6), RADIUS)
+			GiltCardFace.draw_back_in(self, r, rad)
+		else:
+			GiltDraw.box(self, r, Color("0f0c0b"), Color(0.831, 0.686, 0.416, 0.6), rad)
 	var top := top_rect()
-	if selected:
-		# The same breathing corner brackets as a selected card (CardOverlays).
-		var ph := 0.0
-		if not UIStyle.reduce_motion:
-			ph = sin(float(Time.get_ticks_msec()) / CardOverlays.SELECT_PERIOD_MS * TAU)
-		CardOverlays._corner_brackets(self, top.grow(5.0 + 2.0 * ph), 9.0, Gilt.GOLD_HI, 2.0, RADIUS + 5.0 + 2.0 * ph)
+	var trad := back_radius(top)
+	# The card's own overlays (CardOverlays): the thin "can act" halo on the edge, a selection outside it.
+	var out := 0.0
 	if ready_mark:
-		CardOverlays.ready_glow(self, top, 6.0, 1.0, CardOverlays.ready_pulse())
+		CardOverlays.ready_glow(self, top, trad, 1.0, CardOverlays.ready_pulse())
+		out = CardOverlays.halo_line(top)
+	if selected:
+		CardOverlays.selected_mark(self, top, trad, k, out)
 	var mg := medal_geometry()
 	medallion(self, mg["c"], mg["r"], displayed_count(), roundi(COUNT_FS * k), 1.0 + 0.16 * _pop, n == 0)
 	_draw_plate()
 
 
-## `tex` cover-fitted into `r` (the back art fills the card).
-func _cover(tex: Texture2D, r: Rect2) -> void:
-	GiltDraw.tex_cover(self, tex, r, CardBack.style().get("tint", Color.WHITE))
+## The corner radius of a back drawn in `r`: every card's (GiltCardFace.radius_for its width).
+static func back_radius(r: Rect2) -> float:
+	return GiltCardFace.radius_for(minf(r.size.x, r.size.y))
 
 
 ## The round count well of radius `r` centred on `c` with `num` at `fs` px, scaled by `k` (the change

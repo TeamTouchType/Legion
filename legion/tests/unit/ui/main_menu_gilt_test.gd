@@ -1,7 +1,9 @@
 extends GdUnitTestSuite
-## Gilt menu redesign (owner, 5 Dec 2026; design/ui-redesign-2026-12-05.md): the main menu's tree, the
-## Continue banner and Current Series panel, the sub lines that carry real data, the series pickers of
-## the play panels, the LAN fields and the confirm dialog's layout. Uses its own saves directory and
+## Gilt menu redesign (owner, 5 Dec 2026; design/ui-redesign-2026-12-05.md) and the owner's feedback of
+## 6 Dec 2026 (design/ui-feedback-2026-12-06.md M1-M9, Q1-Q3, C4): the main menu's items, the Continue
+## banner and Current Series panel, the cog menu, the Play / Online / Host / Join / Versus Bot pages and
+## their crumbs, the banners' live footers, the series pickers, the Open Seat invite, the friends list,
+## the tagline, the LAN fields and the confirm dialog's layout. Uses its own saves directory and
 ## never presses anything that writes a settings file.
 
 const SAVES := "user://test_saves_menu_gilt"
@@ -12,12 +14,15 @@ var _saved_dir := ""
 func before_test() -> void:
 	_saved_dir = SeriesStore.DIR
 	SeriesStore.DIR = SAVES
+	SteamBridge.fake_friends = []
 	_wipe()
 
 
 func after_test() -> void:
 	_wipe()
 	SeriesStore.DIR = _saved_dir
+	SteamBridge.fake_friends = []
+	SteamBridge.join_handler = Callable()
 
 
 func _wipe() -> void:
@@ -46,19 +51,40 @@ func _menu() -> MainMenu:
 	return mm
 
 
-# ---------------------------------------------------------------- tree
+# ---------------------------------------------------------------- tree (owner M2-M4, M8, M9)
 
-func test_menu_tree_keeps_every_destination() -> void:
-	var targets := []
-	for level in MainMenu.MENU:
-		for it in MainMenu.MENU[level]:
-			targets.append(String(it[1]))
-	for t in ["resume", "@play", "@decks", "cards", "@options", "quit", "tutorial", "host_online", "join_online",
-			"bot", "hotseat", "host_lan", "join_lan", "builder", "stats", "settings", "customisation", "credits"]:
-		assert_array(targets).contains([t])
-	# Play is one level now (no Play online / Play local sub-levels).
-	assert_bool(MainMenu.MENU.has("online")).is_false()
-	assert_bool(MainMenu.MENU.has("local")).is_false()
+func test_root_items_are_continue_play_decks_quit() -> void:
+	var labels := MainMenu.ROOT_ITEMS.map(func(it): return String(it[0]))
+	assert_array(labels).is_equal(["Continue series", "Play", "Decks", "Quit"])
+
+
+func test_menus_offer_no_options_collection_hot_seat_or_lan() -> void:
+	var labels := MainMenu.ROOT_ITEMS.map(func(it): return String(it[0]))
+	for p in MainMenu.PAGES:
+		labels.append(String(MainMenu.PAGES[p][0]))
+	for b in MainMenu.BANNERS:
+		labels.append(String(MainMenu.BANNERS[b]["title"]))
+	for it in MainMenu.COG_ITEMS:
+		labels.append(String(it[0]))
+	for gone in ["Options", "Collection", "Hot-seat", "Host LAN", "Join LAN"]:
+		assert_array(labels).not_contains([gone])
+
+
+func test_every_destination_is_reachable() -> void:
+	# Pages: Play > (Tutorial, Versus Bot, Online > (Host Game, Join Game)); the cog's four sections.
+	for p in ["play", "online", "host", "join", "bot", "tutorial"]:
+		assert_bool(MainMenu.PAGES.has(p)).override_failure_message(p).is_true()
+	var cog := MainMenu.COG_ITEMS.map(func(it): return String(it[1]))
+	assert_array(cog).is_equal(["settings", "customisation", "stats", "credits"])
+
+
+func test_items_have_no_sub_lines() -> void:
+	# M3: no italic sub line under any item.
+	_save_series()
+	var mm := _menu()
+	assert_int(mm.menu_items().size()).is_greater_equal(3)
+	for it in mm.menu_items():
+		assert_str(it.sub).override_failure_message(it.label_text).is_equal("")
 
 
 func test_continue_banner_and_series_panel_only_with_a_saved_series() -> void:
@@ -93,7 +119,21 @@ func test_series_panel_lists_the_saves_and_hides_the_showcase() -> void:
 	assert_bool(mm._showcase.visible).is_true()
 
 
-func test_collection_opens_the_card_list() -> void:
+func test_decks_item_opens_the_decks_tab() -> void:
+	# M4: Decks and Collection are one item, Decks, which opens the Decks page (its Decks tab).
+	var mm := _menu()
+	var fired := [0]
+	mm.decks_requested.connect(func(): fired[0] += 1)
+	var decks: MenuItem = null
+	for it in mm.menu_items():
+		if it.label_text == "Decks":
+			decks = it
+	assert_object(decks).is_not_null()
+	decks.pressed.emit()
+	assert_int(fired[0]).is_equal(1)
+
+
+func test_collection_target_still_opens_the_card_list() -> void:
 	var mm := _menu()
 	var fired := [false]
 	mm.card_list_requested.connect(func(): fired[0] = true)
@@ -101,51 +141,166 @@ func test_collection_opens_the_card_list() -> void:
 	assert_bool(fired[0]).is_true()
 
 
-func test_gear_opens_options_settings() -> void:
+# ---------------------------------------------------------------- pages (owner M8, M9)
+
+func _banner(mm: MainMenu, n: String) -> GiltBanner:
+	return mm.banners.get(n) as GiltBanner
+
+
+func test_play_opens_its_banner_page() -> void:
+	var mm := _menu()
+	var play: MenuItem = mm.menu_items().filter(func(it): return it.label_text == "Play")[0]
+	play.pressed.emit()
+	assert_str(mm.page).is_equal("play")
+	assert_bool(mm._root_view.visible).is_false()
+	assert_array(mm.banners.keys()).contains_exactly(["tutorial", "bot", "online"])
+	assert_str(mm.page_view.crumb.text).is_equal("Main menu")
+	assert_str(mm.page_view.title.text).is_equal("PLAY")
+
+
+func test_play_online_host_join_navigation_and_crumbs() -> void:
+	var mm := _menu()
+	mm.pick("@play")
+	_banner(mm, "online").pressed.emit()
+	assert_str(mm.page).is_equal("online")
+	assert_array(mm.banners.keys()).contains_exactly(["host", "join"])
+	assert_str(mm.page_view.crumb.text).is_equal("Play")
+	_banner(mm, "host").pressed.emit()
+	assert_str(mm.page).is_equal("host")
+	assert_str(mm.page_view.crumb.text).is_equal("Online")
+	assert_object(mm.page_view.find_child("Leaf_host_online", true, false)).is_not_null()
+	# The crumb goes up one page at a time: Host -> Online -> Play -> the top level.
+	mm.page_view.crumb.pressed.emit()
+	assert_str(mm.page).is_equal("online")
+	_banner(mm, "join").pressed.emit()
+	assert_str(mm.page).is_equal("join")
+	assert_str(mm.page_view.crumb.text).is_equal("Online")
+	assert_object(mm.page_view.find_child("FriendsPanel", true, false)).is_not_null()
+	mm.step_back()
+	assert_str(mm.page).is_equal("online")
+	mm.step_back()
+	assert_str(mm.page).is_equal("play")
+	mm.step_back()
+	assert_str(mm.page).is_equal("")
+	assert_bool(mm._root_view.visible).is_true()
+
+
+func test_tutorial_and_versus_bot_banners_open_their_pages() -> void:
+	var mm := _menu()
+	mm.pick("@play")
+	_banner(mm, "tutorial").pressed.emit()
+	assert_str(mm.page).is_equal("tutorial")
+	assert_object(mm.page_view.find_child("Lessons", true, false)).is_not_null()
+	mm.back_out()
+	_banner(mm, "bot").pressed.emit()
+	assert_str(mm.page).is_equal("bot")
+	assert_str(mm.page_view.crumb.text).is_equal("Play")
+	assert_object(mm.page_view.find_child("ChooseBotDeck", true, false)).is_not_null()
+
+
+func test_page_panel_close_goes_up_one_page() -> void:
+	var mm := _menu()
+	mm.pick("@host")
+	var leaf := mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf
+	leaf.close_button.pressed.emit()
+	assert_str(mm.page).is_equal("online")
+
+
+func test_banner_footers_carry_real_data() -> void:
+	# Owner Q3: record vs bot from the statistics, friends online / hosting from Steam.
+	var data := {"duels": [{"mode": "bot", "won": true}, {"mode": "bot", "won": false}, {"mode": "bot", "won": true},
+		{"mode": "steam", "won": true}, {"mode": "bot", "won": null}]}
+	assert_array(MainMenu.bot_record(data)).is_equal([2, 1])
+	assert_str(MainMenu.friends_line(0, "online")).is_equal("No friends online")
+	assert_str(MainMenu.friends_line(1, "hosting")).is_equal("1 friend hosting")
+	assert_str(MainMenu.friends_line(3, "online")).is_equal("3 friends online")
+	SteamBridge.fake_friends = _friends()
+	var mm := _menu()
+	assert_str(mm.banner_footer("online")).is_equal("3 friends online")
+	assert_str(mm.banner_footer("host")).is_equal("3 friends online")
+	assert_str(mm.banner_footer("join")).is_equal("1 friend hosting")
+	assert_str(mm.banner_footer("bot")).starts_with("Record ")
+
+
+func test_banner_lifts_and_lights_while_hot() -> void:
+	var b: GiltBanner = auto_free(GiltBanner.new("Steam", "Online", null, "globe", "Host or join.", "", Gilt.GOLD))
+	assert_float(b.self_modulate.a).is_equal_approx(GiltBanner.REST_ALPHA, 0.001)
+	b.set_hot(true)
+	assert_bool(b.is_hot()).is_true()
+	assert_float(b.lift).is_equal(1.0)
+	assert_float(b.self_modulate.a).is_equal(1.0)
+	b.set_hot(false)
+	assert_float(b.lift).is_equal(0.0)
+
+
+# ---------------------------------------------------------------- the cog menu (owner M5)
+
+func test_cog_opens_a_dropdown_with_four_sections() -> void:
+	var mm := _menu()
+	mm.cog.pressed.emit()
+	assert_bool(mm.cog_menu_open()).is_true()
+	var ids := mm.cog_menu.rows.map(func(r): return r.id)
+	assert_array(ids).is_equal(["settings", "customisation", "stats", "credits"])
+	# Esc closes the dropdown first; the menu stays where it was.
+	mm.step_back()
+	assert_bool(mm.cog_menu_open()).is_false()
+	assert_str(mm.page).is_equal("")
+
+
+func test_cog_items_open_their_sections_over_the_dimmed_menu() -> void:
+	var mm := _menu()
+	for id in ["settings", "customisation", "stats", "credits"]:
+		mm.toggle_cog_menu()
+		var row: GiltDropdown.Row = mm.cog_menu.rows.filter(func(r): return r.id == id)[0]
+		row.pressed.emit()
+		assert_bool(mm.cog_menu_open()).override_failure_message(id).is_false()
+		assert_str(mm._menu_leaf).is_equal(id)
+		assert_bool(mm._scrim.visible).override_failure_message(id).is_true()
+		assert_vector(mm._menu_center.position).is_equal(MainMenu.COG_SHIFT)
+		assert_int(mm._menu_center.get_child_count()).override_failure_message(id).is_equal(1)
+		mm.step_back()
+		assert_str(mm._menu_leaf).is_equal("")
+		assert_int(mm._menu_center.get_child_count()).is_equal(0)
+		assert_vector(mm._menu_center.position).is_equal(Vector2.ZERO)
+
+
+func test_open_settings_shows_the_settings_form() -> void:
 	var mm := _menu()
 	mm.open_settings()
-	assert_array(mm._menu_path).is_equal(["root", "options"])
 	assert_str(mm._menu_leaf).is_equal("settings")
 	assert_object(mm.find_child("SettingsForm", true, false)).is_not_null()
-	assert_bool(mm.side_nav.items[0].active).is_true()
 
 
-# ---------------------------------------------------------------- sub lines (real data only)
-
-func test_sub_lines_carry_real_data() -> void:
-	var opts := SessionOptions.new()
-	opts.series["best_of"] = 5
-	opts.series["deck_mode"] = "draft"
-	var mm: MainMenu = auto_free(MainMenu.new(opts))
-	assert_str(mm.root_sub("@play")).is_equal("Best of 5  ·  Draft")
-	CardDB.ensure_loaded()
-	var total := CardDB.collectible().size()
-	assert_str(mm.root_sub("cards")).is_equal("%d / %d cards" % [mini(PlayerProfile.COLLECTED, total), total])
-	assert_str(mm.root_sub("@options")).is_equal("")
-	assert_str(mm.root_sub("quit")).is_equal("")
-	assert_str(MainMenu.best_of_text(1)).is_equal("Single game")
-
-
-# ---------------------------------------------------------------- play panels
+# ---------------------------------------------------------------- set-up panels (host-game.png)
 
 func test_series_pickers_edit_the_session_options() -> void:
 	var opts := SessionOptions.new()
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
 	var p: Control = auto_free(mm._leaf_panel("bot"))
 	var length := p.find_child("SeriesLength", true, false) as GiltSegments
-	var decks := p.find_child("DeckMode", true, false) as GiltSegments
-	# Every series length the game supports, data-driven.
+	var decks := p.find_child("DeckMode", true, false) as DeckModePicker
+	# Every series length the game supports, data-driven, labelled by number (owner Q1: 1 to 11).
 	assert_int(length.buttons.size()).is_equal(SessionOptions.BEST_OF_CHOICES.size())
-	length.buttons[SessionOptions.BEST_OF_CHOICES.find(5)].pressed.emit()
-	assert_int(int(opts.series["best_of"])).is_equal(5)
-	# Custom decks / Draft only (owner: no Structure decks option).
+	assert_array(length.buttons.map(func(b): return b.text)).is_equal(["1", "3", "5", "7", "9", "11"])
+	length.buttons[SessionOptions.BEST_OF_CHOICES.find(11)].pressed.emit()
+	assert_int(int(opts.series["best_of"])).is_equal(11)
+	# Custom decks / Draft only (owner: no Structure decks option), as two picture tiles.
 	assert_int(decks.buttons.size()).is_equal(2)
+	assert_bool(decks.buttons[0].chosen).is_true()
 	var bot_deck := p.find_child("ChooseBotDeck", true, false) as Control
 	assert_bool(bot_deck.visible).is_true()
 	decks.buttons[1].pressed.emit()
 	assert_str(String(opts.series["deck_mode"])).is_equal("draft")
+	assert_bool(decks.buttons[1].chosen).is_true()
+	assert_bool(decks.buttons[0].chosen).is_false()
 	# A draft has no deck to choose for the bot.
 	assert_bool(bot_deck.visible).is_false()
+
+
+func test_best_of_choices_run_to_eleven() -> void:
+	assert_array(SessionOptions.BEST_OF_CHOICES).is_equal([1, 3, 5, 7, 9, 11])
+	assert_str(MainMenu.best_of_text(1)).is_equal("Single game")
+	assert_str(MainMenu.best_of_text(11)).is_equal("Best of 11")
 
 
 func test_start_banner_emits_the_session_request() -> void:
@@ -158,6 +313,7 @@ func test_start_banner_emits_the_session_request() -> void:
 
 
 func test_join_lan_reads_host_and_port() -> void:
+	# Join LAN left the menus (owner M9); its panel stays for dev drivers.
 	var opts := SessionOptions.new()
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
 	var got := []
@@ -183,15 +339,146 @@ func test_host_lan_shows_this_computer_and_hosts_on_the_port() -> void:
 	assert_array(got).is_equal([24999])
 
 
-func test_host_game_lists_the_lobby_publicly_when_ticked() -> void:
-	var opts := SessionOptions.new()
-	var mm: MainMenu = auto_free(MainMenu.new(opts))
-	var p: Control = auto_free(mm._leaf_panel("host_online"))
-	var pub := p.find_child("PublicLobby", true, false) as BaseButton
-	pub.button_pressed = true
-	assert_bool(bool(opts.series["public_lobby"])).is_true()
-	# The seats: you (host) and an open seat.
+func test_host_game_has_no_public_toggle_and_no_cancel() -> void:
+	# Owner Q1 (friends-only lobbies) and M7 (the close button at the top is enough).
+	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
+	var p: MenuLeaf = auto_free(mm._leaf_panel("host_online"))
+	assert_object(p.find_child("PublicLobby", true, false)).is_null()
+	assert_object(p.footer.find_child("Cancel", true, false)).is_null()
+	assert_bool(p.close_button.visible).is_true()
 	assert_object(p.find_child("YouSeat", true, false)).is_not_null()
+	var fired := [false]
+	mm.steam_host_requested.connect(func(): fired[0] = true)
+	(p.find_child("Start", true, false) as BaseButton).pressed.emit()
+	assert_bool(fired[0]).is_true()
+
+
+func test_open_seat_hosts_and_invites() -> void:
+	# M6: the Open Seat is clickable; it hosts with the chosen settings and opens the invite dialog.
+	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
+	var p: Control = auto_free(mm._leaf_panel("host_online"))
+	var seat := p.find_child("OpenSeat", true, false) as GiltSeat
+	assert_bool(seat.clickable).is_true()
+	assert_int(seat.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
+	var invites := [0]
+	var hosts := [0]
+	mm.steam_invite_requested.connect(func(): invites[0] += 1)
+	mm.steam_host_requested.connect(func(): hosts[0] += 1)
+	seat.pressed.emit()
+	assert_int(invites[0]).is_equal(1)
+	assert_int(hosts[0]).is_equal(0)
+
+
+func test_open_seat_hover_lights_it() -> void:
+	var seat: GiltSeat = auto_free(GiltSeat.new("Open Seat", "Invite a friend", null, "user-plus", true))
+	seat.clickable = true
+	add_child(seat)
+	seat._light(true)
+	await get_tree().create_timer(0.3).timeout
+	assert_float(seat.hover_k).is_equal_approx(1.0, 0.01)
+	seat._light(false)
+	await get_tree().create_timer(0.35).timeout
+	assert_float(seat.hover_k).is_equal_approx(0.0, 0.01)
+
+
+func test_invite_waits_for_the_lobby_then_opens_the_dialog() -> void:
+	var main_script: GDScript = load("res://src/ui/main.gd")
+	var stub := InviteStub.new()
+	main_script.invite_when_hosted(get_tree(), stub, 2.0)
+	await get_tree().process_frame
+	assert_int(stub.invites).is_equal(0)
+	stub.lobby_id = 77
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(stub.invites).is_equal(1)
+
+
+## Stands in for a NetSession whose Steam lobby is being created.
+class InviteStub extends RefCounted:
+	var lobby_id := 0
+	var invites := 0
+
+	func invite_friend() -> void:
+		invites += 1
+
+
+# ---------------------------------------------------------------- Join Game (owner Q2)
+
+## join-game.png's friends: Mira hosting, Old Tom in a series, Sable building a deck, two offline.
+static func _friends() -> Array:
+	return [
+		{"id": 11, "name": "Old Tom", "state": "in_series", "game": 2, "best_of": 5},
+		{"id": 12, "name": "Mira", "state": "hosting", "best_of": 3, "lobby_id": 9001},
+		{"id": 13, "name": "Sable", "state": "deck_building"},
+		{"id": 14, "name": "Ash", "state": "offline"},
+		{"id": 15, "name": "Bryn", "state": "offline"},
+	]
+
+
+func test_join_lists_online_friends_with_join_on_hosts() -> void:
+	SteamBridge.fake_friends = _friends()
+	var joined := []
+	var fp: FriendsPanel = auto_free(FriendsPanel.new(func(f): joined.append(int(f["id"]))))
+	# Online friends only, hosting first (SteamBridge.friends() order).
+	assert_array(fp.rows.map(func(r): return String(r.friend["name"]))).is_equal(["Mira", "Old Tom", "Sable"])
+	assert_str(fp.count_label.text).is_equal("3 of 5")
+	assert_bool(fp.empty.visible).is_false()
+	assert_object(fp.rows[0].join_button).is_not_null()
+	assert_object(fp.rows[1].join_button).is_null()
+	assert_object(fp.rows[2].join_button).is_null()
+	fp.rows[0].join_button.pressed.emit()
+	assert_array(joined).is_equal([12])
+	assert_object(FriendsPanel.dot_color(fp.rows[1].friend)).is_equal(FriendsPanel.DOT_BUSY)
+
+
+func test_join_shows_the_empty_state_without_online_friends() -> void:
+	SteamBridge.fake_friends = [{"id": 1, "name": "Ash", "state": "offline"}]
+	var fp: FriendsPanel = auto_free(FriendsPanel.new(func(_f): pass))
+	assert_int(fp.rows.size()).is_equal(0)
+	assert_bool(fp.empty.visible).is_true()
+	assert_str(fp.count_label.text).is_equal("0 of 1")
+
+
+func test_join_button_joins_through_steam_bridge() -> void:
+	SteamBridge.fake_friends = _friends()
+	var got := []
+	SteamBridge.join_handler = func(lobby: int, friend: int): got.append([lobby, friend])
+	var mm := _menu()
+	mm.pick("@join")
+	var join := mm.page_view.find_child("Join", true, false) as BaseButton
+	assert_object(join).is_not_null()
+	join.pressed.emit()
+	assert_array(got).is_equal([[9001, 12]])
+
+
+func test_menu_sets_online_presence() -> void:
+	SteamBridge.set_presence("deck_building")
+	_menu()
+	assert_str(String(SteamBridge.presence["state"])).is_equal("online")
+
+
+# ---------------------------------------------------------------- title block (M1) and fan (C4)
+
+func test_tagline_sits_under_the_wordmark_at_its_width() -> void:
+	var mm := _menu()
+	var block: Control = mm.find_child("TitleBlock", true, false)
+	var logo: GiltLogo = block.find_child("Logo", false, false)
+	var tag: GiltTagline = block.find_child("Tagline", false, false)
+	assert_str(tag.text).is_equal("RISE OF THE ORDER")
+	assert_int(tag.get_index()).is_equal(logo.get_index() + 1)
+	assert_float(tag.width).is_equal_approx(logo.ink_width(), 0.01)
+	# The letters span the width exactly: the last glyph ends at `width`.
+	var xs := tag.glyph_xs()
+	var last := tag._font().get_string_size(tag.text[-1], HORIZONTAL_ALIGNMENT_LEFT, -1, tag.font_size).x
+	assert_float(xs[-1] + last).is_equal_approx(tag.width, 0.5)
+	assert_float(xs[0]).is_equal(0.0)
+
+
+func test_menu_fan_does_not_flip_on_hover() -> void:
+	var mm := _menu()
+	assert_int(mm.card_fan.cards.size()).is_equal(3)
+	for c in mm.card_fan.cards:
+		assert_bool(c.flip_on_hover).is_false()
 
 
 # ---------------------------------------------------------------- pieces
@@ -199,6 +486,8 @@ func test_host_game_lists_the_lobby_publicly_when_ticked() -> void:
 func test_series_panel_words_and_pips() -> void:
 	assert_str(MenuSeriesPanel.length_words(5)).is_equal("BEST OF FIVE")
 	assert_str(MenuSeriesPanel.length_words(1)).is_equal("SINGLE GAME")
+	assert_str(MenuSeriesPanel.length_words(9)).is_equal("BEST OF NINE")
+	assert_str(MenuSeriesPanel.length_words(11)).is_equal("BEST OF ELEVEN")
 	assert_int(MenuSeriesPanel.wins_needed(3)).is_equal(2)
 	assert_int(MenuSeriesPanel.wins_needed(7)).is_equal(4)
 

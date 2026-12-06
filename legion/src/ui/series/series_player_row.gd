@@ -3,7 +3,8 @@ extends Container
 ## One player of "THE SERIES" panel (deck-select.png / reward-screen.png): a dark well with a thin gold
 ## line, the player's name in Cinzel, under it a live status (a small icon and an italic line: "Choosing a
 ## deck…" with a turning loader, "Deck ready" with a green check) and the series score at the right.
-## The leader's score is gold and its well's line a little brighter; a trailing score is muted.
+## The leader's score is gold and its well's line a little brighter; a trailing score is muted. `score_shown`
+## false leaves the score out (P6, owner 6 Dec 2026: the pre-series draft).
 ##
 ##     var row := SeriesPlayerRow.new("You", 0, true)
 ##     row.set_status("Choosing a deck…", "loader")
@@ -21,6 +22,12 @@ var lead := false:
 	set(v):
 		lead = v
 		queue_redraw()
+## The series score at the right (false: name and status only).
+var score_shown := true:
+	set(v):
+		score_shown = v
+		if score_label != null:
+			score_label.visible = v
 var _status_box: HBoxContainer
 var _spin := false
 var _row: HBoxContainer

@@ -72,25 +72,28 @@ func test_starter_decks_hold_only_collectible_cards() -> void:
 			assert_bool(CardDB.is_collectible(int(id))).override_failure_message("%s holds %d" % [dk["name"], int(id)]).is_true()
 
 
-func test_deck_builder_and_card_list_mark_the_transformed_forms() -> void:
+func test_deck_builder_and_card_list_list_the_transformed_forms() -> void:
 	var db := DeckBuilder.new()
 	add_child(db)
 	auto_free(db)
-	# 2026-12-03 (owner): the deck builder holds the forms, marked; batch 2 (FB-5) lists them while
-	# Transformed is ticked (the default; card_browser_filters_test), view only.
+	# 2026-12-03 (owner): the deck builder holds the forms; batch 2 (FB-5) lists them while Transformed is
+	# ticked (the default; card_browser_filters_test), view only. Owner D3 (6 Dec 2026): they look like
+	# every other card (no dark tint or mark); no "N in deck" line under them.
 	for id in [LARVA, SIPHONOPHORE]:
 		assert_bool(db.browser.is_shown(id)).is_true()
-		assert_object(db.browser.cell_widget(id).get_node_or_null("TransformOnlyMark")).is_not_null()
+		assert_object(db.browser.cell_widget(id).get_node_or_null("TransformOnlyMark")).is_null()
+		assert_str(db.browser.pips(id).mode).is_equal("form")
 	assert_bool(db.browser.is_shown(SPAWN)).is_true()
-	# Playtest 2 Dec 2026 (owner): the card list shows them, marked as transformation-only.
+	# Playtest 2 Dec 2026 (owner): the card list shows them too.
 	var cl := CardListScreen.new()
 	add_child(cl)
 	auto_free(cl)
 	for id in [LARVA, SIPHONOPHORE]:
 		assert_object(cl.browser.cell(id)).is_not_null()
-		assert_object(cl.browser.cell_widget(id).get_node_or_null("TransformOnlyMark")).is_not_null()
+		assert_that(cl.browser.cell_widget(id).modulate).is_equal(Color.WHITE)
+		assert_str(cl.browser.pips(id).mode).is_equal("form")
 	assert_object(cl.browser.cell(SPAWN)).is_not_null()
-	assert_object(cl.browser.cell_widget(SPAWN).get_node_or_null("TransformOnlyMark")).is_null()
+	assert_str(cl.browser.pips(SPAWN).mode).is_equal("owned")
 
 
 func test_custom_deck_with_a_transformed_form_locks_in_its_base_card() -> void:

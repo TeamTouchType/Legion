@@ -44,7 +44,7 @@ def edits(old, new):
         (PRESETS, 'application/short_version="%s"' % old, 'application/short_version="%s"' % new, 1),
         (PRESETS, 'application/version="%s"' % old, 'application/version="%s"' % new, 1),
         (IDENTITY_TEST, '"%s"' % old, '"%s"' % new, 2),
-        (IDENTITY_TEST, '"Build version %s"' % old, '"Build version %s"' % new, 1),
+        (IDENTITY_TEST, '"v%s"' % old, '"v%s"' % new, 1),   # the menu footer "v<version>" (6 Dec 2026)
     ]
 
 

@@ -39,12 +39,14 @@ func test_k2_finished_row_shows_a_tick_in_its_colour() -> void:
 		assert_str(String(t)).not_contains("✓")
 
 
-func test_k2_open_row_keeps_its_picks_left_as_diamonds() -> void:
+func test_k2_open_row_keeps_its_picks_left() -> void:
+	# Owner, 6 Dec 2026 (P3): as "N remaining"; a finished row's tick takes that place.
 	var v: DeckSelectView = View.new(null)
 	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(false)))
 	add_child(ft)
 	assert_object(ft.tab("spell").find_child("DoneTick", true, false)).is_null()
-	assert_int((ft.tab("spell").find_child("Cost", true, false) as RewardRow.CostGems).n).is_equal(2)
+	assert_str((ft.tab("spell") as DeckSelectView.CategoryRow).remaining_label.text).is_equal("2 remaining")
+	assert_bool((ft.tab("unit") as DeckSelectView.CategoryRow).remaining_label.visible).is_false()
 
 
 func test_k2_medallion_is_round_and_click_through() -> void:

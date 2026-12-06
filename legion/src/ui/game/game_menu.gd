@@ -62,6 +62,9 @@ var _dialog_root: ConfirmDialog
 var _closing: bool = false
 var _close_tw: Tween
 var _menu_rest: Vector2
+## P16 (owner, 6 Dec 2026): a button the menu opens under instead of the field's Menu button (the series
+## pages' settings cog). Used only while it is visible.
+var anchor_override: Control = null
 
 
 func _init(screen: GameScreen) -> void:
@@ -275,6 +278,15 @@ static func popup_top() -> float:
 func _place_menu() -> void:
 	game_menu.reset_size()
 	var mw := game_menu.get_combined_minimum_size().x
+	var a := anchor_override
+	if a != null and is_instance_valid(a) and a.is_visible_in_tree():
+		var r := a.get_global_rect()
+		var inv := gs.get_global_transform().affine_inverse()
+		var right := (inv * Vector2(r.end.x, 0)).x
+		var top := (inv * Vector2(0, r.end.y)).y + POPUP_GAP
+		var ax := clampf(right - mw, float(UIStyle.SAFE_HUD), gs.size.x - mw - float(UIStyle.SAFE_HUD))
+		game_menu.position = Vector2(roundf(ax), roundf(top))
+		return
 	var x := maxf(float(UIStyle.SAFE_HUD), menu_anchor_right() - mw)
 	game_menu.position = Vector2(roundf(x), popup_top())
 

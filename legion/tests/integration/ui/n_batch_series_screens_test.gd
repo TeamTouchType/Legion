@@ -69,15 +69,19 @@ func test_deck_locked_in_wait_has_view_deck_and_no_chips() -> void:
 
 
 func test_drafted_deck_wait_line_has_no_card_count() -> void:
-	# Arrange: a draft series whose seat 0 has locked in (the wait reads "your drafted deck").
+	# Arrange: a draft series whose seat 0 has locked in.
 	var s := _series("draft")
 	s.deck_ready[0] = true
 	s.decks[0] = s.decks[0] if not s.decks[0].is_empty() else [1, 1, 1]
 	var gs := await _screen(_host(s))
 	# Act
 	var txt := _texts(gs.overlays.overlay_box)
-	# Assert
-	assert_bool(txt.any(func(t): return t.contains("your drafted deck."))).is_true()
+	# Assert: the wait plate says the deck is locked in and what it waits for (owner, 6 Dec 2026: no
+	# "You will play your drafted deck." line; the deck itself fills the page, P18), with no card count.
+	assert_bool(txt.has("Deck locked in")).is_true()
+	assert_bool(txt.any(func(t): return t.begins_with("Waiting for your opponent"))).is_true()
+	assert_bool(txt.any(func(t): return t.contains("drafted deck"))).is_false()
+	assert_object(gs.overlays.overlay_box.find_child("DraftWait", true, false)).is_not_null()
 	assert_bool(txt.any(func(t): return t.contains(" cards)"))).is_false()
 
 

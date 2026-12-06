@@ -2,7 +2,7 @@ class_name MenuCardFan
 extends Control
 ## The main menu's showcase (main-menu.png): three Gilt cards fanned on the right over a warm glow,
 ## the left one turned -10 degrees, the right one +10 (about their top-left corners), the centre one
-## upright on top. Hovering a card turns it to its rules back (CardWidget.flip_on_hover).
+## upright on top. The cards stay face up on hover (owner C4, 6 Dec 2026: no hover flip on the menu).
 ##
 ## Which cards: the three strongest units of the saved series' deck (yours), else of your saved decks,
 ## else a fixed trio (FIXED_TRIO, the design's cards).
@@ -126,7 +126,7 @@ class FanCard extends Control:
 		size = CARD
 		rotation_degrees = deg
 		card = CardWidget.new()
-		card.flip_on_hover = true
+		card.flip_on_hover = false   # owner C4 (6 Dec 2026)
 		card.hover_sound = true
 		add_child(card)
 		card.setup(MatchView.def_view(id), "big")

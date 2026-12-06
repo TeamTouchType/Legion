@@ -3,8 +3,10 @@ extends GdUnitTestSuite
 ## batch 2 (FB-1 / FB-4 / FB-5): CardBrowser's category / Type / Race / cost filters are tick boxes,
 ## all ticked by default (OR within a filter, AND across filters; all ticked = no filtering, none = no
 ## card), each list ending in a Clear all / Select all button row; a browser that lists the
-## transformation-only forms has a Transformed / Disabled dropdown (Transformed on, Disabled off by
-## default). Clear filters resets all of it.
+## transformation-only forms has Transformed / Disabled ticks (Transformed on, Disabled off by
+## default). Clear filters resets all of it. Owner feedback D4 (6 Dec 2026): one Filters button whose
+## popup holds every filter as a graphic (Type rings, race pennants, category frames, cost gems, the
+## Transformed / Disabled marks) and Clear filters.
 ## Expectations are counted from CardDB so card data changes do not break them.
 
 
@@ -451,10 +453,11 @@ func test_deck_builder_transform_forms_cannot_be_added() -> void:
 	assert_bool(db.counts.is_empty()).is_true()
 	assert_bool(db.can_add_shown()).is_false()
 	assert_str(db.add_block_reason(LARVA)).is_not_empty()
-	# No count tag under a form, and a form cell carries the transform-only mark.
+	# No count tag under a form: its footer reads "Transformed" (owner D3: no dark tint or mark on it).
 	assert_str(db.cell_count_text(ANGERED_KOMODO)).is_empty()
 	assert_object(db._cell_tag(ANGERED_KOMODO)).is_null()
-	assert_object(w.get_node_or_null("TransformOnlyMark")).is_not_null()
+	assert_str(db.browser.pips(ANGERED_KOMODO).mode).is_equal("form")
+	assert_object(w.get_node_or_null("TransformOnlyMark")).is_null()
 
 
 func test_search_transform_lists_the_forms_and_cards_that_mention_it() -> void:
@@ -496,8 +499,147 @@ func test_deck_builder_search_symbiote_lists_all_three() -> void:
 		assert_bool(db.browser.is_shown(id)).is_true()
 
 
-# ---------------------------------------------------------------- Gilt filter row (5 Dec 2026)
-# card-list.png: Type chips, cost gems and one dropdown drive the same filter models.
+# ---------------------------------------------------------------- the Filters popup (owner D4, 6 Dec 2026)
+# One Filters button (icon + short label, a gold state and a count badge while filters are on) opens a
+# small Gilt popup holding every filter as a graphic; lit = narrow to those, none lit = all; Clear filters.
+
+
+func _tree_browser(with_transform_only: bool = false) -> CardBrowser:
+	var host: Control = auto_free(Control.new())
+	host.size = Vector2(1600, 1000)
+	add_child(host)
+	var b := CardBrowser.new(true)
+	b.include_transform_only = with_transform_only
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	host.add_child(b)
+	return b
+
+
+func test_filter_row_is_search_filters_button_and_sort() -> void:
+	var b := _browser(true)
+	var row: Array = b._search_row.get_children()
+	assert_array(row.map(func(c): return String(c.name))).is_equal(["Search", "FilterMenu", "Sort"])
+	assert_bool(b.search.is_visible_in_tree()).is_true()
+	# No chip, gem or dropdown left in the row: they all live in the popup.
+	for c in b._search_row.find_children("*", "GiltToggleChip", true, false):
+		assert_bool(b.filter_menu.popover.is_ancestor_of(c)).is_true()
+	assert_bool(b.filter_menu.is_open()).is_false()
+
+
+func test_popup_opens_and_holds_every_filter_as_a_graphic() -> void:
+	# Arrange
+	var b := _tree_browser(true)
+	await await_idle_frame()
+	var m := b.filter_menu
+	# Act
+	m.pressed.emit()
+	await await_idle_frame()
+	# Assert: open, under the button, every value of every filter as a toggle with no text of its own.
+	assert_bool(b.filters_open()).is_true()
+	assert_bool(m.popover.visible).is_true()
+	var panel := m.popover.panel.get_global_rect()
+	assert_float(panel.position.y).is_greater_equal(m.get_global_rect().end.y)
+	assert_int(m.type_chips.size()).is_equal(CardBrowser.TYPE_ORDER.size())
+	assert_int(m.race_toggles.size()).is_equal(CardDB.RACES.size())
+	assert_int(m.category_toggles.size()).is_equal(CardFilterMenu.CATEGORY_ORDER.size())
+	assert_int(m.cost_chips.size()).is_equal(CardBrowser.COST_CHIPS.size())
+	assert_array(m.special_toggles.keys()).contains_exactly_in_any_order([CardBrowser.SPECIAL_TRANSFORMED, CardBrowser.SPECIAL_DISABLED])
+	for r in CardDB.RACES:
+		assert_object(Gilt.race_icon(String(r))).is_not_null()
+	var labels := m.popover.content.find_children("*", "Label", true, false)
+	assert_array(labels).is_empty()   # graphics only (the Clear filters button draws its own label)
+	# The default state: nothing narrowed, Transformed lit, Disabled unlit, no badge.
+	for t in m.type_chips.values() + m.race_toggles.values() + m.category_toggles.values() + m.cost_chips:
+		assert_bool((t as BaseButton).button_pressed).is_false()
+	assert_bool(m.special_toggles[CardBrowser.SPECIAL_TRANSFORMED].button_pressed).is_true()
+	assert_bool(m.special_toggles[CardBrowser.SPECIAL_DISABLED].button_pressed).is_false()
+	assert_int(m.active_count()).is_equal(0)
+	assert_bool(m.clear_button.disabled).is_true()
+	# A second press of the button (the click lands on the popup's catcher outside the panel) closes it.
+	var outside := InputEventMouseButton.new()
+	outside.button_index = MOUSE_BUTTON_LEFT
+	outside.pressed = true
+	outside.global_position = Vector2(1500, 900)
+	m.popover._gui_input(outside)
+	assert_bool(b.filters_open()).is_false()
+
+
+func test_popup_toggles_narrow_and_combine() -> void:
+	# Arrange
+	var b := _browser(true)
+	var m := b.filter_menu
+	# Act: light Dragon and Mage, and the Unit category.
+	m.race_toggles["Dragon"].button_pressed = true
+	m.race_toggles["Mage"].button_pressed = true
+	m.category_toggles["unit"].button_pressed = true
+	# Assert
+	var races := b.filter_values("race")
+	races.sort()
+	assert_array(races).is_equal(["Dragon", "Mage"])
+	assert_array(b.filter_values("category")).is_equal(["unit"])
+	var pick := func(d: Dictionary) -> bool:
+		return ["Dragon", "Mage"].has(_str(d["race"])) and d["category"] == "unit" and not CardDB.is_disabled(int(d["id"]))
+	var want := _count(pick, CardDB.all())
+	assert_int(b.visible_count()).is_equal(want)
+	assert_int(m.active_count()).is_equal(2)
+	assert_int(b.active_filter_count()).is_equal(2)
+	assert_bool(m.clear_button.disabled).is_false()
+	# Unlighting every race lets every race through again.
+	m.race_toggles["Dragon"].button_pressed = false
+	m.race_toggles["Mage"].button_pressed = false
+	assert_bool(b.race_filter.all_ticked()).is_true()
+	assert_int(m.active_count()).is_equal(1)
+
+
+func test_popup_marks_show_transformed_and_disabled() -> void:
+	var b := _browser(true)
+	var m := b.filter_menu
+	m.special_toggles[CardBrowser.SPECIAL_DISABLED].button_pressed = true
+	assert_bool(b.shows_disabled()).is_true()
+	assert_int(b.visible_count()).is_equal(CardDB.all().size())
+	m.special_toggles[CardBrowser.SPECIAL_TRANSFORMED].button_pressed = false
+	assert_bool(b.shows_transformed()).is_false()
+	for id in b.visible_ids():
+		assert_bool(CardBrowser.is_transform_only(int(id))).is_false()
+
+
+func test_clear_filters_resets_every_filter_but_not_the_search() -> void:
+	# Arrange
+	var b := _browser(true)
+	var m := b.filter_menu
+	b.set_query("dragon")
+	m.type_chips["Fire"].button_pressed = true
+	m.cost_chips[1].button_pressed = true
+	m.category_toggles["spell"].button_pressed = true
+	m.special_toggles[CardBrowser.SPECIAL_DISABLED].button_pressed = true
+	assert_int(m.active_count()).is_equal(4)
+	# Act
+	m.clear_button.pressed.emit()
+	# Assert
+	for k in ["category", "type", "race", "cost"]:
+		assert_bool((b._filters()[k] as CardBrowser.MultiFilter).all_ticked()).is_true()
+	assert_array(b.filter_values("special")).is_equal([CardBrowser.SPECIAL_TRANSFORMED])
+	assert_int(m.active_count()).is_equal(0)
+	assert_bool(m.type_chips["Fire"].button_pressed).is_false()
+	assert_bool(m.clear_button.disabled).is_true()
+	assert_str(b.search.text).is_equal("dragon")
+	b.set_query("")
+	assert_int(b.visible_count()).is_equal(_default_count(CardDB.all(), true))
+
+
+func test_filters_set_in_code_light_the_popup_and_the_badge() -> void:
+	var b := _browser(true)
+	var m := b.filter_menu
+	b.set_filter("race", ["God"])
+	b.set_filter("category", ["fusion", "arcane"])
+	assert_bool(m.race_toggles["God"].button_pressed).is_true()
+	assert_bool(m.race_toggles["Mage"].button_pressed).is_false()
+	assert_bool(m.category_toggles["fusion"].button_pressed and m.category_toggles["arcane"].button_pressed).is_true()
+	assert_int(m.active_count()).is_equal(2)
+	b.reset_filters()
+	assert_int(m.active_count()).is_equal(0)
+	assert_bool(m.race_toggles["God"].button_pressed).is_false()
+
 
 func test_type_chips_filter_by_the_lit_types_and_none_lit_shows_every_type() -> void:
 	# Arrange
@@ -542,26 +684,3 @@ func test_chips_follow_filters_set_in_code_and_clear() -> void:
 	b.clear_filters()
 	assert_bool((b.type_chips["Fire"] as BaseButton).button_pressed).is_false()
 	assert_bool((b.cost_chips[1] as BaseButton).button_pressed).is_false()
-
-
-func test_dropdown_ticks_category_race_and_special_and_names_the_choice() -> void:
-	# Arrange
-	var b := _browser(true)
-	var m := b.filter_menu
-	assert_str(m.value_text()).is_equal("All Categories")
-	# Act: untick every category but Spell, the way clicks do.
-	for k in UIStyle.CATEGORY_NAMES:
-		if k != "spell":
-			m.popup.index_pressed.emit(m.index_of(b.cat_filter, k))
-	# Assert
-	assert_array(b.filter_values("category")).is_equal(["spell"])
-	assert_str(m.value_text()).is_equal("Spell")
-	for id in b.visible_ids():
-		assert_str(CardDB.get_def(int(id))["category"]).is_equal("spell")
-	m.popup.index_pressed.emit(m.index_of(b.special_filter, CardBrowser.SPECIAL_DISABLED))
-	assert_bool(b.shows_disabled()).is_true()
-	assert_str(m.value_text()).is_equal("2 filters")
-	m.popup.index_pressed.emit(m.reset_index())
-	assert_str(m.value_text()).is_equal("All Categories")
-	assert_bool(b.cat_filter.all_ticked()).is_true()
-	assert_bool(b.shows_disabled()).is_false()

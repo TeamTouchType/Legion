@@ -1,7 +1,9 @@
 """Builds the Gilt card-part textures (UI redesign, owner 5 Dec 2026) from the owner's card-elements.
 
 Run:  uv run --no-project --with pillow --with numpy python -I tools/card_parts/build_card_parts.py \
-          [--src ~/Pictures/legion/card-elements] [--pennant <crimson pennant png>]
+          [--src ~/Pictures/legion/card-elements] [--pennant <crimson pennant png>] [--override <dir>] \
+          [--only border,name_bg,...]
+`--only` rebuilds just the named parts (and their tinted variants), leaving every other file as it is.
 
 Writes legion/assets/art/card_parts/:
 - trimmed parts (alpha bounding box): border, name_bg, category_line, cost_gem, cost_gem_fusion,
@@ -9,6 +11,9 @@ Writes legion/assets/art/card_parts/:
 - tinted variants of the parts that follow the card category (border, name_bg, category_line):
   <part>_<category>.png for spell, trap, power, fusion, arcane, spirit (units/basics stay gold);
 - race/<race>.png and type/<type>.png icons, trimmed and fitted into a square.
+
+The border's gilt line is thickened by BORDER_GROW texture px (owner, 6 Dec 2026: "coloured borders slightly
+thicker"; ~1.5x the line's coverage, so ~1.5x its visible weight at every card size) before it is tinted.
 
 The tint is a gradient map applied only to warm, saturated (gold) pixels, so the dark band of the
 name banner stays dark while its gold lines take the category colour.
@@ -36,6 +41,9 @@ TINTS = {
     "spirit": (232, 234, 240),
 }
 TINTED_PARTS = ["border", "name_bg", "category_line"]
+## Owner, 6 Dec 2026 (C1): the border line grows by this many texture px on each side (fractional: a blend
+## towards a 1 px dilation). The source line is ~2.9 px of coverage; 0.8 a side makes it ~4.4 px (1.5x).
+BORDER_GROW = 0.8
 
 # Part name -> (source file, longest side in px after trimming).
 PARTS = {
@@ -89,6 +97,39 @@ def strip_halo(im: Image.Image) -> Image.Image:
     return Image.fromarray((arr * 255.0 + 0.5).astype(np.uint8), "RGBA")
 
 
+def grow_line(im: Image.Image, px: float) -> Image.Image:
+    """Thickens thin lines by `px` (0..2) texture px on each side: a max filter on the premultiplied colour,
+    blended in by the fractional part, so a sub-pixel growth stays smooth and the colour stays the line's."""
+    if px <= 0.0:
+        return im
+    arr = np.asarray(im.convert("RGBA")).astype(np.float32) / 255.0
+    a = arr[:, :, 3:4]
+    pm = np.concatenate([arr[:, :, :3] * a, a], axis=2)
+
+    def dilate(src: np.ndarray, r: int) -> np.ndarray:
+        out = src.copy()
+        h, w = src.shape[:2]
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if dx * dx + dy * dy > r * r + r:   # a round footprint
+                    continue
+                sh = np.zeros_like(src)
+                ys0, ys1 = max(0, dy), h + min(0, dy)
+                xs0, xs1 = max(0, dx), w + min(0, dx)
+                sh[ys0:ys1, xs0:xs1] = src[ys0 - dy:ys1 - dy, xs0 - dx:xs1 - dx]
+                out = np.maximum(out, sh)
+        return out
+
+    lo = int(np.floor(px))
+    f = px - lo
+    base = dilate(pm, lo) if lo > 0 else pm
+    res = base if f <= 1e-4 else base + (dilate(pm, lo + 1) - base) * f
+    al = res[:, :, 3:4]
+    rgb = np.where(al > 1e-4, res[:, :, :3] / np.maximum(al, 1e-4), 0.0)
+    out = np.concatenate([np.clip(rgb, 0.0, 1.0), np.clip(al, 0.0, 1.0)], axis=2)
+    return Image.fromarray((out * 255.0 + 0.5).astype(np.uint8), "RGBA")
+
+
 def tint(im: Image.Image, rgb: tuple[int, int, int]) -> Image.Image:
     arr = np.asarray(im.convert("RGBA")).astype(np.float32) / 255.0
     rgbv = arr[:, :, :3]
@@ -116,26 +157,37 @@ def main() -> int:
     ap.add_argument("--pennant", default="", help="crimson race pennant (the design's unit pennant)")
     ap.add_argument("--override", default="", help="folder of already-trimmed parts, by source file name, that "
                     "replace the originals (the exact crops the design HTML uses, so the design rects fit)")
+    ap.add_argument("--only", default="", help="comma-separated part names to rebuild (default: every part)")
     a = ap.parse_args()
+    only = {n.strip() for n in a.only.split(",") if n.strip()}
     os.makedirs(os.path.join(OUT, "race"), exist_ok=True)
     os.makedirs(os.path.join(OUT, "type"), exist_ok=True)
     built: dict[str, Image.Image] = {}
     for name, (rel, longest) in PARTS.items():
+        if only and name not in only:
+            continue
         ov = os.path.join(a.override, os.path.basename(rel)) if a.override else ""
         if ov and os.path.exists(ov):
             im = fit(Image.open(ov).convert("RGBA"), longest)
         else:
             im = fit(trim(Image.open(os.path.join(a.src, rel))), longest)
+        if name == "border":
+            im = grow_line(im, BORDER_GROW)
         built[name] = im
         im.save(os.path.join(OUT, name + ".png"), optimize=True)
-    if a.pennant:
+    if a.pennant and (not only or "pennant" in only):
         im = trim(Image.open(a.pennant))
         # Same frame as the plain pennant so either drops into one rect.
         im = im.resize(built["pennant_plain"].size, Image.LANCZOS)
         im.save(os.path.join(OUT, "pennant.png"), optimize=True)
     for part in TINTED_PARTS:
+        if part not in built:
+            continue
         for cat, rgb in TINTS.items():
             tint(built[part], rgb).save(os.path.join(OUT, f"{part}_{cat}.png"), optimize=True)
+    if only and not only & {"race", "type"}:
+        print("wrote", OUT, sorted(built))
+        return 0
     for r in RACES:
         p = os.path.join(a.src, "race-icons", r + ".png")
         if not os.path.exists(p):

@@ -5,6 +5,8 @@ extends Control
 ##   owned mode  (card list):    "◆◆◇  2 owned"; none owned reads "◇◇◇  Not owned" dimmed.
 ##   deck mode   (deck builder): "◆◆  2 in deck" while the deck holds copies, else "◇◇◇  3 owned" dimmed.
 ##   form mode   (a transformation-only form): the Transform blossom icon and "Transformed".
+## Owner feedback D1 (6 Dec 2026): the collection grids show the label alone ("3 owned", "2 in deck"):
+## they set `dots` false. The Card Details line keeps its diamonds.
 ## The owned counts are PlayerProfile placeholders (owner, 5 Dec 2026) until a collection exists.
 
 const PIP := 8.0
@@ -28,6 +30,11 @@ var dim := false
 var font_px := FONT_PX
 ## Text after the label in the same colour (" · 2 in Embers of Drakmoor").
 var suffix := ""
+## Draw the diamond pips before the label (false: the label alone, centred; the form icon stays).
+var dots := true:
+	set(v):
+		dots = v
+		queue_redraw()
 
 
 func _init() -> void:
@@ -83,7 +90,7 @@ func _draw() -> void:
 	var lead := 0.0
 	if mode == "form":
 		lead = 13.0
-	elif total > 0:
+	elif total > 0 and dots:
 		lead = total * PIP + (total - 1) * GAP
 	var w := lead + (LABEL_GAP if lead > 0.0 else 0.0) + tw
 	var x := floorf((size.x - w) / 2.0)
@@ -93,7 +100,7 @@ func _draw() -> void:
 		var ic := Gilt.icon("refresh-cw")
 		if ic != null:
 			draw_texture_rect(ic, Rect2(Vector2(x, cy - 6.5), Vector2(13, 13)), false, Color(TransformGlyph.COLOR, 0.9))
-	else:
+	elif dots:
 		var dark := Color("2a221a")
 		for i in total:
 			var c := Vector2(x + PIP / 2.0 + i * (PIP + GAP), cy)

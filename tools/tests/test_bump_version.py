@@ -13,7 +13,7 @@ FILES = {
     bump_version.PRESETS: '[preset.1.options]\n\napplication/short_version="1.2.3"\napplication/version="1.2.3"\n',
     bump_version.IDENTITY_TEST: ('\tassert_str(SteamBridge.build_version()).is_equal("1.2.3")\n'
                                  '\tassert_str(String(x)).is_equal("1.2.3")\n'
-                                 '\tassert_array(texts).contains(["Build version 1.2.3"])\n'),
+                                 '\tassert_array(texts).contains(["v1.2.3"])\n'),
 }
 
 
@@ -41,7 +41,7 @@ class BumpVersionTest(unittest.TestCase):
         self.assertNotIn("1.2.3", self.read(bump_version.PRESETS))
         test = self.read(bump_version.IDENTITY_TEST)
         self.assertNotIn("1.2.3", test)
-        self.assertIn("Build version 1.2.4", test)
+        self.assertIn('"v1.2.4"', test)
 
     def test_a_mismatch_writes_nothing(self):
         with open(os.path.join(self.dir.name, bump_version.PRESETS), "w", encoding="utf-8") as f:

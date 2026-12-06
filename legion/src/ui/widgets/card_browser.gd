@@ -1,18 +1,23 @@
 class_name CardBrowser
 extends VBoxContainer
-## Shared card browsing component (F14; Gilt redesign, owner 5 Dec 2026, card-list.png / deck-builder.png):
-## the filter row (search, Type chips, cost gems, one dropdown filter, Sort) over a grid of Gilt cards that
-## flip to their rules on hover. Used by the Collection (card list), the deck builder and the Add a card
-## reward. Browsing only: it never edits a deck. Owners listen to its signals and decorate cells through
-## `footer(id)` / `pips(id)` / `set_marked(id, on)`.
+## Shared card browsing component (F14; Gilt redesign, owner 5 Dec 2026, card-list.png / deck-builder.png;
+## owner feedback 6 Dec 2026, D1-D8): the filter row (the search field, the Filters button whose popup
+## holds every filter as a graphic, Sort) over a grid of Gilt cards that flip to their rules on hover. Used
+## by the Collection (card list), the deck builder and the Add a card reward. Browsing only: it never edits
+## a deck. Owners listen to its signals and decorate cells through `footer(id)` / `pips(id)` /
+## `set_marked(id, on)`.
 ##
 ## Input (no drag and drop): hover lifts a card, flips it to its rules back and emits `card_hovered`;
-## left-click selects it (`card_selected`, a warm gold glow) and emits `card_clicked`; right-click asks for
-## inspection (`card_inspected`). With no text field focused, the arrow keys move the selection through the
-## visible cards and Enter emits `card_activated`.
+## left-click selects it and emits `card_clicked` (with `click_selects` off it does nothing: the
+## Collection, owner Q4); right-click asks for inspection (`card_inspected`). With no text field focused,
+## the arrow keys move the selection through the visible cards and Enter emits `card_activated`.
+## The selection glow is drawn only where a card is picked (the Add a card reward): the collection grids
+## (`pips_mode` set) show none (D5 / D7); there the arrow keys' card wears the hover look instead.
 ##
 ## The grid scrolls (the Collection) or, with `paged_rows` > 0, shows pages of that many rows with a pager
-## under it (the deck builder, as its design). Filtering only parks cells (CardGrid): no card is rebuilt or
+## under it (the deck builder, as its design). With `fit_columns` > 0 (a paged grid: 4) the cells grow to
+## fill the grid's width in that many columns (and, paged, its height in `paged_rows` rows), keeping the
+## card's GiltCardFace.ASPECT (D5 / D8). Filtering only parks cells (CardGrid): no card is rebuilt or
 ## redrawn, so ~235 Gilt cards filter and search at once (playtest 2 Dec 2026).
 ##
 ##     var b := CardBrowser.new(true, CardBrowser.FOOT_H)
@@ -49,6 +54,8 @@ const CARD_W := 206
 const CARD_H := 291
 const CELL_PAD := 10
 const CELL_W := CARD_W + CELL_PAD * 2
+## A paged grid's columns when the owner sets no fit_columns (deck-builder.png: 4 x 2 = 8 a page).
+const PAGE_COLS := 4
 ## Extra gap between cells (the cells' own padding makes the 20 px gutters both ways).
 const GRID_MIN_GAP := 0
 const ROW_GAP := 0
@@ -62,7 +69,7 @@ const SCROLL_TIME := 0.22
 ## Hover lift of a grid card (scale, rise in px).
 const HOVER_K := 1.03
 const HOVER_RISE := 4.0
-## The selection glow (card-list.png: 0 0 22px #E8B45Acc).
+## The selection glow's old colour (card-list.png #E8B45Acc); the glow is now the card's thin halo.
 const SELECT_GLOW := Color(0.91, 0.706, 0.353, 0.8)
 
 ## The cost filter's values ([label, value]); the cost gems tick them (the 4+ gem ticks 4 and 5+).
@@ -91,25 +98,37 @@ var selected_id: int = -1
 ## pool); set before build(). Empty: every collectible card.
 var pool: Array = []
 ## Playtest 2 Dec 2026 (owner: "Card list should show transformed cards but mark them"): also hold
-## the transformation-only forms in their sheet-index place, marked with mark_transform_only(), and offer
-## the Transformed / Disabled ticks (special_filter). Set before build().
+## the transformation-only forms in their sheet-index place and offer the Transformed / Disabled marks
+## (special_filter). Owner D3 (6 Dec 2026): a form looks like every other card (no dark tint or frame);
+## its footer reads "Transformed" by the Transform blossom. Set before build().
 var include_transform_only: bool = false
 ## "owned" (the Collection: owned pips) or "deck" (the deck builder: copies in the deck) puts a CardPips
 ## line in every cell's footer (needs footer_h); "" leaves the footers to the owner. Set before build().
 var pips_mode: String = ""
 ## Rows per page; 0 scrolls the whole grid instead (set before build()).
 var paged_rows: int = 0
-## Strength of the selection glow (the deck builder's shown card wears a softer one).
+## Strength of the selection glow (where one is drawn, see show_selection()).
 var select_glow: float = 1.0
+## Whether the selection wears its glow: SELECTION_AUTO draws it only in a browser without pips (a pick
+## list: the Add a card reward); the collection grids (pips_mode set: the Collection, the deck builder)
+## cannot select (owner D5 / D7, 6 Dec 2026). SELECTION_ON / SELECTION_OFF force it.
+var selection_glow: int = SELECTION_AUTO
+const SELECTION_AUTO := 0
+const SELECTION_ON := 1
+const SELECTION_OFF := 2
+## Off: a left click does nothing at all (the Collection, owner Q4: hover flips, right-click inspects).
+var click_selects: bool = true
+## Columns the cells grow to fill (0: fixed CARD_W cards, as many columns as fit). A paged grid without
+## one takes PAGE_COLS. Set before build().
+var fit_columns: int = 0
 ## Room (px) under the last row of a scrolling grid, so it can scroll clear of an owner's foot fade.
 var scroll_pad: int = 0
 
 var search: LineEdit
 ## 2026-12-03 (owner: "the filters need to be multi-select"; batch 2 FB-1 / FB-4: tick boxes, all ticked
 ## by default): the category, Type, Race and cost filter models. A card passes a filter when its value is
-## ticked; every value ticked = no filtering, none = no card. The Type chips and the cost gems drive
-## type_filter / cost_filter; the dropdown (filter_menu) drives category, Race and special. Set them in
-## code with set_filter() / reset_filter().
+## ticked; every value ticked = no filtering, none = no card. The Filters popup (filter_menu, owner D4)
+## drives them all. Set them in code with set_filter() / reset_filter().
 var cat_filter: MultiFilter
 var type_filter: MultiFilter
 var race_filter: MultiFilter
@@ -124,9 +143,9 @@ const SPECIAL_OPTIONS := [["Transformed", SPECIAL_TRANSFORMED], ["Disabled", SPE
 const SPECIAL_DEFAULT := [SPECIAL_TRANSFORMED]
 const SPECIAL_BOTH_TEXT := "Transformed, Disabled"
 const SPECIAL_NONE_TEXT := "Standard cards"
-## The visible dropdown over cat_filter, race_filter and special_filter.
+## The Filters button and its popup over every filter model (owner D4, 6 Dec 2026).
 var filter_menu: CardFilterMenu
-## Type name -> its chip; the cost gems in COST_CHIPS order.
+## The popup's Type rings (Type name -> chip) and cost gems (COST_CHIPS order).
 var type_chips: Dictionary = {}
 var cost_chips: Array = []
 var sort_opt: OptionButton
@@ -155,7 +174,8 @@ var _shown: Dictionary = {}
 var _sorted_mode: String = ""
 var _last_search_ms: int = -100000
 var _search_timer: Timer
-var _syncing := false
+## The card the arrow keys last moved to while no selection glow is drawn (it wears the hover look).
+var _kb_id: int = -1
 
 
 func _init(sortable: bool = false, footer_px: int = 0) -> void:
@@ -194,6 +214,11 @@ func build() -> void:
 	add_child(stack)
 	grid = CardGrid.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if paged_rows > 0 and fit_columns <= 0:
+		fit_columns = PAGE_COLS
+	grid.fit_cols = fit_columns
+	grid.extra_h = CELL_PAD * 2 + footer_h
+	grid.card_size_changed.connect(_on_card_size)
 	if paged_rows > 0:
 		grid.page_rows = paged_rows
 		grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -206,6 +231,7 @@ func build() -> void:
 		stack.add_child(area)
 		scroll = area.scroll
 		scroll.theme = CollectionUi.scroll_theme()
+		grid.fit_scroll = scroll
 		if scroll_pad > 0:
 			var m := MarginContainer.new()
 			m.name = "GridPad"
@@ -233,6 +259,7 @@ func build() -> void:
 		pager.page_requested.connect(set_page)
 		add_child(pager)
 		grid.layout_done.connect(_sync_pager)
+		grid.layout_done.connect(_align_filter_row)
 	refresh()
 
 
@@ -421,6 +448,29 @@ func clear_filters() -> void:
 	refresh()
 
 
+## Puts every filter back on its default ticks (the popup's Clear filters): not the search or the sort.
+func reset_filters() -> void:
+	for f in _filters().values():
+		(f as MultiFilter).reset()
+	refresh()
+
+
+## Number of filters away from their defaults (the Filters button's badge).
+func active_filter_count() -> int:
+	return filter_menu.active_count() if filter_menu != null else 0
+
+
+## Opens or closes the Filters popup.
+func set_filters_open(on: bool) -> void:
+	if filter_menu != null:
+		filter_menu.set_open(on)
+
+
+## True while the Filters popup is open.
+func filters_open() -> bool:
+	return filter_menu != null and filter_menu.is_open()
+
+
 ## The tick-box filters by key: "category", "type", "race", "cost", and "special" when the browser has it.
 func _filters() -> Dictionary:
 	if cat_filter == null:
@@ -528,19 +578,26 @@ func set_marked(id: int, on: bool) -> void:
 		g.sync()
 
 
-## True while card `id` wears the selection glow.
+## True while card `id` wears the selection glow (never in a grid that shows none: show_selection()).
 func is_selected_cell(id: int) -> bool:
-	return _cells.has(id) and (_cells[id]["glow"] as SelGlow).selected
+	return _cells.has(id) and (_cells[id]["glow"] as SelGlow).selected and show_selection()
 
 
-## Selects card `id` (the warm selection glow). `notify` emits card_selected.
+## True when the selected card wears the warm selection glow (see selection_glow).
+func show_selection() -> bool:
+	if selection_glow == SELECTION_AUTO:
+		return pips_mode == ""
+	return selection_glow == SELECTION_ON
+
+
+## Selects card `id` (the warm selection glow where one is drawn). `notify` emits card_selected.
 func select(id: int, notify: bool = true) -> void:
 	if _cells.has(selected_id):
 		var og: SelGlow = _cells[selected_id]["glow"]
 		og.selected = false
 		og.sync()
 	selected_id = id
-	if _cells.has(id):
+	if _cells.has(id) and show_selection():
 		var g: SelGlow = _cells[id]["glow"]
 		g.selected = true
 		g.sync()
@@ -581,7 +638,8 @@ func reveal(id: int) -> void:
 	_scroll_tw.tween_property(scroll, "scroll_vertical", int(to), UIStyle.dur(SCROLL_TIME)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-## Moves the selection `step` visible cards (keyboard navigation); returns the new id.
+## Moves the selection `step` visible cards (keyboard navigation); returns the new id. Without a
+## selection glow the card moved to wears the hover look (lift and glow) until the pointer takes over.
 func move_selection(step: int) -> int:
 	var ids := visible_ids()
 	if ids.is_empty():
@@ -590,12 +648,34 @@ func move_selection(step: int) -> int:
 	var to := 0 if at < 0 else clampi(at + step, 0, ids.size() - 1)
 	select(int(ids[to]))
 	reveal(int(ids[to]))
+	if not show_selection():
+		_set_kb_focus(int(ids[to]))
 	return int(ids[to])
+
+
+## The card the arrow keys rest on (-1 when the pointer took over or a glow marks the selection).
+func keyboard_focus() -> int:
+	return _kb_id
+
+
+func _set_kb_focus(id: int) -> void:
+	if id == _kb_id:
+		return
+	var old := cell_widget(_kb_id)
+	if old != null:
+		old.hovered = false
+		if not old.pointer_inside():
+			old.ease_hover(false)
+	_kb_id = id
+	var w := cell_widget(id)
+	if w != null:
+		w.hovered = true
+		w.ease_hover(true, HOVER_K, HOVER_RISE)
 
 
 ## Number of grid columns at the current width.
 func columns() -> int:
-	return grid_columns(grid.size.x)
+	return grid.columns() if grid != null else 1
 
 
 ## Columns of CELL_W cells (GRID_MIN_GAP apart) that fit `width` px (at least one).
@@ -631,6 +711,17 @@ func set_page(p: int) -> void:
 	grid.queue_sort()
 	_sync_pager()
 	page_changed.emit(to)
+
+
+## A paged grid centres its columns when its height bounds the cards: the filter row starts over the
+## first card, as everywhere else.
+func _align_filter_row() -> void:
+	var indent := _search_row.get_parent() as MarginContainer if _search_row != null else null
+	if indent == null:
+		return
+	var want := CELL_PAD + int(grid.page_inset)
+	if indent.get_theme_constant("margin_left") != want:
+		indent.add_theme_constant_override("margin_left", want)
 
 
 func _sync_pager() -> void:
@@ -696,6 +787,30 @@ func refresh() -> void:
 
 # ------------------------------------------------------------ construction
 
+## The card size the grid's cells hold now (CARD_W x CARD_H unless fit_columns sizes them).
+func card_size() -> Vector2:
+	return grid.card_size() if grid != null else Vector2(CARD_W, CARD_H)
+
+
+## The card size that fills `cols` columns of a `grid_size` grid (cells CELL_PAD around each card and
+## `extra_h` px over and under it, e.g. 2 * CELL_PAD + footer), and, with `rows` > 0, also fits that
+## many rows in its height. Whole pixels wide, GiltCardFace.ASPECT, never under 40 px wide.
+static func fit_card_size(grid_size: Vector2, cols: int, rows: int, extra_h: float) -> Vector2:
+	var cw := floorf(grid_size.x / maxf(1.0, cols)) - CELL_PAD * 2.0
+	if rows > 0 and grid_size.y > 0.0:
+		var ch := floorf(grid_size.y / rows) - extra_h
+		cw = minf(cw, floorf(ch * GiltCardFace.ASPECT))
+	cw = maxf(40.0, cw)
+	return Vector2(cw, roundf(cw / GiltCardFace.ASPECT))
+
+
+## The grid laid its cells out at a new card size: every cell follows (GridCell).
+func _on_card_size(cs: Vector2) -> void:
+	for id in _cells:
+		var c: GridCell = _cells[id]["cell"]
+		c.set_card_size(cs)
+
+
 ## Empty / no-results state: a Gilt ring with `glyph` (a Lucide icon; "magnifier" = search), a title
 ## and an optional secondary action. `hint` is kept for callers and not shown (show, don't tell).
 static func empty_state(title: String, _hint: String, action: String, on_action: Callable, glyph: String = "magnifier") -> Control:
@@ -716,7 +831,7 @@ func _build_filters() -> void:
 	_search_timer.one_shot = true
 	_search_timer.timeout.connect(_search_now)
 	add_child(_search_timer)
-	# The models (hidden: the chips and the dropdown are their controls).
+	# The models (hidden: the Filters popup is their control; tests open their tick lists).
 	var cats: Array = []
 	for k in UIStyle.CATEGORY_NAMES:
 		cats.append([UIStyle.CATEGORY_NAMES[k], k])
@@ -738,10 +853,11 @@ func _build_filters() -> void:
 		f.visible = false
 		f.changed.connect(refresh)
 		add_child(f)
-	# The visible row (card-list.png "Filters": 20 px apart).
+	# The visible row: the search field, the Filters button (its popup holds every filter, owner D4),
+	# Sort.
 	_search_row = HFlowContainer.new()
 	_search_row.name = "SearchRow"
-	_search_row.add_theme_constant_override("h_separation", 18)
+	_search_row.add_theme_constant_override("h_separation", 14)
 	_search_row.add_theme_constant_override("v_separation", 10)
 	# Indented by the cells' padding: the row lines up with the cards, not their cells.
 	var indent := MarginContainer.new()
@@ -751,40 +867,13 @@ func _build_filters() -> void:
 	indent.add_child(_search_row)
 	add_child(indent)
 	_search_row.add_child(search)
-	var types := HBoxContainer.new()
-	types.name = "TypeChips"
-	types.add_theme_constant_override("separation", 4)
-	types.alignment = BoxContainer.ALIGNMENT_CENTER
-	for t in TYPE_ORDER:
-		var chip := GiltChips.type_chip(String(t), false)
-		chip.name = "Type%s" % String(t)
-		chip.tooltip_text = String(t)
-		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		chip.toggled.connect(func(_on): _on_type_chip())
-		type_chips[String(t)] = chip
-		types.add_child(chip)
-	_search_row.add_child(types)
-	var sep := ColorRect.new()
-	sep.color = Gilt.LINE
-	sep.custom_minimum_size = Vector2(1, 28)
-	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_search_row.add_child(sep)
-	var costs := HBoxContainer.new()
-	costs.name = "CostChips"
-	costs.add_theme_constant_override("separation", 2)
-	for cc in COST_CHIPS:
-		var chip := GiltChips.cost_chip(String(cc[0]), false)
-		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		chip.toggled.connect(func(_on): _on_cost_chip())
-		cost_chips.append(chip)
-		costs.add_child(chip)
-	_search_row.add_child(costs)
-	var groups := [["Category", cat_filter], ["Race", race_filter]]
+	var by_key := {"type": type_filter, "race": race_filter, "category": cat_filter, "cost": cost_filter}
 	if special_filter != null:
-		groups.append(["Show", special_filter])
-	filter_menu = CardFilterMenu.new(groups, 142.0)
+		by_key["special"] = special_filter
+	filter_menu = CardFilterMenu.new(by_key)
 	filter_menu.changed.connect(refresh)
+	type_chips = filter_menu.type_chips
+	cost_chips = filter_menu.cost_chips
 	_search_row.add_child(filter_menu)
 	if with_sort:
 		sort_opt = OptionButton.new()
@@ -825,61 +914,10 @@ func filter_tail() -> Control:
 	return null
 
 
-## Type chips -> type_filter: no chip lit = every Type, else the lit ones.
-func _on_type_chip() -> void:
-	if _syncing:
-		return
-	var lit := []
-	for t in TYPE_ORDER:
-		if (type_chips[String(t)] as BaseButton).button_pressed:
-			lit.append(String(t))
-	if lit.is_empty():
-		type_filter.reset()
-	else:
-		type_filter.set_values(lit)
-	refresh()
-
-
-## Cost gems -> cost_filter: no gem lit = every cost, else the lit gems' costs.
-func _on_cost_chip() -> void:
-	if _syncing:
-		return
-	var vals := []
-	for i in COST_CHIPS.size():
-		if (cost_chips[i] as BaseButton).button_pressed:
-			vals.append_array(COST_CHIPS[i][1])
-	if vals.is_empty():
-		cost_filter.reset()
-	else:
-		cost_filter.set_values(vals)
-	refresh()
-
-
-## Puts the chips and the dropdown in step with the models (after a change in code or a reset).
+## Puts the Filters popup in step with the models (after a change in code or a reset).
 func _sync_controls() -> void:
-	_syncing = true
-	var tv := type_filter.values()
-	var t_all := type_filter.all_ticked()
-	for t in type_chips:
-		var on := not t_all and tv.has(String(t))
-		var chip: BaseButton = type_chips[t]
-		if chip.button_pressed != on:
-			chip.set_pressed_no_signal(on)
-			chip.queue_redraw()
-	var cv := cost_filter.values()
-	var c_all := cost_filter.all_ticked()
-	for i in COST_CHIPS.size():
-		var on := not c_all
-		for v in COST_CHIPS[i][1]:
-			if not cv.has(v):
-				on = false
-		var gem: BaseButton = cost_chips[i]
-		if gem.button_pressed != on:
-			gem.set_pressed_no_signal(on)
-			gem.queue_redraw()
 	if filter_menu != null:
 		filter_menu.sync()
-	_syncing = false
 
 
 func _on_search_typed() -> void:
@@ -948,45 +986,48 @@ class DisabledBand extends Control:
 func _make_cell(d: Dictionary) -> Control:
 	var id := int(d["id"])
 	var sm := _summary(id)
-	var c := Control.new()
+	var c := GridCell.new()
 	c.set_meta("card_id", id)
-	c.custom_minimum_size = Vector2(CELL_W, CELL_PAD * 2 + CARD_H + footer_h)
+	c.footer_h = footer_h
+	# A fit grid sizes its cells itself (no minimum: they may shrink below CARD_W).
+	if fit_columns <= 0:
+		c.custom_minimum_size = Vector2(CELL_W, CELL_PAD * 2 + CARD_H + footer_h)
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	var glow := SelGlow.new()
 	glow.strength = select_glow
-	glow.position = Vector2(CELL_PAD, CELL_PAD)
-	glow.size = Vector2(CARD_W, CARD_H)
+	c.glow = glow
 	c.add_child(glow)
 	var w := CardWidget.new().setup(MatchView.summary_view(sm), "mini")
-	w.custom_minimum_size = Vector2(CARD_W, CARD_H)
-	w.size = Vector2(CARD_W, CARD_H)
-	w.pivot_offset = w.size / 2.0
-	w.position = Vector2(CELL_PAD, CELL_PAD)
 	w.flip_on_hover = true
+	if not click_selects:
+		w.mouse_default_cursor_shape = Control.CURSOR_ARROW   # a left click does nothing here
 	w.pressed.connect(func(_w): _on_click(id))
 	w.right_pressed.connect(func(_w): card_inspected.emit(id))
 	w.mouse_entered.connect(func():
+		if _kb_id != -1 and _kb_id != id:
+			_set_kb_focus(-1)   # the pointer takes over from the arrow keys
 		w.ease_hover(true, HOVER_K, HOVER_RISE)
 		card_hovered.emit(id))
-	w.mouse_exited.connect(func(): w.ease_hover(false))
+	w.mouse_exited.connect(func():
+		if _kb_id != id:
+			w.ease_hover(false))
 	w.hover_sound = true
+	c.widget = w
 	c.add_child(w)
 	if CardDB.is_disabled(id):
 		mark_disabled(w)
-	if lists_transform_only() and is_transform_only(id):
-		mark_transform_only(w)
 	var foot: Control = null
 	var pp: CardPips = null
 	if footer_h > 0:
 		foot = Control.new()
 		foot.name = "Footer"
 		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		foot.position = Vector2(0, CELL_PAD + CARD_H + 4)
-		foot.size = Vector2(CELL_W, footer_h - 4)
+		c.footer = foot
 		c.add_child(foot)
 		if pips_mode != "":
 			pp = CardPips.new()
 			pp.name = "Pips"
+			pp.dots = false   # owner D1 (6 Dec 2026): "3 owned" alone, no diamonds
 			pp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			foot.add_child(pp)
 			if is_transform_only(id):
@@ -995,11 +1036,14 @@ func _make_cell(d: Dictionary) -> Control:
 				pp.set_in_deck(0, PlayerProfile.owned_count(id))
 			else:
 				pp.set_owned(PlayerProfile.owned_count(id))
+	c.set_card_size(Vector2(CARD_W, CARD_H) if fit_columns <= 0 else grid.card_size())
 	_cells[id] = {"cell": c, "widget": w, "glow": glow, "footer": foot, "pips": pp}
 	return c
 
 
 func _on_click(id: int) -> void:
+	if not click_selects:
+		return
 	if id != selected_id and click_sound:
 		Sfx.play("select", -4.0, 0.03)
 	select(id)
@@ -1059,56 +1103,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Playtest 2 Dec 2026: marks card widget `w` as a transformation-only form: a muted face, a thin
-## frame in the Transform colour and the Transform blossom in a small medallion on its top edge
-## (TransformMark). No text: the panels link the card it transforms from.
-static func mark_transform_only(w: CardWidget) -> void:
-	if w.get_node_or_null("TransformOnlyMark") != null:
-		return
-	w.modulate = TRANSFORM_ONLY_TINT
-	var m := TransformMark.new()
-	m.name = "TransformOnlyMark"
-	# The frame and the medallion keep their full colour under the card's tint.
-	m.modulate = Color(1.0 / TRANSFORM_ONLY_TINT.r, 1.0 / TRANSFORM_ONLY_TINT.g, 1.0 / TRANSFORM_ONLY_TINT.b)
-	w.add_child(m)
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-
-## The tint of a transformation-only card (muted, a little toward the Transform violet).
-const TRANSFORM_ONLY_TINT := Color(0.66, 0.62, 0.7)
-
-
-## The transform-only mark drawn over a card widget (it follows the card's hover lift as its child): a
-## thin rounded frame in the Transform colour and a dark round medallion holding the blossom icon,
-## centred on the card's top edge. It ignores the mouse.
-class TransformMark extends Control:
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			queue_redraw()
-
-	func _draw() -> void:
-		if size.x <= 0.0:
-			return
-		var s := size.x / 206.0
-		var col := TransformGlyph.COLOR
-		var rad := maxf(3.0, 24.0 * size.x / GiltCardFace.W)
-		GiltDraw.box(self, Rect2(Vector2.ZERO, size).grow(-0.5), Color.TRANSPARENT, Color(col, 0.75), rad, maxf(1.0, 1.4 * s))
-		var r := 11.0 * s
-		var c := Vector2(size.x / 2.0, r * 0.2 + 1.0)
-		draw_circle(c, r + 1.5 * s, Color(0, 0, 0, 0.5), true, -1.0, true)
-		draw_circle(c, r, Color(0.08, 0.05, 0.09, 1.0), true, -1.0, true)
-		draw_arc(c, r, 0.0, TAU, 40, Color(col, 0.9), maxf(1.0, 1.2 * s), true)
-		var ic := Gilt.icon("refresh-cw")
-		var ip := r * 1.15
-		if ic != null:
-			draw_texture_rect(ic, Rect2(c - Vector2(ip, ip) / 2.0, Vector2(ip, ip)), false, col)
-
-
-## The warm glow behind a grid card: the selection (card-list.png: 0 0 22px #E8B45Acc) or an owner's
-## softer mark. Drawn behind the card at its resting rect.
+## The selection or an owner's softer mark round a grid card at its resting rect: the card's own thin
+## bright halo (CardOverlays.halo, owner C2, 6 Dec 2026: no wide glow), in the selection's pale gold or,
+## for a mark, the hover gold at less strength. It sits outside the card, so it shows behind it.
 class SelGlow extends Control:
 	var selected := false
 	var marked := false
@@ -1123,9 +1120,66 @@ class SelGlow extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		var a := strength if selected else 0.45
-		var rad := maxf(3.0, 24.0 * size.x / GiltCardFace.W)
-		GiltDraw.shadow(self, Rect2(Vector2.ZERO, size), Color(SELECT_GLOW, SELECT_GLOW.a * a), 22.0, 0.0, rad)
+		var r := Rect2(Vector2.ZERO, size)
+		var rad := GiltCardFace.radius_for(size.x)
+		if selected:
+			CardOverlays.halo(self, r, rad, CardOverlays.SELECT_HALO, clampf(strength, 0.0, 1.0))
+		else:
+			CardOverlays.halo(self, r, rad, CardOverlays.HOVER_HALO, 0.45)
+
+
+## One grid cell: the card (CARD_W x CARD_H, or the fit size) CELL_PAD in from its edges with its glow
+## behind it and the footer under it. set_card_size() re-lays it out (a fit grid resizes every cell).
+##
+## Owner D6 (6 Dec 2026, "the top row disappears before it has fully left the view"): a CardWidget paints
+## its face and overlays on internal 0 x 0 Controls at its top-left corner, and Godot culls a Control's
+## canvas item by the Control's own rect, so a card vanished as soon as its top-left corner left the
+## scroll view while the rest of it was still in view. Each cell stretches those internal canvas items
+## over the whole card (anchors, no offset: the drawing does not move), so a card is drawn until it has
+## wholly left the view.
+class GridCell extends Control:
+	var widget: CardWidget
+	var glow: SelGlow
+	var footer: Control
+	var footer_h := 0
+	var _card := Vector2.ZERO
+
+	## Sizes the card to `cs` and places the glow, card and footer.
+	func set_card_size(cs: Vector2) -> void:
+		if cs.is_equal_approx(_card):
+			return
+		_card = cs
+		var pad := float(CardBrowser.CELL_PAD)
+		if glow != null:
+			glow.position = Vector2(pad, pad)
+			glow.size = cs
+		if widget != null:
+			if widget.lift_k != 1.0 or widget.lift_offset != Vector2.ZERO:
+				widget.lift_k = 1.0
+				widget.lift_offset = Vector2.ZERO
+			GameUi.resize_card(widget, cs)
+			widget.position = Vector2(pad, pad)
+			_cull_rects()
+		if footer != null:
+			footer.position = Vector2(0, pad + cs.y + 4.0)
+			footer.size = Vector2(cs.x + pad * 2.0, footer_h - 4.0)
+			var pp := footer.get_node_or_null("Pips") as CardPips
+			if pp != null:
+				pp.font_px = 14 if cs.x >= 240.0 else CardPips.FONT_PX
+
+	## The card size the cell holds.
+	func card_size() -> Vector2:
+		return _card
+
+	## The card's internal canvas items (face, overlays) span the card: culled only once it is out of view.
+	func _cull_rects() -> void:
+		if widget == null:
+			return
+		var own := widget.get_children(false)
+		for ch in widget.get_children(true):
+			var ci := ch as Control
+			if ci != null and not own.has(ci) and ci.position == Vector2.ZERO and ci.anchor_right == 0.0:
+				ci.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 ## The pager under a paged grid (deck-builder.png): a chevron either side, one diamond per page (a
@@ -1200,14 +1254,29 @@ class Pager extends HBoxContainer:
 ## short row centred), but a filtered-out cell is parked far outside the view instead of hidden: it keeps
 ## its drawn face, so a filter change that brings back 200 cards moves them instead of redrawing them.
 ## With `page_rows` > 0 it shows one page of that many rows; the other shown cells wait off screen too.
+## With `fit_cols` > 0 (owner D5 / D8, 6 Dec 2026) the cells are sized to fill the width in that many
+## columns (and, paged, the height in page_rows rows): `card_size_changed` tells the browser to resize
+## its cells; a scrolling fit grid lays out its full rows left to right with no inset.
 class CardGrid extends Container:
 	## A layout pass finished (the pager re-reads the page count).
 	signal layout_done
+	## The fit card size changed (fit_cols > 0).
+	signal card_size_changed(card: Vector2)
 	## Where parked cells wait (outside any scroll view's clip: never drawn on screen, never hit).
 	const PARK := Vector2(-200000, -200000)
 	var page_rows := 0
 	var page := 0
+	## Columns to fill (0: as many CELL_W cells as fit).
+	var fit_cols := 0
+	## Height a cell adds to its card (2 * CELL_PAD + footer).
+	var extra_h := 0.0
+	## A scrolling fit grid's scroll view: the cells fit its width less the scroll bar's room whether the
+	## bar shows or not (else a bar that hides when the cards fit widens them until it is needed again).
+	var fit_scroll: ScrollContainer
+	## A paged grid's left inset (its columns centred in the width): the filter row follows it.
+	var page_inset := 0.0
 	var _parked: Dictionary = {}
+	var _fit_card := Vector2(CardBrowser.CARD_W, CardBrowser.CARD_H)
 
 	## Shows (`on`) or parks cell `c`.
 	func set_shown(c: Control, on: bool) -> void:
@@ -1228,13 +1297,28 @@ class CardGrid extends Container:
 	func shown_count() -> int:
 		return get_child_count() - _parked.size()
 
+	## The card size of the cells (the fit size, or the first cell's).
+	func card_size() -> Vector2:
+		if fit_cols > 0:
+			return _fit_card
+		var cs := _cell_size()
+		return Vector2(cs.x - CardBrowser.CELL_PAD * 2.0, cs.y - extra_h)
+
 	func _cell_size() -> Vector2:
+		if fit_cols > 0:
+			return Vector2(_fit_card.x + CardBrowser.CELL_PAD * 2.0, _fit_card.y + extra_h)
 		for c in get_children():
 			if c is Control:
 				return (c as Control).get_combined_minimum_size()
 		return Vector2(CardBrowser.CELL_W, CardBrowser.CELL_W)
 
+	## Columns laid out now.
+	func columns() -> int:
+		return _cols()
+
 	func _cols() -> int:
+		if fit_cols > 0:
+			return fit_cols
 		return maxi(1, int(floor(size.x / _cell_size().x)))
 
 	## Cells per page (0 for a scrolling grid).
@@ -1252,25 +1336,53 @@ class CardGrid extends Container:
 			return Vector2.ZERO
 		var cs := _cell_size()
 		if page_rows > 0:
-			return Vector2(cs.x, 0)
+			return Vector2(0 if fit_cols > 0 else cs.x, 0)
+		if fit_cols > 0:
+			return Vector2(0, ceilf(float(n) / fit_cols) * cs.y)
 		var cols := maxi(1, int(floor(size.x / cs.x)))
 		return Vector2(cs.x, ceilf(float(n) / cols) * cs.y)
 
+	## The width the fit cells fill: the grid's, or its scroll view's less the scroll bar and its gap.
+	func fit_width() -> float:
+		if fit_scroll == null or not is_instance_valid(fit_scroll):
+			return size.x
+		var bar := fit_scroll.get_v_scroll_bar()
+		var room := bar.get_combined_minimum_size().x + float(fit_scroll.get_theme_constant("scrollbar_v_separation"))
+		return minf(size.x, fit_scroll.size.x - room)
+
+	## Re-reads the fit card size for the current size; true when it changed.
+	func _refit() -> bool:
+		if fit_cols <= 0 or size.x <= 0.0:
+			return false
+		var want := CardBrowser.fit_card_size(Vector2(fit_width(), size.y), fit_cols, page_rows, extra_h)
+		if want.is_equal_approx(_fit_card):
+			return false
+		_fit_card = want
+		card_size_changed.emit(want)
+		update_minimum_size()
+		return true
+
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
+			_refit()
 			update_minimum_size()
 		elif what == NOTIFICATION_SORT_CHILDREN:
+			_refit()
 			_layout()
 
 	func _layout() -> void:
 		var cs := _cell_size()
-		var cols := maxi(1, int(floor(size.x / cs.x)))
+		var cols := _cols()
 		var n := shown_count()
 		var ps := page_size()
 		if ps > 0:
 			page = clampi(page, 0, maxi(0, ceili(float(n) / ps) - 1))
 		var on_page := mini(cols, n) if ps <= 0 else mini(cols, maxi(0, n - page * ps))
 		var inset := floorf((size.x - on_page * cs.x) / 2.0) if ps <= 0 else floorf((size.x - cols * cs.x) / 2.0)
+		if fit_cols > 0 and ps <= 0:
+			inset = 0.0   # full rows fill the width (fit_width); a short row starts left
+		if ps > 0:
+			page_inset = maxf(0.0, inset)
 		var i := 0
 		for ch in get_children():
 			var c := ch as Control

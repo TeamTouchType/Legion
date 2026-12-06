@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## old tall face, which printed rules on the front). The rules now live on the flipped back
 ## (GiltCardFace.draw_rules_back): for every card, at every size that flips, the whole text fits the back's
 ## content box (the layout steps the type down until it does), and at the reading sizes it stays readable.
+## Owner, 6 Dec 2026 (C3): the back has no ATK / DEF badges and its text is set at the largest size that fits,
+## so a short text grows (to GiltCardFace.BACK_K_MAX) and a long one fills most of the box.
 
 ## Card widths (px) that show the rules back: the deck builder / collection grid, the browser mini, the
 ## big details views.
@@ -13,11 +15,11 @@ const READ_WIDTH := 206.3
 const READ_PX := 8
 
 
-## The rules back's content box for a card `w` px wide (as draw_rules_back lays it out).
-func _content(v: Dictionary, w: float) -> Vector2:
+## The rules back's first content box for a card `w` px wide (as back_plan lays it out): the same for every
+## category now that units have no badges on the back.
+func _content(w: float) -> Vector2:
 	var m := w / GiltCardFace.W
-	var unit := GiltCardFace.is_unit(v)
-	return Vector2(616.0 * m, (GiltCardFace.H - 82.0 - (250.0 if unit else 90.0)) * m)
+	return Vector2(616.0 * m, (GiltCardFace.H - 82.0 - 90.0) * m)
 
 
 func test_every_rules_back_fits_its_box_at_every_size() -> void:
@@ -30,6 +32,26 @@ func test_every_rules_back_fits_its_box_at_every_size() -> void:
 			if float(plan["lay"]["h"]) > box.size.y + 0.5:
 				bad.append("%s @%d: %.1f > %.1f" % [d["name"], int(w), float(plan["lay"]["h"]), box.size.y])
 	assert_array(bad).override_failure_message("rules back overflows:\n%s" % "\n".join(bad.slice(0, 12))).is_empty()
+
+
+## C3: a back not at the largest scale fills its box: its text runs at least FILL of the way down (whole-px
+## font steps and line breaks leave the rest).
+const FILL := 0.75
+
+
+func test_every_rules_back_fills_its_box() -> void:
+	var thin := []
+	for d in CardDB.all():
+		var v := MatchView.def_view(int(d["id"]))
+		for w in WIDTHS:
+			var plan := GiltCardFace.back_plan(v, Vector2(w, w / GiltCardFace.ASPECT))
+			var box: Rect2 = plan["rect"]
+			assert_float(box.size.y).is_greater_equal(_content(w).y - 0.01)
+			if float(plan["lay"]["k"]) >= GiltCardFace.BACK_K_MAX:
+				continue
+			if float(plan["lay"]["h"]) < box.size.y * FILL:
+				thin.append("%s @%d: %.0f%%" % [d["name"], int(w), 100.0 * float(plan["lay"]["h"]) / box.size.y])
+	assert_array(thin).override_failure_message("rules back leaves room:\n%s" % "\n".join(thin.slice(0, 12))).is_empty()
 
 
 func test_rules_back_body_stays_readable_at_reading_sizes() -> void:

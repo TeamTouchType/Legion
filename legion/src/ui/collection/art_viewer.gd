@@ -1,8 +1,8 @@
 class_name ArtViewer
 extends Control
-## The Card Details modal's View Art: the card's full illustration, as large as the screen allows, in a
-## thin gold frame over a deep scrim, with the round close button. A click anywhere, the button or Esc
-## closes it. Display only.
+## The Card Details modal's art view (a click on its big card): the card's full illustration, as large as
+## the screen allows, in a thin gold frame over a deep scrim, with the round close button. A click
+## anywhere, the button or Esc closes it. Display only.
 
 signal closed
 

@@ -182,14 +182,16 @@ func test_j15_the_rewards_page_covers_the_window_with_its_own_way_out() -> void:
 	gs.skip_effects()
 	await await_idle_frame()
 	# Assert: owner ruling (5 Dec 2026): the rewards are a full-screen page over the whole window (the old
-	# modal's dim is not used); its top bar has Leave series, above every board layer and the field's strip.
+	# modal's dim is not used); its top bar's way out (P16, 6 Dec 2026: the settings cog opening the in-game
+	# menu, no Leave series crumb) is above every board layer and the field's strip.
 	var page := gs.overlays.overlay
 	assert_bool(page.visible).is_true()
 	assert_str(page.mode).is_equal("page")
 	assert_bool(gs.overlays.overlay_dim.visible).is_false()
 	assert_bool(page.get_global_rect().is_equal_approx(gs.get_global_rect())).is_true()
 	assert_int(_abs_z(page)).is_greater(_abs_z(gs.menu.top_strip))
-	assert_bool(page.top_bar.back_button.is_visible_in_tree()).is_true()
+	assert_bool(page.cog.is_visible_in_tree()).is_true()
+	assert_bool(page.top_bar.back_button.is_visible_in_tree()).is_false()
 	assert_int(page.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)   # the finished field stays out of reach
 	# Back in a game the strip returns to its in-game layer
 	gs.menu.raise_top_strip(false)

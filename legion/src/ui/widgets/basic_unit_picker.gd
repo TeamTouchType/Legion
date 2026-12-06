@@ -2,9 +2,10 @@ class_name BasicUnitPicker
 extends VBoxContainer
 ## The basic-unit Type x Race choice of "Change basic units" (basic-units.png), shared by the rewards and the
 ## pre-series draft: a TYPE row of seven tiles (the type ring with its icon, the name), a RACE row of tiles
-## (the race icon, the name; God when the rules allow it), the tile of the deck's current Type / Race tagged
-## "current", and under them the change as two Gilt cards: now (faded) » after (lit in the new Type's
-## colour), with the number of basic units it applies to ("×6 cards").
+## (the race icon, the name; God when the rules allow it), the chosen tiles lit, and under them the change as
+## two Gilt cards: now (faded) » after, with the number of basic units it applies to ("×6 cards").
+## Owner, 6 Dec 2026: no "current" tag on the tiles (P12: the now card shows it), no glow around the after
+## card (P13), no now / after caption under the cards (P14).
 ##
 ##     var p := BasicUnitPicker.new(types, races, options, "Water", "Mage")
 ##     p.copies = 6
@@ -21,7 +22,7 @@ var type: String = ""
 var race: String = ""
 ## Card summaries of every basic unit.
 var options: Array = []
-## The deck's current Type and Race (the "current" tags and the "now" card).
+## The deck's current Type and Race (the "now" card).
 var current_type := ""
 var current_race := ""
 ## How many basic units the change applies to (0 hides the count).
@@ -40,8 +41,6 @@ var _race_tiles: Dictionary = {}
 var _preview_row: HBoxContainer
 var _now: CardWidget
 var _after: CardWidget
-var _now_cap: Label
-var _after_cap: Label
 var _count: Label
 var _card := CARD
 
@@ -71,7 +70,7 @@ func _init(types: Array, races: Array, opts: Array, cur_type: String, cur_race: 
 	tg.add_child(trow)
 	for t in types:
 		var tv := String(t)
-		var tile := OptionTile.new(tv, "type", tv == current_type)
+		var tile := OptionTile.new(tv, "type")
 		tile.name = "Type_" + tv
 		tile.custom_minimum_size.y = TYPE_H
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -89,7 +88,7 @@ func _init(types: Array, races: Array, opts: Array, cur_type: String, cur_race: 
 	rg.add_child(rrow)
 	for r in races:
 		var rv := String(r)
-		var tile := OptionTile.new(rv, "race", rv == current_race)
+		var tile := OptionTile.new(rv, "race")
 		tile.name = "Race_" + rv
 		tile.custom_minimum_size.y = RACE_H
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,8 +104,8 @@ func _init(types: Array, races: Array, opts: Array, cur_type: String, cur_race: 
 	pad.add_child(_preview_row)
 	add_child(pad)
 	var now_col := _card_column()
+	now_col[0].name = "NowCard"
 	_now = now_col[1]
-	_now_cap = now_col[2]
 	(now_col[0] as Control).modulate.a = 0.6
 	_preview_row.add_child(now_col[0])
 	var mid := VBoxContainer.new()
@@ -122,29 +121,22 @@ func _init(types: Array, races: Array, opts: Array, cur_type: String, cur_race: 
 	mid.add_child(_count)
 	_preview_row.add_child(mid)
 	var after_col := _card_column()
+	after_col[0].name = "AfterCard"
 	_after = after_col[1]
-	_after_cap = after_col[2]
 	_preview_row.add_child(after_col[0])
 	_sync()
 
 
-## [column, card, caption] of one preview card.
+## [holder, card] of one preview card (the holder draws the card's drop shadow).
 func _card_column() -> Array:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var holder := GlowHolder.new()
 	holder.custom_minimum_size = _card
-	col.add_child(holder)
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var w := CardWidget.new()
 	w.flip_on_hover = true
 	w.auto_hover = false
 	holder.add_child(w)
-	var cap := Gilt.eyebrow("", 13, Gilt.DIM, 2.0)
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cap.custom_minimum_size.x = _card.x
-	col.add_child(cap)
-	return [col, w, cap]
+	return [holder, w]
 
 
 ## The card summary of the chosen variant ({} when no basic unit has this Type and Race).
@@ -191,10 +183,6 @@ func _sync() -> void:
 	var cur := current()
 	_set_card(_now, cur)
 	_set_card(_after, c)
-	(_after.get_parent() as GlowHolder).glow = Gilt.type_color(type) if not c.is_empty() else Color(0, 0, 0, 0)
-	_now_cap.text = ("Now · %s %s" % [current_type, current_race]).to_upper() if not cur.is_empty() else ""
-	_after_cap.text = ("After · %s %s" % [type, race]).to_upper() if not c.is_empty() else "—"
-	_after_cap.add_theme_color_override("font_color", Gilt.GOLD_L)
 	_count.text = "×%d cards" % copies if copies > 0 else ""
 
 
@@ -205,8 +193,8 @@ func _set_card(w: CardWidget, c: Dictionary) -> void:
 	w.visible = not c.is_empty()
 
 
-## A preview card's holder: the card fills it; draws the card's drop shadow and the after card's soft glow
-## in its new Type's colour.
+## A preview card's holder: the card fills it; draws the card's drop shadow, rounded as the card, and a thin
+## bright halo in `glow` when one is set (the basic-unit picker sets none: owner, 6 Dec 2026, P13).
 class GlowHolder extends Container:
 	var glow := Color(0, 0, 0, 0):
 		set(v):
@@ -221,32 +209,41 @@ class GlowHolder extends Container:
 			for c in get_children():
 				if c is Control:
 					fit_child_in_rect(c, Rect2(Vector2.ZERO, size))
+			queue_redraw()
+
+	## The card's rect in the holder (the CardWidget's letterboxed face), or the whole holder.
+	func card_rect() -> Rect2:
+		for c in get_children():
+			if c is CardWidget and (c as CardWidget).visible and not (c as CardWidget).view.is_empty():
+				var w := c as CardWidget
+				var cr := w.card_rect()
+				return Rect2(w.position + cr.position, cr.size)
+		return Rect2(Vector2.ZERO, size)
 
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.7), 22.0, 10.0, 6.5)
+		var r := card_rect()
+		var rad := GiltCardFace.radius_for(minf(r.size.x, r.size.y))
+		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.7), 22.0, 10.0, rad)
 		if glow.a > 0.0:
-			GiltDraw.shadow(self, r, Color(glow, 0.5), 22.0, 0.0, 6.5)
+			CardOverlays.halo(self, r, rad, Color(glow, 1.0).lightened(0.25), glow.a)
 
 
 ## One choice tile of the TYPE / RACE rows: a dark well with a thin gold line (the chosen one warm with a
 ## pale gold line and a soft glow), the type ring and icon stacked over the name (Type) or the race icon
-## beside it (Race), and a small italic "current" tag on the deck's current choice.
+## beside it (Race). No "current" tag (owner, 6 Dec 2026, P12).
 class OptionTile extends Control:
 	signal pressed
 	var value := ""
 	var kind := "type"
-	var is_current := false
 	var selected := false:
 		set(v):
 			selected = v
 			queue_redraw()
 	var _hover := 0.0
 
-	func _init(v: String, k: String, cur: bool) -> void:
+	func _init(v: String, k: String) -> void:
 		value = v
 		kind = k
-		is_current = cur
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		custom_minimum_size = Vector2(60, 52)
@@ -288,8 +285,5 @@ class OptionTile extends Control:
 			var it := Gilt.race_icon(value)
 			GiltDraw.tex_fit(self, it, Rect2(Vector2(x, (size.y - 16.0) / 2.0), Vector2(16, 16)), Color(Gilt.GOLD_L if selected else Gilt.GOLD))
 			GiltDraw.text_centered(self, f, Rect2(x + 26.0, 0, tw + 4.0, size.y), label, fs, name_col, 0.0)
-		if is_current:
-			var lf := Gilt.label_font(1.0)
-			draw_string(lf, Vector2(8, 5 + lf.get_ascent(11)), "current", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Gilt.MUTED)
 		if has_focus() and not selected:
 			GiltDraw.box(self, r.grow(-2.0), Color.TRANSPARENT, Color(Gilt.GOLD_L, 0.35), 2.0)

@@ -11,6 +11,9 @@ extends GiltPanel
 ##     list.add_child(SeriesPanel.rule_item("heart", "Both players start at 60 HP"))
 ##     sp.add_bottom(ready_button)
 
+## Width inside the panel's padding at its page size (340 px, place_right).
+const INNER_W := 340.0 - 56.0
+
 var box: VBoxContainer
 var dial: SeriesDial
 var players: Array = []
@@ -48,6 +51,15 @@ func _init(best_of: int = 3, orbit: bool = true, gap: int = 22) -> void:
 func add_item(c: Control) -> Control:
 	box.add_child(c)
 	box.move_child(c, _spacer.get_index())
+	return c
+
+
+## Adds `c` above the spacer as the part that takes the panel's free height (the spacer gives way to it): a
+## list that scrolls, as "Your draft".
+func add_fill(c: Control) -> Control:
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_item(c)
+	_spacer.visible = false
 	return c
 
 

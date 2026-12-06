@@ -63,6 +63,7 @@ func test_host_spirit_and_hand_choices_never_leak_to_client() -> void:
 	# Act
 	host.local_seat.send({"t": "spirit", "uid": kaya})
 	assert_bool(await _await_pending(m, 0, "select")).is_true()
+	assert_int(int(cpend().get("id", -1))).is_equal(int(m.pending["id"]))   # T1: the client's view of this prompt
 	assert_bool(cpend().has("options")).is_false()
 	var mat_label := ""
 	for o in hpend()["options"]:

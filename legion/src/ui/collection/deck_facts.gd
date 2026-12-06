@@ -1,7 +1,8 @@
 class_name DeckFacts
 extends RefCounted
 ## What the deck screens show about a deck id list (deck-list.png, deck-builder.png): its showcase cards,
-## main race and Types, Main / Extra counts, AP curve and average cost, whether it can be played, and the
+## main race and Types, the copies per Type / race / category (DeckStats), Main / Extra counts, AP curve and
+## average cost, whether it can be played, and the
 ## record, last game and recent games of the decks the player's statistics name (PlayerStats duels carry
 ## the deck name). Pure: reads CardDB definitions and a statistics record, never writes anything.
 
@@ -75,6 +76,54 @@ static func type_counts(cards: Array) -> Array:
 		out.append([String(t), int(tally[t])])
 	out.sort_custom(func(a, b): return a[1] > b[1] if a[1] != b[1] else CardDB.ELEMENTS.find(a[0]) < CardDB.ELEMENTS.find(b[0]))
 	return out
+
+
+## Copies per race, most frequent first as [[race, n], ...] (ties in CardDB.RACES order).
+static func race_counts(cards: Array) -> Array:
+	var tally := {}
+	for id in cards:
+		if not CardDB.has(int(id)):
+			continue
+		var r = CardDB.get_def(int(id))["race"]
+		if r != null and String(r) != "":
+			tally[String(r)] = int(tally.get(String(r), 0)) + 1
+	var out: Array = []
+	for r in tally:
+		out.append([String(r), int(tally[r])])
+	out.sort_custom(func(a, b): return a[1] > b[1] if a[1] != b[1] else _rank(CardDB.RACES, a[0]) < _rank(CardDB.RACES, b[0]))
+	return out
+
+
+## The card categories the deck composition counts, in catalogue order (a Basic unit counts as a Unit).
+const CATEGORIES := ["unit", "spell", "trap", "power", "fusion", "arcane", "spirit"]
+
+
+## The category a card counts under in CATEGORIES ("basic_unit" -> "unit").
+static func category_of(id: int) -> String:
+	var c := String(CardDB.get_def(id)["category"])
+	return "unit" if c == "basic_unit" else c
+
+
+## Copies per category as [[category, n], ...] in CATEGORIES order, categories the deck has only.
+static func category_counts(cards: Array) -> Array:
+	var tally := {}
+	for id in cards:
+		if CardDB.has(int(id)):
+			var c := category_of(int(id))
+			tally[c] = int(tally.get(c, 0)) + 1
+	var out: Array = []
+	for c in CATEGORIES:
+		if tally.has(c):
+			out.append([c, int(tally[c])])
+	for c in tally:
+		if not (c in CATEGORIES):
+			out.append([String(c), int(tally[c])])
+	return out
+
+
+static func _rank(order: Array, v: String) -> int:
+	var i := order.find(v)
+	return i if i >= 0 else order.size()
 
 
 ## Copies per AP cost bucket [0, 1, 2, 3, 4+] (cards with an AP cost only).

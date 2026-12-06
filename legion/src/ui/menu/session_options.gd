@@ -6,9 +6,11 @@ extends RefCounted
 
 const DEFAULT_LAN_PORT := 24680
 const DEFAULT_LAN_ADDR := "127.0.0.1:24680"
-const BEST_OF_CHOICES: Array[int] = [1, 3, 5, 7]
+## Series lengths the host can offer (owner Q1, 6 Dec 2026: Best of 9 and 11 added).
+const BEST_OF_CHOICES: Array[int] = [1, 3, 5, 7, 9, 11]
 
-## Series config handed to LocalHost / NetSession (best_of, deck_mode, names, public_lobby, ...).
+## Series config handed to LocalHost / NetSession (best_of, deck_mode, names, ...). Lobbies are
+## friends-only (owner Q1): there is no public lobby option.
 var series: Dictionary = {"best_of": 3, "deck_mode": "starter", "names": ["Player 1", "Player 2"]}
 ## Hot-seat: hide the screen behind a "Pass to ..." panel between turns.
 var privacy: bool = true

@@ -2,6 +2,8 @@ class_name GiltBackdrop
 extends Control
 ## Full-rect screen background of the Gilt designs (one shader, assets/shaders/gilt_backdrop.gdshader):
 ## - "menu": the menu painting in luminosity over warm brown, dark on the left (main menu, options, play).
+## - "menu_page": the same painting under an even veil and a centred vignette (the main menu's pages:
+##   play.png, online.png, host-game.png, join-game.png).
 ## - "page": the leather grain over #16110D with a soft vignette (card list, decks, rewards, series pages).
 ## - "table": a play table image with a dark wash and a vignette left of centre (the field).
 ## - "plain": flat #0F0C0A with a gentle vignette (draft spoils).
@@ -48,6 +50,17 @@ func _apply() -> void:
 			m.set_shader_parameter("vig_inner", 0.4)
 			m.set_shader_parameter("vig_alpha", 0.902)
 			m.set_shader_parameter("flat_dim", 0.0)
+		"menu_page":
+			if image == null:
+				image = load(MENU_IMAGE)
+			m.set_shader_parameter("base_color", Color("2a1d12"))
+			m.set_shader_parameter("img_alpha", 0.8)
+			m.set_shader_parameter("lin_on", false)
+			m.set_shader_parameter("flat_dim", 0.651)
+			m.set_shader_parameter("vig_center", Vector2(0.5, 0.55))
+			m.set_shader_parameter("vig_size", Vector2(0.65, 0.6))
+			m.set_shader_parameter("vig_inner", 0.3)
+			m.set_shader_parameter("vig_alpha", 0.941)
 		"page":
 			if image == null:
 				image = load(LEATHER_IMAGE)

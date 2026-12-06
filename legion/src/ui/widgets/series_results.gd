@@ -21,6 +21,23 @@ const COIN_R := 30.0
 const GEM_R := 9.0
 const GEM_STEP := 22.0
 const GAME_R := 15.0
+## Q1 (owner, 6 Dec 2026: Best of 9 and 11): a series longer than ONE_ROW_MAX games lays its game
+## medallions out in two rows (the first holds the extra one; the second sits centred under it, so the
+## rows stagger), ROW_STEP px apart; the card grows by that much. The "GAME n" label shrinks (to
+## LABEL_MIN_PX) rather than touch its neighbour.
+const ONE_ROW_MAX := 5
+const ROW_STEP := 86.0
+const SLOT_MAX := 84.0
+const LABEL_PX := 10
+const LABEL_MIN_PX := 8
+## Clear space kept between neighbouring slots' labels and names (px).
+const LABEL_AIR := 10.0
+## The win gems of the head band fit the room between the score and the card's edge (EDGE px clear):
+## the step shrinks below GEM_STEP and each gem with it (radius GEM_FIT x step) for 5 or 6 wins needed.
+const GEM_FIT := 0.42
+const EDGE := 6.0
+## Space between the coin's rim and the score: clear of the laurel drawn round the coin (6 Dec 2026).
+const SCORE_GAP := 20.0
 ## The colour of each seat (the lobby list and chat use the same, GameChat.SEAT_COLORS).
 const SEAT_COLORS := [Color("f0b75e"), Color("79c2f2")]
 
@@ -93,6 +110,7 @@ func _init() -> void:
 func setup(md: Dictionary) -> SeriesResults:
 	m = md
 	name = "SeriesResults"
+	custom_minimum_size = Vector2(W, card_h(int(md.get("best_of", 3))))
 	queue_redraw()
 	_breath.queue_redraw()
 	return self
@@ -103,17 +121,79 @@ func _process(_d: float) -> void:
 		_breath.queue_redraw()
 
 
+## The card's height for a series of `best_of` games (one or two rows of game medallions).
+static func card_h(best_of: int) -> float:
+	return H + (ROW_STEP if rows_for(best_of) == 2 else 0.0)
+
+
+## Rows of game medallions for a series of `best_of` games.
+static func rows_for(best_of: int) -> int:
+	return 1 if best_of <= ONE_ROW_MAX else 2
+
+
+## Games in the first row (all of them in one row).
+static func first_row_count(best_of: int) -> int:
+	return best_of if rows_for(best_of) == 1 else (best_of + 1) / 2
+
+
 ## Centre of game medallion `i`.
 func game_pos(i: int) -> Vector2:
 	var n: int = m.get("best_of", 3)
-	var slot := minf(84.0, size.x / float(n))
-	var x0 := size.x / 2.0 - slot * float(n - 1) / 2.0
-	return Vector2(x0 + slot * i, STRIP_Y)
+	var first := first_row_count(n)
+	var row := 0 if i < first else 1
+	var in_row := first if row == 0 else n - first
+	var k := i if row == 0 else i - first
+	var slot := _slot_w()
+	var x0 := size.x / 2.0 - slot * float(in_row - 1) / 2.0
+	return Vector2(x0 + slot * k, STRIP_Y + ROW_STEP * row)
 
 
 ## Width of one game slot (its labels are fitted to it).
 func _slot_w() -> float:
-	return minf(84.0, size.x / float(maxi(1, int(m.get("best_of", 3)))))
+	return minf(SLOT_MAX, size.x / float(maxi(1, first_row_count(int(m.get("best_of", 3))))))
+
+
+## The "GAME n" label size: LABEL_PX, smaller (down to LABEL_MIN_PX) where the slot is narrow.
+func label_px(i: int) -> int:
+	var f := Gilt.heading_font(1.5)
+	var room := _slot_w() - LABEL_AIR
+	var px := LABEL_PX
+	while px > LABEL_MIN_PX and f.get_string_size("GAME %d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+		px -= 1
+	return px
+
+
+## The win gems' step and radius in the head band (GEM_STEP / GEM_R, smaller to fit 5 or 6 wins).
+func gem_step() -> float:
+	var need := maxi(1, int(m.get("need", 2)))
+	if need <= 1:
+		return GEM_STEP
+	var room := _gem_room()
+	var full := (room - 2.0 * GEM_R) / float(need - 1)
+	if full * GEM_FIT >= GEM_R:
+		return minf(GEM_STEP, full)
+	return room / (float(need - 1) + 2.0 * GEM_FIT)
+
+
+func gem_r() -> float:
+	return minf(GEM_R, GEM_FIT * gem_step())
+
+
+## Room for one side's gems: from the score's outer edge to EDGE px inside the card.
+func _gem_room() -> float:
+	return size.x / 2.0 - _gem_start() - EDGE
+
+
+## Distance from the centre to where the gems start (the coin, a gap, the widest score, a gap).
+func _gem_start() -> float:
+	var sw := Gilt.heading_font(1.5).get_string_size("0", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	return COIN_R + SCORE_GAP + sw + 12.0
+
+
+## Centre of side `left`'s win gem `i` (0 nearest the coin).
+func gem_pos(left: bool, i: int, x_edge: float) -> Vector2:
+	var dir := -1.0 if left else 1.0
+	return Vector2(x_edge + dir * (gem_r() + gem_step() * i), 48.0)
 
 
 func _draw() -> void:
@@ -155,7 +235,7 @@ func _draw() -> void:
 func _draw_side(seat: int, left: bool, coin_c: Vector2) -> void:
 	var col: Color = SEAT_COLORS[seat]
 	var dir := -1.0 if left else 1.0
-	var inner := coin_c.x + dir * (COIN_R + 14.0)
+	var inner := coin_c.x + dir * (COIN_R + SCORE_GAP)
 	var f := Gilt.heading_font(1.5)
 	var fs := Gilt.heading_font(1.5)
 	# The score, big, beside the coin.
@@ -175,13 +255,13 @@ func _draw_side(seat: int, left: bool, coin_c: Vector2) -> void:
 	draw_string(fs, Vector2(nx, 29), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col.lightened(0.35))
 	# Wins as gems, the nearest the coin first.
 	var won: int = int(m["scores"][seat])
+	var gr := gem_r()
 	for i in int(m["need"]):
-		var gx := x_edge + dir * (GEM_R + GEM_STEP * i)
-		var gp := Vector2(gx, 48.0)
+		var gp := gem_pos(left, i, x_edge)
 		if i < won:
-			SeriesResults.win_pip(self, gp, GEM_R, col)
+			SeriesResults.win_pip(self, gp, gr, col)
 		else:
-			SeriesResults.empty_pip(self, gp, GEM_R)
+			SeriesResults.empty_pip(self, gp, gr)
 
 
 ## Game medallion `i`: the winner's gem in a bronze ring, "GAME n", the winner and the turns; the
@@ -191,7 +271,7 @@ func _draw_game(i: int) -> void:
 	var res: Array = m["results"]
 	var f := Gilt.heading_font(1.5)
 	var fb := Gilt.body_font(600)
-	var slot := _slot_w() - 4.0
+	var slot := _slot_w() - (LABEL_AIR if _slot_w() < SLOT_MAX else 4.0)
 	draw_circle(p + Vector2(0, 2), GAME_R + 1.0, Color(0, 0, 0, 0.5), true, -1.0, true)
 	draw_circle(p, GAME_R, Color("1d1712"), true, -1.0, true)
 	draw_arc(p, GAME_R, 0.0, TAU, 40, Gilt.GOLD_D.lerp(Gilt.GOLD, 0.35), 2.0, true)
@@ -216,7 +296,7 @@ func _draw_game(i: int) -> void:
 		faded = bool(m["over"])
 		who = "—" if faded else ""
 	var label_col := Color(Gilt.GOLD, 0.45 if faded else 0.9)
-	Txt.centred(self, f, "GAME %d" % (i + 1), Vector2(p.x, p.y + GAME_R + 16.0), 10, label_col)
+	Txt.centred(self, f, "GAME %d" % (i + 1), Vector2(p.x, p.y + GAME_R + 16.0), label_px(i), label_col)
 	if who != "":
 		Txt.centred(self, fb, _fit(fb, who, slot, 12), Vector2(p.x, p.y + GAME_R + 31.0), 12, Color(who_col, 0.5) if faded else who_col)
 	if sub != "":

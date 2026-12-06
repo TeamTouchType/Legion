@@ -134,3 +134,49 @@ func test_series_start_rejects_over_cap_custom_deck() -> void:
 func test_automated_runs_never_use_the_players_deck_file() -> void:
 	assert_str(DeckStore.PATH).is_equal(DeckStore.TEST_PATH)
 	assert_str(DeckStore.PATH).is_not_equal(DeckStore.PLAYER_PATH)
+
+
+# ---------------------------------------------------------------- description (owner feedback 6 Dec 2026, D12)
+
+## A deck saved before descriptions existed (no "description" key) loads with "".
+func test_old_deck_without_description_loads_empty() -> void:
+	var f := FileAccess.open(DeckStore.PATH, FileAccess.WRITE)
+	f.store_string('[{"name": "Old", "cards": [1, 1, 2]}]')
+	f = null
+	var d: Dictionary = DeckStore.list()[0]
+	assert_str(String(d["description"])).is_equal("")
+	assert_array(d["cards"]).is_equal([1, 1, 2])
+	assert_str(DeckStore.description_of("Old")).is_equal("")
+
+
+func test_description_round_trips_and_survives_a_save_without_one() -> void:
+	DeckStore.save_deck("A", [1, 2], "Line one\nline two")
+	assert_str(DeckStore.description_of("A")).is_equal("Line one\nline two")
+	# Saving the cards again without a description keeps it.
+	DeckStore.save_deck("A", [1, 2, 3])
+	assert_str(DeckStore.description_of("A")).is_equal("Line one\nline two")
+	assert_array(DeckStore.list()[0]["cards"]).is_equal([1, 2, 3])
+	# A String replaces it, "" clears it.
+	DeckStore.save_deck("A", [1], "")
+	assert_str(DeckStore.description_of("A")).is_equal("")
+
+
+func test_set_description_keeps_the_cards_and_needs_a_saved_deck() -> void:
+	DeckStore.save_deck("A", [5, 5])
+	assert_bool(DeckStore.set_description("A", "Tempo")).is_true()
+	assert_str(DeckStore.description_of("A")).is_equal("Tempo")
+	assert_array(DeckStore.list()[0]["cards"]).is_equal([5, 5])
+	assert_bool(DeckStore.set_description("Nope", "x")).is_false()
+	assert_int(DeckStore.list().size()).is_equal(1)
+
+
+## Boundary: a description holds at most MAX_DESCRIPTION (280) characters; a longer or non-text value is cut
+## or dropped.
+func test_description_is_capped_at_280_characters() -> void:
+	assert_int(DeckStore.MAX_DESCRIPTION).is_equal(280)
+	DeckStore.save_deck("A", [1], "x".repeat(300))
+	assert_int(DeckStore.description_of("A").length()).is_equal(280)
+	var f := FileAccess.open(DeckStore.PATH, FileAccess.WRITE)
+	f.store_string('[{"name": "B", "cards": [1], "description": 42}]')
+	f = null
+	assert_str(DeckStore.description_of("B")).is_equal("")

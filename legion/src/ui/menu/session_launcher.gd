@@ -198,16 +198,7 @@ func start_steam_host(cfg: Dictionary) -> void:
 	_attach_net()
 
 
-## Searches public Steam lobbies; `on_lobbies(lobbies: Array)` receives the results. No game
-## screen is made: the search runs behind the menu.
-func start_steam_browse(on_lobbies: Callable) -> void:
-	clear()
-	_new_net()
-	net.lobbies_found.connect(on_lobbies)
-	net.browse_steam()
-
-
-## Joins Steam lobby `lobby_id` (invite, launch argument or the lobby list).
+## Joins Steam lobby `lobby_id` (invite, launch argument or a friend's lobby from Join Game).
 func join_steam_lobby(lobby_id: int) -> void:
 	_new_net()
 	_attach_net()

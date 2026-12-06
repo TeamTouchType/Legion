@@ -57,6 +57,13 @@ const COMPACT_NAME_GAP := 10.0
 ## The dots are a little larger in compact mode (they carry the whole score).
 const COMPACT_DOT_R := 4.6
 const COMPACT_DOT_STEP := 14.0
+## Q1 (owner, 6 Dec 2026: Best of 9 and 11): in compact mode (the in-game menu) a series of LONG_FROM
+## games or more packs its dots closer (LONG_DOT_K of the step and radius) and the names give up the
+## extra width, so the plaque is never wider than a best of 7 with the same names (the menu scales it no
+## smaller).
+const LONG_FROM := 8
+const LONG_DOT_K := 0.86
+const WIDEST_SHORT := 7
 
 ## Emitted after the plaque re-sized itself for a new series model (its holder refits it).
 signal laid_out
@@ -169,11 +176,10 @@ func _relayout() -> void:
 	var npx := name_px()
 	for k in 2:
 		var seat: int = me if k == 0 else 1 - me
-		var nm := SeriesResults._fit(f, name_text(seat), name_max, npx)
+		var nm := SeriesResults._fit(f, name_text(seat), name_room(), npx)
 		_name_w[k] = f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, npx).x
-	var n := int(m["best_of"])
 	var cap_w := caption_font().get_string_size(caption_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_PX).x
-	var dots_w := dot_step() * float(n - 1) + 2.0 * (dot_r() + RING_GAP + 0.7)
+	var dots_w := dots_width(int(m["best_of"]))
 	var w := 0.0
 	if compact:
 		# Symmetric about the dots: the longer name decides both sides.
@@ -233,13 +239,33 @@ func dot_pos(i: int) -> Vector2:
 	return Vector2(x0 + dot_step() * i, DOT_Y)
 
 
-## The game dots' radius and spacing (larger in compact mode).
+## The game dots' radius and spacing (larger in compact mode; closer in a long series).
 func dot_r() -> float:
-	return COMPACT_DOT_R if compact else DOT_R
+	return (COMPACT_DOT_R if compact else DOT_R) * _long_k()
 
 
 func dot_step() -> float:
-	return COMPACT_DOT_STEP if compact else DOT_STEP
+	return (COMPACT_DOT_STEP if compact else DOT_STEP) * _long_k()
+
+
+## The compact row packs a long series closer; the full plaque keeps its dot size (it grows instead).
+func _long_k() -> float:
+	return LONG_DOT_K if compact and int(m.get("best_of", 3)) >= LONG_FROM else 1.0
+
+
+## Width of the row of `n` game dots, the breathing ring included, at this series' dot size.
+func dots_width(n: int) -> float:
+	return dot_step() * float(n - 1) + 2.0 * (dot_r() + RING_GAP + 0.7)
+
+
+## The room each name is fitted into: name_max, less half of what a long series' dots add over a best
+## of 7 in compact mode (so the plaque keeps a best of 7's width).
+func name_room() -> float:
+	var n := int(m.get("best_of", 3))
+	if not compact or n <= WIDEST_SHORT:
+		return name_max
+	var base := (COMPACT_DOT_STEP * float(WIDEST_SHORT - 1) + 2.0 * (COMPACT_DOT_R + RING_GAP + 0.7))
+	return maxf(40.0, name_max - maxf(0.0, dots_width(n) - base) / 2.0)
 
 
 ## The names' font size.
@@ -380,7 +406,7 @@ func _draw_compact_names() -> void:
 	var y := DOT_Y + float(COMPACT_NAME_PX) * 0.32
 	for k in 2:
 		var seat: int = me if k == 0 else 1 - me
-		var nm := SeriesResults._fit(f, name_text(seat), name_max, COMPACT_NAME_PX)
+		var nm := SeriesResults._fit(f, name_text(seat), name_room(), COMPACT_NAME_PX)
 		var nw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, COMPACT_NAME_PX).x
 		var x := size.x / 2.0 - half - nw if k == 0 else size.x / 2.0 + half
 		var winner := bool(m["over"]) and int(m["winner"]) == seat

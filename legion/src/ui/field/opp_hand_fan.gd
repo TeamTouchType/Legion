@@ -7,7 +7,6 @@ extends Control
 
 const BACK := Vector2(26, 36)
 const STEP := 12.0
-const RADIUS := 2.0
 
 ## Cards in the hand (-1 before the first view).
 var count: int = -1
@@ -60,12 +59,14 @@ func _draw() -> void:
 	if shown <= 0:
 		return
 	var t := CardBack.texture()
+	# Every card's corner at this size (owner 6 Dec 2026: cards rounded everywhere).
+	var rad := GiltCardFace.radius_for(BACK.x)
 	var x0 := size.x - fan_width(shown)
 	var y := (size.y - BACK.y) / 2.0
 	for i in shown:
 		var r := Rect2(Vector2(x0 + STEP * float(i), y), BACK)
-		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.67), 4.0, 0.0, RADIUS)
-		GiltDraw.box(self, r, Color("0f0c0b"), Color.TRANSPARENT, RADIUS)
+		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.67), 4.0, 0.0, rad)
 		if t != null:
-			GiltDraw.tex_cover(self, t, r.grow(-1.0), CardBack.style().get("tint", Color.WHITE))
-		GiltDraw.box(self, r, Color.TRANSPARENT, Color(0.831, 0.686, 0.416, 0.6), RADIUS)
+			GiltCardFace.draw_back_in(self, r, rad)
+		else:
+			GiltDraw.box(self, r, Color("0f0c0b"), Color(0.831, 0.686, 0.416, 0.6), rad)

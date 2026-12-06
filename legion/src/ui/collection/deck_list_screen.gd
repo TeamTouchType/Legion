@@ -1,12 +1,12 @@
 class_name DeckListScreen
 extends Control
 ## The Decks page (Gilt redesign, owner 5 Dec 2026, deck-list.png; owner answer 6: Decks = this page,
-## clicking a deck opens the deck builder). The top bar with the COLLECTION · DECKS tabs; "MY DECKS · N" /
-## "STRUCTURE · 12" segments, a deck search and Sort; a grid of deck tiles (the showcase card's art, the
-## main race pennant, name, the structure deck's theme, its Types, Main and Extra counts, the record and
-## last game from the player's statistics when there are any, a warning for a deck that cannot be played)
-## and the dashed New Deck tile; on the right the Selected Deck panel (rename pencil, Types, three fanned
-## cards, Main / Extra / Record / Avg cost, recent games, Edit Deck, Copy, Delete).
+## clicking a deck opens the deck builder; owner feedback 6 Dec 2026, D2 / D11 / D12). The top bar with the
+## COLLECTION · DECKS tabs; "MY DECKS · N" / "STRUCTURE · 12" segments, a deck search and Sort; a grid of
+## compact deck tiles, four to a row (the showcase card's art, the name, Main and Extra counts, the record
+## from the player's statistics when there is one, a warning for a deck that cannot be played) led by the
+## dashed New Deck tile; on the right the Selected Deck panel (rename pencil, the editable description,
+## three fanned cards, Main / Extra / Record, the deck composition (DeckStats), Edit Deck, Copy, Delete).
 ##
 ## Click a tile to select it; click it again, double-click it, press Enter or Edit Deck to open it in the
 ## deck builder. A structure deck is read only: Copy opens a copy in the builder. Every deck operation of
@@ -22,8 +22,13 @@ signal collection_requested
 signal open_requested(deck_name: String, cards: Array, kind: String)
 
 const PANEL_W := 372
-const TILE := Vector2(350, 340)
-const TILE_GAP := 24
+## Deck tiles (D11: smaller, four to a row, more than four rows in view) and the gap between them.
+const TILE := Vector2(262, 150)
+const TILE_GAP := 20
+## Tiles per grid row (the arrow keys move a row up or down by this).
+const COLS := 4
+## Height of a tile's art band.
+const COVER_H := 88.0
 const SORTS := ["Last played", "Name", "Cards"]
 
 var header: GiltTopBar
@@ -109,6 +114,7 @@ func _ready() -> void:
 	panel.delete_pressed.connect(func(): ask_delete())
 	panel.new_pressed.connect(func(): _open("", [], "new"))
 	panel.rename_submitted.connect(func(n: String): rename_selected(n))
+	panel.description_committed.connect(func(n: String, t: String): set_description(n, t))
 	row.add_child(panel)
 	refresh()
 
@@ -149,18 +155,19 @@ func _build_filters(left: VBoxContainer) -> void:
 
 # ------------------------------------------------------------------ data
 
-## The player's saved decks as {name, cards, structure: false, theme: ""}.
+## The player's saved decks as {name, cards, description, structure: false, theme: ""}.
 func my_decks() -> Array:
-	return DeckStore.list().map(func(d): return {"name": String(d["name"]), "cards": d["cards"], "structure": false, "theme": ""})
+	return DeckStore.list().map(func(d): return {"name": String(d["name"]), "cards": d["cards"],
+		"description": String(d.get("description", "")), "structure": false, "theme": ""})
 
 
-## The structure decks as {name, cards, structure: true, theme, index}.
+## The structure decks as {name, cards, description (the theme, read only), structure: true, theme, index}.
 func structure_decks() -> Array:
 	var out: Array = []
 	for i in _starters.size():
 		var s: Dictionary = _starters[i]
 		out.append({"name": String(s["name"]), "cards": s["main"] + s["extra"], "structure": true,
-			"theme": String(s.get("theme", "")), "index": i})
+			"theme": String(s.get("theme", "")), "description": String(s.get("theme", "")), "index": i})
 	return out
 
 
@@ -219,6 +226,11 @@ func refresh() -> void:
 	if _new_tile != null:
 		_new_tile.queue_free()
 		_new_tile = null
+	# D2: New Deck leads the grid.
+	if tab == "mine":
+		_new_tile = NewDeckTile.new()
+		_new_tile.pressed.connect(func(): _open("", [], "new"))
+		grid.add_child(_new_tile)
 	var decks := shown_decks()
 	for d in decks:
 		var t := DeckCard.new(d, deck_stats(String(d["name"])))
@@ -227,10 +239,6 @@ func refresh() -> void:
 		t.double_clicked.connect(func(): select_deck(dd); open_selected())
 		grid.add_child(t)
 		_tiles.append(t)
-	if tab == "mine":
-		_new_tile = NewDeckTile.new()
-		_new_tile.pressed.connect(func(): _open("", [], "new"))
-		grid.add_child(_new_tile)
 	_empty.visible = decks.is_empty() and search.text.strip_edges() != ""
 	var keep := {}
 	if not selected.is_empty():
@@ -268,6 +276,11 @@ func new_tile() -> Control:
 	return _new_tile
 
 
+## The grid's tiles in order, the New Deck tile first on My decks (tests).
+func grid_tiles() -> Array:
+	return grid.get_children().filter(func(c): return not c.is_queued_for_deletion())
+
+
 func _on_tile_pressed(d: Dictionary) -> void:
 	if not selected.is_empty() and String(selected["name"]) == String(d["name"]) and bool(selected["structure"]) == bool(d["structure"]):
 		open_selected()
@@ -297,7 +310,7 @@ func copy_selected() -> void:
 		open_selected()
 		return
 	var n := free_name(String(selected["name"]) + " (copy)")
-	DeckStore.save_deck(n, selected["cards"])
+	DeckStore.save_deck(n, selected["cards"], String(selected.get("description", "")))
 	Sfx.play("confirm")
 	refresh()
 	for d in shown_decks():
@@ -329,10 +342,21 @@ func rename_selected(n: String) -> bool:
 		panel.show_rename_error("A deck named \"%s\" already exists." % to)
 		return false
 	var cards: Array = selected["cards"]
+	var desc := DeckStore.description_of(from)
 	DeckStore.delete_deck(from)
-	DeckStore.save_deck(to, cards)
-	selected = {"name": to, "cards": cards, "structure": false, "theme": ""}
+	DeckStore.save_deck(to, cards, desc)
+	selected = {"name": to, "cards": cards, "description": desc, "structure": false, "theme": ""}
 	refresh()
+	return true
+
+
+## Saves `text` as the description of saved deck `n` (the panel's description box). False for a structure
+## deck or a deck that no longer exists.
+func set_description(n: String, text: String) -> bool:
+	if n == "" or not DeckStore.set_description(n, text):
+		return false
+	if not selected.is_empty() and not bool(selected["structure"]) and String(selected["name"]) == n:
+		selected["description"] = DeckStore.description_of(n)
 	return true
 
 
@@ -388,6 +412,9 @@ func _input(event: InputEvent) -> void:
 		if panel.renaming():
 			panel.cancel_rename()
 			return
+		if panel.description_focused():
+			panel.release_description()
+			return
 		_on_back()
 
 
@@ -396,7 +423,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if ke == null or not ke.pressed or _modal_open():
 		return
 	var focus := get_viewport().gui_get_focus_owner()
-	if focus is LineEdit:
+	if focus is LineEdit or focus is TextEdit:
 		return
 	var decks := shown_decks()
 	if decks.is_empty():
@@ -409,8 +436,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match ke.keycode:
 		KEY_LEFT: step = -1
 		KEY_RIGHT: step = 1
-		KEY_UP: step = -3
-		KEY_DOWN: step = 3
+		KEY_UP: step = -COLS
+		KEY_DOWN: step = COLS
 		KEY_ENTER, KEY_KP_ENTER:
 			open_selected()
 			get_viewport().set_input_as_handled()
@@ -421,12 +448,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+
+
 # ------------------------------------------------------------------ tiles
 
-## A deck tile (deck-list.png "Deck"): 350 x 340, the cover (showcase card art fading into the panel) with
-## the race pennant, then the name, the theme (structure decks only), Type tags, a rule, the Main / Extra
-## counts with the record or a warning, and the last game when recorded. Selected: a pale gold line and
-## glow. Emits `pressed` and `double_clicked`.
+## A deck tile (D11, owner 6 Dec 2026: smaller, less dead space): 262 x 150, the cover band (the showcase
+## card's art fading into the panel), then the name and, under a faint rule, the Main / Extra counts with the
+## record or why the deck cannot be played. Selected: a pale gold line and glow. Emits `pressed` and
+## `double_clicked`.
 class DeckCard extends BaseButton:
 	signal double_clicked
 
@@ -434,7 +463,6 @@ class DeckCard extends BaseButton:
 	var stats: Dictionary = {}
 	var selected := false
 	var _art: Texture2D
-	var _race := ""
 	var _hover := false
 	var _name: Label
 
@@ -449,44 +477,27 @@ class DeckCard extends BaseButton:
 		var show := DeckFacts.showcase(cards, 1)
 		if not show.is_empty():
 			_art = CardArt.texture_for({"id": int(show[0])})
-		_race = DeckFacts.main_race(cards)
 		var info := VBoxContainer.new()
 		info.name = "Info"
-		info.add_theme_constant_override("separation", 10)
+		info.add_theme_constant_override("separation", 8)
 		info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info.anchor_right = 1.0
 		info.anchor_bottom = 1.0
-		info.offset_left = 20
-		info.offset_right = -20
-		info.offset_top = 150 + 4
-		info.offset_bottom = -18
+		info.offset_left = 16
+		info.offset_right = -16
+		info.offset_top = COVER_H - 6.0
+		info.offset_bottom = -10
 		add_child(info)
-		_name = Gilt.heading(String(d["name"]).to_upper(), 17, Gilt.IVORY, 2.0)
+		_name = Gilt.heading(String(d["name"]).to_upper(), 15, Gilt.IVORY, 1.5)
+		_name.name = "Name"
 		_name.clip_text = true
 		_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		info.add_child(_name)
-		if String(d.get("theme", "")) != "":
-			var th := Gilt.body(String(d["theme"]), 15, Gilt.MUTED)
-			th.clip_text = true
-			th.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			info.add_child(th)
-		var tags := HBoxContainer.new()
-		tags.add_theme_constant_override("separation", 6)
-		tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for t in DeckFacts.types(cards, 2):
-			tags.add_child(GiltTag.new(String(t), "", Gilt.type_color(String(t)), Gilt.type_icon(String(t))))
-		info.add_child(tags)
 		var sp := Control.new()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info.add_child(sp)
-		var meta := Meta.new(cards, stats)
-		info.add_child(meta)
-		var when := ""
-		if int(stats.get("last", 0)) > 0:
-			when = "Played " + CollectionUi.ago(int(stats["last"]))
-		if when != "":
-			info.add_child(Gilt.eyebrow(when, 12, Gilt.DIM, 0.5))
+		info.add_child(Meta.new(cards, stats))
 		mouse_entered.connect(func(): _hover = true; queue_redraw())
 		mouse_exited.connect(func(): _hover = false; queue_redraw())
 
@@ -497,6 +508,14 @@ class DeckCard extends BaseButton:
 		selected = on
 		_name.add_theme_color_override("font_color", Gilt.GOLD_L if on else Gilt.IVORY)
 		queue_redraw()
+
+	## The tile's texts (tests: what a tile shows).
+	func texts() -> Array:
+		var out: Array = []
+		for l in find_children("*", "Label", true, false):
+			if (l as Label).visible and (l as Label).text != "":
+				out.append((l as Label).text)
+		return out
 
 	func _gui_input(e: InputEvent) -> void:
 		var mb := e as InputEventMouseButton
@@ -509,23 +528,17 @@ class DeckCard extends BaseButton:
 		if selected:
 			GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.27), 12.0, 0.0, 4.0)
 		else:
-			GiltDraw.shadow(self, r, Color(0, 0, 0, 0.6), 12.0, 10.0, 4.0)
+			GiltDraw.shadow(self, r, Color(0, 0, 0, 0.6), 12.0, 8.0, 4.0)
 		GiltDraw.panel(self, r, Gilt.PANEL_FILL, 0.14, Color.TRANSPARENT, 4.0)
-		var cover := Rect2(0, 0, size.x, 150)
+		var cover := Rect2(0, 0, size.x, COVER_H)
 		draw_rect(cover.grow(-1.0), Color("0f0c0b"))
 		if _art != null:
-			GiltDraw.tex_cover(self, _art, cover.grow(-1.0), Color.WHITE, Vector2(0.5, 0.2))
+			GiltDraw.tex_cover(self, _art, cover.grow(-1.0), Color.WHITE, Vector2(0.5, 0.22))
 		var c0 := Color(0.067, 0.055, 0.047, 0.0)
 		var c1 := Color(0.067, 0.055, 0.047, 0.95)
-		var y0 := cover.size.y * 0.35
+		var y0 := cover.size.y * 0.3
 		draw_polygon(PackedVector2Array([Vector2(1, y0), Vector2(size.x - 1, y0), Vector2(size.x - 1, cover.end.y), Vector2(1, cover.end.y)]),
 			PackedColorArray([c0, c0, c1, c1]))
-		# The race pennant (grey and empty for a deck without a race).
-		var ic := Gilt.race_icon(_race)
-		var pr := Rect2(18, 0, 36, 66)
-		GiltDraw.tex(self, Gilt.part("pennant") if ic != null else Gilt.part("pennant_plain"), pr)
-		if ic != null:
-			GiltDraw.tex_fit(self, ic, Rect2(pr.position.x + 9, 24, 18, 18))
 		var edge := Gilt.LINE
 		var w := 1.0
 		if selected:
@@ -534,7 +547,7 @@ class DeckCard extends BaseButton:
 		elif _hover:
 			edge = Color(Gilt.GOLD_HI, 0.7)
 		GiltDraw.box(self, r, Color.TRANSPARENT, edge, 4.0, w)
-		GiltDraw.ornaments(self, r, 8.0)
+		GiltDraw.ornaments(self, r, 7.0)
 
 
 	## The counts line of a tile: "12 main  3 extra" and, at the right, the record (crossed swords) or why
@@ -546,28 +559,29 @@ class DeckCard extends BaseButton:
 		var warn := ""
 
 		func _init(cards: Array, st: Dictionary) -> void:
+			name = "Meta"
 			var c := DeckFacts.counts(cards)
 			main = c["main"]
 			extra = c["extra"]
 			warn = DeckFacts.problem(cards)
 			if not st.is_empty() and int(st.get("w", 0)) + int(st.get("l", 0)) > 0:
 				record = "%d – %d" % [int(st["w"]), int(st["l"])]
-			custom_minimum_size = Vector2(0, 33)
+			custom_minimum_size = Vector2(0, 30)
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		func _draw() -> void:
 			GiltDraw.hline(self, Vector2(0, 0.5), Vector2(size.x, 0.5), Color(0.788, 0.631, 0.369, 0.25), Color(0.788, 0.631, 0.369, 0.0))
 			var hf := Gilt.heading_font(2.0)
 			var lf := Gilt.label_font(0.5)
-			var y := 27.0
+			var y := 24.0
 			var x := 0.0
 			var main_col := Color("f07a6a") if warn == "Empty" else Gilt.GOLD_L
-			GiltDraw.text(self, hf, Vector2(x, y), str(main), 17, main_col, 0.0)
-			x += hf.get_string_size(str(main), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4.0
+			GiltDraw.text(self, hf, Vector2(x, y), str(main), 16, main_col, 0.0)
+			x += hf.get_string_size(str(main), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0
 			draw_string(lf, Vector2(x, y), "main", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Gilt.DIM)
-			x += lf.get_string_size("main", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
-			GiltDraw.text(self, hf, Vector2(x, y), str(extra), 17, Color("9fb0ff"), 0.0)
-			x += hf.get_string_size(str(extra), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4.0
+			x += lf.get_string_size("main", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12.0
+			GiltDraw.text(self, hf, Vector2(x, y), str(extra), 16, Color("9fb0ff"), 0.0)
+			x += hf.get_string_size(str(extra), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0
 			draw_string(lf, Vector2(x, y), "extra", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Gilt.DIM)
 			var right := warn if warn != "" else record
 			if right == "":
@@ -582,7 +596,7 @@ class DeckCard extends BaseButton:
 				draw_texture_rect(ic, Rect2(rx - 19.0, y - 13.0, 13, 13), false, col if warn != "" else Gilt.GOLD)
 
 
-## The dashed New Deck tile (deck-list.png): a 56 px ring with a plus and NEW DECK.
+## The dashed New Deck tile (deck-list.png), the first of the grid (D2): a 48 px ring with a plus and NEW DECK.
 class NewDeckTile extends BaseButton:
 	var _hover := false
 
@@ -593,14 +607,14 @@ class NewDeckTile extends BaseButton:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_theme_constant_override("separation", 22)
+		v.add_theme_constant_override("separation", 16)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(v)
-		var ring := CollectionUi.Ring.new("plus", 56.0, 22.0)
+		var ring := CollectionUi.Ring.new("plus", 48.0, 20.0)
 		ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ring)
-		var t := Gilt.heading("NEW DECK", 16, Gilt.PARCH, 3.0, false)
+		var t := Gilt.heading("NEW DECK", 15, Gilt.PARCH, 3.0, false)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(t)
 		mouse_entered.connect(func(): _hover = true; queue_redraw())
@@ -618,16 +632,23 @@ class NewDeckTile extends BaseButton:
 
 # ------------------------------------------------------------------ the panel
 
-## The Selected Deck panel (deck-list.png): SELECTED DECK, the name with the rename pencil, Types (and the
-## main race), three fanned cards, the Main / Extra / Record / Avg cost boxes (Record only when games are
-## recorded), RECENT GAMES (when recorded), EDIT DECK, then Copy and Delete (a structure deck: Copy only).
-## With no saved deck at all it shows the empty state and New Deck.
+## The Selected Deck panel (deck-list.png, owner feedback 6 Dec 2026 D12): SELECTED DECK, the name with the
+## rename pencil, the description box (editable for a saved deck, saved as typed; a structure deck shows its
+## theme, read only), three fanned cards (C4: they do not turn over on hover), the Main / Extra / Record
+## boxes (Record only when games are recorded), the deck composition (DeckStats: cost curve and average,
+## Types, races, categories), EDIT DECK, then Copy and Delete (a structure deck: Copy Deck only).
+## With no saved deck at all it shows the empty state.
 class DeckPanel extends GiltPanel:
 	signal edit_pressed
 	signal copy_pressed
 	signal delete_pressed
 	signal new_pressed
 	signal rename_submitted(new_name: String)
+	## The description box of saved deck `deck_name` was edited to `text`.
+	signal description_committed(deck_name: String, text: String)
+
+	## Size of a fanned card (the Gilt card's aspect).
+	const FAN_CARD := Vector2(146, 206.4)
 
 	var deck: Dictionary = {}
 	var _body: VBoxContainer
@@ -636,10 +657,10 @@ class DeckPanel extends GiltPanel:
 	var _rename: LineEdit
 	var _rename_err: Label
 	var _pencil: GiltRoundButton
-	var _tags: HBoxContainer
+	var _desc: DeckDescription
 	var _fan: Control
 	var _boxes: GridContainer
-	var _recent: VBoxContainer
+	var _stats: DeckStats
 	var edit_button: GiltButton
 	var copy_button: GiltButton
 	var delete_button: GiltButton
@@ -649,7 +670,7 @@ class DeckPanel extends GiltPanel:
 		name = "DeckPanel"
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 14)
+		v.add_theme_constant_override("separation", 12)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(v)
 		v.add_child(Gilt.eyebrow("SELECTED DECK", 12, Gilt.GOLD, 4.0))
@@ -658,7 +679,7 @@ class DeckPanel extends GiltPanel:
 		v.add_child(_empty)
 		_body = VBoxContainer.new()
 		_body.name = "DeckBody"
-		_body.add_theme_constant_override("separation", 14)
+		_body.add_theme_constant_override("separation", 12)
 		_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(_body)
@@ -692,14 +713,18 @@ class DeckPanel extends GiltPanel:
 		_rename_err = Gilt.eyebrow("", 13, Color("f08a7a"), 0.5)
 		_rename_err.visible = false
 		_body.add_child(_rename_err)
-		_tags = HBoxContainer.new()
-		_tags.add_theme_constant_override("separation", 6)
-		_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_body.add_child(_tags)
+		_desc = DeckDescription.new()
+		_desc.max_lines = 3
+		_desc.committed.connect(func(t: String):
+			if not deck.is_empty() and not bool(deck["structure"]):
+				deck["description"] = t
+				description_committed.emit(String(deck["name"]), t))
+		_body.add_child(_desc)
 		_fan = Control.new()
 		_fan.name = "KeyCards"
-		_fan.custom_minimum_size = Vector2(0, 250)
+		_fan.custom_minimum_size = Vector2(0, 236)
 		_fan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fan.resized.connect(func(): _place_fan())
 		_body.add_child(_fan)
 		_boxes = GridContainer.new()
 		_boxes.columns = 2
@@ -707,11 +732,8 @@ class DeckPanel extends GiltPanel:
 		_boxes.add_theme_constant_override("v_separation", 8)
 		_boxes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_body.add_child(_boxes)
-		_recent = VBoxContainer.new()
-		_recent.name = "RecentGames"
-		_recent.add_theme_constant_override("separation", 6)
-		_recent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_body.add_child(_recent)
+		_stats = DeckStats.new()
+		_body.add_child(_stats)
 		var sp := Control.new()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -719,7 +741,7 @@ class DeckPanel extends GiltPanel:
 		edit_button = GiltButton.new("Edit deck", "primary")
 		edit_button.name = "EditDeck"
 		edit_button.custom_minimum_size.x = 324
-		edit_button.height = 58.0
+		edit_button.height = 56.0
 		edit_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		edit_button.pressed.connect(func(): edit_pressed.emit())
 		_body.add_child(edit_button)
@@ -744,8 +766,10 @@ class DeckPanel extends GiltPanel:
 		delete_button.pressed.connect(func(): delete_pressed.emit())
 		acts.add_child(delete_button)
 
-	## Shows deck `d` ({} with `no_decks`: the empty state) and its statistics `st`.
+	## Shows deck `d` ({} with `no_decks`: the empty state) and its statistics `st`. A description still
+	## being typed for the deck shown before is saved first.
 	func show_deck(d: Dictionary, st: Dictionary, no_decks: bool) -> void:
+		_desc.commit()
 		deck = d
 		cancel_rename()
 		_empty.visible = d.is_empty() and no_decks
@@ -756,33 +780,20 @@ class DeckPanel extends GiltPanel:
 		var structure := bool(d["structure"])
 		_name.text = String(d["name"]).to_upper()
 		_pencil.visible = not structure
-		for c in _tags.get_children():
-			c.queue_free()
-		for t in DeckFacts.types(cards, 2):
-			_tags.add_child(GiltTag.new(String(t), "", Gilt.type_color(String(t)), Gilt.type_icon(String(t))))
-		var race := DeckFacts.main_race(cards)
-		if race != "":
-			_tags.add_child(GiltTag.new(race, "", Gilt.GOLD, Gilt.race_icon(race)))
+		var desc := String(d.get("description", ""))
+		_desc.set_value(desc, structure)
+		_desc.visible = not structure or desc != ""
 		_build_fan(cards)
 		for c in _boxes.get_children():
 			c.queue_free()
 		var c := DeckFacts.counts(cards)
 		var games := int(st.get("w", 0)) + int(st.get("l", 0))
-		_boxes.columns = 2 if games > 0 else 3
-		_boxes.add_child(Box.new("Main deck" if games > 0 else "Main", str(c["main"])))
-		_boxes.add_child(Box.new("Extra deck" if games > 0 else "Extra", str(c["extra"])))
+		_boxes.columns = 3 if games > 0 else 2
+		_boxes.add_child(Box.new("Main" if games > 0 else "Main deck", str(c["main"])))
+		_boxes.add_child(Box.new("Extra" if games > 0 else "Extra deck", str(c["extra"])))
 		if games > 0:
 			_boxes.add_child(Box.new("Record", "%d – %d" % [int(st["w"]), int(st["l"])]))
-		var avg := DeckFacts.avg_cost(cards)
-		_boxes.add_child(Box.new("Avg cost", ("%.1f AP" % avg) if avg > 0.0 else "–"))
-		for r in _recent.get_children():
-			r.queue_free()
-		var recent: Array = st.get("recent", [])
-		_recent.visible = not recent.is_empty()
-		if not recent.is_empty():
-			_recent.add_child(GiltSection.new("Recent games"))
-			for g in recent:
-				_recent.add_child(GameRow.new(g))
+		_stats.set_cards(cards)
 		edit_button.text = "Copy deck" if structure else "Edit deck"
 		copy_button.visible = not structure
 		delete_button.visible = not structure
@@ -793,21 +804,34 @@ class DeckPanel extends GiltPanel:
 		var ids := DeckFacts.showcase(cards, 3)
 		if ids.is_empty():
 			return
-		# deck-list.png "Key Cards": left (7, 38) turned -7°, right (165, 19) turned 7°, the first on top.
-		var spots := [[Vector2(7, 38), -7.0], [Vector2(165, 19), 7.0], [Vector2(86, 20), 0.0]]
+		# The first card in the middle and on top; the second to the left turned -7°, the third to the right
+		# turned 7° (deck-list.png "Key Cards", scaled to FAN_CARD).
 		var order := [1, 2, 0] if ids.size() >= 3 else ([1, 0] if ids.size() == 2 else [0])
-		var shift := Vector2(maxf(0.0, (size.x - padding.x - padding.z - 324.0) / 2.0), 0)
 		for k in order.size():
 			var idx: int = order[k]
-			var spot: Array = spots[k if ids.size() >= 3 else (k + 1 if ids.size() == 2 else 2)]
 			var w := CardWidget.new().setup(MatchView.def_view(int(ids[idx])), "hand")
 			w.auto_hover = false
-			w.flip_on_hover = true
-			w.mouse_filter = Control.MOUSE_FILTER_PASS
-			w.position = (spot[0] as Vector2) + shift
+			w.flip_on_hover = false
+			w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			GameUi.resize_card(w, FAN_CARD)
 			w.pivot_offset = Vector2.ZERO
-			w.rotation = deg_to_rad(float(spot[1]))
+			w.set_meta("slot", k if ids.size() >= 3 else (k + 1 if ids.size() == 2 else 2))
 			_fan.add_child(w)
+		_place_fan()
+
+	## Lays the fanned cards out across the panel's width.
+	func _place_fan() -> void:
+		var spots := [[Vector2(-76, 17), -7.0], [Vector2(76, 0), 7.0], [Vector2(0, 2), 0.0]]
+		var cx := (_fan.size.x - FAN_CARD.x) / 2.0
+		for w in _fan.get_children():
+			if w.is_queued_for_deletion():
+				continue
+			var spot: Array = spots[int(w.get_meta("slot", 2))]
+			# Sized here, in the tree: a size set before that is lost to the kind's own size.
+			GameUi.resize_card(w as CardWidget, FAN_CARD)
+			(w as Control).pivot_offset = Vector2.ZERO
+			(w as Control).position = Vector2(cx, 0) + (spot[0] as Vector2)
+			(w as Control).rotation = deg_to_rad(float(spot[1]))
 
 	## Turns the name into the rename field (the pencil).
 	func begin_rename() -> void:
@@ -838,6 +862,23 @@ class DeckPanel extends GiltPanel:
 	func rename_field() -> LineEdit:
 		return _rename
 
+	## The description box.
+	func description_box() -> DeckDescription:
+		return _desc
+
+	## True while the description is being typed in.
+	func description_focused() -> bool:
+		return _desc.has_focus()
+
+	## Leaves the description box (saving what was typed).
+	func release_description() -> void:
+		_desc.release_focus()
+		_desc.commit()
+
+	## The deck composition block.
+	func stats() -> DeckStats:
+		return _stats
+
 	## The value boxes' captions (tests).
 	func box_captions() -> Array:
 		return _boxes.get_children().filter(func(b): return not b.is_queued_for_deletion()).map(func(b): return (b as Box).caption)
@@ -853,7 +894,7 @@ class DeckPanel extends GiltPanel:
 		func _init(cap: String, val: String) -> void:
 			caption = cap
 			value = val
-			custom_minimum_size = Vector2(0, 60)
+			custom_minimum_size = Vector2(0, 56)
 			size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -861,32 +902,6 @@ class DeckPanel extends GiltPanel:
 			var r := Rect2(Vector2.ZERO, size)
 			GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.7), Color(0.788, 0.631, 0.369, 0.2), 3.0)
 			var lf := Gilt.label_font(2.5)
-			draw_string(lf, Vector2(12, 10 + lf.get_ascent(11)), caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Gilt.GOLD)
+			draw_string(lf, Vector2(12, 9 + lf.get_ascent(11)), caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Gilt.GOLD)
 			var hf := Gilt.heading_font(2.0)
-			GiltDraw.text(self, hf, Vector2(12, size.y - 13.0), value, 18, Gilt.IVORY, 0.0)
-
-	## One recent game: a W / L badge, the mode, and the turns and when at the right.
-	class GameRow extends Control:
-		var game: Dictionary = {}
-
-		func _init(g: Dictionary) -> void:
-			game = g
-			custom_minimum_size = Vector2(0, 36)
-			mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-		func _draw() -> void:
-			var r := Rect2(Vector2.ZERO, size)
-			GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.5), Color.TRANSPARENT, 2.0)
-			var won = game.get("won")
-			var col := Gilt.GOOD if won == true else (Color("f07a6a") if won == false else Gilt.MUTED)
-			var br := Rect2(10, (size.y - 22.0) / 2.0, 22, 22)
-			GiltDraw.box(self, br, Color(col, 0.13), Color(col, 0.53), 2.0)
-			var hf := Gilt.heading_font(0.0)
-			GiltDraw.text_centered(self, hf, br, "W" if won == true else ("L" if won == false else "–"), 11, col, 0.0)
-			var bf := Gilt.body_font()
-			var y := (size.y - (bf.get_ascent(14) + bf.get_descent(14))) / 2.0 + bf.get_ascent(14)
-			draw_string(bf, Vector2(42, y), String(DeckFacts.MODE_NAMES.get(String(game.get("mode", "")), "Game")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Gilt.PARCH)
-			var lf := Gilt.label_font(0.5)
-			var right := "%d turns  ·  %s" % [int(game.get("turns", 0)), CollectionUi.ago(int(game.get("t", 0)))]
-			var tw := lf.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			draw_string(lf, Vector2(size.x - 10.0 - tw, y), right, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Gilt.DIM)
+			GiltDraw.text(self, hf, Vector2(12, size.y - 12.0), value, 18, Gilt.IVORY, 0.0)

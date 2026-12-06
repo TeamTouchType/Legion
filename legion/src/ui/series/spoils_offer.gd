@@ -1,129 +1,123 @@
 class_name SpoilsOffer
 extends Control
 ## The offered cards of "Choose your spoils" (draft-rewards.png), shared by the rewards' Draft a card offer,
-## the pre-series draft and the draft bonus card: big Gilt cards side by side (320.9 x 453.6, 64 px apart,
-## shrinking to fit), the chosen one raised 20 px in a warm glow, the others at 82 %; under each its kind
-## line ("UNIT · WARRIOR", "FUSION · EXTRA DECK"). Hovering a card flips it to its rules (CardWidget
-## flip_on_hover). A click chooses a card; a double click (or a click on the chosen one) claims it.
-## A new offer can flip in card by card (reveal).
+## the pre-series draft and the draft bonus card: big Gilt cards side by side, as big as the rect allows with a
+## tight GAP between them (owner, 6 Dec 2026, P11: bigger cards, less space), centred in the rect.
+##
+## Clicking a card claims it (P8): `card_claimed(index)` is emitted on a left click, or on ui_accept while the
+## card has keyboard focus. There is no selection state and no selected glow; hovering (or focusing) a card
+## lights the card's own thin hover halo, and the mouse flips it to its rules (CardWidget flip_on_hover).
+## No category / race caption under the cards (P7: the card shows both). A new offer can flip in card by
+## card (reveal); once a card is claimed the others can fold away (fold_others).
+##
+##     var offer := SpoilsOffer.new(views)
+##     offer.card_claimed.connect(func(i: int): send({"t": "draft_pick", "index": i}))
 
+## Card `index` was claimed (left click, or ui_accept on the focused card). A second claim within
+## CLAIM_LOCK_MS of the last one is swallowed (a double click claims once).
+signal card_claimed(index: int)
+## Deprecated (6 Dec 2026, P8: an offer has no selection any more). Never emitted; declared so older callers
+## still parse. Connect to card_claimed.
 signal selection_changed(index: int)
+## Deprecated (6 Dec 2026, P8). Never emitted; connect to card_claimed.
 signal activated(index: int)
 
+## The design's card size (draft-rewards.png): the reference the fit scales from.
 const CARD := Vector2(320.9, 453.6)
-const GAP := 64.0
-const RAISE := 20.0
-const CAPTION_GAP := 22.0
-const CAPTION_H := 24.0
-const REST_ALPHA := 0.82
+## The space between two offered cards (design 64; owner P11: tight but comfortable).
+const GAP := 30.0
+## The largest card, as a multiple of CARD (a lone or wide offer does not grow without end).
+const MAX_K := 1.4
+## The smallest card, as a multiple of CARD.
+const MIN_K := 0.3
+## Room kept above and below the cards for their hover halo.
+const HALO_PAD := 8.0
+## Seconds between two cards' flips in reveal().
 const FLIP := 0.12
+## A claim within this many ms of the previous one is ignored (double click, key repeat).
+const CLAIM_LOCK_MS := 600
 
+## The offered cards' views.
 var views: Array = []
-var selected := -1
+## The CardWidgets, in offer order.
 var cards: Array = []
-var captions: Array = []
+## The size every card is laid out at (see _fit_size).
 var card_size := CARD
-var _raise: Array = []
-var _glow_tex: GradientTexture2D
-var _last_click := {}
+## Vertical placement of the cards in the rect: 0 top, 0.5 centred, 1 bottom.
+var v_align := 0.5
+## Deprecated (6 Dec 2026, P8): always -1, an offer has no selection. Kept for older callers.
+var selected := -1
+## The card claimed last (-1: none yet).
+var claimed := -1
+var _claimed_at := -100000
 
 
-## `views`: card views to offer; `sel`: the card chosen at first (-1 none).
-func _init(p_views: Array = [], sel: int = -1) -> void:
+## `p_views`: the card views to offer. `_sel` is ignored (kept for older callers: there is no selection).
+func _init(p_views: Array = [], _sel: int = -1) -> void:
 	name = "Offer"
 	views = p_views
-	selected = sel
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_glow_tex = GradientTexture2D.new()
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 1.0])
-	g.colors = PackedColorArray([Color(0.941, 0.753, 0.416, 0.33), Color(0.941, 0.753, 0.416, 0.0)])
-	_glow_tex.gradient = g
-	_glow_tex.fill = GradientTexture2D.FILL_RADIAL
-	_glow_tex.fill_from = Vector2(0.5, 0.5)
-	_glow_tex.fill_to = Vector2(1.0, 0.5)
-	_glow_tex.width = 128
-	_glow_tex.height = 128
 	for i in views.size():
 		var w := CardWidget.new().setup(views[i], "big")
+		w.name = "OfferCard%d" % i
 		w.flip_on_hover = true
 		w.hover_sound = true
-		w.auto_hover = false
+		w.focus_mode = Control.FOCUS_ALL
 		var idx := i
-		w.pressed.connect(func(_w): _click(idx))
+		w.pressed.connect(func(_w): claim(idx))
+		w.gui_input.connect(func(e: InputEvent): _key_input(w, idx, e))
+		# Keyboard / gamepad: the focused card shows the same hover halo as a hovered one. Focus taken by a
+		# mouse press (a click, a right-click to inspect) does not, so no card stays lit like a selection.
+		w.focus_entered.connect(func(): w.hovered = not _mouse_pressed())
+		w.focus_exited.connect(func(): w.hovered = false)
 		add_child(w)
 		cards.append(w)
-		var cap := Gilt.eyebrow(kind_line(views[i]), 13, Gilt.MUTED, 3.5)
-		cap.name = "Kind%d" % i
-		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		add_child(cap)
-		captions.append(cap)
-		_raise.append(1.0 if i == sel else 0.0)
-	resized.connect(_layout)
-	_apply()
 
 
-## The kind line under an offered card: its category, then the Race of a unit or "Extra Deck" for a Fusion,
-## Arcane or Spirit card (owner, 5 Dec 2026: no rarity).
-static func kind_line(v: Dictionary) -> String:
-	var cat := String(v.get("category", ""))
-	var word := String({"fusion": "Fusion", "arcane": "Arcane", "spirit": "Spirit"}.get(cat, UIStyle.CATEGORY_NAMES.get(cat, cat.capitalize())))
-	if cat in ["fusion", "arcane", "spirit"]:
-		return ("%s · Extra Deck" % word).to_upper()
-	var race := String(v.get("race", ""))
-	if cat in ["unit", "basic_unit"] and race != "":
-		return ("%s · %s" % [word, race]).to_upper()
-	return word.to_upper()
-
-
-func select(i: int, notify: bool = true) -> void:
-	if i == selected:
-		return
-	selected = i
-	for k in cards.size():
-		_ease_raise(k, 1.0 if k == i else 0.0)
-	_apply()
-	if notify:
-		selection_changed.emit(i)
-
-
-func _click(i: int) -> void:
-	var now := Time.get_ticks_msec()
-	var again := i == selected and now - int(_last_click.get(i, -100000)) < 450
-	_last_click[i] = now
-	if again:
-		activated.emit(i)
-		return
-	if i != selected:
-		select(i)
-
-
-func _ease_raise(k: int, to: float) -> void:
-	if UIStyle.reduce_motion or not is_inside_tree():
-		_raise[k] = to
+func _notification(what: int) -> void:
+	# Laid out on entering the tree too: a rect set before the offer was added emits no resize.
+	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_READY:
 		_layout()
-		return
-	var tw := create_tween()
-	tw.tween_method(func(v):
-		_raise[k] = v
-		_layout(), float(_raise[k]), to, UIStyle.dur(0.16)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-func _apply() -> void:
-	for k in cards.size():
-		var on := k == selected
-		(cards[k] as CardWidget).modulate.a = 1.0 if on or selected < 0 else REST_ALPHA
-		(captions[k] as Label).add_theme_color_override("font_color", Gilt.GOLD_L if on else Gilt.MUTED)
-	queue_redraw()
+## Claims card `i` (as a click does): emits card_claimed unless the index is out of range or a claim was
+## made less than CLAIM_LOCK_MS ago. Returns true when the claim was emitted.
+func claim(i: int) -> bool:
+	if i < 0 or i >= cards.size():
+		return false
+	var now := Time.get_ticks_msec()
+	if claimed >= 0 and now - _claimed_at < CLAIM_LOCK_MS:
+		return false
+	claimed = i
+	_claimed_at = now
+	card_claimed.emit(i)
+	return true
 
 
-## Size of each card for this rect: the design size, shrunk to fit the width and the height.
+func _key_input(w: CardWidget, i: int, e: InputEvent) -> void:
+	if w.has_focus() and e.is_action_pressed("ui_accept") and not e.is_echo():
+		w.accept_event()
+		claim(i)
+
+
+static func _mouse_pressed() -> bool:
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+
+
+## Moves keyboard focus to the first card (gamepad / keyboard entry into the offer).
+func focus_first() -> void:
+	if not cards.is_empty() and (cards[0] as Control).is_inside_tree():
+		(cards[0] as Control).grab_focus()
+
+
+## Size of each card for this rect: as big as the width allows with GAP between the cards, capped by the
+## height (less the halo room) and by MAX_K. Fewer offers in the same rect give bigger cards.
 func _fit_size() -> Vector2:
 	var n := maxi(1, cards.size())
 	var room_w := (size.x - GAP * (n - 1)) / n
-	var room_h := size.y - RAISE - CAPTION_GAP - CAPTION_H
-	var k := minf(1.0, minf(room_w / CARD.x, room_h / CARD.y))
-	return (CARD * maxf(k, 0.3)).round()
+	var room_h := size.y - HALO_PAD * 2.0
+	var k := minf(MAX_K, minf(room_w / CARD.x, room_h / CARD.y))
+	return (CARD * maxf(k, MIN_K)).round()
 
 
 func _layout() -> void:
@@ -133,28 +127,12 @@ func _layout() -> void:
 	var n := cards.size()
 	var total := card_size.x * n + GAP * (n - 1)
 	var x0 := (size.x - total) / 2.0
+	var y0 := maxf(HALO_PAD, (size.y - card_size.y) * v_align)
 	for k in n:
 		var w: CardWidget = cards[k]
 		GameUi.resize_card(w, card_size)
-		var r: float = _raise[k]
-		w.position = Vector2(x0 + k * (card_size.x + GAP), RAISE - RAISE * r).round()
+		w.position = Vector2(x0 + k * (card_size.x + GAP), y0).round()
 		w.pivot_offset = card_size / 2.0
-		var cap: Label = captions[k]
-		cap.position = Vector2(w.position.x - 20.0, RAISE + card_size.y + CAPTION_GAP - RAISE * r)
-		cap.size = Vector2(card_size.x + 40.0, CAPTION_H)
-	queue_redraw()
-
-
-func _draw() -> void:
-	if selected < 0 or selected >= cards.size():
-		return
-	var w: CardWidget = cards[selected]
-	var c := w.position + card_size / 2.0
-	var gs := Vector2(card_size.x * 1.56, card_size.y * 1.27)
-	draw_texture_rect(_glow_tex, Rect2(c - gs / 2.0, gs), false)
-	# box-shadow: 0 0 28px #F0C06Aaa around the chosen card, and its drop shadow.
-	GiltDraw.shadow(self, Rect2(w.position, card_size), Color(0, 0, 0, 0.55), 22.0, 14.0, 10.0)
-	GiltDraw.shadow(self, Rect2(w.position, card_size), Color(0.941, 0.753, 0.416, 0.42), 24.0, 0.0, 10.0)
 
 
 ## A new offer's reveal: each card flips open (its width grows from a sliver) FLIP s after the one before,
@@ -165,14 +143,13 @@ func reveal(wait: float = 0.0) -> void:
 	for i in cards.size():
 		var cw: CardWidget = cards[i]
 		cw.modulate.a = 0.0
-		var rest := 1.0 if i == selected or selected < 0 else REST_ALPHA
 		var tw := cw.create_tween()
 		if wait > 0.0:
 			tw.tween_interval(wait)
 		if UIStyle.reduce_motion:
 			if i == 0:
 				tw.tween_callback(func(): Sfx.play("card_flip"))
-			tw.tween_property(cw, "modulate:a", rest, UIStyle.motion("reduced"))
+			tw.tween_property(cw, "modulate:a", 1.0, UIStyle.motion("reduced"))
 			continue
 		tw.tween_interval(UIStyle.dur(FLIP * i))
 		tw.tween_callback(func():
@@ -180,23 +157,22 @@ func reveal(wait: float = 0.0) -> void:
 				return
 			cw.pivot_offset = cw.size / 2.0
 			cw.scale = Vector2(0.04, 1.0)
-			cw.modulate.a = rest
+			cw.modulate.a = 1.0
 			Sfx.play("card_flip"))
 		tw.tween_property(cw, "scale", Vector2.ONE, UIStyle.dur(FLIP * 2.0)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## The other cards fade away once one is claimed (`idx`); the claimed one stays lit.
+## The other cards fade away once one is claimed (`idx`) and stop taking clicks; the claimed one stays.
 func fold_others(idx: int, sec: float) -> void:
 	for k in cards.size():
 		if k == idx:
 			continue
 		var cw: CardWidget = cards[k]
-		var cap: Label = captions[k]
+		cw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cw.focus_mode = Control.FOCUS_NONE
 		if UIStyle.reduce_motion or not is_inside_tree():
 			cw.modulate.a = 0.0
-			cap.modulate.a = 0.0
 			continue
 		var tw := create_tween().set_parallel(true)
 		tw.tween_property(cw, "modulate:a", 0.0, sec).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(cw, "scale", Vector2(0.92, 0.92), sec).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(cap, "modulate:a", 0.0, sec)

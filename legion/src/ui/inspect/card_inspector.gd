@@ -2,9 +2,11 @@ class_name CardInspector
 extends Control
 ## The Card Details modal (F03-01; Gilt redesign, owner 5 Dec 2026, card-details.png): a GiltModal 1140 x
 ## 740 with the eyebrow "CARD DETAILS · UNIT", the card's name and the round close button; the big card on
-## the left (it flips to its rules on hover outside a match) with its pips line under it, and on the right
-## the tags, ATK / DEF with their base, the RULES sections, a live card's statuses and modifiers, and the
-## TRANSFORMATION LINE; View Art (the full illustration) and, from the deck builder, Add To Deck.
+## the left with its pips line under it, and on the right the tags, ATK / DEF with their base, the RULES
+## sections, a live card's statuses and modifiers, and the TRANSFORMATION LINE; from the deck builder, Add
+## To Deck. Owner feedback 6 Dec 2026: the big card does not flip on hover (C4); clicking it opens the
+## full illustration (ArtViewer; the View Art button is gone, C5): a pointing hand and
+## the card's thin hover halo say it can be clicked.
 ## It only displays the redacted card view it is given; it never reads or changes game state, so opening
 ## it can never select, target, play or cancel anything.
 ##
@@ -38,8 +40,11 @@ var _pips: CardPips
 var _details: CardInfo
 var _transform: TransformPreview
 var _scroll: SmoothScroll
-var _view_art: GiltButton
 var _add: GiltButton
+## The pointer is over the big card (its hover halo shows: it opens the art).
+var _card_hover := false
+## The art viewer the card's click opened (null when none is open).
+var art_viewer: ArtViewer
 var _sig: int = 0
 ## Where the card came from (global rect; empty: no fly) and the flying copy while it moves.
 var _from: Rect2 = Rect2()
@@ -161,9 +166,19 @@ func add_button() -> GiltButton:
 	return _add
 
 
-## The View Art button.
-func view_art_button() -> GiltButton:
-	return _view_art
+## Opens the full illustration over the modal (the big card's click); null when the card has no art.
+func open_art() -> ArtViewer:
+	if _closing or not has_art():
+		return null
+	if art_viewer != null and is_instance_valid(art_viewer):
+		return art_viewer
+	art_viewer = ArtViewer.open(self, _card)
+	return art_viewer
+
+
+## True when the shown card has an illustration to open (the big card is then clickable).
+func has_art() -> bool:
+	return not _card.is_empty() and CardArt.texture_for(_card) != null
 
 
 ## The big card.
@@ -195,7 +210,9 @@ func show_card(c: Dictionary) -> void:
 	var face := c.duplicate()
 	face["face_up"] = true     # your own face-down Trap/Spell is read here, not drawn as a back
 	_card_widget.setup(face, "big")
-	_card_widget.flip_on_hover = not is_live(c)
+	_card_widget.flip_on_hover = false   # owner C4: the details show the front; the rules sit beside it
+	_card_widget.flip_t = 0.0
+	_card_widget.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if has_art() else Control.CURSOR_ARROW
 	_layout_card()
 	_modal.set_eyebrow("Card details · %s" % CollectionUi.category_word(c))
 	_modal.set_title(String(c.get("name", "")))
@@ -307,18 +324,20 @@ func _build() -> void:
 	_card_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_box.custom_minimum_size = CARD_SIZE
 	col.add_child(_card_box)
-	# card-details.png: a warm glow and a deep drop shadow under the big card.
+	# card-details.png: a deep drop shadow under the big card (owner C2: no wide glow; the card's own thin
+	# halo shows while the pointer is on it, a click opens its art).
 	_card_box.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, CARD_SIZE)
-		var rad := 24.0 * CARD_SIZE.x / GiltCardFace.W
-		GiltDraw.shadow(_card_box, r, Color(0, 0, 0, 0.8), 32.0, 16.0, rad)
-		GiltDraw.shadow(_card_box, r, Color(0.91, 0.706, 0.353, 0.2), 24.0, 0.0, rad))
+		GiltDraw.shadow(_card_box, r, Color(0, 0, 0, 0.8), 32.0, 16.0, GiltCardFace.radius_for(CARD_SIZE.x)))
 	_card_widget = CardWidget.new()
 	_card_widget.auto_hover = false
 	_card_widget.show_tooltip = false
-	# The card takes hover (status icons name themselves; it flips outside a match) but is not a button.
+	# The card takes hover (status icons name themselves) and a left click opens its art (C5).
 	_card_widget.mouse_filter = Control.MOUSE_FILTER_PASS
-	_card_widget.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	_card_widget.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_card_widget.pressed.connect(func(_w): open_art())
+	_card_widget.mouse_entered.connect(func(): _set_card_hover(has_art()))
+	_card_widget.mouse_exited.connect(func(): _set_card_hover(false))
 	_card_box.add_child(_card_widget)
 	_pips = CardPips.new()
 	_pips.name = "Pips"
@@ -347,10 +366,6 @@ func _build() -> void:
 		if not _closing and is_inside_tree():
 			CardInspector.open(get_parent(), v, Callable(), from, _opts))
 	info.add_child(_transform)
-	_view_art = GiltButton.new("View art", "secondary", "image")
-	_view_art.name = "ViewArt"
-	_view_art.pressed.connect(func(): ArtViewer.open(self, _card))
-	_modal.footer.add_child(_view_art)
 	if _opts.has("add"):
 		_add = GiltButton.new("Add to deck", "primary")
 		_add.name = "AddToDeck"
@@ -359,6 +374,19 @@ func _build() -> void:
 		_add.pressed.connect(_on_add)
 		_modal.footer.add_child(_add)
 	resized.connect(_relayout)
+
+
+## The pointer entered (`on`) or left the big card: its thin hover halo shows while its art can open.
+func _set_card_hover(on: bool) -> void:
+	if on == _card_hover:
+		return
+	_card_hover = on
+	_card_widget.hovered = on
+
+
+## True while the pointer rests on the big card and it shows its hover halo.
+func card_hovered() -> bool:
+	return _card_hover
 
 
 func _on_add() -> void:

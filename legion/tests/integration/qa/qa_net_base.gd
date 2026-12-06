@@ -111,8 +111,15 @@ func _end_client_turn(m: MatchEngine) -> void:
 	assert_bool(await _wait(func(): return m.active == 0 and m.turn == t + 1)).is_true()
 
 
+## Rebroadcasts the authority's state and, while the client is connected, waits until the client has
+## received it. Views are reliable and ordered on one channel, so everything sent before has arrived
+## too: client views and payloads read after _sync are never stale (T1, 6 Dec 2026).
 func _sync() -> void:
+	var n := client_payloads.size()
 	host._broadcast()
+	if host.remote_peer != 0:
+		assert_bool(await _wait(func(): return client_payloads.size() > n)) \
+			.override_failure_message("the client never received the host's broadcast").is_true()
 	await _wait(func(): return false, 10)
 
 
@@ -149,7 +156,9 @@ func _host_choose(texts: Array) -> void:
 	host.local_seat.send({"t": "choose", "id": pd["id"], "indices": _idx(pd, texts)})
 
 
-## Waits until seat p has a pending choice of `kind` and the client view reflects it.
+## Waits until seat p has a pending choice of `kind` and the client view reflects it (for the host's
+## choices too: the client then shows the same prompt as a wait, so reading cpend() right after this is
+## never stale; T1, 6 Dec 2026, a full-suite run read the client's previous prompt).
 func _await_pending(m: MatchEngine, p: int, kind: String, frames: int = 600) -> bool:
 	var ok := await _wait(func(): return m.pending.get("kind", "") == kind and m.pending["player"] == p, frames)
 	if not ok:
@@ -158,7 +167,22 @@ func _await_pending(m: MatchEngine, p: int, kind: String, frames: int = 600) -> 
 	var id: int = m.pending["id"]
 	if p == 1:
 		return await _wait(func(): return cpend().get("id", -1) == id and cpend().get("mine", false))
-	return await _wait(func(): return hpend().get("id", -1) == id)
+	return await _wait(func(): return hpend().get("id", -1) == id and (host.remote_peer == 0 or cpend().get("id", -1) == id))
+
+
+## Waits until the client's view has caught up with the authority `m`: the same pending choice (or
+## none) and the same last log entry for seat 1.
+func _await_client_caught_up(m: MatchEngine, frames: int = 600) -> bool:
+	return await _wait(func():
+		var mv: Dictionary = cview().get("match", {})
+		if mv.is_empty():
+			return false
+		var want := int(m.pending.get("id", -1)) if not m.pending.is_empty() else -1
+		if int((mv.get("pending", {}) as Dictionary).get("id", -1)) != want:
+			return false
+		var la: Array = MatchView.log_for(m, 1)
+		var lc: Array = mv.get("log", [])
+		return (int(la[-1]["seq"]) if not la.is_empty() else 0) == (int(lc[-1]["seq"]) if not lc.is_empty() else 0), frames)
 
 
 func _await_idle(m: MatchEngine) -> bool:

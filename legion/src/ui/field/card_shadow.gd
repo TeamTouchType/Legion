@@ -8,8 +8,8 @@ extends Control
 var blur: float = 10.0
 var dy: float = 4.0
 var col: Color = Color(0, 0, 0, 0.7)
-## Corner radius of the card it sits under.
-var radius: float = 4.0
+## Corner radius of the card it sits under; < 0 (the default): the card's own (GiltCardFace.radius_for).
+var radius: float = -1.0
 
 
 func _init(p_blur: float = 10.0, p_dy: float = 4.0, p_col: Color = Color(0, 0, 0, 0.7)) -> void:
@@ -42,4 +42,5 @@ func _draw() -> void:
 	var r := w.card_rect() if w != null else Rect2(Vector2.ZERO, size)
 	if w != null and w.view.is_empty():
 		return
-	GiltDraw.shadow(self, r.grow(-1.0), col, blur, dy, radius)
+	var rad := radius if radius >= 0.0 else GiltCardFace.radius_for(minf(r.size.x, r.size.y))
+	GiltDraw.shadow(self, r.grow(-1.0), col, blur, dy, maxf(0.0, rad - 1.0))

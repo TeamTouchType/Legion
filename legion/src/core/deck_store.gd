@@ -1,6 +1,8 @@
 class_name DeckStore
 extends RefCounted
-## Locally saved custom decks. Stored in user://decks.json as [{name, cards: [card ids]}].
+## Locally saved custom decks. Stored in user://decks.json as [{name, cards: [card ids], description}].
+## `description` (owner feedback 6 Dec 2026, D12) is the player's free text about the deck, multi-line, at
+## most MAX_DESCRIPTION characters; decks saved before it existed load with "".
 ## Main/Extra placement is decided by each card's category when a game starts, so a deck is
 ## one id list.
 ##
@@ -32,6 +34,8 @@ static func _default_path() -> String:
 const MAX_CARDS := 99
 ## Most Extra Deck (Fusion / Arcane / Spirit) cards, counted within MAX_CARDS.
 const MAX_EXTRA := 15
+## Most characters in a deck's description.
+const MAX_DESCRIPTION := 280
 
 
 static func list() -> Array:
@@ -43,15 +47,48 @@ static func list() -> Array:
 	var out := []
 	for e in d:
 		# L23: a deck saved with a transformation-only form (Symbiote Larva / Siphonophore) lists its base card.
-		out.append({"name": String(e.get("name", "Deck")), "cards": CardDB.sanitize_deck(e.get("cards", []))})
+		out.append({"name": String(e.get("name", "Deck")), "cards": CardDB.sanitize_deck(e.get("cards", [])),
+			"description": clean_description(e.get("description", ""))})
 	return out
 
 
-## Saves (or replaces by name) a deck.
-static func save_deck(name: String, cards: Array) -> void:
-	var decks := list().filter(func(e): return e["name"] != name)
-	decks.append({"name": name, "cards": cards.map(func(i): return int(i))})
+## Saves (or replaces by name) a deck. `description` null keeps the description the deck already has
+## under that name ("" for a new deck); a String replaces it (trimmed to MAX_DESCRIPTION).
+static func save_deck(name: String, cards: Array, description: Variant = null) -> void:
+	var all := list()
+	var desc := ""
+	for e in all:
+		if e["name"] == name:
+			desc = String(e["description"])
+	if description != null:
+		desc = clean_description(description)
+	var decks := all.filter(func(e): return e["name"] != name)
+	decks.append({"name": name, "cards": cards.map(func(i): return int(i)), "description": desc})
 	_write(decks)
+
+
+## The description of saved deck `name` ("" when it has none or does not exist).
+static func description_of(name: String) -> String:
+	for e in list():
+		if e["name"] == name:
+			return String(e["description"])
+	return ""
+
+
+## Sets the description of saved deck `name` and keeps its cards; false when there is no such deck.
+static func set_description(name: String, text: String) -> bool:
+	for e in list():
+		if e["name"] == name:
+			save_deck(name, e["cards"], text)
+			return true
+	return false
+
+
+## A description as stored: a String, at most MAX_DESCRIPTION characters (anything else is "").
+static func clean_description(v: Variant) -> String:
+	if not (v is String or v is StringName):
+		return ""
+	return String(v).left(MAX_DESCRIPTION)
 
 
 static func delete_deck(name: String) -> void:
