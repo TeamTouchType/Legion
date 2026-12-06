@@ -19,6 +19,7 @@ import publish_github  # noqa: E402
 
 UNIVERSAL = b"\xca\xfe\xba\xbe\x00\x00\x00\x02" + b"\0" * 16
 THIN = b"\xcf\xfa\xed\xfe" + b"\0" * 20
+VER = "1.2.3"
 GOOD_PCK_PATHS = ["res://.godot/imported/a.webp-1.s3tc.ctex", "res://.godot/imported/a.webp-1.etc2.ctex",
                   "res://src/ui/main.gd.remap", "res://data/cards.json"]
 
@@ -34,9 +35,9 @@ def make_pck(paths):
     return header + body
 
 
-def make_zip(path, drop=(), binary=UNIVERSAL, pck_paths=GOOD_PCK_PATHS, app=export_all.PLAYTEST_APP):
+def make_zip(path, drop=(), binary=UNIVERSAL, pck_paths=GOOD_PCK_PATHS, app=export_all.PLAYTEST_APP, ver=VER):
     with zipfile.ZipFile(path, "w") as z:
-        for name in export_all.macos_required(app):
+        for name in export_all.macos_required(app, ver):
             if name in drop:
                 continue
             if name.endswith("Contents/MacOS/" + app):
@@ -67,29 +68,35 @@ class ExportAllTest(unittest.TestCase):
 
     def test_good_macos_zip_has_no_problems(self):
         make_zip(self.zip)
-        self.assertEqual(export_all.check_macos_zip(self.zip), [])
+        self.assertEqual(export_all.check_macos_zip(self.zip, export_all.PLAYTEST_APP, VER), [])
 
     def test_missing_signature_is_reported(self):
-        sig = "Legion-playtest.app/Contents/_CodeSignature/CodeResources"
+        sig = "Legion-playtest-1.2.3.app/Contents/_CodeSignature/CodeResources"
         make_zip(self.zip, drop=(sig,))
-        self.assertIn("missing " + sig, export_all.check_macos_zip(self.zip))
+        self.assertIn("missing " + sig, export_all.check_macos_zip(self.zip, export_all.PLAYTEST_APP, VER))
 
     def test_single_architecture_binary_is_reported(self):
         make_zip(self.zip, binary=THIN)
-        self.assertTrue(any("universal" in p for p in export_all.check_macos_zip(self.zip)))
+        self.assertTrue(any("universal" in p for p in export_all.check_macos_zip(self.zip, export_all.PLAYTEST_APP, VER)))
 
     def test_excluded_paths_in_pck_are_reported(self):
         make_zip(self.zip, pck_paths=GOOD_PCK_PATHS + ["res://tests/unit/x_test.gd"])
-        self.assertTrue(any("excluded paths" in p for p in export_all.check_macos_zip(self.zip)))
+        self.assertTrue(any("excluded paths" in p for p in export_all.check_macos_zip(self.zip, export_all.PLAYTEST_APP, VER)))
 
     def test_s3tc_only_pck_is_reported(self):
         make_zip(self.zip, pck_paths=[GOOD_PCK_PATHS[0], GOOD_PCK_PATHS[3]])
-        self.assertTrue(any("texture format" in p for p in export_all.check_macos_zip(self.zip)))
+        self.assertTrue(any("texture format" in p for p in export_all.check_macos_zip(self.zip, export_all.PLAYTEST_APP, VER)))
+
+    def test_a_zip_of_the_unversioned_app_is_reported(self):
+        with zipfile.ZipFile(self.zip, "w") as z:
+            z.writestr("Legion-playtest.app/Contents/MacOS/Legion-playtest", UNIVERSAL)
+        self.assertIn("missing Legion-playtest-1.2.3.app/Contents/MacOS/Legion-playtest",
+                      export_all.check_macos_zip(self.zip, export_all.PLAYTEST_APP, VER))
 
     def test_garbage_file_is_reported_not_raised(self):
         with open(self.zip, "wb") as f:
             f.write(b"not a zip")
-        self.assertTrue(export_all.check_macos_zip(self.zip))
+        self.assertTrue(export_all.check_macos_zip(self.zip, export_all.PLAYTEST_APP, VER))
 
 
 class PublishMacosTest(unittest.TestCase):
@@ -125,7 +132,7 @@ class PublishMacosTest(unittest.TestCase):
             z.writestr("readme.txt", "x")
         result, out = self.run_asset()
         self.assertIsNone(result)
-        self.assertIn("missing Legion-playtest.app/Contents/MacOS/Legion-playtest", out)
+        self.assertIn("missing Legion-playtest-1.2.3.app/Contents/MacOS/Legion-playtest", out)
 
     def test_good_zip_is_returned_with_its_time(self):
         make_zip(self.zip)
@@ -138,7 +145,8 @@ class PublishMacosTest(unittest.TestCase):
         without = publish_github.release_notes("1.2.3", "abc", "", "- fix", False)
         self.assertIn("Legion-macos-playtest-1.2.3.zip", with_mac)
         self.assertIn("right-click", with_mac)
-        self.assertIn("xattr -cr", with_mac)
+        self.assertIn("xattr -cr /Applications/Legion-playtest-1.2.3.app", with_mac)
+        self.assertIn("move Legion-playtest-1.2.3.app to Applications", with_mac)
         self.assertNotIn("Legion-macos", without)
         self.assertIn("Legion-windows-playtest-1.2.3.zip", without)
         self.assertIn("Legion-windows-dev-1.2.3.zip", without)
@@ -151,7 +159,7 @@ class PublishMacosTest(unittest.TestCase):
         self.assertIn("local commit abc", notes)
 
     def test_a_zip_of_another_version_is_not_used(self):
-        make_zip(os.path.join(self.dir.name, publish_github.macos_zip("1.2.2")))
+        make_zip(os.path.join(self.dir.name, publish_github.macos_zip("1.2.2")), ver="1.2.2")
         result, out = self.run_asset()
         self.assertIsNone(result)
         self.assertIn("Legion-macos-playtest-1.2.3.zip not found", out)

@@ -6,6 +6,8 @@ extends SceneTree
 ## Writes one 1600x1000 PNG per screen and state. Uses its own saves / statistics files (never the
 ## player's) and fake Steam friends (SteamBridge.fake_friends). Steam is picked up when the client runs
 ## (the foot then says who is logged in); "nosteam" keeps it off (the Steam-off notice).
+## The lobby states of the Host Game screen (owner, 6 Dec 2026: 33-39) are shown with faked lobby states
+## (the shape NetSession.lobby_state() gives; a friend "Mira") so no real lobby or presence is touched.
 
 const SAVES := "user://menus_feedback_shots_saves"
 const STATS := "user://menus_feedback_shots_stats.json"
@@ -114,6 +116,49 @@ static func design_friends() -> Array:
 	return out
 
 
+## A lobby state as NetSession.lobby_state() gives it, for the host (`role` "host") or the guest.
+static func lobby_state(role: String, joined: bool, ready: bool, best_of: int = 3, deck_mode: String = "starter") -> Dictionary:
+	return {"role": role, "in_lobby": true, "best_of": best_of, "deck_mode": deck_mode,
+		"host_name": "Mira" if role == "guest" else PlayerProfile.display_name(),
+		"guest_name": "Mira" if role == "host" else PlayerProfile.display_name(), "guest_joined": joined,
+		"guest_ready": joined and ready, "can_start": role == "host" and joined and ready, "connected": true,
+		"closed": false, "spectator": false, "host_avatar": MainMenu.card_art(146) if role == "guest" else null,
+		"guest_avatar": MainMenu.card_art(146) if role == "host" else null}
+
+
+## The Host Game screen's lobby (owner, 6 Dec 2026): the host waiting for a friend, the friend joined, the
+## friend ready; the guest's view connecting, joined (not ready) and ready; the Steam-off host screen.
+func _lobby_shots() -> void:
+	mm.set_lobby(lobby_state("host", false, false))
+	await _shot("35_host_waiting_for_friend")
+	mm.set_lobby(lobby_state("host", true, false))
+	await _shot("36_host_friend_joined")
+	mm.set_lobby(lobby_state("host", true, true))
+	var start := mm.page_view.find_child("Start", true, false) as Control
+	await _hover(start)
+	await _shot("39_host_guest_ready")
+	await _unhover()
+	if not SteamBridge.available():
+		mm.set_lobby({"role": "host", "steam": false})
+		await _shot("33_host_steam_off")
+	# The guest's side: the same screen, read-only, Ready up.
+	await _menu()
+	mm.pick("@play")
+	mm.pick("@online")
+	mm.open_guest_lobby()
+	var connecting := lobby_state("guest", false, false)
+	connecting["connected"] = false
+	connecting["host_avatar"] = null
+	mm.set_lobby(connecting)
+	await _shot("34_guest_connecting")
+	mm.set_lobby(lobby_state("guest", true, false, 5, "draft"))
+	await _shot("37_guest_host_screen")
+	mm.set_lobby(lobby_state("guest", true, true, 5, "draft"))
+	await _shot("38_guest_ready")
+	mm.step_back()
+	mm.pick("@host")
+
+
 func run() -> void:
 	CardDB.ensure_loaded()
 	root.theme = UIStyle.make_theme()
@@ -169,6 +214,7 @@ func run() -> void:
 	dm.buttons[1].pressed.emit()
 	await _shot("32_host_game_draft")
 	dm.buttons[0].pressed.emit()
+	await _lobby_shots()
 	# Join Game.
 	mm.step_back()
 	mm.pick("@join")

@@ -9,6 +9,12 @@ extends RefCounted
 signal menu_requested
 ## The game screen already confirmed leaving; go straight back to the menu.
 signal leave_requested
+## The lobby session (Host Game screen, owner 6 Dec 2026) changed: a guest joined, left or readied, the
+## host's settings changed, or the host closed it (NetSession.lobby_state()).
+signal lobby_changed
+## A guest's lobby session received its first series view (the host started, or the host was never a
+## lobby: a resumed series): time for the game screen (attach_net_screen).
+signal lobby_series_started
 
 ## Host of the local play session.
 var local_host: LocalHost
@@ -32,15 +38,17 @@ func _init(root: Control, options: SessionOptions) -> void:
 	_options = options
 
 
-## Frees every session node (screen, host, privacy screen, network session) and forgets them.
-func clear() -> void:
-	for n in [screen, local_host, privacy_overlay, net]:
+## Frees every session node (screen, host, privacy screen, network session) and forgets them. With
+## `keep_net` the network session stays (a lobby moving on to its game screen).
+func clear(keep_net: bool = false) -> void:
+	for n in [screen, local_host, privacy_overlay] + ([] if keep_net else [net]):
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	screen = null
 	local_host = null
 	privacy_overlay = null
-	net = null
+	if not keep_net:
+		net = null
 
 
 ## True while an online (LAN/Steam) session is connected or connecting.
@@ -203,6 +211,81 @@ func join_steam_lobby(lobby_id: int) -> void:
 	_new_net()
 	_attach_net()
 	net.join_steam(lobby_id)
+
+
+# ---------------------------------------------------------------- lobby (Host Game screen, owner 6 Dec 2026)
+
+## Opens the host's friends-only Steam lobby with `cfg`, holding the series until start_lobby_series
+## (NetSession lobby). No game screen: the host stays on the Host Game screen. Replaces any lobby open.
+func open_host_lobby(cfg: Dictionary) -> void:
+	close_lobby()
+	_new_net()
+	cfg["mode"] = "steam"
+	_watch_lobby()
+	net.host_steam(cfg, true)
+
+
+## The same lobby over ENet on `port` (tests and dev drivers). Returns "" or why it failed.
+func open_host_lobby_enet(port: int, cfg: Dictionary) -> String:
+	close_lobby()
+	_new_net()
+	cfg["mode"] = "lan"
+	_watch_lobby()
+	return net.host_enet(port, cfg, true)
+
+
+## Joins Steam lobby `lobby_id` as a guest without a game screen: the guest sees the host's lobby on the
+## Host Game screen until the series starts (lobby_series_started).
+func join_lobby_steam(lobby_id: int) -> void:
+	close_lobby()
+	_new_net()
+	_watch_lobby()
+	net.join_steam(lobby_id)
+
+
+## The same guest join over ENet (tests and dev drivers). Returns "" or why it failed.
+func join_lobby_enet(host: String, port: int) -> String:
+	close_lobby()
+	_new_net()
+	_watch_lobby()
+	return net.join_enet(host, port)
+
+
+## True while a network session lives without a game screen (a lobby, host or guest).
+func has_lobby() -> bool:
+	return net != null and is_instance_valid(net) and (screen == null or not is_instance_valid(screen))
+
+
+## Leaves the lobby: frees its session (NetSession leaves the Steam lobby and sets presence "online").
+func close_lobby() -> void:
+	if has_lobby():
+		net.close()
+		net.queue_free()
+		net = null
+
+
+## Host: starts the lobby's series and shows its game screen. Returns "" or why not (the lobby stays).
+func start_lobby_series() -> String:
+	if not has_lobby() or not net.is_host:
+		return "There is no lobby to start."
+	var err := net.start_lobby_series()
+	if err == "":
+		attach_net_screen()
+	return err
+
+
+## A game screen on the live network session's seat (its latest view is shown at once).
+func attach_net_screen() -> void:
+	_new_screen()
+	screen.attach(net.local_seat)
+
+
+func _watch_lobby() -> void:
+	var n := net
+	n.lobby_changed.connect(func(): if n == net: lobby_changed.emit())
+	n.local_seat.view_changed.connect(func(v: Dictionary):
+		if n == net and not n.is_host and has_lobby() and String(v.get("stage", "")) != NetSession.LOBBY_STAGE:
+			lobby_series_started.emit())
 
 
 func _new_net() -> void:

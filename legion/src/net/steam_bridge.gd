@@ -56,6 +56,9 @@ const PRESENCE_REQUEST_EVERY := 30.0
 static var fake_friends: Array = []
 ## Tests: when valid, join_friend calls it with (lobby_id, friend steam id) instead of going through Steam.
 static var join_handler: Callable = Callable()
+## Tests and dev drivers: when valid, open_invite calls it with (lobby_id) instead of opening Steam's
+## invite overlay.
+static var invite_handler: Callable = Callable()
 ## What set_presence last published: {"state", "best_of", "game", "lobby_id"} (kept without Steam too,
 ## so tests and the session can read it back; Steam is only written when available).
 static var presence: Dictionary = {"state": "", "best_of": 0, "game": 0, "lobby_id": 0}
@@ -91,6 +94,10 @@ static func init() -> void:
 	if _ok:
 		(Engine.get_main_loop() as SceneTree).process_frame.connect(s.run_callbacks)
 		_connect_friend_signals(s)
+		# Fetch the Steam relay network config now, so a friend's first P2P connection to a lobby does
+		# not wait for it (Steamworks: call early when the game will use relayed connections).
+		if s.has_method("initRelayNetworkAccess"):
+			s.initRelayNetworkAccess()
 		_message = ""
 		# The persona name is never printed: stdout is also written to the log file on disk.
 		print("Steam ready (App ID %d%s)." % [s.getAppID(), ", Spacewar dev ID" if app_id == 480 else ""])
@@ -282,6 +289,28 @@ static func join_friend(f: Dictionary) -> bool:
 		return false
 	steam().join_requested.emit(lobby, int(f.get("id", 0)))
 	return true
+
+
+## Opens Steam's invite dialog for lobby `lobby_id` (the Host Game screen's Open Seat): the player picks
+## a friend in the overlay and stays where they are. Returns false without a lobby or Steam.
+static func open_invite(lobby_id: int) -> bool:
+	if lobby_id == 0:
+		return false
+	if invite_handler.is_valid():
+		invite_handler.call(lobby_id)
+		return true
+	if not _ok:
+		return false
+	steam().activateGameOverlayInviteDialog(lobby_id)
+	return true
+
+
+## The medium Steam avatar of player `steam_id` (a friend or this player), or null without Steam, for
+## id 0, or while Steam is still loading it.
+static func avatar_of(steam_id: int) -> Texture2D:
+	if not _ok or steam_id == 0:
+		return null
+	return _avatar(steam(), steam_id)
 
 
 ## Calls `cb` (no arguments) when a friend's state, presence or avatar may have changed (coalesced to at

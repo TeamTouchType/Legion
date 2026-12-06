@@ -18,11 +18,13 @@ creates the GitHub release v<config/version> at the tip of build/legion-game. Bu
 first; this never exports. A missing or unreadable macOS zip of this version is a warning (the release goes
 out without it); a missing Windows build is an error.
 
-Build layout (owner, 4 Dec 2026), one rule for every build: build/<platform>-<channel>/Legion-<channel>.<exe|app>,
-channel playtest or dev (build/windows-playtest/Legion-playtest.exe, build/macos-dev/Legion-dev.app, ...), and its zip
-build/release/Legion-<platform>-<channel>-<version>.zip. Writing a zip removes the other versions of the same zip
-and the zips of the old names (Legion-friends, Legion-dev in build/, Legion-macos in build/macos/), so only the
-newest of each is kept.
+Build layout (owner, 4-6 Dec 2026), one rule for every build:
+build/<platform>-<channel>/Legion-<channel>-<version>.<exe|app>, channel playtest or dev
+(build/windows-playtest/Legion-playtest-0.8.7.exe + Legion-playtest-0.8.7.pck, build/macos-dev/Legion-dev-0.8.7.app,
+...), and its zip build/release/Legion-<platform>-<channel>-<version>.zip holding those versioned names. Folders are
+not versioned. Inside a macOS bundle the executable and pck keep the plain name
+(Legion-dev-0.8.7.app/Contents/MacOS/Legion-dev, Contents/Resources/Legion-dev.pck). Writing a zip removes the other versions of the same zip and the zips of the
+old names (Legion-friends, Legion-dev in build/, Legion-macos in build/macos/), so only the newest of each is kept.
 
 Needs: git, gh (logged in), uv (runs git-filter-repo as a Python module). Credentials stay in gh's keyring.
 """
@@ -44,9 +46,9 @@ STRIP_PATHS = ["production/qa/evidence/"]
 MIRROR = os.path.join(os.path.dirname(ROOT), ".legion-github-mirror")
 GH_CANDIDATES = [shutil.which("gh") or "", r"C:\Program Files\GitHub CLI\gh.exe"]
 SHARED_FILES = ["libgodotsteam.windows.template_release.x86_64.dll", "steam_api64.dll", "steam_appid.txt"]
-# Build layout (owner, 4 Dec 2026): build/<platform>-<channel>/Legion-<channel>.<exe|app>, zipped as
+# Build layout (owner, 4-6 Dec 2026): build/<platform>-<channel>/Legion-<channel>-<version>.<exe|app>, zipped as
 # build/release/Legion-<platform>-<channel>-<version>.zip. The game labels telemetry `dev` from an executable
-# whose name ends in "-dev" (TelemetryConfig.is_dev_executable); "-playtest" records `playtest`.
+# named "<name>-dev" or "<name>-dev-<version>" (TelemetryConfig.is_dev_executable); "-playtest" records `playtest`.
 CHANNELS = ["playtest", "dev"]
 
 
@@ -61,28 +63,47 @@ def build_folder(base):
 
 
 def program_name(base):
-    """The exe/app name of a build, without extension: program_name("Legion-windows-playtest") == "Legion-playtest"."""
+    """The unversioned program name of a build: program_name("Legion-windows-playtest") == "Legion-playtest". It is
+    also the executable and pck name inside a macOS bundle (Legion-dev-0.8.7.app/Contents/MacOS/Legion-dev)."""
     return "Legion-" + base.rsplit("-", 1)[1]
 
 
-BUILDS = {   # Windows zip base name: (folder, exe, pck)
-    b: ("build/" + build_folder(b), program_name(b) + ".exe", program_name(b) + ".pck")
-    for b in (build_name("windows", c) for c in CHANNELS)
-}
-MACOS_BASE = build_name("macos", "playtest")    # Legion-playtest.app, written by tools/export_all.py (a Mac only)
-MACOS_DEV_BASE = build_name("macos", "dev")     # Legion-dev.app: telemetry records `dev`
-MACOS_APPS = {b: program_name(b) for b in (MACOS_BASE, MACOS_DEV_BASE)}
+def program_file(base, ver):
+    """The local exe/pck/app name of a build, without extension (owner, 6 Dec 2026: it carries the version, like the
+    zip): program_file("Legion-windows-dev", "0.8.7") == "Legion-dev-0.8.7"."""
+    return "%s-%s" % (program_name(base), ver)
+
+
+def app_bundle(base, ver):
+    """The .app folder of a macOS build: app_bundle("Legion-macos-dev", "0.8.7") == "Legion-dev-0.8.7.app"."""
+    return program_file(base, ver) + ".app"
+
+
+WINDOWS_BASES = [build_name("windows", c) for c in CHANNELS]
+
+
+def windows_builds(ver):
+    """Windows zip base name -> (folder, exe, pck) of version `ver`:
+    {"Legion-windows-playtest": ("build/windows-playtest", "Legion-playtest-0.8.7.exe", "Legion-playtest-0.8.7.pck"),
+    ...}. Godot loads the pck named like the exe, so both carry the version."""
+    return {b: ("build/" + build_folder(b), program_file(b, ver) + ".exe", program_file(b, ver) + ".pck")
+            for b in WINDOWS_BASES}
+
+
+MACOS_BASE = build_name("macos", "playtest")    # Legion-playtest-<v>.app, written by tools/export_all.py (a Mac only)
+MACOS_DEV_BASE = build_name("macos", "dev")     # Legion-dev-<v>.app: telemetry records `dev`
+MACOS_APPS = {b: program_name(b) for b in (MACOS_BASE, MACOS_DEV_BASE)}   # base -> executable name in the bundle
 RELEASE_DIR = "release"   # under build/: every release zip (owner, 4 Dec 2026)
 # Zips written before 4 Dec 2026, as (folder under build/, base name): removed whenever a new zip is written.
 LEGACY_ZIPS = [("", "Legion-friends"), ("", "Legion-dev"), ("macos", "Legion-macos")]
 # Build folders used before 4 Dec 2026 (build/windows/Legion.exe, build/macos/Legion.app): an export removes them.
 LEGACY_FOLDERS = {"windows": "windows", "macos": "macos"}   # platform -> old folder under build/
-MACOS_NOTE = (
-    "- **%s**: the macOS playtest build (Legion-playtest.app, universal: runs on Apple Silicon and Intel Macs; a recent "
+MACOS_NOTE = (   # formatted with zip= and app= (the versioned .app name, e.g. Legion-playtest-0.8.7.app)
+    "- **%(zip)s**: the macOS playtest build (%(app)s, universal: runs on Apple Silicon and Intel Macs; a recent "
     "macOS is recommended). It is ad-hoc signed but **not notarized** (there is no Apple developer "
-    "account), so macOS blocks the first launch. Unzip it, move Legion-playtest.app to Applications, then **right-click "
+    "account), so macOS blocks the first launch. Unzip it, move %(app)s to Applications, then **right-click "
     "it and choose Open, then Open again**. If macOS says the app is damaged (the download quarantine flag), run "
-    "`xattr -cr /Applications/Legion-playtest.app` in Terminal and open it again. Steam must be running for online play.\n")
+    "`xattr -cr /Applications/%(app)s` in Terminal and open it again. Steam must be running for online play.\n")
 
 
 def gh_exe():
@@ -114,13 +135,12 @@ def version():
     return m.group(1)
 
 
-def macos_required(app):
-    """The members a macOS zip of `app` ("Legion-playtest" or "Legion-dev") must hold."""
-    return ["%s.app/Contents/MacOS/%s" % (app, app), "%s.app/Contents/Info.plist" % app,
-            "%s.app/Contents/Resources/%s.pck" % (app, app)]
-
-
-MACOS_REQUIRED = macos_required(MACOS_APPS[MACOS_BASE])
+def macos_required(app, ver):
+    """The members a macOS zip of `app` ("Legion-playtest" or "Legion-dev") version `ver` must hold: the bundle
+    carries the version, its executable and pck do not (Legion-dev-0.8.7.app/Contents/MacOS/Legion-dev)."""
+    bundle = "%s-%s.app" % (app, ver)
+    return ["%s/Contents/MacOS/%s" % (bundle, app), "%s/Contents/Info.plist" % bundle,
+            "%s/Contents/Resources/%s.pck" % (bundle, app)]
 
 
 def asset_file(base, ver):
@@ -206,23 +226,25 @@ def sync():
     return tip
 
 
-def zip_build(base, folder, exe, pck, ver=None):
-    """Zips a Windows build folder into build/release/<base>-<version>.zip and removes the older versions."""
+def zip_build(base, folder, exe, pck, ver=None, build_dir=None):
+    """Zips a Windows build folder into <build_dir>/release/<base>-<version>.zip (build_dir: the repo's build/ by
+    default) and removes the older versions. The zip holds the versioned exe and pck (windows_builds)."""
     ver = ver or version()
-    src = os.path.join(ROOT, folder)
+    build_dir = build_dir or os.path.join(ROOT, "build")
+    src = os.path.join(build_dir, os.path.basename(folder))
     files = [exe, pck] + SHARED_FILES
     missing = [f for f in files if not os.path.exists(os.path.join(src, f))]
     if missing:
         sys.exit("%s is missing %s. Export the builds first." % (folder, ", ".join(missing)))
     name = asset_file(base, ver)
-    out = os.path.join(ROOT, release_zip(base, ver))
+    out = os.path.join(build_dir, RELEASE_DIR, name)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     tmp = out + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for f in files:
             z.write(os.path.join(src, f), f)
     os.replace(tmp, out)
-    tidy_zips(os.path.join(ROOT, "build"), base, name)
+    tidy_zips(build_dir, base, name)
     built = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(src, pck)))
     print("%s: %.0f MB (pck exported %s)" % (name, os.path.getsize(out) / 1048576, built.strftime("%Y-%m-%d %H:%M")))
     return out, built
@@ -247,7 +269,7 @@ def macos_asset(ver=None, base=MACOS_BASE):
             bad = z.testzip()
     except zipfile.BadZipFile:
         names, bad = set(), "not a zip file"
-    missing = [n for n in macos_required(MACOS_APPS[base]) if n not in names]
+    missing = [n for n in macos_required(MACOS_APPS[base], ver or version()) if n not in names]
     if bad or missing:
         print("WARNING: %s is unusable (%s); the release goes out WITHOUT this macOS build."
               % (rel, ("bad member: %s" % bad) if bad else "missing " + ", ".join(missing)))
@@ -259,15 +281,17 @@ def macos_asset(ver=None, base=MACOS_BASE):
 
 def release_notes(ver, local, notes_extra, log, with_macos, with_macos_dev=False):
     """The release body: what each asset is, then the owner's extra text and the recent commits."""
-    notes = ("Legion %s\n\n- **%s**: the Windows playtest build (Legion-playtest.exe). Unzip and run Legion-playtest.exe; "
+    play, dev = (build_name("windows", c) for c in CHANNELS)
+    notes = ("Legion %s\n\n- **%s**: the Windows playtest build (%s.exe). Unzip and run %s.exe; "
              "Steam must be running for online play.\n"
-             "- **%s**: the Windows dev build (Legion-dev.exe); records telemetry as `dev`.\n"
-             % (ver, asset_file(build_name("windows", "playtest"), ver), asset_file(build_name("windows", "dev"), ver)))
+             "- **%s**: the Windows dev build (%s.exe); records telemetry as `dev`.\n"
+             % (ver, asset_file(play, ver), program_file(play, ver), program_file(play, ver),
+                asset_file(dev, ver), program_file(dev, ver)))
     if with_macos:
-        notes += MACOS_NOTE % asset_file(MACOS_BASE, ver)
+        notes += MACOS_NOTE % {"zip": asset_file(MACOS_BASE, ver), "app": app_bundle(MACOS_BASE, ver)}
     if with_macos_dev:
-        notes += ("- **%s**: the macOS dev build (Legion-dev.app); opens the same way as the playtest app and "
-                  "records telemetry as `dev`.\n" % asset_file(MACOS_DEV_BASE, ver))
+        notes += ("- **%s**: the macOS dev build (%s); opens the same way as the playtest app and "
+                  "records telemetry as `dev`.\n" % (asset_file(MACOS_DEV_BASE, ver), app_bundle(MACOS_DEV_BASE, ver)))
     return notes + "\nBuilt from local commit %s.\n\n%sRecent changes:\n%s" % (
         local, (notes_extra + "\n\n") if notes_extra else "", log)
 
@@ -278,7 +302,7 @@ def release(clobber, notes_extra):
     tag = "v" + ver
     if git("status", "--porcelain", "--untracked-files=no", "--", "legion").stdout.strip():
         print("WARNING: legion/ has uncommitted changes; the builds may not match the uploaded source.")
-    assets = [zip_build(base, *spec, ver=ver) for base, spec in BUILDS.items()]
+    assets = [zip_build(base, *spec, ver=ver) for base, spec in windows_builds(ver).items()]
     mac = macos_asset(ver)
     mac_dev = macos_asset(ver, MACOS_DEV_BASE)
     assets += [a for a in (mac, mac_dev) if a]

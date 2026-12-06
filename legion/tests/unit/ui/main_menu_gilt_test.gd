@@ -347,17 +347,17 @@ func test_host_game_has_no_public_toggle_and_no_cancel() -> void:
 	assert_object(p.footer.find_child("Cancel", true, false)).is_null()
 	assert_bool(p.close_button.visible).is_true()
 	assert_object(p.find_child("YouSeat", true, false)).is_not_null()
-	var fired := [false]
-	mm.steam_host_requested.connect(func(): fired[0] = true)
-	(p.find_child("Start", true, false) as BaseButton).pressed.emit()
-	assert_bool(fired[0]).is_true()
+	assert_object(p.find_child("Start", true, false)).is_not_null()
 
 
-func test_open_seat_hosts_and_invites() -> void:
-	# M6: the Open Seat is clickable; it hosts with the chosen settings and opens the invite dialog.
-	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
-	var p: Control = auto_free(mm._leaf_panel("host_online"))
-	var seat := p.find_child("OpenSeat", true, false) as GiltSeat
+func test_open_seat_invites_and_stays_on_the_host_screen() -> void:
+	# M6 and the lobby (owner, 6 Dec 2026): the Open Seat only opens Steam's invite dialog for the open
+	# lobby; the player stays on the Host Game screen and nothing starts.
+	var mm := _menu()
+	var closed := []
+	mm.lobby_closed.connect(func(role): closed.append(role))
+	mm.pick("@host")
+	var seat := mm.page_view.find_child("OpenSeat", true, false) as GiltSeat
 	assert_bool(seat.clickable).is_true()
 	assert_int(seat.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
 	var invites := [0]
@@ -367,6 +367,183 @@ func test_open_seat_hosts_and_invites() -> void:
 	seat.pressed.emit()
 	assert_int(invites[0]).is_equal(1)
 	assert_int(hosts[0]).is_equal(0)
+	assert_str(mm.page).is_equal("host")
+	assert_array(closed).is_empty()
+
+
+# ---------------------------------------------------------------- the lobby (owner, 6 Dec 2026)
+
+## A host lobby state as NetSession.lobby_state() gives it.
+static func _host_state(joined: bool, ready: bool) -> Dictionary:
+	return {"role": "host", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "host_name": "Fergus",
+		"guest_name": "Mira" if joined else "", "guest_joined": joined, "guest_ready": joined and ready,
+		"can_start": joined and ready, "connected": true, "closed": false, "spectator": false,
+		"host_avatar": null, "guest_avatar": null}
+
+
+## A guest lobby state; `connected` false before the host's lobby view arrived.
+static func _guest_state(connected: bool, best_of: int, deck_mode: String, ready: bool) -> Dictionary:
+	return {"role": "guest", "in_lobby": connected, "best_of": best_of, "deck_mode": deck_mode,
+		"host_name": "Mira", "guest_name": "Fergus", "guest_joined": connected, "guest_ready": ready,
+		"can_start": false, "connected": connected, "closed": false, "spectator": false,
+		"host_avatar": null, "guest_avatar": null}
+
+
+func test_host_screen_opens_the_lobby_and_every_way_out_closes_it() -> void:
+	# Arrange
+	var mm := _menu()
+	var opened := [0]
+	var closed := []
+	mm.lobby_opened.connect(func(): opened[0] += 1)
+	mm.lobby_closed.connect(func(role): closed.append(role))
+	# Act / Assert: opening the screen opens the lobby; the close button, the crumb and Esc close it
+	mm.pick("@host")
+	assert_int(opened[0]).is_equal(1)
+	(mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf).close_button.pressed.emit()
+	assert_array(closed).is_equal(["host"])
+	mm.pick("@host")
+	mm.page_view.crumb.pressed.emit()
+	mm.pick("@host")
+	mm.step_back()
+	assert_int(opened[0]).is_equal(3)
+	assert_array(closed).is_equal(["host", "host", "host"])
+	assert_str(mm.page).is_equal("online")
+
+
+func test_host_lobby_waits_for_a_joined_and_ready_guest() -> void:
+	# Arrange
+	var mm := _menu()
+	var starts := [0]
+	mm.steam_host_requested.connect(func(): starts[0] += 1)
+	mm.pick("@host")
+	var start := mm.page_view.find_child("Start", true, false) as GiltButton
+	var seat := mm.page_view.find_child("OpenSeat", true, false) as GiltSeat
+	# Assert 1: nobody yet: disabled, pressing does nothing
+	assert_bool(start.disabled).is_true()
+	start.pressed.emit()
+	assert_int(starts[0]).is_equal(0)
+	# Act 2: a friend joins (not ready): the seat shows them, still disabled, no tick
+	mm.set_lobby(_host_state(true, false))
+	assert_str(seat.title).is_equal("Mira")
+	assert_bool(seat.open).is_false()
+	assert_bool(seat.clickable).is_false()
+	assert_bool(seat.ready_mark).is_false()
+	assert_bool(start.disabled).is_true()
+	# Act 3: they ready up: the tick, Host Lobby enabled and starting
+	mm.set_lobby(_host_state(true, true))
+	assert_bool(seat.ready_mark).is_true()
+	assert_bool(start.disabled).is_false()
+	start.pressed.emit()
+	assert_int(starts[0]).is_equal(1)
+	# Act 4: a settings change un-readies them (the session resets it): disabled again
+	mm.set_lobby(_host_state(true, false))
+	assert_bool(start.disabled).is_true()
+	# Act 5: they leave: the Open Seat again, clickable, disabled
+	mm.set_lobby(_host_state(false, false))
+	assert_str(seat.title).is_equal("Open Seat")
+	assert_bool(seat.open).is_true()
+	assert_bool(seat.clickable).is_true()
+	assert_bool(seat.ready_mark).is_false()
+	assert_bool(start.disabled).is_true()
+
+
+func test_host_screen_without_steam_disables_the_seat_and_the_button() -> void:
+	var mm := _menu()
+	mm.pick("@host")
+	mm.set_lobby({"role": "host", "steam": false})
+	var seat := mm.page_view.find_child("OpenSeat", true, false) as GiltSeat
+	assert_bool(seat.clickable).is_false()
+	assert_float(seat.modulate.a).is_less(1.0)
+	assert_bool((mm.page_view.find_child("Start", true, false) as GiltButton).disabled).is_true()
+
+
+func test_guest_screen_shows_the_hosts_settings_read_only_and_follows_them() -> void:
+	# Arrange
+	var mm := _menu()
+	var opened := [0]
+	mm.lobby_opened.connect(func(): opened[0] += 1)
+	var options_changed := [0]
+	mm.series_options_changed.connect(func(): options_changed[0] += 1)
+	# Act 1: joined, the host's lobby not here yet
+	mm.open_guest_lobby()
+	# Assert 1: the same Host Game screen, no lobby of its own, Ready up disabled, the host connecting
+	assert_str(mm.page).is_equal("host")
+	assert_str(mm.lobby_role).is_equal("guest")
+	assert_int(opened[0]).is_equal(0)
+	assert_object(mm.page_view.find_child("Start", true, false)).is_null()
+	var ready_btn := mm.page_view.find_child("ReadyUp", true, false) as GiltButton
+	assert_bool(ready_btn.disabled).is_true()
+	var host_seat := mm.page_view.find_child("HostSeat", true, false) as GiltSeat
+	assert_str(host_seat.sub).is_equal("Connecting…")
+	assert_object(mm.page_view.find_child("OpenSeat", true, false)).is_null()
+	# Act 2: the host's lobby: Best of 7, Draft
+	mm.set_lobby(_guest_state(true, 7, "draft", false))
+	var bo := mm.page_view.find_child("SeriesLength", true, false) as GiltSegments
+	var dm := mm.page_view.find_child("DeckMode", true, false) as DeckModePicker
+	# Assert 2: shown, locked (nothing takes clicks), the host seated, Ready up enabled
+	assert_int(bo.selected).is_equal(SessionOptions.BEST_OF_CHOICES.find(7))
+	assert_int(dm.selected).is_equal(1)
+	for i in bo.buttons.size():
+		assert_int(bo.buttons[i].mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+		assert_bool(bo.buttons[i].disabled).is_equal(i != bo.selected)
+	for t in dm.buttons:
+		assert_int(t.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+		assert_bool(t.disabled).is_true()
+	assert_str(host_seat.title).is_equal("Mira")
+	assert_bool(host_seat.open).is_false()
+	assert_bool(ready_btn.disabled).is_false()
+	# Act 3: the host changes to Best of 3, Custom decks
+	mm.set_lobby(_guest_state(true, 3, "starter", false))
+	# Assert 3: followed; the guest's own options were never touched
+	assert_int(bo.selected).is_equal(SessionOptions.BEST_OF_CHOICES.find(3))
+	assert_int(dm.selected).is_equal(0)
+	assert_int(options_changed[0]).is_equal(0)
+
+
+func test_guest_ready_up_toggles_and_marks_their_seat() -> void:
+	# Arrange
+	var mm := _menu()
+	var toggles := []
+	mm.lobby_ready_toggled.connect(func(on): toggles.append(on))
+	mm.open_guest_lobby()
+	mm.set_lobby(_guest_state(true, 3, "starter", false))
+	var btn := mm.page_view.find_child("ReadyUp", true, false) as GiltButton
+	var you := mm.page_view.find_child("YouSeat", true, false) as GiltSeat
+	assert_str(btn.text).is_equal("Ready up")
+	# Act 1
+	btn.pressed.emit()
+	mm.set_lobby(_guest_state(true, 3, "starter", true))   # the host's echo
+	# Assert 1
+	assert_str(btn.text).is_equal("Unready")
+	assert_bool(you.ready_mark).is_true()
+	# Act 2
+	btn.pressed.emit()
+	mm.set_lobby(_guest_state(true, 3, "starter", false))
+	# Assert 2
+	assert_array(toggles).is_equal([true, false])
+	assert_str(btn.text).is_equal("Ready up")
+	assert_bool(you.ready_mark).is_false()
+
+
+func test_guest_leaving_returns_to_online_and_leaves_the_lobby() -> void:
+	var mm := _menu()
+	var closed := []
+	mm.lobby_closed.connect(func(role): closed.append(role))
+	mm.open_guest_lobby()
+	(mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf).close_button.pressed.emit()
+	assert_str(mm.page).is_equal("online")
+	assert_array(closed).is_equal(["guest"])
+	assert_str(mm.lobby_role).is_equal("host")   # the next Host Game is this player's own
+
+
+func test_seat_set_player_swaps_the_portrait_and_ready_mark() -> void:
+	var seat: GiltSeat = auto_free(GiltSeat.new("Open Seat", "Invite a friend", null, "user-plus", true))
+	seat.set_player("Mira", "Guest", MainMenu.card_art(146))
+	assert_object(seat.avatar).is_not_null()
+	seat.ready_mark = true
+	seat.set_player("Open Seat", "Invite a friend", null, "user-plus", true)
+	assert_object(seat.avatar).is_null()
+	assert_bool(seat.open).is_true()
 
 
 func test_open_seat_hover_lights_it() -> void:

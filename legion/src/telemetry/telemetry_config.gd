@@ -1,11 +1,12 @@
 class_name TelemetryConfig
 extends RefCounted
 ## Resolved telemetry settings: the shipped file res://data/telemetry_config.json, then the
-## executable name (an exported "<name>-dev.exe" records `dev`), then a developer override file (user://telemetry/dev.cfg), then command-line user args, then the
+## executable name (an exported "<name>-dev.exe" or "<name>-dev-<version>.exe" records `dev`), then a developer override file (user://telemetry/dev.cfg), then command-line user args, then the
 ## LEGION_TELEMETRY environment variable. Players never see or edit any of this.
 ##
-## environment: dev (editor, or an exported build whose executable name ends in "-dev"; the export
-## plugin addons/legion_export writes build/windows-dev/Legion-dev.exe beside every export), playtest
+## environment: dev (editor, or an exported build whose executable name ends in "-dev" or "-dev-<version>";
+## the export plugin addons/legion_export writes build/windows-dev/Legion-dev-<version>.exe beside every
+## export), playtest
 ## (exported builds), production (public release, only when
 ## the shipped file says so), test (GdUnit / dev driver runs / --telemetry-env=test).
 ## target: "live" (Firebase), "emulator" (local emulators) or "none" (collect nothing). Under
@@ -83,9 +84,11 @@ static func resolve(args: PackedStringArray = OS.get_cmdline_user_args(), all_ar
 	return c
 
 
-## True for an exported developer build: the executable is named "<name>-dev" (Legion-dev.exe).
+## True for an exported developer build: the executable is named "<name>-dev" or "<name>-dev-<version>"
+## (Legion-dev.exe, Legion-dev-0.8.7.exe; owner, 6 Dec 2026). "dev" anywhere else in the name does not count.
 static func is_dev_executable(path: String) -> bool:
-	return path.get_file().get_basename().to_lower().ends_with("-dev")
+	var re := RegEx.create_from_string("-dev(-\\d+(\\.\\d+)*)?$")
+	return re.search(path.get_file().get_basename().to_lower()) != null
 
 
 ## Environment for a request ("auto" or a label) and the process' arguments.

@@ -1,6 +1,6 @@
 ---
 name: build-and-release
-description: "One command from finished work to a public GitHub release: bump the version, run the tests, commit, export the builds this computer can make (the Windows playtest and dev zips everywhere; on a Mac also the macOS playtest and dev zips and playable Legion-playtest.app and Legion-dev.app; each build in build/<platform>-<channel>/, all zips in build/release/), push the filtered source and publish v<version> on github.com/TeamTouchType/Legion. Use when the owner says build and publish, ship it, release it, or commit build and publish."
+description: "One command from finished work to a public GitHub release: bump the version, run the tests, commit, export the builds this computer can make (the Windows playtest and dev zips everywhere; on a Mac also the macOS playtest and dev zips and playable Legion-playtest-<version>.app and Legion-dev-<version>.app; each build in build/<platform>-<channel>/, all zips in build/release/), push the filtered source and publish v<version> on github.com/TeamTouchType/Legion. Use when the owner says build and publish, ship it, release it, or commit build and publish."
 argument-hint: "[next | <MAJOR.MINOR.PATCH> | same] [--skip-tests] [--notes \"text\"]"
 user-invocable: true
 allowed-tools: Read, Glob, Grep, Bash, PowerShell, AskUserQuestion
@@ -19,20 +19,26 @@ Arguments: `next` (default) bumps the patch version (0.8.4 -> 0.8.5); `0.9.0` se
 keeps the version and replaces the files of the existing release (`--clobber`). `--skip-tests` skips step 2
 only when the owner asked for it. `--notes` is the owner's release text; without it, write it (step 6).
 
-## Build rules (owner, 3-4 Dec 2026): every build follows them
+## Build rules (owner, 3-6 Dec 2026): every build follows them
 
 `tools/tests/test_build_rules.py` fails if a script change breaks one; run it with the other tool tests.
 
-1. Every build has its own folder, named like its zip: `build/<platform>-<channel>/Legion-<channel>.<exe|app>`,
-   channel `playtest` or `dev`: `build/windows-playtest/Legion-playtest.exe`, `build/windows-dev/Legion-dev.exe`,
-   `build/macos-playtest/Legion-playtest.app`, `build/macos-dev/Legion-dev.app`. Non-dev builds always say `playtest`.
+1. Every build has its own folder, named like its zip, and its program carries the version like the zip (6 Dec):
+   `build/<platform>-<channel>/Legion-<channel>-<version>.<exe|app>`, channel `playtest` or `dev`:
+   `build/windows-playtest/Legion-playtest-X.Y.Z.exe` (+ `Legion-playtest-X.Y.Z.pck`),
+   `build/windows-dev/Legion-dev-X.Y.Z.exe` (+ `.pck`), `build/macos-playtest/Legion-playtest-X.Y.Z.app`,
+   `build/macos-dev/Legion-dev-X.Y.Z.app`. Folders have no version. Non-dev builds always say `playtest`.
+   A good export removes the older programs in each folder (other versions, unversioned names).
 2. Every release zip lives in `build/release/` as `Legion-<platform>-<channel>-<version>.zip`:
    `Legion-windows-playtest-X.Y.Z.zip`, `Legion-windows-dev-X.Y.Z.zip`, `Legion-macos-playtest-X.Y.Z.zip`,
-   `Legion-macos-dev-X.Y.Z.zip`. No zip sits loose in `build/` or a build folder.
+   `Legion-macos-dev-X.Y.Z.zip`, holding the versioned names. No zip sits loose in `build/` or a build folder.
 3. Writing a zip removes its older versions and every zip of the old names (`Legion-friends*`, `Legion-dev-*`,
    `Legion-macos-*`); a good export removes the old folders `build/windows` and `build/macos`.
-4. The dev builds' executables end in `-dev`: the game labels their telemetry `dev` from that name. Both macOS
-   apps are Godot's exported `Legion.app` renamed and signed with codesign; the dev app's bundle id adds `.dev`.
+4. The dev builds' executables are `<name>-dev` or `<name>-dev-<version>`: the game labels their telemetry `dev`
+   from that name. Both macOS apps are Godot's exported `Legion.app` renamed and signed with codesign; the dev app's
+   bundle id adds `.dev`. Only the bundle folder carries the version: inside it the executable and pck stay
+   `Contents/MacOS/Legion-<channel>` and `Contents/Resources/Legion-<channel>.pck` (Godot finds the pck by the
+   executable's name).
 5. A Mac export leaves both macOS apps playable locally, unpacked from the exact zips that get published.
 
 ## 0. Which computer
@@ -99,20 +105,22 @@ Run `uname -s` (Bash) or check `$IsWindows` (PowerShell). Use the matching colum
   - `build/release/Legion-windows-playtest-X.Y.Z.zip` (the file the owner sends to friends)
   - `build/release/Legion-windows-dev-X.Y.Z.zip`
   - `build/release/Legion-macos-playtest-X.Y.Z.zip` and `build/release/Legion-macos-dev-X.Y.Z.zip` (Mac only)
-  - `build/macos-playtest/Legion-playtest.app` and `build/macos-dev/Legion-dev.app`: playable locally, unpacked
-    from those zips (Mac only)
-  - `build/windows-playtest/Legion-playtest.exe` and `build/windows-dev/Legion-dev.exe`
+  - `build/macos-playtest/Legion-playtest-X.Y.Z.app` and `build/macos-dev/Legion-dev-X.Y.Z.app`: playable locally,
+    unpacked from those zips (Mac only)
+  - `build/windows-playtest/Legion-playtest-X.Y.Z.exe` and `build/windows-dev/Legion-dev-X.Y.Z.exe` (each with its
+    `.pck` of the same name)
 - Any `FAILED` line in the summary: stop; do not publish.
 
 ## 5. Check the builds
 
-- Mac, local apps: for `build/macos-playtest/Legion-playtest.app` and `build/macos-dev/Legion-dev.app`,
+- Mac, local apps: for `build/macos-playtest/Legion-playtest-X.Y.Z.app` and `build/macos-dev/Legion-dev-X.Y.Z.app`,
   `codesign -v --deep --strict <app>` passes and
   `plutil -extract CFBundleShortVersionString raw -o - <app>/Contents/Info.plist` prints X.Y.Z.
 - `ls build` shows `macos-dev`, `macos-playtest`, `release`, `windows-dev`, `windows-playtest` (no `windows` or
-  `macos`), and `ls build/release` exactly the four zips of X.Y.Z (two on Windows).
+  `macos`), each build folder holds only X.Y.Z programs, and `ls build/release` exactly the four zips of X.Y.Z
+  (two on Windows).
 - Windows pck from a Mac (cannot run the exe): from `legion/`,
-  `<godot> --headless --main-pack ../build/windows-playtest/Legion-playtest.pck --quit-after 300` prints no `ERROR`/`SCRIPT ERROR`.
+  `<godot> --headless --main-pack ../build/windows-playtest/Legion-playtest-X.Y.Z.pck --quit-after 300` prints no `ERROR`/`SCRIPT ERROR`.
 - **Do not run the Windows exe** (owner, 3 Dec: a friend tests it). Do not launch the game unless the owner
   asks. In the report, what was not run is "NOT RUN", never "works".
 
@@ -132,8 +140,8 @@ Run `uname -s` (Bash) or check `$IsWindows` (PowerShell). Use the matching colum
 Start with one verdict: **COMPLETE** (released, every step ran), **COMPLETE WITH GAPS** (released, but
 something is NOT RUN or NOT BUILT, each named) or **BLOCKED at step N: <reason>** (nothing after step N ran;
 say whether a commit or push already happened). Then, short, in this order: the release URL; the commit; each asset's name and size, or which is missing and why
-(e.g. "macOS: NOT BUILT, released from Windows"); the local build to play (`build/macos-playtest/Legion-playtest.app`, `build/macos-dev/Legion-dev.app` or
-`build/windows-playtest/Legion-playtest.exe`) and the `build/release/` zip paths; tests result or NOT RUN; any `WARNING` lines the
+(e.g. "macOS: NOT BUILT, released from Windows"); the local build to play (`build/macos-playtest/Legion-playtest-X.Y.Z.app`, `build/macos-dev/Legion-dev-X.Y.Z.app` or
+`build/windows-playtest/Legion-playtest-X.Y.Z.exe`) and the `build/release/` zip paths; tests result or NOT RUN; any `WARNING` lines the
 scripts printed. Remind the owner the release is public.
 
 ## Next step

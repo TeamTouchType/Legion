@@ -28,10 +28,19 @@ signal hotseat_requested
 signal lan_host_requested(port: int)
 ## Emitted to join a LAN game (dev drivers and tests only since M9).
 signal lan_join_requested(host: String, port: int)
-## Emitted to host a Steam lobby (Host Lobby).
+## Emitted to start the lobby's series (Host Lobby; enabled once a guest has joined and is ready).
 signal steam_host_requested
-## Emitted to host a Steam lobby and open Steam's invite dialog at once (the Open Seat, owner M6).
+## Emitted to open Steam's invite dialog for the open lobby (the Open Seat, owner M6). The player stays on
+## the Host Game screen.
 signal steam_invite_requested
+## Emitted when the Host Game screen opens as the host: Main opens the friends-only lobby at once
+## (owner, 6 Dec 2026), so friends can join from their Join Game screen.
+signal lobby_opened
+## Emitted when the Host Game screen is left (close, crumb, Esc, another page) as `role` "host" or
+## "guest": Main leaves the lobby.
+signal lobby_closed(role: String)
+## Emitted when the guest presses Ready up (`on` true) or Unready (false).
+signal lobby_ready_toggled(on: bool)
 ## Emitted to resume a saved series.
 signal resume_requested(id: String, mode: String)
 ## Emitted to delete a saved series.
@@ -157,6 +166,14 @@ var page := ""
 var page_view: MenuPage
 ## The banners of the shown Play / Online page by name ("tutorial", "bot", "online", "host", "join").
 var banners := {}
+## The Host Game screen's lobby (owner, 6 Dec 2026): "host" (this player hosts) or "guest" (this player
+## joined a friend's lobby: the host's settings read-only, Ready up), the seats (left: the host; right:
+## the open seat / the guest), the footer button (Host Lobby / Ready up) and the last state set_lobby got.
+var lobby_role := "host"
+var lobby_host_seat: GiltSeat
+var lobby_seat: GiltSeat
+var lobby_button: GiltButton
+var lobby_state: Dictionary = {}
 
 var _options: SessionOptions
 var _menu_leaf: String = ""
@@ -170,6 +187,9 @@ var _showcase: Control
 ## Dims the top level behind a cog section (and its fade).
 var _scrim: ColorRect
 var _scrim_tw: Tween
+## The Best of and Decks pickers of the last series panel built (the lobby locks them for a guest).
+var _rows_best_of: GiltSegments
+var _rows_decks: DeckModePicker
 
 
 func _init(options: SessionOptions) -> void:
@@ -494,6 +514,8 @@ func open_page(p: String) -> void:
 	_close_cog()
 	_menu_leaf = ""
 	_set_center(null)
+	if page == "host" and p != "host":
+		_end_lobby()
 	page = p
 	_root_view.visible = false
 	_free_children(_page_holder)
@@ -502,10 +524,14 @@ func open_page(p: String) -> void:
 	status_label.text = ""
 	status_label.position = PAGE_STATUS_POS
 	_show_view(page_view, true)
+	if p == "host" and lobby_role == "host":
+		lobby_opened.emit()
 
 
 ## Back to the top level from a page.
 func _leave_page() -> void:
+	if page == "host":
+		_end_lobby()
 	page = ""
 	page_view = null
 	_free_children(_page_holder)
@@ -515,6 +541,90 @@ func _leave_page() -> void:
 	status_label.position = STATUS_POS
 	_showcase.visible = _menu_leaf == ""
 	_show_view(_root_view, true)
+
+
+## Shows the Host Game screen as the guest of a friend's lobby (joined by a Steam invite, Steam's "Join
+## Game" or Join Game's Join): the host's Best of and Decks read-only, the host's seat and yours, Ready
+## up. Leaving it (close, crumb, Esc) leaves the lobby and shows the Online page.
+func open_guest_lobby() -> void:
+	if page == "host":
+		_end_lobby()
+		page = ""
+	lobby_role = "guest"
+	open_page("host")
+
+
+## The Host Game screen was left: forget the lobby's controls and tell Main (lobby_closed).
+func _end_lobby() -> void:
+	var role := lobby_role
+	lobby_role = "host"
+	lobby_state = {}
+	lobby_host_seat = null
+	lobby_seat = null
+	lobby_button = null
+	lobby_closed.emit(role)
+
+
+## Shows lobby state `state` (NetSession.lobby_state(), plus "steam": false when Steam is off) on the
+## Host Game screen. Host: the open seat becomes the guest (name, avatar, the ready tick) and Host Lobby
+## enables once they are ready; Steam off leaves the seat and the button disabled. Guest: the host's seat,
+## the host's settings (read-only, live), the ready tick on your seat and Ready up / Unready.
+func set_lobby(state: Dictionary) -> void:
+	lobby_state = state
+	if page != "host" or lobby_seat == null or not is_instance_valid(lobby_seat):
+		return
+	var ready_now := bool(state.get("guest_ready", false))
+	if lobby_role == "guest":
+		var connected := bool(state.get("connected", false))
+		var hn := String(state.get("host_name", ""))
+		if connected:
+			lobby_host_seat.set_player(hn if hn != "" else "Host", "Host  ·  %s" % PlayerProfile.RANK_SHORT, state.get("host_avatar"), "user")
+		else:
+			lobby_host_seat.set_player(hn if hn != "" else "Host", "Connecting…", state.get("host_avatar"), "loader", true)
+		if bool(state.get("spectator", false)):
+			var gn := String(state.get("guest_name", ""))
+			lobby_seat.set_player(gn if bool(state.get("guest_joined", false)) else "Open Seat", "", null, "user", not bool(state.get("guest_joined", false)))
+		lobby_seat.ready_mark = connected and ready_now
+		lock_series_rows(int(state.get("best_of", 0)), String(state.get("deck_mode", "")), connected)
+		lobby_button.text = "Unready" if ready_now else "Ready up"
+		lobby_button.disabled = not connected or bool(state.get("spectator", false))
+		return
+	var steam := bool(state.get("steam", true))
+	if bool(state.get("guest_joined", false)):
+		var gname := String(state.get("guest_name", ""))
+		lobby_seat.set_player(gname if gname != "" else "Guest", "Guest  ·  %s" % PlayerProfile.RANK_SHORT, state.get("guest_avatar"), "user")
+		lobby_seat.clickable = false
+	else:
+		lobby_seat.set_player("Open Seat", "Invite a friend", null, "user-plus", true)
+		lobby_seat.clickable = steam
+	lobby_seat.ready_mark = bool(state.get("guest_joined", false)) and ready_now
+	lobby_seat.modulate.a = 1.0 if steam else 0.42   # GiltButton's disabled fade
+	lobby_button.disabled = not (steam and bool(state.get("can_start", false)))
+
+
+## Guest: shows the host's Best of `best_of` and Decks `deck_mode` and locks both pickers (the host's
+## choice stays lit, the other options fade; nothing takes clicks). Before the host's lobby arrives
+## (`known` false) every option fades.
+func lock_series_rows(best_of: int, deck_mode: String, known: bool) -> void:
+	if _rows_best_of == null or not is_instance_valid(_rows_best_of):
+		return
+	var bi := SessionOptions.BEST_OF_CHOICES.find(best_of)
+	if bi >= 0:
+		_rows_best_of.select(bi)
+	if deck_mode != "":
+		_rows_decks.select(0 if deck_mode == "starter" else 1)
+	for i in _rows_best_of.buttons.size():
+		var b := _rows_best_of.buttons[i]
+		b.disabled = not known or i != _rows_best_of.selected
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.focus_mode = Control.FOCUS_NONE
+	for i in _rows_decks.buttons.size():
+		var t := _rows_decks.buttons[i]
+		t.disabled = true
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.focus_mode = Control.FOCUS_NONE
+		t.chosen = known and i == _rows_decks.selected
+		t.modulate.a = 1.0 if t.chosen else 0.42
 
 
 ## Goes up one page (the crumb); at the top level closes the shown panel.
@@ -813,18 +923,33 @@ func _leaf_panel(target: String) -> Control:
 			addr.text_submitted.connect(func(_t): join.call())
 			_footer_start(leaf, "Join", join)
 		"host_online":
-			# Host Game (host-game.png; owner M6, M7, Q1): Best of, Decks, the seats (the Open Seat
-			# hosts and opens Steam's invite dialog), Host Lobby. Lobbies are friends-only: no public
-			# toggle; the close button at the top is the only way out (no Cancel).
+			# Host Game (host-game.png; owner M6, M7, Q1 and the lobby of 6 Dec 2026): Best of, Decks,
+			# the seats, the footer button. The lobby is open while this screen shows (Main). Host: the
+			# Open Seat opens Steam's invite dialog and becomes the guest once they join; Host Lobby
+			# enables once the guest is ready. Guest (lobby_role "guest"): the host's settings
+			# read-only, the host's seat and yours, Ready up. Friends-only: no public toggle; the close
+			# button at the top is the only way out (no Cancel).
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 22)
 			_series_rows(leaf.body)
-			var open := GiltSeat.new("Open Seat", "Invite a friend", null, "user-plus", true)
-			open.name = "OpenSeat"
-			open.clickable = true
-			open.pressed.connect(pick.bind("invite"))
-			leaf.body.add_child(_seats(_you_seat("Host"), open))
-			_footer_start(leaf, "Host lobby", steam_host_requested.emit, false)
+			if lobby_role == "guest":
+				lobby_host_seat = GiltSeat.new("Host", "Connecting…", null, "loader", true)
+				lobby_host_seat.name = "HostSeat"
+				lobby_seat = _you_seat("Guest")
+				leaf.body.add_child(_seats(lobby_host_seat, lobby_seat))
+				lobby_button = _footer_start(leaf, "Ready up", func():
+					lobby_ready_toggled.emit(not bool(lobby_state.get("guest_ready", false))), false)
+				lobby_button.name = "ReadyUp"
+				lock_series_rows(0, "", false)
+			else:
+				lobby_host_seat = _you_seat("Host")
+				lobby_seat = GiltSeat.new("Open Seat", "Invite a friend", null, "user-plus", true)
+				lobby_seat.name = "OpenSeat"
+				lobby_seat.clickable = true
+				lobby_seat.pressed.connect(pick.bind("invite"))
+				leaf.body.add_child(_seats(lobby_host_seat, lobby_seat))
+				lobby_button = _footer_start(leaf, "Host lobby", steam_host_requested.emit, false)
+			lobby_button.disabled = true
 		"tutorial":
 			leaf = _leaf(target)
 			var sc := ScrollContainer.new()
@@ -933,7 +1058,9 @@ func _series_rows(v: VBoxContainer) -> void:
 		opts["best_of"] = SessionOptions.BEST_OF_CHOICES[i]
 		series_options_changed.emit())
 	v.add_child(_field("Best of", bo))
+	_rows_best_of = bo
 	var dm := DeckModePicker.new(0 if String(opts["deck_mode"]) == "starter" else 1)
+	_rows_decks = dm
 	dm.chosen.connect(func(i):
 		opts["deck_mode"] = "starter" if i == 0 else "draft"
 		series_options_changed.emit())
@@ -980,7 +1107,9 @@ func _footer_start(leaf: MenuLeaf, text: String, fn: Callable, cancel: bool = tr
 	b.name = "Start"
 	b.custom_minimum_size = START_SIZE
 	b.set_meta(Sfx.FAMILY_META, "primary")
-	b.pressed.connect(func(): fn.call())
+	b.pressed.connect(func():
+		if not b.disabled:   # a disabled button's pressed may still be emitted from code
+			fn.call())
 	leaf.footer.add_child(b)
 	return b
 

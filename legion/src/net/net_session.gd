@@ -34,6 +34,20 @@ signal session_status(text: String)
 signal chat_received(entry: Dictionary)
 ## A watched player's cursor moved (spectators only): seat and normalised board position.
 signal cursor_received(seat: int, pos: Vector2)
+## The pre-series lobby changed (owner, 6 Dec 2026; see "lobby" below). Host: a guest joined, left or
+## (un)readied, the settings changed, or the series started. Guest: the host's lobby view arrived or
+## changed, or the host closed the lobby. Read lobby_state() for the details.
+signal lobby_changed
+
+##
+## Lobby (owner feedback 6 Dec 2026, Host Game screen): a host started with `hold` opens the session at
+## once but holds the series. Friends join while the host is still on the Host Game screen and see the
+## host's settings read-only, a lobby view (stage LOBBY_STAGE) instead of a series view; the guest presses
+## Ready up (`set_lobby_ready`), the host may still change Best of / Decks (`set_lobby_config`, which
+## un-readies the guest so they confirm the new settings) and starts with `start_lobby_series` only once
+## a guest has joined and is ready. The series is built then, from the settings of that moment. Game
+## commands are refused while the lobby holds. A guest leaving frees the seat for anyone; the host
+## leaving closes the lobby for the guest (no reconnect: nothing was started).
 
 const HOST_SEAT := 0
 const CLIENT_SEAT := 1
@@ -50,6 +64,20 @@ const SPECTATORS_FULL := "This game already has the most spectators it allows."
 const SPECTATOR_COMMANDS := ["spectator_allow", "spectator_revoke"]
 const RECONNECT_INTERVAL := 2.0
 const CONNECT_WATCHDOG := 10.0
+## A first Steam P2P connection may first fetch the relay network config and punch through NAT; the
+## LAN watchdog's 10 s could abandon it just before it succeeds and start again, over and over.
+const STEAM_CONNECT_WATCHDOG := 25.0
+## The stage of a lobby view (the host holds the series; see the header).
+const LOBBY_STAGE := "lobby"
+## Player-facing refusal of a game command while the lobby holds the series.
+const LOBBY_NOT_STARTED := "The host has not started the series yet."
+## Shown to a guest whose host closed the lobby before starting.
+const LOBBY_CLOSED_MESSAGE := "The host closed the lobby."
+## Placeholder name of the empty client seat.
+const WAITING_NAME := "Waiting for opponent"
+## Lobby data keys (Steam) carrying the settings friends see.
+const LOBBY_BEST_OF_KEY := "best_of"
+const LOBBY_DECKS_KEY := "deck_mode"
 const MAX_RECONNECT_ATTEMPTS := 150      # ~5 minutes of retries, then report the host as gone
 const SESSION_FILE := "user://legion_sessions.cfg"
 const VIEW_SIZE_WARNING := 400000        # Steam reliable messages are limited to 512 KB
@@ -108,6 +136,12 @@ var _chat_guard := NetChat.Guard.new()   # host: per sender; client: its own sen
 var _cursor_last := [0, 0]               # host: last relayed cursor per seat (msec)
 ## Q2: the Steam rich presence this session last published ([state, data]; empty: none yet).
 var _presence_set: Array = []
+## Host: the series is held in the lobby (see the header). Guest: the last view was the host's lobby.
+var in_lobby := false
+## Host: the guest in the lobby pressed Ready up (reset when they leave or the settings change).
+var guest_ready := false
+## Guest: the host closed the lobby before starting the series.
+var lobby_closed := false
 
 ## Player-facing text for a host that saved and left (shown to the client).
 const HOST_SAVED_MESSAGE := "The host saved this series and left. When they resume it, join their game again to continue. Use Menu to return to the main menu."
@@ -159,12 +193,25 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	close()
+
+
+## Ends this session now: presence back to "online", the connection closed, the Steam lobby left (the
+## lobby screen's close, leaving, quitting). Safe to call more than once; freeing the node calls it too.
+func close() -> void:
 	if not _presence_set.is_empty() and String(_presence_set[0]) != "online":
 		SteamBridge.set_presence("online")
+		_presence_set = ["online", {}]
 	if api != null and api.multiplayer_peer != null:
 		api.multiplayer_peer.close()
+		api.multiplayer_peer = null
 	if lobby_id != 0 and SteamBridge.available():
 		SteamBridge.steam().leaveLobby(lobby_id)
+	lobby_id = 0
+	in_lobby = false
+	for t in [_reconnect_timer, _watchdog]:
+		if t != null and t.is_inside_tree():
+			t.stop()
 
 
 ## P batch: true once the series has a final result (host: its Series; client: the last view).
@@ -177,6 +224,8 @@ func series_over() -> bool:
 
 ## True while this session is part of a live series (used to confirm before leaving).
 func is_active() -> bool:
+	if in_lobby or lobby_closed:
+		return false   # a lobby holds no series yet: leaving it forfeits nothing
 	if is_host:
 		return series != null and series.stage != Series.STAGE_OVER
 	if is_spectator:
@@ -186,12 +235,23 @@ func is_active() -> bool:
 
 # ---------------------------------------------------------------- hosting
 
-func _start_series(cfg: Dictionary) -> void:
+## Sets up the host's series from `cfg`. With `hold` (and not resuming a save) the session opens as a
+## lobby: a placeholder series (never saved nor reported) carries the seat names and token until
+## start_lobby_series builds the real one.
+func _start_series(cfg: Dictionary, hold: bool = false) -> void:
 	# Owner Q1 (6 Dec 2026): lobbies are always friends-only; an old "public_lobby" choice is dropped.
 	cfg.erase("public_lobby")
 	_cfg = cfg
 	is_host = true
 	local_seat.seat = HOST_SEAT
+	if hold and not cfg.has("resume"):
+		in_lobby = true
+		guest_ready = false
+		series = Series.new()
+		var lc := cfg.duplicate(true)
+		lc["names"] = [cfg.get("host_name", "Host"), WAITING_NAME]
+		series.setup(lc)
+		return
 	if cfg.has("resume"):
 		# Resuming a saved series: the original opponent rejoins (any token on first bind;
 		# on Steam the saved SteamID must match).
@@ -203,14 +263,158 @@ func _start_series(cfg: Dictionary) -> void:
 	else:
 		series = Series.new()
 		var c := cfg.duplicate(true)
-		c["names"] = [cfg.get("host_name", "Host"), "Waiting for opponent"]
+		c["names"] = [cfg.get("host_name", "Host"), WAITING_NAME]
 		series.setup(c)
+	_attach_series()
+
+
+## Saves the series at its checkpoints and reports it (telemetry, statistics).
+func _attach_series() -> void:
 	series.checkpoint.connect(func(): SeriesStore.save(series))
 	Telemetry.attach_series(series, String(series.cfg.get("mode", "lan")), "host")
 	StatsObserver.attach(series, String(series.cfg.get("mode", "lan")), "host")
 
 
-func host_enet(port: int, cfg: Dictionary) -> String:
+# ---------------------------------------------------------------- lobby (owner, 6 Dec 2026)
+
+## Host in the lobby: takes Best of and Decks from `cfg` (the menu's options). Friends see them at once
+## (presence, Steam lobby data, the guest's lobby view). A real change un-readies the guest, so they
+## confirm the new settings.
+func set_lobby_config(cfg: Dictionary) -> void:
+	if not (is_host and in_lobby):
+		return
+	var changed := false
+	for k in ["best_of", "deck_mode"]:
+		if cfg.has(k) and str(cfg[k]) != str(_cfg.get(k, "")):
+			_cfg[k] = cfg[k]
+			changed = true
+	if not changed:
+		return
+	guest_ready = false
+	_publish_lobby_data()
+	_broadcast()
+
+
+## Guest in the lobby: Ready up (`on`) or take it back. The host's next lobby view confirms it.
+func set_lobby_ready(on: bool) -> void:
+	if is_host or not in_lobby or is_spectator or lobby_closed:
+		return
+	if api.multiplayer_peer == null or api.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
+	_c2s_lobby_ready.rpc_id(1, on)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c2s_lobby_ready(on: Variant) -> void:
+	if not (is_host and in_lobby):
+		return
+	if api.get_remote_sender_id() != remote_peer or remote_peer == 0:
+		return   # only the seated guest readies; spectators and strangers are ignored
+	var want: bool = on if on is bool else false   # never trust the client's types
+	if want == guest_ready:
+		return
+	guest_ready = want
+	_status("Your guest is %s." % ("ready" if want else "not ready"))
+	_broadcast()
+
+
+## Host: true when the lobby may start (a guest has joined and is ready).
+func lobby_can_start() -> bool:
+	return is_host and in_lobby and remote_peer != 0 and guest_ready
+
+
+## Host: starts the held series with the lobby's settings of this moment and the joined guest in seat
+## 1, and sends both players its first view (the deck choice / draft). Returns "" or why not.
+func start_lobby_series() -> String:
+	if not (is_host and in_lobby):
+		return "There is no lobby to start."
+	if remote_peer == 0:
+		return "No one has joined yet."
+	if not guest_ready:
+		return "Your guest is not ready."
+	var names := [String(series.names[HOST_SEAT]), String(series.names[CLIENT_SEAT])]
+	in_lobby = false
+	guest_ready = false
+	series = Series.new()
+	var c := _cfg.duplicate(true)
+	c["names"] = names
+	series.setup(c)
+	series.client_token = client_token
+	series.seat_ids[CLIENT_SEAT] = client_steam_id
+	_attach_series()
+	# Everyone gets the whole log of the new series.
+	_log_sent[CLIENT_SEAT] = 0
+	_log_game_sent[CLIENT_SEAT] = -1
+	for pid in spectators.keys():
+		spectators[pid]["log_sent"] = 0
+		spectators[pid]["log_game"] = -1
+	_status("Series started.")
+	_broadcast()
+	lobby_changed.emit()
+	return ""
+
+
+## What a lobby screen shows (host or guest): {"role": "host" | "guest", "in_lobby", "best_of",
+## "deck_mode", "host_name", "guest_name", "guest_joined", "guest_ready", "can_start", "connected" (a
+## guest has the host's lobby view), "closed" (the host closed it), "spectator", "lobby_id",
+## "host_avatar", "guest_avatar" (Steam avatars, null without Steam)}.
+func lobby_state() -> Dictionary:
+	if is_host:
+		var gid := client_steam_id
+		return {"role": "host", "in_lobby": in_lobby, "best_of": int(_cfg.get("best_of", 3)),
+			"deck_mode": String(_cfg.get("deck_mode", "starter")), "host_name": _display(String(series.names[HOST_SEAT])) if series != null else "",
+			"guest_name": _display(String(series.names[CLIENT_SEAT])) if series != null and remote_peer != 0 else "",
+			"guest_joined": remote_peer != 0, "guest_ready": guest_ready and remote_peer != 0, "can_start": lobby_can_start(),
+			"connected": true, "closed": false, "spectator": false, "lobby_id": lobby_id,
+			"host_avatar": SteamBridge.avatar_of(SteamBridge.my_id()), "guest_avatar": SteamBridge.avatar_of(gid) if gid != 0 else null}
+	var v := local_seat.last_view
+	var lob: Dictionary = v.get("lobby", {}) if String(v.get("stage", "")) == LOBBY_STAGE else {}
+	var names: Array = v.get("names", ["", ""]) if not lob.is_empty() else ["", ""]
+	var ids: Array = lob.get("ids", [0, 0])
+	var host_id := int(ids[HOST_SEAT]) if ids.size() > HOST_SEAT else 0
+	if host_id == 0:
+		host_id = _steam_host_id
+	return {"role": "guest", "in_lobby": in_lobby, "best_of": int(v.get("best_of", 3)) if not lob.is_empty() else 0,
+		"deck_mode": String(v.get("deck_mode", "")) if not lob.is_empty() else "",
+		"host_name": _display(String(names[HOST_SEAT])) if not lob.is_empty() else (SteamBridge.name_of(host_id) if host_id != 0 and SteamBridge.available() else ""),
+		"guest_name": _display(String(names[CLIENT_SEAT])), "guest_joined": bool(lob.get("guest", false)),
+		"guest_ready": bool(lob.get("ready", false)), "can_start": false, "connected": not lob.is_empty(),
+		"closed": lobby_closed, "spectator": is_spectator, "lobby_id": lobby_id,
+		"host_avatar": SteamBridge.avatar_of(host_id) if host_id != 0 else null,
+		"guest_avatar": SteamBridge.avatar_of(SteamBridge.my_id()) if not is_spectator else null}
+
+
+## `n` as shown on a seat (Steam persona names with their first letter capitalised).
+static func _display(n: String) -> String:
+	return SteamBridge.display_name(n)
+
+
+## The lobby view sent to seat `seat` (or a spectator) while the host holds the series: the settings,
+## the seat names, the guest's ready state and the seats' Steam ids (for avatars). No series content.
+func lobby_view(seat: int) -> Dictionary:
+	var host_id := SteamBridge.my_id() if transport == "steam" else 0
+	return {"you": seat, "stage": LOBBY_STAGE, "best_of": int(_cfg.get("best_of", 3)),
+		"deck_mode": String(_cfg.get("deck_mode", "starter")), "names": series.names.duplicate(),
+		"scores": [0, 0], "game_no": 0, "history": [], "deck_ready": [false, false], "series_log": [],
+		"lobby": {"ready": guest_ready and remote_peer != 0, "guest": remote_peer != 0,
+			"ids": [host_id, client_steam_id if remote_peer != 0 else 0]}}
+
+
+## Host (Steam): the lobby data friends' games read (the game tag, the host and the settings).
+func _publish_lobby_data() -> void:
+	if transport != "steam" or lobby_id == 0 or not SteamBridge.available():
+		return
+	var s := SteamBridge.steam()
+	s.setLobbyData(lobby_id, SteamBridge.LOBBY_GAME_KEY, SteamBridge.LOBBY_GAME_VALUE)
+	s.setLobbyData(lobby_id, "host_name", s.getPersonaName())
+	s.setLobbyData(lobby_id, LOBBY_BEST_OF_KEY, str(int(_cfg.get("best_of", 3))))
+	s.setLobbyData(lobby_id, LOBBY_DECKS_KEY, String(_cfg.get("deck_mode", "starter")))
+
+
+# ---------------------------------------------------------------- hosting (transports)
+
+## Hosts over ENet on `port`. With `hold` the session opens as a lobby (see the header).
+func host_enet(port: int, cfg: Dictionary, hold: bool = false) -> String:
 	transport = "enet"
 	var peer := ENetMultiplayerPeer.new()
 	# Slots for the client, its second link while reconnecting (before ENet times out the old one)
@@ -219,17 +423,18 @@ func host_enet(port: int, cfg: Dictionary) -> String:
 	if err != OK:
 		return "Could not host on port %d (error %d)." % [port, err]
 	api.multiplayer_peer = peer
-	_start_series(cfg)
+	_start_series(cfg, hold)
 	_status("Hosting LAN game on port %d. Waiting for an opponent…" % port)
 	_broadcast()
 	return ""
 
 
-func host_steam(cfg: Dictionary) -> void:
+## Hosts a friends-only Steam lobby. With `hold` the session opens as a lobby (see the header).
+func host_steam(cfg: Dictionary, hold: bool = false) -> void:
 	transport = "steam"
 	var s := SteamBridge.steam()
 	cfg["host_name"] = s.getPersonaName()
-	_start_series(cfg)
+	_start_series(cfg, hold)
 	if not s.lobby_created.is_connected(_on_lobby_created):
 		s.lobby_created.connect(_on_lobby_created)
 	# Owner Q1 (6 Dec 2026): always friends-only. Such a lobby never appears in lobby searches; friends
@@ -243,11 +448,10 @@ func host_steam(cfg: Dictionary) -> void:
 func _on_lobby_created(connect: int, id: int) -> void:
 	var s := SteamBridge.steam()
 	if connect != 1:
-		_status("Steam lobby creation failed (result %d)." % connect)
+		_status("Could not create a Steam lobby (result %d)." % connect)
 		return
 	lobby_id = id
-	s.setLobbyData(id, SteamBridge.LOBBY_GAME_KEY, SteamBridge.LOBBY_GAME_VALUE)
-	s.setLobbyData(id, "host_name", s.getPersonaName())
+	_publish_lobby_data()
 	s.setLobbyJoinable(id, true)
 	var peer := SteamMultiplayerPeer.new()
 	var err := peer.create_host(0)
@@ -261,9 +465,10 @@ func _on_lobby_created(connect: int, id: int) -> void:
 	_broadcast()
 
 
+## Opens Steam's invite dialog for this session's lobby (SteamBridge.open_invite; tests swap it out).
 func invite_friend() -> void:
-	if transport == "steam" and lobby_id != 0 and SteamBridge.available():
-		SteamBridge.steam().activateGameOverlayInviteDialog(lobby_id)
+	if transport == "steam" and lobby_id != 0:
+		SteamBridge.open_invite(lobby_id)
 
 
 # ---------------------------------------------------------------- joining
@@ -352,7 +557,7 @@ func _connect_steam() -> void:
 		_reconnect_timer.start()
 		return
 	api.multiplayer_peer = peer
-	_watchdog.start()
+	_watchdog.start(STEAM_CONNECT_WATCHDOG)
 	_status("Connecting to %s over Steam…" % SteamBridge.name_of(_steam_host_id))
 
 
@@ -398,6 +603,9 @@ func _on_peer_disconnected(id: int) -> void:
 		return
 	if is_host and id == remote_peer:
 		remote_peer = 0
+		if in_lobby:
+			_free_lobby_seat()
+			return
 		if series_over():
 			# P batch (owner, 18 Nov): after the series nothing is paused and nobody is waited for;
 			# the opponent simply left.
@@ -412,6 +620,20 @@ func _on_peer_disconnected(id: int) -> void:
 			series.game.add_log("Connection: %s disconnected; match paused." % series.names[CLIENT_SEAT])
 			Telemetry.net_pause(true)
 		_broadcast()
+
+
+## Host in the lobby: the guest left before the start, so the seat is open to anyone again (a new
+## first bind) and nothing is paused.
+func _free_lobby_seat() -> void:
+	client_token = ""
+	client_steam_id = 0
+	series.client_token = ""
+	series.seat_ids[CLIENT_SEAT] = 0
+	series.names[CLIENT_SEAT] = WAITING_NAME
+	opponent_ever_joined = false
+	guest_ready = false
+	_status("Your guest left the lobby.")
+	_broadcast()
 
 
 func _on_connected() -> void:
@@ -429,6 +651,17 @@ func _on_connection_failed() -> void:
 
 
 func _on_server_disconnected() -> void:
+	if in_lobby:
+		# The host closed the lobby (or the link dropped) before the series started: nothing to resume.
+		host_gone = true
+		lobby_closed = true
+		in_lobby = false
+		_reconnect_timer.stop()
+		_watchdog.stop()
+		api.multiplayer_peer = null
+		_status(LOBBY_CLOSED_MESSAGE)
+		lobby_changed.emit()
+		return
 	if series_over():
 		# P batch (owner, 18 Nov): the host left (or the link dropped) after the series: there is
 		# nothing to reconnect to or wait for; the final result stays and the player leaves freely.
@@ -643,8 +876,14 @@ func _s2c_view(data: PackedByteArray, raw_size: int) -> void:
 	if v.get("net", {}).get("suspended", false):
 		host_suspended = true
 	_status("")
+	var was_lobby := in_lobby
+	in_lobby = String(v.get("stage", "")) == LOBBY_STAGE
 	local_seat.deliver(v)
 	_update_presence()
+	if in_lobby or was_lobby:
+		lobby_changed.emit()
+	if in_lobby:
+		return   # a lobby is no played game (telemetry, statistics)
 	if is_spectator or v.get("spectator", false):
 		return   # a spectator's watching is never reported as a played game (telemetry, statistics)
 	# After delivery, so the statistics observer can never delay or break the player's view.
@@ -698,6 +937,9 @@ func _merge_client_log(v: Dictionary) -> void:
 # ---------------------------------------------------------------- host command handling
 
 func _apply(seat: int, seq: int, cmd: Dictionary) -> void:
+	if in_lobby:
+		_error(seat, LOBBY_NOT_STARTED)
+		return
 	if seat == HOST_SEAT and cmd.get("t", "") == "claim_game":
 		# P-02/P-06 (user): after the wait the host may claim the current game only.
 		if not paused:
@@ -771,6 +1013,8 @@ func _broadcast() -> void:
 	_send_view(CLIENT_SEAT)
 	for pid in spectators.keys():
 		_send_spectator_view(pid)
+	if in_lobby:
+		lobby_changed.emit()
 
 
 ## Q2: the rich presence this session stands for, [state, data] (SteamBridge.set_presence): a host
@@ -779,6 +1023,8 @@ func _broadcast() -> void:
 ## that is over, a spectator, a client before the host's first view or after the host left).
 func presence_now() -> Array:
 	if is_host:
+		if in_lobby:
+			return ["hosting", {"best_of": int(_cfg.get("best_of", 1)), "lobby_id": lobby_id}]
 		if series == null or series.stage == Series.STAGE_OVER:
 			return ["online", {}]
 		var best := int(series.cfg.get("best_of", 1))
@@ -786,7 +1032,7 @@ func presence_now() -> Array:
 			return ["hosting", {"best_of": best, "lobby_id": lobby_id}]
 		return ["in_series", {"game": maxi(1, series_game_number(series.game_no, series.stage)), "best_of": best}]
 	var v := local_seat.last_view
-	if is_spectator or v.is_empty() or host_gone or String(v.get("stage", "")) == Series.STAGE_OVER:
+	if is_spectator or v.is_empty() or host_gone or String(v.get("stage", "")) in [Series.STAGE_OVER, LOBBY_STAGE]:
 		return ["online", {}]
 	return ["in_series", {"game": maxi(1, series_game_number(int(v.get("game_no", 0)), String(v.get("stage", "")))),
 		"best_of": int(v.get("best_of", 1))}]
@@ -843,7 +1089,7 @@ func spectator_people() -> Array:
 
 
 func _send_view(seat: int) -> void:
-	var v := series.view_for(seat)
+	var v := lobby_view(seat) if in_lobby else series.view_for(seat)
 	v["net"] = _net_info(seat)
 	if seat == HOST_SEAT:
 		local_seat.deliver(v)
@@ -971,6 +1217,9 @@ func _send_spectator_view(peer: int) -> void:
 	var seat: int = sp["follow"]
 	var allowed: bool = spectator_allow[seat].has(sp["id"])
 	var v := series.spectator_view(seat, seat if allowed else -1)
+	if in_lobby:
+		v = lobby_view(seat)
+		v["spectator"] = true
 	var away := remote_peer == 0 and opponent_ever_joined and not series_over()
 	v["net"] = {"spectator": true, "spec_id": sp["id"], "follow": seat, "allowed": allowed,
 		"allowed_by": [spectator_allow[0].has(sp["id"]), spectator_allow[1].has(sp["id"])],

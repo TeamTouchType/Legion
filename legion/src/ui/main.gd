@@ -69,6 +69,8 @@ func _init() -> void:
 	_sessions = SessionLauncher.new(self, options)
 	_sessions.menu_requested.connect(_on_menu_requested)
 	_sessions.leave_requested.connect(func(): _go(_show_menu))
+	_sessions.lobby_changed.connect(_on_lobby_changed)
+	_sessions.lobby_series_started.connect(_on_lobby_series_started)
 
 
 func _ready() -> void:
@@ -84,7 +86,7 @@ func _ready() -> void:
 	if not " ".join(args).contains("shots"):
 		UIStyle.apply_window_mode()
 	if "--telemetry-status" in args or "--telemetry-status" in OS.get_cmdline_args():
-		# Developer check of which label this build records (Legion.exe vs Legion-dev.exe); no UI.
+		# Developer check of which label this build records (Legion-playtest-<v> vs Legion-dev-<v>); no UI.
 		var c := TelemetryConfig.resolve()
 		print("telemetry: environment=%s target=%s enabled=%s" % [c.environment, c.target, c.enabled])
 		get_tree().quit()
@@ -247,14 +249,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Frees the current screen, the play session and any open confirmation.
-func _clear_screens() -> void:
+## Frees the current screen, the play session and any open confirmation. `keep_net` keeps the network
+## session (a lobby moving on to its game screen).
+func _clear_screens(keep_net: bool = false) -> void:
 	_close_confirm()
 	if menu != null and is_instance_valid(menu):
 		menu.queue_free()
 	menu = null
 	status_label = null
-	_sessions.clear()
+	_sessions.clear(keep_net)
 
 
 ## Fades to black, runs `fn` (which builds the next screen) and fades back in. Ignored while a
@@ -287,9 +290,9 @@ func _close_confirm() -> void:
 
 # ---------------------------------------------------------------- screens
 
-## Shows the main menu (no fade).
-func _show_menu() -> void:
-	_clear_screens()
+## Shows the main menu (no fade). `keep_net` keeps the lobby session (a lobby that could not start).
+func _show_menu(keep_net: bool = false) -> void:
+	_clear_screens(keep_net)
 	Music.set_mode("menu")
 	var m := MainMenu.new(options)
 	menu = m
@@ -299,8 +302,15 @@ func _show_menu() -> void:
 	m.hotseat_requested.connect(func(): _go(func(): _start_local(opts.duplicate(true))))
 	m.lan_host_requested.connect(func(port: int): _go(func(): _start_lan_host(port, opts.duplicate(true))))
 	m.lan_join_requested.connect(func(host: String, port: int): _go(func(): _start_lan_join(host, port)))
-	m.steam_host_requested.connect(func(): _go(func(): _start_steam_host()))
-	m.steam_invite_requested.connect(func(): _go(func(): _start_steam_host({}, true)))
+	# The Host Game screen's lobby (owner, 6 Dec 2026): open while the screen shows, started by Host Lobby.
+	m.lobby_opened.connect(_open_host_lobby)
+	m.lobby_closed.connect(func(_role: String): _sessions.close_lobby())
+	m.series_options_changed.connect(_lobby_config_changed)
+	m.lobby_ready_toggled.connect(func(on: bool):
+		if _sessions.has_lobby():
+			net.set_lobby_ready(on))
+	m.steam_host_requested.connect(_start_lobby_series)
+	m.steam_invite_requested.connect(_invite_to_lobby)
 	m.resume_requested.connect(_resume)
 	m.delete_save_requested.connect(func(id: String): _confirm_leave("Delete save?", "Delete this saved series?", func():
 		SeriesStore.delete(id)
@@ -392,8 +402,9 @@ func _start_lan_join(host: String, port: int) -> void:
 	_sessions.start_lan_join(host, port)
 
 
-## Hosts a Steam lobby with `cfg` (the menu's options when empty). `invite` (the Host Game panel's Open
-## Seat, owner M6) also opens Steam's invite dialog as soon as the lobby exists.
+## Hosts a Steam lobby with `cfg` (the menu's options when empty) and goes straight to its game screen,
+## the series under way (Resume of a saved Steam series; the Host Game screen opens a held lobby
+## instead, _open_host_lobby). `invite` also opens Steam's invite dialog as soon as the lobby exists.
 func _start_steam_host(cfg: Dictionary = {}, invite: bool = false) -> void:
 	if not SteamBridge.available():
 		if status_label != null:
@@ -417,20 +428,118 @@ static func invite_when_hosted(tree: SceneTree, session: Object, wait: float = I
 		await tree.process_frame
 
 
-## Joins Steam lobby `lobby_id`, replacing whatever is on screen.
+## Joins Steam lobby `lobby_id` (an accepted invite, Steam's "Join Game", the launch argument or Join
+## Game's Join), replacing whatever is on screen. The guest sees the host's Host Game screen (read-only
+## settings, the seats, Ready up) until the host starts the series; then the game screen
+## (_enter_lobby_game). Before 6 Dec 2026 the guest went straight to an empty field while connecting.
 func join_steam_lobby(lobby_id: int) -> void:
-	_clear_screens()
-	_sessions.join_steam_lobby(lobby_id)
+	_enter_guest_lobby(func(): _sessions.join_lobby_steam(lobby_id))
+
+
+## Shows the main menu's Host Game screen as a guest and joins a lobby through `join` (a callable that
+## creates the guest session on the launcher).
+func _enter_guest_lobby(join: Callable) -> void:
+	_show_menu()
+	join.call()
+	if _sessions.has_lobby():
+		net.local_seat.status_changed.connect(_lobby_status)
+	(menu as MainMenu).open_guest_lobby()
+	_push_lobby()
 
 
 ## A friend's invite was accepted in the Steam overlay while the game is running.
 func _on_steam_join_requested(lobby: int, _friend: int) -> void:
+	if net != null and is_instance_valid(net) and net.lobby_id == lobby and lobby != 0:
+		return   # already in that lobby (or its series)
 	if _sessions.has_active_net():
-		if net.lobby_id == lobby:
-			return
 		_confirm_leave("Accept invite?", "Accepting this invite will leave your current series. Continue?", func(): join_steam_lobby(lobby))
 		return
 	join_steam_lobby(lobby)
+
+
+# ---------------------------------------------------------------- lobby (owner, 6 Dec 2026)
+
+## The Host Game screen opened as the host: opens the friends-only Steam lobby with the screen's settings
+## (one lobby at a time: an open one is kept). Without Steam the screen shows the Steam-off state: the
+## seat and Host Lobby disabled (the menu's identity foot already says Steam is off: no second notice).
+func _open_host_lobby() -> void:
+	if not SteamBridge.available():
+		if menu is MainMenu:
+			(menu as MainMenu).set_lobby({"role": "host", "steam": false})
+		return
+	if not (_sessions.has_lobby() and net.is_host and net.in_lobby):
+		_sessions.open_host_lobby(opts.duplicate(true))
+		net.local_seat.status_changed.connect(_lobby_status)
+	_push_lobby()
+
+
+## Best of / Decks changed on the Host Game screen: the open lobby takes them (friends see them; a ready
+## guest is un-readied to confirm them).
+func _lobby_config_changed() -> void:
+	if _sessions.has_lobby() and net.is_host:
+		net.set_lobby_config(opts)
+
+
+## The Open Seat: Steam's invite dialog for the lobby (once Steam has created it); the host stays here.
+func _invite_to_lobby() -> void:
+	if _sessions.has_lobby() and net.is_host:
+		invite_when_hosted(get_tree(), net)
+
+
+## Host Lobby: starts the series with the lobby's settings and moves both players on (deck choice or
+## draft). Only with a ready guest; if they left during the fade the Host Game screen comes back.
+func _start_lobby_series() -> void:
+	if not (_sessions.has_lobby() and net.is_host and net.lobby_can_start()):
+		return
+	_go(func():
+		_clear_screens(true)
+		if _sessions.start_lobby_series() != "":
+			_show_menu(true)
+			(menu as MainMenu).open_page("host"))
+
+
+## Guest: the host started the series. A fade already running would swallow the move (_go ignores
+## calls while busy), so it waits for that fade to end first.
+func _on_lobby_series_started() -> void:
+	while _fader.busy and is_inside_tree():
+		await get_tree().process_frame
+	_go(_enter_lobby_game)
+
+
+## Guest: the host started the series (or the lobby was a running series all along): the game screen.
+func _enter_lobby_game() -> void:
+	if not _sessions.has_lobby():
+		return
+	_clear_screens(true)
+	_sessions.attach_net_screen()
+
+
+## The lobby changed: the Host Game screen shows it; a guest whose host closed the lobby goes back to the
+## Online page with the reason at its foot.
+func _on_lobby_changed() -> void:
+	if not _sessions.has_lobby():
+		return
+	if not net.is_host and net.lobby_closed:
+		var m := menu as MainMenu
+		if m != null and m.page == "host":
+			m.open_page("online")   # leaves the lobby (lobby_closed -> close_lobby)
+			m.status_label.text = NetSession.LOBBY_CLOSED_MESSAGE
+		else:
+			_sessions.close_lobby()
+		return
+	_push_lobby()
+
+
+## Hands the lobby session's state to the Host Game screen.
+func _push_lobby() -> void:
+	if menu is MainMenu and _sessions.has_lobby():
+		(menu as MainMenu).set_lobby(net.lobby_state())
+
+
+## A lobby session's failure ("Could not ...") at the foot of the Host Game screen.
+func _lobby_status(text: String) -> void:
+	if _sessions.has_lobby() and status_label != null and text != "":
+		status_label.text = text
 
 
 ## Reopens a saved series the way it was being played (bot, hot-seat, LAN host, Steam host).
