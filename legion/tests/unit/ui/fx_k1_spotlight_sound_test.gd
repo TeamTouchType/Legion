@@ -18,7 +18,7 @@ func _screen() -> GameScreen:
 ## Swaps the spotlight's sound player for a recorder; returns the list it fills with [name, dB].
 func _record(gs: GameScreen) -> Array:
 	var calls := []
-	gs.fx._spotlight.play_sfx = func(n: String, db: float) -> void: calls.append([n, db])
+	gs.fx._spotlight.play_sfx = func(n: String, db: float, _from: float) -> void: calls.append([n, db])
 	return calls
 
 
@@ -42,13 +42,15 @@ func test_each_spotlight_plays_its_cue_once_as_the_card_lands() -> void:
 	var gs := _screen()
 	await await_idle_frame()
 	var calls := _record(gs)
-	# Act: a Spell, then the Trap answering it, queued in one batch
-	gs.fx.play([_spot("cast", SPELL_ID), _spot("trap", TRAP_ID)], {})
+	# Act: a Trap, then a Spell, queued in one batch
+	gs.fx.play([_spot("trap", TRAP_ID), _spot("cast", SPELL_ID)], {})
 	await await_millis(150)
-	# Assert: nothing before the first card has landed, then one cue per presentation, in order
+	# Assert: nothing before the Trap card has landed (its snap is on the landing; 7 Dec: a Spell's cue
+	# builds during the flight so its crest lands with the card, fx_av_sync_test), then one cue per
+	# presentation, in order
 	assert_array(calls).is_empty()
 	await await_millis(int((FxSpotlight.HOLD * 2.0 * UIStyle.dur(1.0)) * 1000.0) + 300)
-	assert_array(calls).is_equal([["spell_cast", 0.0], ["trap_spring", 0.0]])
+	assert_array(calls).is_equal([["trap_spring", 0.0], ["spell_cast", 0.0]])
 	gs.fx.finish_all()
 
 

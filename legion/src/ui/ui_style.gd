@@ -57,12 +57,13 @@ const TYPE_COLORS := {
 	"Lightning": Color("e0bd32"), "Light": Color("f0e4b0"), "Dark": Color("7e4fb5"),
 	"Physical": Color("98979a"), "": Color("5b5a58"),
 }
-## Card-kind colours (user decision 2026-10-16): Trap red, Power light blue, Unit brown, Fusion dark blue,
-## Arcane purple, Spell green, Spirit grey. Used on card frames, pills, the deck builder and the game log.
+## Card-kind colours (user decision 2026-10-16): Trap red, Power light blue, Unit brown, Spell green, Spirit
+## grey; owner, 7 Dec 2026 (G9): Fusion purple and Arcane dark blue (the two swapped). Used on card frames,
+## pills, the deck builder and the game log. "extra" (the Extra deck group) keeps its own blue.
 const CATEGORY_COLORS := {
 	"basic_unit": Color("7a5636"), "unit": Color("8b5a2b"), "spell": Color("2e9e48"),
-	"trap": Color("c8352e"), "power": Color("6ec6f0"), "fusion": Color("2747a8"),
-	"arcane": Color("8e4fd0"), "spirit": Color("9a9ca3"),
+	"trap": Color("c8352e"), "power": Color("6ec6f0"), "fusion": Color("8e4fd0"),
+	"arcane": Color("2747a8"), "spirit": Color("9a9ca3"),
 	"extra": Color("2747a8"),
 }
 const CATEGORY_NAMES := {
@@ -70,7 +71,8 @@ const CATEGORY_NAMES := {
 	"fusion": "Fusion Unit", "arcane": "Arcane Unit", "spirit": "Spirit Unit",
 	"extra": "Extra Deck",       # F03-11: the combined Fusion/Arcane/Spirit reward and draft group
 }
-const COST_COLORS := {"ap": Color("f2b544"), "arcane": Color("a874e0"), "spirit": Color("b4b6bc"), "fusion": Color("5a7fe0")}
+## Cost-kind colours (G9, 7 Dec 2026: Fusion purple, Arcane blue).
+const COST_COLORS := {"ap": Color("f2b544"), "arcane": Color("5a7fe0"), "spirit": Color("b4b6bc"), "fusion": Color("a874e0")}
 const STATUS_SHORT := {
 	"retain": "RET", "reveal": "REV", "eternal": "ETR", "burn": "BRN", "pierce": "PRC", "cleanse": "CLN",
 	"paralyse": "PAR", "medic": "MED", "curse": "CRS", "poison": "PSN", "infiltrate": "INF", "blind": "BLD",

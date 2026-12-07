@@ -24,11 +24,20 @@ const DRAFT_HOVER_SCALE := 1.06
 const FIRST_W := 620.0
 const OVER_W := 660.0
 const SPECTATE_W := 560.0
+## The next game's waiting plate: its width and its side padding (WaitPlate: 24 px each side).
+const WAIT_PLATE_W := 440.0
+const WAIT_PLATE_PAD := 48.0
 ## Series result: the loser's score opacity in the score line.
 const LOSER_SCORE_ALPHA := 0.6
-## The View deck modal: its size and the size of its cards.
-const DECK_MODAL := Vector2(1180, 820)
-const DECK_CARD := Vector2(124, 175.3)
+## The View deck modal's cards at their least (G8, owner 7 Dec 2026: the readable card width of the Add a card
+## reward; the list scrolls).
+const DECK_CARD := Vector2(CardBrowser.READABLE_W, CardBrowser.READABLE_W / GiltCardFace.ASPECT)
+## B30 (owner, 7 Dec 2026, second list): the View deck modal takes almost the whole window, this far in from
+## its edges (x, y); its cards stay at least DECK_CARD wide and as many share a row as the width allows.
+const DECK_MODAL_MARGIN := Vector2(28, 22)
+## Width of the modal's list taken by the frame: GiltModal's panel padding (36 each side), deck_sections' pad
+## (8 each side) and the room kept for the list's scrollbar (DeckSelectView.gilt_scrollbar, 6 px, and air).
+const DECK_MODAL_CHROME := 36.0 * 2.0 + 8.0 * 2.0 + 12.0
 
 var gs: GameScreen
 ## Reward panels of the rewards stage.
@@ -139,6 +148,8 @@ func place_modals() -> void:
 	overlay_dim.size = gs.size
 	pile_popup.position = Vector2.ZERO
 	pile_popup.size = gs.size
+	if is_instance_valid(pile_box) and pile_box is GiltModal and pile_box.name == "DeckModal":
+		_fit_deck_modal(pile_box as GiltModal)
 
 
 ## The rect the screens are laid out in: the whole window (the series pages cover the field).
@@ -288,28 +299,26 @@ class PauseRunes extends Control:
 
 # ---------------------------------------------------------------- View deck
 
-## Your current deck (between games) in a Gilt modal: every card once with its copies (copies with
-## different upgrades apart, each with its stamps), in the sheet's index order; hover flips a card.
+## Your current deck (between games) in a Gilt modal: one card per copy (O12, owner 7 Dec 2026: as the deck
+## builder, no copy dots, no count), each with its stamps, under the Main deck and Extra deck headers (O25), in
+## the sheet's index order; hover flips a card.
 func _show_deck() -> void:
 	var cards: Array = gs.view.get("deck", [])
 	show_deck_list(cards, "Your deck", "Deck · %d" % cards.size())
 
 
-## Opens the deck modal on `cards` (series card summaries with deck_index / upgrades).
+## Opens the deck modal on `cards` (series card summaries with deck_index / upgrades): one tile per copy (plainer
+## copies first) in the Main deck and Extra deck sections (deck_sections, no copies line).
 func show_deck_list(cards: Array, title: String, eyebrow: String) -> GiltModal:
 	for c in pile_popup.get_children():
 		c.queue_free()
-	var groups := GameRewardPanels.deck_groups(cards, true)
-	var rank := CardDB.catalogue_rank()
-	groups.sort_custom(func(a, b):
-		if a["id"] == b["id"]:
-			return (a["upgrades"] as Array).size() < (b["upgrades"] as Array).size()
-		return int(rank.get(int(a["id"]), 1 << 30)) < int(rank.get(int(b["id"]), 1 << 30)))
-	var sz := Vector2(minf(DECK_MODAL.x, gs.size.x - 80.0), minf(DECK_MODAL.y, gs.size.y - 60.0))
+	var sz := deck_modal_size(gs.size)
 	var m := GiltModal.new(eyebrow, title, sz)
 	m.name = "DeckModal"
 	m.scrim_closes = true
-	m.body.add_child(card_grid(groups, DECK_CARD, func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"])))
+	var is_extra := func(g): return DeckStore.is_extra(int(g.get("id", -1)))
+	m.body.add_child(deck_sections(copy_entries(cards), deck_modal_card(sz.x - DECK_MODAL_CHROME),
+		func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"]), is_extra, true, false))
 	pile_box = m
 	pile_popup.visible = true
 	m.closed.connect(func():
@@ -317,6 +326,47 @@ func show_deck_list(cards: Array, title: String, eyebrow: String) -> GiltModal:
 			pile_popup.visible = false)
 	m.open(pile_popup)
 	return m
+
+
+## B30: the View deck modal's panel for a window of `view` px: the whole window but DECK_MODAL_MARGIN at each edge.
+static func deck_modal_size(view: Vector2) -> Vector2:
+	return (view - DECK_MODAL_MARGIN * 2.0).max(DECK_CARD + Vector2(DECK_MODAL_CHROME, 0.0)).floor()
+
+
+## B30: the View deck modal's card for a list `list_w` px wide: as many cards in a row as fit at the readable
+## width (DECK_CARD, FLOW_H_GAP apart), each then widened so the row fills the list (no ragged gap at the right).
+static func deck_modal_card(list_w: float) -> Vector2:
+	var least := DECK_CARD.x
+	var per := maxi(1, int(floorf((list_w + FLOW_H_GAP) / (least + FLOW_H_GAP))))
+	var w := maxf(least, floorf((list_w - FLOW_H_GAP * (per - 1)) / per))
+	return Vector2(w, floorf(w / GiltCardFace.ASPECT))
+
+
+## B30: fits an open View deck modal `m` to the window again (a resize): its panel, then its cards.
+func _fit_deck_modal(m: GiltModal) -> void:
+	var sz := deck_modal_size(gs.size)
+	if m.panel_size.is_equal_approx(sz):
+		return
+	m.panel_size = sz
+	m._place()
+	var card := deck_modal_card(sz.x - DECK_MODAL_CHROME)
+	for w in m.find_children("*", "CardWidget", true, false):
+		GameUi.resize_card(w as CardWidget, card)
+
+
+## O12: deck `cards` (series card summaries) as one entry per copy, {id, card, upgrades, count 1}, in the sheet's
+## index order, a card's plainer copies first (copies with the same stamps side by side).
+static func copy_entries(cards: Array) -> Array:
+	var out: Array = []
+	for g in GameRewardPanels.deck_groups(cards, true):
+		for i in int(g["count"]):
+			out.append({"id": int(g["id"]), "card": g["card"], "upgrades": g["upgrades"], "count": 1})
+	var rank := CardDB.catalogue_rank()
+	out.sort_custom(func(a, b):
+		if a["id"] == b["id"]:
+			return (a["upgrades"] as Array).size() < (b["upgrades"] as Array).size()
+		return int(rank.get(int(a["id"]), 1 << 30)) < int(rank.get(int(b["id"]), 1 << 30)))
+	return out
 
 
 ## A scrolling grid of cards with a copy count under stacked ones: `groups` are deck_groups entries
@@ -343,19 +393,20 @@ func card_grid(groups: Array, card_sz: Vector2, view_of: Callable) -> Control:
 
 
 ## A flow of cards (card_grid's cells) for `groups`.
-func _card_flow(groups: Array, card_sz: Vector2, view_of: Callable) -> HFlowContainer:
+func _card_flow(groups: Array, card_sz: Vector2, view_of: Callable, copies_line: bool = true) -> HFlowContainer:
 	var flow := HFlowContainer.new()
 	flow.name = "Cards"
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	flow.add_theme_constant_override("h_separation", FLOW_H_GAP)
 	flow.add_theme_constant_override("v_separation", FLOW_V_GAP)
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fill_flow(flow, groups, card_sz, view_of)
+	_fill_flow(flow, groups, card_sz, view_of, copies_line)
 	return flow
 
 
-## card_grid's cells: each card (hover flips it to its rules; right-click inspects it) over its copies as pips.
-func _fill_flow(flow: HFlowContainer, groups: Array, card_sz: Vector2, view_of: Callable) -> void:
+## card_grid's cells: each card (hover flips it to its rules; right-click inspects it) over its copies as pips;
+## `copies_line` false: the card alone (one tile per copy, O12).
+func _fill_flow(flow: HFlowContainer, groups: Array, card_sz: Vector2, view_of: Callable, copies_line: bool = true) -> void:
 	for g in groups:
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", COPIES_GAP)
@@ -368,6 +419,8 @@ func _fill_flow(flow: HFlowContainer, groups: Array, card_sz: Vector2, view_of: 
 		if gs != null:
 			w.right_pressed.connect(gs.inspect.inspect_widget)
 		cell.add_child(w)
+		if not copies_line:
+			continue
 		var n := int(g.get("count", 1))
 		var pips := GiltPips.new(n, n, 8.0, 5.0) if n > 1 else null
 		var foot := CenterContainer.new()
@@ -383,7 +436,9 @@ func _fill_flow(flow: HFlowContainer, groups: Array, card_sz: Vector2, view_of: 
 ## Extra deck), each a flow of cards like card_grid's (copies stacked with pips under). `groups` are
 ## card_grid entries; `is_extra` maps an entry to true for the Extra Deck. A group with no card is left out.
 ## In a scroll (`scroll`) or, for a view that fits every card (the locked-in wait), a plain column.
-func deck_sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extra: Callable, scroll: bool = true) -> Control:
+## `copies_line` false leaves the copies line out (one entry per copy, as copy_entries makes; O12).
+func deck_sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extra: Callable, scroll: bool = true,
+		copies_line: bool = true) -> Control:
 	var col := VBoxContainer.new()
 	col.name = "DeckSections"
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -408,7 +463,7 @@ func deck_sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extra:
 		val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sec.add_child(val)
 		box.add_child(sec)
-		box.add_child(_card_flow(part, card_sz, view_of))
+		box.add_child(_card_flow(part, card_sz, view_of, copies_line))
 	if not scroll:
 		return col
 	var sc := SmoothScroll.new()
@@ -437,19 +492,27 @@ const COPIES_GAP := 4
 ## The largest card size (of `aspect`, at most `max_w` wide) at which groups of `sizes` cards (each group
 ## its own rows, as deck_sections lays them out: FLOW_H_GAP / FLOW_V_GAP apart, the copies line under each
 ## card) fit `area`, with `extra_h` px of group headers taken off the height (P18: the locked-in wait shows
-## the whole deck, as large as the space allows). Never under 40 px wide.
-static func fit_card_size(sizes: Array, area: Vector2, aspect: float, max_w: float, extra_h: float = 0.0) -> Vector2:
-	var w := floorf(max_w)
-	while w > 40.0:
+## the whole deck, as large as the space allows). `copies_line` false: the cards have no copies line under them
+## (one card per copy, O12). G8 (owner, 7 Dec 2026): never under CardBrowser.READABLE_W (the Add a card reward's
+## card, whose rules back stays readable): a deck that does not fit at that size scrolls.
+static func fit_card_size(sizes: Array, area: Vector2, aspect: float, max_w: float, extra_h: float = 0.0,
+		copies_line: bool = true) -> Vector2:
+	var least := CardBrowser.READABLE_W
+	var w := floorf(maxf(max_w, least))
+	var foot := float(COPIES_GAP + COPIES_H) if copies_line else 0.0
+	while w > least:
 		var per_row := maxi(1, int(floorf((area.x + FLOW_H_GAP) / (w + FLOW_H_GAP))))
 		var rows := 0
 		for n in sizes:
 			rows += ceili(float(n) / per_row)
-		var h := rows * (w / aspect + COPIES_GAP + COPIES_H) + maxi(0, rows - sizes.size()) * FLOW_V_GAP + extra_h
+		var h := rows * (w / aspect + foot) + maxi(0, rows - sizes.size()) * FLOW_V_GAP + extra_h
 		if h <= area.y:
 			break
 		w -= 2.0
-	w = maxf(w, 40.0)
+	if w <= least:
+		# The deck scrolls at the readable size: the cards widen to fill each row (no ragged gap at the right).
+		var per := maxi(1, int(floorf((area.x + FLOW_H_GAP) / (least + FLOW_H_GAP))))
+		w = clampf(floorf((area.x - FLOW_H_GAP * (per - 1)) / per), least, maxf(max_w, least))
 	return Vector2(w, floorf(w / aspect))
 
 
@@ -543,7 +606,8 @@ func _page_tools() -> void:
 	if not gs.is_network():
 		return
 	if gs.chat != null and gs.chat.panel != null:
-		var chat := ChatTool.new(gs)
+		# O31 (owner, 7 Dec 2026): the chat button is a bare icon like the cog beside it (GameChat.PageTool).
+		var chat := GameChat.PageTool.new(gs)
 		chat.name = "ChatTool"
 		overlay.tools.add_child(chat)
 	if gs.spectate != null and gs.spectate.badge != null and gs.spectate.badge.visible:
@@ -551,29 +615,6 @@ func _page_tools() -> void:
 		watch.name = "SpectatorsTool"
 		watch.pressed.connect(gs.spectate.toggle_list)
 		overlay.tools.add_child(watch)
-
-
-## The page top bar's Chat button: toggles the match chat; a small ember dot while messages are unread.
-class ChatTool extends GiltRoundButton:
-	var _gs: GameScreen
-	var _seen := -1
-
-	func _init(screen: GameScreen) -> void:
-		super("message-square", 36.0, 16.0)
-		_gs = screen
-		pressed.connect(func(): _gs.chat.toggle())
-
-	func _process(_d: float) -> void:
-		var n: int = _gs.chat.unread if is_instance_valid(_gs) and _gs.chat != null else 0
-		if n != _seen:
-			_seen = n
-			queue_redraw()
-
-	func _draw() -> void:
-		super()
-		if _seen > 0:
-			draw_circle(Vector2(size.x - 6.0, 6.0), 4.5, Color(0.07, 0.05, 0.04))
-			draw_circle(Vector2(size.x - 6.0, 6.0), 3.5, Gilt.BAD)
 
 
 ## P batch: true while this player's deck is locked in and the deck stage waits for the opponent.
@@ -860,7 +901,8 @@ func _render_first() -> void:
 		var sub := "Waiting for %s to choose who goes first" % opp if not chosen else "Waiting for %s to ready up" % opp
 		var wp := WaitPlate.new("Ready for game %d" % next_no, sub, [])
 		wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		wp.custom_minimum_size = Vector2(440, 0)
+		wp.custom_minimum_size = Vector2(WAIT_PLATE_W, 0)
+		SeriesPage.set_wrap_width(wp, WAIT_PLATE_W - WAIT_PLATE_PAD)   # RW2: its true height from the first frame
 		box.add_child(wp)
 	else:
 		var start := GiltButton.new("Ready up", "primary")
@@ -1024,7 +1066,8 @@ func _render_spectator(stage: String) -> void:
 			chips.append({"text": String(names[p]), "done": bool(rdy[p])})
 		var wp := WaitPlate.new("Next game", sub, chips)
 		wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		wp.custom_minimum_size = Vector2(440, 0)
+		wp.custom_minimum_size = Vector2(WAIT_PLATE_W, 0)
+		SeriesPage.set_wrap_width(wp, WAIT_PLATE_W - WAIT_PLATE_PAD)
 		box.add_child(wp)
 		return
 	# Decks and rewards: the page with the series panel (each player's progress) and a waiting plate.

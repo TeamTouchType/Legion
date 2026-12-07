@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Card list screen (F14) and the shared CardBrowser: search, filters, sort, inspection, no-results
-## state, keyboard navigation and Esc = Back. Owner feedback 6 Dec 2026 (D5, Q4): no preview pane, five
-## cards per row filling the page width, no selection glow, a left click does nothing.
+## state, keyboard navigation and Esc = Back. Owner feedback 6 Dec 2026 (D5, Q4): no preview pane, six
+## cards per row (B3, 7 Dec 2026) filling the page width, no selection glow, a left click does nothing.
 
 
 func after_test() -> void:
@@ -54,31 +54,33 @@ func test_no_preview_pane() -> void:
 	assert_float(r.end.x).is_equal(1600.0 - CardListScreen.RIGHT)
 
 
-## D5: five cards per row, filling the page width at the card's proportions, full rows edge to edge.
-func test_five_cards_per_row_fill_the_page() -> void:
+## D5 / owner B3 (7 Dec 2026): six cards per row, filling the page width at the card's proportions, full rows
+## edge to edge.
+func test_six_cards_per_row_fill_the_page() -> void:
 	var s := await _laid_out()
 	var b := s.browser
-	assert_int(b.columns()).is_equal(5)
+	assert_int(b.columns()).is_equal(6)
 	var ids := b.visible_ids()
 	var first := b.cell_widget(int(ids[0])).get_global_rect()
-	var fifth := b.cell_widget(int(ids[4])).get_global_rect()
 	var sixth := b.cell_widget(int(ids[5])).get_global_rect()
+	var seventh := b.cell_widget(int(ids[6])).get_global_rect()
 	assert_float(first.position.x).is_equal(CollectionUi.LEFT)
-	assert_float(fifth.position.y).is_equal(first.position.y)
-	assert_float(sixth.position.y).is_greater(first.end.y)
-	assert_float(sixth.position.x).is_equal(first.position.x)
-	# Bigger than the old 206 px cards, the Gilt card's aspect, the fifth card ending near the 48 px margin.
+	assert_float(sixth.position.y).is_equal(first.position.y)
+	assert_float(seventh.position.y).is_greater(first.end.y)
+	assert_float(seventh.position.x).is_equal(first.position.x)
+	# Bigger than the old 206 px cards, the Gilt card's aspect, the sixth card ending near the 48 px margin.
 	var cs := b.card_size()
-	assert_float(cs.x).is_greater(270.0)
+	assert_float(cs.x).is_greater(220.0)
 	assert_float(absf(cs.x / cs.y - GiltCardFace.ASPECT)).is_less(0.01)
-	assert_float(fifth.end.x).is_between(1600.0 - CollectionUi.LEFT - 12.0, 1600.0 - CollectionUi.LEFT + 1.0)
+	assert_float(sixth.end.x).is_between(1600.0 - CollectionUi.LEFT - 12.0, 1600.0 - CollectionUi.LEFT + 1.0)
 
 
-func test_tab_reads_collection_and_sort_reads_sort() -> void:
-	# 2026-12-03 batch 2 (owner FB-3); Gilt redesign 5 Dec 2026 (owner answer 6): the card list is the
-	# COLLECTION tab of the top bar.
+func test_tabs_read_cards_and_decks_and_sort_reads_sort() -> void:
+	# 2026-12-03 batch 2 (owner FB-3); Gilt redesign 5 Dec 2026 (owner answer 6); owner DL1 (7 Dec 2026): the
+	# card list is the CARDS tab of the top bar, beside DECKS.
 	var s := _screen()
-	assert_str(CollectionUi.tab_text(s.header, CollectionUi.TAB_COLLECTION)).is_equal("COLLECTION")
+	assert_str(CollectionUi.tab_text(s.header, CollectionUi.TAB_COLLECTION)).is_equal("CARDS")
+	assert_str(CollectionUi.tab_text(s.header, CollectionUi.TAB_DECKS)).is_equal("DECKS")
 	assert_bool(s.header.tabs[CollectionUi.TAB_COLLECTION].active).is_true()
 	assert_str(s.browser.sort_opt.get_item_text(0)).is_equal("Sort")
 	assert_str(String(s.browser.sort_opt.get_item_metadata(0))).is_equal("index")

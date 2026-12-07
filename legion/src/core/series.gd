@@ -768,7 +768,7 @@ func _new_add_offer(p: int, cat: String) -> void:
 ## reward_costs()[kind] points, refused (NOT_ENOUGH_POINTS) when it costs more than the points left:
 ##   {"t": "reward_type", "category"} + {"t": "reward_add", "index"}  Draft a card (spent on the type)
 ##   {"t": "reward_choose", "card_id"}       Add a card from choose_pool()
-##   {"t": "reward_duplicate", "deck_index"} one more plain copy of that deck card
+##   {"t": "reward_duplicate", "deck_index"} one more copy of that deck card, with its upgrades (O29)
 ##   {"t": "reward_upgrade", "deck_index"} + {"t": "reward_upgrade_pick", "index"}  Upgrade a card
 ##   {"t": "reward_remove", "deck_index"} (or the older "card_id")
 ##   {"t": "reward_basic", ...}, {"t": "reward_extra_basic"}, {"t": "reward_finish"}
@@ -821,7 +821,9 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 			if di == -1:
 				return "Choose a card in your deck."
 			var did: int = int(decks[p][di])
-			_append_card(p, did)              # a plain copy: the original's upgrades stay with it
+			# O29 (owner feedback 2026-12-07): "Duplicating a card that has an upgrade copies the upgrade": the new
+			# copy carries the duplicated copy's upgrades (was a plain copy).
+			_append_card(p, did, deck_upgrades[p][di])
 			r["taken"].append("Duplicated %s" % CardDB.get_def(did)["name"])
 		"reward_upgrade":
 			var ui := _deck_index(p, cmd)
@@ -933,10 +935,10 @@ func _plain_copy_index(p: int, id: int) -> int:
 	return decks[p].find(id)
 
 
-## Appends a plain copy (no upgrades) of card `id` to seat p's deck.
-func _append_card(p: int, id: int) -> void:
+## Appends a copy of card `id` to seat p's deck, plain unless `ups` (upgrade keys) is given.
+func _append_card(p: int, id: int, ups: Array = []) -> void:
 	decks[p].append(id)
-	deck_upgrades[p].append([])
+	deck_upgrades[p].append(CardUpgrades.normalise(id, ups.duplicate()))
 
 
 ## Sets seat p's deck (every copy plain unless `ups` says otherwise) and lines the upgrades up with it.

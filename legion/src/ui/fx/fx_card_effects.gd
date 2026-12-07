@@ -15,6 +15,39 @@ const DUST_COLOR := Color("c8b896")
 const EFFECT_ARROW_IN := 0.12
 const EFFECT_ARROW_HOLD := 1.4
 const EFFECT_ARROW_FADE := 0.45
+## Seconds (before UIStyle.dur) the targeting arrow of a stat change shows before the card's glow starts
+## (FxPlayer schedules the glow, and its buff / debuff cue, this long after the arrow).
+const STAT_ARROW_LEAD := 0.35
+## Unit attack (before UIStyle.dur): wind-up, lunge to the impact, the beat on the target, the return.
+const ATTACK_WIND := 0.08
+const ATTACK_LUNGE := 0.11
+const ATTACK_HOLD := 0.04
+const ATTACK_RETURN := 0.13
+## Seconds (before UIStyle.dur) an arriving card (summon, play, and the B5 summon ghost) flies from the
+## hand to its slot and lands (its dust puff and glow).
+const ARRIVE_FLY := 0.22
+## The hit of each arrival cue (s into its file; design/audio/sfx-timing-2026-12-07.md), which FxPlayer
+## lands on the card's landing: summon's deep thump at its loudest 50 ms (owner, 7 Dec: the 0.18 s peak, not
+## the 0.07 s slap), card_play's snap and tap and card_set's muffled thud at their loudest 5 ms.
+const ARRIVE_HIT := {"summon": 0.18, "card_play": 0.10, "card_set": 0.02}
+
+
+## Seconds (before UIStyle.dur) from the start of an arrival to the card's landing. Reduced motion: the
+## card is there at once (it only fades in).
+static func arrive_land_at() -> float:
+	return 0.0 if UIStyle.reduce_motion else ARRIVE_FLY
+
+
+## Arrival cue `snd` at `scale` real seconds per animation second (FxPlayer.cue_start): its hit
+## (ARRIVE_HIT) lands on the card's landing; when the landing comes sooner it starts further in.
+static func arrive_cue(snd: String, scale: float) -> Vector2:
+	return FxPlayer.cue_start(arrive_land_at(), float(ARRIVE_HIT.get(snd, 0.0)), scale)
+
+
+## Seconds (before UIStyle.dur) from the start of a unit attack to its impact on the target (the hit
+## flash and shake): FxPlayer plays the impact / block cue then. Reduced motion: the impact is at once.
+static func attack_impact_at() -> float:
+	return 0.0 if UIStyle.reduce_motion else ATTACK_WIND + ATTACK_LUNGE
 
 
 ## A card arrives in its slot from the owner's hand anchor (summon / play).
@@ -41,8 +74,8 @@ func arrive(p: int, zone: String, slot: int) -> void:
 	var tw := _fx.new_tween()
 	tw.set_parallel(true)
 	tw.tween_property(w, "modulate:a", 1.0, UIStyle.dur(0.08))
-	tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(0.22)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tw.tween_property(w, "scale", Vector2.ONE, UIStyle.dur(0.22)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(ARRIVE_FLY)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_property(w, "scale", Vector2.ONE, UIStyle.dur(ARRIVE_FLY)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_callback(func():
 		_dust_puff(Vector2(rect.get_center().x, rect.end.y - 6))
 		w.fx_glow = Color(UIStyle.GOLD_HI, 0.7))
@@ -102,11 +135,11 @@ func attack(e: Dictionary) -> void:
 	var lunge := dir * 0.6
 	holder.z_index = UiLayers.FX_CARD_FRONT
 	var tw := _fx.new_tween()
-	tw.tween_property(w, "fx_offset", wind, UIStyle.dur(0.08)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(w, "fx_offset", lunge, UIStyle.dur(0.11)).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_IN)
-	tw.tween_callback(impact)
-	tw.tween_interval(UIStyle.dur(0.04))
-	tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(0.13)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(w, "fx_offset", wind, UIStyle.dur(ATTACK_WIND)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(w, "fx_offset", lunge, UIStyle.dur(ATTACK_LUNGE)).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_IN)
+	tw.tween_callback(impact)   # at attack_impact_at()
+	tw.tween_interval(UIStyle.dur(ATTACK_HOLD))
+	tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(ATTACK_RETURN)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(_fx.reset_widget.bind(w, holder))
 
 

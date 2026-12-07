@@ -13,14 +13,28 @@ extends Control
 ## bottom bulb swings up and drains again. The sand is drawn in screen space, so while the glass turns
 ## it stays level and slides inside the tilting bulbs. Reduced motion: the glass turns over at once
 ## (no rotation, no grains, no sound).
+## B26 (owner, 7 Dec 2026, second list): less vertical padding in the box, a bigger hourglass and bigger turn
+## time, and the glass animated on a visible loop (DuelClock.Glass: the sand runs out in a few seconds and it
+## turns over; only a new turn's flip makes its sound). Reduced motion: the glass stands still.
 
-const W := 122.0
-const H := 50.0
+const W := 140.0
+const H := 54.0
+## B26: the hourglass's scale and centre x (px), the turn time's and the caption's sizes (px), the right
+## margin and the gap between the turn time's baseline and the caption's.
+const HG_SCALE := 1.16
+const HG_X := 26.0
+## Owner (7 Dec 2026, later): the turn time a little smaller (24 -> 21), the "turn" caption and the game's
+## time under it a little bigger (12 -> 14, its clock icon CAP_ICON).
+const TIME_PX := 21
+const CAP_PX := 14
+const CAP_ICON := 12.0
+const RIGHT_PAD := 12.0
+const CAP_GAP := 16.0
 ## The turn time warms from muted to amber after this long (a gentle nudge, not a timer limit).
 const LONG_TURN_MS := 120000
-## The running sand is redrawn in steps this long (ms); the change between two steps is a small
-## fraction of a pixel.
-const SAND_STEP_MS := 250
+## The running sand is redrawn in steps this long (ms: ~30 steps a second, smooth for the B26 loop; a
+## stopped clock never redraws).
+const SAND_STEP_MS := 33
 ## The falling grains move on in steps this long (ms of running time: a stopped clock stays still).
 const GRAIN_STEP_MS := 100
 ## Hourglass geometry (px, glass frame): half width, half height (to the caps' centre lines), the
@@ -66,7 +80,8 @@ func _process(delta: float) -> void:
 	if clock == null or not is_visible_in_tree():
 		return
 	var g := clock.glass
-	if g.advance(clock.game_ms(), clock.turn, delta, UIStyle.reduce_motion) and not UIStyle.reduce_motion:
+	# B26: reduced motion keeps the glass still (no loop of instant flips).
+	if not UIStyle.reduce_motion and g.advance(clock.game_ms(), clock.turn, delta) and g.turn_flip:
 		Sfx.play(FLIP_SFX, FLIP_DB, 0.03)
 	if g.turning():
 		queue_redraw()   # the glass turns: every frame
@@ -74,9 +89,9 @@ func _process(delta: float) -> void:
 		return
 	var t := texts()
 	var sig := "%s|%s|%s" % [t[0], t[1], clock.stopped()]
-	# The sand falls ~10 px a minute: a redraw every SAND_STEP_MS looks the same as every frame
-	# (H7, 21 Oct: the plaque no longer redraws on every idle frame); the grains step on running time.
-	sig += "|%d" % (clock.game_ms() / SAND_STEP_MS)
+	# H7 (21 Oct): the plaque never redraws on an idle frame; the sand and grains step on running time.
+	if not UIStyle.reduce_motion:
+		sig += "|%d" % (clock.game_ms() / SAND_STEP_MS)
 	if _streaming() and not UIStyle.reduce_motion:
 		sig += "|%d" % (clock.game_ms() / GRAIN_STEP_MS)
 	if sig != _shown:
@@ -90,26 +105,33 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	GiltDraw.box(self, r, Gilt.INK, Gilt.LINE, 3.0)
 	var dim := 0.55 if clock.stopped() and clock.frozen_at == -1 else 1.0
-	draw_set_transform(Vector2(20, size.y / 2.0), 0.0, Vector2(0.78, 0.78))
+	draw_set_transform(Vector2(HG_X, size.y / 2.0), 0.0, Vector2(HG_SCALE, HG_SCALE))
 	_draw_hourglass(Vector2.ZERO, dim)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var t := texts()
 	var big := Gilt.heading_font(2.0, 600)
 	var cap := Gilt.label_font(1.0)
-	var right := size.x - 12.0
+	var right := size.x - RIGHT_PAD
 	var long_turn := clock.turn_ms() >= LONG_TURN_MS
-	var tw := big.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	# The turn time and the caption under it as one block centred in the box (B26: little padding).
+	var t_cap := big.get_ascent(TIME_PX) * 0.72        # Cinzel's figures are about cap height
+	var c_cap := cap.get_ascent(CAP_PX) * 0.62
+	# From the figures' top to the caption's baseline.
+	var base := (size.y - (t_cap + CAP_GAP)) / 2.0 + t_cap
+	var tw := big.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TIME_PX).x
 	var tc := Color("e9a14a") if long_turn else Gilt.GOLD_L
-	draw_string(big, Vector2(right - tw + 1.0, 24), t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(tc, dim))
+	draw_string(big, Vector2(right - tw + 1.0, base), t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, TIME_PX, Color(tc, dim))
 	# The caption: "turn", and the game's time after a small clock.
-	var gw := cap.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	draw_string(cap, Vector2(right - gw, 41), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Gilt.MUTED, 0.85 * dim))
+	var cy := base + CAP_GAP
+	var gw := cap.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, CAP_PX).x
+	draw_string(cap, Vector2(right - gw, cy), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, CAP_PX, Color(Gilt.MUTED, 0.85 * dim))
 	var ic := Gilt.icon("clock")
-	var ix := right - gw - 13.0
+	var isz := CAP_ICON
+	var ix := right - gw - isz - 4.0
 	if ic != null:
-		draw_texture_rect(ic, Rect2(ix, 32.5, 9, 9), false, Color(Gilt.DIM, dim))
-	var cw := cap.get_string_size("turn", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	draw_string(cap, Vector2(ix - 8.0 - cw, 41), "turn", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Gilt.DIM, dim))
+		draw_texture_rect(ic, Rect2(ix, cy - c_cap / 2.0 - isz / 2.0, isz, isz), false, Color(Gilt.DIM, dim))
+	var cw := cap.get_string_size("turn", HORIZONTAL_ALIGNMENT_LEFT, -1, CAP_PX).x
+	draw_string(cap, Vector2(ix - 8.0 - cw, cy), "turn", HORIZONTAL_ALIGNMENT_LEFT, -1, CAP_PX, Color(Gilt.DIM, dim))
 
 
 ## True while sand runs through the neck: upright, running and some sand still on top.

@@ -1,7 +1,7 @@
 class_name FxSummon
 extends FxPart
 ## Fusion / Arcane / Spirit summon set pieces (D8, owner feedback 2026-10-20). Each one is a staged
-## sequence (Fusion about 1.7 s; Arcane and Spirit about 3 s and 2.3 s with a long build, owner 10 Nov)
+## sequence (Fusion and Arcane about 3 s, Spirit 2.3 s, each with a long build; owner 10 Nov and 7 Dec)
 ## with its own look and sound, keeping the F03-17 themes:
 ##   anticipation: the board dims under a vignette, the materials are drawn in (Fusion: they spiral into
 ##                 a vortex that twists the board; Arcane: a rune circle inscribes itself and the runes are
@@ -22,13 +22,41 @@ extends FxPart
 ## Owner (16 Nov): the Fusion "should be a bit slower to match the sound effect": its climax stays on the
 ## charge cue's peak (0.78 s) and the resolution now lasts as long as the impact cue rings (about 1.6 s
 ## at full body before it fades), so the piece runs 2.3 s (was 1.7).
-const LEN := {"fusion": 2.3, "arcane": 2.97, "spirit": 2.33}
-const CLIMAX := {"fusion": 0.78, "arcane": 1.95, "spirit": 1.4}
+## O8 (owner, 7 Dec 2026): "the fusion animation is slower, to match the others": its build now lasts as
+## long as the others' (climax at 1.45 s, between Spirit's 1.4 and Arcane's 1.95; was 0.78) and the
+## resolution keeps its impact-length 1.52 s, so the piece runs 2.97 s, Arcane's length (was 2.3). The
+## spiralling materials make more turns over the longer build so the vortex still winds up, not drifts.
+const LEN := {"fusion": 2.97, "arcane": 2.97, "spirit": 2.33}
+const CLIMAX := {"fusion": 1.45, "arcane": 1.95, "spirit": 1.4}
+## The charge cue's crest (s into fusion_vortex.wav: the owner's 7 Dec riser layered with the previous one,
+## 1.22 s long, measured as the centre of its loudest 50 ms; design/audio/sfx-timing-2026-12-07.md).
+## charge_cue() starts it CLIMAX - CHARGE_PEAK into the build so the crest meets the impact, then it lets go
+## under fusion_impact.
+const CHARGE_PEAK := {"fusion": 0.93}
+## O8: spiral turns of a Fusion material per second of its spiral (never fewer than the old 1.15 turns): a
+## little slower than the old 1.6 turns a second, so the longer build reads as heavier, not busier.
+const SPIRAL_TURNS_PER_S := 1.25
 ## Seconds of the calm (reduced motion) variant.
 const CALM_LEN := 0.75
-## The card falls this long after the climax and lands (the slam) at climax + DROP_DELAY + DROP_TIME.
+## The resolution (before UIStyle.dur): at the climax the card appears high above its slot and fades in
+## over FADE_IN, waits DROP_DELAY, falls for DROP_TIME and slams down (land_time), squashes (SQUASH),
+## stretches (STRETCH) and settles (SETTLE) while its flash (FLASH_FADE) and glow (glow_fade) fade.
+const FADE_IN := 0.05
 const DROP_DELAY := 0.04
 const DROP_TIME := 0.16
+const SQUASH := 0.05
+const STRETCH := 0.09
+const SETTLE := 0.16
+const FLASH_FADE := 0.22
+## The longest the landed card's glow takes to fade; glow_fade() shortens it to end within LEN.
+const GLOW_FADE := 0.7
+## The vignette: fades in over VIGNETTE_IN, holds until VIGNETTE_PAST after the climax, then fades out
+## over at most VIGNETTE_OUT (vignette_out() shortens it to end within LEN).
+const VIGNETTE_IN := 0.28
+const VIGNETTE_PAST := 0.15
+const VIGNETTE_OUT := 0.6
+## The climax blast's longest life (blast_life() shortens it to end within LEN).
+const BLAST_LIFE := 1.05
 ## Sounds: the anticipation layer, the climax hit and the landing slam.
 const SOUND_CHARGE := {"fusion": "fusion_vortex", "arcane": "arcane_choir", "spirit": "spirit_shimmer"}
 const SOUND_CLIMAX := {"fusion": "fusion_impact", "arcane": "arcane_impact", "spirit": "spirit_impact"}
@@ -38,11 +66,12 @@ const SOUND_CLIMAX := {"fusion": "fusion_impact", "arcane": "arcane_impact", "sp
 const SOUND_FULL := {"arcane": "arcane_full", "spirit": "spirit_full"}
 const SOUND_SLAM := "card_slam"
 const DUST := Color("d8c7a0")
-## Set-piece colours per kind, [main, accent], keeping the category themes: Fusion royal blue and violet,
-## Arcane violet with gold light, Spirit spectral silver-cyan (the Spirit category grey would read flat).
+## Set-piece colours per kind, [main, accent], keeping the category themes (G9, 7 Dec 2026: Fusion purple,
+## Arcane blue): Fusion violet and orchid, Arcane royal blue with gold light, Spirit spectral silver-cyan (the
+## Spirit category grey would read flat).
 const PALETTE := {
-	"fusion": [Color("4f7dff"), Color("a46bff")],
-	"arcane": [Color("a35cff"), Color("ffcf6b")],
+	"fusion": [Color("a35cff"), Color("e08bff")],
+	"arcane": [Color("4f7dff"), Color("ffcf6b")],
 	"spirit": [Color("46b4ff"), Color("bfe6ff")],
 }
 
@@ -64,9 +93,62 @@ static func length_for(kind: String) -> float:
 	return float(LEN.get(kind, 1.7))
 
 
-## Seconds from the start to the slam of the landing card.
+## O8: real seconds from the start of the set piece of `kind` to its charge cue (0 = at once) when the
+## animation runs at `scale` real seconds per animation second (FxPlayer.time_scale): the cue's peak lands
+## on the climax. The cue itself always plays at normal speed.
+static func charge_delay(kind: String, scale: float = 1.0) -> float:
+	return charge_cue(kind, scale).x
+
+
+## The charge cue of `kind` at `scale` (FxPlayer.cue_start): (real seconds to wait, seconds into the cue
+## to start from). Kinds without a timed charge cue start it at once from its beginning.
+static func charge_cue(kind: String, scale: float = 1.0) -> Vector2:
+	if not CHARGE_PEAK.has(kind):
+		return Vector2.ZERO
+	return FxPlayer.cue_start(float(CLIMAX.get(kind, 0.8)), float(CHARGE_PEAK[kind]), scale)
+
+
+## The one long cue of a SOUND_FULL kind at `scale` (FxPlayer.cue_start): its impact sits CLIMAX seconds
+## into the file, so when the animation is sped up the cue starts that much further in and its impact still
+## lands on the visual climax (the sound is never pitched).
+static func full_cue(kind: String, scale: float = 1.0) -> Vector2:
+	var climax := float(CLIMAX.get(kind, 0.8))
+	return FxPlayer.cue_start(climax, climax, scale)
+
+
+## Seconds (before UIStyle.dur) from the start to the slam of the landing card (and its card_slam cue):
+## the card fades in at the climax, waits, then falls (item 9, 7 Dec audit: the fade-in step was missing).
 static func land_time(kind: String) -> float:
-	return float(CLIMAX.get(kind, 0.8)) + DROP_DELAY + DROP_TIME
+	return float(CLIMAX.get(kind, 0.8)) + FADE_IN + DROP_DELAY + DROP_TIME
+
+
+## Seconds the landed card's glow takes to fade (the last of the resolution): GLOW_FADE, shortened so the
+## resolution ends within LEN (item 1, 7 Dec audit: Arcane's and Spirit's ran 0.07 s and 0.16 s past it),
+## never shorter than the settle itself.
+static func glow_fade(kind: String) -> float:
+	var room := float(LEN.get(kind, 1.7)) - (land_time(kind) + SQUASH + STRETCH)
+	return clampf(room, maxf(SETTLE, FLASH_FADE), GLOW_FADE)
+
+
+## Seconds (before UIStyle.dur) from the start to the end of the resolution (the last tween of _land).
+static func settle_end(kind: String) -> float:
+	return land_time(kind) + SQUASH + STRETCH + maxf(maxf(SETTLE, FLASH_FADE), glow_fade(kind))
+
+
+## Seconds the vignette takes to fade out: VIGNETTE_OUT, shortened to end within LEN.
+static func vignette_out(kind: String) -> float:
+	var room := float(LEN.get(kind, 1.7)) - (VIGNETTE_IN + float(CLIMAX.get(kind, 0.8)) + VIGNETTE_PAST)
+	return clampf(room, 0.2, VIGNETTE_OUT)
+
+
+## Seconds (before UIStyle.dur) from the start to the end of the vignette.
+static func vignette_end(kind: String) -> float:
+	return VIGNETTE_IN + float(CLIMAX.get(kind, 0.8)) + VIGNETTE_PAST + vignette_out(kind)
+
+
+## Seconds the climax blast lives: BLAST_LIFE, shortened to end within LEN.
+static func blast_life(kind: String) -> float:
+	return clampf(float(LEN.get(kind, 1.7)) - float(CLIMAX.get(kind, 0.8)), 0.4, BLAST_LIFE)
 
 
 ## Plays the set piece of `kind` for the unit special-summoned into player `p`'s unit `slot`.
@@ -90,11 +172,13 @@ func play(kind: String, p: int, slot: int, mats: Array, summon_e: Dictionary, pr
 	var climax := float(CLIMAX.get(kind, 0.8))
 	var win: Rect2 = screen.get_global_rect()
 	var reach := clampf(minf(win.size.x, win.size.y) * 0.22, 140.0, 250.0)
+	# Item 6 (7 Dec audit): each cue's sync point (the full cue's impact, the charge cue's peak) lands on
+	# the climax at the batch's time scale (fast animations, catch-up speed); the sound keeps its speed.
 	if SOUND_FULL.has(kind):
-		Sfx.play(String(SOUND_FULL[kind]), 0.0, 0.0)
+		_fx.cue_at(String(SOUND_FULL[kind]), full_cue(kind, _fx.time_scale()), 0.0)
 	else:
-		Sfx.play(String(SOUND_CHARGE[kind]), -2.0, 0.0)
-	_fx.vignette(0.78, 0.28, climax + 0.15, 0.6)
+		_fx.cue_at(String(SOUND_CHARGE[kind]), charge_cue(kind, _fx.time_scale()), -2.0)
+	_fx.vignette(0.78, VIGNETTE_IN, climax + VIGNETTE_PAST, vignette_out(kind))
 	# The drawn magic: on the table, under the card in flight.
 	var art := FxSummonArt.new()
 	art.kind = kind
@@ -131,7 +215,24 @@ func play(kind: String, p: int, slot: int, mats: Array, summon_e: Dictionary, pr
 	var tc := _fx.new_tween()
 	tc.tween_interval(UIStyle.dur(climax))
 	tc.tween_callback(_climax.bind(kind, centre, col, reach))
-	_land(target, centre, rect, col, reach, climax)
+	_land(kind, target, centre, rect, col, reach)
+
+
+## Scales a ghost card built at the base "board" size to the field cards' size now (`screen.field_scale()`:
+## the board fills its room, so field cards are not always the base size) and returns that size. Godot
+## refreshes a Control's minimum-size cache deferred, so a smaller size is applied again once it has.
+static func fit_field(g: CardWidget, screen: Object) -> Vector2:
+	var k := 1.0
+	if screen != null and screen.has_method("field_scale"):
+		k = float(screen.call("field_scale"))
+	if absf(k - 1.0) < 0.001 or k <= 0.0:
+		return g.size
+	var sz := (g.size * k).round()
+	g.custom_minimum_size = sz
+	g.size = sz
+	g.set_deferred("size", sz)
+	g.pivot_offset = sz / 2.0
+	return sz
 
 
 ## The widget the summoned card lands as: the real slot widget, or (B5) a ghost of the summoned card when
@@ -168,9 +269,10 @@ func _mat_ghost(m: Dictionary, prev_mv: Dictionary, at_g: Vector2) -> CardWidget
 	g.show_tooltip = false
 	g.auto_hover = false
 	g.setup(_fx.pile_view(m, prev_mv), "board")
+	var sz := FxSummon.fit_field(g, _fx.screen)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	g.pivot_offset = g.size / 2.0
-	g.position = _fx.fx_pos(at_g - g.size / 2.0)
+	g.pivot_offset = sz / 2.0
+	g.position = _fx.fx_pos(at_g - sz / 2.0)
 	_fx.add_node(g)
 	return g
 
@@ -199,7 +301,7 @@ func _spiral_in(m: Dictionary, p: int, centre: Vector2, col: Color, secs: float,
 	var g := _mat_ghost(m, prev_mv, origin)
 	g.fx_glow = Color(col, 0.0)
 	var arm := origin - centre
-	var turns := 1.15 + 0.2 * float(int(delay * 100.0) % 3)
+	var turns := maxf(1.15, SPIRAL_TURNS_PER_S * maxf(secs - delay - 0.12, 0.2)) + 0.2 * float(int(delay * 100.0) % 3)
 	var path := func(k: float) -> void:
 		if not is_instance_valid(g):
 			return
@@ -290,7 +392,7 @@ func _climax(kind: String, centre: Vector2, col: Color, reach: float) -> void:
 	b.position = _fx.fx_pos(centre)
 	_fx.add_node(b)
 	var tb := _fx.new_tween()
-	tb.tween_property(b, "t", 1.0, UIStyle.dur(1.05))
+	tb.tween_property(b, "t", 1.0, UIStyle.dur(blast_life(kind)))
 	tb.tween_callback(_fx.free_node.bind(b))
 	_fx.burst(FxBurst.Kind.SPARK, centre, acc.lightened(0.2), 32, reach * 1.1, 0.7)
 	match kind:
@@ -330,9 +432,10 @@ func _climax(kind: String, centre: Vector2, col: Color, reach: float) -> void:
 
 ## The resolution: the card appears at the climax high above its slot, falls, slams down with a
 ## squash-and-stretch, dust and a small shake, and its glow fades.
-func _land(target: Dictionary, centre: Vector2, rect: Rect2, col: Color, reach: float, climax: float) -> void:
+func _land(kind: String, target: Dictionary, centre: Vector2, rect: Rect2, col: Color, reach: float) -> void:
 	if target.is_empty():
 		return
+	var climax := float(CLIMAX.get(kind, 0.8))
 	var w: CardWidget = target["w"]
 	var holder = target["holder"]
 	w.pivot_offset = w.size / 2.0
@@ -348,7 +451,7 @@ func _land(target: Dictionary, centre: Vector2, rect: Rect2, col: Color, reach: 
 		w.scale = Vector2(1.5, 1.5)
 		w.fx_flash = 1.0
 		w.fx_glow = Color(col, 1.0))
-	tw.tween_property(w, "modulate:a", 1.0, UIStyle.dur(0.05))
+	tw.tween_property(w, "modulate:a", 1.0, UIStyle.dur(FADE_IN))
 	tw.tween_interval(UIStyle.dur(DROP_DELAY))
 	tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(DROP_TIME)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(w, "scale", Vector2(1.05, 1.05), UIStyle.dur(DROP_TIME)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -360,11 +463,11 @@ func _land(target: Dictionary, centre: Vector2, rect: Rect2, col: Color, reach: 
 		_fx.burst(FxBurst.Kind.SPARK, centre, col.lightened(0.45), 14, rect.size.length() * 0.7, 0.4)
 		_fx.camera_shake(6.0, 0.25))
 	# Squash on impact, stretch on the rebound, settle.
-	tw.tween_property(w, "scale", Vector2(1.16, 0.82), UIStyle.dur(0.05)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(w, "scale", Vector2(0.94, 1.07), UIStyle.dur(0.09)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(w, "scale", Vector2.ONE, UIStyle.dur(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(w, "fx_flash", 0.0, UIStyle.dur(0.22))
-	tw.parallel().tween_property(w, "fx_glow", Color(col, 0.0), UIStyle.dur(0.7)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(w, "scale", Vector2(1.16, 0.82), UIStyle.dur(SQUASH)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(w, "scale", Vector2(0.94, 1.07), UIStyle.dur(STRETCH)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(w, "scale", Vector2.ONE, UIStyle.dur(SETTLE)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(w, "fx_flash", 0.0, UIStyle.dur(FLASH_FADE))
+	tw.parallel().tween_property(w, "fx_glow", Color(col, 0.0), UIStyle.dur(glow_fade(kind))).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	if not bool(target["ghost"]):
 		tw.tween_callback(_fx.reset_widget.bind(w, holder))
 

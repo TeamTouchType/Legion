@@ -1,27 +1,32 @@
 class_name HpVial
 extends Control
-## The HP bar of a Gilt player plate (owner 5 Dec 2026; field.png "HP Bar", fieldlib `hpBar`): a 22 px
-## well (#1A0E0C, a gold line #C9A15Eb3, radius 2) filled by a crimson gradient (#C8443A to #7A1E22), a
-## dark tick at every 10 HP, and "hp / max" in Cinzel 14 bold at the left with the soft text shadow.
-## Drop-in for the old Vial of Life: the same `hp`, `max_hp`, `flash` and `set_hp(v, snap)` API.
+## The "Vial of Life" HP display (D4, design/design-review-2026-10-20.md): an enamelled ruby vial
+## in a gilded bronze bezel. F10 (owner, 7 Dec 2026): the 3D shiny bar is back (the Gilt redesign of
+## 5 Dec had flattened it to a plain red bar) and it prints one number, the current health, in the Gilt
+## heading face (no "/ max": the liquid's length shows the scale and the tooltip names the maximum).
+## Drop-in for PlayerPlate.HpBar: the same `hp`, `max_hp`, `flash` and `set_hp(v, snap)` API, so the
+## plate keeps its inputs (it calls set_hp with each view's HP and tweens `flash` in pulse()).
 ##
-## Layers: the body (well, fill, damage trail, heal glow, shimmer, ticks) on one child, the overlay
-## (crack, number, particles) on a second child. Both redraw only while something animates.
+## Layers: the body shader (canvas_ui_hp_vial: bezel, glass, liquid, trail, heal glow, ticks, glass
+## highlights, low-HP glow) on a child, then the overlay (end studs, the crack decal, the number,
+## particles) on a second child.
 ##
 ## Motion (all through UIStyle.dur()):
 ##   damage  a 90 ms white flash over the lost segment, which turns amber and holds 350 ms, then
-##           drains to the new value over 450 ms shedding 3-6 falling embers; the bar (and
-##           `shake_target`) shakes 4 px for 220 ms, the number punches to 1.18x and tints BAD.
+##           drains to the new value over 450 ms (QUAD IN_OUT) shedding 3-6 falling embers; the vial
+##           (and `shake_target`) shakes 4 px for 220 ms, the number punches to 1.18x and tints BAD.
 ##           A hit of BIG_HIT or more also emits `big_hit` (for a HitVignette pulse).
-##   heal    the gained segment glows emerald-gold, the fill pours into it over 500 ms, a shimmer band
-##           runs along the new fill (600 ms), 5-8 sparkles rise; the number tints GOOD and punches.
-##   low     at <= 25% of max the fill brightens, a hairline crack shows, `low_hp_changed(true)` fires
-##           (the plate turns its line ember) and a heartbeat plays on entry, then every 2.2 s on the
-##           local player's turn. At <= 10% ember motes drift up (2 per second).
+##   heal    the gained segment glows emerald-gold, the liquid pours into it over 500 ms (QUART
+##           OUT), a shimmer band runs along the new fill (600 ms), 5-8 sparkles rise; the number
+##           tints GOOD and punches to 1.12x.
+##   low     at <= 25% of max the fill brightens, the bezel's inner glow pulses (1.1 s), a crack
+##           decal shows, `low_hp_changed(true)` fires (the plate shifts its border to
+##           LOW_PLATE_BORDER) and a heartbeat plays on entry, then every 2.2 s on the local
+##           player's turn. At <= 10% ember motes drift up (2 per second).
 ##   max     a max-HP change re-scales over 300 ms (the fill is never rescaled instantly).
-##   lethal  shatter(): the well cracks (150 ms), the fill drains, 8-12 shards fall.
+##   lethal  shatter(): the glass cracks (150 ms), the liquid drains, 8-12 shards fall.
 ## Reduce motion: values snap, the trail and heal glow fade out over 120 ms, no shake, punch,
-## particles or drift.
+## particles, drift or glint, and the low-HP glow is a static 35%.
 ##
 ## Time comes from `clock` (seconds), so tests and the gallery can freeze any frame.
 
@@ -36,10 +41,11 @@ signal big_hit(amount: int)
 ## A heal of `amount` HP was shown.
 signal healed(amount: int)
 
+const SHADER := preload("res://assets/shaders/canvas_ui_hp_vial.gdshader")
 ## HP scale floor (PlayerPlate.DEFAULT_MAX_HP).
 const DEFAULT_MAX_HP := 60
 ## Layout size at 1600x900 (the plate grows by 4 px for it).
-const VIAL_SIZE := Vector2(238, 22)
+const VIAL_SIZE := Vector2(238, 30)
 ## One segment tick every this many HP.
 const TICK_HP := 10
 ## Low and critical thresholds (fractions of max, inclusive).
@@ -90,17 +96,8 @@ const SPARKLE_DRAG := 0.25
 ## Hard cap on live particles per vial (performance budget: about 2 x 24 small draws per frame).
 const MAX_PARTICLES := 24
 ## Number layout.
-const NUMBER_X := 8.0
-const NUMBER_SIZE := 14
-const SMALL_SIZE := 11
-## The well, its line and the fill gradient (fieldlib hpBar).
-const WELL := Color("1a0e0c")
-const WELL_LINE := Color(0.788, 0.631, 0.369, 0.7)
-const FILL_TOP := Color("c8443a")
-const FILL_BOTTOM := Color("7a1e22")
-const TICK := Color(0, 0, 0, 0.4)
-const TRAIL := Color("e8a64a")
-const HEAL := Color("8fe0a0")
+const NUMBER_X := 11.0
+const NUMBER_SIZE := 19
 
 ## Real HP (what set_hp was last given, never below 0).
 var hp: int = 0
@@ -188,8 +185,7 @@ var _has_value: bool = false
 
 var _body: Control
 var _over: Control
-## The body state the last _refresh computed (fill and trail / heal segments as 0..1 of the width).
-var _st := {}
+var _mat := ShaderMaterial.new()
 
 static var _noise: ImageTexture = null
 
@@ -211,17 +207,14 @@ class Particle extends RefCounted:
 	var col: Color = Color.WHITE
 
 
-## Body layer: the well, fill, trail, heal glow and ticks (drawn by the bar).
+## Body layer: one quad under the vial shader.
 class Body extends Control:
-	var vial: HpVial
-
-	func _init(v: HpVial = null) -> void:
-		vial = v
+	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 	func _draw() -> void:
-		if vial != null:
-			vial._draw_body(self)
+		draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 
 
 ## Overlay layer: studs, crack, number, particles (drawn by the vial).
@@ -290,7 +283,12 @@ func _init() -> void:
 	# PASS: the tooltip (the max HP, since H3 drops the "/ max" label) without taking the plate's clicks.
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	rng.seed = 7
-	_body = Body.new(self)
+	_body = Body.new()
+	_mat.shader = SHADER
+	_mat.set_shader_parameter("noise_tex", noise_texture())
+	_mat.set_shader_parameter("glass_tex", UiSurface.texture(UiSurface.LEATHER))
+	_mat.set_shader_parameter("metal_tex", UiSurface.texture(UiSurface.METAL))
+	_body.material = _mat
 	add_child(_body, false, Node.INTERNAL_MODE_FRONT)
 	_over = Overlay.new(self)
 	add_child(_over, false, Node.INTERNAL_MODE_FRONT)
@@ -300,6 +298,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_on_resized()
+	_mat.set_shader_parameter("time_offset", float(get_instance_id() % 997) * 0.37)
 	_refresh()
 
 
@@ -608,8 +607,9 @@ func animating(t: float = NAN) -> bool:
 
 
 ## Dev / screenshots: freezes the shader's clock (drift, glint, low-HP pulse) at `t` s; -1 resumes.
-func freeze_shader_time(_t: float) -> void:
-	pass   # the Gilt bar has no free-running shader clock
+func freeze_shader_time(t: float) -> void:
+	_mat.set_shader_parameter("frozen_time", t)
+	_mat.set_shader_parameter("time_offset", 0.0 if t >= 0.0 else float(get_instance_id() % 997) * 0.37)
 
 
 ## Live particles (dev / tests).
@@ -847,7 +847,7 @@ func _step_particles(t: float, _dt: float) -> void:
 
 
 func _well_rect() -> Rect2:
-	return Rect2(Vector2(1, 1), size - Vector2(2, 2))
+	return Rect2(Vector2(5, 5), size - Vector2(10, 10))
 
 
 func _on_resized() -> void:
@@ -855,6 +855,7 @@ func _on_resized() -> void:
 		return
 	_body.size = size
 	_over.size = size
+	_mat.set_shader_parameter("vial_size", size)
 	_refresh()
 
 
@@ -863,18 +864,20 @@ func _over_redraw() -> void:
 		_over.queue_redraw()
 
 
-## Computes the current frame's state and redraws the body and the overlay.
+## Pushes the current frame's state to the shader and redraws the overlay.
 func _refresh() -> void:
 	if _body == null:
 		return
 	var t := _now()
 	var m := shown_max(t)
 	var lvl := liquid_level(t)
-	_st["fill"] = fraction(lvl, m)
+	_mat.set_shader_parameter("fill", fraction(lvl, m))
+	_mat.set_shader_parameter("tick_step", float(TICK_HP) / maxf(1.0, m))
+	_mat.set_shader_parameter("motion", 0.0 if UIStyle.reduce_motion else 1.0)
 	var low_k := 1.0 if _low else 0.0
 	if _low and _low_t0 != -INF and not UIStyle.reduce_motion:
 		low_k = clampf((t - _low_t0) / 0.3, 0.0, 1.0)
-	_st["low"] = low_k
+	_mat.set_shader_parameter("low_hp", low_k)
 	# Damage trail.
 	var tr_a := 0.0
 	var tr_from := 0.0
@@ -891,10 +894,10 @@ func _refresh() -> void:
 		tr_from = fraction(_fade_a, m)
 		tr_to = fraction(_fade_b, m)
 		tr_a = 1.0 - clampf((t - _fade_t0) / UIStyle.dur(REDUCED_FADE), 0.0, 1.0)
-	_st["trail_from"] = tr_from
-	_st["trail_to"] = tr_to
-	_st["trail_alpha"] = tr_a
-	_st["trail_flash"] = tr_flash
+	_mat.set_shader_parameter("trail_from", tr_from)
+	_mat.set_shader_parameter("trail_to", tr_to)
+	_mat.set_shader_parameter("trail_alpha", tr_a)
+	_mat.set_shader_parameter("trail_flash", tr_flash)
 	# Heal glow and shimmer.
 	var hg := 0.0
 	var h_from := 0.0
@@ -908,60 +911,17 @@ func _refresh() -> void:
 		hg = 1.0 if e < pour else 1.0 - clampf((e - pour) / UIStyle.dur(HEAL_GLOW_FADE), 0.0, 1.0)
 		var sk := e / UIStyle.dur(HEAL_SHIMMER)
 		if sk < 1.0:
-			var ws := size.x - 2.0
+			var ws := size.x - 10.0
 			shim = lerpf(-14.0, ws * h_to + 14.0, sk)
 	elif _fade_t0 != -INF and _fade_kind == "heal":
 		h_from = fraction(_fade_a, m)
 		h_to = fraction(_fade_b, m)
 		hg = 1.0 - clampf((t - _fade_t0) / UIStyle.dur(REDUCED_FADE), 0.0, 1.0)
-	_st["heal_from"] = h_from
-	_st["heal_to"] = h_to
-	_st["heal_glow"] = hg
-	_st["shimmer_x"] = shim
-	_body.queue_redraw()
+	_mat.set_shader_parameter("heal_from", h_from)
+	_mat.set_shader_parameter("heal_to", h_to)
+	_mat.set_shader_parameter("heal_glow", hg)
+	_mat.set_shader_parameter("shimmer_x", shim)
 	_over_redraw()
-
-
-## The body: the well, the crimson fill, the damage trail and heal glow, the shimmer and the ticks.
-func _draw_body(ci: Control) -> void:
-	var r := Rect2(Vector2.ZERO, size)
-	var well := _well_rect()
-	ci.draw_rect(r, WELL)
-	var fill := clampf(float(_st.get("fill", 0.0)), 0.0, 1.0)
-	var low := float(_st.get("low", 0.0))
-	var top := FILL_TOP.lerp(Color("e85a48"), 0.3 * low)
-	if fill > 0.0:
-		var fr := Rect2(well.position, Vector2(well.size.x * fill, well.size.y))
-		ci.draw_polygon(PackedVector2Array([fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)]),
-			PackedColorArray([top, top, FILL_BOTTOM, FILL_BOTTOM]))
-		ci.draw_line(fr.position + Vector2(0, 0.5), Vector2(fr.end.x, fr.position.y + 0.5), Color(1, 0.8, 0.7, 0.18), 1.0)
-	var ta := float(_st.get("trail_alpha", 0.0))
-	if ta > 0.0:
-		var a := float(_st.get("trail_from", 0.0))
-		var b := float(_st.get("trail_to", 0.0))
-		var col := TRAIL.lerp(Color.WHITE, float(_st.get("trail_flash", 0.0)))
-		ci.draw_rect(Rect2(well.position.x + well.size.x * a, well.position.y, well.size.x * maxf(0.0, b - a), well.size.y), Color(col, 0.85 * ta))
-	var hg := float(_st.get("heal_glow", 0.0))
-	if hg > 0.0:
-		var a2 := float(_st.get("heal_from", 0.0))
-		var b2 := float(_st.get("heal_to", 0.0))
-		ci.draw_rect(Rect2(well.position.x + well.size.x * a2, well.position.y, well.size.x * maxf(0.0, b2 - a2), well.size.y), Color(HEAL, 0.45 * hg))
-	var sx := float(_st.get("shimmer_x", -10000.0))
-	if sx > -9000.0:
-		var band := 14.0
-		var x0 := well.position.x + sx
-		var clear := Color(1, 1, 1, 0)
-		var lit := Color(1, 0.95, 0.8, 0.35)
-		ci.draw_polygon(PackedVector2Array([Vector2(x0 - band, well.position.y), Vector2(x0, well.position.y), Vector2(x0, well.end.y), Vector2(x0 - band, well.end.y)]),
-			PackedColorArray([clear, lit, lit, clear]))
-	var m := shown_max(_now())
-	var step := float(TICK_HP) / maxf(1.0, m)
-	var k := step
-	while k < 0.999:
-		var x := roundf(well.position.x + well.size.x * k)
-		ci.draw_rect(Rect2(x, 0, 1, size.y), TICK)
-		k += step
-	GiltDraw.box(ci, r, Color.TRANSPARENT, WELL_LINE, 2.0)
 
 
 # ---------------------------------------------------------------- overlay drawing
@@ -973,9 +933,11 @@ func _draw_overlay(ci: Control) -> void:
 	if flash > 0.001:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(1, 1, 1, flash * 0.35)
-		sb.set_corner_radius_all(2)
+		sb.set_corner_radius_all(5)
 		ci.draw_style_box(sb, well)
 	_draw_crack(ci, well, t)
+	_draw_stud(ci, Vector2(1.0, r.size.y / 2.0))
+	_draw_stud(ci, Vector2(r.size.x - 1.0, r.size.y / 2.0))
 	_draw_number(ci, t)
 	_draw_particles(ci)
 
@@ -1023,14 +985,20 @@ func _draw_crack(ci: Control, well: Rect2, t: float) -> void:
 		ci.draw_polyline(line, lite, 1.0, true)
 
 
+## F10: the text printed on the vial for a shown health of `v`: the number alone ("47"), never "47 / 60".
+static func number_label(v: float) -> String:
+	return "%d" % roundi(maxf(v, 0.0))
+
+
+## F10: the current health alone, in Cinzel bold (the Gilt heading face) with a dark ember outline and a
+## drop shadow so it reads over the bright liquid and the empty glass alike.
 func _draw_number(ci: Control, t: float) -> void:
 	var font := Gilt.heading_font(0.5, 700)
-	var shown := shown_number(t)
-	var txt := "%d / %d" % [roundi(shown), roundi(shown_max(t))]
+	var txt := number_label(shown_number(t))
 	var tint_a := 0.0
 	if _tint_t0 != -INF:
 		tint_a = 1.0 - clampf((t - _tint_t0) / UIStyle.dur(TINT_T), 0.0, 1.0)
-	var col := Gilt.IVORY.lerp(Color(_tint, 1.0).lightened(0.35), tint_a * 0.9)
+	var col := Gilt.IVORY.lerp(Color(_tint, 1.0).lightened(0.3), tint_a * 0.9)
 	var base_y := size.y / 2.0 + (font.get_ascent(NUMBER_SIZE) - font.get_descent(NUMBER_SIZE)) / 2.0
 	var pos := Vector2(NUMBER_X, base_y)
 	var sc := 1.0
@@ -1044,11 +1012,12 @@ func _draw_number(ci: Control, t: float) -> void:
 			var back := 1.0 + (c1 + 1.0) * pow(down - 1.0, 3.0) + c1 * pow(down - 1.0, 2.0)
 			sc = lerpf(1.0, _punch_scale, up) if e < 0.3 else lerpf(_punch_scale, 1.0, back)
 	var sz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE)
-	var pivot := pos + Vector2(sz.x * 0.2, -font.get_ascent(NUMBER_SIZE) * 0.35)
+	var pivot := pos + Vector2(sz.x / 2.0, -font.get_ascent(NUMBER_SIZE) * 0.35)
 	ci.draw_set_transform(pivot - pivot * sc, 0.0, Vector2(sc, sc))
-	# The design's text shadow (0 2px 2px #000000d9).
-	ci.draw_string(font, pos + Vector2(0, 2), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, Color(0, 0, 0, 0.6))
-	ci.draw_string(font, pos + Vector2(0, 1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, Color(0, 0, 0, 0.5))
+	# Shadow (0 2 0 #000 80%), outline (2 px #2a0806), fill.
+	ci.draw_string_outline(font, pos + Vector2(0, 2), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, 4, Color(0, 0, 0, 0.8))
+	ci.draw_string(font, pos + Vector2(0, 2), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, Color(0, 0, 0, 0.8))
+	ci.draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, 4, Color("2a0806"))
 	ci.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, NUMBER_SIZE, col)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

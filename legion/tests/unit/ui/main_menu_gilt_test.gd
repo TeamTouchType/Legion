@@ -53,12 +53,13 @@ func _menu() -> MainMenu:
 
 # ---------------------------------------------------------------- tree (owner M2-M4, M8, M9)
 
-func test_root_items_are_continue_play_decks_quit() -> void:
+func test_root_items_are_continue_play_collection_quit() -> void:
+	# MM6 (owner, 7 Dec 2026): the Decks item reads Collection.
 	var labels := MainMenu.ROOT_ITEMS.map(func(it): return String(it[0]))
-	assert_array(labels).is_equal(["Continue series", "Play", "Decks", "Quit"])
+	assert_array(labels).is_equal(["Continue series", "Play", "Collection", "Quit"])
 
 
-func test_menus_offer_no_options_collection_hot_seat_or_lan() -> void:
+func test_menus_offer_no_options_decks_hot_seat_or_lan() -> void:
 	var labels := MainMenu.ROOT_ITEMS.map(func(it): return String(it[0]))
 	for p in MainMenu.PAGES:
 		labels.append(String(MainMenu.PAGES[p][0]))
@@ -66,7 +67,7 @@ func test_menus_offer_no_options_collection_hot_seat_or_lan() -> void:
 		labels.append(String(MainMenu.BANNERS[b]["title"]))
 	for it in MainMenu.COG_ITEMS:
 		labels.append(String(it[0]))
-	for gone in ["Options", "Collection", "Hot-seat", "Host LAN", "Join LAN"]:
+	for gone in ["Options", "Decks", "Hot-seat", "Host LAN", "Join LAN"]:
 		assert_array(labels).not_contains([gone])
 
 
@@ -119,14 +120,14 @@ func test_series_panel_lists_the_saves_and_hides_the_showcase() -> void:
 	assert_bool(mm._showcase.visible).is_true()
 
 
-func test_decks_item_opens_the_decks_tab() -> void:
-	# M4: Decks and Collection are one item, Decks, which opens the Decks page (its Decks tab).
+func test_collection_item_opens_the_decks_tab() -> void:
+	# M4: one item opens the Decks page (its Decks tab); MM6 (7 Dec 2026): it reads Collection.
 	var mm := _menu()
 	var fired := [0]
 	mm.decks_requested.connect(func(): fired[0] += 1)
 	var decks: MenuItem = null
 	for it in mm.menu_items():
-		if it.label_text == "Decks":
+		if it.label_text == "Collection":
 			decks = it
 	assert_object(decks).is_not_null()
 	decks.pressed.emit()
@@ -207,10 +208,7 @@ func test_page_panel_close_goes_up_one_page() -> void:
 
 
 func test_banner_footers_carry_real_data() -> void:
-	# Owner Q3: record vs bot from the statistics, friends online / hosting from Steam.
-	var data := {"duels": [{"mode": "bot", "won": true}, {"mode": "bot", "won": false}, {"mode": "bot", "won": true},
-		{"mode": "steam", "won": true}, {"mode": "bot", "won": null}]}
-	assert_array(MainMenu.bot_record(data)).is_equal([2, 1])
+	# Owner Q3: friends online / hosting from Steam. G1 (7 Dec 2026): no bot record, so Versus Bot has none.
 	assert_str(MainMenu.friends_line(0, "online")).is_equal("No friends online")
 	assert_str(MainMenu.friends_line(1, "hosting")).is_equal("1 friend hosting")
 	assert_str(MainMenu.friends_line(3, "online")).is_equal("3 friends online")
@@ -219,7 +217,8 @@ func test_banner_footers_carry_real_data() -> void:
 	assert_str(mm.banner_footer("online")).is_equal("3 friends online")
 	assert_str(mm.banner_footer("host")).is_equal("3 friends online")
 	assert_str(mm.banner_footer("join")).is_equal("1 friend hosting")
-	assert_str(mm.banner_footer("bot")).starts_with("Record ")
+	assert_str(mm.banner_footer("bot")).is_equal("")
+	assert_bool(mm.has_method("bot_record")).is_false()
 
 
 func test_banner_lifts_and_lights_while_hot() -> void:
@@ -676,6 +675,47 @@ func test_showcase_picks_the_strongest_distinct_units() -> void:
 	var c := MenuCardFan.find_card("Wukong, Monk of Agility")
 	var ids := MenuCardFan.strongest([c, b, a, a, b], 3)
 	assert_array(ids).is_equal([a, b, c])
+
+
+func test_showcase_pool_is_three_cost_units_two_plus_arcane_and_three_cost_spirit() -> void:
+	# Arrange / Act (owner, 7 Dec 2026)
+	var pool := MenuCardFan.showcase_pool()
+	# Assert: every card fits a rule, and the named examples are in or out
+	assert_int(pool.size()).is_greater_equal(3)
+	for id in pool:
+		var d := CardDB.get_def(id)
+		var cat := String(d["category"])
+		var cost := int(d["cost"])
+		var fits := (cat == "unit" and cost == 3) or (cat == "arcane" and cost >= 2) or (cat == "spirit" and cost == 3)
+		assert_bool(fits).override_failure_message("%s (%s %d) is not a showcase card" % [d["name"], cat, cost]).is_true()
+		assert_bool(CardDB.is_collectible(id)).is_true()
+	assert_array(pool).contains([MenuCardFan.find_card("Chaos Witch"), MenuCardFan.find_card("The Legendary Swordsman"),
+		MenuCardFan.find_card("Yamata, Apophis of the Flame")])
+	assert_array(pool).not_contains([MenuCardFan.find_card("Sparky")])
+
+
+func test_showcase_draws_three_different_pool_cards_at_random() -> void:
+	# Arrange
+	var pool := MenuCardFan.showcase_pool()
+	var seen := {}
+	# Act: twenty seeded draws
+	for s in 20:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = s
+		var ids := MenuCardFan.showcase_ids("", rng)
+		# Assert: three distinct cards, all from the pool
+		assert_int(ids.size()).is_equal(3)
+		assert_int({ids[0]: 1, ids[1]: 1, ids[2]: 1}.size()).is_equal(3)
+		for id in ids:
+			assert_array(pool).contains([id])
+			seen[id] = true
+	# The draws vary (not a fixed trio), and the same seed gives the same three.
+	assert_int(seen.size()).is_greater(6)
+	var a := RandomNumberGenerator.new()
+	a.seed = 7
+	var b := RandomNumberGenerator.new()
+	b.seed = 7
+	assert_array(MenuCardFan.showcase_ids("", a)).is_equal(MenuCardFan.showcase_ids("", b))
 
 
 func test_confirm_dialog_two_choices_sit_in_the_footer_cancel_first() -> void:

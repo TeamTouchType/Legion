@@ -12,14 +12,16 @@ const r = (num, den) => ({ num, den, rate: den > 0 ? num / den : null });
 
 function prod(subs = fx.submissions) { return reconcileAll(subs).byEnv.production; }
 
-test('classification: verified, conflicted, provisional, abandoned, local', () => {
+test('classification: verified, conflicted, provisional, abandoned; bot duels ignored', () => {
   const env = prod();
   assert.equal(env.games.G1.status, 'verified');
   assert.equal(env.games.G2.status, 'conflicted');
   assert.match(env.games.G2.notes[0], /winner/);
   assert.equal(env.games.G3.status, 'provisional');
   assert.equal(env.games.G4.status, 'abandoned');
-  assert.equal(env.games.G5.status, 'local');
+  assert.equal(env.games.G5, undefined);                   // G1 (owner, 7 Dec 2026): the bot duel is no canonical game
+  assert.equal(env.health.bot_ignored, 1);
+  assert.equal(env.health.local, 0);
   assert.deepEqual(env.games.G1.players, ['u:uA', 'u:uB']);
   assert.deepEqual(env.games.G3.players, ['u:uC', null]);
 });
@@ -42,7 +44,7 @@ test('rebuild is idempotent (same hashes)', () => {
 test('player W/L: eligible decisive network duels only (G1, G3)', () => {
   const m = computeMetrics(prod(), fx.catalog);
   assert.equal(m.eligible_games, 2);
-  assert.deepEqual(m.players['u:uA'].win_rate, r(1, 1));   // G1 win; G2 conflicted, G4 abandoned, G5 bot excluded
+  assert.deepEqual(m.players['u:uA'].win_rate, r(1, 1));   // G1 win; G2 conflicted, G4 abandoned, G5 bot ignored
   assert.deepEqual(m.players['u:uB'].win_rate, r(0, 1));   // G1 loss
   assert.deepEqual(m.players['u:uC'].win_rate, r(0, 1));   // G3 loss
   assert.equal(m.unattributed_seats, 1);                   // G3 remote seat without a client report
@@ -132,11 +134,34 @@ test('a later conflicting report removes the provisional contribution on rebuild
   assert.deepEqual(m.cards['2'].win_with, r(1, 1));
 });
 
-test('bot and hot-seat duels are included only when asked for', () => {
+test('bot duels count in no figure, even when asked for', () => {
+  // G1 (owner, 7 Dec 2026). G5 is the fixture's bot duel (stored, kept, never counted).
   const m = computeMetrics(prod(), fx.catalog, { modes: ['bot'], statuses: ['local'] });
-  assert.equal(m.eligible_games, 1);
-  assert.deepEqual(m.players['u:uA'].win_rate, r(1, 1));
+  assert.equal(m.eligible_games, 0);
+  assert.deepEqual(m.filter.modes, []);
+  assert.equal(m.players['u:uA'], undefined);
   assert.equal(m.players.bot, undefined);
+  assert.deepEqual(m.cards['5'].main.inclusion_rate, r(0, 0)); // G5's decks are the only ones holding card 5
+});
+
+test('a bot duel stays ignored even if a forged record hides its mode', () => {
+  // A record that says 'lan' but has a bot seat (or bot flags) is still a bot game.
+  const g5 = JSON.parse(fx.submissions.find((x) => x.id === 'game_G5').data.body);
+  const forged = fx.sub('uA', 'game_G5', 'game', 'production', 'lan', g5);
+  const env = prod([...fx.submissions.filter((x) => x.id !== 'game_G5'), forged]);
+  assert.equal(env.games.G5, undefined);
+  const flagsOnly = { ...g5, participants: [g5.participants[0], { seat: 1, kind: 'human', link: 'remote', participant_id: null }] };
+  const env2 = prod([...fx.submissions.filter((x) => x.id !== 'game_G5'), fx.sub('uA', 'game_G5', 'game', 'production', 'lan', flagsOnly)]);
+  assert.equal(env2.games.G5, undefined);
+});
+
+test('bot-mode drafts and rewards count in no pick rate', () => {
+  const d = fx.submissions.find((x) => x.id === 'draft_D1');
+  const botDraft = fx.sub('uA', 'draft_D9', 'draft', 'production', 'bot', { ...JSON.parse(d.data.body), ids: { draft_id: 'D9', series_id: 's9' },
+    draft: { ...JSON.parse(d.data.body).draft, draft_id: 'D9' } });
+  const before = computeMetrics(prod(), fx.catalog);
+  const after = computeMetrics(prod([...fx.submissions, botDraft]), fx.catalog, { modes: ['lan', 'steam', 'bot'] });
+  assert.deepEqual(after.cards['2'].pick_rate, before.cards['2'].pick_rate);
 });
 
 test('client report from the host uid never corroborates', () => {

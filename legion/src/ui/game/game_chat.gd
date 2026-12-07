@@ -97,6 +97,8 @@ func build(row: HBoxContainer, before: Control) -> void:
 	panel.z_index = UiLayers.GAME_MENU
 	panel.custom_minimum_size = Vector2(W, H)
 	gs.add_child(panel)
+	# O30 (owner, 7 Dec 2026): the Chat button stays lit while its box is open.
+	panel.visibility_changed.connect(func(): GameMenu.hold_lit(button, panel.visible))
 	close_button = add_close(panel, close_box)
 	# History: an inset well of dark parchment with the house scroll bar.
 	var well := PanelContainer.new()
@@ -712,3 +714,43 @@ class ChatGlyph:
 			var b := o + Vector2(s * 0.9, s * 0.1)
 			draw_line(a, b, Color(0.08, 0.02, 0.01, 0.9), s / 6.0, true)
 			draw_line(a, b, Color("e0604f"), s / 10.0, true)
+
+
+## O31 (owner, 7 Dec 2026): the series pages' top-bar Chat tool, a bare icon like the settings cog beside it
+## (GiltIconButton: no box, no ring; muted at rest, pale gold with the soft disc on hover) that toggles the
+## match chat, with a small ember dot while messages are unread. Replaces the ringed GiltRoundButton
+## (GameSeriesOverlay.ChatTool) so the two top-right tools read as one set.
+class PageTool extends GiltIconButton:
+	## Icon size: the cog's (SeriesPage.COG_PX).
+	const PX := 20.0
+	var _gs: GameScreen
+	var _seen := -1
+
+	func _init(screen: GameScreen = null) -> void:
+		super("message-square", PX)
+		_gs = screen
+		tooltip_text = "Chat"
+		pressed.connect(func():
+			if is_instance_valid(_gs) and _gs.chat != null:
+				_gs.chat.toggle())
+
+	## Unread messages now (0 without a screen).
+	func unread() -> int:
+		return _gs.chat.unread if is_instance_valid(_gs) and _gs.chat != null else 0
+
+	func _process(_d: float) -> void:
+		var n := unread()
+		if n != _seen:
+			_seen = n
+			queue_redraw()
+		# O30: lit while the chat box is open, like the cog while its menu is.
+		var open := is_instance_valid(_gs) and _gs.chat != null and _gs.chat.panel != null and _gs.chat.panel.visible
+		if held != open:
+			held = open
+
+	func _draw() -> void:
+		super()
+		if _seen > 0:
+			var c := size / 2.0 + Vector2(PX * 0.42, -PX * 0.42)
+			draw_circle(c, 4.5, Color(0.07, 0.05, 0.04))
+			draw_circle(c, 3.5, Gilt.BAD)

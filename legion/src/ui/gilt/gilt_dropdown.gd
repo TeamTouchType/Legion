@@ -8,7 +8,10 @@ extends Control
 ##
 ##   var dd := GiltDropdown.new([["Settings", "settings", "settings"], ["Credits", "credits", "scroll"]])
 ##   dd.chosen.connect(func(id): ...)
-##   dd.open_at(parent, gear.get_global_rect())
+##   dd.open_at(parent, gear.get_global_rect(), gear)
+##
+## Owner O30 (7 Dec 2026): the anchor button keeps its hover look (its `held`, when it has one) and the
+## pointing-hand cursor shows over it while the menu is open; clicking it again closes the menu.
 
 ## Emitted with the item's id when a row is clicked (the menu closes itself first).
 signal chosen(id: String)
@@ -26,6 +29,9 @@ var rows: Array[Row] = []
 var panel: GiltPanel
 ## The small gold diamond on the panel's top edge, under the anchor button.
 var notch: GiltDiamond
+## The button the menu hangs from (or null) and its rect in this menu's coordinates.
+var anchor_button: Control
+var anchor_local := Rect2()
 var _closing := false
 
 
@@ -59,12 +65,16 @@ func _init(items: Array) -> void:
 
 
 ## Adds the menu to `parent` (full rect) under `anchor` (a global rect), right edges aligned, and fades
-## it in. Returns self.
-func open_at(parent: Node, anchor: Rect2) -> GiltDropdown:
+## it in. `button` (optional) is the anchor's button: it stays lit while the menu is open (O30).
+## Returns self.
+func open_at(parent: Node, anchor: Rect2, button: Control = null) -> GiltDropdown:
 	parent.add_child(self)
 	var local := anchor
 	if parent is Control:
 		local.position -= (parent as Control).get_global_position()
+	anchor_local = local
+	anchor_button = button
+	_hold(true)
 	panel.position = Vector2(roundf(local.end.x - panel.size.x + 6.0), roundf(local.end.y + DROP))
 	var nx := clampf(local.get_center().x, panel.position.x + 14.0, panel.position.x + panel.size.x - 14.0)
 	notch.position = Vector2(nx, panel.position.y) - notch.size / 2.0
@@ -81,6 +91,8 @@ func close() -> void:
 		return
 	_closing = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+	_hold(false)
 	closed.emit()
 	if UIStyle.reduce_motion or not is_inside_tree():
 		queue_free()
@@ -102,15 +114,36 @@ func _pick(id: String) -> void:
 	chosen.emit(id)
 
 
+## Lights (or releases) the anchor button (O30).
+func _hold(on: bool) -> void:
+	if anchor_button != null and is_instance_valid(anchor_button) and "held" in anchor_button:
+		anchor_button.set("held", on)
+
+
+## The cursor this menu's catcher shows at local point `p`: the pointing hand over the anchor button.
+func cursor_at(p: Vector2) -> Control.CursorShape:
+	if anchor_button != null and not _closing and anchor_local.has_point(p):
+		return Control.CURSOR_POINTING_HAND
+	return Control.CURSOR_ARROW
+
+
+func _exit_tree() -> void:
+	_hold(false)
+
+
 func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		mouse_default_cursor_shape = cursor_at((e as InputEventMouseMotion).position)
 	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
 		if not panel.get_global_rect().has_point((e as InputEventMouseButton).global_position):
 			close()
 			accept_event()
 
 
-func _unhandled_input(e: InputEvent) -> void:
-	if _closing:
+## In _input, not _unhandled_input: the collection screens take Esc in their own _input (as Back), and
+## this menu, later in the tree, must close first.
+func _input(e: InputEvent) -> void:
+	if _closing or not is_visible_in_tree():
 		return
 	if e.is_action_pressed("ui_cancel"):
 		close()

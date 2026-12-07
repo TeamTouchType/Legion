@@ -1,0 +1,215 @@
+class_name MenuCog
+extends GiltIconButton
+## The settings cog of every menu screen's top bar (owner MM2, 7 Dec 2026): the main menu, its pages (Play,
+## Online, Host Game, Join Game, Versus Bot, Tutorial) and the Gilt sub-screens with a GiltTopBar (cards,
+## decks, deck builder). It opens the small cog dropdown (ITEMS: Settings, Customisation, Statistics,
+## Credits). The main menu routes the choice through its own content area (`handler`); anywhere else the
+## cog opens the chosen section itself, centred over the dimmed screen (SectionHost), and Esc, the close
+## button or Close bring the screen back exactly as it was. Owner O30: the cog stays lit while its
+## dropdown is open.
+##
+##   var cog := MenuCog.new()          # standalone: opens its sections over its screen
+##   cog.handler = my_menu.toggle_cog  # or: the menu decides what a press does
+
+## The cog's dropdown (owner M5): [label, target, icon].
+const ITEMS := [["Settings", "settings", "settings"], ["Customisation", "customisation", "image"],
+	["Statistics", "stats", "trophy"], ["Credits", "credits", "scroll"]]
+## Icon size of the cog (the main menu's).
+const PX := 20.0
+## Extra click / hover area around the 28 px cog (owner B11): it looks the same, takes 56 x 64.
+const HIT := Vector2(14, 18)
+## Where the cog's sections sit: the menu's design rects moved by the main menu's COG_SHIFT (centred).
+const SHIFT := Vector2(-280, 0)
+
+## When valid, a press calls this instead of opening the cog's own dropdown (the main menu).
+var handler: Callable = Callable()
+## The open dropdown (else null).
+var dropdown: GiltDropdown
+## The section shown over the screen (standalone), else null.
+var section: SectionHost
+
+
+func _init() -> void:
+	super("settings", PX)
+	name = "SettingsGear"
+	hit_margin = HIT
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pressed.connect(_on_pressed)
+
+
+func _on_pressed() -> void:
+	if handler.is_valid():
+		handler.call()
+	else:
+		toggle_menu()
+
+
+## Opens the dropdown under the cog (or closes it when open). Choosing a row opens its section.
+func toggle_menu() -> void:
+	if menu_open():
+		dropdown.close()
+		return
+	dropdown = GiltDropdown.new(ITEMS)
+	dropdown.name = "CogMenu"
+	dropdown.chosen.connect(open_section)
+	dropdown.open_at(_screen(), get_global_rect() if is_inside_tree() else Rect2(1520, 22, 28, 28), self)
+
+
+## True while the dropdown is open.
+func menu_open() -> bool:
+	return dropdown != null and is_instance_valid(dropdown) and dropdown.is_open()
+
+
+## True while a section is shown over the screen (until it starts closing).
+func section_open() -> bool:
+	return section != null and is_instance_valid(section) and not section.is_closing()
+
+
+## Shows section `id` (an ITEMS target) centred over the dimmed screen.
+func open_section(id: String) -> void:
+	if section_open():
+		section.close()
+	var opts: SessionOptions = null
+	var scene := get_tree().current_scene if is_inside_tree() else null
+	if scene != null and scene.get("options") is SessionOptions:
+		opts = scene.get("options")
+	var host := SectionHost.new()
+	var panel := MenuCog.build_section(id, opts if opts != null else SessionOptions.new(), host)
+	if panel == null:
+		host.free()
+		return
+	section = host
+	host.show_panel(_screen(), panel)
+
+
+## The screen the cog's popups go over: its farthest Control ancestor below the running scene.
+func _screen() -> Control:
+	var n: Node = self
+	var scene := get_tree().current_scene if is_inside_tree() else null
+	while n.get_parent() is Control and n.get_parent() != scene:
+		n = n.get_parent()
+	return n as Control
+
+
+## The panel of cog section `target` (null for an unknown one): Settings (the device settings and the
+## hot-seat privacy switch of `opts`), Customisation (tables and card backs; Preview table opens over
+## `preview_host`), Statistics (a StatsDialog) and Credits. Shared by the main menu and the standalone cog.
+static func build_section(target: String, opts: SessionOptions, preview_host: Node) -> Control:
+	var leaf: MenuLeaf
+	match target:
+		"settings":
+			leaf = MainMenu._leaf(target)
+			var form := SettingsForm.new(Callable(), [{"key": "privacy", "text": "Privacy screen between turns (hot-seat)",
+					"on": opts.privacy, "toggled": func(on): opts.privacy = on, "default": true}])
+			form.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			leaf.body.add_child(form)
+			leaf.add_footer_spacer()
+			var d := GiltButton.new("Defaults", "secondary", "rotate-ccw")
+			d.name = "Defaults"
+			d.pressed.connect(form.reset_defaults)
+			leaf.footer.add_child(d)
+			leaf.add_close()
+		"customisation":
+			leaf = MainMenu._leaf(target)
+			var cp := CustomisationPanel.new()
+			cp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			leaf.body.add_child(cp)
+			MainMenu._fit_customisation(leaf, cp)
+			leaf.add_footer_spacer()
+			var pv := GiltButton.new("Preview table", "secondary", "eye")
+			pv.name = "PreviewTable"
+			pv.pressed.connect(func(): TablePreview.new().open(preview_host))
+			leaf.footer.add_child(pv)
+			leaf.add_close()
+		"credits":
+			leaf = MainMenu._leaf(target)
+			var cv := MainMenu.credits_view()
+			cv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			leaf.body.add_child(cv)
+			leaf.add_footer_spacer()
+			leaf.add_close()
+		"stats":
+			var sd := StatsDialog.make()
+			sd.leaf.set_eyebrow("")   # it was Decks > Statistics; now a cog section (owner M5)
+			return sd
+		_:
+			return null
+	return leaf
+
+
+## A cog section over a screen that is not the main menu: the dim scrim (it takes every click), the
+## panel at its design rect moved to the centre, Esc / close / Close to leave; fades in and out.
+class SectionHost extends Control:
+	## The section was closed (the host frees itself after its fade).
+	signal closed
+
+	var panel: Control
+	var scrim: ColorRect
+	var _closing := false
+
+	func _init() -> void:
+		name = "CogSection"
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		z_index = UiLayers.CONFIRM_DIALOG
+		scrim = ColorRect.new()
+		scrim.name = "Scrim"
+		scrim.color = Gilt.DIM_SCRIM
+		scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+		add_child(scrim)
+
+	## Adds this host to `screen` and shows `p` (a MenuLeaf or a StatsDialog) in it.
+	func show_panel(screen: Control, p: Control) -> void:
+		screen.add_child(self)
+		panel = p
+		var holder := Control.new()
+		holder.name = "Holder"
+		holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.position = MenuCog.SHIFT
+		add_child(holder)
+		if p.has_signal(&"close_requested"):
+			p.connect(&"close_requested", close)
+		if p is StatsDialog:
+			(p as StatsDialog).show_in(holder)
+		elif p is GiltModal:
+			(p as GiltModal).open(holder)
+		else:
+			holder.add_child(p)
+		Sfx.play("panel_open")
+		if not UIStyle.reduce_motion:
+			scrim.modulate.a = 0.0
+			scrim.create_tween().tween_property(scrim, "modulate:a", 1.0, UIStyle.dur(0.16))
+
+	## True once the section has started to close.
+	func is_closing() -> bool:
+		return _closing or is_queued_for_deletion()
+
+	## Fades the section and its dim out, then frees them.
+	func close() -> void:
+		if _closing:
+			return
+		_closing = true
+		Sfx.play("panel_close")
+		closed.emit()
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if UIStyle.reduce_motion or not is_inside_tree():
+			queue_free()
+			return
+		var tw := create_tween()
+		tw.tween_property(self, "modulate:a", 0.0, UIStyle.dur(0.12))
+		tw.tween_callback(queue_free)
+
+	## Esc closes the section before the screen underneath sees it (the screens read Esc in _input).
+	func _input(e: InputEvent) -> void:
+		if _closing or not is_visible_in_tree():
+			return
+		if e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo \
+				and (e as InputEventKey).keycode == KEY_ESCAPE:
+			if get_tree().root.find_child("TablePreview", true, false) != null:
+				return   # the table preview closes first
+			Sfx.play("back")
+			get_viewport().set_input_as_handled()
+			close()

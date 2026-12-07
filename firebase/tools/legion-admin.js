@@ -11,6 +11,8 @@
 // Commands (from firebase/):
 //   node tools/legion-admin.js reconcile [--env=production] [--modes=lan,steam] [--statuses=verified,provisional]
 //        [--write] [--out=tools/out]     classify every duel, compute metrics, print a summary and save JSON
+//        Games against the bot are ignored everywhere (G1, owner 7 Dec 2026): no canonical game, no
+//        figure, even with --modes=bot; stored submissions are kept and counted in health.bot_ignored.
 //        --write also stores canonical_games/{env}__{game_id} (only changed docs) and
 //        aggregates/{env}__default; canonical docs whose submissions disappeared are deleted.
 //   node tools/legion-admin.js health [--env=production]
@@ -19,8 +21,8 @@
 //        every environment's canonical games and default aggregate.
 //   node tools/legion-admin.js --from-file=dump.json reconcile ...   offline run on exported raw docs.
 //   node tools/legion-admin.js player-stats [<steam hash>] [--json]   players' own cloud statistics
-//        (C1; self-reported under an unverified Steam link): one summary line per player, or one
-//        player's decoded record. Reads one document per player.
+//        (C1; self-reported under an unverified Steam link): one summary line per player (bot games
+//        left out), or one player's decoded record as stored. Reads one document per player.
 //   node tools/legion-admin.js delete-stats <steam hash> [--confirm]   erase one player's cloud stats.
 'use strict';
 const fs = require('node:fs');
@@ -66,7 +68,10 @@ function parseArgs(argv) {
 
 function filterFrom(o) {
   const f = { ...DEFAULT_FILTER };
-  if (o.modes) f.modes = String(o.modes).split(',');
+  if (o.modes) {
+    f.modes = String(o.modes).split(',').filter((m) => m !== 'bot');
+    if (f.modes.length !== String(o.modes).split(',').length) console.error('note: bot games are never counted (G1); --modes=bot is ignored');
+  }
   if (o.statuses) f.statuses = String(o.statuses).split(',');
   if (o.player) f.player = String(o.player);
   if (o['content-hash']) f.content_hash = String(o['content-hash']);
@@ -245,7 +250,7 @@ async function main() {
     if (!o.confirm) { console.log(JSON.stringify(await playerStats(firestore, hash) && (await playerStats(firestore, hash)).summary)); console.log('add --confirm to erase it'); return; }
     console.log(JSON.stringify(await deleteStats(firestore, hash)));
   } else {
-    console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 27).join('\n'));
+    console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 26).join('\n'));
     process.exitCode = 2;
   }
 }

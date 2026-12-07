@@ -262,7 +262,7 @@ func test_p17_p19_your_deck_groups_main_and_extra_without_tags() -> void:
 
 # ---------------------------------------------------------------- P18
 
-func test_p18_locked_in_wait_shows_the_whole_deck_without_scrolling() -> void:
+func test_p18_locked_in_wait_shows_the_whole_deck_with_readable_cards() -> void:
 	# Arrange
 	var r := await _screen()
 	var host: LocalHost = r[0]
@@ -277,10 +277,11 @@ func test_p18_locked_in_wait_shows_the_whole_deck_without_scrolling() -> void:
 	assert_object(wait).is_not_null()
 	var sc := wait.find_child("DeckGrid", true, false) as ScrollContainer
 	assert_object(sc).is_not_null()
-	assert_bool(sc.get_v_scroll_bar().max_value <= sc.size.y + 1.0).is_true()
 	var cards := wait.find_children("*", "CardWidget", true, false)
-	assert_int(cards.size()).is_greater(0)
-	assert_float((cards[0] as Control).size.x).is_greater(DeckSelectView.GRID_CARD.x)
+	# One card per copy (O12, 7 Dec 2026), every copy of the deck.
+	assert_int(cards.size()).is_equal((gs.view["deck"] as Array).size())
+	# G8 (7 Dec 2026): never smaller than the readable card; a deck too big for the page scrolls.
+	assert_float((cards[0] as Control).size.x).is_greater_equal(CardBrowser.READABLE_W)
 	assert_object(wait.find_child("MainDeck", true, false)).is_not_null()
 	var sp := _find(gs, "SeriesPanel") as SeriesPanel
 	for row in sp.players:

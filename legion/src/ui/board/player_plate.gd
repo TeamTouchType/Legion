@@ -2,9 +2,10 @@ class_name PlayerPlate
 extends PanelContainer
 ## Player HP panel of the Gilt field (owner 5 Dec 2026; field.png "HP Panel", fieldlib `hpBar`): a dark
 ## Gilt panel (fill #100D0Be6 with the leather grain, a thin gold line) holding the name row (a gold
-## diamond, the name in Cinzel capitals, the seat tag "You" / "Bot" at the right), the HP bar (HpVial: red
-## gradient fill, tick per 10 HP, "hp / max") and the AP gems (ApGemRow; the opponent's hand fan sits at the
-## right end of that row, placed by the board).
+## diamond, the name in Cinzel capitals, the seat tag "You" / "Bot" at the right), the HP bar (HpVial: the
+## 3D Vial of Life with the current health alone, F10 owner 7 Dec 2026) and the AP gems (ApGemRow: gold gems,
+## the owner's empty gem for a spent AP, F4). F3 (owner, 7 Dec 2026): the opponent's hand is no longer in
+## their plate (the board shows the tips of its face-down cards at the top of the field).
 ##
 ## The diamond marks whose turn it is: lit gold on the active player's plate, an empty pip otherwise. The
 ## active plate's line warms to gold with a soft glow that breathes on the `breathe` loop (2.4 s); the glow
@@ -185,15 +186,6 @@ func _on_resized() -> void:
 func set_tag(t: String) -> void:
 	if next_label.text != t:
 		next_label.text = t
-
-
-## Local rect (in this plate) of the free end of the AP row, where the opponent's hand fan sits:
-## right-aligned on the padding, the gems' row height.
-func fan_rect() -> Rect2:
-	var head_h := maxf(name_label.get_combined_minimum_size().y, turn_mark.custom_minimum_size.y)
-	var y := PAD_Y + head_h + ROW_GAP + HpVial.VIAL_SIZE.y + ROW_GAP + (ApGemRow.GEM - OppHandFan.BACK.y) / 2.0
-	var w := 150.0
-	return Rect2(Vector2(PLATE_W - PAD_X - w, y), Vector2(w, OppHandFan.BACK.y))
 
 
 func _draw() -> void:

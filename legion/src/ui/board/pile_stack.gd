@@ -1,38 +1,41 @@
 class_name PileStack
 extends Control
-## A card pile of the Gilt field (owner 5 Dec 2026; fieldlib `pileZ`), drawn in its 98 x 134 zone: the
-## zone (the empty-zone fill and line), for the Draw and Extra piles a short stack of card backs (88 x 122,
-## up to three, each 1.5 px up and right of the one under it), the count in a round 40 px well (gold line,
-## brighter over a stack) at the zone's centre, and the pile's name on a small plate at its foot (Cormorant
-## italic capitals). Spent and Exhaust show no backs (their cards lie face up). Clicking emits `pressed`
+## A card pile of the Gilt field (owner 5 Dec 2026; fieldlib `pileZ`; owner 7 Dec F2 / O1 / O14). The pile's
+## zone is exactly a card (FieldGeo.CARD at the board's scale), so a card back fills it. Every pile (Draw,
+## Extra, Spent, Exhaust) holding cards is a stack of backs as thick as its card count (stack_height: the top
+## back rises STACK_PER_CARD px per card, up and a little right, to STACK_MAX px; the cards under it show as
+## fine edges), its name on a small plate at the top card's foot (Cormorant italic capitals). The count sits
+## in a round 40 px well on the top card and shows only while the pointer is over the pile (fades in and out,
+## `hover` token). An empty pile is the zone's fill and line with its name plate. Clicking emits `pressed`
 ## when `clickable`. The number counts to a new value (`count` token) and the well pulses when it changes.
 
 signal pressed(zone: String)
 
-## Most backs drawn, and the step (px) between them.
-const MAX_LAYERS := 3
-const LAYER_STEP := 1.5
-## Cards one drawn back stands for.
-const CARDS_PER_LAYER := 1.0
-## The back card (88 x 122 at 4, 6 in the zone). Its corner is every card's (GiltCardFace.radius_for, owner
-## 6 Dec 2026: cards rounded everywhere); RADIUS is the one at the authored size, kept for older callers.
-const BACK := Vector2(88, 122)
-const BACK_AT := Vector2(4, 6)
+## O1: the rise (px at scale 1) of the top back per card under it, and the most it rises (the row gap).
+const STACK_PER_CARD := 0.3
+const STACK_MAX := 8.0
+## Share of the rise that goes right (the stack leans a little, so its left and bottom edges show).
+const STACK_LEAN := 0.5
+## Kept for callers: the step (px) between drawn edges.
+const LAYER_STEP := 1.0
+## Base size of the zone the geometry is authored on: a card (F2).
+const BACK := FieldGeo.CARD
+const BACK_AT := Vector2.ZERO
 const RADIUS := 5
-## Base width of the zone the geometry is authored on (a side zone).
-const BACK_BASE_W := 98.0
-## The count well: diameter 40 at (29, 40) on the 98 x 134 zone.
+const BACK_BASE_W := FieldGeo.CARD.x
+## The count well: diameter 40 at the top card's centre.
 const WELL_D := 40.0
-const WELL_AT := Vector2(29, 40)
 const COUNT_FS := 17
-## The name plate: 80 x 20 at (9, 106).
+## The name plate: 20 px tall, PLATE_INSET from the top card's sides, PLATE_FOOT above its foot.
 const PLATE_H := 20.0
-const PLATE_W := 80.0
-const PLATE_AT := Vector2(9, 106)
-const PLATE_INSET := 9.0
+const PLATE_INSET := 7.0
+const PLATE_FOOT := 8.0
 const PLATE_FS := 10.5
-## Zones whose stack shows card backs.
-const BACK_ZONES := ["draw", "extra"]
+## The edges of the cards under the top back, alternating (a gilt-edged deck seen from the side): the gilt
+## edge (darker at the foot of the stack, brighter towards the top) and the dark seam between two cards.
+const EDGE_GILT_LO := Color(0.42, 0.31, 0.16, 1.0)
+const EDGE_GILT_HI := Color(0.78, 0.62, 0.36, 1.0)
+const EDGE_SEAM := Color(0.10, 0.075, 0.05, 1.0)
 
 ## Pile zone id ("draw", "extra", "spent", "exhaust").
 var zone: String = "draw"
@@ -43,8 +46,8 @@ var count: int = 0
 var clickable: bool = false
 ## The pale blue "can act" glow (an Arcane / Spirit summon or a Fusion is available from it).
 var ready_mark: bool = false
-## Selected (the card's thin pale-gold halo and brackets, CardOverlays.selected_mark) while this pile's list is
-## open in the side panel.
+## Selected (the card's pulsing corner brackets alone, CardOverlays.selected_mark; B28: no border change) while
+## this pile's list is open in the side panel.
 var selected: bool = false
 ## The number shown (counts towards `count`).
 var shown_count: float = 0.0:
@@ -52,6 +55,11 @@ var shown_count: float = 0.0:
 		shown_count = v
 		queue_redraw()
 var _hover: bool = false
+## O14: how much the count well shows, 0 (at rest) -> 1 (pointer over the pile).
+var count_a: float = 0.0:
+	set(v):
+		count_a = v
+		queue_redraw()
 ## Change pulse 1 -> 0.
 var _pop: float = 0.0: set = _set_pop
 var _pop_tw: Tween
@@ -62,8 +70,19 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # painted card backs (L31)
 	set_process(false)   # only while the ready glow animates
-	mouse_entered.connect(func() -> void: _hover = true; queue_redraw())
-	mouse_exited.connect(func() -> void: _hover = false; queue_redraw())
+	mouse_entered.connect(func() -> void: set_hovered(true))
+	mouse_exited.connect(func() -> void: set_hovered(false))
+
+
+## O14: the pointer entered (true) or left the pile: its count fades in or out (at once under reduce motion).
+func set_hovered(on: bool) -> void:
+	_hover = on
+	var want := 1.0 if on else 0.0
+	if UIStyle.reduce_motion or not is_inside_tree():
+		count_a = want
+		return
+	var tw := UIStyle.restart_tween(self, "count_tw")
+	UIStyle.tween_token(tw, self, "count_a", want, "hover" if on else "hover_out")
 
 
 ## Updates the count, clickability and ready glow; a changed count counts up or down on the medallion and
@@ -139,9 +158,17 @@ func top_center() -> Vector2:
 	return get_global_transform() * top_rect().get_center()
 
 
-## Scale of the zone geometry for a pile `w` px wide.
+## Scale of the zone geometry for a pile `w` px wide (1 at a scale-1 card).
 static func back_scale(w: float) -> float:
 	return w / BACK_BASE_W
+
+
+## O1: the rise (px at scale 1) of the top back of a pile of `n` cards: none for one card or none at all,
+## STACK_PER_CARD per card under the top one, at most STACK_MAX.
+static func stack_height(n: int) -> float:
+	if n <= 1:
+		return 0.0
+	return minf(STACK_MAX, float(n - 1) * STACK_PER_CARD)
 
 
 ## Radius of the count well in a pile drawn in `card` (the zone rect).
@@ -154,65 +181,66 @@ func zone_rect() -> Rect2:
 	return Rect2(Vector2.ZERO, size)
 
 
-## The top card's rect: the topmost back of a stack, or the zone itself (no backs).
+## The top card's rect: the zone risen by the stack's height (O1), or the zone itself (empty, one card).
 func top_rect() -> Rect2:
-	var n := _layers()
-	var k := back_scale(size.x)
-	if n <= 0:
-		return zone_rect()
-	var i := float(n - 1)
-	return Rect2((BACK_AT + Vector2(i * LAYER_STEP, -i * LAYER_STEP)) * k, BACK * k)
+	var t := stack_height(count) * back_scale(size.x)
+	return Rect2(Vector2(t * STACK_LEAN, -t), size)
 
 
-## Local centre and radius of the count well: {"c": Vector2, "r": float}. Always the zone's own place
-## (WELL_AT), full or empty.
+## Local centre and radius of the count well: {"c": Vector2, "r": float}, on the top card's centre.
 func medal_geometry() -> Dictionary:
 	var k := back_scale(size.x)
-	var r := WELL_D / 2.0 * k
-	return {"c": WELL_AT * k + Vector2(r, r), "r": r}
+	return {"c": top_rect().get_center(), "r": WELL_D / 2.0 * k}
 
 
-## Local rect of the name plate at the foot of the zone.
+## Local rect of the name plate at the foot of the top card.
 func plate_rect() -> Rect2:
 	var k := back_scale(size.x)
-	return Rect2(PLATE_AT * k, Vector2(PLATE_W, PLATE_H) * k)
+	var top := top_rect()
+	return Rect2(top.position.x + PLATE_INSET * k, top.end.y - (PLATE_FOOT + PLATE_H) * k, top.size.x - 2.0 * PLATE_INSET * k, PLATE_H * k)
 
 
-## Number of backs drawn for the current count (0: none; Spent and Exhaust never show backs).
+## Number of card edges drawn under the top back (one per px of rise; 0 for an empty or one-card pile).
 func _layers() -> int:
-	if count <= 0 or not (zone in BACK_ZONES):
-		return 0
-	return clampi(count, 1, MAX_LAYERS)
+	return ceili(stack_height(count) * back_scale(size.x) / LAYER_STEP - 0.001)
 
 
 func _draw() -> void:
 	var zr := zone_rect()
 	var k := back_scale(size.x)
 	GiltDraw.box(self, zr, FieldGeo.ZONE_FILL, Color.TRANSPARENT, FieldGeo.ZONE_R)
-	GiltDraw.box(self, zr, Color.TRANSPARENT, FieldGeo.ZONE_LINE.lerp(Color(Gilt.GOLD_HI, 0.8), 1.0 if (_hover and clickable) else 0.0), FieldGeo.ZONE_R)
-	var n := _layers()
-	var t := CardBack.texture()
-	for i in range(n - 1, -1, -1):
-		var j := float(n - 1 - i)
-		var r := Rect2((BACK_AT + Vector2(j * LAYER_STEP, -j * LAYER_STEP)) * k, BACK * k)
-		var rad := back_radius(r)
-		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.6), 4.0, 2.0, rad)
-		if t != null:
-			GiltCardFace.draw_back_in(self, r, rad)
-		else:
-			GiltDraw.box(self, r, Color("0f0c0b"), Color(0.831, 0.686, 0.416, 0.6), rad)
+	if count <= 0:
+		GiltDraw.box(self, zr, Color.TRANSPARENT, FieldGeo.ZONE_LINE.lerp(Color(Gilt.GOLD_HI, 0.8), 1.0 if (_hover and clickable) else 0.0), FieldGeo.ZONE_R)
 	var top := top_rect()
 	var trad := back_radius(top)
-	# The card's own overlays (CardOverlays): the thin "can act" halo on the edge, a selection outside it.
+	if count > 0:
+		# O1: the stack. Its shadow, the edges of the cards under the top back (bottom up), then the top back.
+		GiltDraw.shadow(self, zr, Color(0, 0, 0, 0.6), 4.0 * k, 2.0 * k, trad)
+		var n := _layers()
+		var seg := GiltCardFace.corner_seg(trad)
+		for i in n:
+			var f := float(i) / float(maxi(n, 1))
+			var r := Rect2(top.position * f, size)
+			var gilt := EDGE_GILT_LO.lerp(EDGE_GILT_HI, f)
+			draw_colored_polygon(CardGeometry.round_rect_pts(r, trad, seg), EDGE_SEAM if i % 2 == 1 else gilt)
+		if CardBack.texture() != null:
+			GiltCardFace.draw_back_in(self, top, trad)
+		else:
+			GiltDraw.box(self, top, Color("0f0c0b"), Color(0.831, 0.686, 0.416, 0.6), trad)
+		if _hover and clickable:
+			draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(top.grow(-0.75), maxf(0.5, trad - 0.75), GiltCardFace.corner_seg(trad))),
+				Color(Gilt.GOLD_HI, 0.85), 1.5, true)
+	# The card's own overlays (CardOverlays): the "can act" glow on the edge, the selection brackets outside it.
 	var out := 0.0
 	if ready_mark:
 		CardOverlays.ready_glow(self, top, trad, 1.0, CardOverlays.ready_pulse())
-		out = CardOverlays.halo_line(top)
+		out = CardOverlays.ready_line(top)   # F1: the selection brackets sit outside the bolder can-act line
 	if selected:
 		CardOverlays.selected_mark(self, top, trad, k, out)
-	var mg := medal_geometry()
-	medallion(self, mg["c"], mg["r"], displayed_count(), roundi(COUNT_FS * k), 1.0 + 0.16 * _pop, n == 0)
 	_draw_plate()
+	if count_a > 0.001:
+		var mg := medal_geometry()
+		medallion(self, mg["c"], mg["r"], displayed_count(), roundi(COUNT_FS * k), 1.0 + 0.16 * _pop, count <= 0, count_a)
 
 
 ## The corner radius of a back drawn in `r`: every card's (GiltCardFace.radius_for its width).
@@ -221,11 +249,12 @@ static func back_radius(r: Rect2) -> float:
 
 
 ## The round count well of radius `r` centred on `c` with `num` at `fs` px, scaled by `k` (the change
-## pulse). `quiet` (no backs under it) uses the softer fill and line of fieldlib's empty pile.
-static func medallion(ci: CanvasItem, c: Vector2, r: float, num: int, fs: int, k: float = 1.0, quiet: bool = false) -> void:
+## pulse), at opacity `a` (O14: it fades in on hover). `quiet` (an empty pile) uses the softer fill and line
+## of fieldlib's empty pile.
+static func medallion(ci: CanvasItem, c: Vector2, r: float, num: int, fs: int, k: float = 1.0, quiet: bool = false, a: float = 1.0) -> void:
 	ci.draw_set_transform(c, 0.0, Vector2.ONE * k)
-	var fill := Color(0.051, 0.043, 0.039, 0.6 if quiet else 0.9)
-	var line := Color(0.788, 0.631, 0.369, 0.4) if quiet else Gilt.GOLD_HI
+	var fill := Color(0.051, 0.043, 0.039, (0.6 if quiet else 0.9) * a)
+	var line := Color(0.788, 0.631, 0.369, 0.4 * a) if quiet else Color(Gilt.GOLD_HI, Gilt.GOLD_HI.a * a)
 	ci.draw_circle(Vector2.ZERO, r, fill, true, -1.0, true)
 	ci.draw_arc(Vector2.ZERO, r - 0.75, 0.0, TAU, 48, line, 1.5, true)
 	var font := Gilt.heading_font(2.0, 700)
@@ -235,7 +264,8 @@ static func medallion(ci: CanvasItem, c: Vector2, r: float, num: int, fs: int, k
 		f -= 1
 	var tsz := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f)
 	var pos := Vector2(-tsz.x / 2.0 + 1.0, (font.get_ascent(f) - font.get_descent(f)) / 2.0)
-	ci.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f, Gilt.GOLD_L if num > 0 else Gilt.MUTED)
+	var ink: Color = Gilt.GOLD_L if num > 0 else Gilt.MUTED
+	ci.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, f, Color(ink, ink.a * a))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

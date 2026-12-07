@@ -92,7 +92,7 @@ func test_matches_cost_values_are_ored() -> void:
 	# Act / Assert
 	assert_bool(CardBrowser.matches(d, "", [], [], [], ["kind:fusion"])).is_false()
 	assert_bool(CardBrowser.matches(d, "", [], [], [], ["kind:fusion", own])).is_true()
-	assert_bool(CardBrowser.matches(d, "", [], [], [], ["ap:5+"])).is_false()
+	assert_bool(CardBrowser.matches(d, "", [], [], [], ["ap:%d" % (int(d["cost"]) + 1)])).is_false()
 
 
 # ---------------------------------------------------------------- the browser's filters
@@ -188,7 +188,7 @@ func test_closed_label_any_one_multiple_none() -> void:
 	# Several, not all.
 	b.set_filter("type", ["Fire", "Water"])
 	assert_str(b.type_filter.text).is_equal("Multiple Types")
-	b.set_filter("cost", ["ap:0", "ap:1", "kind:spirit"])
+	b.set_filter("cost", ["ap:0", "ap:1", "kind:fusion"])
 	assert_str(b.cost_filter.text).is_equal("Multiple costs")
 	b.set_filter("race", ["Mage", "Dragon"])
 	assert_str(b.race_filter.text).is_equal("Multiple Races")
@@ -661,14 +661,15 @@ func test_type_chips_filter_by_the_lit_types_and_none_lit_shows_every_type() -> 
 	assert_int(b.visible_count()).is_equal(CardDB.collectible().size())
 
 
-func test_cost_gem_four_plus_ticks_four_and_more() -> void:
+func test_cost_gem_four_ticks_cost_four_only() -> void:
+	# Owner B1 (7 Dec 2026, second list): a plain "4" gem (no "4+"); an Arcane / Spirit cost counts as its number.
 	# Arrange
 	var b := _browser()
 	# Act
 	(b.cost_chips[4] as BaseButton).button_pressed = true
 	# Assert
-	assert_array(b.filter_values("cost")).is_equal(["ap:4", "ap:5+"])
-	assert_int(b.visible_count()).is_equal(_count(func(d): return d["cost_kind"] == "ap" and d["cost"] != null and int(d["cost"]) >= 4))
+	assert_array(b.filter_values("cost")).is_equal(["ap:4"])
+	assert_int(b.visible_count()).is_equal(_count(func(d): return d["cost_kind"] != "fusion" and d["cost"] != null and int(d["cost"]) == 4))
 
 
 func test_chips_follow_filters_set_in_code_and_clear() -> void:

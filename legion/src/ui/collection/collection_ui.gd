@@ -2,12 +2,13 @@ class_name CollectionUi
 extends RefCounted
 ## Shared pieces of the Gilt collection screens (UI redesign, owner 5 Dec 2026; designs card-list,
 ## card-details, deck-list, deck-builder in ~/Pictures/legion/screens): the page frame (backdrop and the
-## COLLECTION · DECKS top bar), a card's tag row, its rules sections, short stat and time lines, and the
+## CARDS · DECKS top bar), a card's tag row, its rules sections, short stat and time lines, and the
 ## Gilt look for the stock OptionButton / MenuButton / LineEdit the browser keeps for its API.
 ## Display only: nothing here reads or changes game state.
 
-## The top bar's tabs (owner, 5 Dec: Collection = the card list, Decks = the deck list; no Codex).
-const TABS := ["Collection", "Decks"]
+## The top bar's tabs (owner, 5 Dec: the card list and the deck list; no Codex). Owner DL1 (7 Dec 2026): they
+## read "Cards" and "Decks" (the main menu item that opens them is now "Collection").
+const TABS := ["Cards", "Decks"]
 const TAB_COLLECTION := 0
 const TAB_DECKS := 1
 ## Content left edge and top of the filter row in the 1600 x 1000 frame (the designs' 48 / 98).

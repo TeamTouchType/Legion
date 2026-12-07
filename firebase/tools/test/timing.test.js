@@ -35,7 +35,8 @@ function v2sub(uid, gid, mode, body) {
 
 // T1 (lan, provisional): turns 1 s0 40 s, 2 s1 20 s, 3 s0 60 s; 2 min game; seat 0 Moving Ocean, seat 1 custom.
 // T2 (lan): turns 1 s1 10 s, 2 s0 30 s; first player seat 1; 1 min game; both Moving Ocean.
-// T3 (bot): turns 1 s0 50 s, 2 bot 2 s; 6 min game.
+// T3 (bot): turns 1 s0 50 s, 2 bot 2 s; 6 min game. Ignored everywhere (G1, owner 7 Dec 2026), like
+// the fixture's v1 bot duel G5, even though ALL asks for the bot mode.
 const T1 = v2Game('T1', { activeMs: 120000, turnTimes: [[1, 0, 40000], [2, 1, 20000], [3, 0, 60000]], decks: [deckP('Moving Ocean'), deckC] });
 const T2 = v2Game('T2', { activeMs: 60000, first: 1, turnTimes: [[1, 1, 10000], [2, 0, 30000]], decks: [deckP('Moving Ocean'), deckP('Moving Ocean')] });
 const T3 = v2Game('T3', { mode: 'bot', activeMs: 360000, turnTimes: [[1, 0, 50000], [2, 1, 2000]], decks: [deckC, deckC], parts: [human(0), botP] });
@@ -85,54 +86,53 @@ test('summary and histogram arithmetic', () => {
 
 test('game length: averages and distribution over timed duels, by mode and deck', () => {
   const t = computeMetrics(all(), fx.catalog, ALL).timing;
-  // Eligible timed: G1 (600 s, v1 verified lan), G3 (600 s, v1 provisional), G5 (600 s, v1 bot local), T1 120 s, T2 60 s, T3 360 s.
-  assert.equal(t.games_timed, 6);
-  assert.equal(t.game_length.summary.n, 6);
-  assert.equal(t.game_length.summary.mean_ms, (600000 * 3 + 120000 + 60000 + 360000) / 6);
+  // Eligible timed: G1 (600 s, v1 verified lan), G3 (600 s, v1 provisional), T1 120 s, T2 60 s (G5, T3: bot, ignored).
+  assert.equal(t.games_timed, 4);
+  assert.equal(t.game_length.summary.n, 4);
+  assert.equal(t.game_length.summary.mean_ms, (600000 * 2 + 120000 + 60000) / 4);
   assert.equal(t.game_length.summary.min_ms, 60000);
-  assert.equal(t.game_length.by_mode.bot.n, 2);                    // G5, T3
+  assert.equal(t.game_length.by_mode.bot, undefined);
   assert.equal(t.game_length.by_mode.lan.n, 4);
   // Moving Ocean: T1, T2 (counted once per duel even with both seats on it).
   assert.equal(t.game_length.by_deck['prebuilt:Moving Ocean'].n, 2);
   assert.equal(t.game_length.by_deck['prebuilt:Moving Ocean'].mean_ms, 90000);
-  // 2-minute buckets: 60 s -> [0, 2 min), 120 s -> [2, 4), 360 s -> [6, 8), 600 s x3 -> [10, 12).
+  // 2-minute buckets: 60 s -> [0, 2 min), 120 s -> [2, 4), 600 s x2 -> [10, 12).
   const b = Object.fromEntries(t.game_length.histogram.filter((x) => x.n).map((x) => [x.lo_ms, x.n]));
-  assert.deepEqual(b, { 0: 1, 120000: 1, 360000: 1, 600000: 3 });
+  assert.deepEqual(b, { 0: 1, 120000: 1, 600000: 2 });
 });
 
-test('turn time: per turn, by seat kind, turn number, order, mode and deck', () => {
+test('turn time: per turn, turn number, order, mode and deck (bot duels ignored)', () => {
   const t = computeMetrics(all(), fx.catalog, ALL).timing;
-  assert.equal(t.games_with_turn_times, 3);                       // v1 duels are left out
-  assert.equal(t.turn_observations, 7);
+  assert.equal(t.games_with_turn_times, 2);                       // v1 duels are left out, T3 is a bot duel
+  assert.equal(t.turn_observations, 5);
   const h = t.turn_time.human;
-  // Human turns: 40, 20, 60 (T1), 10, 30 (T2), 50 (T3) -> 6, mean 35 s, median 35 s.
-  assert.equal(h.summary.n, 6);
-  assert.equal(h.summary.mean_ms, 35000);
-  assert.equal(h.summary.median_ms, 35000);
-  assert.equal(t.turn_time.bot.summary.n, 1);
-  assert.equal(t.turn_time.bot.summary.mean_ms, 2000);
-  // By turn number (humans): turn 1 = 40, 10, 50; turn 2 = 20, 30; turn 3 = 60.
-  assert.deepEqual(h.by_turn_number.map((x) => [x.turn, x.n, x.mean_ms]), [[1, 3, 100000 / 3], [2, 2, 25000], [3, 1, 60000]]);
-  // First player: T1 s0 (40, 60), T2 s1 (10), T3 s0 (50) -> 4, mean 40 s. Second: T1 20, T2 30 -> mean 25 s.
-  assert.equal(h.by_order.first.n, 4);
-  assert.equal(h.by_order.first.mean_ms, 40000);
+  // Turns: 40, 20, 60 (T1), 10, 30 (T2) -> 5, mean 32 s, median 30 s.
+  assert.equal(h.summary.n, 5);
+  assert.equal(h.summary.mean_ms, 32000);
+  assert.equal(h.summary.median_ms, 30000);
+  assert.equal(t.turn_time.bot, undefined);                       // G1: no bot block any more
+  // By turn number: turn 1 = 40, 10; turn 2 = 20, 30; turn 3 = 60.
+  assert.deepEqual(h.by_turn_number.map((x) => [x.turn, x.n, x.mean_ms]), [[1, 2, 25000], [2, 2, 25000], [3, 1, 60000]]);
+  // First player: T1 s0 (40, 60), T2 s1 (10) -> 3, mean 110/3 s. Second: T1 20, T2 30 -> mean 25 s.
+  assert.equal(h.by_order.first.n, 3);
+  assert.equal(h.by_order.first.mean_ms, 110000 / 3);
   assert.equal(h.by_order.second.mean_ms, 25000);
-  assert.equal(t.turn_time.by_mode.bot.n, 1);                     // the human turn of the bot duel
+  assert.equal(t.turn_time.by_mode.bot, undefined);
   assert.equal(t.turn_time.by_mode.lan.n, 5);
-  // By deck (humans): Moving Ocean T1 s0 40, 60 + T2 both 10, 30 -> 4 turns, mean 35 s; custom T1 s1 20 + T3 s0 50.
+  // By deck: Moving Ocean T1 s0 40, 60 + T2 both 10, 30 -> 4 turns, mean 35 s; custom T1 s1 20.
   assert.equal(t.turn_time.by_deck['prebuilt:Moving Ocean'].n, 4);
   assert.equal(t.turn_time.by_deck['prebuilt:Moving Ocean'].mean_ms, 35000);
-  assert.equal(t.turn_time.by_deck.custom.mean_ms, 35000);
-  // 10 s buckets for all turns: 2 s -> 0, 10 s -> 1, 20 -> 2, 30 -> 3, 40 -> 4, 50 -> 5, 60 -> 6.
-  assert.deepEqual(t.turn_time.all.histogram.slice(0, 7).map((x) => x.n), [1, 1, 1, 1, 1, 1, 1]);
+  assert.equal(t.turn_time.by_deck.custom.mean_ms, 20000);
+  // 10 s buckets for all turns: 10 s -> 1, 20 -> 2, 30 -> 3, 40 -> 4, 60 -> 6.
+  assert.deepEqual(t.turn_time.all.histogram.slice(0, 7).map((x) => x.n), [0, 1, 1, 1, 1, 0, 1]);
 });
 
 test('the deck filter narrows duels and the seats counted', () => {
   const m = computeMetrics(all(), fx.catalog, { ...ALL, deck: 'custom' });
-  assert.equal(m.eligible_games, 2);                              // T1, T3
-  // Human turns on a custom deck: T1 s1 20 s, T3 s0 50 s.
-  assert.equal(m.timing.turn_time.human.summary.n, 2);
-  assert.equal(m.timing.turn_time.human.summary.mean_ms, 35000);
+  assert.equal(m.eligible_games, 1);                              // T1 (T3 is a bot duel)
+  // Turns on a custom deck: T1 s1 20 s.
+  assert.equal(m.timing.turn_time.human.summary.n, 1);
+  assert.equal(m.timing.turn_time.human.summary.mean_ms, 20000);
   assert.ok(m.deck_keys.includes('prebuilt:Moving Ocean'));
 });
 

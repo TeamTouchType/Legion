@@ -14,6 +14,9 @@ const GAME_OVER_HOLD := 1.2
 ## How far above its resting place the pill waits (and returns to) outside the screen.
 const OFFSCREEN_RISE := 70.0
 
+## Plays a banner's cue (name); tests swap it to record the cues and when they come.
+var play_sfx: Callable = func(n: String) -> void: Sfx.play(n, 0.0, 0.04)
+
 var _queue: Array = []
 var _active: bool = false
 
@@ -29,11 +32,13 @@ func reset() -> void:
 	_active = false
 
 
-## Queues a banner (`flare` adds a spark burst) and starts it at once when none is running.
-func enqueue(text: String, sub: String, col: Color, flare: bool) -> void:
+## Queues a banner (`flare` adds a spark burst) and starts it at once when none is running. `sound` (the
+## turn / phase cue, "" for none) plays as the banner shows (item 4, 7 Dec audit), so a cue never sounds
+## for a banner that is not shown, and two banners' cues never sound together.
+func enqueue(text: String, sub: String, col: Color, flare: bool, sound: String = "") -> void:
 	if _queue.size() >= MAX_QUEUED:
 		_queue.pop_front()
-	_queue.append({"text": text, "sub": sub, "col": col, "flare": flare})
+	_queue.append({"text": text, "sub": sub, "col": col, "flare": flare, "sound": sound})
 	if not _active:
 		_next()
 
@@ -51,6 +56,8 @@ func _next() -> void:
 		return
 	_active = true
 	var e: Dictionary = _queue.pop_front()
+	if String(e.get("sound", "")) != "":
+		play_sfx.call(String(e["sound"]))
 	_show_strip(String(e["text"]), String(e["sub"]), e["col"], e["flare"], HOLD)
 
 

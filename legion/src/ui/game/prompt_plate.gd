@@ -24,7 +24,7 @@ class CancelButton extends JuicyButton:
 		super()
 		text = LABEL
 		name = "CancelButton"
-		tooltip_text = TIP
+		tooltip_text = ""   # O5 (7 Dec 2026): no tooltips on the prompt's buttons
 		FieldButton.style(self, "secondary", LABEL_PX)
 		add_theme_color_override("font_color", Gilt.MUTED)
 		icon = Gilt.icon_tex("x", 13, Color.WHITE)

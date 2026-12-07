@@ -100,8 +100,8 @@ func test_reward_costing_more_than_points_left_is_refused() -> void:
 	assert_bool(bool(s.rewards[0]["done"])).is_true()
 
 
-func test_duplicate_appends_a_plain_copy_for_two_points() -> void:
-	# Arrange: the copy at index 5 holds an upgrade; the duplicate does not.
+func test_duplicate_appends_a_copy_with_its_upgrades_for_two_points() -> void:
+	# Arrange: the copy at index 5 holds an upgrade; O29 (owner, 7 Dec 2026): the duplicate copies it.
 	var s := _rewards_series()
 	s.deck_upgrades[0][5] = ["economy"]
 	var size: int = s.decks[0].size()
@@ -112,7 +112,7 @@ func test_duplicate_appends_a_plain_copy_for_two_points() -> void:
 	assert_int(int(s.rewards[0]["left"])).is_equal(2)
 	assert_int(s.decks[0].size()).is_equal(size + 1)
 	assert_int(int(s.decks[0][-1])).is_equal(KRAKESHIN)
-	assert_array(s.deck_upgrades[0][-1]).is_empty()
+	assert_array(s.deck_upgrades[0][-1]).is_equal(["economy"])
 	assert_array(s.deck_upgrades[0][5]).is_equal(["economy"])
 	assert_str(String(s.rewards[0]["taken"][-1])).is_equal("Duplicated Krakeshin")
 

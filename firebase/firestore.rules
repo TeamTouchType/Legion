@@ -30,6 +30,9 @@ service cloud.firestore {
       return ['playtest', 'production', 'dev', 'test'];
     }
 
+    // 'bot' stays accepted (G1, owner 7 Dec 2026): clients after 0.8.9 no longer send bot games, but
+    // released builds still do, and refusing them would only turn their upload queue into refusals.
+    // The admin tool ignores every bot game (firebase/tools/lib/reconcile.js, metrics.js).
     function modes() {
       return ['none', 'local', 'bot', 'lan', 'steam'];
     }

@@ -121,13 +121,17 @@ func test_keep_playing_changes_nothing() -> void:
 	assert_int(host.series.forfeit_by).is_equal(-1)
 
 
-func test_mid_duel_explains_that_leaving_forfeits() -> void:
+func test_mid_duel_asks_only_are_you_sure() -> void:
 	var r: Array = await _screen("game")
 	var gs: GameScreen = r[0]
 	gs.menu.confirm_forfeit(false)
 	var d := gs.menu.dialog()
 	assert_array(_texts(d)).is_equal(["Forfeit and leave", "Keep playing"])
-	assert_str(_body(d)).contains("saved between duels")
+	# Owner (7 Dec 2026): just the question, no explanation (the buttons say what leaving does).
+	assert_str(d.find_child("Message", true, false).text).is_empty()
+	assert_bool((d.find_child("Message", true, false) as Control).visible).is_false()
+	assert_str(_body(d)).contains(GameMenu.FORFEIT_TITLE)
+	assert_str(_body(d)).not_contains("saved between duels")
 	gs.menu.close_dialog()
 
 

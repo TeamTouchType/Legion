@@ -4,8 +4,12 @@
 //   network duel, host report + agreeing client report (different uids)  -> verified
 //   network duel, only one of them                                        -> provisional
 //   network duel, reports disagree (or two authority reports)             -> conflicted (excluded)
-//   hot-seat / bot duel (single authority by design)                      -> local
+//   hot-seat duel (single authority by design)                            -> local
 //   duel that never finished                                              -> abandoned (excluded from W/L)
+//   duel against the bot                                                  -> ignored: no canonical game
+// Bot games (G1, owner 7 Dec 2026) count in no statistic. Clients after 0.8.9 no longer send them;
+// those already stored stay untouched in users/{uid}/submissions and are only counted in
+// health.bot_ignored, so the owner can see they exist.
 // A later agreeing report turns provisional into verified on the next rebuild without adding a
 // second result; a later conflict removes the game from every aggregate on the next rebuild.
 'use strict';
@@ -138,6 +142,16 @@ function disagreements(host, client) {
   return out;
 }
 
+/** True for a record of a game against the bot (its mode, its flags, or a bot seat). */
+function isBotRecord(rec) {
+  if (!rec) return false;
+  if (rec.mode === 'bot') return true;
+  const b = rec.body;
+  if (!isObj(b)) return false;
+  if (isObj(b.flags) && b.flags.bot === true) return true;
+  return Array.isArray(b.participants) && b.participants.some((p) => isObj(p) && p.kind === 'bot');
+}
+
 function playerKey(part, reporterUid) {
   if (!part) return null;
   if (part.kind === 'bot') return 'bot';
@@ -150,12 +164,17 @@ function playerKey(part, reporterUid) {
 function reconcile(recs) {
   const byGame = new Map();
   const slot = (gid) => { if (!byGame.has(gid)) byGame.set(gid, { auth: [], client: [] }); return byGame.get(gid); };
+  const botGames = new Set();
   for (const r of recs) {
-    if (r.kind === 'game') slot(r.body.game.game_id).auth.push(r);
-    if (r.kind === 'gclient') slot(r.body.gclient.game_id).client.push(r);
+    if (r.kind === 'game' && isBotRecord(r)) botGames.add(r.body.game.game_id);
+  }
+  for (const r of recs) {
+    if (r.kind === 'game' && !botGames.has(r.body.game.game_id)) slot(r.body.game.game_id).auth.push(r);
+    if (r.kind === 'gclient' && !botGames.has(r.body.gclient.game_id)) slot(r.body.gclient.game_id).client.push(r);
   }
   const games = {};
-  const health = { games: 0, verified: 0, provisional: 0, conflicted: 0, local: 0, abandoned: 0, missing_client_report: 0, self_corroboration: 0 };
+  const health = { games: 0, verified: 0, provisional: 0, conflicted: 0, local: 0, abandoned: 0, missing_client_report: 0, self_corroboration: 0,
+    bot_ignored: botGames.size };
   for (const gid of [...byGame.keys()].sort()) {
     const { auth, client } = byGame.get(gid);
     auth.sort((a, b) => (a.uid < b.uid ? -1 : 1));
@@ -227,4 +246,4 @@ function reconcileAll(raws) {
   return out;
 }
 
-module.exports = { validBody, normalize, reconcile, reconcileAll, disagreements, deckKey, NETWORK_MODES, SCHEMA_VERSIONS };
+module.exports = { validBody, normalize, reconcile, reconcileAll, disagreements, deckKey, isBotRecord, NETWORK_MODES, SCHEMA_VERSIONS };

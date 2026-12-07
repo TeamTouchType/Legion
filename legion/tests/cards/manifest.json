@@ -845,9 +845,10 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_c140_a_unit_whose_on_summon_is_negated_keeps_its_printed_stats",
+						"test_c140_destroy_in_the_negate_window_destroys_the_unit_and_the_effect_still_resolves",
 						"test_c140_negate_window_opens_before_the_on_summon_effect_and_negates_it",
 						"test_c140_no_negate_window_opens_without_a_negate_trap",
-						"test_c140_skipping_the_negate_window_lets_the_on_summon_resolve_then_offers_destroy"
+						"test_c140_skipping_the_negate_window_lets_the_on_summon_resolve_and_ends_its_chance"
 					]
 				},
 				{
@@ -1734,6 +1735,12 @@
 					"tests": [
 						"test_c051_rushed_recklessly_gives_column_units_eight_def_this_turn"
 					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_g2_zero_cost_cards_are_legal_and_offered_at_zero_ap"
+					]
 				}
 			]
 		},
@@ -1901,6 +1908,12 @@
 					"tests": [
 						"test_c057_geolock_has_no_on_summon_and_its_new_ability_targets_one_unit",
 						"test_unit_with_20_or_more_atk_or_def_material_reads_either_current_stat"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_g5_aurics_disciple_with_infiltrate_can_attack_protected_and_unprotected_units"
 					]
 				}
 			]
@@ -2221,6 +2234,12 @@
 			"status": "pending(changed or added in the 2026-11-03 CSV -- revalidate against the migrated behaviour and add the id to pending.json _revalidated_2026_11_03)",
 			"tests": [
 				{
+					"file": "res://tests/integration/ui/ui_rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o7_field_void_basilisk_is_picked_on_the_board_while_spent_materials_are_listed"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_03_test.gd",
 					"tests": [
 						"test_c067_void_basilisk_can_be_its_own_material",
@@ -2252,6 +2271,23 @@
 						"test_fb9_void_basilisk_on_a_full_board_can_fuse_with_itself",
 						"test_fb9_void_basilisk_tributes_itself_then_ends_exhausted",
 						"test_fb9_void_basilisk_with_a_spent_material_exhausts_both"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o11_energy_dispel_is_not_offered_again_after_the_on_summon_effect",
+						"test_o11_energy_dispel_lets_its_owner_destroy_the_summoned_unit",
+						"test_o11_the_bot_answers_energy_dispels_choice_itself",
+						"test_o15_a_spent_materials_tributed_effect_asks_once_the_fusion_unit_landed",
+						"test_o15_mumens_bounty_tributed_from_spent_gains_ap",
+						"test_o4_a_declined_optional_effect_opens_no_window",
+						"test_o4_negating_after_the_choice_stops_the_effect",
+						"test_o4_optional_on_summon_choice_comes_before_the_negate_window",
+						"test_o4_skipping_the_window_lets_the_chosen_effect_apply",
+						"test_o7_void_basilisk_fuses_with_itself_and_a_spent_material",
+						"test_o7_void_basilisk_is_a_material_for_another_fusion_method",
+						"test_o7_void_basilisk_is_a_material_from_spent_and_from_hand"
 					]
 				}
 			]
@@ -2522,6 +2558,13 @@
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
 						"test_c074_sparky_gives_a_rune_when_sacrificed"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o15_a_field_materials_tributed_effect_runs_with_it_in_spent",
+						"test_o15_a_spent_materials_tributed_effect_asks_once_the_fusion_unit_landed"
 					]
 				}
 			]
@@ -2967,9 +3010,29 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07c_test.gd",
+					"tests": [
+						"test_c089_fusion_laboratory_costs_2_to_play",
+						"test_c089_fusion_laboratory_fusion_summon_does_not_lose_ap",
+						"test_changed_cards_carry_the_new_sheet_text"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c089_nether_portal_fuses_for_one_ap"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_f03_test.gd",
+					"tests": [
+						"test_c089_fusion_laboratory_needs_no_ap"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o7_void_basilisk_is_a_material_for_another_fusion_method"
 					]
 				}
 			]
@@ -3015,27 +3078,38 @@
 				{
 					"file": "res://tests/cards/unchanged_powers_fusions_test.gd",
 					"tests": [
-						"test_c091_arcane_sanct_rune_is_an_ability_with_no_start_of_turn_prompt"
+						"test_c091_arcane_sanct_is_optional_and_only_on_own_turn"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
-						"test_abilities_that_became_once_per_turn",
-						"test_c091_arcane_sanct_is_a_once_per_turn_rune_not_a_start_of_turn_prompt"
+						"test_c091_arcane_sanct_asks_at_the_start_of_turn"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07c_test.gd",
+					"tests": [
+						"test_c091_arcane_sanct_rune_is_asked_at_the_start_of_its_controllers_turn",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
-						"test_c091_arcane_sanct_applies_a_rune_once_per_turn"
+						"test_c091_arcane_sanct_offers_a_rune_each_turn"
 					]
 				},
 				{
 					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
 					"tests": [
-						"test_fb14_power_ability_refused_in_battle_allowed_in_recovery",
 						"test_fb14_spells_and_powers_refused_in_battle_allowed_in_setup"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o4_an_optional_start_of_turn_effect_is_answered_after_its_choice"
 					]
 				}
 			]
@@ -3062,6 +3136,12 @@
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c092_preservation_jar_retains_a_hand_card"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_03_test.gd",
+					"tests": [
+						"test_fb14_power_ability_refused_in_battle_allowed_in_recovery"
 					]
 				}
 			]
@@ -3141,6 +3221,15 @@
 						"test_fb9_void_basilisk_on_a_full_board_can_fuse_with_itself",
 						"test_fb9_void_basilisk_tributes_itself_then_ends_exhausted",
 						"test_fb9_void_basilisk_with_a_spent_material_exhausts_both"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o15_a_field_materials_tributed_effect_runs_with_it_in_spent",
+						"test_o15_a_spent_materials_tributed_effect_asks_once_the_fusion_unit_landed",
+						"test_o15_mumens_bounty_tributed_from_hand_gains_ap",
+						"test_o15_mumens_bounty_tributed_from_spent_gains_ap"
 					]
 				}
 			]
@@ -3421,9 +3510,17 @@
 			"status": "covered",
 			"tests": [
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07c_test.gd",
+					"tests": [
+						"test_c104_earthquake_changes_only_the_chosen_opposing_unit",
+						"test_c104_earthquake_needs_an_opposing_unit",
+						"test_changed_cards_carry_the_new_sheet_text"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_spells_traps_test.gd",
 					"tests": [
-						"test_c104_earthquake_flips_unprotected_opposing_units_only"
+						"test_c104_earthquake_flips_one_chosen_opposing_unit"
 					]
 				}
 			]
@@ -4175,6 +4272,13 @@
 					"tests": [
 						"test_c137_unstable_fusions_uses_and_exhausts_hand_materials"
 					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o15_mumens_bounty_tributed_from_hand_gains_ap",
+						"test_o7_void_basilisk_is_a_material_from_spent_and_from_hand"
+					]
 				}
 			]
 		},
@@ -4268,17 +4372,32 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_c140_a_unit_whose_on_summon_is_negated_keeps_its_printed_stats",
+						"test_c140_destroy_in_the_negate_window_destroys_the_unit_and_the_effect_still_resolves",
 						"test_c140_energy_dispel_negates_a_spell_which_still_goes_to_spent",
 						"test_c140_energy_dispel_negates_a_unit_ability_and_the_unit_stays",
 						"test_c140_negate_window_opens_before_the_on_summon_effect_and_negates_it",
 						"test_c140_no_negate_window_opens_without_a_negate_trap",
-						"test_c140_skipping_the_negate_window_lets_the_on_summon_resolve_then_offers_destroy"
+						"test_c140_skipping_the_negate_window_lets_the_on_summon_resolve_and_ends_its_chance"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_spells_traps_test.gd",
 					"tests": [
 						"test_c140_energy_dispel_destroys_the_spell_without_negating_and_is_exhausted"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o11_energy_dispel_is_not_offered_again_after_the_on_summon_effect",
+						"test_o11_energy_dispel_lets_its_owner_destroy_the_summoned_unit",
+						"test_o11_the_bot_answers_energy_dispels_choice_itself",
+						"test_o4_a_declined_optional_effect_opens_no_window",
+						"test_o4_a_yes_no_on_summon_is_answered_after_yes_and_not_after_no",
+						"test_o4_an_optional_start_of_turn_effect_is_answered_after_its_choice",
+						"test_o4_negating_after_the_choice_stops_the_effect",
+						"test_o4_optional_on_summon_choice_comes_before_the_negate_window",
+						"test_o4_skipping_the_window_lets_the_chosen_effect_apply"
 					]
 				}
 			]
@@ -4334,6 +4453,12 @@
 					]
 				},
 				{
+					"file": "res://tests/integration/ui/ui_rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o7_field_void_basilisk_is_picked_on_the_board_while_spent_materials_are_listed"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
 						"test_c142_gojirun_permanently_gains_6_atk_and_loses_6_def_each_turn"
@@ -4343,6 +4468,13 @@
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c142_gojirun_trades_def_for_atk_each_turn"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o7_void_basilisk_fuses_with_itself_and_a_spent_material",
+						"test_o7_void_basilisk_is_a_material_from_spent_and_from_hand"
 					]
 				}
 			]
@@ -4445,8 +4577,8 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_03_extra_test.gd",
 					"tests": [
-						"test_c146_akiramari_gains_8_atk_def_per_adjacent_basic_unit_of_yours",
 						"test_c146_akiramari_needs_three_basic_units_of_the_same_type",
+						"test_c146_akiramari_no_longer_gains_per_adjacent_basic_unit",
 						"test_c146_akiramari_on_summon_only_takes_the_tributes_type",
 						"test_c146_akiramari_summon_ability_needs_a_free_adjacent_zone",
 						"test_c146_akiramari_summons_a_basic_unit_from_draw_beside_it"
@@ -4463,6 +4595,16 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_c146_akiramari_on_summon_no_longer_searches"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07c_test.gd",
+					"tests": [
+						"test_c146_akiramari_destroys_an_adjacent_basic_unit_of_yours_for_4_atk_def",
+						"test_c146_akiramari_gain_lasts_while_it_stays_on_the_field",
+						"test_c146_akiramari_gains_nothing_when_the_unit_is_not_destroyed",
+						"test_c146_akiramari_has_two_separate_once_per_turn_abilities_and_no_aura",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
@@ -4599,6 +4741,16 @@
 					"tests": [
 						"test_c150_mumens_bounty_puts_spent_card_on_top_of_draw_and_cannot_defend"
 					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_f8_a_unit_that_cannot_be_in_defense_gets_a_refused_summon_defense",
+						"test_g2_zero_cost_cards_are_legal_and_offered_at_zero_ap",
+						"test_o15_mumens_bounty_sacrificed_fires_from_spent",
+						"test_o15_mumens_bounty_tributed_from_hand_gains_ap",
+						"test_o15_mumens_bounty_tributed_from_spent_gains_ap"
+					]
 				}
 			]
 		},
@@ -4632,6 +4784,12 @@
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c151_ultimate_dragon_doubles_debuffs_on_death"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o7_void_basilisk_is_a_material_for_another_fusion_method"
 					]
 				}
 			]
@@ -5146,6 +5304,12 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07c_test.gd",
+					"tests": [
+						"test_changed_cards_carry_the_new_sheet_text"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_spells_traps_test.gd",
 					"tests": [
 						"test_c164_no_loyalty_ignores_an_attack_outside_its_column",
@@ -5528,6 +5692,12 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_f8_spirit_summon_defense_from_the_extra_deck"
+					]
+				},
+				{
 					"file": "res://tests/unit/rules/rules_playtest_2026_12_02_test.gd",
 					"tests": [
 						"test_a_spirit_materials_tributed_trigger_does_not_name_it",
@@ -5794,7 +5964,7 @@
 					"tests": [
 						"test_c037_solomon_transforms_while_your_tyrants_lantern_affects_it",
 						"test_new_cards_have_stable_ids_and_transformation_chains",
-						"test_solomon_tyrannical_exhausts_the_unit_it_protects_for_eternal"
+						"test_solomon_tyrannical_exhausts_the_unit_it_protects"
 					]
 				},
 				{
@@ -5802,7 +5972,7 @@
 					"tests": [
 						"test_c181_solomon_can_exhaust_the_unit_protecting_it",
 						"test_c181_solomon_destroyed_burns_its_controllers_units",
-						"test_c181_solomon_exhausts_the_unit_it_protects_for_eternal_and_6_atk",
+						"test_c181_solomon_exhausts_the_unit_it_protects_for_4_atk",
 						"test_c181_solomon_gains_1_ap_on_summon"
 					]
 				},
@@ -5817,7 +5987,14 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
-						"test_c181_solomon_permanent_six_atk_survives_leaving_and_returning"
+						"test_c181_solomon_permanent_atk_survives_leaving_and_returning"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07c_test.gd",
+					"tests": [
+						"test_c181_solomon_gains_a_permanent_4_atk_and_no_eternal",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				}
 			]
@@ -5865,6 +6042,13 @@
 					"file": "res://tests/unit/cards/cards_spells_traps_test.gd",
 					"tests": [
 						"test_c182_street_venom_raises_its_own_cost_not_its_targets"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_g2_zero_cost_cards_are_legal_and_offered_at_zero_ap",
+						"test_g5_aurics_disciple_with_street_venom_attacks_a_random_legal_target"
 					]
 				}
 			]
@@ -6090,6 +6274,12 @@
 						"test_c189_owlbear_materials_are_a_beast_and_a_physical_unit",
 						"test_c189_owlbear_race_choice_can_be_cancelled",
 						"test_new_cards_follow_the_sheet_index_order"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07c_test.gd",
+					"tests": [
+						"test_c089_fusion_laboratory_fusion_summon_does_not_lose_ap"
 					]
 				}
 			]
@@ -6640,6 +6830,12 @@
 			"status": "covered",
 			"tests": [
 				{
+					"file": "res://tests/integration/ui/ui_rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_g5_aurics_disciple_with_infiltrate_attacks_a_protected_unit_from_the_screen"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_18_test.gd",
 					"tests": [
 						"test_c206_creation_soul_needs_aurics_disciple_and_takes_8_damage",
@@ -6651,6 +6847,13 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_c206_creation_soul_exhausts_the_disciple_before_it_transforms"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_g5_aurics_disciple_with_infiltrate_can_attack_protected_and_unprotected_units",
+						"test_g5_aurics_disciple_with_street_venom_attacks_a_random_legal_target"
 					]
 				}
 			]
@@ -7326,6 +7529,12 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_g2_zero_cost_cards_are_legal_and_offered_at_zero_ap"
+					]
+				},
+				{
 					"file": "res://tests/unit/rules/rules_playtest_2026_12_02_test.gd",
 					"tests": [
 						"test_c229_returned_power_costs_one_less_and_the_spell_becomes_regret"
@@ -7352,6 +7561,12 @@
 						"test_c233_crab_gains_medic_equal_to_the_battle_damage_its_kill_dealt",
 						"test_c233_crab_kill_without_damage_gives_no_medic",
 						"test_c233_crab_with_pierce_heals_by_the_pierced_damage"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_feedback_2026_12_07_test.gd",
+					"tests": [
+						"test_o4_a_yes_no_on_summon_is_answered_after_yes_and_not_after_no"
 					]
 				}
 			]

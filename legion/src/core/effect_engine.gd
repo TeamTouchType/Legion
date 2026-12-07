@@ -555,6 +555,11 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 				if has_any_buff(f["src"]) != v: return false
 			"self_has_debuff":
 				if not cards.has(f["src"]) or has_any_debuff(f["src"]) != v: return false
+			"var_off_field":
+				# 2026-12-07c (Akiramari 146, "Destroy an Adjacent Basic Unit to make this Unit gain"): the card chosen into
+				# var `v` is no longer on the Field (it was destroyed; an Eternal or other prevention keeps it there).
+				var vf := refs(f, "$" + String(v))
+				if vf.is_empty() or vf.any(func(u): return on_field(u)): return false
 			"var_owned":
 				# The card chosen into var `v` belongs to the frame's controller (checked after it moved).
 				var vo := refs(f, "$" + String(v))
@@ -776,12 +781,27 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 			neg["event"]["negate_only"] = true
 			var after: Dictionary = win["event"].duplicate()
 			after["after_effect"] = true
-			var post := make_frame(t["uid"], t["ctl"], [{"op": "window", "event": after}], t["label"], t["event"])
+			var post_win := {"op": "window", "event": after}
+			# O4 (owner feedback 2026-12-07): an optional On Summon effect is activated only once its controller
+			# chooses to use it, so the negate window comes after that choice (and its target), before anything
+			# applies. Declined, it was never activated: neither window opens (`needs_arm`: the regular window
+			# opens only once the negate window has run, which arms it).
+			neg["arm"] = true
+			var gated := _gate_after_use_choice(tops, [neg, {"op": "check_negated"}])
+			if gated.is_empty():
+				neg.erase("arm")
+			else:
+				post_win["needs_arm"] = true
+			var post := make_frame(t["uid"], t["ctl"], [post_win], t["label"], t["event"])
 			post["hidden_src"] = t.get("hidden", false)
+			post["negate_post"] = true
 			push_frame(post)
-			tops = [neg, {"op": "check_negated"}] + tops
+			tops = gated if not gated.is_empty() else [neg, {"op": "check_negated"}] + tops
 		else:
-			tops = [win, {"op": "check_negated"}] + tops
+			# O4: likewise every other optional triggered effect ("Start of turn: you can ...") is answered once
+			# its controller has chosen to use it, not before.
+			var gated2 := _gate_after_use_choice(tops, [win, {"op": "check_negated"}])
+			tops = gated2 if not gated2.is_empty() else [win, {"op": "check_negated"}] + tops
 	var tf := make_frame(t["uid"], t["ctl"], tops, t["label"], t["event"])
 	if t.get("hidden", false):
 		tf["hidden_src"] = true
@@ -794,6 +814,69 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 	return R.STAY if not items.is_empty() else R.CONT
 
 
+## Ops a triggered effect may run before its controller's decision to use it: checks and selections that change
+## nothing and ask nothing (a Tag Team's column check, "is a Fusion possible", a selection into a variable).
+const PRE_USE_OPS := ["require", "fusion_possible", "all", "let", "near_self"]
+
+
+## O4 (owner feedback 2026-12-07): `ops` of an optional triggered effect with `window_ops` (its response window and
+## negation check) placed right after the effect's own decision to be used: a Yes/No "confirm", or an optional
+## "choose" (its target pick, Skip declining). Only checks (PRE_USE_OPS) may come before that decision, and an "if"
+## is looked into (each branch gated alike; a branch with no decision gets the window first; an empty one none).
+## A "use_gate" after an optional choose skips `window_ops` when nothing was chosen (declined). Returns [] when the
+## effect is not optional (the window then goes first, as before).
+func _gate_after_use_choice(ops: Array, window_ops: Array) -> Array:
+	for i in ops.size():
+		var op: Dictionary = ops[i]
+		var kind := String(op["op"])
+		if kind == "confirm" or (kind == "choose" and op.get("optional", false)):
+			var gate := {"op": "use_gate", "skip": window_ops.size()}
+			if kind == "choose":
+				gate["var"] = String(op["as"])
+			return ops.slice(0, i + 1) + [gate] + _dup_ops(window_ops) + ops.slice(i + 1)
+		if kind == "if":
+			var branches := {}
+			var any := false
+			for b in ["then", "else"]:
+				var src: Array = op.get(b, [])
+				var g := _gate_after_use_choice(src, window_ops)
+				any = any or not g.is_empty()
+				branches[b] = g if not g.is_empty() else (_dup_ops(window_ops) + src if not src.is_empty() else [])
+			if not any:
+				return []
+			var o2: Dictionary = op.duplicate()
+			o2["then"] = branches["then"]
+			o2["else"] = branches["else"]
+			return ops.slice(0, i) + [o2] + ops.slice(i + 1)
+		if not (kind in PRE_USE_OPS):
+			return []
+	return []
+
+
+## Copies of window ops (each placement gets its own dictionaries; frames are deep-copied for the bot anyway).
+static func _dup_ops(ops: Array) -> Array:
+	return ops.map(func(o): return (o as Dictionary).duplicate(true))
+
+
+## O4: after an optional triggered effect's choice to be used. Nothing chosen (declined, or nothing to choose):
+## the effect was not activated, so its response window and negation check (`skip` ops) are skipped.
+func _op_use_gate(f: Dictionary, op: Dictionary) -> int:
+	if op.has("var") and refs(f, "$" + String(op["var"])).is_empty():
+		f["pc"] += int(op["skip"])
+	return R.CONT
+
+
+## O4: the regular (after the effect) window frame of the On Summon effect resolving in frame `f` (pushed right below
+## it by _op_trigger_group): armed once the effect was used, so it then opens.
+func _arm_post_window(f: Dictionary) -> void:
+	for i in range(stack.size() - 1, 0, -1):
+		if is_same(stack[i], f):
+			var below: Dictionary = stack[i - 1]
+			if below.get("negate_post", false) and int(below["src"]) == int(f["src"]):
+				below["vars"]["armed"] = true
+			return
+
+
 # ---------------------------------------------------------------- response windows (Traps)
 
 ## Trap owners respond to an event. Repeats until the owner passes or no traps remain.
@@ -802,6 +885,10 @@ func _op_window(f: Dictionary, op: Dictionary) -> int:
 	var responder := opp(active)
 	if winner != -1:
 		return R.END
+	if op.get("arm", false):
+		_arm_post_window(f)               # O4: the effect was used, so its regular window follows
+	if op.get("needs_arm", false) and not f["vars"].get("armed", false):
+		return R.CONT                     # O4: an optional effect its controller declined was never activated
 	var used: Array = f["vars"].get("used", [])
 	f["vars"]["used"] = used
 	if f["vars"].get("passed", false):
@@ -904,6 +991,8 @@ func trap_window_plausible(p: int, ev: Dictionary, cols: Array) -> bool:
 			continue
 		if ev.get("negate_only", false) and not tr.get("negates", false):
 			continue
+		if ev.get("after_effect", false) and tr.get("negates", false):
+			continue
 		match String(ev["name"]):
 			"attack":
 				if ev["player"] == p: continue
@@ -963,6 +1052,10 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 	# 2026-12-03 (owner): the negate window before an opponent's On Summon effect offers only the Traps that can
 	# negate an effect (`negates`).
 	if ev.get("negate_only", false) and not tr.get("negates", false):
+		return false
+	# O11 (owner feedback 2026-12-07): a Trap that negates answers an On Summon effect once, in that early window,
+	# where it offers all its choices (Energy Dispel: negate or destroy); it is not offered again after the effect.
+	if ev.get("after_effect", false) and tr.get("negates", false):
 		return false
 	if current_cost(uid) < 0:
 		return false

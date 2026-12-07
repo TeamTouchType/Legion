@@ -121,10 +121,11 @@ func test_draft_card_categories_are_banners_side_by_side_at_both_window_sizes() 
 		# Act
 		var pane := gs.overlays.overlay_box.find_child("RewardPane", true, false) as Control
 		var banners := pane.find_children("Type_*", "", true, false)
-		# Assert: one banner per type, same size, side by side inside the centre, the first lit.
+		# Assert: one banner per type, same size, side by side inside the centre; none lit (RW1, 7 Dec 2026: a
+		# click drafts, there is no selection).
 		assert_int(banners.size()).is_equal((gs.view["rewards"]["types"] as Array).size())
 		assert_bool(banners.all(func(b): return b is CategoryBanner)).is_true()
-		assert_bool((banners[0] as CategoryBanner).selected).is_true()
+		assert_bool(banners.any(func(b): return (b as CategoryBanner).selected)).is_false()
 		for k in banners.size():
 			var r := (banners[k] as Control).get_global_rect()
 			assert_bool(pane.get_global_rect().grow(1.0).encloses(Rect2(r.position.x, pane.get_global_rect().position.y, r.size.x, 1))).override_failure_message(str(sz)).is_true()
@@ -140,8 +141,8 @@ func test_choosing_a_card_type_offers_three_cards() -> void:
 	var s := _series_at_rewards()
 	var gs := await _screen(_host(s))
 	var banner := gs.overlays.overlay_box.find_child("Type_unit", true, false) as CategoryBanner
-	# Act: Draft Unit (the banner's double click / the primary).
-	banner.activated.emit()
+	# Act: one click on the Unit banner (RW1: it drafts at once).
+	banner.picked.emit()
 	await _settle()
 	# Assert
 	assert_str(String(s.rewards[0]["pending_kind"])).is_equal("draft")
@@ -273,7 +274,7 @@ func test_draft_bonus_column_offers_a_slot_then_the_card_with_remove() -> void:
 	var taken: Control = auto_free(v.bonus_column(dr))
 	# Assert
 	assert_object(empty.find_child("BonusSlot", true, false)).is_not_null()
-	assert_str((empty.find_child("AddBonus", true, false) as GiltButton).text).is_equal("Add bonus card")
+	assert_str((empty.find_child("AddBonus", true, false) as GiltButton).text).is_equal("Add")   # O24: under its BONUS CARD caption
 	assert_object(taken.find_child("BonusCard", true, false)).is_not_null()
 	assert_object(taken.find_child("AddBonus", true, false)).is_null()
 	assert_str((taken.find_child("RemoveBonus", true, false) as GiltButton).text).is_equal("Remove")

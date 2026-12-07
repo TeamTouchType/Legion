@@ -125,10 +125,11 @@ func _steps() -> void:
 		await _save("20_in_game_menu")
 		gs.menu.toggle()
 		await _wait(0.4)
-		gs.game_log.set_hidden(true, false)
+		# F7 (7 Dec 2026): the log has no Hide any more; the Card details tab of the same panel instead.
+		gs.sidebar.tabs.show_tab(SideTabs.DETAILS)
 		await _wait(0.6)
-		await _save("21_game_log_hidden")
-		gs.game_log.set_hidden(false, false)
+		await _save("21_card_details_tab")
+		gs.sidebar.tabs.show_tab(SideTabs.LOG)
 		await _wait(0.4)
 	if only == "" or only == "battle":
 		await _battle_steps()

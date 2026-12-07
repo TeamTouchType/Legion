@@ -95,6 +95,19 @@ func test_a_v1_file_migrates_with_its_duels_and_draft_counters() -> void:
 	assert_int(int(PlayerStats.load_data()["version"])).is_equal(2)
 
 
+func test_merge_keeps_stored_bot_rows_which_count_nowhere() -> void:
+	# G1 (owner, 7 Dec 2026): bot rows stored before are kept by every merge (stored data stays) but
+	# no figure counts them. _row() builds bot rows.
+	var a := _record("aaaa000000000001", ["00000000000000a1"], {}, 0)
+	var b := _record("bbbb000000000002", ["00000000000000b2"], {}, 0)
+	var m := PlayerStats.merge(a, b)
+	assert_int(m["duels"].size()).is_equal(2)
+	assert_array(m["duels"].map(func(r): return r["mode"])).is_equal(["bot", "bot"])
+	assert_array(PlayerStats.shared(m)["duels"]).has_size(2)
+	assert_array(PlayerStats.counted(m["duels"])).is_empty()
+	assert_array(PlayerStats.facts(m)).is_empty()
+
+
 func test_hostile_cloud_data_is_sanitised_and_bounded() -> void:
 	var bad := {"duels": [
 		{"id": "00000000000000a1", "t": 5, "mode": "admin", "won": "yes", "turns": -4, "ms": 1e15, "deck": "x".repeat(500),
@@ -118,7 +131,7 @@ func test_hostile_cloud_data_is_sanitised_and_bounded() -> void:
 
 
 func test_an_unlinked_record_is_adopted_by_the_first_steam_account() -> void:
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 5})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 5})
 	PlayerStats.use_account(HASH_A)
 	assert_str(String(PlayerStats.load_data()["account"])).is_equal(HASH_A)
 	assert_int(PlayerStats.load_data()["duels"].size()).is_equal(1)
@@ -126,11 +139,11 @@ func test_an_unlinked_record_is_adopted_by_the_first_steam_account() -> void:
 
 func test_two_steam_accounts_on_one_computer_keep_separate_records() -> void:
 	PlayerStats.use_account(HASH_A)
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 5})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 5})
 	PlayerStats.use_account(HASH_B)
 	assert_array(PlayerStats.load_data()["duels"]).is_empty()
-	PlayerStats.record_duel({"mode": "bot", "won": false, "turns": 9})
-	PlayerStats.record_duel({"mode": "bot", "won": false, "turns": 9})
+	PlayerStats.record_duel({"mode": "lan", "won": false, "turns": 9})
+	PlayerStats.record_duel({"mode": "lan", "won": false, "turns": 9})
 	PlayerStats.use_account(HASH_A)
 	assert_int(PlayerStats.load_data()["duels"].size()).is_equal(1)
 	assert_bool(PlayerStats.load_data()["duels"][0]["won"]).is_true()
@@ -140,7 +153,7 @@ func test_two_steam_accounts_on_one_computer_keep_separate_records() -> void:
 
 func test_rows_recorded_in_the_same_second_keep_their_order() -> void:
 	for won in [true, false, true, true]:
-		PlayerStats.record_duel({"mode": "bot", "won": won, "turns": 5})
+		PlayerStats.record_duel({"mode": "lan", "won": won, "turns": 5})
 	PlayerStats.forget()
 	var w: Array = PlayerStats.load_data()["duels"].map(func(r): return r["won"])
 	assert_array(w).is_equal([true, false, true, true])
@@ -173,7 +186,7 @@ func test_observer_records_own_turn_time_with_an_injected_clock() -> void:
 	var now := [1000]
 	var s := Series.new()
 	s.setup({"seed": 11, "best_of": 3})
-	StatsObserver.attach(s, "bot", "local")
+	StatsObserver.attach(s, "lan", "host")
 	(s.stats_observer as StatsObserver).now_ms = func() -> int: return now[0]
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})

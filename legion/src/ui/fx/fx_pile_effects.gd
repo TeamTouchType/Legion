@@ -64,8 +64,9 @@ func summon_ghost(p: int, slot: int, summon_e: Dictionary, arrive: bool = false)
 		var tw := _fx.new_tween()
 		tw.set_parallel(true)
 		tw.tween_property(g, "modulate:a", 1.0, UIStyle.dur(0.08))
-		tw.tween_property(g, "position", home, UIStyle.dur(0.24)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		tw.tween_property(g, "scale", Vector2.ONE, UIStyle.dur(0.24)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		# 7 Dec: lands when a summoned card does (was 0.24), so the summon cue's slap lands on it too.
+		tw.tween_property(g, "position", home, UIStyle.dur(FxCardEffects.ARRIVE_FLY)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.tween_property(g, "scale", Vector2.ONE, UIStyle.dur(FxCardEffects.ARRIVE_FLY)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		tw.chain().tween_callback(func():
 			_fx.burst(FxBurst.Kind.DUST, Vector2(rect.get_center().x, rect.end.y - 6.0), FxCardEffects.DUST_COLOR, 8, 50.0, 0.4)
 			if is_instance_valid(g):
@@ -81,6 +82,10 @@ func destroy_ghost(e: Dictionary, prev_mv: Dictionary) -> CardWidget:
 	return hold_ghost(e, prev_mv)
 
 
+## Card kinds drawn at the field's scale.
+const FIELD_KINDS := ["board", "power", "trap"]
+
+
 ## Anonymous-or-identified card widget used by every ghost: click-through, no hover, no tooltip.
 func _ghost(view: Dictionary, kind: String, rotated: bool = false) -> CardWidget:
 	var g := CardWidget.new()
@@ -88,6 +93,11 @@ func _ghost(view: Dictionary, kind: String, rotated: bool = false) -> CardWidget
 	g.auto_hover = false
 	g.setup(view, kind, "", rotated)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Owner 7 Dec (O32): a field card's ghost is as large as the field draws its card (GameScreen.field_scale).
+	if kind in FIELD_KINDS and _fx.screen != null and _fx.screen.has_method("field_scale"):
+		var sz: Vector2 = g.size * float(_fx.screen.call("field_scale"))
+		g.custom_minimum_size = sz
+		g.size = sz
 	g.pivot_offset = g.size / 2.0
 	return g
 

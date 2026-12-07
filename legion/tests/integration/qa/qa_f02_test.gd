@@ -72,10 +72,10 @@ func test_stance_probe_on_opponents_hidden_card_returns_generic_hand_error() -> 
 	# Act: player 0 probes both hidden uids with a stance-carrying summon
 	var e_hidden := m.submit(0, {"t": "summon", "uid": hidden, "stance": "def"})
 	var e_normal := m.submit(0, {"t": "summon", "uid": hidden_normal, "stance": "def"})
-	# Assert: the reply must not depend on the hidden card's identity (B3: Defense is refused for
-	# every card alike, before the card is looked at)
+	# Assert: the reply must not depend on the hidden card's identity (F8, 7 Dec 2026: Defense is a legal
+	# summon stance; a card's own refusal comes only after it was found in the player's own Hand)
 	assert_str(e_hidden).is_equal(e_normal)
-	assert_str(e_hidden).is_equal(MatchEngine.SUMMON_ATTACK_ONLY)
+	assert_str(e_hidden).is_equal("Card is not in your Hand.")
 	var a_hidden := m.submit(0, {"t": "summon", "uid": hidden, "stance": "atk"})
 	assert_str(a_hidden).is_equal(m.submit(0, {"t": "summon", "uid": hidden_normal, "stance": "atk"}))
 	assert_str(a_hidden).is_equal("Card is not in your Hand.")

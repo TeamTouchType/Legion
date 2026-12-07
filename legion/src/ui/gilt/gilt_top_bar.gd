@@ -3,15 +3,28 @@ extends Control
 ## The app top bar of the Gilt sub-screens (giltlib `topBar`): 72 px, dark wash, a back crumb on the left
 ## ("< MAIN MENU"), the screen title between two diamonds in the middle (or tabs), and a right slot
 ## (coins placeholder, "Best of 3", a button). A faded gold hairline runs under it at y 72.
+## Owner MM2 (7 Dec 2026): a bar that shows the coins also shows the settings cog right of them (a
+## MenuCog: the cog dropdown and its sections over the screen). `left_box` holds content in place of the
+## back crumb when the crumb is hidden (the main menu's profile, MM1).
+## Owner B11: the crumb, the cog and the tabs look the same but take clicks from the bar's full height
+## (BACK_HIT, MenuCog.HIT, TAB_HIT: extra px each side).
 
 signal back_pressed
 signal tab_selected(index: int)
 
 const H := 72.0
+## Extra hit area around the back crumb (B11): about the bar's full height, and wider each side.
+const BACK_HIT := Vector2(20, 22)
+## Extra hit area around a tab (B11): the bar's height, and half the 46 px gap to the next tab.
+const TAB_HIT := Vector2(22, 16)
 
 var back_button: GiltButton
 var title_box: HBoxContainer
 var right_box: HBoxContainer
+## Left slot (laid out at the crumb's place; the main menu's profile).
+var left_box: HBoxContainer
+## The settings cog (bars with coins; null otherwise).
+var cog: MenuCog
 var tabs: Array[GiltTab] = []
 
 
@@ -24,6 +37,7 @@ func _init(back_text: String = "Main menu", title: String = "", show_coins: bool
 	back_button.caps = true
 	back_button.track = 3.0
 	back_button.name = "Back"
+	back_button.hit_margin = BACK_HIT
 	back_button.pressed.connect(func(): back_pressed.emit())
 	add_child(back_button)
 	title_box = HBoxContainer.new()
@@ -40,9 +54,19 @@ func _init(back_text: String = "Main menu", title: String = "", show_coins: bool
 	right_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	right_box.name = "Right"
 	add_child(right_box)
+	left_box = HBoxContainer.new()
+	left_box.add_theme_constant_override("separation", 14)
+	left_box.mouse_filter = Control.MOUSE_FILTER_PASS
+	left_box.name = "Left"
+	add_child(left_box)
 	if show_coins:
-		right_box.add_child(GiltTopBar.coins())
+		var c := GiltTopBar.coins()
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		right_box.add_child(c)
+		cog = MenuCog.new()
+		right_box.add_child(cog)
 	resized.connect(_layout)
+	left_box.minimum_size_changed.connect(_layout)
 	# Re-lay out when a slot's content changes size (a coin value, a title, tabs added later).
 	right_box.minimum_size_changed.connect(_layout)
 	title_box.minimum_size_changed.connect(_layout)
@@ -87,6 +111,7 @@ func set_tabs(names: Array, active: int = 0) -> void:
 	title_box.add_theme_constant_override("separation", 46)
 	for i in names.size():
 		var t := GiltTab.new(String(names[i]), i == active)
+		t.hit_margin = TAB_HIT
 		var idx := i
 		t.pressed.connect(func(): select_tab(idx); tab_selected.emit(idx))
 		title_box.add_child(t)
@@ -106,6 +131,9 @@ func _layout() -> void:
 	var tm := title_box.get_combined_minimum_size()
 	title_box.position = Vector2((w - tm.x) / 2.0, (H - tm.y) / 2.0)
 	title_box.size = tm
+	var lm := left_box.get_combined_minimum_size()
+	left_box.position = Vector2(48, (H - lm.y) / 2.0)
+	left_box.size = lm
 	var rm := right_box.get_combined_minimum_size()
 	right_box.size = Vector2(maxf(300.0, rm.x), rm.y)
 	right_box.position = Vector2(w - 48.0 - right_box.size.x, (H - rm.y) / 2.0)

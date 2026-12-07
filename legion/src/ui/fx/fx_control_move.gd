@@ -14,6 +14,15 @@ extends FxPart
 const LIFT := 0.14
 const GLIDE := 0.62
 const SETTLE := 0.2
+## The settle in two steps: the squash (SQUASH_K of SETTLE) while the landing ring spreads (SETTLE +
+## RING_TAIL), then the rebound (REBOUND_K of SETTLE) while the violet glow fades (SETTLE + GLOW_TAIL).
+const SQUASH_K := 0.45
+const REBOUND_K := 0.55
+const RING_TAIL := 0.3
+const GLOW_TAIL := 0.15
+## Seconds of the calm (reduced motion) variant: the unit fades in glowing, then the glow fades.
+const CALM_IN := 0.1
+const CALM_GLOW := 0.3
 ## Card lift scale while it travels.
 const LIFT_SCALE := 1.14
 ## Arc height as a fraction of the travel distance (at least ARC_MIN px).
@@ -23,9 +32,14 @@ const VIOLET := Color("b07ae0")
 const VIOLET_DEEP := Color("6a2fb0")
 
 
-## Seconds the whole move takes (FxPlayer schedules what follows after it).
+## Seconds (before UIStyle.dur) the whole move takes, as its tween runs: the lift, the glide, then the
+## squash while the landing ring spreads and the rebound while the glow fades (item 8, 7 Dec audit: it
+## returned LIFT + GLIDE + SETTLE, 0.96 s, for a 1.61 s move). Owner (7 Dec): FxPlayer holds the batch for
+## it, so the events after a Hypnotise move wait until it has settled. Reduced motion: the calm glow.
 static func length_for() -> float:
-	return LIFT + GLIDE + SETTLE
+	if UIStyle.reduce_motion:
+		return CALM_IN + CALM_GLOW
+	return LIFT + GLIDE + maxf(SETTLE * SQUASH_K, SETTLE + RING_TAIL) + maxf(SETTLE * REBOUND_K, SETTLE + GLOW_TAIL)
 
 
 ## Plays control event `e` for a unit that lands in a zone ("to" not empty).
@@ -48,8 +62,8 @@ func move(e: Dictionary) -> void:
 		w.modulate.a = 0.0
 		w.fx_glow = Color(VIOLET, 0.9)
 		var tr := _fx.new_tween()
-		tr.tween_property(w, "modulate:a", 1.0, 0.1)
-		tr.tween_property(w, "fx_glow", Color(VIOLET, 0.0), 0.3)
+		tr.tween_property(w, "modulate:a", 1.0, CALM_IN)
+		tr.tween_property(w, "fx_glow", Color(VIOLET, 0.0), CALM_GLOW)
 		tr.tween_callback(_fx.reset_widget.bind(w, holder))
 		return
 	var d := rf.get_center() - rt.get_center()
@@ -88,10 +102,10 @@ func move(e: Dictionary) -> void:
 		w.rotation = sin(f * PI) * sway
 		trail.push(_fx.fx_pos(to_c + off), f), 0.0, 1.0, UIStyle.dur(GLIDE)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# Settle: a small squash, the glow and the swirl let go.
-	tw.chain().tween_property(w, "scale", Vector2(0.95, 0.95), UIStyle.dur(SETTLE * 0.45)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(trail, "landed", 1.0, UIStyle.dur(SETTLE + 0.3))
-	tw.chain().tween_property(w, "scale", Vector2.ONE, UIStyle.dur(SETTLE * 0.55)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(w, "fx_glow", Color(VIOLET, 0.0), UIStyle.dur(SETTLE + 0.15))
+	tw.chain().tween_property(w, "scale", Vector2(0.95, 0.95), UIStyle.dur(SETTLE * SQUASH_K)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(trail, "landed", 1.0, UIStyle.dur(SETTLE + RING_TAIL))
+	tw.chain().tween_property(w, "scale", Vector2.ONE, UIStyle.dur(SETTLE * REBOUND_K)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(w, "fx_glow", Color(VIOLET, 0.0), UIStyle.dur(SETTLE + GLOW_TAIL))
 	tw.chain().tween_callback(_fx.reset_widget.bind(w, holder))
 	# The landing ring and the trail's fade are tails (they never hold the next view back).
 	tw.chain().tween_callback(func() -> void:

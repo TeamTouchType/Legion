@@ -116,10 +116,10 @@ func test_b9_catalogue_facts_have_no_kind_line() -> void:
 
 
 ## B9 asked for a wider pane (was 380); the Gilt redesign set it at 356 px; owner feedback D5 (6 Dec 2026)
-## removed it: the Collection's grid takes the page in five columns.
-func test_b9_card_list_has_no_pane_and_five_columns() -> void:
-	assert_int(CardListScreen.COLUMNS).is_equal(5)
+## removed it: the Collection's grid takes the page in six columns (owner B3, 7 Dec 2026; five before).
+func test_b9_card_list_has_no_pane_and_six_columns() -> void:
+	assert_int(CardListScreen.COLUMNS).is_equal(6)
 	var s: CardListScreen = auto_free(CardListScreen.new())
 	add_child(s)
-	assert_int(s.browser.fit_columns).is_equal(5)
+	assert_int(s.browser.fit_columns).is_equal(6)
 	assert_object(s.find_child("SelectedPanel", true, false)).is_null()

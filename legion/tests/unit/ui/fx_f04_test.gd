@@ -46,7 +46,7 @@ func test_hold_outlasts_the_lethal_sequence() -> void:
 	assert_float(FxStrike.hold_extra(info)).is_equal(FxStrike.LETHAL_LEN)
 	assert_float(FxStrike.hold_extra({})).is_equal(0.0)
 	# wind-up + lunge in slow motion + hit-stop + explosion to the end look fits inside the extra time
-	var seq := 0.25 / FxStrike.SLOW_WIND + 0.3 / FxStrike.SLOW_LUNGE + FxStrike.HIT_STOP + FxStrike.BLAST_TO_END
+	var seq := FxStrike.LETHAL_WIND / FxStrike.SLOW_WIND + FxStrike.LETHAL_LUNGE / FxStrike.SLOW_LUNGE + FxStrike.HIT_STOP + FxStrike.BLAST_TO_END
 	assert_float(seq).is_less_equal(FxStrike.LETHAL_LEN)
 
 

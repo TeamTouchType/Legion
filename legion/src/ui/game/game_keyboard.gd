@@ -1,7 +1,7 @@
 class_name GameKeyboard
 extends RefCounted
 ## Keyboard fallback for the match. 1-9 pick prompt options, Enter confirms a multi-select or
-## ends the phase, Esc cancels, Tab / Shift+Tab walk your actionable cards (opening the card's
+## ends the phase, Esc skips (F11) or cancels, Tab / Shift+Tab walk your actionable cards (opening the card's
 ## action row) and the arrow keys + Enter choose an action.
 
 ## Game keys are handled before GUI focus navigation, so a focused button can neither swallow
@@ -28,7 +28,8 @@ func handle_key(e: InputEventKey) -> bool:
 		if overlays.decks != null and overlays.decks.bot_stage() and overlays.overlay.visible and not gs.menu.settings_popup.visible and not gs.menu.game_menu.visible:
 			overlays.decks.back_to_own()   # J24: Esc on "Choose the bot's deck" goes back to your own
 			return true
-		if not gs.selection.cancel() and not overlays.pause_dim.visible:
+		# F11: Esc skips a choice that offers Skip / No (and cancels one that can be cancelled).
+		if not gs.selection.cancel(true) and not overlays.pause_dim.visible:
 			gs.menu.toggle()   # nothing to close or cancel: Esc opens the game menu
 		return true
 	var view := gs.view

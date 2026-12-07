@@ -83,7 +83,7 @@ func test_field_card_draws_its_status_chips_inside_the_card_above_the_stats() ->
 	assert_int(hits.size()).is_equal(3)
 	var cr := w.card_rect()
 	var m := cr.size.x / GiltCardFace.W
-	var stats_top := cr.position.y + (GiltCardFace.H - (41.0 + 163.0) * GiltCardFace.COMPACT_K) * m
+	var stats_top := cr.position.y + GiltCardFace.atk_rect_m(GiltCardFace.COMPACT_K).position.y * m
 	for h in hits:
 		var r := (h["rect"] as Rect2).grow(-1.0)
 		assert_bool(cr.encloses(r)).override_failure_message("%s off the card" % h["label"]).is_true()

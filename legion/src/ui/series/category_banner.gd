@@ -3,9 +3,11 @@ extends Control
 ## A card category of "Draft a card" (reward-screen.png): a tall pointed pennant (140 x 400, the cloth cut
 ## to a point over its last 50 px) of dark leather washed from the top in the category's colour, a thin
 ## gold edge and inner trim, the category's round icon chip, its name in Cinzel over a short rule in its
-## colour, a fan of three card backs and the number of cards offered. The chosen banner has a pale gold
-## edge, a stronger wash, a warm glow and a diamond at its foot. Click picks it; a double click (or
-## Enter) drafts it at once.
+## colour, a fan of three card backs and the number of cards offered. Hover (or keyboard focus) eases in a soft
+## glow in the category's colour where the drop shadow was (B31, owner 7 Dec 2026, second list; GiltBanner's
+## shadow-to-tint glow), and eases it out again. The chosen banner has a pale gold edge, a stronger wash, the
+## glow at full strength and a diamond at its foot. Click picks it; a double click (or Enter) drafts it at once.
+## A banner that cannot be drafted (`enabled` false) takes no hover.
 
 signal picked
 signal activated
@@ -20,6 +22,15 @@ const ICON := {"unit": "swords", "spell": "sparkles", "trap": "triangle-alert", 
 const ICON_COL := {"unit": Color("d9b26a"), "spell": Color("4fbf73"), "trap": Color("e0503f"), "power": Color("5aaff0"),
 	"extra": Color("8796f5")}
 
+## B31: the hover glow: its strength at full hover (the chosen banner's is stronger), its reach past the cloth (px)
+## in GLOW_STEPS soft layers, and the ease in / out (s).
+const GLOW_A := 0.5
+const GLOW_CHOSEN_A := 0.7
+const GLOW_REACH := 18.0
+const GLOW_STEPS := 9
+const HOVER_IN := 0.2
+const HOVER_OUT := 0.28
+
 var key := ""
 var title := ""
 var offers := 3
@@ -27,7 +38,10 @@ var selected := false:
 	set(v):
 		selected = v
 		queue_redraw()
+## False for a banner the player cannot draft now: no hover, no glow.
+var enabled := true
 var _hover := 0.0
+var _mouse_in := false
 var _tw: Tween
 var _last_click := 0
 
@@ -40,8 +54,33 @@ func _init(p_key: String = "unit", p_title: String = "Unit", p_offers: int = 3) 
 	custom_minimum_size = Vector2(W, H)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	focus_mode = Control.FOCUS_ALL
-	mouse_entered.connect(func(): _ease(1.0); Sfx.hover_item())
-	mouse_exited.connect(func(): _ease(0.0))
+	mouse_entered.connect(func():
+		_mouse_in = true
+		if enabled:
+			_ease(1.0)
+			Sfx.hover_item())
+	mouse_exited.connect(func():
+		_mouse_in = false
+		if not has_focus():
+			_ease(0.0))
+	focus_entered.connect(func():
+		if enabled:
+			_ease(1.0))
+	focus_exited.connect(func():
+		if not _mouse_in:
+			_ease(0.0))
+
+
+## The hover's strength now: 0 at rest, 1 hovered (eased between).
+func hover_amount() -> float:
+	return _hover
+
+
+## B31: the glow's colour now: the category's colour at its strength (clear at rest and when not enabled).
+func glow_color() -> Color:
+	var tint: Color = TINT.get(key, Gilt.GOLD)
+	var a := GLOW_CHOSEN_A if selected else GLOW_A * _hover
+	return Color(tint, a if enabled or selected else 0.0)
 
 
 func _ease(to: float) -> void:
@@ -52,7 +91,8 @@ func _ease(to: float) -> void:
 		queue_redraw()
 		return
 	_tw = create_tween()
-	_tw.tween_method(func(k): _hover = k; queue_redraw(), _hover, to, UIStyle.dur(0.14))
+	_tw.tween_method(func(k): _hover = k; queue_redraw(), _hover, to, UIStyle.dur(HOVER_IN if to > _hover else HOVER_OUT)) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -91,16 +131,7 @@ func _draw() -> void:
 	var on := selected
 	var lit := 1.0 if on else _hover
 	var pts := _cloth(0.0)
-	# Outer glow (chosen) or drop shadow.
-	if on:
-		for i in 6:
-			var g := _cloth(-2.0 - i * 2.4)
-			draw_colored_polygon(g, Color(0.788, 0.635, 0.353, 0.07))
-	else:
-		var sh := PackedVector2Array()
-		for p in pts:
-			sh.append(p + Vector2(0, 8))
-		draw_colored_polygon(sh, Color(0, 0, 0, 0.35))
+	_shadow(pts, 1.0 if on else _hover)
 	draw_colored_polygon(pts, Color("14100d"))
 	# Leather grain (luminosity 25%).
 	var lt := Gilt.leather()
@@ -145,6 +176,24 @@ func _draw() -> void:
 	GiltDraw.text_centered(self, lf, Rect2(0, 318, W, 18), "%d offers" % offers, 13, oc, 0.0)
 	if on:
 		GiltDraw.diamond(self, Vector2(W / 2.0, 362.0), 16.0)
+
+
+## The drop shadow at rest turning into the glow in the category's colour as `k` (the hover, 1 chosen) rises
+## (B31): GLOW_STEPS layers grown out from the cloth, fainter outwards.
+func _shadow(pts: PackedVector2Array, k: float) -> void:
+	var dark := 0.35 * (1.0 - k)
+	if dark > 0.0:
+		var sh := PackedVector2Array()
+		for p in pts:
+			sh.append(p + Vector2(0, 8.0 * (1.0 - k)))
+		draw_colored_polygon(sh, Color(0, 0, 0, dark))
+	var glow := glow_color()
+	if glow.a <= 0.0:
+		return
+	for i in range(GLOW_STEPS, 0, -1):
+		var grow := GLOW_REACH * float(i) / GLOW_STEPS
+		for poly in Geometry2D.offset_polygon(pts, grow, Geometry2D.JOIN_ROUND):
+			draw_colored_polygon(poly, Color(glow, glow.a / GLOW_STEPS))
 
 
 ## Three card backs fanned (-12, 0, +12 degrees) in the 80 x 76 box at `o`.

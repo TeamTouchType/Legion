@@ -106,6 +106,7 @@ func _build(tag: String, title: String, text: String, list: Array) -> void:
 	_message.name = "Message"
 	_message.custom_minimum_size.x = PANEL_W - 72.0   # wraps at the panel's content width
 	_message.add_theme_constant_override("line_spacing", 5)
+	_message.visible = text != ""   # a dialog may be its title alone ("Are you sure?")
 	body.add_child(_message)
 	var stacked := list.size() > 2
 	var has_danger := list.any(func(c): return String(c.get("style", "")) == "danger")

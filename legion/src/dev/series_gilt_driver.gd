@@ -66,15 +66,15 @@ func _starter() -> void:
 	await _wait(1.0)
 	await _move(Vector2(800, 990))
 	await _snap("01_deck_select_choosing")
-	# Choose a tile (its Choose deck button), hover a card of another tile (it flips to its rules).
+	# Choose a tile (B33: a click on the tile), hover another tile.
 	var tile := _find("Deck_s1") as DeckTile
 	_check("deck tiles shown", tile != null)
 	if tile != null:
-		await _click(_centre(tile.pick_button))
+		await _click(_centre(tile))
 		await _wait(0.3)
 	var other := _find("Deck_s0") as DeckTile
-	if other != null and not other.cards.is_empty():
-		await _move(_centre(other.cards[1]))
+	if other != null:
+		await _move(_centre(other))
 		await _wait(0.6)
 	await _snap("02_deck_select_selected_hover_flip")
 	await _move(Vector2(800, 990))
@@ -106,7 +106,7 @@ func _starter() -> void:
 	# Lock in with READY: the opponent is ready, so game 1 starts with the coin flip.
 	tile = _find("Deck_s1") as DeckTile
 	if tile != null:
-		await _click(_centre(tile.pick_button))
+		await _click(_centre(tile))
 	var ready := _find("ReadyButton") as Control
 	_check("READY shown", ready != null)
 	if ready != null:

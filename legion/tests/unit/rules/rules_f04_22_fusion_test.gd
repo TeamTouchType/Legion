@@ -85,8 +85,9 @@ func _setup(method: String) -> Dictionary:
 			var np := TB.power(m, 0, NETHER_PORTAL)
 			var b := TB.unit(m, 0, BEAST, 1)
 			var dr := TB.unit(m, 0, DRAGON, 2)
+			# 2026-12-07c: Fusion Laboratory's Fusion Summon no longer loses 1 AP; its activation is the commit.
 			d.merge({"src": np, "mats": [b, dr], "cmd": {"t": "ability", "uid": np, "idx": 0},
-				"answers": [wyrm, b, dr, 1], "cost": "loses 1 AP"})
+				"answers": [wyrm, b, dr, 1], "cost": "activates Fusion Laboratory"})
 		"poly_cast":
 			var poly := TB.card(m, 0, POLY, "hand")
 			var b := TB.unit(m, 0, BEAST, 1)

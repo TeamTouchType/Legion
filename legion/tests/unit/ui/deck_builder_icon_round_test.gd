@@ -36,7 +36,7 @@ func test_builder_pencil_is_square_so_it_draws_round() -> void:
 	# Act
 	await _settle()
 	# Assert
-	var p: GiltRoundButton = db.find_child("RenamePencil", true, false)
+	var p: GiltRoundButton = db.title_edit().edit_button()
 	assert_object(p).is_not_null()
 	assert_bool(p.square).is_false()
 	assert_float(p.size.x).is_equal_approx(p.size.y, 0.5)
@@ -49,7 +49,7 @@ func test_deck_list_pencil_is_square_so_it_draws_round() -> void:
 	# Act
 	await _settle()
 	# Assert
-	var p: GiltRoundButton = dl.panel.find_child("RenamePencil", true, false)
+	var p: GiltRoundButton = dl.panel.title_edit().edit_button()
 	assert_object(p).is_not_null()
 	assert_bool(p.visible).is_true()
 	assert_float(p.size.x).is_equal_approx(p.size.y, 0.5)

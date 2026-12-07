@@ -220,7 +220,7 @@ func test_responding_notice_names_the_opponent_and_clears_after_their_answer() -
 	assert_str(String(m.pending.get("kind", ""))).is_equal("trap_response")
 	assert_bool(wn.waiting()).is_true()
 	assert_str(wn.label.base).is_equal("%s is responding" % String(m.players[o]["name"]))
-	assert_str(wn.sub.text).is_not_empty()
+	assert_bool(wn.sub.visible).is_false()     # O17 (7 Dec 2026): no line repeating what the title says
 	# Act: the opponent skips.
 	host.handle(o, {"t": "choose", "id": m.pending["id"], "indices": [_skip_index()]})
 	gs.skip_effects()

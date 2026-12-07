@@ -46,6 +46,10 @@ func build(row: HBoxContainer, before: Control) -> void:
 	panel.z_index = UiLayers.GAME_MENU
 	panel.custom_minimum_size = Vector2(W, H)
 	gs.add_child(panel)
+	# O30: whatever hides the popover (close_popups hides it directly) lets the button go.
+	panel.visibility_changed.connect(func() -> void:
+		if not panel.visible:
+			GameMenu.hold_lit(button, false))
 	close_button = GameChat.add_close(panel, close_box)
 	scroll = ScrollContainer.new()
 	scroll.name = "AppendixScroll"
@@ -173,12 +177,14 @@ func open_box() -> void:
 	panel.appear()
 	scroll.scroll_vertical = 0
 	gs.hover.clear()
+	GameMenu.hold_lit(button, true)   # O30 (owner, 7 Dec 2026): the button stays lit while its popover is open
 
 
 ## Closes the popover with the house closing motion.
 func close_box() -> void:
 	if not is_open():
 		return
+	GameMenu.hold_lit(button, false)
 	panel.dismiss()
 
 

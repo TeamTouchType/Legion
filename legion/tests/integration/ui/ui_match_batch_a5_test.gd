@@ -99,7 +99,9 @@ func test_material_tray_marks_overpay_and_confirm_needs_the_exact_total() -> voi
 	gs.prompt.render()
 	var over := _tray_widget(gs, 9002)
 	assert_bool(over.get_meta("overpay")).is_true()
-	assert_str(over.tooltip_text).starts_with("Cannot overpay")      # D11: followed by the card's effect
+	# O9 / O19 (7 Dec 2026): no tooltip popup (it swallowed the next click); the overpay mark and the
+	# forbidden pointer say it.
+	assert_int(over.mouse_default_cursor_shape).is_equal(Control.CURSOR_FORBIDDEN)
 	gs.selection.pick_option(2)                                  # 4 would overpay: refused
 	assert_array(gs.multi).is_equal([0])
 	assert_bool(_confirm(gs).disabled).is_true()
@@ -275,9 +277,9 @@ func test_extra_list_shows_summon_buttons_without_selection() -> void:
 	assert_bool(wy.all(func(b): return not b.disabled)).is_true()
 
 
-## UI review: the Extra Deck viewer has no helper line; a Spirit unit offers one Summon button
-## (B3, owner feedback 2026-10-20: no stance choice on your own turn).
-func test_extra_viewer_has_no_hint_and_one_summon_button() -> void:
+## UI review: the Extra Deck viewer has no helper line; F8 (owner, 7 Dec 2026): a Spirit unit offers
+## Summon Attack and Summon Defense, as a Hand unit does.
+func test_extra_viewer_has_no_hint_and_summon_buttons_per_stance() -> void:
 	var r := await _extra_board()
 	var gs: GameScreen = r[0]
 	gs.details.show_pile("extra")
@@ -285,8 +287,7 @@ func test_extra_viewer_has_no_hint_and_one_summon_button() -> void:
 		await await_idle_frame()
 	assert_bool(gs.details.pile_hint.visible).is_false()
 	var ka: Array = _summon_buttons(gs, r[6]).filter(func(b): return String(b.get_meta("summon_kind")) == "spirit")
-	assert_int(ka.size()).is_equal(1)
-	assert_str((ka[0] as Button).text).is_equal("Summon")
+	assert_array(ka.map(func(b): return (b as Button).text)).contains_exactly(["Summon Attack", "Summon Defense"])
 
 
 func test_fusion_with_two_methods_asks_which_then_continues() -> void:

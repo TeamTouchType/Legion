@@ -17,7 +17,7 @@ func _init(crumb_text: String, names: Array, active: int = -1) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name = "SideNav"
-	var logo := GiltLogo.block(72, 14, 360.0, 6.0, 10.0, 10)
+	var logo := GiltLogo.block(72, 14, 0.0, 6.0, 10.0, 10)
 	logo.position = Vector2(120, 110)
 	logo.size = Vector2(440, 0)
 	add_child(logo)

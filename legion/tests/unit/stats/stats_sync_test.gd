@@ -90,7 +90,7 @@ func _commit_ok(update_time: String) -> Dictionary:
 
 
 func test_first_sync_links_reads_and_creates_the_cloud_copy() -> void:
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 6, "ms": 120000})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 6, "ms": 120000})
 	net.reply_signup("uid_a")
 	net.reply(200, {"writeResults": [{}]})           # link
 	net.reply(404, {"error": {"status": "NOT_FOUND"}})  # no cloud copy yet
@@ -120,7 +120,7 @@ func test_first_sync_links_reads_and_creates_the_cloud_copy() -> void:
 
 func test_raw_steam_id_is_never_sent() -> void:
 	var steam_id := 76561198000000042
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 6})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 6})
 	net.reply_signup("uid_a")
 	net.reply(200, {})
 	net.reply(404, {})
@@ -132,7 +132,7 @@ func test_raw_steam_id_is_never_sent() -> void:
 
 
 func test_second_computer_reads_the_cloud_copy_and_merges_it_in() -> void:
-	PlayerStats.record_duel({"mode": "bot", "won": false, "turns": 4})
+	PlayerStats.record_duel({"mode": "lan", "won": false, "turns": 4})
 	net.reply_signup("uid_b")
 	net.reply(200, {})
 	net.reply(200, _doc(_cloud_record(["00000000000000c1", "00000000000000c2"]), 5, "2026-10-20T09:00:00Z"))
@@ -160,7 +160,7 @@ func test_an_identical_cloud_copy_is_not_written_again() -> void:
 
 
 func test_a_lost_race_rereads_merges_and_writes_both_sides() -> void:
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 6})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 6})
 	net.reply_signup("uid_a")
 	net.reply(200, {})
 	net.reply(200, _doc(_cloud_record(["00000000000000c1"]), 1, "v1"))
@@ -179,7 +179,7 @@ func test_a_lost_race_rereads_merges_and_writes_both_sides() -> void:
 
 
 func test_offline_backs_off_and_keeps_the_local_record() -> void:
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 6})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 6})
 	net.reply_signup("uid_a")
 	net.offline()
 	var s := _sync()
@@ -208,7 +208,7 @@ func test_repeated_refusals_stop_the_cloud_copy_for_this_run() -> void:
 
 
 func test_a_refused_write_cannot_loop_link_pull_push() -> void:
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 6})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 6})
 	net.reply_signup("uid_a")
 	for i in 3:
 		net.reply(200, {})                                # link
@@ -223,7 +223,7 @@ func test_a_refused_write_cannot_loop_link_pull_push() -> void:
 
 
 func test_sharing_off_sends_nothing() -> void:
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 6})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 6})
 	var s := _sync()
 	s.enabled = false
 	_run(s)
@@ -263,7 +263,7 @@ func test_oversized_records_are_trimmed_oldest_first_to_fit_the_cap() -> void:
 
 
 func test_malformed_cloud_copy_is_never_merged_or_overwritten() -> void:
-	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 6})
+	PlayerStats.record_duel({"mode": "lan", "won": true, "turns": 6})
 	net.reply_signup("uid_a")
 	net.reply(200, {})
 	net.reply(200, {"fields": {"enc": {"stringValue": "gzip64"}, "body": {"stringValue": "not base64 at all!"}}})

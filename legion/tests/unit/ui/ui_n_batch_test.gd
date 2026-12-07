@@ -2,23 +2,13 @@ extends GdUnitTestSuite
 ## N batch (owner feedback, design/owner-feedback-2026-11-16.md), UI items B1-B9: the details pane's
 ## empty state has no sub line, ?/? units colour their stats against the base they were given, a
 ## rules part splits its Once-per-turn sentences from its passive ones (Dante), the opponent's chosen
-## targets are public in a Trap response window (Assassinate), Reveal reads "Permanent", next turn's
-## promised AP shows as pending gem sockets, and the game log can hide to a thin bar.
+## targets are public in a Trap response window (Assassinate), Reveal reads "Permanent", and next turn's
+## promised AP shows as pending gem sockets. (B9, the log's Hide, was superseded by F7 on 7 Dec 2026: the log
+## is a tab of the sidebar's tabbed panel; see hud_feedback_2026_12_07_test.)
 
 const DANTE := 36
 const ASSASSINATE := 84
 const ENERGY_DISPEL := 140      # answers any activated effect (Energy Capture only answers Runes / Spirit summons since 2026-11-17)
-
-var _was_hidden: bool
-
-
-func before_test() -> void:
-	_was_hidden = GameLog.hidden()
-
-
-func after_test() -> void:
-	GameLog.store_hidden(_was_hidden)
-
 
 # ---------------------------------------------------------------- B1
 
@@ -140,39 +130,3 @@ func test_net_ap_loss_adds_no_sockets() -> void:
 	assert_int(g.total_slots()).is_equal(2)
 
 
-# ---------------------------------------------------------------- B9
-
-func test_hidden_log_has_no_height_share() -> void:
-	assert_float(GameSidebar.log_height(1000.0, false, true)).is_equal(0.0)
-	assert_float(GameSidebar.log_height(1000.0, true, true)).is_equal(0.0)
-	assert_float(GameSidebar.log_height(1000.0)).is_greater(0.0)
-
-
-func test_hidden_log_choice_is_saved_and_shown_by_default() -> void:
-	var cf := ConfigFile.new()
-	cf.load(GameLog.settings_path())
-	if cf.has_section_key(GameLog.SIZE_SECTION, GameLog.HIDDEN_KEY):
-		cf.erase_section_key(GameLog.SIZE_SECTION, GameLog.HIDDEN_KEY)
-	cf.save(GameLog.settings_path())
-	GameLog._hidden_loaded = false
-	assert_bool(GameLog.hidden()).is_false()
-	GameLog.store_hidden(true)
-	GameLog._hidden_loaded = false
-	GameLog._hidden = false
-	assert_bool(GameLog.hidden()).is_true()
-
-
-func test_hide_button_folds_the_log_to_its_header() -> void:
-	GameLog.store_hidden(false, false)
-	var log := GameLog.new(null)
-	var col: VBoxContainer = auto_free(VBoxContainer.new())
-	log.build(col)
-	assert_bool(log.well.visible).is_true()
-	assert_str(log.hide_btn.text).is_equal("Hide")
-	log.set_hidden(true, false)
-	assert_bool(log.well.visible).is_false()
-	assert_bool(log.toggle.visible).is_false()
-	assert_str(log.hide_btn.text).is_equal("Show")
-	log.set_hidden(false, false)
-	assert_bool(log.well.visible).is_true()
-	assert_bool(log.toggle.visible).is_true()

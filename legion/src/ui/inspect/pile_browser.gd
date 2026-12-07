@@ -23,8 +23,10 @@ const PAD := Vector2(36, 28)
 const GAP := 28.0
 const ROW_GAP := 22.0
 const SCROLLBAR_W := 14.0
-## Card width range (px): the design's 206.3 is the largest.
-const CARD_MIN_W := 150.0
+## Card width range (px): the design's 206.3 is the largest. Owner G8 (7 Dec 2026): never narrower than the
+## Add a card reward's grid card (CardBrowser.READABLE_W), so the rules back stays readable; a big pile
+## scrolls instead of shrinking its cards.
+const CARD_MIN_W := CardBrowser.READABLE_W
 const CARD_MAX_W := 206.3
 ## Tab order and labels.
 const ZONES := ["draw", "spent", "exhaust", "extra"]
@@ -423,13 +425,22 @@ func _relayout() -> void:
 	_panel.position = ((s - psz) / 2.0).round()
 	_panel.pivot_offset = psz / 2.0
 	var avail := Vector2(psz.x - 2.0 * PAD.x - SCROLLBAR_W - 8.0, psz.y - 2.0 * PAD.y - 180.0)
-	var lay := best_layout(_cards.size(), avail, CARD_MIN_W, CARD_MAX_W, GAP)
-	var cols := mini(int(lay["cols"]), maxi(1, int((avail.x + GAP) / (CARD_MAX_W + GAP))))
-	cols = maxi(cols, mini(4, _cards.size()))
-	var w := minf(CARD_MAX_W, (avail.x - GAP * float(cols - 1)) / float(cols))
-	_grid.columns = maxi(1, cols)
+	var lay := readable_layout(_cards.size(), avail.x, CARD_MIN_W, CARD_MAX_W, GAP)
+	_grid.columns = int(lay["cols"])
+	var w: float = lay["w"]
 	for ch in _grid.get_children():
-		GameUi.resize_card(ch as CardWidget, Vector2(w, w / GiltCardFace.ASPECT))
+		GameUi.resize_card(ch as CardWidget, Vector2(w, roundf(w / GiltCardFace.ASPECT)))
+
+
+## Owner G8 (7 Dec 2026): the pile grid for `n` cards in `width` px: as many columns as fit cards at least
+## `wmin` wide (`gap` apart; never more columns than cards, at least one), the cards as wide as the columns
+## allow up to `wmax`. The rows then scroll: cards never shrink under `wmin` to fit a big pile.
+## Returns {"cols", "w"}.
+static func readable_layout(n: int, width: float, wmin: float, wmax: float, gap: float) -> Dictionary:
+	var cols := maxi(1, int(floorf((width + gap) / (wmin + gap))))
+	cols = clampi(cols, 1, maxi(1, n))
+	var w := clampf((width - gap * float(cols - 1)) / float(cols), wmin, wmax)
+	return {"cols": cols, "w": w}
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

@@ -58,14 +58,15 @@ func test_c090_chains_of_binding_paralyses() -> void:
 
 
 # 2026-12-03: "Once Per Turn: You can apply 1 Rune to a Unit" (was offered at the start of each turn).
-func test_c091_arcane_sanct_applies_a_rune_once_per_turn() -> void:
+# 2026-12-07c sheet (K1): "Start of turn: You can apply 1 Rune to a Unit" again: offered at the start of each turn.
+func test_c091_arcane_sanct_offers_a_rune_each_turn() -> void:
 	var m := TB.make()
-	var sanct := TB.power(m, 0, 91)
-	var u := TB.unit(m, 0, TB.WATER, 0)
-	assert_str(TB.ability(m, sanct)).is_equal("")
+	var sanct := TB.power(m, 1, 91)
+	var u := TB.unit(m, 1, TB.WATER, 0)
+	TB.to_turn2(m)
 	assert_str(TB.choose_uids(m, [u])).is_equal("")
 	assert_int(m.status_count(u, "rune")).is_equal(1)
-	assert_str(TB.ability(m, sanct)).is_not_empty()
+	assert_str(TB.ability(m, sanct)).is_not_empty()               # no on-card ability
 
 
 func test_c092_preservation_jar_retains_a_hand_card() -> void:

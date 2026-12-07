@@ -326,15 +326,17 @@ func test_c146_akiramari_summon_ability_needs_a_free_adjacent_zone() -> void:
 	assert_str(TB.ability(m, aki)).is_equal("No free zone in this column.")
 
 
-func test_c146_akiramari_gains_8_atk_def_per_adjacent_basic_unit_of_yours() -> void:
+# 2026-12-07c sheet (K5): the Ongoing +8 ATK/DEF per adjacent Basic Unit is gone; Akiramari stays 24/24 beside them.
+func test_c146_akiramari_no_longer_gains_per_adjacent_basic_unit() -> void:
 	var m := TB.make()
 	var aki := TB.unit(m, 0, AKIRAMARI, 1)                                # 24/24
 	TB.unit(m, 0, MAGE_WATER, 0)
 	TB.unit(m, 0, MAGE_FIRE, 5)
 	TB.unit(m, 0, TAG_TEAM_L, 2)                                          # adjacent, not Basic
 	TB.unit(m, 1, MAGE_WATER, 1)                                          # the opponent's
-	assert_int(m.atk_of(aki)).is_equal(40)
-	assert_int(m.def_of(aki)).is_equal(40)
+	assert_bool(CardScripts.get_entry(AKIRAMARI).has("aura")).is_false()
+	assert_int(m.atk_of(aki)).is_equal(24)
+	assert_int(m.def_of(aki)).is_equal(24)
 
 
 # ---------------------------------------------------------------- Demented Apparition

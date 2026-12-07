@@ -64,7 +64,7 @@ func test_my_face_down_trap_response_card_shows_face_up_with_its_rules() -> void
 		"mentions": [{"role": "response", "card": _trap_view()}]}
 	await _render(pd)
 	var ws := []
-	_widgets(gs.prompt.respond_col, ws)
+	_widgets(gs.prompt.mention_box, ws)   # B23: my responding card sits in the well's top row
 	assert_int(ws.size()).is_equal(1)
 	var w: CardWidget = ws[0]
 	assert_bool(bool(w.view["face_up"])).is_true()

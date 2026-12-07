@@ -220,7 +220,6 @@ const SHORT_LABELS := {
 	"Apply 1 Curse or 1 Debilitate to a unit with the same Type": "Curse/Debilitate",
 	"Apply 1 Debilitate and 4 Poison to a unit in this column": "Debilitate, Poison",
 	"Add a Spell from Draw or Spent to Hand": "Find Spell",
-	"Exhaust a unit in this column: +1 Eternal and +6 ATK": "Exhaust & Empower",
 	"Apply 1 Cleanse or 8 Burn to a unit": "Cleanse or Burn",
 	"Add an Earth unit from Draw or Spent to Hand": "Find Earth Unit",
 	"Take 8 Damage: destroy a Power, or Retain a card that costs 1 AP less": "Power or Retain",
@@ -228,6 +227,9 @@ const SHORT_LABELS := {
 	"Paralyse and Rune this unit: destroy a unit with lower ATK": "Execute",
 	# 2026-12-03 sheet.
 	"Apply 1 Rune to a unit": "Apply Rune",
+	# 2026-12-07c sheet.
+	"Exhaust a unit in this column: +4 ATK": "Exhaust & Empower",
+	"Destroy an adjacent Basic Unit: +4 ATK/DEF": "Consume Basic",
 }
 
 
@@ -595,7 +597,9 @@ static func _build() -> Dictionary:
 	# Into the Void (101) / Equaliser (136), 2026-12-03 sheet: "If this Spell leaves the Field: Exhaust this Spell" (was
 	# "sent from the Field to Spent"). The same: a Spell only ever leaves the Field (or limbo, resolving) to Spent.
 	t[101] = {"flags": ["exhaust_on_spent"], "spell": [ch({"kind": "spent", "side": "opp"}, "u", false, "Exhaust a card from your opponent's Spent."), {"op": "move", "target": "$u", "to": "exhaust"}]}
-	t[104] = {"spell": [all_({"kind": "unit", "side": "opp", "unprotected": true}), {"op": "stance", "target": "$all"}]}
+	# 2026-12-07c sheet (K6): "Change the Stance of an opponent's Unit." One unit the caster chooses, any opponent's
+	# unit under the normal targeting rules (was every Unprotected one).
+	t[104] = {"spell": [ch({"kind": "unit", "side": "opp"}, "u", false, "Change the Stance of an opponent's unit."), {"op": "stance", "target": "$u"}]}
 	t[136] = {"flags": ["exhaust_on_spent"], "spell": [all_({"kind": "unit", "atk_min": 20}), {"op": "destroy", "target": "$all"}]}   # 2026-12-03: 20 (was 16)
 	t[138] = {"spell": [ch({"kind": "unit"}, "u", false, "Apply 1 Cleanse to a unit."), st("$u", "cleanse"),
 		ch({"kind": "unit"}, "v", false, "Apply 1 Curse to a unit."), st("$v", "curse")]}
@@ -653,10 +657,16 @@ static func _build() -> Dictionary:
 	# 2026-12-03 (owner, negate timing): an opponent's On Summon effect is answered twice: first a negate-only window
 	# before it resolves (`negates`; only "Negate the activation"), then the regular window after it (only "Destroy
 	# that card", where it was before; nothing is left to negate). Every other activation: one window, both options.
+	# O11 (owner feedback 2026-12-07: "it picked destroy by itself"): the regular window after an On Summon effect only
+	# had "Destroy that card", so it was taken without asking. Now a negating Trap answers an On Summon effect once,
+	# in the negate window (after the summoner chose to use the effect, O4), with both choices; it is not offered
+	# again after the effect (EffectEngine._trap_eligible). Every other activation: one window, both choices.
+	# When only one choice can happen (the activated card already left the Field) it is taken without asking (the
+	# 2026-12-02 rule for every "Choose one").
 	t[140] = {"flags": ["exhaust_on_spent"], "trap": {"when": "activate", "negates": true,
 		"ops": [{"op": "mode", "prompt": "Choose one.", "options": [
-			{"label": "Negate the activation", "cond": {"no_event_flag": "after_effect"}, "ops": [{"op": "negate"}]},
-			{"label": "Destroy that card", "cond": {"event_card_destroyable": true, "no_event_flag": "negate_only"}, "ops": [{"op": "destroy", "target": "event.card"}]}]}]}}
+			{"label": "Negate the activation", "ops": [{"op": "negate"}]},
+			{"label": "Destroy that card", "cond": {"event_card_destroyable": true}, "ops": [{"op": "destroy", "target": "event.card"}]}]}]}}
 	# Owner feedback 2026-10-18: only when a Power's effect is activated, not when it is played.
 	t[153] = {"trap": {"when": "activate", "power_only": true, "effect_only": true, "ops": [{"op": "destroy", "target": "event.card"}, hp("opp", -4)]}}
 	t[163] = {"trap": {"when": ["activate", "attack"], "ops": [ch({"kind": "field_card", "side": "self", "not_self": true}, "u", false, "Destroy any number of your cards (+10 HP each)."),
@@ -696,12 +706,15 @@ static func _build() -> Dictionary:
 	t[88] = {"flags": ["elemental_mastery"]}   # +6 per copy on top of the base +6 (BattleOps.type_bonus)
 	t[53] = {"aura": [{"to": "own_units", "filter": {"basic": true}, "atk": 8}]}
 	t[54] = {"aura": [{"to": "own_units", "atk": {"unique_races": "self", "mul": 2}}]}   # 2026-11-24: ATK only
-	t[89] = {"abilities": [abil("Lose 1 AP: Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], true, {"ap": 1})]}
+	# 2026-12-07c sheet (K2): costs 2 AP to play (was 1) and its once-per-turn Fusion Summon no longer loses 1 AP.
+	t[89] = {"abilities": [abil("Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], true)]}
 	t[55] = {"abilities": [abil("Take 2 Damage: apply Reveal to a Spell or Trap", [ch({"kind": "facedown"}, "u"), st("$u", "reveal")], true, {"hp": 2})]}
 	# 2026-11-18: the once-per-turn Paralyse costs taking 2 HP Damage.
 	t[90] = {"abilities": [abil("Take 2 Damage: apply 1 Paralyse to a unit", [ch({"kind": "unit"}, "u"), st("$u", "paralyse")], true, {"hp": 2})]}
 	# 2026-12-03 sheet: "Once per turn: You can apply 1 Rune to a Unit" (was asked at the start of your turn).
-	t[91] = {"abilities": [abil("Apply 1 Rune to a unit", [ch({"kind": "unit"}, "u"), st("$u", "rune")])]}
+	# 2026-12-07c sheet (K1): back to "Start of turn: You can apply 1 Rune to a Unit": asked at the start of its
+	# controller's turn (optional), no longer an on-card ability.
+	t[91] = {"on": [trig("start_turn", [ch({"kind": "unit"}, "u", true, "Apply 1 Rune to a unit?"), st("$u", "rune")], "own_turn", "start of turn")]}
 	t[92] = {"abilities": [abil("Apply 1 Retain to a card in your Hand", [ch({"kind": "hand", "side": "self"}, "h"), st("$h", "retain")])]}
 	t[137] = {"flags": ["hand_fusion"]}
 	t[148] = {"abilities": [abil("Exhaust a unit you control: destroy a unit", [ch({"kind": "unit", "side": "self"}, "x", false, "Exhaust a unit you control."),
@@ -832,16 +845,20 @@ static func _build() -> Dictionary:
 	# from Draw that costs 1 AP less this turn (as the Tag Teams). Once per turn a Basic Unit from
 	# Draw into a free zone of yours adjacent to it ("beside"). +8 ATK/DEF per adjacent Basic Unit
 	# of yours. The On Destroy summon is unchanged; the 5 Medic On Summon is gone.
-	var akiramari_count := {"count": {"kind": "unit", "side": "self", "adjacent": true, "basic": true}, "mul": 8}
 	# 2026-11-24 (owner): materials "3 Basic Units with the same Type"; On Summon its Type becomes the Tributes' Type
 	# (SpecialOps._op_type_from_mats) before the optional search.
 	# 2026-12-03 sheet: the On Summon search is gone; only the Type change remains.
+	# 2026-12-07c sheet (K5): the Ongoing +8 ATK/DEF per adjacent Basic Unit is gone. Once per turn it has two separate
+	# abilities, each once per turn (lead's default): the Basic Unit summon, and "You can Destroy an Adjacent Basic
+	# Unit to make this Unit gain +4 ATK/DEF" (one of your own, adjacency is a side's own zones). No duration is
+	# stated, so the +4/+4 lasts while Akiramari stays on the Field; it is only gained if that unit was Destroyed.
 	t[146] = {"fusion": [{"category": ["basic_unit"], "has_type": true}, {"category": ["basic_unit"], "same_type_as": 0}, {"category": ["basic_unit"], "same_type_as": 0}],
 		"on": [trig("summoned", [{"op": "type_from_mats"}]),
 			trig("destroyed", [ch({"kind": "spent_or_draw", "side": "self", "basic": true}, "u", true, "Summon a Basic Unit from Spent or Draw to this zone?"), need("u"), {"op": "summon", "target": "$u", "place": "orig", "stance": "choose"}])],
 		"abilities": [abil("Summon a Basic Unit from Draw to an adjacent zone", [ch({"kind": "draw", "side": "self", "basic": true}, "u", false, "Summon a Basic Unit from Draw to a zone adjacent to Akiramari."),
-			{"op": "summon", "target": "$u", "place": "beside", "stance": "choose"}])],
-		"aura": [{"to": "self", "atk": akiramari_count, "def": akiramari_count}]}
+			{"op": "summon", "target": "$u", "place": "beside", "stance": "choose"}]),
+			abil("Destroy an adjacent Basic Unit: +4 ATK/DEF", [ch({"kind": "unit", "side": "self", "adjacent": true, "basic": true}, "u", false, "Destroy an adjacent Basic Unit."),
+				{"op": "destroy", "target": "$u"}, {"op": "require", "cond": {"var_off_field": "u"}}, {"op": "stat", "target": "self", "atk": 4, "def": 4}])]}
 	# Demented Apparition (2026-11-03 ruling): an opponent's unit that can attack it cannot attack
 	# other units ("taunt", BattleOps.attack_targets); direct attacks are not restricted.
 	t[147] = {"fusion": [{"stat_min": 20}, {"type": "Dark"}], "flags": ["taunt"],
@@ -861,8 +878,9 @@ static func _build() -> Dictionary:
 	t[181] = {"on": [trig("summoned", [{"op": "ap", "n": 1}]), trig("destroyed", [all_({"kind": "unit", "side": "self"}), st("$all", "burn", 12)])],
 		# 2026-12-03 (owner): "permanently gains +6 ATK" is for the rest of this Duel (`until` "game"): it survives
 		# Solomon leaving the Field.
-		"abilities": [abil("Exhaust a unit in this column: +1 Eternal and +6 ATK", [ch({"kind": "unit", "side": "self", "column": true, "not_self": true}, "u", false, "Exhaust one of your units in this column."),
-			{"op": "move", "target": "$u", "to": "exhaust"}, st("self", "eternal"), {"op": "stat", "target": "self", "atk": 6, "until": "game"}])]}
+		# 2026-12-07c sheet (K4): "to make this Unit permanently gain +4 ATK": +4 (was +6) and no Eternal any more.
+		"abilities": [abil("Exhaust a unit in this column: +4 ATK", [ch({"kind": "unit", "side": "self", "column": true, "not_self": true}, "u", false, "Exhaust one of your units in this column."),
+			{"op": "move", "target": "$u", "to": "exhaust"}, {"op": "stat", "target": "self", "atk": 4, "until": "game"}])]}
 	# Ultimate Dragon (2026-11-03): ?/?, the combined ATK/DEF of the units Tributed for its Fusion
 	# Summon (as Mirrorflesh 94; its Type stays none).
 	t[151] = {"fusion": [{"race": "Dragon"}, {"race": "Dragon"}, {"race": "Dragon"}], "abilities": [abil("Apply 10 Burn, 4 Poison or 1 Curse to a unit", [ch({"kind": "unit"}, "u"),

@@ -35,11 +35,15 @@ func test_recovery_phase_summon_enters_attack_without_a_stance_prompt() -> void:
 	assert_str(m.cards[u]["stance"]).is_equal("atk")
 
 
-func test_summon_command_asking_for_defense_is_refused() -> void:
+# F8 (owner, 7 Dec 2026): "Summon Defense" is a command of its own (it used to be refused, B3).
+func test_summon_command_asking_for_defense_enters_in_defense() -> void:
 	var m := TB.make()
 	var u := TB.card(m, 0, TB.WATER)
-	assert_str(m.submit(0, {"t": "summon", "uid": u, "stance": "def"})).is_equal(MatchEngine.SUMMON_ATTACK_ONLY)
-	assert_str(m.cards[u]["zone"]).is_equal("hand")
+	assert_str(m.submit(0, {"t": "summon", "uid": u, "stance": "def"})).is_empty()
+	assert_str(TB.choose(m, ["Front row, column 1"])).is_empty()
+	assert_str(TB.pend_kind(m)).is_empty()
+	assert_str(m.cards[u]["zone"]).is_equal("unit")
+	assert_str(m.cards[u]["stance"]).is_equal("def")
 
 
 func test_unit_summoned_in_setup_phase_can_change_to_defense_that_turn() -> void:
@@ -70,13 +74,14 @@ func test_unit_summoned_before_the_recovery_phase_still_cannot_change_stance_the
 	assert_str(m.submit(1, {"t": "stance", "uid": fresh})).is_equal(MatchEngine.STANCE_PHASE_ONLY)
 
 
-func test_summon_actions_offer_one_summon_button_without_a_stance() -> void:
+# F8 (owner, 7 Dec 2026): two summon actions, "Summon Attack" and "Summon Defense" (was one "Summon").
+func test_summon_actions_offer_summon_attack_and_summon_defense() -> void:
 	var m := TB.make()
 	var u := TB.card(m, 0, TB.WATER)
 	var acts := MatchView.actions_for(m, 0).filter(func(a): return a["t"] == "summon" and int(a["uid"]) == u)
-	assert_int(acts.size()).is_equal(1)
-	assert_str(String(acts[0]["label"])).is_equal("Summon")
-	assert_bool(acts[0].has("stance")).is_false()
+	assert_int(acts.size()).is_equal(2)
+	assert_array(acts.map(func(a): return [String(a["label"]), String(a["stance"]), a["ok"]])).is_equal(
+		[["Summon Attack", "atk", true], ["Summon Defense", "def", true]])
 
 
 func test_arcane_summon_enters_attack_without_a_stance_prompt() -> void:

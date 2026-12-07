@@ -61,6 +61,7 @@ func _build_stats(c: Dictionary) -> void:
 		var printed = c.get("printed_" + st)
 		var set_base = c.get("base_" + st)
 		var base = set_base if set_base != null else printed
+		box.show_base = shows_base(c, st)
 		box.set_values(c.get(st), base)
 		row.add_child(box)
 		_stat_boxes.append(box)
@@ -86,6 +87,22 @@ func _build_stats(c: Dictionary) -> void:
 			r.add_child(Gilt.body(String(p), 15, Gilt.MUTED))
 			v.add_child(r)
 		add_child(v)
+
+
+## Owner G7 (7 Dec 2026): whether the ATK / DEF box of `stat` ("atk" / "def") shows its base line. Only a
+## live card of a game (an instance uid) whose current value differs from its base (the base an effect set,
+## else the printed stat) does; outside a game (collection, deck builder, rewards, draft, log definitions) the
+## stats are the base, so no line repeats them.
+static func shows_base(c: Dictionary, stat: String) -> bool:
+	if int(c.get("uid", -1)) < 0:
+		return false
+	var printed = c.get("printed_" + stat)
+	var set_base = c.get("base_" + stat)
+	var base = set_base if set_base != null else printed
+	var cur = c.get(stat)
+	if cur == null or base == null:
+		return cur != base
+	return float(cur) != float(base)
 
 
 func _build_rules(c: Dictionary) -> void:
@@ -212,6 +229,6 @@ func _collect(n: Node, out: PackedStringArray) -> void:
 		out.append((n as GiltTag).text)
 	elif n is CardStatBox:
 		var b := n as CardStatBox
-		out.append("%s %s %s" % [b.label, b.value_text(), b.note_text()])
+		out.append(("%s %s %s" % [b.label, b.value_text(), b.note_text()]).strip_edges())
 	for ch in n.get_children():
 		_collect(ch, out)

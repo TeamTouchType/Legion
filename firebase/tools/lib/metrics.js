@@ -14,9 +14,11 @@
 //   game length       canonical active_ms (host wall clock, disconnect pauses excluded)
 //   turn time         game.turn_times [turn, seat, ms]: one observation per completed turn, from
 //                     the turn's start to the next turn's start (the opponent's responses inside it
-//                     count towards it), pauses excluded. Split by seat kind (human / bot), turn
-//                     number, mode, deck, and first / second player. v1 duels have no turn times
-//                     and are left out of the turn-time figures (never counted as zero).
+//                     count towards it), pauses excluded. Split by turn number, mode, deck, and
+//                     first / second player. v1 duels have no turn times and are left out of the
+//                     turn-time figures (never counted as zero).
+// Bot games (G1, owner 7 Dec 2026) are in no figure, whatever the filter asks: reconcile makes no
+// canonical game of them, and bot-mode drafts and rewards are skipped here too.
 // Every summary is {n, mean_ms, median_ms, p10_ms, p90_ms, min_ms, max_ms} (nulls when n = 0).
 'use strict';
 
@@ -24,8 +26,25 @@ const rate = (num, den) => ({ num, den, rate: den > 0 ? num / den : null });
 
 const DEFAULT_FILTER = { modes: ['lan', 'steam'], statuses: ['verified', 'provisional'] };
 
+/** True for a canonical game or raw record of a game against the bot (never counted, G1). */
+function isBot(x) {
+  if (!x) return false;
+  if (x.mode === 'bot') return true;
+  if (Array.isArray(x.seat_kinds) && x.seat_kinds.includes('bot')) return true;
+  const b = x.body;
+  return !!(b && typeof b === 'object' && b.flags && b.flags.bot === true);
+}
+
+/** `filter` with the defaults, and without the bot mode (G1: never counted, even when asked for). */
+function effectiveFilter(filter = {}) {
+  const f = { ...DEFAULT_FILTER, ...filter };
+  f.modes = (Array.isArray(f.modes) ? f.modes : DEFAULT_FILTER.modes).filter((m) => m !== 'bot');
+  return f;
+}
+
 function eligibleGames(games, f) {
   return Object.values(games).filter((g) => {
+    if (isBot(g)) return false;
     const st = g.status === 'local' ? 'local' : g.status;
     if (!f.statuses.includes(st)) return false;
     if (!f.modes.includes(g.mode)) return false;
@@ -114,12 +133,12 @@ function timingMetrics(games, detailById, f) {
     for (const [turn, seat, ms] of det.body.game.turn_times) {
       if (f.player && g.players[seat] !== f.player) continue;
       if (f.deck && decks[seat] !== f.deck) continue;
-      const kind = parts[seat] && parts[seat].kind === 'bot' ? 'bot' : 'human';
+      if (parts[seat] && parts[seat].kind === 'bot') continue;   // never reached: bot games are not eligible
       const order = g.first_player >= 0 ? (seat === g.first_player ? 'first' : 'second') : null;
-      obs.push({ turn: Number(turn), seat, ms: Number(ms), kind, mode: g.mode, deck: decks[seat] || null, order });
+      obs.push({ turn: Number(turn), seat, ms: Number(ms), mode: g.mode, deck: decks[seat] || null, order });
     }
   }
-  const humans = obs.filter((o) => o.kind === 'human');
+  const humans = obs;
   return {
     games_timed: timed.length, games_with_turn_times: withTurns, turn_observations: obs.length,
     game_length: {
@@ -130,7 +149,7 @@ function timingMetrics(games, detailById, f) {
       by_turns: groupSummaries(timed.map((g) => [String(Math.min(g.turns, MAX_TURN_NUMBER)), g.active_ms])),
     },
     turn_time: {
-      all: turnBlock(obs), human: turnBlock(humans), bot: turnBlock(obs.filter((o) => o.kind === 'bot')),
+      all: turnBlock(obs), human: turnBlock(humans),
       by_mode: groupSummaries(humans.map((o) => [o.mode, o.ms])),
       by_deck: groupSummaries(humans.map((o) => [o.deck, o.ms])),
       by_seat: groupSummaries(obs.map((o) => [String(o.seat), o.ms])),
@@ -161,7 +180,7 @@ function playerGames(games, detailById, f) {
  * catalog: [{id, category}] (every card, so never-used cards appear with zero counts).
  */
 function computeMetrics(env, catalog, filter = {}) {
-  const f = { ...DEFAULT_FILTER, ...filter };
+  const f = effectiveFilter(filter);
   const games = eligibleGames(env.games, f);
   const gameIds = new Set(games.map((g) => g.game_id));
   const detailById = {};
@@ -267,7 +286,7 @@ function computeMetrics(env, catalog, filter = {}) {
 
   // Drafts (not tied to a finished duel; abandoned drafts count too).
   for (const r of env.recs) {
-    if (r.kind !== 'draft' || !f.modes.includes(r.mode)) continue;
+    if (r.kind !== 'draft' || isBot(r) || !f.modes.includes(r.mode)) continue;
     for (const p of r.body.draft.picks) {
       const seen = new Set(p.offered.map(String));
       for (const k of seen) { const c = ensure(k); c.offer_opps++; c.offered_copies += Number((p.offered_counts || {})[k] || 0); }
@@ -276,7 +295,7 @@ function computeMetrics(env, catalog, filter = {}) {
   }
   // Rewards (separate from drafts).
   for (const r of env.recs) {
-    if (r.kind !== 'reward' || !f.modes.includes(r.mode)) continue;
+    if (r.kind !== 'reward' || isBot(r) || !f.modes.includes(r.mode)) continue;
     let offer = null;
     for (const a of r.body.reward.actions) {
       if (a.kind === 'type') { offer = a.offered.map(String); for (const k of new Set(offer)) ensure(k).reward_offer_opps++; }
@@ -316,4 +335,4 @@ function computeMetrics(env, catalog, filter = {}) {
   };
 }
 
-module.exports = { computeMetrics, rate, summary, histogram, timingMetrics, DEFAULT_FILTER };
+module.exports = { computeMetrics, rate, summary, histogram, timingMetrics, effectiveFilter, isBot, DEFAULT_FILTER };

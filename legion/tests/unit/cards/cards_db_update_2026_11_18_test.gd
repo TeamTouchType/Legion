@@ -586,9 +586,10 @@ func test_c181_solomon_gains_1_ap_on_summon() -> void:
 	assert_int(m.status_count(sol, "pierce")).is_equal(0)
 
 
-# 2026-11-24: +6 ATK (was +4); any unit of yours in its column (the one it protects here).
+# 2026-11-24: +6 ATK (was +4); any unit of yours in its column (the one it protects here). 2026-12-07c: +4 ATK and
+# no Eternal.
 # @cards 181
-func test_c181_solomon_exhausts_the_unit_it_protects_for_eternal_and_6_atk() -> void:
+func test_c181_solomon_exhausts_the_unit_it_protects_for_4_atk() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, SOLOMON, 0)
 	var behind := TB.unit(m, 0, MAGE, 3)
@@ -596,8 +597,8 @@ func test_c181_solomon_exhausts_the_unit_it_protects_for_eternal_and_6_atk() -> 
 	assert_str(TB.choose_uids(m, [behind])).is_equal("")
 	_answer_all(m)
 	assert_str(String(m.cards[behind]["zone"])).is_equal("exhaust")
-	assert_int(m.status_count(sol, "eternal")).is_equal(1)
-	assert_int(m.atk_of(sol)).is_equal(24 + 6)
+	assert_int(m.status_count(sol, "eternal")).is_equal(0)
+	assert_int(m.atk_of(sol)).is_equal(24 + 4)
 
 
 # 2026-11-24 (owner): "Exhaust a Unit in this Column": one of yours in its column, the unit protecting it too.

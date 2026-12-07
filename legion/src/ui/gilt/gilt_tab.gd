@@ -9,6 +9,13 @@ var active := false:
 		active = v
 		queue_redraw()
 var _hover := false
+## Extra click and hover area around the button, px each side (x, y): the button looks the same size but
+## takes the pointer from further out (owner B11, 7 Dec 2026). The parent must not clip its children.
+var hit_margin := Vector2.ZERO
+
+
+func _has_point(p: Vector2) -> bool:
+	return Rect2(-hit_margin, size + hit_margin * 2.0).has_point(p)
 
 
 func _init(p_text: String = "", p_active: bool = false) -> void:

@@ -42,6 +42,8 @@ def make_zip(path, drop=(), binary=UNIVERSAL, pck_paths=GOOD_PCK_PATHS, app=expo
                 continue
             if name.endswith("Contents/MacOS/" + app):
                 z.writestr(name, binary)
+            elif name.endswith("Contents/MacOS/" + app + export_all.LAUNCHER_SUFFIX):
+                z.writestr(name, UNIVERSAL)
             elif name.endswith(".pck"):
                 z.writestr(name, make_pck(pck_paths))
             else:
@@ -49,6 +51,26 @@ def make_zip(path, drop=(), binary=UNIVERSAL, pck_paths=GOOD_PCK_PATHS, app=expo
 
 
 class ExportAllTest(unittest.TestCase):
+    def test_macos_zip_without_the_overlay_launcher_is_refused(self):
+        # Arrange (owner, 7 Dec 2026: the launcher adds the Steam overlay when Legion is opened from Finder)
+        launcher = "Legion-playtest-%s.app/Contents/MacOS/Legion-playtest-launch" % VER
+        make_zip(self.zip, drop=(launcher,))
+        # Act
+        problems = export_all.check_macos_zip(self.zip, export_all.PLAYTEST_APP, VER)
+        # Assert
+        self.assertIn("missing " + launcher, problems)
+
+    def test_the_overlay_launcher_source_adds_steams_overlay_and_execs_the_game(self):
+        # Arrange
+        with open(export_all.LAUNCHER_SRC, encoding="utf-8") as f:
+            src = f.read()
+        # Act / Assert: it inserts Steam's overlay library, keeps one already set (Steam launched us), then execs
+        self.assertIn("gameoverlayrenderer.dylib", src)
+        self.assertIn("DYLD_INSERT_LIBRARIES", src)
+        self.assertIn("strstr(current, OVERLAY_NAME) == NULL", src)
+        self.assertIn("execv(game, argv)", src)
+        self.assertIn('#define SUFFIX "%s"' % export_all.LAUNCHER_SUFFIX, src)
+
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)

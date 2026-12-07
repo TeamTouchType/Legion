@@ -50,8 +50,8 @@ func test_pile_row_has_no_inspect_button_and_no_right_click_hint() -> void:
 	var texts := []
 	_buttons(row, texts)
 	assert_array(texts).not_contains(["Inspect"])
-	assert_str(row.tooltip_text).is_not_empty()
-	assert_str(row.tooltip_text).not_contains("Right-click")
+	# Owner (7 Dec 2026): no text tooltip at all; hovering floats the card's rules back beside the panel.
+	assert_str(row.tooltip_text).is_empty()
 
 
 ## Design review #91: a pile row is a compact summary (name, Type, "ATK / DEF"). J3 (owner, 22 Oct):
@@ -124,3 +124,18 @@ func test_catalogue_preview_has_no_inspect_button() -> void:
 	var texts := []
 	_buttons(s, texts)
 	assert_array(texts).not_contains(["Inspect"])
+
+
+func test_hovering_a_pile_row_floats_its_rules_back_beside_the_panel() -> void:
+	# Owner (7 Dec 2026): the draft pane's card back popup instead of the old text tooltip.
+	var row := await _open_spent()
+	row.mouse_entered.emit()
+	var pv := gs.details.shown_row_preview()
+	assert_object(pv).is_not_null()
+	assert_float(pv.flip_t).is_equal(1.0)
+	assert_int(int(pv.view.get("uid", -2))).is_equal(int(row.get_meta("uid")))
+	# Left of the side panel, inside the screen.
+	assert_float(pv.get_global_rect().end.x).is_less_equal(gs.details.pile_scroll.get_global_rect().position.x)
+	assert_bool(gs.get_global_rect().encloses(pv.get_global_rect())).is_true()
+	row.mouse_exited.emit()
+	assert_object(gs.details.shown_row_preview()).is_null()

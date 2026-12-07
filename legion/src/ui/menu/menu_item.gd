@@ -3,7 +3,8 @@ extends GiltNavItem
 ## One entry of the main menu's top level (main-menu.png): the Gilt nav item at 22 px (Cinzel, 3 px
 ## tracking, 24 px inset) with an italic sub line only where it carries real data ("Best of 3 ·
 ## Custom decks", "3 saved decks", "148 / 235 cards"). Hover and the shown item: the gold wash fading
-## right with the 2 px gold bar (GiltNavItem). Its click is the gold click_primary (Sfx's button
+## right with the 2 px gold bar (GiltNavItem); owner B13: the wash grows from the left edge to full width
+## in 0.3 s and shrinks back on exit. Its click is the gold click_primary (Sfx's button
 ## hook knows MenuItem by `label_text`); a muted item labelled Back plays the back sound.
 
 const DEFAULT_SIZE := 22
@@ -22,6 +23,7 @@ func _init(t: String = "", size_px: int = DEFAULT_SIZE, is_muted: bool = false, 
 	pad_y = 10.0   # main-menu.png: 80 px from item to item (74 + 6)
 	title_track = 3.0
 	name = "Item_" + t.replace(" ", "")
+	grow_wash = true   # B13: the hover wash grows from the left edge
 	Sfx.install_button_sounds()
 	_refit()
 

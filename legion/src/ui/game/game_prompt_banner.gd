@@ -63,7 +63,9 @@ const MENTION_CARD_MIN := 38.0
 const MENTION_CARD_TOP := Vector2(36, 54)
 ## Card width of the strip in a short side column (compact), and the rules lines of a responding card.
 const MENTION_CARD_COMPACT := 42.0
-const RESPONSE_LINES := 2
+## O5: the rules lines of a responding card (its effect reads in full; compact: RESPONSE_LINES_COMPACT).
+const RESPONSE_LINES := 9
+const RESPONSE_LINES_COMPACT := 4
 ## Name size under a strip card, and the smallest it shrinks to so a long word fits.
 const MENTION_NAME_PX := 12
 const MENTION_NAME_MIN_PX := 9
@@ -73,9 +75,53 @@ const RESPONSE_NAME_PX := 14
 const MENTION_ARROW_W := 22.0
 ## Option labels that decline a choice: always the last button, below the accepting ones (G03).
 const DECLINE_LABELS := ["Pass", "No", "Skip"]
-## D13: tooltips of a Trap window's two declining answers.
-const SKIP_TIP := "Let this one go. You are asked again at the next chance to respond."
-const PASS_TURN_TIP := "Stop offering me Traps until this turn ends."
+## O5 (owner, 7 Dec 2026): a responding card's answer reads "Activate" on one line; the card's effect
+## text shows beside the card in the prompt, so the button needs no tooltip (no prompt button has one).
+const ACTIVATE_LABEL := "Activate"
+## F11 / O6 (owner, 7 Dec 2026): a declining answer is a full-width Gilt box on its own line, the
+## plain Skip a bigger one (SKIP_H, SKIP_PX) than "Skip for the rest of this turn" (PASS_TURN_H).
+const SKIP_H := 40.0
+const SKIP_PX := 14
+const PASS_TURN_H := 34.0
+const PASS_TURN_PX := 15
+## O16 (owner, 7 Dec 2026): a multi-pick's Confirm (materials, costs) is a full-width gold banner.
+const CONFIRM_H := 42.0
+const CONFIRM_PX := 15
+## O19 (owner, 7 Dec 2026): long choices (a card list from a pile, a declared card name, many option
+## buttons) sit in the prompt pane and scroll there; the scroll never gets shorter than this.
+const SCROLL_MIN_H := 150.0
+## O19: the card well's gap and the largest / smallest width of its cards. B22 (owner, 7 Dec 2026): the
+## list is one card wide, each card as wide as the pane allows (WELL_CARD_MAX caps it in a wide window).
+const WELL_GAP := 12.0
+const WELL_CARD_MAX := 236.0
+const WELL_CARD_MIN := 84.0
+## B21: room (px) kept clear on each side of a well card for its pulsing selection corners and the
+## hover grow (the scroll clips anything wider).
+const WELL_EDGE := 12.0
+## B18 / B22: a hovered well card grows by this factor (WELL_HOVER_S seconds); its details show in the
+## right pane. Static under Reduce motion.
+const WELL_HOVER_SCALE := 1.035
+const WELL_HOVER_S := 0.16
+## B22: the list's section header of each source when an effect picks from more than one, in this
+## order. A card's zone -> its source key; the opponent's sources are prefixed (THEIR_PREFIX).
+const SOURCE_ZONES := {"hand": "Hand", "unit": "Field", "backrow": "Field", "power": "Field", "spent": "Spent",
+	"draw": "Draw", "extra": "Extra", "exhaust": "Exhaust"}
+const SOURCE_ORDER := ["Hand", "Field", "Spent", "Draw", "Extra", "Exhaust"]
+const THEIR_PREFIX := "Opponent's "
+const SOURCE_HEAD_PX := 12
+## B23 (owner, 7 Dec 2026): the Trap prompt's top section: the triggering card and my Trap side by side
+## with a small chevron between, filling the pane's width. The largest card width in the side column,
+## in a short (compact) column, and the chevron's width.
+const TRAP_CARD_MAX := 118.0
+const TRAP_CARD_COMPACT := 76.0
+const TRAP_CHEVRON_W := 20.0
+## B23: the role caption of my responding card, and the size of the effect text under the cards.
+const RESPONSE_ROLE := "Your response"
+const EFFECT_PX := 14
+## B23: the cards' entrance (s): each fades and settles from TRAP_INTRO_SCALE, one after the other.
+const TRAP_INTRO_S := 0.22
+const TRAP_INTRO_STAGGER := 0.09
+const TRAP_INTRO_SCALE := 0.9
 ## Prompt kinds whose options are a vertical list (accept first, decline last) rather than a flow.
 const LIST_KINDS := ["trap_response", "confirm", "order", "transform"]
 ## L23: the Transform prompt's explanation line.
@@ -101,7 +147,8 @@ const STATUS_ANCHOR_MS := 1500
 ## G03: caption under each card of the response strip, by role.
 const ROLE_CAPTIONS := {"attacker": "Attacker", "target": "Target", "summoned": "Summoned",
 	"activated": "Activated", "destroyed": "Destroyed", "direct": "Direct attack",
-	"transform_from": "Now", "transform_to": "Transforms into"}   # L23: the Transform prompt
+	"transform_from": "Now", "transform_to": "Transforms into",   # L23: the Transform prompt
+	"response": RESPONSE_ROLE}                                    # B23: my responding Trap
 
 ## The host screen this component works on.
 var gs: GameScreen
@@ -113,8 +160,8 @@ var banner_title: Label
 var banner_name: Label
 ## Banner explanatory text.
 var banner_sub: RichTextLabel
-## Banner buttons (skip, confirm ...).
-var banner_btns: HFlowContainer
+## The answers that stay under the choice area: a multi-pick's Confirm (O16), a pick's non-card options.
+var banner_btns: VBoxContainer
 ## Row under the buttons holding the Cancel button (L6, owner 2026-11-05: a real Secondary-family
 ## button as wide as the panel, quieter than the gold answers; it replaced design review #34's link).
 var cancel_row: HBoxContainer
@@ -150,13 +197,33 @@ var _mentions_top := false
 ## G03: option buttons of a response, yes / no or ordering prompt, one per row, the declining
 ## option (Pass, No, Skip) always last, below the accepting ones.
 var banner_list: VBoxContainer
-## The trap response's Skip / Skip-for-the-turn pair (D13): side by side, stacked when the first
-## button's share of the row is narrower than its label (pair_fits).
+## Kept for callers: the old side-by-side Skip pair (O6: each declining answer now has its own line).
 var decline_pair: BoxContainer
-## Tray offering pile cards for a choice (a HousePanel).
+## F11 / O6: the declining answers (Skip, No, Skip for the rest of this turn), one per line under the
+## choice area, never scrolled away. B24 (owner, 7 Dec 2026): a Trap prompt's Activate heads this column,
+## directly above Skip (outside the dark card well).
+var decline_col: VBoxContainer
+## O19: the scrolling choice area of the pane (option buttons, the Type grid, the card well) and its
+## column; `_scroll_avail` is the most height the whole pane may take where it stands.
+var choice_area: ScrollArea
+var choice_col: VBoxContainer
+var _scroll_avail: float = 100000.0
+## O19: the card well of a choice among cards that are on no board zone or Hand (a pile, a declared
+## card name): an engraved well in the pane's choice area (it was a separate box over the board).
 var tray: PanelContainer
-## Container of the tray cards.
+## Container of the well's cards (a lead spacer, then the card grid).
 var tray_box: VBoxContainer
+## B22: what the card list was last built from (the choice and its offered cards); a re-render of the
+## same list (a pick in a multi-choice) updates the marks in place, so hover and scroll stay put.
+var _tray_key: int = 0
+## B23: the Trap prompt whose cards last played their entrance (it plays once per prompt).
+var _trap_intro_pid: int = -2
+## B18 (owner, 7 Dec 2026): the pane card whose details the right pane shows while it is hovered, and the
+## selection and log card it stands in for (restored when the hover ends).
+var _peek_w: CardWidget = null
+var _peeking := false
+var _peek_sel: int = -1
+var _peek_log: Dictionary = {}
 ## Notice that the opponent is responding (WaitNotice, L16).
 var wait_chip: Control
 ## Text of the wait notice (its dots animate: WaitingDots).
@@ -232,41 +299,69 @@ func build() -> void:
 	cost_pips = CostPips.new()
 	cost_pips.visible = false
 	bcol.add_child(cost_pips)
+	# O19: the choice area scrolls inside the pane when its content is taller than the room left.
+	choice_area = ScrollArea.new()
+	choice_area.name = "ChoiceArea"
+	choice_area.visible = false
+	choice_area.mouse_filter = Control.MOUSE_FILTER_PASS
+	for f in [choice_area._top, choice_area._bot]:
+		f.tint = Color(Gilt.MODAL_FILL, 0.97)
+	bcol.add_child(choice_area)
+	choice_col = VBoxContainer.new()
+	choice_col.name = "ChoiceColumn"
+	choice_col.add_theme_constant_override("separation", 6)
+	choice_area.set_content(choice_col)
+	choice_col.minimum_size_changed.connect(_update_scroll_min)
 	banner_flow = HFlowContainer.new()
 	banner_flow.add_theme_constant_override("h_separation", 6)
 	banner_flow.add_theme_constant_override("v_separation", 6)
-	bcol.add_child(banner_flow)
+	choice_col.add_child(banner_flow)
 	type_grid = GridContainer.new()
 	type_grid.add_theme_constant_override("h_separation", TYPE_GRID_SEP)
 	type_grid.add_theme_constant_override("v_separation", 6)
 	type_grid.visible = false
-	bcol.add_child(type_grid)
+	choice_col.add_child(type_grid)
 	banner_list = VBoxContainer.new()
 	banner_list.add_theme_constant_override("separation", 6)
 	banner_list.visible = false
-	bcol.add_child(banner_list)
-	banner_btns = HFlowContainer.new()
-	banner_btns.add_theme_constant_override("h_separation", 6)
-	banner_btns.add_theme_constant_override("v_separation", 6)
+	choice_col.add_child(banner_list)
+	# F02-10 / O19: the card well: cards offered only for this choice; click a card to choose it.
+	tray = PanelContainer.new()
+	tray.name = "CardWell"
+	# A recessed Gilt well: darker than the plate, a faint gold hairline.
+	var wsb := StyleBoxFlat.new()
+	wsb.bg_color = Color(0.02, 0.016, 0.013, 0.62)
+	wsb.border_color = Gilt.LINE_FAINT
+	wsb.set_border_width_all(1)
+	wsb.set_corner_radius_all(3)
+	wsb.anti_aliasing = true
+	wsb.content_margin_left = 9
+	wsb.content_margin_right = 9
+	wsb.content_margin_top = 6
+	wsb.content_margin_bottom = 10
+	tray.add_theme_stylebox_override("panel", wsb)
+	tray.visible = false
+	tray.mouse_filter = Control.MOUSE_FILTER_PASS
+	tray.add_to_group(GameHoverController.MODAL_GROUP)   # FB-13: nothing behind it hovers
+	choice_col.add_child(tray)
+	tray_box = VBoxContainer.new()
+	tray_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray_box.add_theme_constant_override("separation", 0)
+	tray_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray.add_child(tray_box)
+	banner_btns = VBoxContainer.new()
+	banner_btns.name = "AnswerColumn"
+	banner_btns.add_theme_constant_override("separation", 6)
 	bcol.add_child(banner_btns)
+	decline_col = VBoxContainer.new()
+	decline_col.name = "DeclineColumn"
+	decline_col.add_theme_constant_override("separation", 6)
+	decline_col.visible = false
+	bcol.add_child(decline_col)
 	cancel_row = HBoxContainer.new()
 	cancel_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	cancel_row.visible = false
 	bcol.add_child(cancel_row)
-	# F02-10 pile tray: cards offered only for this choice; click a card to choose it.
-	tray = HousePanel.new("Choose a card", "", Vector2(TRAY_PAD, TRAY_PAD), 8)
-	tray.visible = false
-	tray.z_index = UiLayers.TRAY
-	tray.add_to_group(GameHoverController.MODAL_GROUP)   # FB-13: nothing behind it hovers
-	gs.add_child(tray)
-	var tsc := ScrollContainer.new()
-	tsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tsc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	(tray as HousePanel).body.add_child(tsc)
-	tray_box = VBoxContainer.new()
-	tray_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tray_box.add_theme_constant_override("separation", 8)
-	tsc.add_child(tray_box)
 	transform_compare = TransformCompare.new()
 	gs.add_child(transform_compare)
 
@@ -320,14 +415,73 @@ func _build_subject(col: VBoxContainer) -> void:
 var lead_row: HBoxContainer
 
 
-## Hovering the source card shows it in the Card Details panel (as hovering it on the field does), unless
-## a selected card or an open pile list holds the panel.
+## Hovering the source card shows it in the Card details panel (B18: as every card of the pane does).
 func _peek_subject(on: bool) -> void:
-	if gs.selected_uid != -1 or gs.details.pile_zone != "":
+	peek_card(subject_card, on)
+
+
+## B18 (owner, 7 Dec 2026): hovering a card of the prompt pane (the source card, the Trap prompt's cards,
+## the card list) shows it in the right pane's Card details, the tab coming forward as for a hovered
+## board card. A pane card outranks the selected card while hovered (the acting card stays selected
+## through its own prompt, and would otherwise hold the panel); the selection and any log card come back
+## when the hover ends. An open pile list keeps the panel, and a hidden card shows nothing.
+func peek_card(w: CardWidget, on: bool) -> void:
+	if gs == null or gs.details == null:
 		return
-	gs.details.log_card = subject_card.view.duplicate() if on and not subject_card.view.is_empty() else {}
-	gs.details.details_sig = ""
+	if not on:
+		if _peeking and w == _peek_w:
+			end_peek()
+		return
+	if not is_instance_valid(w) or not can_peek(w.view) or gs.details.pile_zone != "":
+		return
+	if not _peeking:
+		_peeking = true
+		_peek_sel = gs.selected_uid
+		_peek_log = gs.details.log_card
+	_peek_w = w
+	gs.selected_uid = -1
+	gs.details.log_card = w.view.duplicate()
 	gs.details.render()
+
+
+## B18: ends the pane card's peek: the selected card (when still in play) or the log card shows again.
+func end_peek() -> void:
+	if not _peeking:
+		return
+	_peeking = false
+	_peek_w = null
+	if gs.selected_uid == -1 and _peek_sel != -1 and not gs.details.find_card(_peek_sel).is_empty():
+		gs.selected_uid = _peek_sel
+	gs.details.log_card = _peek_log
+	_peek_sel = -1
+	_peek_log = {}
+	gs.details.render()
+
+
+## B18: the pane card hovered right now (its details show), or null.
+func peeked() -> CardWidget:
+	return _peek_w if _peeking and is_instance_valid(_peek_w) else null
+
+
+## B18: whether a pane card of view `v` shows its details on hover: a card this seat may see.
+static func can_peek(v: Dictionary) -> bool:
+	return not v.is_empty() and not bool(v.get("hidden", false)) and v.has("name")
+
+
+## B18: a pane card that was rebuilt under a still pointer (a pick in a multi-choice re-renders the pane)
+## takes the peek over, so the right pane keeps showing it; a peek whose card is gone ends.
+func _repeek() -> void:
+	if not is_instance_valid(gs) or not gs.is_inside_tree() or not ctx_banner.visible:
+		return
+	if _peeking and is_instance_valid(_peek_w) and _peek_w.is_inside_tree():
+		return
+	var mouse := ctx_banner.get_global_mouse_position()
+	for w in ctx_banner.find_children("*", "CardWidget", true, false):
+		var cw := w as CardWidget
+		if cw.is_visible_in_tree() and cw.get_global_rect().has_point(mouse) and can_peek(cw.view):
+			peek_card(cw, true)
+			return
+	end_peek()
 
 
 ## F05: the visible card my choice `pd` is about, or {}: the card a placement prompt names (a
@@ -460,6 +614,9 @@ func _render_mentions(pd: Dictionary) -> void:
 		mention_row.visible = false
 		respond_col.visible = true
 		return
+	if String(pd.get("kind", "")) == "trap_response":
+		_render_trap(pd, cause, resp)
+		return
 	for i in cause.size():
 		var e: Dictionary = cause[i]
 		if i > 0:
@@ -472,38 +629,120 @@ func _render_mentions(pd: Dictionary) -> void:
 			arrow.tooltip_text = "attacks" if arrow.attack else ""
 			mention_row.add_child(arrow)
 		mention_row.add_child(_mention_figure(e))
-	if _in_top_strip:
-		# The compact top-strip panel: one row, the responding cards after a divider.
-		for e in resp:
-			if mention_row.get_child_count() > 0:
-				var div := ColorRect.new()
-				div.color = Color(UIStyle.BRONZE, 0.55)
-				div.custom_minimum_size = Vector2(1, 0)
-				div.size_flags_vertical = Control.SIZE_FILL
-				div.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				div.set_meta("divider", true)
-				mention_row.add_child(div)
-			mention_row.add_child(_mention_figure(e))
-		resp = []
 	mention_row.visible = mention_row.get_child_count() > 0
-	if not resp.is_empty():
-		if not cause.is_empty():
-			var rule := ColorRect.new()
-			rule.color = Color(UIStyle.BRONZE, 0.55)
-			rule.custom_minimum_size = Vector2(0, 1)
-			rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			respond_col.add_child(rule)
-		var cap := UIStyle.label("YOUR RESPONSE" if resp.size() == 1 else "YOUR RESPONSES", 10, UIStyle.MUTED)
-		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		respond_col.add_child(cap)
+	respond_col.visible = false
+
+
+## B23: the cause entry a Trap prompt shows as its triggering card: the attacker of an attack, else the
+## card summoned, activated or destroyed (the first cause the event lists); {} when there is none.
+static func trap_trigger(cause: Array) -> Dictionary:
+	for e in cause:
+		if not String(e.get("role", "")) in ["target", "direct"]:
+			return e
+	return {}
+
+
+## B23 (owner, 7 Dec 2026): the Trap prompt's top section: the triggering card on the left, a small chevron,
+## my responding Trap on the right (several responding Traps sit side by side), each with its role and
+## its name under it, filling the pane's width; under them only the Trap's effect text (no Condition, no
+## "On Activation" caption). The Activate answer is not in this well (B24: it heads the answers below).
+## The top-strip fallback shows the cards alone.
+func _render_trap(pd: Dictionary, cause: Array, resp: Array) -> void:
+	var trig := trap_trigger(cause)
+	var figs: Array = []
+	if not trig.is_empty():
+		figs.append(_mention_figure(trig, true))
+		mention_row.add_child(figs[0])
+	for e in resp:
+		if mention_row.get_child_count() == 1 and not trig.is_empty():
+			var ch := TrapChevron.new()
+			ch.custom_minimum_size = Vector2(TRAP_CHEVRON_W, 0)
+			ch.size_flags_vertical = Control.SIZE_FILL
+			mention_row.add_child(ch)
+			figs.append(ch)
+		var f := _mention_figure(e, true)
+		mention_row.add_child(f)
+		figs.append(f)
+	mention_row.visible = mention_row.get_child_count() > 0
+	if not _in_top_strip:
+		var texts := []
 		for e in resp:
-			respond_col.add_child(_response_row(e))
-	respond_col.visible = not resp.is_empty()
+			var t := response_effect_text(e.get("card", {}))
+			if t != "":
+				texts.append([String((e.get("card", {}) as Dictionary).get("name", "")), t])
+		if not texts.is_empty():
+			var rule := GiltRule.new(true, true, 7.0)
+			rule.set_meta("effect_rule", true)
+			respond_col.add_child(rule)
+		for pair in texts:
+			if texts.size() > 1:
+				# Several Traps may answer: each effect under its Trap's name.
+				var nm := Gilt.heading(String(pair[0]), 12, Gilt.GOLD_HI, 1.0)
+				nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				nm.autowrap_mode = TextServer.AUTOWRAP_WORD
+				nm.custom_minimum_size = Vector2(40, 0)
+				respond_col.add_child(nm)
+			var l := Gilt.body(String(pair[1]), EFFECT_PX, Gilt.PARCH, true)
+			l.name = "TrapEffect"
+			l.set_meta("effect_text", true)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.custom_minimum_size = Vector2(40, 0)
+			l.max_lines_visible = RESPONSE_LINES
+			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			respond_col.add_child(l)
+	respond_col.visible = respond_col.get_child_count() > 0
+	var pid := int(pd.get("id", -1))
+	if pid != _trap_intro_pid:
+		_trap_intro_pid = pid
+		_trap_intro(figs)
+
+
+## B23: the Trap prompt's cards come in one after another (a fade and a short settle from
+## TRAP_INTRO_SCALE), the chevron between them. Nothing moves under Reduce motion.
+func _trap_intro(figs: Array) -> void:
+	if UIStyle.reduce_motion:
+		return
+	for i in figs.size():
+		var f := figs[i] as Control
+		f.modulate.a = 0.0
+		var tw := f.create_tween()
+		tw.tween_interval(TRAP_INTRO_STAGGER * i)
+		tw.tween_property(f, "modulate:a", 1.0, TRAP_INTRO_S).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		for n in f.get_children():
+			if n is CardWidget:
+				var cw := n as CardWidget
+				cw.scale = Vector2.ONE * TRAP_INTRO_SCALE
+				var st := cw.create_tween()
+				st.tween_interval(TRAP_INTRO_STAGGER * i)
+				st.tween_property(cw, "scale", Vector2.ONE, TRAP_INTRO_S + 0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## B23: the effect text of a responding card `c` as the Trap prompt shows it: its rules without the
+## Condition (the prompt is that condition met) and without the "On Activation" caption; any other section
+## keeps its caption. "" when the card has no effect text.
+static func response_effect_text(c: Dictionary) -> String:
+	var parts: Array = c.get("text_parts", [])
+	var lines := []
+	if parts.is_empty():
+		for ln in String(c.get("text", "")).split("\n", false):
+			var t := String(ln).strip_edges()
+			if t.begins_with(MatchView.PART_CONDITION + ":"):
+				continue
+			lines.append(t.trim_prefix(MatchView.PART_ACTIVATION + ":").strip_edges())
+	else:
+		for p in parts:
+			var k := String(p.get("k", ""))
+			var t := String(p.get("t", "")).strip_edges()
+			if k == MatchView.PART_CONDITION or t == "":
+				continue
+			lines.append(t if k == MatchView.PART_ACTIVATION else "%s: %s" % [k, t])
+	return "\n".join(lines).strip_edges()
 
 
 ## A card of the response strip with its role and name beneath (a direct attack is a plain token
-## for the defending player). Right-click a visible card to inspect it.
-func _mention_figure(e: Dictionary) -> Control:
+## for the defending player). Right-click a visible card to inspect it. `peek` (B18, the Trap prompt's
+## cards): hovering the card shows it in the right pane instead of a tooltip.
+func _mention_figure(e: Dictionary, peek: bool = false) -> Control:
 	var role := String(e.get("role", ""))
 	var fig := VBoxContainer.new()
 	fig.add_theme_constant_override("separation", 1)
@@ -535,17 +774,35 @@ func _mention_figure(e: Dictionary) -> Control:
 			w.show_tooltip = false
 		var hidden := bool(c.get("hidden", false)) or not c.has("name")
 		nm = ("Set Spell/Trap" if String(c.get("zone", "")) == "backrow" else "Hidden card") if hidden else String(c.get("name", ""))
-		# D11: the card's effect (the rich tooltip), headed by its role; a hidden card names only its role.
-		w.tooltip_text = ("%s: %s" % [ROLE_CAPTIONS.get(role, role.capitalize()), nm]) if hidden \
-			else "%s\n%s" % [ROLE_CAPTIONS.get(role, role.capitalize()), CardWidget.tooltip_for(c)]
+		if peek:
+			# B18: the right pane shows the card while it is hovered (no tooltip).
+			w.show_tooltip = false
+			w.tooltip_text = ""
+			w.mouse_entered.connect(func(): peek_card(w, true))
+			w.mouse_exited.connect(func(): peek_card(w, false))
+			CardShadow.attach(w, 10.0, 4.0, Color(0, 0, 0, 0.7))
+		else:
+			# D11: the card's effect (the rich tooltip), headed by its role; a hidden card names only its role.
+			w.tooltip_text = ("%s: %s" % [ROLE_CAPTIONS.get(role, role.capitalize()), nm]) if hidden \
+				else "%s\n%s" % [ROLE_CAPTIONS.get(role, role.capitalize()), CardWidget.tooltip_for(c)]
 		fig.add_child(w)
+	if peek:
+		var gap := Control.new()   # B23: a little air between the card and its caption
+		gap.custom_minimum_size = Vector2(0, 5)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fig.add_child(gap)
 	var cap := "TARGET" if role == "direct" else String(ROLE_CAPTIONS.get(role, role.capitalize())).to_upper()
-	var role_l := UIStyle.label(cap, 10, UIStyle.MUTED)
+	# B23: the Trap prompt's captions in the Gilt eyebrow (the pane's own "YOUR DECISION" face), my Trap's in
+	# gold. Only one label is ever made (a replaced one would be left unparented).
+	var role_l: Label = Gilt.eyebrow(cap, 11, Gilt.GOLD if role == "response" else Gilt.MUTED, 2.0) if peek \
+		else UIStyle.label(cap, 10, UIStyle.MUTED)
 	role_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	role_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	role_l.set_meta("role_caption", true)
 	fig.add_child(role_l)
 	# The name wraps onto a second line before it is cut (the full name is its tooltip).
-	var name_l := UIStyle.label(nm, MENTION_NAME_PX, UIStyle.GOLD_HI, true, true)
+	var name_l: Label = Gilt.heading(nm, MENTION_NAME_PX + 1, Gilt.GOLD_L, 1.0) if peek \
+		else UIStyle.label(nm, MENTION_NAME_PX, UIStyle.GOLD_HI, true, true)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD     # between words only ("Radablast" never splits)
 	name_l.set_meta("name", true)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -649,66 +906,41 @@ func _transform_glow(w: CardWidget, on: bool) -> void:
 	tw.tween_property(w, "fx_glow", Color(TransformGlyph.COLOR, 0.85 if on else 0.0), UIStyle.motion("hover" if on else "hover_out"))
 
 
-## A card of mine that may respond: the card, its name and the start of its rules text (like the
-## card strip, F05).
-func _response_row(e: Dictionary) -> Control:
-	var c: Dictionary = e["card"]
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var w := CardWidget.new().setup(pane_view(c), "mini")
-	w.auto_hover = false
-	w.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	w.set_meta("mention", true)
-	w.set_meta("response", true)
-	w.right_pressed.connect(func(cw): gs.inspect.inspect_widget(cw))
-	row.add_child(w)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(v)
-	var nm := UIStyle.label(String(c.get("name", "")), 14, UIStyle.GOLD_HI, true, true)
-	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD
-	nm.set_meta("rname", true)
-	v.add_child(nm)
-	var txt := String(c.get("text", "")).strip_edges()
-	# Design review #36: a card without rules shows its name only (no "No rules text." line).
-	var t := UIStyle.label(txt, 12, UIStyle.TEXT, true)
-	t.set_meta("empty", txt == "")
-	t.visible = txt != ""
-	t.max_lines_visible = RESPONSE_LINES
-	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	t.tooltip_text = txt
-	t.mouse_filter = Control.MOUSE_FILTER_PASS
-	t.set_meta("rules", true)
-	v.add_child(t)
-	return row
-
-
 ## G03: sizes the response strip for a panel `w` wide. The figures share the row (each card no
 ## larger than MENTION_CARD_MAX, the names wrapping in the figure's share); `compact` (a short side
-## column) and the top strip use smaller cards, and the responding card's rules text then hides.
+## column) and the top strip use smaller cards. B23: the Trap prompt's cards (a TrapChevron between
+## them) split the well's whole width, up to TRAP_CARD_MAX each, and its effect text shortens when compact.
 func _fit_mentions(w: float, compact: bool = false) -> void:
 	if mention_box == null or not _has_mentions:
 		return
-	var content := w - (ctx_banner as HousePanel).chrome_size().x - 12.0
+	var sb := mention_box.get_theme_stylebox("panel")
+	var trap := mention_row.get_children().any(func(n): return n is TrapChevron) \
+		or String(gs.pending().get("kind", "")) == "trap_response"
+	var content := w - (ctx_banner as HousePanel).chrome_size().x - (sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT) if trap else 12.0)
 	var figs := mention_row.get_children().filter(func(n): return n.has_meta("role"))
 	var arrows := mention_row.get_children().filter(func(n): return n is MentionArrow).size()
+	var chevrons := mention_row.get_children().filter(func(n): return n is TrapChevron).size()
 	var divs := mention_row.get_children().filter(func(n): return n.has_meta("divider")).size()
+	var sep := float(mention_row.get_theme_constant("separation"))
 	var share := content
-	if not figs.is_empty():
+	if not figs.is_empty() and trap:
+		share = floorf((content - chevrons * TRAP_CHEVRON_W - (mention_row.get_child_count() - 1) * sep) / figs.size())
+	elif not figs.is_empty():
 		share = floorf((content - arrows * (MENTION_ARROW_W + 4.0) - divs * 5.0) / figs.size()) - 4.0
 	var top_c := MENTION_CARD_TOP.x if _in_top_strip else (MENTION_CARD_COMPACT if compact else MENTION_CARD_MAX)
-	var cw := clampf(share - 8.0, MENTION_CARD_MIN, top_c)
-	var sz := Vector2(cw, roundf(cw * 1.5))
+	if trap:
+		top_c = MENTION_CARD_TOP.x if _in_top_strip else (TRAP_CARD_COMPACT if compact else TRAP_CARD_MAX)
+	var cw := clampf(share - (6.0 if trap else 8.0), MENTION_CARD_MIN, top_c)
+	var sz := Vector2(cw, roundf(cw / GiltCardFace.ASPECT if trap else cw * 1.5))
 	for a in mention_row.get_children():
 		if a is MentionArrow:
 			(a as MentionArrow).card_h = sz.y
 			(a as Control).queue_redraw()
+		elif a is TrapChevron:
+			(a as TrapChevron).card_h = sz.y
+			(a as Control).queue_redraw()
 	for f in figs:
-		var fw := maxf(sz.x + 8.0, share)
+		var fw := share if trap else maxf(sz.x + 8.0, share)
 		(f as Control).custom_minimum_size.x = fw
 		for n in (f as Node).get_children():
 			if n is CardWidget:
@@ -716,8 +948,7 @@ func _fit_mentions(w: float, compact: bool = false) -> void:
 			elif n is DirectToken:
 				(n as Control).custom_minimum_size = sz
 			elif n is Label and n.has_meta("name"):
-				_fit_name(n as Label, fw)
-	var rsz := Vector2(MENTION_CARD_COMPACT, MENTION_CARD_COMPACT * 1.5) if compact else Vector2(48, 72)
+				_fit_name(n as Label, fw, MENTION_NAME_PX + (1 if trap else 0))
 	var esz := TRANSFORM_ROW_CARD_MIN if compact else TRANSFORM_ROW_CARD
 	for row in respond_col.get_children():
 		if row.has_meta("transform_arrow"):
@@ -732,15 +963,43 @@ func _fit_mentions(w: float, compact: bool = false) -> void:
 						if l.has_meta("ename"):
 							_fit_name(l as Label, content - esz.x - 10.0, TRANSFORM_NAME_PX, TRANSFORM_NAME_MIN_PX)
 			continue
-		for n in (row as Node).get_children():
-			if n is CardWidget:
-				GameUi.resize_card(n, rsz)
-			elif n is VBoxContainer:
-				for l in (n as Node).get_children():
-					if l.has_meta("rname"):
-						_fit_name(l as Label, content - rsz.x - 8.0, RESPONSE_NAME_PX)
-					if l.has_meta("rules"):
-						(l as Label).visible = not compact and not bool(l.get_meta("empty", false))
+		if row.has_meta("effect_text"):
+			(row as Label).max_lines_visible = RESPONSE_LINES_COMPACT if compact else RESPONSE_LINES
+
+
+## B23: the small gold chevron between the Trap prompt's triggering card and my Trap, on the cards'
+## middle. It breathes and nudges toward my Trap (still under Reduce motion).
+class TrapChevron extends Control:
+	## Height of the cards beside it (the chevron sits on their middle, above the captions).
+	var card_h := 0.0
+	const PERIOD_MS := 1500.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_meta("chevron", true)
+
+	func _ready() -> void:
+		set_process(not UIStyle.reduce_motion)
+
+	func _process(_d: float) -> void:
+		if is_visible_in_tree():
+			queue_redraw()
+
+	## 0..1 phase of the breath now (0 under Reduce motion).
+	func phase() -> float:
+		if UIStyle.reduce_motion:
+			return 0.0
+		return 0.5 - 0.5 * cos(float(Time.get_ticks_msec()) / PERIOD_MS * TAU)
+
+	func _draw() -> void:
+		var t := phase()
+		var y := card_h / 2.0 if card_h > 0.0 else size.y * 0.4
+		var h := 7.0
+		var cx := size.x / 2.0 - 2.0 + 2.5 * t
+		var pts := PackedVector2Array([Vector2(cx - h * 0.55, y - h), Vector2(cx + h * 0.55, y), Vector2(cx - h * 0.55, y + h)])
+		# A soft gold glow under the line, then the line itself.
+		draw_polyline(pts, Color(Gilt.GOLD, 0.16 + 0.14 * t), 6.0, true)
+		draw_polyline(pts, Color(Gilt.GOLD_HI, 0.7 + 0.3 * t), 2.0, true)
 
 
 ## A strip name in the largest size (MENTION_NAME_PX down to MENTION_NAME_MIN_PX) at which its
@@ -846,8 +1105,13 @@ func render() -> void:
 		return
 	prompt_sig = sig
 	gs.targeting.hover_opt = -1
+	var was_peek := _peeking
 	_render_banner()
 	_render_tray()
+	if not ctx_banner.visible:
+		end_peek()              # B18: the choice is over; the right pane shows what it did before
+	elif was_peek:
+		_repeek.call_deferred()  # B18: a rebuilt card under the still pointer keeps the right pane
 
 
 func _multi_status(pd: Dictionary) -> String:
@@ -941,8 +1205,12 @@ func _render_banner() -> void:
 	banner_list.visible = false
 	GameUi.clear(type_grid)
 	type_grid.visible = false
+	GameUi.clear(decline_col)
+	decline_col.visible = false
+	decline_pair = null
 	_exact_pay = false
 	if not on:
+		choice_area.visible = false
 		return
 	var parts := split_title(String(pd["prompt"]), String(subject_for(pd).get("name", "")))
 	# A headline, not a sentence: no closing full stop ("Choose a Type." -> "Choose a Type").
@@ -977,8 +1245,8 @@ func _render_banner() -> void:
 		cost_pips.tooltip_text = exact_status(ep)
 	update_banner_sub()
 	# Card/zone options are picked on the board; every other option is a button here. G03: a
-	# response, yes / no or ordering prompt lists its options one per row, and the declining option
-	# (Pass, No, Skip) always comes last, below the accepting ones (Activate, Yes, Confirm).
+	# response, yes / no or ordering prompt lists its options one per row, and the declining options
+	# (Pass, No, Skip) always come last, each on its own line below the choice area (F11 / O6).
 	var row: Control = banner_btns if pick else banner_flow
 	var type_choice := is_type_choice(pd)
 	# P batch B2 (owner, 18 Nov): a choice between statuses (Heretic of the Divine Order, Courageous
@@ -986,20 +1254,36 @@ func _render_banner() -> void:
 	var status_choice := not type_choice and is_status_choice(pd)
 	if status_choice and not pick:
 		type_choice = true
+	# O19: a declared card name (An Auspicious Premonition) is chosen among the cards themselves, in the
+	# pane's card well (_render_tray), not as a wall of name buttons.
+	var declare := {} if pick else declare_cards(pd)
 	if type_choice and not pick:
 		row = type_grid
-	elif not pick and (String(pd["kind"]) in LIST_KINDS or _has_decline(pd) or String(pd["kind"]) == "stance"):
+	elif not pick and (String(pd["kind"]) in LIST_KINDS or _has_decline(pd) or String(pd["kind"]) == "stance" or (pd.get("options", []) as Array).size() > 4):
 		row = banner_list
-	var declines: Array[Button] = []
+	var responders := 0
+	for o in pd["options"]:
+		if pd["kind"] == "trap_response" and o.has("card") and not is_decline(String(o["label"])):
+			responders += 1
 	for o in pd["options"]:
 		if pick and (o.has("ref") or o.has("slot") or o.has("card")):
 			continue
 		var idx: int = o["i"]
+		if declare.has(idx):
+			continue
 		var chosen: bool = idx in gs.multi
 		var label := ("✓ " if chosen else "") + String(o["label"])
 		var decline := is_decline(String(o["label"]))
 		var b: Button
-		if status_choice and status_key_of(String(o["label"])) != "":
+		var activate := false
+		if decline:
+			b = decline_button(String(o["label"]))
+		elif pd["kind"] == "trap_response" and o.has("card"):
+			# O5: "Activate" on one line (the full "Activate <card>" when several Traps may answer). B24 (owner,
+			# 7 Dec 2026): outside the card well, heading the answers directly above Skip.
+			b = activate_button(ACTIVATE_LABEL if responders <= 1 else String(o["label"]))
+			activate = true
+		elif status_choice and status_key_of(String(o["label"])) != "":
 			b = status_button(String(o["label"]), 15)
 			b.set_meta("type_choice", String(o["label"]))
 			b.set_meta("status_choice", status_key_of(String(o["label"])))
@@ -1008,68 +1292,143 @@ func _render_banner() -> void:
 			b.set_meta("type_choice", String(o["label"]))
 		elif pd["kind"] == "confirm" and String(o["label"]) == MatchEngine.SACRIFICE_YES:
 			b = FieldButton.danger(label, 13)       # J11: a sacrifice cannot be undone
-		elif pd["kind"] == "attack_target" or (not pick and not decline and (String(o["label"]).begins_with("Activate") or (pd["kind"] == "confirm" and String(o["label"]) == "Yes") or (pd["kind"] == "transform" and String(o["label"]) == MatchEngine.TRANSFORM_YES))):
-			b = FieldButton.primary(label, 13)
-		elif String(o["label"]) == EffectEngine.TRAP_PASS_TURN:
-			b = FieldButton.secondary(label, 12)    # D13: the third, "stand down" answer
-		elif decline:
-			b = FieldButton.ghost(label, 15)        # owner (5 Dec 2026): Skip is a quiet answer
+		elif pd["kind"] == "attack_target" or (not pick and (String(o["label"]).begins_with("Activate") or (pd["kind"] == "confirm" and String(o["label"]) == "Yes") or (pd["kind"] == "transform" and String(o["label"]) == MatchEngine.TRANSFORM_YES))):
+			b = FieldButton.primary(label, 14)
 		elif String(pd["kind"]) == "stance" and stance_of(String(o["label"])) != "":
 			b = stance_button(label, String(o["label"]))
 		else:
 			b = FieldButton.secondary(label, 13)
-		b.custom_minimum_size = Vector2(0, maxf(b.custom_minimum_size.y, OPTION_H + (6 if type_choice else 0)))
+		if not decline:
+			b.custom_minimum_size = Vector2(b.custom_minimum_size.x, maxf(b.custom_minimum_size.y, OPTION_H + (6 if type_choice else 0)))
+		b.tooltip_text = ""      # O5: no tooltips on the prompt's buttons
 		b.set_meta("option", idx)
 		b.pressed.connect(gs.selection.pick_option.bind(idx))
 		b.mouse_entered.connect(func(): gs.targeting.hover_opt = idx)
 		b.mouse_exited.connect(func(): if gs.targeting.hover_opt == idx: gs.targeting.hover_opt = -1)
-		if row == banner_list:
-			list_button(b, String(o["label"]))
-		if pd["kind"] == "trap_response":
-			if String(o["label"]) == EffectEngine.TRAP_PASS_TURN:
-				b.tooltip_text = PASS_TURN_TIP
-			elif String(o["label"]).begins_with(EffectEngine.TRAP_SKIP):
-				b.tooltip_text = SKIP_TIP
-		if decline:
-			b.set_meta("decline", true)
-			declines.append(b)
+		if decline or activate:
+			b.set_meta("decline" if decline else "activate", true)
+			decline_col.add_child(b)
 			continue
+		if row == banner_list or row == banner_btns:
+			list_button(b, String(o["label"]))
 		row.add_child(b)
+	# Activate, then the plain Skip above "Skip for the rest of this turn" (the engine lists that one second).
+	_order_declines()
+	decline_col.visible = decline_col.get_child_count() > 0
 	if int(pd["max"]) > 1:
-		var c := FieldButton.primary("Confirm", 13)
-		c.custom_minimum_size = Vector2(0, OPTION_H)
+		# O16: the Confirm of a multi-pick (materials, an exact cost) is a full-width gold banner.
+		var c := FieldButton.primary("Confirm", CONFIRM_PX)
+		c.name = "ConfirmButton"
+		c.custom_minimum_size = Vector2(0, CONFIRM_H)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.disabled = MatchView.multi_pick_error(pd, gs.multi) != ""   # count and exact Spirit total (F03-04)
 		c.pressed.connect(gs.selection.confirm_multi)
 		banner_btns.add_child(c)
-	if pd["kind"] == "trap_response" and row == banner_list and declines.size() == 2:
-		# D13: Skip and Skip for the rest of this turn share one row under the gold Activate, the
-		# declining pair side by side (it also keeps the panel short enough for the full layout).
-		# A BoxContainer: _fit_subject stacks the pair in the thin side column, where side by side
-		# "Skip" had about 28 px of text room and broke into "Ski / p".
-		var pair := BoxContainer.new()
-		pair.add_theme_constant_override("separation", 6)
-		pair.set_meta("decline_pair", true)
-		decline_pair = pair
-		row.add_child(pair)
-		declines[0].size_flags_stretch_ratio = 0.75
-		declines[1].size_flags_stretch_ratio = 1.25
-		declines[1].add_theme_font_size_override("font_size", 14)
-		for b in declines:
-			b.custom_minimum_size.y = OPTION_H
-			pair.add_child(b)
-		declines.clear()
-	for b in declines:
-		row.add_child(b)
 	if not pick and row.get_child_count() > 0:
 		row.visible = true
 	if type_choice:
 		even_type_widths(row)
+	_sync_choice_area()
 	if pd["cancellable"] and not gs.view.has("tutorial"):   # a forced tutorial step has no Cancel button
 		var x := PromptPlate.CancelButton.new()   # L6: a real button, not a text link
 		x.pressed.connect(gs.selection.cancel)
 		cancel_row.add_child(x)
 		cancel_row.visible = true
 	place_banner()
+
+
+## F11 / O6: a declining answer: a full-width Gilt box on its own line. The plain Skip (and No, Pass)
+## is the bigger one; "Skip for the rest of this turn" is a shorter box under it in the italic label face.
+## B24 (owner, 7 Dec 2026): both read in the same text colour (the secondary box's own).
+static func decline_button(label: String) -> Button:
+	var turn := label == EffectEngine.TRAP_PASS_TURN
+	var b := FieldButton.secondary(label, PASS_TURN_PX if turn else SKIP_PX)
+	b.custom_minimum_size = Vector2(0, PASS_TURN_H if turn else SKIP_H)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if turn:
+		# The quieter answer: the italic Cormorant label face (it reads on one line in the pane).
+		b.add_theme_font_override("font", Gilt.label_font(0.5))
+		b.add_theme_font_size_override("font_size", PASS_TURN_PX)
+	b.set_meta("skip_turn" if turn else "skip", true)
+	return b
+
+
+## B24: a Trap prompt's Activate: the full-width gold banner (the Confirm's size), heading the answers.
+static func activate_button(label: String) -> Button:
+	var b := FieldButton.primary(label, CONFIRM_PX)
+	b.custom_minimum_size = Vector2(0, CONFIRM_H)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return b
+
+
+## The answers at the bottom in reading order: a Trap's Activate first (B24), then the plain declines
+## (Skip, No, Pass), "Skip for the rest of this turn" last.
+func _order_declines() -> void:
+	var k := 0
+	for b in decline_col.get_children():
+		if (b as Node).has_meta("activate"):
+			decline_col.move_child(b, k)
+			k += 1
+	for b in decline_col.get_children():
+		if (b as Node).has_meta("skip_turn"):
+			decline_col.move_child(b, -1)
+
+
+## O19: shows the choice area while any of its parts has content.
+func _sync_choice_area() -> void:
+	var any := false
+	for c in choice_col.get_children():
+		if (c as Control).visible and (c as Node).get_child_count() > 0:
+			any = true
+	choice_area.visible = any
+	_update_scroll_min()
+
+
+## O19: the choice area takes its content's height, up to the room the pane has left where it stands
+## (`_scroll_avail` less the rest of the pane), never under SCROLL_MIN_H; beyond that it scrolls.
+func _update_scroll_min() -> void:
+	if choice_area == null or ctx_banner == null:
+		return
+	if not choice_area.visible:
+		choice_area.custom_minimum_size.y = 0.0
+		return
+	var content := choice_col.get_combined_minimum_size().y
+	var rest := ctx_banner.get_combined_minimum_size().y - choice_area.get_combined_minimum_size().y
+	var cap := maxf(SCROLL_MIN_H, _scroll_avail - rest)
+	var want := ceilf(minf(content, cap))
+	if absf(choice_area.custom_minimum_size.y - want) > 0.5:
+		choice_area.custom_minimum_size.y = want
+
+
+## O19: option index -> the card it names (a def view), when every accepting option of a "mode"
+## choice is a card name (An Auspicious Premonition's "Declare a card name"); {} otherwise.
+static func declare_cards(pd: Dictionary) -> Dictionary:
+	if pd.is_empty() or String(pd.get("kind", "")) != "mode":
+		return {}
+	var by_name := _card_names()
+	var out := {}
+	for o in pd.get("options", []):
+		var l := String(o.get("label", ""))
+		if is_decline(l):
+			continue
+		if not by_name.has(l):
+			return {}
+		out[int(o["i"])] = MatchView.def_view(int(by_name[l]))
+	return out
+
+
+static var _names_cache: Dictionary = {}
+
+
+## Card name -> id over the whole card pool (cached).
+static func _card_names() -> Dictionary:
+	if _names_cache.is_empty():
+		for df in CardDB.all():
+			if not _names_cache.has(String(df["name"])):
+				_names_cache[String(df["name"])] = int(df["id"])
+	return _names_cache
 
 
 ## True when one of the prompt's options activates a card ("Activate ...").
@@ -1106,12 +1465,12 @@ static func pair_fits(pair: BoxContainer, inner_w: float) -> bool:
 	return share >= word + sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT) + 2.0
 
 
-## A full-width row button of the option list (G03): its label wraps instead of widening the panel,
-## and the full label is its tooltip.
-static func list_button(b: Button, full: String) -> void:
+## A full-width row button of the option list (G03): its label wraps instead of widening the panel
+## (O5: no tooltip; the label is the whole answer).
+static func list_button(b: Button, _full: String = "") -> void:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.tooltip_text = full
+	b.tooltip_text = ""
 
 
 ## Where the banner goes (F03-25). Preferred: the free column left of the board below the
@@ -1143,17 +1502,17 @@ func place_banner() -> void:
 	if have_zones and side_w >= BANNER_SIDE_MIN_W and key != _side_overflow_key:
 		_set_top_strip(false)
 		ctx_banner.position = Vector2(col_left, top)
+		_scroll_avail = bottom - top            # O19: long choices scroll inside this room
 		_size_banner(side_w, key == _compact_key)
 		_check_side_fit(key, bottom)
-		_after_banner_settles()
 		return
 	var left := area.position.x + 230.0
 	var right := area.end.x - 230.0
 	var bw := clampf(right - left, BANNER_MIN_W, BANNER_MAX_W)
 	_set_top_strip(true)
+	_scroll_avail = maxf(SCROLL_MIN_H + 120.0, area.size.y * 0.62)
 	_size_banner(bw, true)
 	ctx_banner.position = Vector2(maxf(area.position.x + 8.0, (left + right) / 2.0 - bw / 2.0), 10.0)
-	_after_banner_settles()
 
 
 func _set_top_strip(on: bool) -> void:
@@ -1184,19 +1543,10 @@ func _check_side_fit(key: int, bottom: float) -> void:
 		place_banner()
 
 
-## Re-places the tray once the banner has measured itself (HousePanel.fit settles over frames).
-func _after_banner_settles() -> void:
-	if tray == null or not tray.visible or not is_instance_valid(gs) or not gs.is_inside_tree():
-		return
-	var tree := gs.get_tree()
-	await tree.process_frame
-	await tree.process_frame
-	if is_instance_valid(gs) and gs.is_inside_tree() and is_instance_valid(tray) and tray.visible:
-		place_tray()
-
-
 func _size_banner(w: float, compact: bool = false) -> void:
 	_fit_subject(w, compact)
+	_fit_well(w - (ctx_banner as HousePanel).chrome_size().x)
+	_update_scroll_min()
 	# F04-13: the plate measures itself in passes after layout (see HousePanel.fit), so wrapped
 	# labels that were laid out at a stale width cannot leave it too tall.
 	(ctx_banner as HousePanel).fit(w)
@@ -1571,121 +1921,278 @@ func update_banner_sub() -> void:
 			place_banner()
 
 
-## Columns of the pile tray: as many as fit the play area (max 8), never more than the cards.
-func _tray_cols(n: int) -> int:
-	var cw: float = CardWidget.SIZES["mini"].x
-	var fit := int(floor((gs.play_area.size.x - 80.0 - 2.0 * TRAY_PAD + TRAY_GAP) / (cw + TRAY_GAP)))
-	return clampi(mini(n, fit), 1, TRAY_MAX_COLS)
+## B22 (owner, 7 Dec 2026): the width of a card of the list (one card wide) in a pane body `content_w`
+## wide: the well's padding, the scroll bar's room and WELL_EDGE on each side (the selection corners and
+## the hover grow) kept clear, WELL_CARD_MIN to WELL_CARD_MAX, and no taller than `max_h`.
+static func well_card_w(content_w: float, max_h: float = INF) -> float:
+	var inner := content_w - 18.0 - (8.0 + UIStyle.SCROLL_CONTENT_GAP) - 2.0 * WELL_EDGE
+	var cw := clampf(floorf(inner), WELL_CARD_MIN, WELL_CARD_MAX)
+	if cw / GiltCardFace.ASPECT > max_h:
+		cw = maxf(WELL_CARD_MIN, floorf(max_h * GiltCardFace.ASPECT))
+	return cw
 
 
-## The tray hugs its cards (same padding on every side) and sits in the middle of the play area.
+## B22: the source a card option of a choice comes from, as its list header ("Spent", "Draw", "Field",
+## "Opponent's Spent"...): its zone, from my point of view `me`. "" for a non-card option or a card in no
+## zone (a declared card name).
+static func option_source(o: Dictionary, me: int) -> String:
+	var zone := ""
+	var who := me
+	if o.has("ref"):
+		zone = String((o["ref"] as Dictionary).get("zone", ""))
+		who = int((o["ref"] as Dictionary).get("p", me))
+	elif o.has("card"):
+		var c: Dictionary = o["card"]
+		zone = String(c.get("zone", ""))
+		who = int(c.get("ctl", c.get("owner", me))) if zone in ["unit", "backrow", "power"] else int(c.get("owner", c.get("ctl", me)))
+	var src := String(SOURCE_ZONES.get(zone, ""))
+	if src == "":
+		return ""
+	return src if who == me or who < 0 else THEIR_PREFIX + src
+
+
+## B22: the list's groups, [[header, [options]], ...] in SOURCE_ORDER (mine first): a header per source
+## when the choice `pd` picks from more than one (counting the cards picked on the Field or in the Hand),
+## else one group headed "". `opts` are the options the list shows, kept in their order within a group.
+static func well_groups(pd: Dictionary, opts: Array, me: int) -> Array:
+	var all := {}
+	for o in pd.get("options", []):
+		var k := option_source(o, me)
+		if k != "":
+			all[k] = true
+	var many := all.size() > 1
+	var by := {}
+	var order := []
+	for o in opts:
+		var k := option_source(o, me) if many else ""
+		if not by.has(k):
+			by[k] = []
+			order.append(k)
+		(by[k] as Array).append(o)
+	order.sort_custom(func(x, y): return source_rank(x) < source_rank(y))
+	return order.map(func(k): return [k, by[k]])
+
+
+## B22: the reading order of a list header (mine in SOURCE_ORDER, then the opponent's, then the rest).
+static func source_rank(head: String) -> int:
+	var theirs := head.begins_with(THEIR_PREFIX)
+	var i := SOURCE_ORDER.find(head.trim_prefix(THEIR_PREFIX))
+	return (i if i != -1 else SOURCE_ORDER.size()) + (SOURCE_ORDER.size() + 1 if theirs else 0)
+
+
+## Kept for callers (the screen's relayout): the card well lives in the pane, which places it.
 func place_tray() -> void:
-	if tray == null:
-		return
-	var area := gs.play_area
-	var n := maxi(1, tray_cards.size())
-	var cols := _tray_cols(n)
-	var cw: float = CardWidget.SIZES["mini"].x
-	var grid_w := cols * cw + (cols - 1) * TRAY_GAP
-	var chrome := (tray as HousePanel).chrome_size()
-	var w := maxf(grid_w, TRAY_MIN_W) + chrome.x
-	var need := tray_box.get_combined_minimum_size()
-	var h := minf(need.y + chrome.y, area.size.y - 40.0)
-	if need.y + chrome.y > area.size.y - 40.0:
-		w += 12.0   # room for the scroll bar
-	tray.size = Vector2(w, h)
-	tray.position = (area.position + (area.size - tray.size) / 2.0).round()
-	# The input panel (taller with its card context, F05) must never cover the offered cards: when
-	# it sits over the tray (the top-strip fallback), the tray moves down below it.
 	if ctx_banner != null and ctx_banner.visible:
-		var br := Rect2(ctx_banner.position, ctx_banner.size)
-		if br.intersects(Rect2(tray.position, tray.size)):
-			tray.position.y = roundf(br.end.y + BANNER_GAP)
-			tray.size.y = maxf(chrome.y + 60.0, minf(tray.size.y, area.end.y - tray.position.y - 8.0))
+		place_banner()
 
 
-## F02-10 tray of the cards offered from a pile (Spent, Draw, Extra, an opponent's pile when
-## the effect allows it). Click a card to choose it; multi-choices keep their order and use
-## the banner's Confirm. Hover shows the card's details; the tray never offers other cards.
+## O19 / B22: sizes the list's cards for a pane body `content_w` wide: one column, each as wide as the
+## pane allows and never taller than the scrolling list's own height, so a whole card is always in view.
+func _fit_well(content_w: float) -> void:
+	if tray == null or not tray.visible:
+		return
+	var cw := well_card_w(content_w, well_card_max_h())
+	var sz := Vector2(cw, roundf(cw / GiltCardFace.ASPECT))
+	for w in _tray_widgets():
+		if not (w as CardWidget).custom_minimum_size.is_equal_approx(sz):
+			GameUi.resize_card(w, sz)
+	_settle_well()
+
+
+## B22: the tallest a list card may be: the height the scrolling list gets where the pane stands (the room
+## left beside the rest of the pane, as _update_scroll_min gives it), less the well's padding, the lead and
+## tail spacers and the room of the selection corners; at least WELL_CARD_MIN tall. The rest of the pane is
+## measured from its laid-out size once it has one (its minimum size runs tall while the plate's labels still
+## wrap at a stale width; _settle_well re-fits once the plate has settled).
+func well_card_max_h() -> float:
+	var rest := ctx_banner.get_combined_minimum_size().y - choice_area.get_combined_minimum_size().y
+	if ctx_banner.is_visible_in_tree() and ctx_banner.size.y > 0.0 and choice_area.size.y > 0.0:
+		rest = ctx_banner.size.y - choice_area.size.y
+	var room := maxf(SCROLL_MIN_H, _scroll_avail - rest)
+	var sb := tray.get_theme_stylebox("panel")
+	var pad := sb.get_margin(SIDE_TOP) + sb.get_margin(SIDE_BOTTOM) + 8.0 + 4.0 + WELL_EDGE
+	return maxf(WELL_CARD_MIN / GiltCardFace.ASPECT, room - pad)
+
+
+var _well_settle_gen := 0
+
+
+## B22: a few frames after the pane is placed (HousePanel.fit has settled its size), the list's cards are
+## sized again from the settled pane; the pane is placed again only when that changes their size.
+func _settle_well() -> void:
+	_well_settle_gen += 1
+	var gen := _well_settle_gen
+	if not is_instance_valid(gs) or not gs.is_inside_tree():
+		return
+	var tree := gs.get_tree()
+	for i in 5:
+		await tree.process_frame
+	if gen != _well_settle_gen or not is_instance_valid(gs) or tray == null or not tray.visible or not ctx_banner.visible:
+		return
+	var ws := _tray_widgets()
+	if ws.is_empty():
+		return
+	var want := well_card_w(ctx_banner.size.x - (ctx_banner as HousePanel).chrome_size().x, well_card_max_h())
+	if absf((ws[0] as Control).custom_minimum_size.x - want) > 1.0:
+		place_banner()
+
+
+## F02-10 / O19: the card well of a choice among cards that are on no board zone or Hand (Spent,
+## Draw, Extra, an opponent's pile when the effect allows it; a declared card name): in the pane's
+## scrolling choice area. Click a card to choose it; multi-choices keep their order and use the
+## pane's Confirm. B22 (owner, 7 Dec 2026): one card wide, a header per source when the effect picks from
+## several. B18: hovering a card grows it a little and shows it in the right pane's Card details. B21: a
+## picked card wears only the pulsing selection corners (no yellow frame); a card that would overpay dims.
 func _render_tray() -> void:
 	var pd := gs.pending()
 	var opts: Array = gs.selection.tray_options(pd) if gs.selection.board_targeting() else []
+	if opts.is_empty() and ctx_banner.visible:
+		var dc := declare_cards(pd)
+		for o in pd.get("options", []):
+			if dc.has(int(o["i"])):
+				opts.append({"i": int(o["i"]), "card": dc[int(o["i"])], "declare": true})
+	var was_open := tray.visible
+	var show := not opts.is_empty() and not gs.overlays.overlay.visible and ctx_banner.visible
+	if not show:
+		tray_cards.clear()
+		GameUi.clear(tray_box)
+		_tray_key = 0
+		tray.visible = false
+		_sync_choice_area()
+		return
+	var key := hash([pd.get("id", -1), opts])
+	if was_open and key == _tray_key:
+		# The same list (a pick of a multi-choice): only the marks change; hover and scroll stay put.
+		for w in _tray_widgets():
+			_mark_well_card(w, pd)
+		_sync_choice_area()
+		return
+	_tray_key = key
 	tray_cards.clear()
 	GameUi.clear(tray_box)
-	var was_open := tray.visible
-	tray.visible = not opts.is_empty() and not gs.overlays.overlay.visible
-	if not tray.visible:
-		return
-	var house := tray as HousePanel
-	house.set_title("Choose %s" % ("a card" if int(pd["max"]) <= 1 else "cards"))
-	house.set_tag("")   # the cards themselves are the count
-	if not was_open:
-		house.appear()   # pops in when it opens, not on every pick of a multi-choice
-	var lead := Control.new()   # room above the cards for their order badges (the scroll clips)
-	lead.custom_minimum_size = Vector2(0, 6)
+	tray.visible = true
+	var lead := Control.new()   # room above the cards for their order badges and corners (the scroll clips)
+	lead.custom_minimum_size = Vector2(0, 8)
 	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tray_box.add_child(lead)
-	var flow := GridContainer.new()
-	flow.columns = _tray_cols(opts.size())
-	flow.add_theme_constant_override("h_separation", int(TRAY_GAP))
-	flow.add_theme_constant_override("v_separation", int(TRAY_GAP))
-	flow.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	tray_box.add_child(flow)
-	for o in opts:
-		var cv: Dictionary = o["card"]
-		var uid: int = int(cv.get("uid", -1))
-		tray_cards[uid] = cv
-		var idx: int = o["i"]
-		var w := CardWidget.new().setup(pane_view(cv), "mini")
-		w.flip_on_hover = true   # owner (5 Dec 2026): a modal of offered cards flips them to their rules
-		w.hover_sound = true
-		CardShadow.attach(w, 14.0, 6.0, Color(0, 0, 0, 0.7))
-		# F08: a material that would pay more than what remains is visibly unavailable.
-		var over := would_overpay(pd, gs.multi, idx)
-		w.set_marks(not over, idx in gs.multi, over)
-		if over:
-			w.tooltip_text = "Cannot overpay\n\n" + CardWidget.tooltip_for(cv)
-			w.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN
-		w.set_meta("overpay", over)
-		w.order_no = gs.selection.order_no(idx)
-		w.pressed.connect(func(_w): gs.selection.pick_option(idx))
-		w.right_pressed.connect(gs.inspect.inspect_widget)   # J4: hover shows the tooltip, not the details
-		flow.add_child(w)
-	place_tray()
-	_fit_tray.call_deferred()
+	var appear := not was_open and not UIStyle.reduce_motion
+	var k := 0
+	for g in well_groups(pd, opts, gs.me()):
+		var head := String(g[0])
+		if head != "":
+			tray_box.add_child(_source_head(head, tray_box.get_child_count() > 1))
+		var col := GridContainer.new()   # one column (B22); a grid, so callers find the cards as before
+		col.columns = 1
+		col.add_theme_constant_override("v_separation", int(WELL_GAP))
+		col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tray_box.add_child(col)
+		for o in g[1]:
+			var cv: Dictionary = o["card"]
+			var uid: int = int(cv.get("uid", -1))
+			tray_cards[uid] = cv
+			var idx: int = o["i"]
+			var w := CardWidget.new().setup(pane_view(cv), "mini")
+			w.auto_hover = false     # B29 / B18: the grow and the right pane say it (no hover frame)
+			w.hover_sound = true
+			w.show_tooltip = false
+			CardShadow.attach(w, 12.0, 5.0, Color(0, 0, 0, 0.7))
+			w.set_meta("option", idx)
+			_mark_well_card(w, pd)
+			w.pressed.connect(func(_w): gs.selection.pick_option(idx))
+			w.right_pressed.connect(gs.inspect.inspect_widget)
+			w.mouse_entered.connect(_well_hover.bind(w, true))
+			w.mouse_exited.connect(_well_hover.bind(w, false))
+			col.add_child(w)
+			if appear:
+				# The cards deal into the well one after another (fade and a short rise).
+				w.modulate.a = 0.0
+				var tw := w.create_tween()
+				tw.tween_interval(UIStyle.dur(0.03 * mini(k, 10)))
+				tw.tween_property(w, "modulate:a", 1.0, UIStyle.dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			k += 1
+	var tail := Control.new()   # the last card's corners clear the well's bottom edge
+	tail.custom_minimum_size = Vector2(0, 4)
+	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray_box.add_child(tail)
+	if not was_open:
+		Sfx.play("panel_open")
+	_sync_choice_area()
+	place_banner()
 
 
-func _fit_tray() -> void:
-	await gs.get_tree().process_frame
-	place_tray()
+## B22: a source header of the list: the Gilt section label ("SPENT ———"); a later one has air above it.
+func _source_head(text: String, later: bool) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.set_meta("source_head", text)
+	if later:
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(0, 10)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(gap)
+	var s := GiltSection.new(text, SOURCE_HEAD_PX)
+	s.name = "SourceHead"
+	v.add_child(s)
+	var under := Control.new()
+	under.custom_minimum_size = Vector2(0, 8)
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(under)
+	return v
+
+
+## B21 (owner, 7 Dec 2026): a list card's marks for choice `pd`: picked -> the pulsing selection corners
+## only (no yellow target frame, no border change), with its pick order; would overpay -> dimmed with the
+## forbidden pointer; otherwise plain (every card of the list is a choice).
+func _mark_well_card(w: CardWidget, pd: Dictionary) -> void:
+	var idx := int(w.get_meta("option", -1))
+	var over := would_overpay(pd, gs.multi, idx)
+	w.set_marks(false, idx in gs.multi, over)
+	w.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if over else Control.CURSOR_POINTING_HAND
+	w.set_meta("overpay", over)
+	w.order_no = gs.selection.order_no(idx)
+
+
+## B18 / B22: hovering a list card grows it a little about its centre and shows it in the right pane.
+func _well_hover(w: CardWidget, on: bool) -> void:
+	if not is_instance_valid(w):
+		return
+	peek_card(w, on)
+	var to := Vector2.ONE * (WELL_HOVER_SCALE if on else 1.0)
+	if UIStyle.reduce_motion:
+		w.scale = Vector2.ONE
+		return
+	w.pivot_offset = w.size / 2.0
+	var tw := UIStyle.restart_tween(w, &"well_hover_tw")
+	tw.tween_property(w, "scale", to, WELL_HOVER_S if on else WELL_HOVER_S * 1.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## Shows (text != "") or hides the wait notice (L16): it appears in the middle of the board, then
 ## settles under the opponent's plate (WaitNotice). "Opponent" in `text` becomes the acting player's
-## name, and a line under it says what they are deciding (only what the pause itself already shows:
-## a response or a choice, never which card).
+## name. O17 (7 Dec 2026, show don't tell): no line under it ("Making a choice" repeated "is choosing").
 func show_wait(text: String) -> void:
 	var wn := wait_chip as WaitNotice
 	if text == "":
 		wn.show_text("")
 		return
 	var pd := gs.pending()
-	var sub := ""
 	if not pd.is_empty() and not gs.mv.is_empty():
 		var who := String(gs.pv(int(pd.get("player", gs.mv.get("active", 0))))["name"])
 		if who != "" and text.begins_with("Opponent "):
 			text = who + text.substr(8)
-		sub = "They may answer with a Trap" if String(pd.get("kind", "")) == "trap_response" else "Making a choice"
-	wn.show_text(text, sub)
+	wn.show_text(text)
 
 
-## L16: [centre, dock] of the wait notice in this screen: the middle of the centre line between the two
-## front rows, and the top-right corner of its dock under the opponent's plate (right edges aligned).
+## L16: [centre, dock, dock width] of the wait notice in this screen: the middle of the centre line
+## between the two front rows, the top-right corner of its dock under the opponent's plate (right
+## edges aligned) and, O17, the widest it may be there (the plate's width: it never runs off the
+## screen's left edge).
 func wait_anchors() -> Array:
 	var board := gs.board
 	var plate := board.plates[0] as Control
 	var centre := Vector2(board.deco.x0 + (board.deco.x1 - board.deco.x0) / 2.0, board.deco.mid_y)
-	return [centre, wait_dock(plate)]
+	return [centre, wait_dock(plate), maxf(plate.size.x, plate.get_combined_minimum_size().x)]
 
 
 ## L16: the top-right corner of the wait notice's dock under the opponent plate `plate`.

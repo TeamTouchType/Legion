@@ -4,14 +4,15 @@ extends RefCounted
 ## player plates and the opponent's face-down hand. Renders the match view into them and
 ## answers where things are on screen (FxPlayer host contract).
 
-## Zone geometry (UI redesign, owner 5 Dec 2026: field.png / FieldGeo): unit square side, gap between
-## slots, Power slot width, Trap/Spell slot height. Positions come from FieldGeo.
+## Zone geometry at board scale 1 (UI redesign, owner 5 Dec 2026; owner feedback 7 Dec F2 / F12: every zone
+## keeps the card's proportions): unit square side, gap between slots, Power slot width, Trap/Spell slot
+## height. Positions come from FieldGeo; the board is drawn at `board_scale()` times these (O32).
 const UNIT_SIZE := FieldGeo.UNIT
 const SLOT_GAP := FieldGeo.GAP
 const POWER_W := FieldGeo.SIDE_W
 const TRAP_H := FieldGeo.TRAP_H
-## Height of the board block (opponent Trap row top to my Trap row bottom).
-const BOARD_H := 732.0
+## Height of the board block at scale 1 (opponent Trap row top to my Trap row bottom).
+const BOARD_H := FieldGeo.BOARD_H
 const PLATE_W := PlayerPlate.PLATE_W
 ## Most card backs the opponent's hand fan shows (a larger hand adds its count beside the fan).
 const OPP_HAND_MAX := 10
@@ -45,7 +46,7 @@ var plates: Array = []
 var piles: Array = [{}, {}]
 ## "side:zone:slot" -> {zone_node, bg, holder, widget, hash, pidx, label, zone, rot, ring}
 var slots: Dictionary = {}
-## The opponent's hand: a fan of tiny card backs in the AP row of their plate (field.png "Opp Hand").
+## The opponent's hand (owner 7 Dec, F3): the tips of their face-down cards along the top of the field.
 var opp_hand_box: OppHandFan
 ## The count shown beside the fan only when the hand holds more than OPP_HAND_MAX cards (inside the fan).
 var opp_hand_count_label: Label
@@ -71,8 +72,13 @@ var _own_backs_key := ""
 var preview_refs: Array = []
 ## Uid of the card whose effect button is hovered (it is not darkened by the preview).
 var preview_src: int = -1
-## Top-left of the design frame in the window (FieldGeo.origin).
+## Top-left of the board block in the window (FieldGeo.board_origin) and the board's scale (FieldGeo.board_scale).
 var _o: Vector2 = Vector2.ZERO
+var _k: float = 1.0
+## The field room of the last layout (FieldGeo.field_room): the table art is centred on it and fills it (O33).
+var _room: Rect2 = Rect2()
+## O33: the fade of the table art's edges where they end inside the window.
+var table_edge: TableEdge
 ## Darkening over the table art (the design's vignette and the sidebar's rail shade); never shakes.
 var shade: FieldShade
 
@@ -92,12 +98,20 @@ func build_table() -> void:
 	mat.shader = load("res://assets/shaders/table.gdshader")
 	base.material = mat
 	gs.add_child(base)
-	# ... and the table art under the whole window (field.png: the art runs under the sidebar too, darkened
-	# by the rail shade). L28: the player's chosen table (Options).
+	# ... and the table art (L28: the player's chosen table, Options). Owner 7 Dec (O33): the art is centred on
+	# the field room and covers it (art_rect); where it runs on under the plates or the sidebar it fades out
+	# (TableEdge), and the window clips it.
 	table = UIStyle.table_background()
 	table.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	table.clip_contents = true
 	gs.add_child(table)
+	var art := _table_art()
+	if art != null:
+		art.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		art.stretch_mode = TextureRect.STRETCH_SCALE
+	table_edge = TableEdge.new()
+	table.add_child(table_edge)
+	table.move_child(table_edge, 1)
 	# #23: the table is never perfectly still: a few warm dust motes drift (resting, faint, under
 	# reduce motion). M13 (owner, 9 Nov): in a soft round glow centred on the field, as if the lamp
 	# hung over the table (it was a cone from the top edge); placed in layout. Under the zones and
@@ -107,6 +121,23 @@ func build_table() -> void:
 	table.add_child(dust)
 	shade = FieldShade.new()
 	gs.add_child(shade)
+
+
+## The table's art (the first child of UIStyle.table_background), or null.
+func _table_art() -> TextureRect:
+	if table == null or table.get_child_count() == 0:
+		return null
+	return table.get_child(0) as TextureRect
+
+
+## O33: the rect (screen px) the table art covers: its own aspect, scaled to cover the field room `room` and
+## centred on it.
+static func art_rect(room: Rect2, tex_size: Vector2) -> Rect2:
+	if tex_size.x <= 0.0 or tex_size.y <= 0.0:
+		return room
+	var k := maxf(room.size.x / tex_size.x, room.size.y / tex_size.y)
+	var sz := tex_size * k
+	return Rect2(room.get_center() - sz / 2.0, sz)
 
 
 ## Builds the decoration, every zone slot, the plates, piles and the opponent hand.
@@ -182,8 +213,8 @@ func _make_slot(side: int, zone: String, slot: int) -> void:
 
 ## Sizes and places a slot's card box for the card it shows (or the zone when empty). A unit stands centred
 ## in its zone (a Defense unit lies across it, turned). A card in a Trap / Spell zone is the landscape card
-## scaled to the design's Set Card (FieldGeo.SET_CARD, 3 px from the zone's top): `holder.scale` shrinks it,
-## so its global rect (FX, hover, arrows) is the card as drawn.
+## fitted to the zone's height (owner 7 Dec, F12: the zone is exactly the card on its side, so it fills it):
+## `holder.scale` fits it, so its global rect (FX, hover, arrows) is the card as drawn.
 static func place_card(it: Dictionary) -> void:
 	var zr: Control = it["zone_node"]
 	var w: CardWidget = it["widget"]
@@ -191,10 +222,10 @@ static func place_card(it: Dictionary) -> void:
 	var csz: Vector2 = w.size if w.visible else zr.size
 	holder.size = csz
 	if w.visible and String(it.get("zone", "")) == "backrow":
-		var k := FieldGeo.SET_CARD.y / maxf(1.0, minf(csz.x, csz.y))
+		var k := minf(zr.size.y, zr.size.x) / maxf(1.0, minf(csz.x, csz.y))
 		holder.pivot_offset = Vector2.ZERO
 		holder.scale = Vector2(k, k)
-		holder.position = Vector2(roundf((zr.size.x - csz.x * k) / 2.0), FieldGeo.SET_TOP)
+		holder.position = Vector2((zr.size.x - csz.x * k) / 2.0, FieldGeo.SET_TOP)
 		return
 	holder.scale = Vector2.ONE
 	holder.pivot_offset = csz / 2.0
@@ -218,7 +249,7 @@ func _slot_rect(side: int, zone: String, slot: int) -> Rect2:
 		"unit": r = FieldGeo.unit_rect(mine, slot)
 		"backrow": r = FieldGeo.trap_rect(mine, slot)
 		_: r = FieldGeo.power_rect(mine, power_cell(side, slot))
-	return Rect2(r.position + _o, r.size)
+	return to_screen(r)
 
 
 ## F03-07: displayed (column, row) of authoritative Power slot `slot` in the 2x2 Power block of
@@ -235,15 +266,28 @@ static func power_cell(side: int, slot: int) -> Vector2i:
 	return Vector2i(col, row)
 
 
-## Lays the field out on the window (w x h): every zone, pile and plate where field.png draws it, the
-## field centred in the room between the plates and the sidebar (FieldGeo.origin).
+## Lays the field out on the window (w x h): the board block scaled to fill the field room between the left
+## column and the sidebar (FieldGeo.board_scale / board_origin, owner 7 Dec F6 / O32), the plates on the left
+## edge, the table art over the field room (O33) and the opponent's hand tips along the top (F3).
 func layout(w: float, h: float) -> void:
-	_o = FieldGeo.origin(w, h)
+	_k = FieldGeo.board_scale(w, h)
+	_o = FieldGeo.board_origin(w, h)
+	_room = FieldGeo.field_room(w, h)
 	table.position = Vector2.ZERO
-	table.size = Vector2(w, h)   # the art runs under the sidebar too (darkened by the rail shade)
+	table.size = Vector2(w, h)
+	var art := _table_art()
+	if art != null:
+		var ar := art_rect(_room, art.texture.get_size() if art.texture != null else Vector2.ZERO)
+		art.position = ar.position
+		art.size = ar.size
+		table_edge.art = ar
+		table_edge.position = Vector2.ZERO
+		table_edge.size = Vector2(w, h)
+		table_edge.queue_redraw()
 	shade.position = Vector2.ZERO
 	shade.size = Vector2(w, h)
 	shade.rail_x = w - (1600.0 - FieldGeo.RAIL_X)
+	shade.focus = field_rect()
 	shade.queue_redraw()
 	for k in slots.keys():
 		var parts: PackedStringArray = (k as String).split(":")
@@ -253,12 +297,13 @@ func layout(w: float, h: float) -> void:
 		(it["zone_node"] as Control).size = r.size
 		(it["bg"] as Control).size = r.size
 		(it["ring"] as Control).size = r.size
+		_fit_widget(it)
 		place_card(it)
 	for side in 2:
 		for zt in PILE_ZONES:
 			var ps: PileStack = piles[side][zt[0]]
-			var pr := FieldGeo.pile_rect(side == 1, zt[0])
-			ps.position = pr.position + _o
+			var pr := to_screen(FieldGeo.pile_rect(side == 1, zt[0]))
+			ps.position = pr.position
 			ps.size = pr.size
 	# The plates hug the left edge: the opponent's at the top, mine with the duel controls at the bottom.
 	var top := plates[0] as PlayerPlate
@@ -272,11 +317,49 @@ func layout(w: float, h: float) -> void:
 	dust.set_glow(field_center(), GLOW_RADIUS)
 	place_opp_hand_box()
 	deco.mid_y = field_center().y
-	deco.x0 = _o.x + FieldGeo.CX[0]
-	deco.x1 = _o.x + FieldGeo.CX[2] + UNIT_SIZE
-	deco.top_edge = _o.y + FieldGeo.ROW["ot"]
-	deco.bottom_edge = _o.y + FieldGeo.ROW["mt"] + TRAP_H
+	deco.x0 = _o.x + FieldGeo.CX[0] * _k
+	deco.x1 = _o.x + (FieldGeo.CX[2] + UNIT_SIZE) * _k
+	deco.top_edge = _o.y + FieldGeo.ROW["ot"] * _k
+	deco.bottom_edge = _o.y + (FieldGeo.ROW["mt"] + TRAP_H) * _k
 	deco.queue_redraw()
+
+
+## A board-local rect (scale 1, FieldGeo) on screen: placed at the board's origin and scaled by its scale.
+func to_screen(r: Rect2) -> Rect2:
+	return Rect2(_o + r.position * _k, r.size * _k)
+
+
+## The board's scale in the current window (FieldGeo.board_scale): every zone and field card is this many
+## times its scale-1 size.
+func board_scale() -> float:
+	return _k
+
+
+## The board block on screen (every zone, piles and Powers included).
+func field_rect() -> Rect2:
+	return to_screen(FieldGeo.board_rect())
+
+
+## The field room on screen (between the left column and the sidebar, the full height).
+func field_room() -> Rect2:
+	return _room
+
+
+## A field card widget at the board's scale (O32): CardWidget sizes itself to its kind's scale-1 size on
+## setup; the board then grows it by `board_scale()` (the face scales with its widget).
+func _fit_widget(it: Dictionary) -> void:
+	var w: CardWidget = it["widget"]
+	if w.view.is_empty():
+		return
+	var sz: Vector2 = CardWidget.SIZES[w.size_kind]
+	if w.rotated:
+		sz = Vector2(sz.y, sz.x)
+	sz *= _k
+	if w.custom_minimum_size.is_equal_approx(sz):
+		return
+	w.custom_minimum_size = sz
+	w.size = sz
+	w.pivot_offset = sz / 2.0
 
 
 ## Top (px) of my plate (height `ph`) in a window `h` tall: the design's plate block (field.png "Player
@@ -286,27 +369,26 @@ func own_plate_y(h: float, ph: float) -> float:
 	return roundf(h - (1000.0 - FieldGeo.MY_BLOCK_Y) - maxf(0.0, block - (1000.0 - FieldGeo.MY_BLOCK_Y - 18.0)))
 
 
-## The x of the field's centre line in the window (the hand fans about it).
+## The x of the field's centre line in the window (both hands fan about it).
 func mid_x() -> float:
-	return _o.x + FieldGeo.MID
+	return _o.x + FieldGeo.MID * _k
 
 
-## Top-left of the design frame in the window.
+## Top-left of the board block in the window.
 func origin() -> Vector2:
 	return _o
 
 
 ## M13: the centre of the playing field (between the two players' unit grids), screen-local.
 func field_center() -> Vector2:
-	return _o + Vector2(FieldGeo.MID, (FieldGeo.ROW["of"] + UNIT_SIZE + FieldGeo.ROW["mf"]) / 2.0)
+	return _o + Vector2(FieldGeo.MID, (FieldGeo.ROW["of"] + UNIT_SIZE + FieldGeo.ROW["mf"]) / 2.0) * _k
 
 
-## Puts the opponent's hand fan in the AP row of their plate, right-aligned.
+## F3: the opponent's hand tips run along the top edge of the field room, fanned about the board's centre line.
 func place_opp_hand_box() -> void:
-	var pl := plates[0] as PlayerPlate
-	var r := pl.fan_rect()
-	opp_hand_box.size = r.size
-	opp_hand_box.position = pl.position + r.position
+	opp_hand_box.position = Vector2(_room.position.x, 0.0)
+	opp_hand_box.size = Vector2(_room.size.x, FieldGeo.OPP_TIP)
+	opp_hand_box.set_mid(mid_x() - _room.position.x)
 
 
 ## Shows the opponent's hand count on the fan (up to OPP_HAND_MAX backs; their count beside a larger hand).
@@ -481,25 +563,24 @@ func _render_hidden_own_hand(have: bool) -> void:
 	if n == 0:
 		return
 	var shown := mini(n, OPP_HAND_MAX)
-	var bw: float = CardWidget.SIZES["hand"].x
-	var step := minf(bw * 0.62, (520.0 - bw) / maxf(1.0, float(shown - 1)))
+	var bw: float = FieldGeo.HAND_REST.x
+	var step := minf(FieldGeo.HAND_SPREAD, (520.0 - bw) / maxf(1.0, float(shown - 1)))
 	var span := step * (shown - 1) + bw
 	var x0 := mid_x() - span / 2.0
-	var top := gs.size.y - (1000.0 - FieldGeo.HAND_TOP)
+	var top := FieldGeo.hand_top(gs.size.y)
 	for i in shown:
-		var b := CardWidget.new().setup({"hidden": true, "zone": "hand"}, "hand")
+		var b := CardWidget.new().setup({"hidden": true, "zone": "hand"}, "mini")
 		b.show_tooltip = false
 		b.auto_hover = false
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var t := 0.0 if shown == 1 else (float(i) - float(shown - 1) / 2.0) / (float(shown - 1) / 2.0)
 		b.position = Vector2(x0 + i * step, top + t * t * 6.0)
 		b.pivot_offset = Vector2(bw / 2.0, 0.0)
-		b.scale = Vector2(0.88, 0.88)   # card backs carry no text: a little smaller keeps the fan on screen
 		b.rotation = deg_to_rad(t * 2.0) if not UIStyle.reduce_motion else 0.0
 		own_backs_box.add_child(b)
 	own_backs_label.text = "%s's hand · %d card%s" % [String(gs.pv(gs.me())["name"]), n, "" if n == 1 else "s"]
 	own_backs_label.size = Vector2(400, 20)
-	own_backs_label.position = Vector2(mid_x() - 200.0, gs.size.y - (1000.0 - FieldGeo.HAND_TOP) - 24.0)
+	own_backs_label.position = Vector2(mid_x() - 200.0, FieldGeo.hand_top(gs.size.y) - 24.0)
 
 
 ## Pile stacks: counts for both players; only your own piles open for inspection. Your Extra
@@ -550,6 +631,7 @@ func _set_slot(side: int, zone: String, slot: int, pidx: int, have: bool, target
 		var rot: bool = cv != null and (zone == "backrow" or (zone == "unit" and cv.get("stance", "atk") == "def"))
 		if cv != null:
 			w.setup(cv, Zones.KIND[zone], it["label"], rot)
+			_fit_widget(it)
 		w.visible = cv != null
 		it["hash"] = hsh
 		it["pidx"] = pidx
@@ -624,20 +706,20 @@ func slot_item(p: int, zone: String, slot: int) -> Dictionary:
 
 ## Width of the unit block (3 unit zones and their gaps): the unit of normalised board space.
 const BLOCK_W := 3.0 * UNIT_SIZE + 2.0 * SLOT_GAP
-## Top-left of the normalised board space in the design frame: the left unit column, the opponent's Trap row.
-const NORM_ORIGIN := Vector2(569.0, 34.0)
+## Top-left of the normalised board space (board-local, scale 1): the left unit column, the opponent's Trap row.
+const NORM_ORIGIN := Vector2(FieldGeo.CX[0], 0.0)
 
 
 ## A2: screen-local point `p` in normalised board space (see CursorTrack): (0, 0) is the top-left
 ## of the unit block, (1, 1) its bottom-right. The board is drawn at a fixed size, so the same
 ## normalised point is over the same zone in any window.
 func local_to_norm(p: Vector2) -> Vector2:
-	return (p - _o - NORM_ORIGIN) / Vector2(BLOCK_W, BOARD_H)
+	return (p - _o - NORM_ORIGIN * _k) / (Vector2(BLOCK_W, BOARD_H) * _k)
 
 
 ## The screen-local point of normalised board position `n` (inverse of local_to_norm).
 func norm_to_local(n: Vector2) -> Vector2:
-	return _o + NORM_ORIGIN + n * Vector2(BLOCK_W, BOARD_H)
+	return _o + (NORM_ORIGIN + n * Vector2(BLOCK_W, BOARD_H)) * _k
 
 
 ## Global rect of the card box in player p's zone slot (Rect2() when there is no such slot).
@@ -656,17 +738,62 @@ func plate_of(p: int) -> PlayerPlate:
 ## Global point cards fly to/from for a player's hand.
 func hand_anchor(p: int) -> Vector2:
 	if p == gs.me():
-		return gs.get_global_transform() * Vector2(mid_x(), gs.size.y - (1000.0 - FieldGeo.HAND_TOP) + FieldGeo.HAND_CARD.y / 2.0)
-	return opp_hand_box.get_global_rect().get_center()
+		return gs.get_global_transform() * Vector2(mid_x(), FieldGeo.hand_top(gs.size.y) + FieldGeo.HAND_REST.y / 2.0)
+	return gs.get_global_transform() * Vector2(mid_x(), FieldGeo.OPP_TIP / 2.0)
 
 
 ## Centre of a player's unit block (direct-attack animations aim here).
 func side_center(p: int) -> Vector2:
 	var y: float = (FieldGeo.ROW["ob"] + FieldGeo.ROW["of"] + UNIT_SIZE) / 2.0 if side_of(p) == 0 else (FieldGeo.ROW["mf"] + FieldGeo.ROW["mb"] + UNIT_SIZE) / 2.0
-	return gs.get_global_transform() * (_o + Vector2(FieldGeo.MID, y))
+	return gs.get_global_transform() * (_o + Vector2(FieldGeo.MID, y) * _k)
 
 
 ## Where cards fly to/from for a player's pile (draw animations).
 func pile_anchor(p: int, zone: String) -> Vector2:
 	var ps: PileStack = piles[side_of(p)].get(zone)
 	return ps.top_center() if ps != null else hand_anchor(p)
+
+
+## O33: the table art covers the field room and runs on under the plates and the sidebar; this fades each of
+## its edges that ends inside the window into the table's dark ground (FieldShade.INK), over EDGE px, so the
+## art never shows a hard border. Click-through, redrawn on layout only.
+class TableEdge extends Control:
+	## Fade length (px) at each edge of the art that lies inside the window.
+	const EDGE := 120.0
+	## The art's rect (screen px).
+	var art: Rect2 = Rect2()
+
+	func _init() -> void:
+		name = "TableEdge"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if art.size.x <= 0.0:
+			return
+		var ink := Color(FieldShade.INK, 1.0)
+		var clear := Color(FieldShade.INK, 0.0)
+		var r := Rect2(Vector2.ZERO, size)
+		# Bare ground outside the art.
+		if art.position.x > 0.0:
+			draw_rect(Rect2(0, 0, art.position.x, size.y), ink)
+		if art.end.x < size.x:
+			draw_rect(Rect2(art.end.x, 0, size.x - art.end.x, size.y), ink)
+		if art.position.y > 0.0:
+			draw_rect(Rect2(0, 0, size.x, art.position.y), ink)
+		if art.end.y < size.y:
+			draw_rect(Rect2(0, art.end.y, size.x, size.y - art.end.y), ink)
+		# The fades inside the art, only along edges that are on screen.
+		var e := minf(EDGE, art.size.x / 4.0)
+		if art.position.x > r.position.x:
+			_band(Rect2(art.position.x, art.position.y, e, art.size.y), ink, clear, true)
+		if art.end.x < r.end.x:
+			_band(Rect2(art.end.x - e, art.position.y, e, art.size.y), clear, ink, true)
+		if art.position.y > r.position.y:
+			_band(Rect2(art.position.x, art.position.y, art.size.x, e), ink, clear, false)
+		if art.end.y < r.end.y:
+			_band(Rect2(art.position.x, art.end.y - e, art.size.x, e), clear, ink, false)
+
+	func _band(b: Rect2, from: Color, to: Color, horizontal: bool) -> void:
+		var pts := PackedVector2Array([b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)])
+		var cols := PackedColorArray([from, to, to, from]) if horizontal else PackedColorArray([from, from, to, to])
+		draw_polygon(pts, cols)

@@ -1,0 +1,139 @@
+class_name CardKeywords
+extends RefCounted
+## Highlighted words of a card's rules text (owner, 7 Dec 2026): on the rules back, status names, card
+## categories, AP costs and races are set in bold and in their own colour, so the words a rule turns on stand
+## out of the sentence.
+##
+##   var marks := CardKeywords.spans("Apply 1 Poison to a Dragon Unit; that Spell costs -1 AP.")
+##   var tp := CardKeywords.paragraph(text, marks, body_font, bold_font, 16, width)
+##   CardKeywords.draw(ci, tp, pos, Gilt.PARCH, marks)
+##
+## Words are matched case-sensitively with a capital first letter, as the card wording writes them ("Unit",
+## "Spells", "Paralysed", "Dragon"), so ordinary words are never caught. A category before "Unit" ("Spirit
+## Unit", "Basic Units") is one word in the first one's colour.
+
+## Kinds of highlighted word.
+const KIND_STATUS := "status"
+const KIND_CATEGORY := "category"
+const KIND_AP := "ap"
+const KIND_RACE := "race"
+
+## Category words and the category key whose colour they take (Gilt.CATEGORY_COLORS).
+const CATEGORY_WORDS := {"Unit": "unit", "Spell": "spell", "Trap": "trap", "Power": "power", "Fusion": "fusion",
+	"Arcane": "arcane", "Spirit": "spirit", "Basic": "basic_unit"}
+## Race colours (the races have no colour elsewhere): distinct from the category and status colours they sit
+## beside in a sentence.
+const RACE_COLORS := {
+	"Warrior": Color("dba36e"), "Mage": Color("62d2c6"), "Beast": Color("a9c860"), "Dragon": Color("f2804f"),
+	"Monster": Color("e27a9a"), "God": Color("fff0b8"),
+}
+## The weight of a highlighted word (the body face is a variable EB Garamond).
+const BOLD := 700
+
+static var _re: RegEx
+static var _status_by_word: Dictionary = {}
+
+
+## The pattern of every highlighted word, built once.
+static func _regex() -> RegEx:
+	if _re == null:
+		var statuses := []
+		for k in CardDB.STATUS_ORDER + ["rune"]:
+			var w: String = String(k).capitalize()
+			_status_by_word[w] = k
+			statuses.append(w)
+		var compound := "(?:Basic|Spirit|Arcane|Fusion) Units?"
+		var cats := "|".join(CATEGORY_WORDS.keys().filter(func(w): return w != "Basic"))
+		var races := "|".join(RACE_COLORS.keys())
+		_re = RegEx.new()
+		_re.compile("(?<cat2>\\b%s\\b)|(?<ap>(?<![\\w.])[+-]?\\d+ ?AP\\b|\\bAP\\b)|(?<cat>\\b(?:%s)s?\\b)|(?<race>\\b(?:%s)s?\\b)|(?<status>\\b(?:%s)(?:s|d|ed)?\\b)"
+			% [compound, cats, races, "|".join(statuses)])
+	return _re
+
+
+## Every highlighted word of `text`, in order: [{"from", "to" (exclusive), "kind", "key", "col"}].
+static func spans(text: String) -> Array:
+	var out := []
+	for m in _regex().search_all(text):
+		var s := m.get_string()
+		var kind := ""
+		var key := ""
+		if m.get_string("cat2") != "":
+			kind = KIND_CATEGORY
+			key = String(CATEGORY_WORDS[s.get_slice(" ", 0)])
+		elif m.get_string("ap") != "":
+			kind = KIND_AP
+			key = "ap"
+		elif m.get_string("cat") != "":
+			kind = KIND_CATEGORY
+			key = String(CATEGORY_WORDS[s.trim_suffix("s") if not CATEGORY_WORDS.has(s) else s])
+		elif m.get_string("race") != "":
+			kind = KIND_RACE
+			key = s if RACE_COLORS.has(s) else s.trim_suffix("s")
+		else:
+			kind = KIND_STATUS
+			for w in _status_by_word:
+				if s.begins_with(w):
+					key = String(_status_by_word[w])
+					break
+		out.append({"from": m.get_start(), "to": m.get_end(), "kind": kind, "key": key, "col": color_of(kind, key)})
+	return out
+
+
+## The colour of a highlighted word of `kind` and `key`.
+static func color_of(kind: String, key: String) -> Color:
+	match kind:
+		KIND_STATUS:
+			return CardStatusIcons.accent(key)
+		KIND_CATEGORY:
+			return Gilt.category_color(key)
+		KIND_AP:
+			return UIStyle.COST_COLORS["ap"]
+		KIND_RACE:
+			return RACE_COLORS.get(key, Gilt.GOLD)
+	return Gilt.PARCH
+
+
+## `text` shaped as a paragraph `w` px wide in `font` at `fs` px, the words of `marks` (spans()) in `bold`
+## (so the lines wrap with the bold words' real widths). `line_sp` is the extra line spacing.
+static func paragraph(text: String, marks: Array, font: Font, bold: Font, fs: int, w: float, line_sp: float = 0.0) -> TextParagraph:
+	var tp := TextParagraph.new()
+	tp.width = w
+	tp.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	var at := 0
+	for mk in marks:
+		if int(mk["from"]) > at:
+			tp.add_string(text.substr(at, int(mk["from"]) - at), font, fs)
+		tp.add_string(text.substr(int(mk["from"]), int(mk["to"]) - int(mk["from"])), bold, fs)
+		at = int(mk["to"])
+	if at < text.length() or text == "":
+		tp.add_string(text.substr(at), font, fs)
+	if line_sp > 0.0:
+		tp.line_spacing = line_sp
+	return tp
+
+
+## Draws `tp` (from paragraph()) with its top-left at `pos` on `ci` as TextParagraph.draw does, the plain text
+## in `col` and each word of `marks` in its own colour. `oversampling` is the draw's text oversampling.
+static func draw(ci: CanvasItem, tp: TextParagraph, pos: Vector2, col: Color, marks: Array, oversampling: float = 0.0) -> void:
+	var srv := TextServerManager.get_primary_interface()
+	var canvas := ci.get_canvas_item()
+	var y := pos.y
+	for i in tp.get_line_count():
+		var rid: RID = tp.get_line_rid(i)
+		var ofs := Vector2(pos.x, y + srv.shaped_text_get_ascent(rid))
+		var rng: Vector2i = tp.get_line_range(i)
+		var hot: Array = []   # [x range (line space), colour] of the marked words on this line
+		for mk in marks:
+			var a := maxi(int(mk["from"]), rng.x)
+			var b := mini(int(mk["to"]), rng.y)
+			if a < b:
+				for r in srv.shaped_text_get_selection(rid, a, b):
+					hot.append([r, mk["col"]])
+		hot.sort_custom(func(p, q): return p[0].x < q[0].x)
+		for g in StatusHelp.plain_ranges(hot.map(func(h): return h[0])):
+			srv.shaped_text_draw(rid, canvas, ofs, g.x, g.y, col, oversampling)
+		for h in hot:
+			srv.shaped_text_draw(rid, canvas, ofs, h[0].x, h[0].y, h[1], oversampling)
+		y += srv.shaped_text_get_size(rid).y + tp.line_spacing

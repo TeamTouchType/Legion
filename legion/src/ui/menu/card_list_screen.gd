@@ -1,8 +1,8 @@
 class_name CardListScreen
 extends Control
 ## The Collection (F14 card list; Gilt redesign, owner 5 Dec 2026, card-list.png; owner feedback 6 Dec 2026,
-## D4-D6): the top bar with "< MAIN MENU", the COLLECTION · DECKS tabs and the coin placeholder; the
-## shared CardBrowser (search, the Filters button and its popup, Sort) over the whole page: five columns of
+## D4-D6; 7 Dec 2026, DL1, CO1, B3): the top bar with "< MAIN MENU", the CARDS · DECKS tabs and the coin placeholder; the
+## shared CardBrowser (search, the Filters button and its popup, Sort) over the whole page: six columns of
 ## Gilt cards filling its width (no preview pane, no selection glow), each with its "3 owned" line; "148 of
 ## 235 cards collected" (placeholder, PlayerProfile.COLLECTED) at the foot. Browsing only: nothing here
 ## edits a deck.
@@ -11,15 +11,16 @@ extends Control
 ## keys and Enter) opens the Card Details modal, which holds the transformation line. The list also holds
 ## the transformation-only forms (playtest 2 Dec 2026), looking like every other card (D3).
 ## Esc closes an open details modal or the Filters popup first (each handles the key itself), otherwise it
-## is the Back crumb. Emits `closed` once on Back, `decks_requested` for the DECKS tab.
+## is the Back crumb. Emits `closed` once on Back, `decks_requested` for the DECKS tab. A hovered card of the
+## top row lifts into the room the browser keeps over its grid (CardBrowser.HOVER_ROOM): nothing is clipped.
 
 ## Emitted when the screen is closed (Back).
 signal closed
 ## The DECKS tab was chosen.
 signal decks_requested
 
-## Cards per row (owner D5: five, filling the page width).
-const COLUMNS := 5
+## Cards per row (owner B3, 7 Dec 2026: six, filling the page width between its 48 px margins).
+const COLUMNS := 6
 ## The page's right edge for the grid: the cards end at the design's 48 px margin, the thin scroll bar
 ## (4 px, 12 px from the cells) in the margin beyond them.
 const RIGHT := 22

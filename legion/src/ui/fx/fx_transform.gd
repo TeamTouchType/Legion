@@ -69,12 +69,13 @@ func prepare(e: Dictionary, prev_mv: Dictionary) -> Dictionary:
 	g.show_tooltip = false
 	g.auto_hover = false
 	g.setup(view, "board", "", bool(w.rotated))
+	var sz := FxSummon.fit_field(g, _fx.screen)   # the field cards' size at this window size
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	g.pivot_offset = g.size / 2.0
+	g.pivot_offset = sz / 2.0
 	g.z_as_relative = false
 	g.z_index = UiLayers.FX_CARD
 	var rect := w.get_global_rect()
-	g.position = _fx.fx_pos(rect.get_center()) - g.size / 2.0
+	g.position = _fx.fx_pos(rect.get_center()) - sz / 2.0
 	_fx.add_node(g)
 	w.modulate.a = 0.0
 	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))

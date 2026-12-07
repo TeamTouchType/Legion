@@ -33,6 +33,7 @@ func test_j7_turn_title_names_the_turn_only() -> void:
 
 ## J5: long details (the forced overflow stands for a long card) with the cue at the top.
 func _long_details() -> void:
+	gs.sidebar.tabs.show_tab(SideTabs.DETAILS, true)   # F7 (7 Dec 2026): the details are a tab of the side panel
 	gs.details._set_empty(false)
 	gs.details.details_view.custom_minimum_size = Vector2(0, 2400)
 	await await_millis(400)

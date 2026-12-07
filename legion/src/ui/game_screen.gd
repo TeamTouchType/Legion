@@ -13,11 +13,12 @@ signal back_to_menu
 ## Leave without the main menu's own confirmation (the in-game menu already warned).
 signal leave_to_menu
 
-## Width the sidebar takes from the window's right edge (field.png: the panels start at x 1268).
+## Width the sidebar takes from the window's right edge (owner 7 Dec F6: the panels start at x 1244 on the
+## 1600 frame, a little wider than field.png's 1268).
 const SIDEBAR_W := FieldGeo.SIDEBAR_W
 ## Height of the old top strip (popups still measure from it).
 const TOP_H := 44.0
-## Height of the hand band along the bottom (field.png: the hand cards start at y 772).
+## Height of the hand band along the bottom (owner 7 Dec O32: the small resting hand cards start at y 836.5).
 const HAND_H := 1000.0 - FieldGeo.HAND_TOP
 const MAX_FX_ENTRIES := 25
 const VERDICT_COLORS := {"good": Color("5fd068"), "bad": Color("e5534b"), "neutral": Color("b9a6e8")}
@@ -267,8 +268,8 @@ func _relayout() -> void:
 	_laid_size = size
 	var w := size.x
 	var h := size.y
-	# Gilt field: the sidebar keeps the design's size and hugs the right edge; the field is centred in the
-	# room left of it (FieldGeo.origin).
+	# Gilt field: the sidebar hugs the right edge; the board is scaled to fill the room between the left column
+	# and the sidebar and centred in it (FieldGeo.board_scale / board_origin, owner 7 Dec F6 / O32).
 	side_k = 1.0
 	sidebar_w = SIDEBAR_W
 	play_area = Rect2(0, 0, w - sidebar_w, h - HAND_H)
@@ -805,3 +806,9 @@ func gone_hand_cards() -> Array:
 ## Global rect of the play area.
 func board_global_rect() -> Rect2:
 	return get_global_transform() * play_area
+
+
+## Owner 7 Dec (O32): how many times its scale-1 size the field draws a card (GameBoardView.board_scale); FX
+## ghosts of field cards use it to match the card they stand for.
+func field_scale() -> float:
+	return board.board_scale() if board != null else 1.0

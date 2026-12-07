@@ -305,7 +305,7 @@ func _show_menu(keep_net: bool = false) -> void:
 	m.hotseat_requested.connect(func(): _go(func(): _start_local(opts.duplicate(true))))
 	m.lan_host_requested.connect(func(port: int): _go(func(): _start_lan_host(port, opts.duplicate(true))))
 	m.lan_join_requested.connect(func(host: String, port: int): _go(func(): _start_lan_join(host, port)))
-	# The Host Game screen's lobby (owner, 6 Dec 2026): open while the screen shows, started by Host Lobby.
+	# The Host Game screen's lobby (owner, 6 Dec 2026): open while the screen shows, started by Start battle.
 	m.lobby_opened.connect(_open_host_lobby)
 	m.lobby_closed.connect(func(_role: String): _sessions.close_lobby())
 	m.series_options_changed.connect(_lobby_config_changed)
@@ -464,7 +464,7 @@ func _on_steam_join_requested(lobby: int, _friend: int) -> void:
 
 ## The Host Game screen opened as the host: opens the friends-only Steam lobby with the screen's settings
 ## (one lobby at a time: an open one is kept). Without Steam the screen shows the Steam-off state: the
-## seat and Host Lobby disabled (the menu's identity foot already says Steam is off: no second notice).
+## seat and Start battle disabled (the menu's identity foot already says Steam is off: no second notice).
 func _open_host_lobby() -> void:
 	if not SteamBridge.available():
 		if menu is MainMenu:
@@ -489,7 +489,7 @@ func _invite_to_lobby() -> void:
 		invite_when_hosted(get_tree(), net)
 
 
-## Host Lobby: starts the series with the lobby's settings and moves both players on (deck choice or
+## Start battle: starts the series with the lobby's settings and moves both players on (deck choice or
 ## draft). Only with a ready guest; if they left during the fade the Host Game screen comes back.
 func _start_lobby_series() -> void:
 	if not (_sessions.has_lobby() and net.is_host and net.lobby_can_start()):

@@ -393,7 +393,10 @@ func test_a_spirit_materials_tributed_trigger_window_does_not_name_it() -> void:
 			break
 		if int(m.pending["player"]) == 1:
 			seen.append(JSON.stringify(MatchView.build(m, 1)["pending"]))
-		_first(m)
+		# O4 (2026-12-07): an optional effect is answered only once it is used, so its controller uses it (the
+		# last option, a unit; the first is Skip).
+		var last: int = m.pending["options"].size() - 1 if int(m.pending["player"]) == 0 else 0
+		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [last]})
 	assert_bool(seen.any(func(s): return s.contains("A hidden card's effect"))).override_failure_message(str(seen)).is_true()
 	assert_bool(seen.any(func(s): return s.contains("Alasdair the Invoker"))).override_failure_message(str(seen)).is_false()
 

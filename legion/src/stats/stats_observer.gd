@@ -1,8 +1,9 @@
 class_name StatsObserver
 extends RefCounted
-## Feeds PlayerStats from a Series run in this process (bot, hot-seat, network host) through the
+## Feeds PlayerStats from a Series run in this process (hot-seat, network host) through the
 ## read-only `stats_observer` hooks on Series and GameCore, or from a network client's views.
-## It only reads; play never depends on it. The tutorial is not recorded.
+## It only reads; play never depends on it. The tutorial and (G1, owner 7 Dec 2026) games against the
+## bot are not recorded: no duel, series or draft pick of a bot series reaches the statistics.
 
 ## The observer of the series running here, and the one for a network client.
 static var current: StatsObserver = null
@@ -31,18 +32,28 @@ var own_turns := 0
 var client_turn := -1
 
 
-## Starts recording `s`. `role`: "local" (bot / hot-seat) or "host" (network host, seat 0).
+## Starts recording `s`. `role`: "local" (hot-seat) or "host" (network host, seat 0). A tutorial or a
+## bot series (`p_mode` "bot") is not recorded; it still stops the recording of an earlier series.
 static func attach(s: Series, p_mode: String, role: String) -> void:
-	if p_mode == "tutorial" or s == null:
+	if s == null:
 		return
 	if current != null and current.series != null and current.series.stats_observer == current:
 		current.series.stats_observer = null
+	if not recorded_mode(p_mode):
+		current = null
+		return
 	var o := StatsObserver.new()
 	o.series = s
 	o.mode = p_mode if p_mode in ["local", "bot", "lan", "steam"] else "local"
 	o.seats = [] if o.mode == "local" and role == "local" else [0]
 	s.stats_observer = o
 	current = o
+
+
+## True for the modes whose games count in the player's statistics (every mode but the tutorial and
+## the bot; G1).
+static func recorded_mode(p_mode: String) -> bool:
+	return not p_mode in ["tutorial", "bot"]
 
 
 ## A network client received view `v` (records its finished duels and series).

@@ -139,7 +139,12 @@ func build_popups() -> void:
 	# motion). A transparent catcher under the menu takes that click, so it never reaches the board.
 	# M1 (owner, 9 Nov): GUI input picks controls by tree order, not z_index, so the catcher must come
 	# BEFORE the menu among the screen's children (added after it, it swallowed every click on the menu).
-	outside_catcher = Control.new()
+	# O30 (owner, 7 Dec 2026): while the menu is open its button (the field's Menu button, or a series page's
+	# cog) stays lit, and the catcher shows the pointing hand over the top-right buttons; a click there still
+	# lands on the catcher, which closes the menu (as GiltDropdown does for the main menu's cog).
+	var catcher := OutsideCatcher.new()
+	catcher.passes = pass_through_buttons
+	outside_catcher = catcher
 	outside_catcher.name = "MenuOutsideCatcher"
 	outside_catcher.mouse_filter = Control.MOUSE_FILTER_STOP
 	outside_catcher.z_index = UiLayers.GAME_MENU - 1
@@ -174,7 +179,9 @@ func build_popups() -> void:
 		gmv.add_child(gb)
 		items[it[0]] = gb
 	refresh_items()
-	game_menu.visibility_changed.connect(func(): outside_catcher.visible = game_menu.visible and not _closing)
+	game_menu.visibility_changed.connect(func():
+		outside_catcher.visible = game_menu.visible and not _closing
+		hold_anchor(game_menu.visible and not _closing))
 	# Settings (design review #12, #13): the shared SettingsForm (the same builder as the main
 	# menu's Settings), centred on the board over the standard veil, with a 44 px Close.
 	settings_veil = ColorRect.new()
@@ -381,6 +388,7 @@ func toggle() -> void:
 		refresh_items()
 		_show_popup(game_menu)
 		outside_catcher.visible = true   # L13 (a menu reopened mid-close never stopped being visible)
+		hold_anchor(true)                # O30 (likewise: no visibility change to light it)
 		gs.hover.clear()
 
 
@@ -396,6 +404,7 @@ func close_menu() -> bool:
 		return true
 	_closing = true
 	outside_catcher.visible = false
+	hold_anchor(false)
 	game_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE   # no clicks on a closing menu
 	var rest := game_menu.position
 	_menu_rest = rest
@@ -422,6 +431,98 @@ func _stop_closing() -> void:
 		game_menu.position = _menu_rest
 		game_menu.pivot_offset = game_menu.size / 2.0
 		game_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+## O30: the top-right buttons over which the open menu's catcher shows the pointing hand: the top strip's
+## visible buttons and, while a series page anchors the menu, the buttons beside its cog (the cog, chat,
+## spectators).
+func pass_through_buttons() -> Array:
+	var out: Array = []
+	if top_strip != null and is_instance_valid(top_strip) and top_strip.is_visible_in_tree():
+		out.append_array(top_strip.find_children("*", "BaseButton", true, false))
+	var a := anchor_override
+	if a != null and is_instance_valid(a) and a.is_visible_in_tree():
+		out.append(a)
+		var row := a.get_parent()
+		if row != null:
+			out.append_array(row.find_children("*", "BaseButton", true, false))
+	return out
+
+
+## O30: the button the menu hangs from now: a visible series page cog, else the field's Menu button.
+func anchor_button() -> Control:
+	var a := anchor_override
+	if a != null and is_instance_valid(a) and a.is_visible_in_tree():
+		return a
+	return menu_button
+
+
+var _held: Control = null
+
+
+## O30: lights the menu's button while the menu is open (`on`) and releases it when it closes.
+func hold_anchor(on: bool) -> void:
+	if _held != null and is_instance_valid(_held) and (not on or _held != anchor_button()):
+		GameMenu.hold_lit(_held, false)
+		_held = null
+	if on:
+		_held = anchor_button()
+		if _held != null:
+			GameMenu.hold_lit(_held, true)
+
+
+## O30: shows button `b` in its hover look whatever the pointer does (`on`), or returns it to normal: a
+## GiltIconButton (the cog, the page chat tool) through its `held`; a Gilt tool Button (Menu, Chat) by
+## wearing its hover stylebox and icon colour.
+static func hold_lit(b: Control, on: bool) -> void:
+	if b == null or not is_instance_valid(b):
+		return
+	if "held" in b:
+		b.set("held", on)
+		return
+	var btn := b as Button
+	if btn == null:
+		return
+	if on:
+		if btn.has_meta(&"o30_held"):
+			return
+		btn.set_meta(&"o30_held", [btn.get_theme_stylebox("normal"), btn.get_theme_color("icon_normal_color")])
+		btn.add_theme_stylebox_override("normal", btn.get_theme_stylebox("hover"))
+		btn.add_theme_color_override("icon_normal_color", btn.get_theme_color("icon_hover_color"))
+	elif btn.has_meta(&"o30_held"):
+		var keep: Array = btn.get_meta(&"o30_held")
+		btn.remove_meta(&"o30_held")
+		btn.add_theme_stylebox_override("normal", keep[0])
+		btn.add_theme_color_override("icon_normal_color", keep[1])
+
+
+## O30: true while button `b` is held lit by its open popup.
+static func is_held(b: Control) -> bool:
+	if b == null:
+		return false
+	if "held" in b:
+		return bool(b.get("held"))
+	return b.has_meta(&"o30_held")
+
+
+## O30: the open menu's full-window click catcher: it takes every click (a click anywhere, the Menu button
+## included, closes the menu) and shows the pointing hand over the buttons `passes` returns.
+class OutsideCatcher extends Control:
+	## Returns the Controls over which the hand cursor shows (an Array of Control).
+	var passes: Callable = func() -> Array: return []
+
+	## The cursor at local point `p`: the pointing hand over one of the buttons, else the arrow.
+	func cursor_at(p: Vector2) -> Control.CursorShape:
+		var g := get_global_transform() * p
+		for b in passes.call():
+			var c := b as Control
+			if c != null and is_instance_valid(c) and c.is_visible_in_tree() and c.get_global_rect().has_point(g):
+				return Control.CURSOR_POINTING_HAND
+		return Control.CURSOR_ARROW
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseMotion:
+			mouse_default_cursor_shape = cursor_at((e as InputEventMouseMotion).position)
 
 
 ## L13: a press anywhere off the open menu closes it (and goes no further).
@@ -469,6 +570,10 @@ func _grow_from_button() -> void:
 ## who goes first) the series is saved, so the dialog offers Save and quit / Forfeit and quit /
 ## Keep playing ("leave" instead of "quit" for Return to menu). During a duel there is no save
 ## point, so leaving forfeits; during the deck choice nothing has been played, so it abandons.
+## The mid-duel leave dialog's title, its only text (owner, 7 Dec 2026).
+const FORFEIT_TITLE := "Are you sure?"
+
+
 func confirm_forfeit(quit: bool) -> void:
 	game_menu.visible = false
 	var verb := "quit" if quit else "leave"
@@ -490,7 +595,8 @@ func confirm_forfeit(quit: bool) -> void:
 			ConfirmDialog.choice("Forfeit and %s" % verb, func(): _leave(quit, "forfeit_series"), "danger"),
 			ConfirmDialog.choice("Keep playing")])
 	else:
-		_choices("Forfeit the series?", "Series are saved between duels, not during one, so leaving now forfeits the whole series. To resume later, leave from the rewards screen after this duel.", [
+		# Owner (7 Dec 2026): mid-duel the dialog is just the question; the buttons say what leaving does.
+		_choices(FORFEIT_TITLE, "", [
 			ConfirmDialog.choice("Forfeit and %s" % verb, func(): _leave(quit, "forfeit_series"), "danger"),
 			ConfirmDialog.choice("Keep playing")])
 

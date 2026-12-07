@@ -7,6 +7,12 @@ extends RefCounted
 ## Owner, 6 Dec 2026 (C2): the hover, selected and "can act" glows are one thin bright halo (halo()): a crisp
 ## line hugging the card's edge and a short soft falloff, a few px at hand size, every ring concentric with
 ## the card's rounded corner (GiltCardFace.radius_for). Every overlay rounds with that same corner.
+## Owner, 7 Dec 2026 (F1): the "can act" outline glows more and is more obvious: a bolder pale blue line, a wider
+## brighter falloff and a faint blue rim just inside the card edge, breathing (ready_glow).
+## Owner, 7 Dec 2026, second list: selecting a card no longer changes its border, only the pulsing corner brackets
+## show (B28, selected_mark); hovering a card that grows (the match hand and field, the lists' hover lift) changes
+## no border either, the grow is the cue (B29, hover_halo_on). The blue "can act" outline is a different
+## meaning and stays (F1).
 
 ## Period (ms) of the breathing selection brackets and of the pulsing target ring.
 const SELECT_PERIOD_MS := 1600.0
@@ -37,18 +43,18 @@ static func draw(pt: CardPainter, w: CardWidget) -> void:
 		pt.round_rect(rect, Color(glow, glow.a * 0.28), rad)
 		pt.ring(Color(glow, glow.a), 3.0 * s, rect, rad)
 		pt.ring(Color(glow, glow.a * 0.35), 3.0 * s, rect.grow(2.5 * s), rad + 2.5 * s)
-	var ready := w.is_ready_on()
 	# An empty zone draws its own pick highlight and hover (CardLayouts.draw_empty, #28).
 	var empty := w.view.is_empty()
+	var mk := marks(w, pt.hover)
 	# Owner, 6 Dec 2026 (C2): thin bright halos, all outside the card (its own frame colour stays visible).
-	# "Can act" (pale blue) hugs the edge; the gold hover / selected halo sits just outside it when both show.
+	# "Can act" (pale blue) hugs the edge; the selection brackets / gold hover halo sit just outside it.
 	var out := 0.0
-	if ready:
+	if mk["ready"]:
 		_ready_glow(pt, rect, rad, ready_pulse())
-		out = halo_line(rect)
-	if w.selected:
+		out = ready_line(rect)
+	if mk["brackets"]:
 		selected_mark(pt.ci, rect, rad, s, out)
-	elif pt.hover and not empty:
+	elif mk["hover_halo"]:
 		halo(pt.ci, rect, rad, HOVER_HALO, HOVER_STRENGTH, out)
 	if w.highlighted and not empty:
 		target_frame(pt.ci, rect, rad, s, target_glow(), true)
@@ -129,12 +135,27 @@ static func _plain_brackets(ci: CanvasItem, r: Rect2, len_px: float, col: Color,
 			ci.draw_polyline(arm, col, w, true)
 
 
-## A selected card's mark (C2), for a CardWidget and for anything drawn card-shaped (the pile stack): the
-## bright pale-gold halo and, just outside it, the corner brackets breathing slowly (~1.6 s period, still under
-## reduced motion) on arcs concentric with the card's corner `rad`. `s`: the card's scale for the brackets'
-## size; `out`: px the halo starts outside the edge (another halo inside it).
+## The edge marks card `w` draws now (`hover`: the painter's hover state): {"ready": the blue can-act glow (F1,
+## kept whatever else shows), "brackets": the selection's pulsing corners (B28: a selection draws no halo or other
+## border), "hover_halo": the gold hover halo (B29: only on a hovered card that does not grow, never with a
+## selection)}.
+static func marks(w: CardWidget, hover: bool) -> Dictionary:
+	return {"ready": w.is_ready_on(), "brackets": w.selected,
+		"hover_halo": not w.selected and hover_halo_on(hover, w.view.is_empty(), w.lift_k)}
+
+
+## B29: true when a hovered card (`hover`) shows the gold hover halo: only a card that does not grow on hover
+## (`lift_k` 1, e.g. a static offer tile). A card growing under the pointer keeps its border as it is.
+static func hover_halo_on(hover: bool, empty: bool, lift_k: float) -> bool:
+	return hover and not empty and lift_k <= 1.001
+
+
+## A selected card's mark (C2), for a CardWidget and for anything drawn card-shaped (the pile stack): the corner
+## brackets breathing slowly (~1.6 s period, still under reduced motion) on arcs concentric with the card's
+## corner `rad`, just outside where a halo would sit. B28 (owner, 7 Dec 2026, second list): no halo or other
+## border change, only the pulsing corners. `s`: the card's scale for the brackets' size; `out`: px the
+## brackets' ring starts outside the edge (the can-act line inside it).
 static func selected_mark(ci: CanvasItem, rect: Rect2, rad: float, s: float, out: float = 0.0) -> void:
-	halo(ci, rect, rad, SELECT_HALO, 1.0, out)
 	var ph := 0.0
 	if not UIStyle.reduce_motion:
 		ph = sin(float(Time.get_ticks_msec()) / SELECT_PERIOD_MS * TAU)
@@ -171,6 +192,10 @@ static func halo_extent(rect: Rect2) -> float:
 	return halo_line(rect) + clampf(HALO_REACH * minf(rect.size.x, rect.size.y) / HALO_REF_W, HALO_REACH_MIN, HALO_REACH_MAX)
 
 
+## Halos drawn so far (tests: a selection's mark draws none, B28).
+static var halo_draws := 0
+
+
 ## Thin bright halo round a card drawn in `rect` with corner radius `rad` (owner, 6 Dec 2026, C2): a crisp line
 ## of `col` hugging the edge (anti-aliased on both sides) and a short soft falloff beyond it, `out` px further
 ## out (to sit outside another halo). `strength` (0..1) scales the alpha. Every ring is concentric with the
@@ -178,6 +203,7 @@ static func halo_extent(rect: Rect2) -> float:
 static func halo(ci: CanvasItem, rect: Rect2, rad: float, col: Color, strength: float = 1.0, out: float = 0.0) -> void:
 	if strength <= 0.001:
 		return
+	halo_draws += 1
 	var lw := halo_line(rect)
 	var reach := halo_extent(rect) - lw
 	var a := col.a * clampf(strength, 0.0, 1.0)
@@ -227,15 +253,40 @@ static func ready_bounce() -> float:
 	return sin(minf(ph / 0.6, 1.0) * PI)
 
 
-## "Can act now" glow (owner, 6 Dec 2026, C2): the thin bright halo in pale blue READY, hugging the card's
-## edge. `pulse` (0..1, ready_pulse()) breathes its brightness only, never its width; a constant 1.0 is static.
-## `_s` is kept for callers (the halo scales with `rect`).
+## "Can act now" glow (owner, 6 Dec 2026, C2; stronger 7 Dec 2026, F1): a crisp pale blue READY line
+## READY_LINE_K times the hover halo's, a soft falloff READY_REACH_K times as far and brighter, and a faint rim
+## of the same blue just inside the card edge, all concentric with its corner. `pulse` (0..1, ready_pulse())
+## breathes the brightness only, never the width; a constant 1.0 is static. `_s` is kept for callers.
 static func ready_glow(ci: CanvasItem, rect: Rect2, rad: float, _s: float, pulse: float) -> void:
-	halo(ci, rect, rad, UIStyle.READY, READY_MIN + (1.0 - READY_MIN) * clampf(pulse, 0.0, 1.0))
+	var a := READY_MIN + (1.0 - READY_MIN) * clampf(pulse, 0.0, 1.0)
+	var col := UIStyle.READY
+	var lw := ready_line(rect)
+	var reach := ready_extent(rect) - lw
+	# [offset from the card edge, alpha]: inner rim, crisp line, wide falloff.
+	ring_bands(ci, rect, rad, col, [[-READY_RIM_PX, 0.0], [-0.5, READY_RIM_A * a], [0.5, a], [lw - 0.25, a],
+		[lw + 0.8, a * READY_SOFT], [lw + reach * 0.4, a * READY_SOFT_MID], [lw + reach, 0.0]])
 
 
-## The ready halo's brightness at the bottom of its breath.
-const READY_MIN := 0.72
+## Width (px) of the ready glow's crisp line round a card drawn in `rect`.
+static func ready_line(rect: Rect2) -> float:
+	return halo_line(rect) * READY_LINE_K
+
+
+## How far (px) the ready glow reaches beyond the card edge.
+static func ready_extent(rect: Rect2) -> float:
+	return ready_line(rect) + (halo_extent(rect) - halo_line(rect)) * READY_REACH_K
+
+
+## The ready glow's brightness at the bottom of its breath.
+const READY_MIN := 0.6
+## F1: the ready line is this much bolder than the hover halo's, its falloff reaches this much further, the
+## falloff's alpha where it leaves the line and at 40% of its reach, and the inner rim's width (px) and alpha.
+const READY_LINE_K := 1.6
+const READY_REACH_K := 2.3
+const READY_SOFT := 0.7
+const READY_SOFT_MID := 0.3
+const READY_RIM_PX := 3.0
+const READY_RIM_A := 0.45
 
 
 static func _ready_glow(pt: CardPainter, rect: Rect2, rad: float, pulse: float) -> void:

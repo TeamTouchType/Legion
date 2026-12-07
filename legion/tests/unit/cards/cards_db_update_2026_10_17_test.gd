@@ -569,7 +569,7 @@ func test_c172_tyde_sacrificed_no_longer_destroys_anything() -> void:
 
 # 2026-11-10: Solomon, the Tyrannical destroyed the unit it was Protected by. 2026-11-18: it Exhausts the unit
 # it is Protecting (the one behind it) for 1 Eternal and a permanent +4 ATK. 2026-11-24 (owner): one of your units
-# in its column, for 1 Eternal and a permanent +6 ATK.
+# in its column, for 1 Eternal and a permanent +6 ATK. 2026-12-07c: a permanent +4 ATK, no Eternal.
 func test_c181_solomon_tyrannical_exhausts_a_unit_of_yours_in_its_column() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, 181, 0)
@@ -581,8 +581,8 @@ func test_c181_solomon_tyrannical_exhausts_a_unit_of_yours_in_its_column() -> vo
 	assert_array(_opts(m)).contains_exactly([guarded])
 	TB.choose_uids(m, [guarded])
 	assert_str(m.cards[guarded]["zone"]).is_equal("exhaust")
-	assert_int(m.status_count(sol, "eternal")).is_equal(1)
-	assert_int(m.atk_of(sol)).is_equal(24 + 6)
+	assert_int(m.status_count(sol, "eternal")).is_equal(0)
+	assert_int(m.atk_of(sol)).is_equal(24 + 4)
 	assert_int(m.players[0]["ap"]).is_equal(ap)
 	assert_str(TB.ability(m, sol)).is_not_empty()                 # once per turn
 

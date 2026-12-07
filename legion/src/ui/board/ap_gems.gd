@@ -1,14 +1,16 @@
 class_name ApGemRow
 extends Control
 ## The AP gems of a player plate (Gilt field, owner 5 Dec 2026; fieldlib `hpBar` AP row): one gold cost gem
-## (card part cost_gem, 24 x 28) per Action Point, 6 px apart; a spent AP is the same gem at 30 %
-## (the design's opacity 0.3). Before the first turn (capacity 0) two spent gems show. Keeps the same
+## (card part cost_gem, 24 x 28) per Action Point, 6 px apart. F4 (owner, 7 Dec 2026): a spent AP is the
+## owner's empty gem (card part empty_cost_gem: the gold setting around a dark, empty socket), not a dimmed
+## gold gem. Before the first turn (capacity 0) two empty gems show. Keeps the same
 ## fields (ap, ap_start, ap_peak), set_values(ap, start, peak, snap) and the F02-06 slot policy
 ## (capacity_for / filled_for / spent_for), so the plate keeps its inputs.
 ## No "x / y AP" text: the lit and dim gems already show it (CLAUDE.md, show don't tell); the count is the
 ## row's tooltip.
-## Gaining: the gem pops in (scale 0 -> 1.15 -> 1, 260 ms BACK OUT, 60 ms stagger) with a gold ring,
-## `gem_gained`. Spending: it fades to 30 % (200 ms) with a 3-particle puff, `gem_spent`.
+## Gaining: the gem pops into its empty setting (scale 0 -> 1.15 -> 1, 260 ms BACK OUT, 60 ms stagger) with a
+## gold ring, `gem_gained`. Spending: the gold gem shrinks a little and fades out of its setting (200 ms),
+## leaving the empty gem, with a 3-particle puff, `gem_spent`.
 ## Reduce motion: changes snap (no pop or puff) but the signals still fire, so the sounds play. A `snap`
 ## update (a new player / game) is silent. Time comes from `clock`.
 
@@ -21,8 +23,12 @@ signal gem_spent(index: int)
 const SOCKET := 24.0
 const GEM := 28.0
 const GAP := 6.0
-## Opacity of a spent gem.
-const SPENT_A := 0.3
+## Opacity of the empty gem of a spent AP (full: the owner's empty gem art), and of the idle sockets shown
+## before the first turn.
+const SPENT_A := 1.0
+const IDLE_A := 0.75
+## Card part of the empty gem (F4).
+const EMPTY_PART := "empty_cost_gem"
 ## Sockets shown before the first turn.
 const IDLE_SLOTS := 2
 ## Width budget for the gem row; above it the gems shrink (never below MIN_SCALE).
@@ -37,8 +43,8 @@ const POP_PEAK := 1.15
 const TOPAZ_HI := Color("fff1b0")
 const TOPAZ := Color("f2b544")
 const TOPAZ_LO := Color("9a6416")
-## Alpha of the ghost gem of a pending (next-turn) AP.
-const PENDING_A := 0.5
+## Alpha of the ghost gem of a pending (next-turn) AP, drawn in a smaller empty setting.
+const PENDING_A := 0.4
 
 var ap: int = 0
 var ap_start: int = 0
@@ -248,19 +254,23 @@ func _draw() -> void:
 			if _gain_t0.has(i):
 				g = pop_scale(t - float(_gain_t0[i]), UIStyle.dur(GAIN_T))
 				var e := clampf((t - float(_gain_t0[i])) / UIStyle.dur(GAIN_T), 0.0, 1.0)
+				_draw_empty_gem(c, s, SPENT_A)
 				if e > 0.0 and e < 1.0:
 					draw_arc(c, GEM * s * (0.4 + 0.4 * e), 0.0, TAU, 28, Color(Gilt.GOLD_HI, 0.7 * (1.0 - e)), 1.5, true)
-				_draw_gold_gem(c, s, SPENT_A, 0.0)
 			if g > 0.0:
 				_draw_gold_gem(c, s * g, 1.0, 1.0)
 		elif _spend_t0.has(i):
+			# F4: the gold gem shrinks and fades out of its setting, uncovering the empty gem.
 			var k := clampf((t - float(_spend_t0[i])) / UIStyle.dur(SPEND_T), 0.0, 1.0)
-			_draw_gold_gem(c, s * lerpf(1.0, 0.92, k), lerpf(1.0, SPENT_A, k), 1.0)
+			_draw_empty_gem(c, s, SPENT_A * k)
+			_draw_gold_gem(c, s * lerpf(1.0, 0.86, k), 1.0 - k, 1.0 - k)
 		else:
-			_draw_gold_gem(c, s, SPENT_A if cap > 0 else SPENT_A * 0.8, 0.0)
-	# N batch: next turn's promised AP, as extra ghost gems after the row.
+			_draw_empty_gem(c, s, SPENT_A if cap > 0 else IDLE_A)
+	# N batch: next turn's promised AP, as extra ghost gems in smaller empty settings after the row.
 	for i in range(n, total_slots()):
-		_draw_gold_gem(_slot_centre(i), s * 0.82, PENDING_A, 0.0)
+		var pc := _slot_centre(i)
+		_draw_empty_gem(pc, s * 0.82, IDLE_A)
+		_draw_gold_gem(pc, s * 0.82, PENDING_A, 0.0)
 	for p in _puffs:
 		var e: float = (t - float(p[2])) / UIStyle.dur(PUFF_T)
 		var pos: Vector2 = p[0] + (p[1] as Vector2) * e
@@ -283,14 +293,38 @@ func _draw_gold_gem(c: Vector2, s: float, alpha: float, glow: float) -> void:
 		GiltDraw.diamond(self, c, sz.x, sz.y, alpha)
 
 
-## Kept for subclasses drawing their own rows (PreviewFacts.CopyGems): an empty slot at scale `s` (a dim gem).
+## F4: the empty gem (the owner's empty_cost_gem art: the gold setting, a dark empty socket) centred on `c`
+## at scale `s` and opacity `alpha`, in the same box as the gold gem so the two line up exactly.
+func _draw_empty_gem(c: Vector2, s: float, alpha: float) -> void:
+	if s <= 0.01 or alpha <= 0.0:
+		return
+	var sz := Vector2(SOCKET, GEM) * s
+	var tex := empty_texture()
+	if tex != null:
+		draw_texture_rect(tex, Rect2(c - sz / 2.0, sz), false, Color(1, 1, 1, alpha))
+	else:
+		var dark := Color("1a1512")
+		GiltDraw.diamond(self, c, sz.x, sz.y, alpha, [dark, dark, dark], Gilt.GOLD_D)
+
+
+## The empty gem texture (card part EMPTY_PART), or null when the asset is missing.
+static func empty_texture() -> Texture2D:
+	return Gilt.part(EMPTY_PART)
+
+
+## Kept for subclasses drawing their own rows (PreviewFacts.CopyGems): an empty slot at scale `s` (F4: the
+## empty gem; `lit` slots fully opaque, others at the idle opacity).
 func _draw_socket(c: Vector2, s: float, _cracked: bool, lit: bool, _crack_a: float = 1.0) -> void:
-	_draw_gold_gem(c, s, SPENT_A if lit else SPENT_A * 0.8, 0.0)
+	_draw_empty_gem(c, s, SPENT_A if lit else IDLE_A)
 
 
-## Kept for subclasses: a gem of half-height `r` dimmed by `dim` (0..1) at opacity `alpha`.
+## Kept for subclasses: a gem of half-height `r` dimmed by `dim` (0..1) at opacity `alpha`: the gold gem
+## fading out of its empty setting as `dim` rises.
 func _draw_gem(c: Vector2, r: float, dim: float, alpha: float) -> void:
-	_draw_gold_gem(c, r * 2.0 / GEM, alpha * lerpf(1.0, SPENT_A, dim), 1.0 - dim)
+	var s := r * 2.0 / GEM
+	if dim > 0.0:
+		_draw_empty_gem(c, s, alpha * dim)
+	_draw_gold_gem(c, s, alpha * (1.0 - dim), 1.0 - dim)
 
 
 ## X (local px) where the gem row ends: the free space for the "+N AP" floater starts here.

@@ -592,8 +592,8 @@ func test_c181_solomon_exhausts_one_of_your_units_in_its_column() -> void:
 	TB.choose_uids(m, [front])
 	_answer_all(m)
 	assert_str(CF.zone(m, front)).is_equal("exhaust")
-	assert_int(m.status_count(sol, "eternal")).is_equal(1)
-	assert_int(m.atk_of(sol)).is_equal(base + 6)
+	assert_int(m.status_count(sol, "eternal")).is_equal(0)          # 2026-12-07c: no Eternal (was 1)
+	assert_int(m.atk_of(sol)).is_equal(base + 4)                    # 2026-12-07c: +4 (was +6)
 	assert_bool(m.on_field(other) and m.on_field(foe)).is_true()
 	assert_str(TB.ability(m, sol, 0)).is_not_empty()               # once per turn
 

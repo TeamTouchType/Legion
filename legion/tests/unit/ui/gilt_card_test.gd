@@ -31,19 +31,19 @@ func test_category_parts_are_tinted_and_units_stay_gold() -> void:
 
 
 func test_owner_category_colours() -> void:
-	# Owner, 5 Dec 2026: Spell green, Trap red, Power light blue, Fusion dark blue, Arcane purple, Spirit white,
-	# Units gold.
+	# Owner, 5 Dec 2026: Spell green, Trap red, Power light blue, Spirit white, Units gold; owner, 7 Dec 2026
+	# (G9): Fusion purple, Arcane blue (swapped).
 	assert_object(Gilt.category_color("unit")).is_equal(Gilt.GOLD)
 	var trap := Gilt.category_color("trap")
 	assert_bool(trap.r > trap.g and trap.r > trap.b).is_true()
 	var spell := Gilt.category_color("spell")
 	assert_bool(spell.g > spell.r and spell.g > spell.b).is_true()
 	var power := Gilt.category_color("power")
-	var fusion := Gilt.category_color("fusion")
-	assert_bool(power.b > power.r and fusion.b > fusion.r).is_true()
-	assert_float(power.get_luminance()).is_greater(fusion.get_luminance())   # light blue vs dark blue
 	var arcane := Gilt.category_color("arcane")
-	assert_bool(arcane.b > arcane.g and arcane.r > arcane.g).is_true()
+	assert_bool(power.b > power.r and arcane.b > arcane.r and arcane.b > arcane.g).is_true()
+	assert_float(power.get_luminance()).is_greater(arcane.get_luminance())   # light blue vs dark blue
+	var fusion := Gilt.category_color("fusion")
+	assert_bool(fusion.b > fusion.g and fusion.r > fusion.g).is_true()   # purple
 	assert_float(Gilt.category_color("spirit").s).is_less(0.1)   # white
 
 
@@ -64,14 +64,17 @@ func test_every_race_and_type_in_the_database_has_an_icon() -> void:
 
 
 func test_cost_labels_follow_the_cost_kind() -> void:
+	# O20 (7 Dec 2026): Arcane's grey stone rune says Arcane; the number stands alone (it was "nA").
 	var swords := _view(_find("The Legendary Swordsman"))
-	assert_str(GiltCardFace.cost_label(swords)).ends_with("A")
+	assert_bool(GiltCardFace.cost_label(swords).is_valid_int()).is_true()
+	assert_str(GiltCardFace.gem_kind(swords)).is_equal("arcane")
 	var owl := _view(_find("Owlbear Druid"))
 	assert_str(GiltCardFace.cost_label(owl)).is_equal("F")
 	var soul := _view(_find("Soul of Just Balance"))
 	assert_bool(GiltCardFace.cost_label(soul).is_valid_int()).is_true()   # the silver gem says Spirit
 	assert_object(Gilt.part("cost_gem_fusion")).is_not_null()
 	assert_object(Gilt.part("cost_gem_spirit")).is_not_null()
+	assert_object(Gilt.part("cost_gem_arcane")).is_not_null()
 
 
 func test_sub_line_names_race_type_and_category() -> void:

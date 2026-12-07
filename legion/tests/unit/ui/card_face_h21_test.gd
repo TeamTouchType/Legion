@@ -101,7 +101,9 @@ func test_long_names_show_whole_on_one_line_on_every_kind() -> void:
 			assert_int(lines.size()).override_failure_message("%s on %s: %d name lines" % [nm, kind, lines.size()]).is_equal(1)
 			assert_str(String(lines[0][1])).is_equal(nm)
 			var banner: Rect2 = lines[0][8]
-			assert_float(float(lines[0][4])).override_failure_message("%s overruns the banner on %s" % [nm, kind]).is_less_equal(banner.size.x * 520.0 / 570.0 + 0.5)
+			# CA2 (7 Dec 2026): the name may span NAME_MAX_W of the wider banner (6 Dec: 520 of 570).
+			var share := GiltCardFace.NAME_MAX_W / GiltCardFace.NAME_BANNER.size.x
+			assert_float(float(lines[0][4])).override_failure_message("%s overruns the banner on %s" % [nm, kind]).is_less_equal(banner.size.x * share + 0.5)
 
 
 func test_name_fit_shrinks_first_then_condenses_within_the_plate() -> void:

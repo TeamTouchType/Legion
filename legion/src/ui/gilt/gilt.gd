@@ -42,10 +42,10 @@ const TYPE_COLORS := {
 	"Light": Color("f3e3ae"), "Dark": Color("a77ce6"), "Physical": Color("cfc8bc"), "": Color("8a8072"),
 }
 ## Category colours of card parts and chips (owner, 5 Dec): units gold; Spell green, Trap red, Power light
-## blue, Fusion dark blue, Arcane purple, Spirit white.
+## blue, Spirit white; owner, 7 Dec 2026 (G9): Fusion purple, Arcane blue (the two swapped).
 const CATEGORY_COLORS := {
 	"basic_unit": GOLD, "unit": GOLD, "spell": Color("3fb360"), "trap": Color("d0483c"), "power": Color("6ec6f0"),
-	"fusion": Color("4668de"), "arcane": Color("9b5fe6"), "spirit": Color("e8eaf0"), "extra": Color("4668de"),
+	"fusion": Color("9b5fe6"), "arcane": Color("4668de"), "spirit": Color("e8eaf0"), "extra": Color("4668de"),
 }
 ## Rules section colours and icons (giltlib RCOL), by section kind.
 const SECTION_STYLE := {
@@ -55,7 +55,7 @@ const SECTION_STYLE := {
 	"On Destruction": [Color("f07a6a"), "skull"], "Transform": [Color("e58fd0"), "refresh-cw"],
 	"Transformation": [Color("e58fd0"), "refresh-cw"], "Trigger": [Color("f09a6a"), "triangle-alert"],
 	"Condition": [Color("f09a6a"), "triangle-alert"], "Effect": [Color("e9e2d2"), "wand-sparkles"],
-	"Fusion Material": [Color("9fb0ff"), "git-merge"], "Start of Turn": [Color("f0a85a"), "rotate-ccw"],
+	"Fusion Material": [Color("c4a3ff"), "git-merge"], "Start of Turn": [Color("f0a85a"), "rotate-ccw"],
 	"Cost": [Color("e8c25a"), "gem"], "On Activation": [Color("e9e2d2"), "wand-sparkles"],
 	"Tribute Materials": [Color("9fb0ff"), "git-merge"],
 }

@@ -3,15 +3,27 @@ extends BaseButton
 ## The collection grids' Filters button and its popup (owner feedback D4, 6 Dec 2026): one 40 px Gilt box
 ## (the filter icon and "Filters") beside the search field. While any filter is away from its default the
 ## box turns gold and a small gold badge counts the filters in use. A click opens a small Gilt popup under
-## it holding every filter as a graphic, no words: the Type rings, the race pennants (Gilt.race_icon on the
-## card's pennant), the categories as small card frames in their colour with their glyph, the cost gems,
-## and (for a browser that lists them) the Transformed / Disabled marks; then Clear filters.
-## Lit = gold glow, full colour; unlit = dim. Each icon names itself on hover (tooltip).
+## it holding every filter as a graphic, no words: the Type glyphs, the race glyphs, the category glyphs,
+## the cost gems, and (for a browser that lists them) the Transformed / Disabled marks; then Clear filters.
+## Owner DL2 (7 Dec 2026): the race glyphs have no pennant and the Type glyphs no ring (CardIcons.race /
+## .type); the categories are their glyphs without the card border (CardIcons.category). Each icon names
+## itself on hover (tooltip).
+## Owner B7 (7 Dec 2026, second list): a section at rest (nothing lit: no filter) shows every option
+## un-greyed, in full colour, with no gold underline. Lighting one greys the other options of that section
+## (only that section); lighting more adds them (lit: full colour on a soft bloom with the gold underline and
+## diamond); unlighting the last lit one un-greys the whole section again. Every change (lit, greyed, hover)
+## eases (UIStyle.dur, none under Reduce motion). The same popup serves every browser: the Collection, the
+## deck builder and the Add a card reward. The Transformed / Disabled marks are on / off switches, not a
+## narrowing section: off is greyed, as before.
+## Owner B1 (7 Dec 2026, second list): the cost gems are 0 to 4 (no "4+") and the Fusion gem (the card's
+## Fusion cost gem art, no number); an Arcane or Spirit card counts as its cost number (CardBrowser.cost_matches).
 ##
 ## It drives the browser's CardBrowser.MultiFilter models (which keep the filter state and API):
 ##   Type, race, category and cost light to narrow: none lit = every value (the model all ticked), lit =
-##   exactly those (several = any of them). The Transformed / Disabled marks show the model's ticks
-##   directly (Transformed lit and Disabled unlit by default).
+##   exactly those. Owner G4 (7 Dec 2026): filters of different groups combine with AND (Fire + Warrior =
+##   the Fire Warriors only); several values lit in one group combine with OR (Fire + Water = the cards
+##   that are Fire or Water: a card has one Type, so AND there would always be empty). The Transformed /
+##   Disabled marks show the model's ticks directly (Transformed lit and Disabled unlit by default).
 ## Clear filters puts every model back on its defaults (not the search or the sort). A click outside the
 ## popup or Esc closes it.
 
@@ -26,19 +38,17 @@ const CLEAR_TEXT := "Clear filters"
 const H := 40.0
 ## The categories the popup offers, in card order ("extra" is a reward group, no card's category).
 const CATEGORY_ORDER := ["basic_unit", "unit", "spell", "trap", "power", "fusion", "arcane", "spirit"]
-## Lucide glyph of each category in its small card frame (units swords as the series banner; a Basic
-## unit's plain shield).
-const CATEGORY_GLYPH := {
-	"basic_unit": "shield", "unit": "swords", "spell": "sparkles", "trap": "triangle-alert", "power": "crown",
-	"fusion": "git-merge", "arcane": "star", "spirit": "flame",
-}
+# The category glyphs are CardIcons.category() (one source: CardIcons.CATEGORY_GLYPH).
+
 ## Gap between the popup and the button.
 const DROP := 8.0
+## Gap between the glyph toggles of a row.
+const GLYPH_GAP := 10
 
-## Type name -> its ring (GiltToggleChip); the cost gems in CardBrowser.COST_CHIPS order.
+## Type name -> its glyph toggle (FilterToggle); the cost gems in CardBrowser.COST_CHIPS order.
 var type_chips: Dictionary = {}
 var cost_chips: Array = []
-## Race name -> pennant toggle; category key -> card-frame toggle; SPECIAL_* -> mark toggle.
+## Race name -> glyph toggle; category key -> glyph toggle; SPECIAL_* -> mark toggle.
 var race_toggles: Dictionary = {}
 var category_toggles: Dictionary = {}
 var special_toggles: Dictionary = {}
@@ -82,10 +92,10 @@ func _exit_tree() -> void:
 func _build(models: Dictionary) -> void:
 	var v := popover.content
 	if models.has("type"):
-		var row := _row("Types", 8)
+		var row := _row("Types", GLYPH_GAP)
 		var items := []
 		for t in CardBrowser.TYPE_ORDER:
-			var chip := GiltChips.type_chip(String(t), false)
+			var chip := FilterToggle.new("type", String(t))
 			chip.name = "Type%s" % String(t)
 			chip.tooltip_text = String(t)
 			type_chips[String(t)] = chip
@@ -95,7 +105,7 @@ func _build(models: Dictionary) -> void:
 		v.add_child(row)
 	if models.has("race"):
 		v.add_child(_rule())
-		var row := _row("Races", 14)
+		var row := _row("Races", GLYPH_GAP)
 		var items := []
 		for r in CardDB.RACES:
 			var t := FilterToggle.new("race", String(r))
@@ -108,7 +118,7 @@ func _build(models: Dictionary) -> void:
 		v.add_child(row)
 	if models.has("category"):
 		v.add_child(_rule())
-		var row := _row("Categories", 8)
+		var row := _row("Categories", GLYPH_GAP)
 		var items := []
 		for k in CATEGORY_ORDER:
 			var t := FilterToggle.new("category", String(k))
@@ -125,13 +135,13 @@ func _build(models: Dictionary) -> void:
 		if models.has("cost"):
 			var gems := HBoxContainer.new()
 			gems.name = "CostGems"
-			gems.add_theme_constant_override("separation", 3)
+			gems.add_theme_constant_override("separation", 4)
 			gems.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var items := []
 			for cc in CardBrowser.COST_CHIPS:
-				var chip := GiltChips.cost_chip(String(cc[0]), false)
-				chip.name = "Cost%s" % String(cc[0]).replace("+", "Plus")
-				chip.tooltip_text = "%s AP" % String(cc[0])
+				var chip := FilterToggle.new("cost", String(cc[0]))
+				chip.name = "Cost%s" % String(cc[0])
+				chip.tooltip_text = String(cc[0]) if chip.is_fusion_gem() else "Cost %s" % String(cc[0])
 				chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				cost_chips.append(chip)
 				gems.add_child(chip)
@@ -148,7 +158,7 @@ func _build(models: Dictionary) -> void:
 				row.add_child(sep)
 			var marks := HBoxContainer.new()
 			marks.name = "Marks"
-			marks.add_theme_constant_override("separation", 8)
+			marks.add_theme_constant_override("separation", GLYPH_GAP)
 			marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var items := []
 			for o in [[CardBrowser.SPECIAL_TRANSFORMED, "Transformed"], [CardBrowser.SPECIAL_DISABLED, "Disabled"]]:
@@ -222,6 +232,9 @@ func sync() -> void:
 		var f: CardBrowser.MultiFilter = g["filter"]
 		var vals := f.values()
 		var all := f.all_ticked()
+		# B7: a narrowing section at rest (every value ticked: no filter) greys nothing; once it narrows, its
+		# unlit options grey. The marks are switches: an unlit mark is always greyed.
+		var active := bool(g["direct"]) or not all
 		for it in g["items"]:
 			var on := true
 			if not bool(g["direct"]) and all:
@@ -231,8 +244,16 @@ func sync() -> void:
 					if not vals.has(String(val)):
 						on = false
 			var b: BaseButton = it[0]
+			var moved := false
 			if b.button_pressed != on:
 				b.set_pressed_no_signal(on)
+				moved = true
+			if b is FilterToggle and (b as FilterToggle).section_active != active:
+				(b as FilterToggle).section_active = active
+				moved = true
+			if moved:
+				if b is FilterToggle:
+					(b as FilterToggle)._ease()   # set in code: no toggled signal, ease to the new state
 				b.queue_redraw()
 	if clear_button != null:
 		clear_button.disabled = active_count() == 0
@@ -346,13 +367,38 @@ func _draw_badge(c: Vector2, n: int) -> void:
 
 # ------------------------------------------------------------------ pieces
 
-## One graphical filter toggle of the popup: "race" (the card's pennant with the race icon), "category"
-## (a small card frame in the category colour holding its glyph) or "special" (a round mark: the
-## Transform blossom, or the ember ban sign for Disabled). Lit = full colour and a gold glow; unlit = dim.
+## One graphical filter toggle of the popup (owner DL2, 7 Dec 2026): a bare glyph in a 36 px cell, no
+## pennant, ring or frame: "type" (CardIcons.type: the Type glyph in its colours), "race" (CardIcons.race: the
+## ivory race glyph), "category" (CardIcons.category: the category glyph in its colour) or "special" (the
+## Transform blossom's refresh glyph, or the ember ban sign for Disabled), and "cost" (the card's gold cost gem
+## with the cost on it, `value` its label: "0" ... "4"; or, for CardBrowser.FUSION_COST, the card's Fusion
+## swirl gem with no number). Owner B7: at rest (its section not narrowing) full colour, no underline; greyed
+## (its section narrows and it is not lit): dim and grey. Hover: brighter, a touch larger. Lit: full colour on
+## a soft bloom of the glyph's colour, with a short gold tick and diamond under it. The lit, greyed and hover
+## states ease in and out (`lit_t`, `grey_t`, `hover_t`).
 class FilterToggle extends BaseButton:
+	const CELL := Vector2(36, 40)
+	## Glyph side (px) per style: the line-drawn category and mark glyphs read larger than the filled ones.
+	const GLYPH := {"type": 26.0, "race": 25.0, "category": 24.0, "special": 22.0}
+	## A cost toggle's gem (the card's gold cost gem, 30 x 35 like the old chip) in a narrower cell.
+	const GEM := Vector2(28, 32.7)
+	const GEM_CELL := Vector2(32, 40)
+	## The Fusion gem's side (px): the round swirl reads as large as the hex gems beside it.
+	const FUSION_GEM := 31.0
+	## Seconds the lit / hover easing takes (before UIStyle.dur); greying fades a little slower.
+	const EASE := 0.16
+	const GREY_EASE := 0.22
+
 	var style := "race"
 	var value := ""
-	var _hover := false
+	## True while its section narrows (something lit in it) or it is a mark (a switch): unlit then = greyed.
+	## Set by the menu (CardFilterMenu.sync).
+	var section_active := false
+	## 0 = unlit, 1 = lit (eased); 0 = un-greyed, 1 = greyed (eased); 0 = rest, 1 = hovered (eased).
+	var lit_t := 0.0
+	var grey_t := 0.0
+	var hover_t := 0.0
+	var _tw: Tween
 
 	func _init(p_style: String, p_value: String) -> void:
 		style = p_style
@@ -360,59 +406,99 @@ class FilterToggle extends BaseButton:
 		toggle_mode = true
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		match style:
-			"race": custom_minimum_size = Vector2(26, 44)
-			"category": custom_minimum_size = Vector2(28, 38)
-			_: custom_minimum_size = Vector2(36, 36)
+		custom_minimum_size = GEM_CELL if style == "cost" else CELL
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		toggled.connect(func(_on): queue_redraw())
-		mouse_entered.connect(func(): _hover = true; queue_redraw())
-		mouse_exited.connect(func(): _hover = false; queue_redraw())
+		toggled.connect(func(_on): _ease())
+		mouse_entered.connect(_ease)
+		mouse_exited.connect(_ease)
 
-	func _alpha() -> float:
-		return 1.0 if button_pressed else (0.78 if _hover else 0.45)
+	## True for the Fusion cost gem (owner B1).
+	func is_fusion_gem() -> bool:
+		return style == "cost" and value == CardBrowser.FUSION_COST
+
+	## True when it shows greyed: its section narrows and it is not lit (owner B7).
+	func greyed() -> bool:
+		return section_active and not button_pressed
+
+	## The glyph texture of this toggle.
+	func glyph() -> Texture2D:
+		match style:
+			"type": return CardIcons.type(value)
+			"race": return CardIcons.race(value)
+			"category": return CardIcons.category(value)
+			"cost": return Gilt.part("cost_gem_fusion" if is_fusion_gem() else "cost_gem")
+		return Gilt.icon("refresh-cw" if value == CardBrowser.SPECIAL_TRANSFORMED else "ban")
+
+	## The colour of the bloom behind a lit glyph (and a special glyph's tint).
+	func accent() -> Color:
+		match style:
+			"type": return Gilt.type_color(value)
+			"category": return Gilt.category_color(value)
+			"special": return TransformGlyph.COLOR if value == CardBrowser.SPECIAL_TRANSFORMED else Gilt.BAD
+		return Gilt.GOLD
+
+	## Eases lit_t / grey_t / hover_t towards the button's state (at once under Reduce motion or out of the tree).
+	func _ease() -> void:
+		var lt := 1.0 if button_pressed else 0.0
+		var gt := 1.0 if greyed() else 0.0
+		if not is_inside_tree() and lit_t == lt and grey_t == gt:
+			return
+		var ht := 1.0 if is_hovered() else 0.0
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
+		if UIStyle.reduce_motion or not is_inside_tree():
+			lit_t = lt
+			grey_t = gt
+			hover_t = ht
+			queue_redraw()
+			return
+		_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tw.tween_method(func(v: float): lit_t = v; queue_redraw(), lit_t, lt, UIStyle.dur(EASE))
+		_tw.tween_method(func(v: float): grey_t = v; queue_redraw(), grey_t, gt, UIStyle.dur(GREY_EASE)) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_tw.tween_method(func(v: float): hover_t = v; queue_redraw(), hover_t, ht, UIStyle.dur(EASE * 0.8))
 
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		var a := _alpha()
-		match style:
-			"race": _draw_race(r, a)
-			"category": _draw_category(r, a)
-			_: _draw_special(r, a)
-
-	func _draw_race(r: Rect2, a: float) -> void:
-		if button_pressed:
-			GiltDraw.shadow(self, r.grow(-3.0), Color(Gilt.GOLD, 0.55), 12.0, 0.0, 3.0)
-		GiltDraw.tex(self, Gilt.part("pennant"), r, Color(1, 1, 1, a))
-		var ic := Gilt.race_icon(value)
-		var isz := r.size.x * 0.66
-		var at := Vector2((r.size.x - isz) / 2.0, r.size.y * 0.3 - isz / 2.0 + 2.0)
-		GiltDraw.tex_fit(self, ic, Rect2(at, Vector2(isz, isz)), Color(1, 1, 1, a))
-
-	func _draw_category(r: Rect2, a: float) -> void:
-		var col := Gilt.category_color(value)
-		var card := Rect2(Vector2(1, 1), r.size - Vector2(2, 2))
-		if button_pressed:
-			GiltDraw.shadow(self, card, Color(Gilt.GOLD, 0.5), 11.0, 0.0, 3.0)
-		GiltDraw.box(self, card, Color(0.055, 0.045, 0.04, 0.95 * maxf(a, 0.7)), Color(col, 0.95 * a), 3.0, 1.5)
-		GiltDraw.box(self, card.grow(-3.0), Color.TRANSPARENT, Color(col, 0.28 * a), 2.0, 1.0)
-		var ic := Gilt.icon(String(CardFilterMenu.CATEGORY_GLYPH.get(value, "layers")))
-		if ic != null:
-			var isz := 14.0
-			draw_texture_rect(ic, Rect2(card.get_center() - Vector2(isz, isz) / 2.0, Vector2(isz, isz)), false, Color(col, a))
-
-	func _draw_special(r: Rect2, a: float) -> void:
-		var c := r.get_center()
-		var rad := r.size.x / 2.0 - 1.0
-		var col := TransformGlyph.COLOR if value == CardBrowser.SPECIAL_TRANSFORMED else Gilt.BAD
-		if button_pressed:
-			for i in 4:
-				draw_circle(c, rad + 2.0 + i * 2.5, Color(Gilt.GOLD, 0.12 - i * 0.025), true, -1.0, true)
-		GiltDraw.tex(self, Gilt.part("type_ring"), r, Color(1, 1, 1, a))
-		var ic := Gilt.icon("refresh-cw" if value == CardBrowser.SPECIAL_TRANSFORMED else "ban")
-		if ic != null:
-			var isz := 16.0
-			draw_texture_rect(ic, Rect2(c - Vector2(isz, isz) / 2.0, Vector2(isz, isz)), false, Color(col, a))
+		var c := Vector2(size.x / 2.0, size.y / 2.0 - 3.0)
+		var col := accent()
+		# The bloom: soft rings of the accent, then a faint gold core, behind a lit glyph.
+		if lit_t > 0.001:
+			var bc := col.lerp(Gilt.GOLD, 0.3)
+			for i in 8:
+				var k := 1.0 - float(i) / 8.0
+				draw_circle(c, 5.0 + i * 2.4, Color(bc, 0.09 * k * lit_t), true, -1.0, true)
+			draw_circle(c, 8.0, Color(Gilt.GOLD_L, 0.07 * lit_t), true, -1.0, true)
+		var g := glyph()
+		# B7: un-greyed at rest (near full strength, full on hover); greyed: dim, a hover lifts it part way.
+		var a := lerpf(lerpf(0.9, 1.0, hover_t), lerpf(0.42, 0.78, hover_t), grey_t)
+		a = lerpf(a, 1.0, lit_t)
+		var grey := 0.55 * grey_t * (1.0 - 0.6 * hover_t) * (1.0 - lit_t)
+		var mod := Color(1, 1, 1, a).lerp(Color(0.62, 0.6, 0.57, a), grey)
+		if g != null and is_fusion_gem():
+			var side := FUSION_GEM * (1.0 + 0.06 * hover_t + 0.04 * lit_t)
+			GiltDraw.tex_fit(self, g, Rect2(c - Vector2(side, side) / 2.0, Vector2(side, side)), mod)
+		elif g != null and style == "cost":
+			var k := 1.0 + 0.06 * hover_t + 0.04 * lit_t
+			var gs := GEM * k
+			var gr := Rect2(c - gs / 2.0, gs)
+			GiltDraw.tex(self, g, gr, mod)
+			var f := Gilt.heading_font(0.0, 700)
+			var fs := int(round((15.0 if value.length() < 2 else 11.5) * k))
+			GiltDraw.text_centered(self, f, Rect2(gr.position + Vector2(0, -0.5), gr.size), value, fs,
+				Color(0.169, 0.102, 0.016, a), 0.0)
+		elif g != null:
+			var side: float = GLYPH.get(style, 24.0) * (1.0 + 0.07 * hover_t + 0.05 * lit_t)
+			if style == "special":
+				mod = Color(col.lerp(Color(0.6, 0.58, 0.55), grey), a)
+			GiltDraw.tex_fit(self, g, Rect2(c - Vector2(side, side) / 2.0, Vector2(side, side)), mod)
+		# The lit tick: a short gold rule fading out both ways with a diamond at its centre.
+		if lit_t > 0.001:
+			var y := size.y - 3.5
+			var hw := 11.0 * lit_t
+			var gc := Color(Gilt.GOLD_L, 0.9 * lit_t)
+			GiltDraw.hline(self, Vector2(c.x - hw, y), Vector2(c.x, y), Color(gc, 0.0), gc)
+			GiltDraw.hline(self, Vector2(c.x, y), Vector2(c.x + hw, y), gc, Color(gc, 0.0))
+			GiltDraw.diamond(self, Vector2(c.x, y), 5.0, 5.0, lit_t)
 
 
 ## A hairline that fades out at both ends (the popup's row dividers).

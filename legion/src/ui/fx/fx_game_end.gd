@@ -1,7 +1,8 @@
 class_name FxGameEnd
 extends FxPart
 ## Victory / defeat presentation when a game ends (F03-13), shown over the whole window (F04-04: the
-## veil, rays and text cover the sidebar too) before the
+## veil, rays and text cover the sidebar too; O2, owner 7 Dec 2026: the title, band, rays and bursts are
+## centred on the whole window too, no longer on the play field) before the
 ## result modal. It is presentation only: the game is already over and the modal (held back through
 ## FxPlayer.game_end_hold) appears as soon as this finishes or any click skips it.
 ##
@@ -36,12 +37,9 @@ static func veil_rect(screen: Control) -> Rect2:
 	return screen.get_global_rect()
 
 
-## Global rect the presentation centres on: the play field, or the whole screen without one.
+## Global rect the presentation centres on (O2, owner 7 Dec 2026): the whole screen, the same rect as the
+## veil, so the result sits in the middle of the window, not of the field beside the sidebar.
 static func field_rect(screen: Control) -> Rect2:
-	if screen.has_method("board_global_rect"):
-		var r: Rect2 = screen.board_global_rect()
-		if r.size.x > 1.0 and r.size.y > 1.0:
-			return r
 	return veil_rect(screen)
 
 
@@ -82,8 +80,8 @@ func start(winner: int) -> void:
 	dim.color = Color(0.09, 0.06, 0.0, 0.5) if won else Color(0.07, 0.0, 0.0, 0.66)
 	dim.modulate.a = 0.0
 	root.add_child(dim)
-	# Owner feedback 2026-10-18: the veil covers the screen, but the title, rays and bursts centre
-	# on the play field (not the screen with the sidebar).
+	# O2 (owner, 7 Dec 2026): the title, band, rays and bursts centre on the whole window (they were on the
+	# play field, which sits left of the sidebar, so the result read off-centre).
 	var field: Rect2 = field_rect(screen)
 	var centre: Vector2 = field.get_center() - area.position
 	var reduced := UIStyle.reduce_motion

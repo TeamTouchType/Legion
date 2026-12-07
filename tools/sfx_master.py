@@ -354,7 +354,9 @@ def master_one(src, cue, pick=None):
     - "from" / "to" (s) cut a region of the take before anything else (one grain of a take with several);
     - "layers": [{"take", "from", "to", "at", "db"}] mixes other regions (of this or another take of the
       cue) in at `at` seconds, `db` relative (a set piece built from a hit and a bloom);
-    - "db" nudges the tier target; "hpf" / "lpf" override the filters."""
+    - "db" nudges the tier target; "hpf" / "lpf" override the filters;
+    - a build-up (cue "align"): "curve" is the power of its rising gain (0 keeps the take's own swell) and
+      "crest" (s into the take) is where it crests, instead of its loudest 50 ms."""
     pick = pick or {}
     t = TIERS[cue["tier"]]
     x = _region(src, pick.get("from"), pick.get("to"))
@@ -397,6 +399,10 @@ def master_one(src, cue, pick=None):
         # power curve) shapes whatever the take does into a swell that peaks at `align`.
         e50 = np.convolve(env, np.ones(10) / 10, mode="same")
         crest = (int(np.argmax(e50[start // FRAME:])) + start // FRAME) * FRAME
+        if pick.get("crest") is not None:
+            # A take cut off by the generator on its loudest frame has nothing after its crest to let go
+            # over: "crest" (s into the take) sets the crest a little earlier, inside its last rise.
+            crest = int(float(pick["crest"]) * SR)
         start = max(start, crest - int(align * SR))
         end = min(len(mono), start + int((align + LET_GO_S) * SR))
         tt = np.arange(end - start) / SR
@@ -467,10 +473,13 @@ def cmd_master(only=None):
             print("%-20s no selection" % name)
             continue
         fn = pick["take"] if isinstance(pick, dict) else pick
-        src = os.path.join(STAGING, name, fn)
+        # A take may live outside the cue's folder ("../timing-1207/<cue>/take7.mp3"): normalised so the
+        # path resolves even when production/audio-staging/<cue>/ itself does not exist.
+        src = os.path.normpath(os.path.join(STAGING, name, fn))
         y, rep = master_one(src, cue, pick if isinstance(pick, dict) else None)
         write_wav16(os.path.join(OUT, name + ".wav"), y)
         reports[name] = rep
+        os.makedirs(os.path.join(STAGING, name), exist_ok=True)
         with open(os.path.join(STAGING, name, "master.json"), "w", encoding="utf-8") as f:
             json.dump(rep, f, indent=1)
         print("%-20s %-12s %-7s len %.2fs ch%d M100 %6.1f M400 %6.1f TP %5.1f onset %s ms" % (

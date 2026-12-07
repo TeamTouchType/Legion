@@ -58,7 +58,9 @@ func ink_width() -> float:
 
 
 ## The logo block of a menu screen (main menu Title Block, the side nav): the wordmark, the tagline
-## stretched to the wordmark's width (`eyebrow_px` its size) and the Gilt Rule `rule_w` wide.
+## stretched to the wordmark's width (`eyebrow_px` its size) and the Gilt Rule under them. Owner MM3
+## (7 Dec 2026): the rule is symmetrical, fading out to both ends, its diamond centred under the wordmark:
+## it spans the wordmark's inked width (`rule_w` <= 0) or `rule_w` centred under it.
 ## `eyebrow_track` is kept for callers; the tagline's spacing follows the wordmark's width.
 static func block(logo_px: int = 72, eyebrow_px: int = 14, rule_w: float = 360.0, _eyebrow_track: float = 6.0,
 		logo_track: float = 10.0, gap: int = 10) -> VBoxContainer:
@@ -76,8 +78,16 @@ static func block(logo_px: int = 72, eyebrow_px: int = 14, rule_w: float = 360.0
 	tag.name = "Tagline"
 	tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(tag)
-	var r := GiltRule.new(false, true)
-	r.custom_minimum_size = Vector2(rule_w, 10)
+	var r := GiltRule.new(true, true)
+	r.name = "Rule"
+	var w := logo.ink_width() if rule_w <= 0.0 else rule_w
+	r.custom_minimum_size = Vector2(w, 10)
 	r.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.add_child(r)
+	var m := MarginContainer.new()
+	m.name = "RuleRow"
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	m.add_theme_constant_override("margin_left", maxi(0, roundi((logo.ink_width() - w) / 2.0)))
+	m.add_child(r)
+	v.add_child(m)
 	return v

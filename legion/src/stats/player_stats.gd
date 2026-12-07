@@ -14,8 +14,12 @@ extends RefCounted
 ## merge is commutative, associative and idempotent (a CRDT): the order in which machines sync
 ## never changes the result.
 ##
-## Recording: StatsObserver watches a Series run here (bot, hot-seat, network host) through the
+## Recording: StatsObserver watches a Series run here (hot-seat, network host) through the
 ## read-only `stats_observer` hooks, and a network client's views; it calls the record_* functions.
+##
+## Bot games (G1, owner 7 Dec 2026): not tracked or shown anywhere. record_duel / record_series refuse
+## them, so no new bot row is saved or synced; rows stored before (mode "bot") are kept as they are, in
+## the file and the cloud copy (the merge carries them), but counted in no figure (`counted`).
 
 const PLAYER_PATH := "user://player_stats.json"
 const TEST_PATH := "user://test_player_stats.json"
@@ -29,7 +33,10 @@ const MAX_DEVICES := 16
 const MAX_MAP := 160
 ## A card needs this many of your duels before it can be "your best card".
 const BEST_CARD_MIN_DUELS := 5
+## Modes a stored row may carry ("bot" stays valid so older rows keep their mode; see the header).
 const MODES := ["bot", "local", "lan", "steam"]
+## Modes never recorded nor counted (G1).
+const IGNORED_MODES := ["bot"]
 
 ## Automated runs (GdUnit, `-s` scripts, shot drivers) use TEST_PATH, like DeckStore, so they
 ## never touch the player's own record.
@@ -104,6 +111,8 @@ static func clear() -> void:
 ## cards {id: copies} (your starting deck), plays {id: n}, summons, spells (spells and traps used),
 ## damage (dealt), best_hit.
 static func record_duel(d: Dictionary) -> void:
+	if String(d.get("mode", "local")) in IGNORED_MODES:
+		return   # G1: games against the bot are not tracked
 	var data := load_data()
 	var row := _duel_row(d)
 	row["id"] = new_id()
@@ -115,8 +124,10 @@ static func record_duel(d: Dictionary) -> void:
 	save()
 
 
-## One finished series: `won` true / false, or null for hot-seat.
+## One finished series: `won` true / false, or null for hot-seat. A bot series is not recorded (G1).
 static func record_series(mode: String, won, score: Array) -> void:
+	if mode in IGNORED_MODES:
+		return
 	var data := load_data()
 	data["series"].append(_series_row({"id": new_id(), "t": int(Time.get_unix_time_from_system()), "s": _next_s(data), "mode": mode, "won": won, "score": score}))
 	while data["series"].size() > MAX_SERIES:
@@ -421,12 +432,19 @@ static func _counts(m) -> Dictionary:
 
 # ------------------------------------------------------------------ summary
 
-## The modal's list: [{"label", "value", "detail"}], in display order. Empty before any duel.
-## Pure over `data` (defaults to the stored record), so tests pass their own.
+## The rows of `rows` (duels or series) that count in the statistics: stored bot rows are left out
+## (G1; they stay in the record).
+static func counted(rows: Array) -> Array:
+	return rows.filter(func(x): return x is Dictionary and not String(x.get("mode", "")) in IGNORED_MODES)
+
+
+## The modal's list: [{"label", "value", "detail"}], in display order. Empty before any duel that
+## counts (games against the bot never do). Pure over `data` (defaults to the stored record), so tests
+## pass their own.
 static func facts(data: Dictionary = {}) -> Array:
 	if data.is_empty():
 		data = load_data()
-	var duels: Array = data.get("duels", [])
+	var duels: Array = counted(data.get("duels", []))
 	var out := []
 	if duels.is_empty():
 		return out
@@ -436,19 +454,19 @@ static func facts(data: Dictionary = {}) -> Array:
 	for x in duels:
 		by_mode[x["mode"]] = int(by_mode.get(x["mode"], 0)) + 1
 	var parts := []
-	for m in [["steam", "online"], ["lan", "LAN"], ["bot", "vs bot"], ["local", "hot-seat"]]:
+	for m in [["steam", "online"], ["lan", "LAN"], ["local", "hot-seat"]]:
 		if by_mode.has(m[0]):
 			parts.append("%d %s" % [by_mode[m[0]], m[1]])
 	out.append(_fact("Duels played", str(duels.size()), ", ".join(parts)))
 	if not rated.is_empty():
 		out.append(_fact("Win rate", "%d%%" % roundi(100.0 * wins.size() / rated.size()),
 			"%d won, %d lost" % [wins.size(), rated.size() - wins.size()]))
-		for m in [["steam", "Online record"], ["lan", "LAN record"], ["bot", "Record vs bot"]]:
+		for m in [["steam", "Online record"], ["lan", "LAN record"]]:
 			var r := rated.filter(func(x): return x["mode"] == m[0])
 			if not r.is_empty():
 				var w := r.filter(func(x): return x["won"] == true).size()
 				out.append(_fact(m[1], "%d - %d" % [w, r.size() - w], ""))
-	var series: Array = data.get("series", []).filter(func(x): return x["won"] != null)
+	var series: Array = counted(data.get("series", [])).filter(func(x): return x["won"] != null)
 	if not series.is_empty():
 		var sw := series.filter(func(x): return x["won"] == true).size()
 		out.append(_fact("Series won", "%d of %d" % [sw, series.size()], ""))

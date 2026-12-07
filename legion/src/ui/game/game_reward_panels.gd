@@ -7,10 +7,12 @@ extends RefCounted
 ## rewards under BASIC UNITS, the picks left as gold gems at the foot); the open reward in the centre (the
 ## last game's result, the reward's gilded title, the series score, the reward's content and a footer of
 ## View deck, Skip / Finish and the reward's action); "THE SERIES" at the right (dial, both players' status,
-## the games played and the next one, the rewards chosen so far).
+## the games played and the next one, the rewards chosen so far as small cards with a badge for each change,
+## O28).
 ##
-## Centre content per reward: Draft a card = the five category banners, then (the offer pending) the full
-## "Choose your spoils" page; Add a card = the searchable, filterable list of the whole offerable pool;
+## Centre content per reward: Draft a card = the five category banners (a click drafts one), then (the offer
+## pending) its three cards in the banners' place (RW1, owner 7 Dec 2026: no separate page); Add a card = the
+## searchable, filterable list of the whole offerable pool;
 ## Duplicate / Remove / Upgrade a card = the deck as cards to pick a copy (Upgrade then rolls three wax
 ## seals); Change basic units = the Type x Race tiles and the now / after cards; Add a basic unit = the
 ## deck's basic unit and its copies.
@@ -18,15 +20,16 @@ extends RefCounted
 ## State machine: `mode` is the open reward. With an offer pending (Draft a card's cards, the upgrade roll)
 ## the centre shows it and the list is locked. Otherwise the open reward stays open after it is taken, and
 ## when it cannot be taken the first reward that can is opened, so the centre is never empty. Local choices
-## not sent yet (the banner, the copy, the card picked in the list, the basic unit's Type and Race) live
+## not sent yet (the copy, the card picked in the list, the basic unit's Type and Race) live
 ## here; an offered card has no local choice (a click claims it).
 
 ## The footer's secondary buttons (View deck, Skip / Finish): design size.
 const FOOTER_BUTTON_W := 192.0
 const FOOTER_BUTTON_H := 48.0
-## Deck cards in the Duplicate / Upgrade / Remove grids.
-const DECK_CARD := Vector2(104, 147)
-const DECK_CARD_COMPACT := Vector2(90, 127.2)
+## Deck cards in the Duplicate / Upgrade / Remove grids (G8, owner 7 Dec 2026: the readable card width of the
+## Add a card reward; the grid scrolls).
+const DECK_CARD := Vector2(CardBrowser.READABLE_W, CardBrowser.READABLE_W / GiltCardFace.ASPECT)
+const DECK_CARD_COMPACT := DECK_CARD
 ## The upgrade roll: seal size and the width of one choice; the copy's card.
 const STAMP_PX := 112.0
 const STAMP_PX_COMPACT := 90.0
@@ -34,14 +37,11 @@ const STAMP_CHOICE_W := 148.0
 const ROLL_CARD := Vector2(206.3, 291.6)
 ## Seconds the other offered cards take to fade once one is claimed.
 const COLLAPSE_TIME := 0.24
-## "Choose your spoils": the offered cards' rect, under the header (top), the page's side margins and the room
-## kept at the foot (P11, owner 6 Dec 2026: the cards fill the page, no Claim button under them).
-const SPOILS_TOP := 246.0
-const SPOILS_TOP_COMPACT := 236.0
-const SPOILS_SIDE := 80.0
-const SPOILS_BOTTOM := 44.0
-## Most chips of chosen rewards listed before a "+N" chip.
-const LEDGER_CHIPS := 6
+## Draft a card (RW1, owner 7 Dec 2026): the banners' pane height (the room over them and the banner), so the
+## three offered cards take the banners' place in the same space and the footer stays where it was; the
+## banners' exit before the offer (the others fade and sink, the chosen one lights up).
+const BANNER_TOP := 42.0
+const BANNER_EXIT := 0.2
 ## Reward rows: height and gap (design 56, 6).
 const ROW_H := 56.0
 const ROW_GAP := 6
@@ -97,8 +97,6 @@ var _choose_sel: int = -1
 ## Basic-unit change being composed.
 var _basic_race: String = ""
 var _basic_type: String = ""
-## Draft a card: the chosen category banner ("" = the first).
-var _banner := ""
 ## Chosen-reward chips already shown.
 var _ledger_seen: int = 0
 ## L2: true while a claimed card's fold plays, before its `reward_add` is sent.
@@ -323,9 +321,6 @@ func render() -> bool:
 	mode = effective_mode(mode, r, deck) if not bool(r["done"]) else ""
 	if mode != was:
 		_reset_choices()
-	if pending_kind(r) == "draft" and not bool(r["done"]):
-		_spoils_page(r)
-		return true
 	ov.overlay.top_bar.visible = true
 	var frame := _frame()
 	var left := _list_panel(r, deck)
@@ -355,7 +350,7 @@ func render() -> bool:
 		content = _done_pane(r)
 	else:
 		match mode:
-			"draft": content = _draft_banners(r)
+			"draft": content = _offer_pane(r) if pk == "draft" else _draft_banners(r)
 			"add": content = _add_pane(r)
 			"duplicate": content = _deck_pane("duplicate", deck, r)
 			"upgrade": content = _upgrade_roll(r, deck) if pk == "upgrade" else _deck_pane("upgrade", deck, r)
@@ -370,7 +365,7 @@ func render() -> bool:
 		if not (mode in ["add", "duplicate", "remove"] or (mode == "upgrade" and pk != "upgrade")) and not bool(r["done"]):
 			pane.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			pane.custom_minimum_size.y = content.get_combined_minimum_size().y
-		if _fresh_panel and not UIStyle.reduce_motion and gs.is_inside_tree():
+		if _fresh_panel and not UIStyle.reduce_motion and gs.is_inside_tree() and pk != "draft":
 			content.modulate.a = 0.0
 			content.create_tween().tween_property(content, "modulate:a", 1.0, UIStyle.dur(0.18))
 	_fresh_panel = false
@@ -380,10 +375,14 @@ func render() -> bool:
 	return true
 
 
-## The centre's title: the open reward's name ("Draft a card"), or the roll ("Choose an upgrade").
+## The centre's title: the open reward's name ("Draft a card"), the drafted category's offer ("Choose a Unit")
+## or the roll ("Choose an upgrade").
 func _centre_title(r: Dictionary) -> String:
 	if pending_kind(r) == "upgrade":
 		return "Choose an upgrade"
+	if pending_kind(r) == "draft":
+		var cat := String(r.get("offer_type", ""))
+		return DeckSelectView.offer_title(String(UIStyle.CATEGORY_NAMES.get(cat, cat.capitalize()))) if cat != "" else "Choose a card"
 	return title_of(mode) if mode != "" else "Rewards"
 
 
@@ -528,32 +527,54 @@ func _series_side(r: Dictionary) -> SeriesPanel:
 	var taken: Array = r.get("taken", [])
 	if not taken.is_empty():
 		var list := sp.add_section("Chosen")
-		list.add_child(_ledger(taken, LEDGER_CHIPS))
+		list.add_child(chosen_cards(taken))
 	return sp
 
 
-## The rewards chosen so far as chips (icon in the reward's colour and the card; the full sentence is the
-## tooltip). Past `most` chips the rest fold into a "+N" chip.
+## O28 (owner, 7 Dec 2026): the rewards chosen so far as small cards, each with a badge for its change (added,
+## upgraded, removed, basic units changed; ChosenReward). The entries not shown before pop in.
+func chosen_cards(taken: Array) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.name = "RewardsChosen"
+	flow.add_theme_constant_override("h_separation", CHOSEN_GAP.x)
+	flow.add_theme_constant_override("v_separation", CHOSEN_GAP.y)
+	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _ledger_seen > taken.size():
+		_ledger_seen = 0
+	var fresh := 0
+	for i in taken.size():
+		var c := ChosenReward.new(String(taken[i]))
+		c.name = "Chosen%d" % i
+		if gs != null:
+			c.inspected.connect(gs.inspect.inspect_widget)
+		flow.add_child(c)
+		if i >= _ledger_seen:
+			c.pop_in.call_deferred(UIStyle.motion("stagger") * fresh)
+			fresh += 1
+	_ledger_seen = taken.size()
+	return flow
+
+
+## The chosen rewards' small cards: the gaps between them (4 to a row in the series panel).
+const CHOSEN_GAP := Vector2i(5, 8)
+
+
+## Kept for older callers: the rewards chosen so far as chips (icon in the reward's colour and the card; the full
+## sentence is the tooltip). Past `most` chips the rest fold into a "+N" chip. The page shows chosen_cards.
 func _ledger(taken: Array, most: int) -> HFlowContainer:
 	var flow := HFlowContainer.new()
 	flow.name = "RewardsChosen"
 	flow.add_theme_constant_override("h_separation", 6)
 	flow.add_theme_constant_override("v_separation", 6)
-	if _ledger_seen > taken.size():
-		_ledger_seen = 0
 	var shown := taken if taken.size() <= most else taken.slice(0, most - 1)
 	for i in shown.size():
-		var chip := ledger_chip(String(shown[i]))
-		flow.add_child(chip)
-		if i >= _ledger_seen:
-			_slide_in(chip)
+		flow.add_child(ledger_chip(String(shown[i])))
 	if shown.size() < taken.size():
 		var rest := taken.slice(shown.size())
 		var more := GiltTag.new("+%d" % rest.size())
 		more.tooltip_text = "\n".join(rest)
 		more.mouse_filter = Control.MOUSE_FILTER_PASS
 		flow.add_child(more)
-	_ledger_seen = taken.size()
 	return flow
 
 
@@ -617,15 +638,6 @@ class LedgerChip extends Container:
 
 	func _draw() -> void:
 		GiltDraw.box(self, Rect2(Vector2.ZERO, size), Color(0.051, 0.043, 0.039, 0.85), Color(rim, 0.45), size.y / 2.0)
-
-
-## A new chip eases in (fade); instant under reduced motion.
-func _slide_in(c: Control) -> void:
-	if UIStyle.reduce_motion or gs == null or not gs.is_inside_tree():
-		return
-	c.modulate.a = 0.0
-	var tw := c.create_tween()
-	tw.tween_property(c, "modulate:a", 1.0, UIStyle.dur(0.35)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 # ------------------------------------------------------------------ footer
@@ -711,8 +723,9 @@ static func _short(nm: String) -> String:
 
 # ------------------------------------------------------------------ Draft a card
 
-## Draft a card: the card categories as tall banners (reward-screen.png); the chosen one lit. Draft
-## <Category> (or a double click) spends the cost and offers three cards from it.
+## Draft a card: the card categories as tall banners (reward-screen.png). RW1 (owner, 7 Dec 2026): a click on a
+## banner drafts it at once (no selection, no Draft button): it spends the cost and its three cards take the
+## banners' place (the other banners fade and sink, the chosen one lights up, then the cards flip in).
 func _draft_banners(r: Dictionary) -> Control:
 	var col := VBoxContainer.new()
 	col.name = "DraftTypes"
@@ -724,93 +737,86 @@ func _draft_banners(r: Dictionary) -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pad := MarginContainer.new()
 	# 14 px over the banners, and the room of the design's sub line (dropped: show, don't tell).
-	pad.add_theme_constant_override("margin_top", 42)
+	pad.add_theme_constant_override("margin_top", int(BANNER_TOP))
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(row)
 	col.add_child(pad)
 	var types: Array = r.get("types", [])
-	if not (_banner in types) and not types.is_empty():
-		_banner = String(types[0])
 	var cfg = Series.load_mode_config()
 	var offers := int(cfg.get("reward_add_offer_count", 3)) if cfg is Dictionary else 3
-	var banners := {}
-	_confirm = _confirm_button("", "draft", r)
-	var sync := func():
-		_confirm.text = "Draft %s" % String(UIStyle.CATEGORY_NAMES.get(_banner, _banner.capitalize()))
-		fit_min(_confirm, 280.0)
-		_confirm.disabled = _banner == "" or not available("draft", r, _deck())
-		for k in banners:
-			(banners[k] as CategoryBanner).selected = k == _banner
-	var send := func():
-		if _banner == "" or not available("draft", r, _deck()):
-			return
-		_preview_spend(0)
-		Sfx.play("reward_pick")
-		gs.send({"t": "reward_type", "category": _banner})
+	var banners: Array = []
+	var can := available("draft", r, _deck())
 	for cat in types:
 		var key := String(cat)
 		var b := CategoryBanner.new(key, String(UIStyle.CATEGORY_NAMES.get(key, key.capitalize())), offers)
 		b.name = "Type_" + key
-		b.picked.connect(func():
-			if _banner != key:
-				Sfx.play("select")
-			_banner = key
-			sync.call())
-		b.activated.connect(func():
-			_banner = key
-			sync.call()
-			send.call())
-		b.mouse_entered.connect(func(): _preview_spend(cost_of("draft", r)))
-		b.mouse_exited.connect(func(): _preview_spend(0))
-		banners[key] = b
+		b.picked.connect(func(): draft_category(key, banners))
+		b.activated.connect(func(): draft_category(key, banners))
+		if can:
+			b.mouse_entered.connect(func(): _preview_spend(cost_of("draft", r)))
+			b.mouse_exited.connect(func(): _preview_spend(0))
+		else:
+			b.enabled = false   # B31: no hover glow on a banner that cannot be drafted
+			b.modulate = Color(1, 1, 1, 0.5)
+			b.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		banners.append(b)
 		row.add_child(b)
-	sync.call()
-	_confirm.pressed.connect(send)
 	return col
 
 
-## The full "Choose your spoils" page of a pending Draft a card offer (draft-rewards.png): the last game,
-## the gilded title, the score, the offered cards filling the page under them (hover flips one to its rules,
-## right click inspects it) and the deck chip at the top right. Owner, 6 Dec 2026: clicking a card claims it
-## (P8: no Claim button, no selection), no kind line under the cards (P7), bigger cards closer together (P11).
-func _spoils_page(r: Dictionary) -> void:
-	var ov := gs.overlays
-	ov.overlay.top_bar.visible = false
-	var frame := _frame()
-	var box := ov.overlay_box
-	var cx := frame.x / 2.0
-	var head := VBoxContainer.new()
-	head.name = "SpoilsHeader"
-	head.add_theme_constant_override("separation", 12)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.position = Vector2(cx - 350.0, 64.0)
-	head.size = Vector2(700, 150)
-	box.add_child(head)
-	var eb := Gilt.eyebrow(ov.last_game_line().to_upper(), 16, Gilt.GOLD, 7.0)
-	eb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_child(eb)
-	head.add_child(SeriesTitle.new("Choose your spoils", 46, 6.0))
-	var rule := GiltRule.new(true, true)
-	rule.custom_minimum_size = Vector2(520, 10)
-	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	head.add_child(rule)
-	head.add_child(ov.score_line(16))
-	var chip := GiltButton.new("Deck · %d" % _deck().size(), "secondary", "layers")
-	chip.name = "DeckChip"
-	chip.size = chip.custom_minimum_size
-	chip.position = Vector2(frame.x - 66.0 - chip.custom_minimum_size.x, 56.0)
-	chip.pressed.connect(ov._show_deck)
-	box.add_child(chip)
+## RW1: drafts category `key` (a click on its banner): the gem-set sound, the banners' exit (`banners`, the
+## chosen one lit), then reward_type (the authority spends the cost and offers three cards). Nothing while the
+## reward cannot be taken or a draft is already on its way. Returns true when the draft was started.
+func draft_category(key: String, banners: Array = []) -> bool:
+	var r: Dictionary = gs.view.get("rewards", {})
+	if _taking or not available("draft", r, _deck()) or not (key in (r.get("types", []) as Array)):
+		return false
+	_preview_spend(0)
+	Sfx.play("reward_pick")
+	var live := banners.filter(func(b): return is_instance_valid(b) and (b as Control).is_inside_tree())
+	if UIStyle.reduce_motion or live.is_empty():
+		gs.send({"t": "reward_type", "category": key})
+		return true
+	var tw := (live[0] as Control).create_tween().set_parallel(true)
+	for b in live:
+		var cb := b as CategoryBanner
+		cb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cb.pivot_offset = cb.size / 2.0
+		if cb.key == key:
+			cb.selected = true
+			tw.tween_property(cb, "scale", Vector2(1.04, 1.04), UIStyle.dur(BANNER_EXIT * 0.6)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(cb, "modulate:a", 0.0, UIStyle.dur(BANNER_EXIT * 0.5)).set_delay(UIStyle.dur(BANNER_EXIT * 0.5))
+		else:
+			tw.tween_property(cb, "modulate:a", 0.0, UIStyle.dur(BANNER_EXIT * 0.8)).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(cb, "scale", Vector2(0.94, 0.94), UIStyle.dur(BANNER_EXIT * 0.8)).set_trans(Tween.TRANS_SINE)
+	_taking = true
+	_after(UIStyle.dur(BANNER_EXIT), func():
+		_taking = false
+		if not is_instance_valid(gs) or not gs.is_inside_tree():
+			return
+		if String(gs.view.get("stage", "")) == Series.STAGE_REWARDS and available("draft", gs.view.get("rewards", {}), _deck()):
+			gs.send({"t": "reward_type", "category": key})
+		gs.overlays.refresh())
+	return true
+
+
+## RW1: the drafted category's three cards in the centre, in the banners' place (same height, so the footer stays
+## put): hover flips a card to its rules, right click inspects it, a click claims it (P8) and the others fold
+## away. A new offer flips in card by card.
+func _offer_pane(r: Dictionary) -> Control:
+	var pad := MarginContainer.new()
+	pad.name = "DraftOfferPane"
+	pad.add_theme_constant_override("margin_top", int(BANNER_TOP - SpoilsOffer.HALO_PAD))
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sig := offer_sig(r)
 	var views: Array = []
 	for c in r["offer"]:
 		views.append(card_view(c))
 	var offer := SpoilsOffer.new(views)
 	offer.name = "DraftOffer"
-	var top := SPOILS_TOP_COMPACT if _compact() else SPOILS_TOP
-	offer.position = Vector2(SPOILS_SIDE, top)
-	offer.size = Vector2(frame.x - SPOILS_SIDE * 2.0, maxf(200.0, frame.y - top - SPOILS_BOTTOM))
-	box.add_child(offer)
+	offer.v_align = 0.0
+	offer.custom_minimum_size.y = CategoryBanner.H + SpoilsOffer.HALO_PAD
+	pad.add_child(offer)
 	for i in offer.cards.size():
 		var cw: CardWidget = offer.cards[i]
 		cw.set_meta("reward_offer", i)
@@ -818,10 +824,13 @@ func _spoils_page(r: Dictionary) -> void:
 	offer.card_claimed.connect(func(i: int): pick_offer(i, sig, offer))
 	if sig != _offer_shown_sig:
 		_offer_shown_sig = sig
-		if offer.is_inside_tree():
-			offer.get_tree().process_frame.connect(func():
+		for cw in offer.cards:
+			(cw as CardWidget).modulate.a = 0.0 if not UIStyle.reduce_motion else 1.0
+		if gs.is_inside_tree():
+			gs.get_tree().process_frame.connect(func():
 				if is_instance_valid(offer):
 					offer.reveal(0.0), CONNECT_ONE_SHOT)
+	return pad
 
 
 ## Card `idx` of offer `sig` was claimed: the other cards fade away and the take is sent once they have
@@ -855,6 +864,7 @@ func _send_take(idx: int, sig: int) -> void:
 	if _offer_live(sig):
 		gs.send({"t": "reward_add", "index": idx})
 		_recover_after(RECOVER_AFTER, sig)
+	_fresh_panel = true   # RW1: the banners fade back in where the cards were
 	gs.overlays.render()
 
 
@@ -1357,7 +1367,7 @@ class CopyPips extends Control:
 
 # ------------------------------------------------------------------ done (waiting)
 
-## Rewards chosen: waiting for the opponent (the line's dots fill in), the rewards chosen this round.
+## Rewards chosen: waiting for the opponent (the rune turns, the line's dots fill in).
 func _done_pane(r: Dictionary) -> Control:
 	var v := VBoxContainer.new()
 	v.name = "RewardsWait"
@@ -1367,13 +1377,10 @@ func _done_pane(r: Dictionary) -> Control:
 	rune.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(rune)
 	# Owner feedback 2026-10-18: no waiting plate, just the line with its dots filling in.
+	# O27 (owner, 7 Dec 2026): no tags under the line; the series panel's Chosen list shows the rewards.
 	var wait := WaitingDots.new("Starting soon" if r["opponent_done"] else "Waiting for your opponent", 20)
 	wait.name = "WaitingLine"
 	v.add_child(wait)
-	if not r["taken"].is_empty():
-		var chips := _ledger(r["taken"], 99)
-		chips.alignment = FlowContainer.ALIGNMENT_CENTER
-		v.add_child(chips)
 	return v
 
 

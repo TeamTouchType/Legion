@@ -159,8 +159,8 @@ func test_only_the_expected_action_is_offered() -> void:
 	var oks: Array = h.seats[ME].last_view["match"]["actions"].filter(func(a): return a["ok"])
 	assert_int(oks.size()).is_equal(1)
 	assert_int(oks[0]["uid"]).is_equal(h.keys["p_mage"])
-	assert_str(String(oks[0]["label"])).is_equal("Summon")
-	assert_bool(oks[0].has("stance")).is_false()
+	assert_str(String(oks[0]["label"])).is_equal("Summon Attack")    # F8: "Summon Defense" stays locked
+	assert_str(String(oks[0]["stance"])).is_equal("atk")
 
 
 func test_restart_restores_the_initial_state() -> void:

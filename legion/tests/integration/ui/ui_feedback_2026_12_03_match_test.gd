@@ -163,7 +163,7 @@ func _open_pick() -> int:
 	var mb := TB.card(m, p, MUMENS_BOUNTY)
 	m.players[p]["ap"] = 6
 	await _attach(p)
-	host.handle(p, {"t": "summon", "uid": mb})
+	host.handle(p, {"t": "summon", "uid": mb, "stance": "atk"})
 	for want in [TB.slot_label(4), "Attack"]:
 		var opts: Array = m.pending.get("options", [])
 		for i in opts.size():
@@ -174,32 +174,38 @@ func _open_pick() -> int:
 	return p
 
 
-## A point inside the tray, on none of its cards, over a visible Field card; Vector2.INF when none.
-func _spot_over_field() -> Vector2:
-	var tr: Rect2 = gs.prompt.tray.get_global_rect().grow(-6.0)
-	var tray_cards := gs.prompt.tray.find_children("*", "CardWidget", true, false).map(func(w): return (w as Control).get_global_rect().grow(4.0))
+## A point inside the card pick (the pane's card well), on none of its cards.
+func _spot_in_pick() -> Vector2:
+	var tr: Rect2 = gs.prompt.tray.get_global_rect()
+	var cards := gs.prompt.tray.find_children("*", "CardWidget", true, false).map(func(w): return (w as Control).get_global_rect().grow(4.0))
+	for yy in range(int(tr.position.y) + 2, int(tr.end.y) - 2, 3):
+		for xx in range(int(tr.position.x) + 2, int(tr.end.x) - 2, 3):
+			var pnt := Vector2(xx, yy)
+			if not cards.any(func(cr): return (cr as Rect2).has_point(pnt)):
+				return pnt
+	return tr.position + Vector2(2, 2)
+
+
+## The centre of a visible Field card.
+func _field_card_spot() -> Vector2:
 	for k in gs.board.slots.keys():
 		var sl: Dictionary = gs.board.slots[k]
 		var w: CardWidget = sl["widget"]
-		if not w.visible or w.view.is_empty():
-			continue
-		var r: Rect2 = (sl["holder"] as Control).get_global_rect().intersection(tr)
-		if r.size.x < 4.0 or r.size.y < 4.0:
-			continue
-		for yy in range(int(r.position.y) + 2, int(r.end.y) - 2, 4):
-			for xx in range(int(r.position.x) + 2, int(r.end.x) - 2, 4):
-				var pnt := Vector2(xx, yy)
-				if not tray_cards.any(func(cr): return (cr as Rect2).has_point(pnt)):
-					return pnt
+		if w.visible and not w.view.is_empty() and not w.view.get("hidden", false):
+			return (sl["holder"] as Control).get_global_rect().get_center()
 	return Vector2.INF
 
 
+## FB-13, O19 (owner, 7 Dec 2026): the card pick is no longer a box over the Field: it sits in the prompt
+## pane beside it, covering no zone, and the pointer over it hovers and aims at nothing behind it.
 func test_fb13_board_card_behind_the_pick_modal_gets_no_hover() -> void:
 	# Arrange
 	await _open_pick()
 	assert_bool(gs.prompt.tray.visible).override_failure_message("pending %s" % str(m.pending.get("kind", ""))).is_true()
-	var spot := _spot_over_field()
-	assert_bool(spot != Vector2.INF).override_failure_message("no Field card behind the tray").is_true()
+	var well := gs.prompt.tray.get_global_rect()
+	for k in gs.board.slots.keys():
+		assert_bool(well.intersects((gs.board.slots[k]["zone_node"] as Control).get_global_rect())).override_failure_message(k).is_false()
+	var spot := _spot_in_pick()
 	# Act
 	gs.hover.update(spot)
 	# Assert: nothing behind the modal is found, hovered or aimed at.
@@ -210,14 +216,13 @@ func test_fb13_board_card_behind_the_pick_modal_gets_no_hover() -> void:
 
 
 func test_fb13_the_same_board_card_hovers_once_the_modal_is_gone() -> void:
-	# Arrange: the fixture really has a Field card under that point.
+	# Arrange: a Field card beside the pick.
 	await _open_pick()
-	var spot := _spot_over_field()
+	var spot := _field_card_spot()
 	assert_bool(spot != Vector2.INF).is_true()
 	# Act
-	gs.prompt.tray.visible = false
 	var it := gs.hover.items_under(spot, "")
-	# Assert
+	# Assert: the Field around the pane hovers as usual while the pick is open.
 	assert_bool(gs.hover.over_modal(spot)).is_false()
 	assert_dict(it).is_not_empty()
 	assert_str(String(it["kind"])).is_not_equal("hand")

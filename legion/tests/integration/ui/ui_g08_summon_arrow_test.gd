@@ -25,8 +25,12 @@ func before_test() -> void:
 	await await_idle_frame()
 
 
+## Runs the legal action `t` of card `uid` as its button would (F8: a summon's buttons carry a stance).
 func _act(uid: int, t: String, stance: String = "") -> void:
-	for a in gs.mv.get("actions", []):
+	var acts := []
+	for x in gs.mv.get("actions", []):
+		acts.append_array(GameActionRow.stance_variants(x))
+	for a in acts:
 		if int(a.get("uid", -1)) == uid and a["t"] == t and a["ok"] and String(a.get("stance", "")) == stance:
 			gs.action_row.run_action(uid, a)
 			return
@@ -54,7 +58,7 @@ func test_summon_arrow_starts_at_the_hand_card_after_a_sacrifice() -> void:
 	_act(sac, "sacrifice")
 	await _settle()
 	assert_str(CF.zone(m, sac)).is_equal("spent")
-	_act(h, "summon")
+	_act(h, "summon", "atk")      # F8 (7 Dec 2026): the Summon Attack button
 	await _settle()
 	assert_str(String(gs.pending().get("kind", ""))).is_equal("slot")
 	assert_int(gs.targeting.source_uid()).is_equal(h)

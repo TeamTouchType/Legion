@@ -76,18 +76,17 @@ func test_card_widget_hover_sound_is_opt_in() -> void:
 # ---------------------------------------------------------------- tiles (#52, #62)
 
 func test_deck_tile_hover_warms_its_line_without_moving_its_content() -> void:
-	# Gilt (5 Dec 2026, deck-select.png): a hovered tile's gold line warms; nothing lifts or reflows.
-	var t: DeckTile = auto_free(DeckTile.new({"title": "Embers", "main": [], "extra": []}))
-	t.size = Vector2(555, 304)
+	# Gilt (5 Dec 2026): a hovered tile's gold line warms; nothing lifts or reflows. B33 (7 Dec 2026): the deck
+	# select tile is the Decks page's.
+	var t: DeckTile = auto_free(DeckTile.new({"name": "Embers", "cards": []}))
 	add_child(t)
 	await await_idle_frame()
-	var before: Rect2 = t._root.get_rect()
+	var before: Rect2 = t._info.get_rect()
 	UIStyle.reduce_motion = true
-	t._ease(1.0)
+	t._ease_hover(1.0)
 	UIStyle.reduce_motion = false
-	t.queue_sort()
 	await await_idle_frame()
-	assert_bool(t._root.get_rect().is_equal_approx(before)).is_true()
+	assert_bool(t._info.get_rect().is_equal_approx(before)).is_true()
 	assert_float(t._hover).is_equal(1.0)
 
 

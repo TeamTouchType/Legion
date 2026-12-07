@@ -92,11 +92,16 @@ func _op_pick_stance(f: Dictionary, op: Dictionary) -> int:
 	if op.has("slot") and summon_stance_locked(unit, f["ctl"], int(eval_num(f, op["slot"]))):
 		f["vars"][op["as"]] = "def"
 		return R.CONT
-	if has_flag_raw(unit, "no_defense") or op.get("fixed", "") == "atk" or not stance_choice_open(f["ctl"]):
+	if has_flag_raw(unit, "no_defense"):
 		f["vars"][op["as"]] = "atk"
 		return R.CONT
+	# F8 (owner, 7 Dec 2026): "Summon Defense" from the Hand or the Extra Deck enters in Defense stance, in the
+	# player's own Setup or Recovery Phase too (the B3 rule below is only the default of a stance-less command).
 	if op.get("fixed", "") == "def":
 		f["vars"][op["as"]] = "def"
+		return R.CONT
+	if op.get("fixed", "") == "atk" or not stance_choice_open(f["ctl"]):
+		f["vars"][op["as"]] = "atk"
 		return R.CONT
 	var ans: Variant = take_answer(f)
 	if ans != null:
@@ -229,6 +234,9 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 			move_to_pile(m, "exhaust")
 			add_log("%s tributes a card from Hand (exhausted)." % pname(p), {p: "%s tributes %s from Hand (exhausted)." % [pname(p), name_of(m)]})
 			add_fx(mfx)
+			# O15 (owner feedback 2026-12-07): a unit Tributed from the Hand (Unstable Fusions) is Tributed too: its own
+			# "If this Unit is Tributed" effect fires, from Exhaust, named to its owner only.
+			_queue_tribute_event(f, m, p)
 		else:
 			move_to_pile(m, "exhaust")
 			add_log("%s exhausts a card from %s as material." % [pname(p), from.capitalize()],
@@ -237,11 +245,11 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 			# Owner, 18 Nov: "Tribute now also means spirit summon as well as fusion/arcane": a Spirit
 			# material (exhausted from Spent) is tributed: its tribute bonus and its own "If this Unit is
 			# Tributed" effects apply as for a Field material.
+			# O15 (owner feedback 2026-12-07: "effects that trigger on being Tributed fire from Spent", Mumen's Bounty):
+			# so is a Fusion material Tributed from Spent (Void Basilisk's Field-and/or-Spent Fusion); it used to fire
+			# for a Spirit material only.
+			_queue_tribute_event(f, m, p)
 			if op.get("to", "") == "exhaust":
-				if not f["vars"].has("tribute_events"):
-					f["vars"]["tribute_events"] = []
-				# 2026-12-02: `hidden`: the material left its owner's Spent unseen, so its name stays private.
-				f["vars"]["tribute_events"].append({"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": false, "hidden": true})
 				var stb: Dictionary = script_of(m).get("tribute_bonus", {})
 				if not stb.is_empty():
 					if not f["vars"].has("tribute_bonus"):
@@ -271,6 +279,15 @@ func _op_tribute_bonus(f: Dictionary, op: Dictionary) -> int:
 			apply_status(u, b["s"], b["n"], status_batch(f))
 	_emit_tribute_events(f)
 	return R.CONT
+
+
+## Queues the "tribute_or_sacrifice" event of material `m` Tributed by player p from a hidden pile (Spent or Hand) in
+## frame `f`, emitted with the Field materials' once the summoned unit has landed (_op_tribute_bonus). 2026-12-02:
+## `hidden`: the material left its owner's pile unseen, so its name stays private.
+func _queue_tribute_event(f: Dictionary, m: int, p: int) -> void:
+	if not f["vars"].has("tribute_events"):
+		f["vars"]["tribute_events"] = []
+	f["vars"]["tribute_events"].append({"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": false, "hidden": true})
 
 
 ## L19: emits the "tribute_or_sacrifice" events `_op_tribute` queued in frame `f` (once).

@@ -5,6 +5,8 @@ extends Control
 ## the small LEGION wordmark at the top left with the back crumb under it ("< MAIN MENU", "< PLAY",
 ## "< ONLINE"), the gilded page title with a Gilt Rule centred at the top, and the identity foot at the
 ## bottom left ("Logged in as Fergus · v0.9.4"). The page's own content goes into `content` (full rect, positioned in design pixels).
+## Owner MM2 (7 Dec 2026): the coins and the settings cog sit at the top right exactly where the main
+## menu's top bar has them (`cog`; the main menu sets its handler so a section opens over the page).
 ##
 ##   var p := MenuPage.new("Online", "Play")
 ##   p.back_pressed.connect(menu.step_back)
@@ -23,12 +25,17 @@ const TITLE_PX := 40
 const TITLE_GRAD := [Color("fbebc0"), Color("d9b26a"), Color("a87b3e")]
 const RULE_W := 420.0
 const FOOT_POS := Vector2(56, 956)
+## Extra click area around the back crumb (owner B11): it looks the same, takes clicks from further out.
+const CRUMB_HIT := Vector2(20, 14)
 
 var page_title := ""
 var crumb: GiltButton
 var title: GiltLogo
 var content: Control
 var foot: VBoxContainer
+## The coins and the cog at the top right (MM2).
+var account: HBoxContainer
+var cog: MenuCog
 
 
 func _init(p_title: String, back_to: String = "Main menu") -> void:
@@ -50,6 +57,7 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	crumb.text_color = Gilt.PARCH
 	crumb.position = CRUMB_POS - Vector2(0, 7)
 	crumb.set_meta(Sfx.BUTTON_META, "back")
+	crumb.hit_margin = CRUMB_HIT
 	crumb.pressed.connect(func(): back_pressed.emit())
 	add_child(crumb)
 	var head := VBoxContainer.new()
@@ -82,10 +90,33 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(content)
 	add_child(head)
+	account = HBoxContainer.new()
+	account.name = "Account"
+	account.add_theme_constant_override("separation", 20)
+	account.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var coins := GiltTopBar.coins()
+	coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	account.add_child(coins)
+	cog = MenuCog.new()
+	account.add_child(cog)
+	add_child(account)
+	account.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	account.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	account.minimum_size_changed.connect(_seat_account)
+	_seat_account()
 	foot = MainMenu.identity_block()
 	add_child(foot)
 	_seat_foot.call_deferred()
 	_seat_foot()
+
+
+## The coins and cog: right edge 48 px in, centred on the top bar's 72 px (GiltTopBar's right slot).
+func _seat_account() -> void:
+	var m := account.get_combined_minimum_size()
+	account.offset_left = -48.0 - m.x
+	account.offset_right = -48.0
+	account.offset_top = roundf((GiltTopBar.H - m.y) / 2.0)
+	account.offset_bottom = account.offset_top + m.y
 
 
 ## The foot's last line sits at FOOT_POS (a Steam-off notice stacks above it).

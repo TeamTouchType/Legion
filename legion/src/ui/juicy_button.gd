@@ -123,6 +123,10 @@ func _draw_focus_ring() -> void:
 	draw_style_box(ring, Rect2(-Vector2.ONE * g, size + Vector2.ONE * g * 2.0))
 
 
-## A tooltip naming a status gets a section describing it (owner feedback 2026-10-18).
+## A tooltip naming a status gets a section describing it (owner feedback 2026-10-18), unless
+## `status_sections` is off (the card effect buttons: owner, 7 Dec 2026).
+var status_sections := true
+
+
 func _make_custom_tooltip(for_text: String) -> Object:
-	return StatusHelp.tooltip(for_text)
+	return StatusHelp.tooltip(for_text) if status_sections else null

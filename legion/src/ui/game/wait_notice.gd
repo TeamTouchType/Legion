@@ -8,6 +8,11 @@ extends Control
 ## used to live, #38) and keeps waiting there. While the pointer is over it, it fades nearly away
 ## (it never takes a click). It leaves with a short fade and shrink.
 ##
+## Gilt (7 Dec 2026): the Gilt house plate (the textured dark surface, the thin gold line, the inner trim
+## and the ornament diamonds) with a breathing gold glow, the hourglass in a gold-ringed socket and the
+## name in Cinzel. O17: in its dock it is never wider than the opponent's plate above it (the third
+## anchor), shrinking further when a long name needs it, so it never runs off the screen's left edge.
+##
 ## It appears only after APPEAR_DELAY, so a fast reply never flashes it. `anchors` (set by the owner)
 ## gives its centre and dock points every frame, so it follows any layout change; `wanted` (optional)
 ## is asked every frame and a false answer clears it, so it can never outlive its prompt (a game that
@@ -27,18 +32,18 @@ const POP_SCALE := 0.72
 const DOCK_SCALE := 0.8
 const HOVER_ALPHA := 0.18
 ## Plate height, the smallest width, the hourglass medallion's radius and the text sizes (px).
-const PLATE_H := 70.0
-const MIN_W := 330.0
-const MEDALLION_R := 25.0
-const TITLE_PX := 20
+const PLATE_H := 66.0
+const MIN_W := 300.0
+const MEDALLION_R := 22.0
+const TITLE_PX := 17
 const SUB_PX := 14
 ## Glow breathing period (s) and its reach (px).
 const GLOW_PERIOD := 1.6
 const GLOW_PX := 18.0
-## Body, its leather grain and the rim.
-const BODY := Color("1b1712")
-const GRAIN := 0.3
-const RIM := Color(0.831, 0.651, 0.29, 0.95)
+## Body (the Gilt modal fill), its leather grain and the rim (the Gilt gold line, warmed).
+const BODY := Gilt.MODAL_FILL
+const GRAIN := 0.16
+const RIM := Color(0.831, 0.686, 0.416, 0.7)
 ## Gap (px) between the opponent's plate and the docked notice.
 const DOCK_GAP := 10.0
 ## Kept for drivers that measured the old docked notice (#38).
@@ -65,24 +70,23 @@ var show_a: float = 1.0
 var _hover_k: float = 0.0
 var _tw: Tween
 var _since: float = 0.0
-var _plate: StyleBox
+## O17: the scale in the dock (DOCK_SCALE, smaller when the dock is narrower than the notice).
+var dock_scale: float = DOCK_SCALE
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = UiLayers.WAIT
 	visible = false
-	var sb := UIStyle.flat(Color(BODY, 0.97), RIM, 2, 14)
-	sb.anti_aliasing = true
-	_plate = UiSurface.box(sb, UiSurface.LEATHER, GRAIN)
-	label = WaitingDots.new("", TITLE_PX, UIStyle.GOLD_HI)
+	label = WaitingDots.new("", TITLE_PX, Gilt.GOLD_L)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", UIStyle.font_display(700))
-	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
-	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_font_override("font", Gilt.heading_font(2.0, 600))
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", 2)
 	add_child(label)
-	sub = UIStyle.label("", SUB_PX, UIStyle.MUTED)
+	sub = Gilt.eyebrow("", 13, Gilt.MUTED, 1.0)
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(sub)
@@ -194,11 +198,11 @@ func _kill() -> void:
 
 
 func _layout() -> void:
-	var f := UIStyle.font_display(700)
+	var f := label.get_theme_font("font")
 	var tw := f.get_string_size(label.base + "...", HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_PX).x
-	var sw := UIStyle.font_body().get_string_size(sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, SUB_PX).x if sub.visible else 0.0
-	var text_x := PLATE_H + 6.0
-	var w := maxf(MIN_W, text_x + maxf(tw, sw) + 34.0)
+	var sw := sub.get_theme_font("font").get_string_size(sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, SUB_PX).x if sub.visible else 0.0
+	var text_x := PLATE_H + 4.0
+	var w := maxf(MIN_W, text_x + maxf(tw, sw) + 30.0)
 	size = Vector2(w, PLATE_H)
 	pivot_offset = size / 2.0
 	var lh := float(TITLE_PX) + 8.0
@@ -226,58 +230,48 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## O17: the scale of a notice `w` wide in a dock at most `max_w` wide (DOCK_SCALE, or smaller so it
+## fits; max_w <= 0: no limit).
+static func dock_scale_for(w: float, max_w: float) -> float:
+	if max_w <= 0.0 or w <= 0.0:
+		return DOCK_SCALE
+	return minf(DOCK_SCALE, max_w / w)
+
+
 ## Places and fades it from its anchors, the dock blend, the pop and the hover fade.
 func _apply() -> void:
-	var sc := lerpf(1.0, DOCK_SCALE, dock_k) * pop
+	var a: Array = anchors.call() if anchors.is_valid() else []
+	dock_scale = dock_scale_for(size.x, float(a[2]) if a.size() >= 3 else 0.0)
+	var dk := lerpf(1.0, dock_scale, dock_k)
+	var sc := dk * pop
 	scale = Vector2(sc, sc)
 	modulate.a = show_a * lerpf(1.0, HOVER_ALPHA, _hover_k)
-	if anchors.is_valid():
-		var a: Array = anchors.call()
-		if a.size() >= 2:
-			position = place_at(a[0], a[1], size, dock_k, lerpf(1.0, DOCK_SCALE, dock_k)).round()
+	if a.size() >= 2:
+		position = place_at(a[0], a[1], size, dock_k, dk).round()
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var t := float(Time.get_ticks_msec()) / 1000.0
 	var breath := 0.5 if UIStyle.reduce_motion else 0.5 + 0.5 * sin(t * TAU / GLOW_PERIOD)
-	# The soft gold glow: rounded rings fading outwards, breathing.
-	var steps := 6
-	for i in steps:
-		var k := float(i + 1) / float(steps)
-		var g := StyleBoxFlat.new()
-		g.draw_center = false
-		g.anti_aliasing = true
-		g.set_corner_radius_all(int(14.0 + GLOW_PX * k))
-		g.set_border_width_all(int(ceilf(GLOW_PX / float(steps))) + 1)
-		g.border_color = Color(UIStyle.GOLD_HI, (1.0 - k) * (0.16 + 0.20 * breath))
-		draw_style_box(g, r.grow(GLOW_PX * k))
-	# Drop shadow, the leather plate and an engraved inner line.
-	var sh := StyleBoxFlat.new()
-	sh.bg_color = Color(0, 0, 0, 0.45)
-	sh.set_corner_radius_all(16)
-	sh.anti_aliasing = true
-	draw_style_box(sh, Rect2(r.position + Vector2(0, 5), r.size).grow(2))
-	draw_style_box(_plate, r)
-	var inner := StyleBoxFlat.new()
-	inner.draw_center = false
-	inner.anti_aliasing = true
-	inner.set_border_width_all(1)
-	inner.set_corner_radius_all(11)
-	inner.border_color = Color(UIStyle.GOLD, 0.28 + 0.12 * breath)
-	draw_style_box(inner, r.grow(-5))
-	# End diamonds on the rim.
-	for x in [0.0, size.x]:
-		Ornate.diamond(self, Vector2(x, size.y / 2.0), 6.0, Color(0, 0, 0, 0.7))
-		Ornate.diamond(self, Vector2(x, size.y / 2.0), 4.5, UIStyle.GOLD)
-	# The hourglass medallion: a dark socket, a gold ring with a breathing halo, the turning glass.
-	var c := Vector2(PLATE_H / 2.0 + 4.0, size.y / 2.0)
-	draw_circle(c, MEDALLION_R + 5.0, Color(UIStyle.GOLD_HI, 0.08 + 0.10 * breath), true, -1.0, true)
-	draw_circle(c, MEDALLION_R + 1.5, Color(0, 0, 0, 0.6), true, -1.0, true)
-	draw_circle(c, MEDALLION_R, Color("120e0a"), true, -1.0, true)
-	draw_arc(c, MEDALLION_R, 0.0, TAU, 40, RIM, 2.0, true)
-	draw_arc(c, MEDALLION_R - 4.0, 0.0, TAU, 40, Color(UIStyle.GOLD, 0.3), 1.0, true)
-	Hourglass.paint(self, c, 1.75, t)
+	# A breathing gold glow and the soft drop shadow under the Gilt plate.
+	GiltDraw.shadow(self, r, Color(Gilt.GOLD, 0.10 + 0.14 * breath), GLOW_PX, 0.0, 4.0)
+	GiltDraw.shadow(self, r, Color(0, 0, 0, 0.55), 16.0, 6.0, 4.0)
+	GiltDraw.panel(self, r, BODY, GRAIN, Color.TRANSPARENT, 4.0)
+	GiltDraw.box(self, r.grow(-6.0), Color.TRANSPARENT, Color(Gilt.LINE_FAINT, Gilt.LINE_FAINT.a + 0.08 * breath), 2.0)
+	GiltDraw.box(self, r, Color.TRANSPARENT, Color(RIM, 0.45 + 0.35 * breath), 4.0)
+	GiltDraw.ornaments(self, r, 10.0)
+	# The hourglass socket: a dark well in a thin gold ring with a faint breathing halo.
+	var c := Vector2(PLATE_H / 2.0 + 2.0, size.y / 2.0)
+	draw_circle(c, MEDALLION_R + 5.0, Color(Gilt.GOLD_HI, 0.05 + 0.08 * breath), true, -1.0, true)
+	draw_circle(c, MEDALLION_R, Color(0.04, 0.032, 0.026, 0.96), true, -1.0, true)
+	draw_arc(c, MEDALLION_R, 0.0, TAU, 48, Color(RIM, 0.9), 1.2, true)
+	draw_arc(c, MEDALLION_R - 3.5, 0.0, TAU, 48, Color(Gilt.GOLD, 0.22), 1.0, true)
+	Hourglass.paint(self, c, 1.55, t)
+	# A hairline between the socket and the name.
+	var x := PLATE_H + 1.0
+	GiltDraw.vline(self, Vector2(x, 14.0), Vector2(x, size.y / 2.0), Color(Gilt.GOLD, 0.0), Color(Gilt.GOLD, 0.35))
+	GiltDraw.vline(self, Vector2(x, size.y / 2.0), Vector2(x, size.y - 14.0), Color(Gilt.GOLD, 0.35), Color(Gilt.GOLD, 0.0))
 
 
 ## The brass hourglass: its sand runs down and it turns over every PERIOD seconds (still under

@@ -27,6 +27,8 @@ const NUMBER_Z := UiLayers.FX + 2
 const MAX_BATCH_TIME := 3.0
 ## B5: seconds a unit summoned and removed in the same batch stands (as a ghost) before it can be removed.
 const TRANSIENT_HOLD := 0.55
+## Owner (7 Dec): the flourish that follows a Power's card_play.
+const POWER_CUE := "power_play"
 ## K4: a batch with a strike or a Spell/Trap spotlight holds a hot-seat hand-over (GameScreen.fx_hold_until,
 ## SessionLauncher._check_hotseat) until its last effect has started plus this many seconds (before
 ## UIStyle.dur scaling). After a Trap prompt the strike plays just as the screen would go back to the
@@ -388,12 +390,31 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 			snd = FxStatus.sound_for(e)   # L8: one cue per status ("status_poison" ...), ward, tick, expiry
 		elif k == "draw" and not UIStyle.reduce_motion:
 			snd = ""   # owner (10 Nov): each card plays its own card_draw (GameHandView / draw_opp)
+		elif k == "turn" or k == "phase":
+			snd = ""   # item 4 (7 Dec audit): the banner plays its cue as it shows; a phase without one is silent
 		if snd != "":
 			var st0 := maxf(t, attack_end) if k == "attack" else (t + 0.2 if k == "game_over" else (st_status if k in STATUS_FX else t))
-			sched.append([st0, Sfx.play.bind(snd, 0.0, 0.04), "sfx:" + snd])
+			if k == "stat" and e.has("from"):
+				st0 = t + FxCardEffects.STAT_ARROW_LEAD   # item 3 (7 Dec audit): with the card's glow, after its arrow
+			if k == "summon" or k == "play":
+				# 7 Dec: the summon / card_play / card_set hit lands with the card (arrive and the B5 ghost
+				# land alike). The wait is a time inside the arrival, so it is added after the batch
+				# compression (4th field), in animation seconds: the scheduler scales it by the time scale.
+				var sc := FxCardEffects.arrive_cue(snd, time_scale())
+				var fire := Sfx.play.bind(snd, 0.0, 0.04) if sc.y <= 0.0 else Sfx.play_from.bind(snd, 0.0, sc.y)
+				sched.append([st0, fire, "sfx:" + snd, sc.x / time_scale()])
+				if k == "play" and String(e.get("zone", "")) == "power":
+					# Owner (7 Dec): a Power's flourish plays as soon as its card_play has finished (what is
+					# left of the file after the part the cue skips), on the same time scale.
+					var after := sc.x + maxf(Sfx.length_of(snd) - sc.y, 0.0)
+					sched.append([st0, Sfx.play.bind(POWER_CUE, 0.0, 0.0), "sfx:" + POWER_CUE, after / time_scale()])
+			else:
+				sched.append([st0, Sfx.play.bind(snd, 0.0, 0.04), "sfx:" + snd])
 			if k == "attack" and not e.get("to", {}).get("direct", false) and not (lmode == "unit" and i == int(lethal["attack"])):
 				var hit := Sfx.hit_for(_defender_view(e, prev_mv))   # L1: a shield clang into Defense stance
-				sched.append([st0 + (0.12 if fast else 0.26), Sfx.play.bind(hit, 0.0, 0.04), "sfx:" + hit])
+				# Item 2 (7 Dec audit): on the visual impact. Its offset into the attack is a time inside the
+				# effect's own tween, so it is added after the batch compression (the 4th field), like the lunge.
+				sched.append([st0, Sfx.play.bind(hit, 0.0, 0.04), "sfx:" + hit, FxCardEffects.attack_impact_at()])
 		match k:
 			"attack":
 				var st := maxf(t, attack_end)
@@ -509,14 +530,16 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 						if e.has("id"):
 							dfx["id"] = e["id"]
 						sched.append([t + 0.15, _piles.destroy.bind(dfx, prev_mv), "control_spent"])
+					t += 0.2
 				else:
 					_prehide(int(cto["p"]), String(cto.get("zone", "unit")), int(cto["slot"]), t, sched, _control.move.bind(e))
 					sched[-1].append("control")
-				t += 0.2
+					# Owner (7 Dec): the effects after a Hypnotise / control move wait until it has settled.
+					holds.append([sched.size(), FxControlMove.length_for()])
 			"stat":
 				if e.has("from"):
 					sched.append([t, _cards.effect_arrow.bind(e["from"], e["at"]), "arrow"])
-					t += 0.35
+					t += FxCardEffects.STAT_ARROW_LEAD
 				sched.append([t, _cards.stat.bind(e["at"]), "stat"])
 			"stance":
 				var sat: Dictionary = e["at"]
@@ -539,11 +562,11 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 				holds.append([sched.size(), SPOT_HOLD])
 			"turn":
 				var mine: bool = int(e["p"]) == screen.me()
-				sched.append([t, _banner.enqueue.bind("YOUR TURN" if mine else "OPPONENT'S TURN", "Turn %d" % int(e["turn"]), UIStyle.GOLD_HI if mine else Color("d8c9a8"), mine), "turn"])
+				sched.append([t, _banner.enqueue.bind("YOUR TURN" if mine else "OPPONENT'S TURN", "Turn %d" % int(e["turn"]), UIStyle.GOLD_HI if mine else Color("d8c9a8"), mine, Sfx.for_fx(e, screen.me())), "turn"])
 			"phase":
 				var ph := String(e["phase"])
 				if ph in ["battle", "main2"] or (ph == "main1" and not turn_in_batch):
-					sched.append([t, _banner.enqueue.bind(FxBanner.PHASE_NAMES[ph], "", Color("e8dcc0"), false), "phase"])
+					sched.append([t, _banner.enqueue.bind(FxBanner.PHASE_NAMES[ph], "", Color("e8dcc0"), false, Sfx.for_fx(e, screen.me())), "phase"])
 			"game_over":
 				if lethal.is_empty():
 					sched.append([t + 0.2, _game_end.start.bind(int(e["winner"])), "game_end"])
@@ -564,7 +587,8 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 	for i in sched.size():
 		while not holds.is_empty() and int(holds[0][0]) <= i:
 			shift += float(holds.pop_front()[1])
-		var at := (float(sched[i][0]) * kc + shift) * UIStyle.dur(1.0)
+		var inner := float(sched[i][3]) if sched[i].size() > 3 else 0.0   # seconds into an effect: never compressed
+		var at := (float(sched[i][0]) * kc + shift + inner) * UIStyle.dur(1.0)
 		last_plan.append({"t": at, "tag": String(sched[i][2]) if sched[i].size() > 2 else ""})
 		_later(at, sched[i][1])
 	var plan_end := 0.0
@@ -786,6 +810,35 @@ func _later(delay: float, fn: Callable) -> void:
 	var t := new_tween()
 	t.tween_interval(delay)
 	t.tween_callback(fn)
+
+
+## Real seconds per animation second of the current batch: the "fast animations" option (UIStyle.dur)
+## and the catch-up speed (`speed`, FxViewQueue.speed_for) together. Every tween made by new_tween() runs
+## at this scale; sounds play at normal speed, so a cue timed against an animation uses it (cue_start).
+func time_scale() -> float:
+	return UIStyle.dur(1.0) / maxf(speed, 0.001)
+
+
+## Item 6 (7 Dec audit): when to start a cue so the moment `sync_in_sound` seconds into its file (its peak
+## or impact, unscaled: sounds are never sped up or pitched) lands on the animation moment `visual_at`
+## seconds (before scaling) from now, at `scale` real seconds per animation second (time_scale). Returns
+## (real seconds to wait, seconds into the file to start from): when the scaled moment comes sooner than
+## the sync point, the cue starts at once from far enough into its file.
+static func cue_start(visual_at: float, sync_in_sound: float, scale: float) -> Vector2:
+	var real := visual_at * scale - sync_in_sound
+	return Vector2(maxf(real, 0.0), maxf(-real, 0.0))
+
+
+## Plays `name` at `volume_db` (no pitch jitter) per `cue` (cue_start: real seconds to wait, seconds into
+## the file to start from), on a tracked tween so a click (finish_all) cancels a cue still waiting.
+func cue_at(name: String, cue: Vector2, volume_db: float = 0.0) -> void:
+	var fire := func() -> void: Sfx.play_from(name, volume_db, cue.y)
+	if cue.x <= 0.001:
+		fire.call()
+		return
+	var t := new_tween()
+	t.tween_interval(cue.x * speed)   # the tween runs at `speed`: cue.x real seconds
+	t.tween_callback(fire)
 
 
 ## Hides the widget about to arrive until its scheduled time, then queues `fn` at `t`.

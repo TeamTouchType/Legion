@@ -70,3 +70,30 @@ Field (its own ability or any other method) marks it, and it may then Transform 
 Phase. An opponent's Fusion Summon or any other kind of summon does not count. Alasdair the Invoker is no longer
 collectible (drafts, rewards, deck builder); a saved deck holding it plays Alasdair the Inventor instead, as for every
 transformation-only form. No starter deck held 15.
+
+## Third change list, 7 Dec 2026 (Changes (2) sheet)
+
+The owner's "Legion - Master - Changes (2)" export (BEFORE / AFTER rows) was applied to the 2026-12-07b sheet by ID and
+column position (the export has blank headers where the sheet has Statuses and Tags) and the result adopted with
+`tools/import_cards.py --adopt` as `rules/sources/RLDB Master - Card Database (2026-12-07c).csv` (pinned in
+`active-card-source.json`; only the five changed rows differ, CRLF line endings kept). Every BEFORE row matched the
+pinned sheet except 164's, whose BEFORE still carries the old name: its AFTER row equals the current row, so it
+changes nothing. Card wording is the sheet's, verbatim.
+
+| ID | Card | Change | Behaviour (`src/core/card_scripts.gd`) |
+|---|---|---|---|
+| 91 | Arcane Sanct (K1) | "You can apply 1 Rune to a Unit." moves from Once per turn to Start of turn | Asked at the start of its controller's turn (optional), as before 3 Dec; no on-card ability |
+| 89 | Fusion Laboratory (K2) | Cost 2 (was 1); "You can Fusion Summon using your Units as Tribute." (was "lose -1 AP to") | Once per turn Fusion Summon (Field) at no AP |
+| 164 | Venom Injection (K3) | none | unchanged |
+| 181 | Solomon, the Tyrannical (K4) | "... to make this Unit permanently gain +4 ATK" (was 1 Eternal and +6 ATK) | Exhaust one of your units in its column: +4 ATK for the rest of the Duel; no Eternal |
+| 146 | Akiramari (K5) | Once per turn adds "You can Destroy an Adjacent Basic Unit to make this Unit gain +4 ATK/DEF."; the Ongoing +8 ATK/DEF per adjacent Basic Unit is gone | Two abilities, each once per turn (lead's default): the Basic Unit summon, and destroy one of your adjacent Basic Units for +4/+4 while Akiramari stays on the Field (no duration stated); nothing is gained if that unit is not destroyed (Eternal) |
+| 104 | Earthquake (K6) | "Change the Stance of an opponent's Unit." (was every Unprotected one) | The caster chooses one opponent's unit (normal targeting; a protected one too); not castable without one |
+
+Notes: Solomon's Statuses cell still lists Eternal and Earthquake's Tags still list Unprotected (sheet verbatim; stored,
+not shown). No starter deck changes: Fusion Laboratory (two decks), Arcane Sanct and Akiramari keep their places. The bot
+rates cards from their data and plays by look-ahead, so it needs no card-specific change.
+
+Tests: `legion/tests/unit/cards/cards_db_update_2026_12_07c_test.gd`; older tests that pinned the replaced behaviour
+were updated (Solomon +6/Eternal, Arcane Sanct's ability, Akiramari's aura, Earthquake on every unprotected unit,
+Fusion Laboratory's AP). Evidence: `production/qa/evidence/2026-12-07-feedback/rules/k1_k6_changed_cards.png`,
+`k5_akiramari_two_abilities.png`.

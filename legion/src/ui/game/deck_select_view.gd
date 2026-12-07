@@ -2,18 +2,22 @@ class_name DeckSelectView
 extends RefCounted
 ## The deck stage of a series (UI redesign "Gilt", owner 5 Dec 2026), rendered into the series page:
 ## - "Choose your deck" (deck-select.png): the Custom / Structure segment tabs (a source the game lacks is
-##   omitted), the deck tiles (two columns, scrolling), "THE SERIES" panel with the dial, both players'
-##   live status, the mode's rules and READY. Choose deck selects a tile; READY locks it in (the same
-##   commands as before: pick_starter / custom_deck). Locked in, the page waits for the opponent.
+##   omitted), the deck tiles (B33, owner 7 Dec 2026: the Decks page's tiles plus View full list, DeckTile,
+##   four to a row as there, scrolling; custom decks in the Decks page's remembered sort, B8), "THE SERIES"
+##   panel with the dial, both players' live status, the mode's rules and READY. A click selects a tile;
+##   READY (or a double click) locks it in (the same commands as before: pick_starter / custom_deck). Locked
+##   in, the page waits for the opponent.
 ## - J24: in a bot series with "Choose the bot's deck" on, your choice is held while a second screen
 ##   chooses the bot's deck (Back / Esc returns).
 ## - The pre-series draft (owner feedback 6 Dec 2026, P1-P19): the categories as a rewards-style list at the
 ##   left (each with "N remaining", a finished one ticked; the drafted cards as gems spread across the
 ##   DRAFTED wallet), each offer in the "Choose your spoils" layout in the centre (a click on a card claims
 ##   it), your draft as small cards (DeckCardGrid, as the deck builder) and both players' progress at the
-##   right. Once every card is drafted: Your Deck (Main / Extra deck groups, the basic unit with Change, the
-##   bonus card slot, Confirm deck); Change basic units and the bonus card offer open from it and Back
-##   returns to it. Locked in, the whole deck fills the page while the opponent finishes.
+##   right. Once every card is drafted: Your Deck (Main / Extra deck groups, one card per copy, and Confirm
+##   deck) in the centre, the basic unit with Change and the bonus card slot in the left panel (O24, owner
+##   7 Dec 2026) and the deck's composition charts at the right (DR1); Change basic units and the bonus card
+##   offer open from the left panel and Back returns to Your Deck. Locked in, the whole deck fills the page
+##   while the opponent finishes.
 ## Renders into the overlay's content layer; sends commands through the host screen.
 
 ## Which tab is open: "structured" (Structure decks) or "custom" (saved decks); "" until the deck
@@ -28,23 +32,29 @@ const BOT_PICK_TEXT := "Choose deck"
 ## M batch (owner, 10 Nov): how long after a pick the next offer's reveal waits, so the pick's swish is
 ## heard first (s; scaled by fast animations).
 const PICK_SETTLE := 0.5
-## Deck page: the tile size and gaps (design 555 x 304, 22 px apart).
-const TILE_H := 304.0
-const TILE_GAP := 22
-## J30: card size of the basic unit / bonus card in the draft-complete view.
-const CONFIRM_CARD := Vector2(150, 212)
+## Deck page: the tiles' gap (B33: as the Decks page).
+const TILE_GAP := DeckListScreen.TILE_GAP
+## J30: card size of the basic unit / bonus card in the draft-complete view (O24, owner 7 Dec 2026: in the left
+## panel, side by side under the categories).
+const CONFIRM_CARD := Vector2(116, 164)
+## O24: the left panel's tool buttons (Change, Add, Remove): compact enough for two columns of the 330 px panel.
+const TOOL_BUTTON_H := 38.0
+const TOOL_BUTTON_PAD := 14.0
+const TOOL_BUTTON_FONT := 13
 const CONFIRM_W := 300.0
-## Size of a card of the drafted-deck grid.
-const GRID_CARD := Vector2(104, 147)
+## The largest card of Your Deck's grid (it shrinks to fit the whole deck, never under CardBrowser.READABLE_W:
+## G8, then the deck scrolls).
+const GRID_CARD := Vector2(240, 339.3)
 ## Where an offer's cards sit in the room under the title (0 top, 0.5 centred): a little above the middle,
 ## so they read with the title rather than float apart from it.
 const OFFER_V_ALIGN := 0.3
-## Your Deck: the width of the basic unit / bonus column beside the deck and the room under the deck for
-## Confirm deck (px), for fitting the deck's cards without a scroll.
-const CONFIRM_SIDE_W := 212.0
+## The width a deck grid's scroll takes from its cards: its side pads (8 + 8), the scroll bar (6) and a spare px.
+const SCROLL_ROOM := 24.0
+## Your Deck: the room under the deck for Confirm deck (px), for fitting the deck's cards without a scroll.
 const CONFIRM_FOOT_H := 90.0
-## P18: the largest card of the locked-in wait's deck (it shrinks to fit the whole deck on the page).
-const WAIT_CARD_MAX := 200.0
+## P18: the largest card of the locked-in wait's deck (it shrinks to fit the whole deck on the page, never under
+## CardBrowser.READABLE_W: G8, then the deck scrolls).
+const WAIT_CARD_MAX := 240.0
 
 ## When this player last picked a draft card (Time msec; -1 hour: none yet).
 var _pick_ms: int = -3600000
@@ -61,6 +71,9 @@ var _offer_sig: int = 0
 ## (the bonus card offer); the last two open from Your Deck only (P9, P10).
 var _draft_view := ""
 var _saved_scroll: int = 0
+## The composition charts show over Your draft (the chart button by its title; owner, 7 Dec 2026). Kept while
+## the draft re-renders after each pick.
+var draft_charts_shown := false
 
 ## J24 (owner, 22 Oct): in a bot series with "Choose the bot's deck" on, choosing your deck does not start
 ## the game. It is held here while a second deck screen picks the bot's; then the bot's deck is locked in
@@ -212,7 +225,8 @@ func _deck_page() -> void:
 			ov.refresh())
 	right.add_child(ft)
 	tab_widget = ft
-	# The tiles: two columns in a scrolling area (room for the ornaments and the chosen tile's glow).
+	# The tiles (B33: the Decks page's, as many to a row as fit, four at the game's size) in a scrolling area
+	# (room for the ornaments and the chosen tile's glow).
 	var top := 104.0 + 70.0 + 44.0
 	var area := SmoothScroll.new()
 	area.name = "DeckList"
@@ -229,41 +243,64 @@ func _deck_page() -> void:
 	area.add_child(pad)
 	var grid := GridContainer.new()
 	grid.name = "Tiles"
-	grid.columns = 2
+	grid.columns = columns_for(w)
 	grid.add_theme_constant_override("h_separation", TILE_GAP)
 	grid.add_theme_constant_override("v_separation", TILE_GAP)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_child(grid)
-	var tile_w := floorf((w - TILE_GAP) / 2.0)
 	var lock_name := String(view.get("deck_name", "")) if locked else ""
+	var stats := DeckFacts.by_deck()
 	if tab == "structured":
 		for i in starters.size():
 			var s: Dictionary = starters[i]
 			var idx: int = i
-			_add_tile(grid, tile_w, "s%d" % i, String(s["name"]), String(s.get("theme", "")), s["main"], s["extra"],
-				{"t": "pick_starter", "index": idx}, "", locked, lock_name)
+			_add_tile(grid, "s%d" % i, structure_deck(s, i), s["main"] + s["extra"], {}, {"t": "pick_starter", "index": idx},
+				"", locked, lock_name)
 	elif saved.is_empty():
 		pad.remove_child(grid)
 		grid.queue_free()
 		pad.add_child(_empty_custom(area.size.y - 24.0))
 	else:
-		var n := 0
-		for d in saved:
-			var main := []
-			var extra := []
-			for id in d["cards"]:
-				var def := CardDB.get_def(int(id))
-				if def.is_empty():
-					continue
-				var sm := Series.card_summary(int(id))
-				if CardDB.is_extra_category(def["category"]):
-					extra.append(sm)
-				else:
-					main.append(sm)
-			_add_tile(grid, tile_w, "c%d" % n, String(d["name"]), "", main, extra,
-				{"t": "custom_deck", "cards": d["cards"], "name": d["name"]}, DeckStore.validate(d["cards"]), locked, lock_name)
-			n += 1
+		# B8: in the Decks page's remembered sort; a tile's key is its place in the deck file (stable across sorts).
+		for d in custom_decks(saved, stats):
+			var cards: Array = d["cards"]
+			_add_tile(grid, "c%d" % int(d["index"]), d, summaries(cards), stats.get(String(d["name"]), {}),
+				{"t": "custom_deck", "cards": cards, "name": d["name"]}, DeckStore.validate(cards), locked, lock_name)
 	_series_side(frame, locked)
+
+
+## Tiles per row in `w` px of list (B33: the Decks page's tile size and gap; at least one).
+static func columns_for(w: float) -> int:
+	return maxi(1, int(floorf((w + TILE_GAP) / (DeckListTile.TILE.x + TILE_GAP))))
+
+
+## A structure deck of the view (`s`: {name, theme, main, extra} as card summaries, at `index`) as a deck tile's
+## deck: {name, cards (ids), description (its theme), structure, index}.
+static func structure_deck(s: Dictionary, index: int) -> Dictionary:
+	var ids: Array = (s["main"] + s["extra"]).map(func(c): return int(c["id"]))
+	return {"name": String(s["name"]), "cards": ids, "description": String(s.get("theme", "")), "structure": true,
+		"theme": String(s.get("theme", "")), "index": index}
+
+
+## The saved decks `saved` (DeckStore.list()) as deck tiles' decks, in the Decks page's remembered sort (B8),
+## with the player's statistics by deck name `stats` (DeckFacts.by_deck: the Last played sort).
+static func custom_decks(saved: Array, stats: Dictionary) -> Array:
+	var decks: Array = []
+	for i in saved.size():
+		var d: Dictionary = saved[i]
+		decks.append({"name": String(d["name"]), "cards": d["cards"], "description": String(d.get("description", "")),
+			"created": int(d.get("created", 0)), "structure": false, "theme": "", "index": i})
+	return DeckListScreen.sort_decks(decks, DeckStore.sort_mode(), stats)
+
+
+## Card summaries of card ids `cards` (unknown ids left out): the View full list modal's cards.
+static func summaries(cards: Array) -> Array:
+	return cards.filter(func(id): return CardDB.has(int(id))).map(func(id): return Series.card_summary(int(id)))
+
+
+## The deck select tile of deck `deck` (structure_deck / custom_decks entry) with its record `st`, why it cannot
+## be used `blocked` ("" when it can).
+static func make_tile(deck: Dictionary, st: Dictionary = {}, blocked: String = "") -> DeckTile:
+	return DeckTile.new(deck, st, blocked)
 
 
 ## The right panel of the deck page: dial, players (live status), the mode's rules, READY (or the wait).
@@ -271,7 +308,9 @@ func _series_side(frame: Vector2, locked: bool) -> void:
 	var gs := ov.gs
 	var view := gs.view
 	var p := gs.me()
-	var sp := ov.series_panel(true, 22)
+	# Locked in, the wait plate (taller than READY) and View deck take the foot: tighter gaps keep the panel on
+	# the page.
+	var sp := ov.series_panel(true, 8 if locked else 22)
 	sp.add_game_pips(int(view.get("best_of", 3)), (view.get("history", []) as Array).size())
 	ov.overlay_box.add_child(sp)
 	ov.place_right(sp, frame)
@@ -295,6 +334,8 @@ func _series_side(frame: Vector2, locked: bool) -> void:
 		if view.has("deck"):
 			var see := ov.rewards.view_deck_button()
 			see.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			if see is GiltButton:
+				(see as GiltButton).height = 40.0   # compact: the wait plate is taller than READY
 			sp.add_bottom(see)
 		return
 	_ready_button = GiltButton.new("Ready", "primary")
@@ -392,17 +433,18 @@ static func default_tab(custom_ok: bool, saved_count: int) -> String:
 	return "custom" if custom_ok and saved_count > 0 else "structured"
 
 
-func _add_tile(grid: GridContainer, tile_w: float, id: String, title: String, theme: String, main: Array, extra: Array,
-		cmd: Dictionary, blocked: String, locked: bool, lock_name: String) -> void:
+func _add_tile(grid: GridContainer, id: String, deck: Dictionary, cards: Array, st: Dictionary, cmd: Dictionary,
+		blocked: String, locked: bool, lock_name: String) -> void:
+	var title := String(deck["name"])
 	var is_locked_deck := locked and title == lock_name
-	var t := DeckTile.new({"title": title, "theme": theme, "main": main, "extra": extra, "btn_text": "Choose deck",
-		"blocked": blocked, "selected": is_locked_deck or (not locked and id == _sel_key)})
+	var t := make_tile(deck, st, blocked)
 	t.name = "Deck_" + id
-	t.custom_minimum_size = Vector2(tile_w, TILE_H)
+	t.selected = is_locked_deck or (not locked and id == _sel_key)
 	t.locked = locked and not is_locked_deck
 	t.picked.connect(func(): _select_tile(id, cmd, title))
 	t.chosen.connect(func(): choose(cmd, title))
-	t.toggled.connect(func(): ov.show_deck_list(main + extra, title, "%d main · %d extra" % [main.size(), extra.size()] if not extra.is_empty() else "%d cards" % main.size()))
+	# O25: the Main deck / Extra deck headers carry the counts; the eyebrow the deck's size (as Your deck's).
+	t.list_requested.connect(func(): ov.show_deck_list(cards, title, "Deck · %d" % cards.size()))
 	_tiles[id] = t
 	grid.add_child(t)
 	if id == _sel_key and not locked:
@@ -604,7 +646,95 @@ func category_tabs(dr: Dictionary) -> CategoryList:
 					ov.gs.send({"t": "draft_category", "category": key}))
 		panel.add_row(key, row)
 	panel.set_progress(int(dr.get("step", 0)), int(dr.get("total", 0)))
+	if complete:
+		# O24: once drafting is done the basic unit (Change) and the bonus card take the drafted gems' place.
+		panel.set_foot(complete_tools(dr))
 	return panel
+
+
+## O24 (owner, 7 Dec 2026): the left panel's foot once every card is drafted: a dark well with the basic unit
+## (its card, its copies as pips and Change) and the bonus card (bonus_column) side by side, so Your Deck's cards
+## get the whole centre.
+func complete_tools(dr: Dictionary) -> Control:
+	var well := Wallet.new("")
+	well.name = "DraftTools"
+	well.padding = Vector4(8, 14, 8, 14)
+	var cap := well.find_child("Caption", true, false) as Control
+	if cap != null:
+		cap.get_parent().remove_child(cap)
+		cap.queue_free()
+	well.body.add_theme_constant_override("separation", 8)
+	well.body.alignment = BoxContainer.ALIGNMENT_CENTER
+	var basic := basic_column(dr)
+	if basic != null:
+		well.body.add_child(basic)
+	var bonus := bonus_column(dr)
+	if bonus != null:
+		well.body.add_child(bonus)
+	return well
+
+
+## O24: the drafted deck's basic unit in the left panel: its caption, card (hover flips it, right-click inspects
+## it), its copies as pips and Change (opens Change basic units). Null without a basic unit.
+func basic_column(dr: Dictionary) -> Control:
+	var b: Dictionary = dr.get("basic", {})
+	var copies := int(dr.get("basic_copies", 0))
+	if b.is_empty() or copies <= 0:
+		return null
+	var gs: GameScreen = ov.gs if ov != null else null
+	var col := _tool_column("DraftBasic", "Basic unit")
+	var cw := CardWidget.new().setup(MatchView.summary_view(b), "big")
+	cw.name = "BasicCard"
+	GameUi.resize_card(cw, CONFIRM_CARD)
+	cw.flip_on_hover = true
+	cw.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if gs != null:
+		cw.right_pressed.connect(gs.inspect.inspect_widget)
+	col.add_child(cw)
+	var cp := GiltPips.new(copies, copies, 8.0, 5.0)
+	cp.name = "BasicCopies"
+	cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(cp)
+	_tool_gap(col)
+	var change := GiltButton.new("Change", "secondary", "refresh-cw")
+	change.name = "ChangeBasicComplete"
+	_tool_button(change)
+	change.pressed.connect(func():
+		_draft_view = "basic"
+		if ov != null:
+			ov.refresh())
+	col.add_child(change)
+	return col
+
+
+## A column of the left panel's draft tools: its small caps caption over what it holds (O24).
+func _tool_column(nm: String, caption: String) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.name = nm
+	col.add_theme_constant_override("separation", 8)
+	col.custom_minimum_size.x = CONFIRM_CARD.x
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cap := Gilt.eyebrow(caption.to_upper(), 12, Gilt.GOLD, 3.0)
+	cap.name = "Caption"
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(cap)
+	return col
+
+
+## A tool column's button: compact (TOOL_BUTTON_*), centred under the card.
+static func _tool_button(b: GiltButton) -> void:
+	b.height = TOOL_BUTTON_H
+	b.pad_x = TOOL_BUTTON_PAD
+	b.font_size = TOOL_BUTTON_FONT
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+
+## The free height of a tool column above its button (the two columns' buttons line up).
+func _tool_gap(col: VBoxContainer) -> void:
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(sp)
 
 
 ## The draft's right panel: the dial, both players' progress (P6: no score numbers before the first game),
@@ -614,7 +744,7 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	var gs := ov.gs
 	var view := gs.view
 	var p := gs.me()
-	var sp := ov.series_panel(false, 20, false)
+	var sp := ov.series_panel(false, 12 if centre_view(dr) == "deck" else 20, false)   # DR1: room for the charts
 	ov.overlay_box.add_child(sp)
 	ov.place_right(sp, frame)
 	sp.players[0].set_status("Confirming…" if bool(dr.get("complete", false)) else "Drafting…", "loader")
@@ -628,17 +758,38 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 		opp.set_status("Drafting · %d of %d" % [int(od.get("step", 0)), int(od.get("total", 0))], "loader")
 	else:
 		opp.set_status("Drafting…", "loader")
-	# On Your Deck the centre shows the whole deck: no second copy at the right (no duplicated information).
+	# On Your Deck the centre shows the whole deck: no second copy at the right (no duplicated information), the
+	# deck's composition charts instead (DR1, owner 7 Dec 2026).
 	if centre_view(dr) == "deck":
+		var charts := composition_charts(dr)
+		var pad := MarginContainer.new()
+		pad.name = "CompositionPad"
+		pad.add_theme_constant_override("margin_top", 0)
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad.add_child(charts)
+		sp.add_item(pad)
 		return
 	var sec := GiltSection.new("Your draft", 13)
 	sec.name = "SectionYourDraft"
 	sp.add_item(sec)
+	# The deck builder's chart button (owner, 7 Dec 2026): shows and hides the draft's composition over the cards.
+	var stack := Control.new()
+	stack.name = "DraftStack"
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.clip_contents = true
+	var chart_btn := DeckBuilder.ChartButton.new()
+	chart_btn.name = "DraftChartsButton"
+	chart_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chart_btn.set_pressed_no_signal(draft_charts_shown)
+	chart_btn.toggled.connect(func(on: bool): set_draft_charts_shown(on, stack, dr))
+	sec.add_child(chart_btn)
+	sp.add_fill(stack)
 	var sc := SmoothScroll.new()
 	sc.name = "DraftScroll"
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	gilt_scrollbar(sc)
-	sp.add_fill(sc)
+	stack.add_child(sc)
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_theme_constant_override("margin_right", 10)
@@ -657,6 +808,57 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	pv.z_index = PREVIEW_Z
 	grid.tile_right_pressed.connect(gs.inspect.inspect_widget)
 	grid.sync(draft_counts(dr))
+	if draft_charts_shown:
+		set_draft_charts_shown(true, stack, dr)
+
+
+## Shows (or hides) the composition of draft view `dr` over Your draft in `stack` (the chart button): an opaque
+## Gilt panel at the top of the cards holding composition_charts(dr), as the deck builder's.
+func set_draft_charts_shown(on: bool, stack: Control, dr: Dictionary) -> void:
+	draft_charts_shown = on
+	var old := stack.get_node_or_null("DraftChartsOverlay")
+	if old != null:
+		stack.remove_child(old)
+		old.queue_free()
+	if not on:
+		return
+	var box := GiltPanel.new(Vector4(14, 14, 14, 12))
+	box.name = "DraftChartsOverlay"
+	box.fill = Color(Gilt.MODAL_FILL, 1.0)   # opaque: the draft's cards never show through
+	box.border = Color(Gilt.GOLD_HI, 0.55)
+	box.ornament_bottom = false
+	# It fills Your draft's room and scrolls when the charts are taller than it.
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_top = 2.0
+	box.mouse_filter = Control.MOUSE_FILTER_STOP
+	box.z_index = 1
+	stack.add_child(box)
+	var sc := SmoothScroll.new()
+	sc.name = "DraftChartsScroll"
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	gilt_scrollbar(sc)
+	box.add_child(sc)
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_right", 10)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sc.add_child(pad)
+	pad.add_child(composition_charts(dr))
+
+
+## DR1 (owner, 7 Dec 2026): the drafted deck's composition (DeckCompositionCharts: cost, types, races,
+## categories) for the series panel of Your Deck: every copy of draft view `dr` (draft_counts).
+static func composition_charts(dr: Dictionary) -> DeckCompositionCharts:
+	var charts := DeckCompositionCharts.new()
+	charts.name = "DeckComposition"
+	charts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ids: Array = []
+	var counts := draft_counts(dr)
+	for id in counts:
+		for i in int(counts[id]):
+			ids.append(int(id))
+	charts.set_cards(ids)
+	return charts
 
 
 ## The floating rules back of a hovered "Your draft" card draws above the page's panels.
@@ -799,73 +1001,35 @@ func _draft_basic(centre: VBoxContainer, dr: Dictionary) -> void:
 		gs.send({"t": "draft_basic", "basic_type": picker.type, "basic_race": picker.race}))
 
 
-## J30: once every card is drafted, Your Deck: the drafted cards as the Main deck and Extra deck groups under
-## small headers (P17), beside them the basic unit (Change: Change basic units) and the bonus card
-## (bonus_column), and Confirm deck (draft_confirm), which locks the deck in. P19: no per-category tags.
+## J30: once every card is drafted, Your Deck: the drafted cards, one card per copy (as the deck builder; O12,
+## owner 7 Dec 2026), as the Main deck and Extra deck groups under small headers (P17), as large as the whole
+## centre allows (O24: the basic unit and the bonus card are in the left panel), and Confirm deck
+## (draft_confirm), which locks the deck in. P19: no per-category tags.
 func confirm_pane(dr: Dictionary) -> Control:
 	var gs: GameScreen = ov.gs if ov != null else null
 	var root := VBoxContainer.new()
 	root.name = "DraftComplete"
 	root.add_theme_constant_override("separation", 14)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(row)
 	var cards: Array = (dr.get("picked", []) as Array).duplicate()
-	var groups := []
-	var at := {}
-	for c in cards:
-		var id := int(c.get("id", -1))
-		if at.has(id):
-			groups[at[id]]["count"] += 1
-		else:
-			at[id] = groups.size()
-			groups.append({"card": c, "count": 1})
+	var entries := GameSeriesOverlay.copy_entries(cards)
 	if ov != null:
-		var is_extra := func(g): return DeckStore.is_extra(int(g["card"].get("id", -1)))
+		var is_extra := func(g): return DeckStore.is_extra(int(g.get("id", -1)))
 		var c := ov.centre_rect(ov.overlay.frame_size(), 112.0)
 		var head_h := 80.0
-		var area := Vector2(c.size.x - CONFIRM_SIDE_W - 22.0 - 26.0, c.size.y - head_h - CONFIRM_FOOT_H - 16.0)
-		var sizes := wait_group_sizes(groups, is_extra)
-		var card := ov.fit_card_size(sizes, area, GiltCardFace.ASPECT, GRID_CARD.x,
-			sizes.size() * WAIT_SECTION_H + maxi(0, sizes.size() - 1) * GameSeriesOverlay.SECTION_GAP)
-		var grid := ov.deck_sections(groups, card, func(g): return MatchView.summary_view(g["card"]), is_extra)
+		var area := Vector2(c.size.x - SCROLL_ROOM, c.size.y - head_h - CONFIRM_FOOT_H - 16.0)
+		var sizes := wait_group_sizes(entries, is_extra)
+		var card := GameSeriesOverlay.fit_card_size(sizes, area, GiltCardFace.ASPECT, GRID_CARD.x,
+			sizes.size() * WAIT_SECTION_H + maxi(0, sizes.size() - 1) * GameSeriesOverlay.SECTION_GAP, false)
+		var grid := ov.deck_sections(entries, card, func(g): return MatchView.summary_view(g["card"]), is_extra, true, false)
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(grid)
-	var side := VBoxContainer.new()
-	side.add_theme_constant_override("separation", 12)
-	side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(side)
-	var b: Dictionary = dr.get("basic", {})
+		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		root.add_child(grid)
+	else:
+		var sp := Control.new()
+		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		root.add_child(sp)
 	var copies := int(dr.get("basic_copies", 0))
-	if not b.is_empty() and copies > 0:
-		var bcol := VBoxContainer.new()
-		bcol.add_theme_constant_override("separation", 8)
-		side.add_child(bcol)
-		var cw := CardWidget.new().setup(MatchView.summary_view(b), "big")
-		cw.name = "BasicCard"
-		GameUi.resize_card(cw, CONFIRM_CARD)
-		cw.flip_on_hover = true
-		cw.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		if gs != null:
-			cw.right_pressed.connect(gs.inspect.inspect_widget)
-		bcol.add_child(cw)
-		var cp := GiltPips.new(copies, copies, 8.0, 5.0)
-		cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		bcol.add_child(cp)
-		var change := GiltButton.new("Change", "secondary", "refresh-cw")
-		change.name = "ChangeBasicComplete"
-		change.height = 40.0
-		change.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		change.pressed.connect(func():
-			_draft_view = "basic"
-			if ov != null:
-				ov.refresh())
-		bcol.add_child(change)
-	var bonus := bonus_column(dr)
-	if bonus != null:
-		side.add_child(bonus)
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(foot)
@@ -881,18 +1045,16 @@ func confirm_pane(dr: Dictionary) -> Control:
 	return root
 
 
-## Draft bonus card (owner, 24 Nov 2026): an optional Fusion Configuration or Rune Stone. Not taken: an
-## empty card slot with a plus and "Add bonus card" (both open the bonus offer, P10); taken: the card and
-## Remove (only the bonus copy goes; a drafted copy stays). Null when the host offers none.
+## Draft bonus card (owner, 24 Nov 2026): an optional Fusion Configuration or Rune Stone, in the left panel once
+## the draft is done (O24). Not taken: an empty card slot with a plus and Add (both open the bonus offer, P10);
+## taken: the card and Remove (only the bonus copy goes; a drafted copy stays). Null when the host offers none.
 func bonus_column(dr: Dictionary) -> Control:
 	var opts: Array = dr.get("bonus_options", [])
 	if opts.is_empty():
 		return null
 	var gs: GameScreen = ov.gs if ov != null else null
 	var bonus := int(dr.get("bonus", -1))
-	var col := VBoxContainer.new()
-	col.name = "DraftBonus"
-	col.add_theme_constant_override("separation", 8)
+	var col := _tool_column("DraftBonus", "Bonus card")
 	var btn: GiltButton
 	if bonus != -1 and CardDB.has(bonus):
 		var cw := CardWidget.new().setup(MatchView.summary_view(Series.card_summary(bonus)), "big")
@@ -915,11 +1077,11 @@ func bonus_column(dr: Dictionary) -> Control:
 		slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		slot.pressed.connect(_open_bonus)
 		col.add_child(slot)
-		btn = GiltButton.new("Add bonus card", "secondary", "plus")
+		btn = GiltButton.new("Add", "secondary", "plus")
 		btn.name = "AddBonus"
 		btn.pressed.connect(_open_bonus)
-	btn.height = 40.0
-	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_tool_gap(col)
+	_tool_button(btn)
 	col.add_child(btn)
 	return col
 
@@ -1023,6 +1185,11 @@ class CategoryList extends GiltPanel:
 		gap.custom_minimum_size.y = 10
 		add_item(gap)
 		add_item(GiltSection.new(title, 13))
+
+	## O24: puts `c` at the panel's foot in place of the DRAFTED wallet (the draft is done).
+	func set_foot(c: Control) -> void:
+		_foot.visible = false
+		_box.add_child(c)
 
 	## The row of category `key` (null when absent).
 	func tab(key: String) -> Control:
@@ -1152,13 +1319,15 @@ func _draft_wait() -> void:
 	var head := ov.page_header("", "Your deck", 34, false)
 	centre.add_child(head)
 	var deck: Array = view.get("deck", [])
-	var groups := GameRewardPanels.deck_groups(deck, true)
+	# One card per copy, as every deck view (O12, owner 7 Dec 2026).
+	var groups := GameSeriesOverlay.copy_entries(deck)
 	var is_extra := func(g): return DeckStore.is_extra(int(g.get("id", -1)))
 	var sizes := wait_group_sizes(groups, is_extra)
-	var area := Vector2(c.size.x - 16.0, c.size.y - head.get_combined_minimum_size().y - WAIT_HEAD_GAP - 16.0)
-	var card := ov.fit_card_size(sizes, area, GiltCardFace.ASPECT, WAIT_CARD_MAX,
-		sizes.size() * WAIT_SECTION_H + maxi(0, sizes.size() - 1) * GameSeriesOverlay.SECTION_GAP)
-	var grid := ov.deck_sections(groups, card, func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"]), is_extra)
+	var area := Vector2(c.size.x - SCROLL_ROOM, c.size.y - head.get_combined_minimum_size().y - WAIT_HEAD_GAP - 16.0)
+	var card := GameSeriesOverlay.fit_card_size(sizes, area, GiltCardFace.ASPECT, WAIT_CARD_MAX,
+		sizes.size() * WAIT_SECTION_H + maxi(0, sizes.size() - 1) * GameSeriesOverlay.SECTION_GAP, false)
+	var grid := ov.deck_sections(groups, card, func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"]), is_extra,
+		true, false)
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	centre.add_child(grid)
 

@@ -17,7 +17,7 @@ points as gems/pips, not text.
 |---|---|---|---|
 | Draft a card (was Add a card) | 1 | choose a type, take 1 of 3 random cards (unchanged) | existing green |
 | Add a card (NEW) | 4 (owner 3 Dec 2026, was 3) | any card from the full offerable list (search + filters) | yellowish gold |
-| Duplicate a card (NEW) | 2 | one more plain copy (no upgrades) of a card already in the deck | blue |
+| Duplicate a card (NEW) | 2 | one more copy of a card already in the deck, with the same upgrades (owner 7 Dec 2026, O29; was a plain copy) | blue |
 | Upgrade a card (NEW) | 2 (owner 3 Dec 2026, was 3) | pick a copy in the deck, then 1 of 3 random upgrades it lacks | dark grey, light text |
 | Remove a card | 1 | unchanged | existing red |
 | Change basic units | 1 | unchanged | grey (shade A) |

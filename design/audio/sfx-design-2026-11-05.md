@@ -107,7 +107,9 @@ the same default level as the SFX bus.
   (FxSerpent IMPACT_AT - STRIKE_AT + 0.05).
 - **The four risers** (`fusion_vortex`, `ritual_choir`, `arcane_shimmer`, `charge`): each is shaped by a rising
   gain so it crests at its `align` time (`FxSummon.CLIMAX` less a breath), then decays with a 45 ms time
-  constant, as the old procedural build-ups did.
+  constant, as the old procedural build-ups did. Since the 7 Dec timing round, `fusion_vortex` and `charge`
+  keep their own swell (`curve` 0) and only let go: see `sfx-timing-2026-12-07.md`.
+- **`charge` and `transform_burst` (7 Dec):** each layers the owner's new take with the previous file.
 
 ## Least confident (listen to these first)
 
@@ -121,8 +123,6 @@ the most doubt:
   card tier, so they may feel a touch quiet next to `card_draw`.
 - **`toggle_on`, `toggle_off`, `slider_tick` and `ap_gain`:** small and bright by nature. They are low-passed,
   but they are still the cues most likely to feel thin.
-- **`charge`:** its riser ends on the take's own end at 1.26 s, not on the boom. The killing-blow timing slows
-  with the strike's slow motion.
 - **`victory_big`:** four of its eight takes were cut off abruptly by the generator, and the take chosen decays
   naturally. **`game_start`**, **`victory`** and **`defeat`** are short generated musical phrases, which could
   clash in key with the music track that is playing.
@@ -171,6 +171,7 @@ Final column: length, channels and loudest-100 ms loudness after mastering.
 | `chat_pop` | New chat message preview bubble pops out. | 0.30-0.80 s | 0.60 s, stereo, -19.0 LUFS | Soft round water bubble pop followed by a tiny bright bell ting, friendly and light | a3.mp3 | Bubble pop then a bell ting (two events, the old pop-and-chime gesture), very clean floor (-64 dB). |
 | `step_done` | Tutorial step completed. | 0.30-0.80 s | 0.55 s, stereo, -19.0 LUFS | Small bright magical chime, a short rising sparkle, gentle achievement ding | a1.mp3 | Small rising chime (3.2 kHz), instant, 0.55 s; a3/a4 are thinner sparkles. |
 | `turn` | A new turn begins. | 0.80-2.00 s | 1.94 s, stereo, -14.5 LUFS | Soft heavy gong-like bronze bell, single warm strike with a gentle ringing tail | b4.mp3 | Bronze bell, instant, with no sub rumble (lf share 0) and a long warm ring. |
+| `power_play` | A Power is played: a flourish straight after its card_play (owner, 7 Dec). | 0.80-2.00 s | 0.92 s, stereo, -14.5 LUFS | (timing round, 7 Dec: sfx-timing-2026-12-07.md) | ../timing-1207/turn/take3.mp3 | Owner's pick, 2026-12-07: the flourish first installed as turn that day; it strikes at once and rings for 1 s. |
 | `phase` | Phase change. | 0.30-0.90 s | 0.90 s, stereo, -14.5 LUFS | Soft airy magical whoosh with a gentle two-tone chime | a3.mp3 | Airy whoosh with a two-tone chime, quick (15 ms), very clean floor. |
 | `notice` | Generic notice (prompt shown, coin result, tutorial). | 0.30-0.90 s | 0.90 s, stereo, -14.5 LUFS | Single clear bright bell ding, gentle attention chime, short ring | a3.mp3 | Clean single bell ding (2.1 kHz), the cleanest floor. |
 | `prompt_alert` | Your response is needed (L16 prompts). | 0.30-0.90 s | 0.86 s, stereo, -14.5 LUFS | Two quick bright crystal bell notes, pleasant attention alert | a4.mp3 | Two quick crystal notes, pleasant, instant. |
@@ -195,7 +196,7 @@ Final column: length, channels and loudest-100 ms loudness after mastering.
 | `stance_attack` | Unit switched to Attack stance. | 0.20-0.60 s | 0.57 s, mono, -16.0 LUFS | Sword drawn quickly from a leather scabbard, short metallic ring, ready for battle | a1.mp3 | Blade drawn with a ring, quickest of the a takes; the b takes rise for 200 ms. |
 | `stance_defense` | Unit switched to Defense stance. | 0.20-0.60 s | 0.33 s, mono, -16.0 LUFS | Heavy wooden shield raised and braced, solid thump of leather and wood with a soft metal clank | a4.mp3 | Shield braced: one solid knock (400 Hz) with a little clank, 0.37 s. |
 | `hourglass_flip` | Duel hourglass flips (L18). | 0.50-1.50 s | 1.19 s, mono, -16.0 LUFS | Glass hourglass flipped over onto a wooden table, soft clunk followed by fine sand starting to trickle | a4.mp3 | Glass clunk then sand trickling, 1.3 s, instant. |
-| `coin_flip` | First-player coin flip (spin 1.7 s, then landing). | 1.00-2.00 s | 2.00 s, mono, -16.0 LUFS | Gold coin flicked into the air with a bright metallic ping and spinning ring, then landing on a wooden table | a1.mp3 | Flick ping and spinning ring (1.1 s); the takes with a landing put it at 1.2 s, but the coin lands at 1.7 s (the landing keeps its own impact). |
+| `coin_flip` | First-player coin flip (spin 1.7 s, then landing): ends by the landing. | 1.00-1.70 s | 1.70 s, mono, -16.0 LUFS | (timing round, 7 Dec: sfx-timing-2026-12-07.md) | ../timing-1207/coin_flip/r2a_take2.mp3 + current.wav | Owner's pick by ear, 2026-12-07: the previous flick ping opens the flip, and the new wobbling spin (14.8 Hz) carries it, cut at 1.70 s into the landing. |
 | `draft_reveal` | Draft cards revealed (L26). | 0.50-1.20 s | 0.62 s, mono, -16.0 LUFS | Several playing cards fanned out quickly on a table with a magical shimmer, quick paper spread and sparkle | a3.mp3 | Cards fanned out with a shimmer, 0.75 s, fewest separate hits. |
 
 ### Combat
@@ -251,20 +252,20 @@ Final column: length, channels and loudest-100 ms loudness after mastering.
 
 | Cue | Context | Target | Final | Character (prompt) | Take | Why this take |
 |---|---|---|---|---|---|---|
-| `charge` | Killing-blow wind-up (slow motion), crests into the boom. | 1.10-1.60 s | 1.26 s, stereo, -12.5 LUFS | Rising magical energy swell building tension, whooshing riser growing louder and higher, stopping at its peak | a2.mp3 | A true riser (its crest at 0.98 s, 1.9 kHz): shaped to crest at 1.3 s and let go into the boom. |
-| `summon` | Normal unit summon. | 0.80-2.00 s | 1.79 s, stereo, -13.5 LUFS | Magical summoning, a short rising shimmer that lands with a deep warm impact and sparkling dust | b3.mp3 | Shimmer that lands at once (crest 70 ms, 3 kHz) and rings out: fancy but on the card's arrival; the a takes swell for 200-450 ms. |
-| `fusion_vortex` | Fusion build-up; crests at the climax (0.78 s). | 0.80-1.10 s | 0.97 s, stereo, -12.5 LUFS | Swirling magical vortex building up, two energies spiralling together, rising whooshing riser growing louder | a3.mp3 | Swirling riser with an audible rising sweep (2.4 kHz); shaped to crest at 0.72 s and let go before the climax. |
+| `charge` | Killing-blow wind-up (slow motion), crests into the boom. | 1.10-1.60 s | 1.32 s, stereo, -12.5 LUFS | (timing round, 7 Dec: sfx-timing-2026-12-07.md) | ../timing-1207/charge/take2.mp3 + current.wav | Owner's pick by ear, 2026-12-07: take2 layered with the previous charge so both crest together (1.05 s), then it lets go; FxStrike lands the crest on the lethal impact (1.50 s). |
+| `summon` | Normal unit summon: its thump (0.18 s) lands with the card (0.22 s into the arrival). | 0.50-2.00 s | 0.60 s, stereo, -13.5 LUFS | (timing round, 7 Dec: sfx-timing-2026-12-07.md) | ../timing-1207/summon/r3b_take2.mp3 | Owner's pick by ear, 2026-12-07: a short swoosh and a dry slap into a deep ~30 Hz thump; high-pass 20 Hz to keep it; the thump's 0.18 s peak lands as the card does. |
+| `fusion_vortex` | Fusion build-up; crests at the climax (1.45 s). | 1.00-1.60 s | 1.22 s, stereo, -12.5 LUFS | (timing round, 7 Dec: sfx-timing-2026-12-07.md) | ../timing-1207/fusion_vortex/take7.mp3 + current.wav | Owner's pick by ear, 2026-12-07: take7's riser with the previous build-up layered so both crest together (0.93 s), then it lets go; FxSummon lands the crest on the climax. |
 | `fusion_impact` | Fusion climax (flash, shockwave). | 2.00-4.00 s | 4.00 s, stereo, -10.7 LUFS | Epic fantasy fusion explosion, deep soft boom and a glorious ringing magical chord with sparkles, long reverb tail | b3.mp3 | Layered: b3's immediate deep boom (lands on the flash) under a1's shimmering chord bloom (crest 0.5 s): the forge, then the glory. |
 | `ritual_choir` | Ritual build-up; crests at the climax (0.88 s). | 0.90-1.20 s | 1.05 s, stereo, -12.5 LUFS | Ominous low brass and timpani crescendo rising quickly to a peak, dark ceremony | d3.mp3 | Round 2: low brass and timpani crescendo (500 Hz body; round 1 was sub-only drone), shaped to crest at 0.8 s and let go before the gong. |
 | `ritual_impact` | Ritual climax. | 2.00-4.00 s | 3.33 s, stereo, -10.5 LUFS | Huge temple gong struck in a dark stone hall, deep ominous resonant boom with a long dark tail | a4.mp3 | Temple gong: immediate, one strike, the most mid-range body (lf share 0.49) with a long dark tail. |
 | `arcane_shimmer` | Arcane build-up; crests at the climax (0.82 s). | 0.80-1.10 s | 1.01 s, stereo, -12.5 LUFS | Crystalline magical shimmer building up, glassy sparkling grains rising in pitch and swelling | a2.mp3 | A genuine glass riser (crest 1.36 s); its last 0.76 s before the crest, shaped and released before the climax. |
 | `arcane_impact` | Arcane climax: mystical bloom, not a hit (owner H28). | 2.00-4.00 s | 3.25 s, stereo, -10.5 LUFS | Mystical arcane spell resolving into light, a soft blooming glass harmonica chord with sparkling shimmer and airy reverb, no hard hit | a4.mp3 | Blooms in over 185 ms (H28: no hit), crest 0.31 s on the flash, glassy 6 kHz shimmer with a long airy tail. |
-| `spell_cast` | Spell spotlight: the card lands centre-screen (HOLD 1.85 s). | 1.20-2.60 s | 2.56 s, stereo, -12.0 LUFS | Magic spell cast, a quick sparkling swoosh blooming into a radiant chime and glittering tail | b1.mp3 | Swoosh that blooms within 110 ms (K1: swells, lands with the card) into a radiant tail; brighter than the Trap. |
+| `spell_cast` | Spell spotlight: builds through the card's fly-in, crest as it lands centre-screen (HOLD 1.98 s). | 1.20-2.60 s | 1.60 s, stereo, -12.0 LUFS | (timing round, 7 Dec: sfx-timing-2026-12-07.md) | ../timing-1207/spell_cast/r2a_take1.mp3 | Owner's pick by ear, 2026-12-07: a short build to its crest at 0.33 s, started so the crest lands as the card does. |
 | `trap_spring` | Trap spotlight: a trap springs (darker than the Spell). | 1.00-2.40 s | 2.40 s, stereo, -12.0 LUFS | Mechanical trap triggered, quick metal snap and heavy clank followed by a dark low brass sting | b2.mp3 | Snap on the landing, then a dark low sting at 0.94 s (K1: snap plus menace), darker (990 Hz) than the Spell. |
 | `serpent_coil` | Divine Serpents rise and coil. | 1.20-2.00 s | 1.76 s, stereo, -12.5 LUFS | Giant serpent rising and coiling, long menacing hiss with scales sliding and a watery swirl | a2.mp3 | Long menacing hiss and scales, swelling to 0.35 s. |
 | `serpent_strike` | The serpent strikes the plate. | 1.00-2.00 s | 1.21 s, stereo, -10.5 LUFS | Giant water serpent striking, fast whoosh followed by a heavy watery splash crash and deep thud | a3.mp3 | Edited: the take's whoosh (0-0.3 s) runs straight into its splash, moved from 0.9 s to land at 0.23 s, when the strike hits the plate (FxSerpent IMPACT_AT - STRIKE_AT). |
 | `evolve_charge` | Evolve build-up (L23). | 1.00-2.00 s | 1.78 s, stereo, -12.5 LUFS | Creature transformation energy building, organic magical crackling and a rising shimmering hum swelling to a peak | a2.mp3 | Organic crackling rise cresting at 0.72 s, 1.8 kHz; the clearest build of four. |
-| `evolve_burst` | Evolve transformation burst (L23). | 1.60-3.50 s | 2.76 s, stereo, -10.5 LUFS | Magical transformation burst, a bright explosive shimmering whoosh with a deep resonant bloom, creature evolving | a3.mp3 | Balanced burst (2.2 kHz, some low end) that blooms to 0.53 s and rings for 2.7 s. |
+| `transform_burst` (was `evolve_burst`) | Transform burst (L23). | 1.60-3.50 s | 2.45 s, stereo, -10.5 LUFS | (timing round, 7 Dec: sfx-timing-2026-12-07.md) | ../timing-1207/transform_burst/take4.mp3 + current.wav | Owner's pick by ear, 2026-12-07: take4's burst with the previous burst still playing under it, both from their hits at 0. |
 
 ### Stingers
 
@@ -272,5 +273,5 @@ Final column: length, channels and loudest-100 ms loudness after mastering.
 |---|---|---|---|---|---|---|
 | `game_start` | A game begins (after the shuffle / coin flip). | 1.50-3.00 s | 3.00 s, stereo, -12.0 LUFS | Short medieval fanfare of brass horns with a war drum, heroic call to battle, fantasy | a2.mp3 | Horn fanfare over war-drum hits (two hits in the first 0.3 s), 3 s, the call to battle. |
 | `victory` | Game won. | 1.50-3.00 s | 2.30 s, stereo, -12.0 LUFS | Bright victorious fantasy fanfare with horns and bells, short and joyful | b1.mp3 | Bright joyful fanfare that starts at once (70 ms) and resolves in 2.3 s. |
-| `victory_big` | Series won. | 2.50-5.00 s | 4.17 s, stereo, -12.0 LUFS | Epic medieval victory fanfare with trumpets, choir-like strings and drums, celebratory finale, no voice | b4.mp3 | Grand fanfare that decays naturally over 4.3 s; a1-a4 cut off abruptly (generation artefact). |
+| `victory_big` | Series won. | 2.50-5.00 s | 3.76 s, stereo, -12.0 LUFS | (timing round, 7 Dec: sfx-timing-2026-12-07.md) | ../timing-1207/victory_big/take3.mp3 | Owner's pick by ear, 2026-12-07: a fanfare that starts at once and crests at 1.08 s. |
 | `defeat` | Game lost. | 1.50-3.00 s | 3.00 s, stereo, -12.0 LUFS | Sad descending medieval horn phrase, somber defeat, fading, fantasy | a2.mp3 | Somber descending horn phrase, quick start, 2.7 s, no sub rumble. |

@@ -2,7 +2,7 @@ class_name SacrificeVignette
 extends Control
 ## L5 sacrifice mode's screen-edge burn: the window's edges smoulder blood-red into ember, licked by
 ## slow flame tongues and a few rising sparks, breathing on a slow pulse, while the middle of the
-## board stays clear; a hint pill at the top of the board says what the mode does and how to leave
+## board stays clear; a title plate at the top of the board names the mode (Gilt, no instruction line)
 ## it. Over the board and the lifted cards, under the targeting arrow and the effects. Click-through.
 ## Fades in and out. Under reduced motion the burn is still (no pulse, flicker or sparks).
 
@@ -156,38 +156,35 @@ func _notification(what: int) -> void:
 		_place()
 
 
-## The hint pill: an ember-rimmed dark plate with a small flame, Cinzel text.
+## The mode's title plate (Gilt, 7 Dec 2026): a dark Gilt plate with an ember hairline, the ornament
+## diamonds and a soft ember glow, the Lucide flame and "SACRIFICE MODE" in Cinzel. Show, don't tell:
+## no instruction line (the glowing units and the lit "Stop Sacrificing" button say it).
 class HintPill extends PanelContainer:
+	const PAD_L := 40.0
+
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sb := UIStyle.flat(Color(0.09, 0.03, 0.025, 0.92), Color(GameSacrificeMode.EMBER, 0.85), 1, 14)
-		sb.content_margin_left = 34
-		sb.content_margin_right = 16
-		sb.content_margin_top = 5
-		sb.content_margin_bottom = 6
-		sb.shadow_color = Color(GameSacrificeMode.EMBER, 0.28)
-		sb.shadow_size = 10
+		var sb := StyleBoxEmpty.new()
+		sb.content_margin_left = PAD_L
+		sb.content_margin_right = 22
+		sb.content_margin_top = 7
+		sb.content_margin_bottom = 7
 		add_theme_stylebox_override("panel", sb)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(row)
-		var title := UIStyle.label(SacrificeVignette.HINT_TITLE.to_upper(), SacrificeVignette.HINT_PX, Color("ffb07a"), false, true)
-		title.add_theme_font_override("font", UIStyle.font_display(700))
-		var l := UIStyle.label(SacrificeVignette.HINT, SacrificeVignette.HINT_PX, Color("ffe6d6"))
-		l.add_theme_font_override("font", UIStyle.font_bold())
-		for x in [title, l]:
-			(x as Label).add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-			(x as Label).add_theme_constant_override("outline_size", 3)
-			(x as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			row.add_child(x)
+		var title := Gilt.heading(SacrificeVignette.HINT_TITLE.to_upper(), SacrificeVignette.HINT_PX, Color("ffcfae"), 3.0)
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+		title.add_theme_constant_override("shadow_offset_y", 2)
+		add_child(title)
 
 	func _draw() -> void:
-		# A small flame at the left (the Sacrifice button's glyph).
-		var c := Vector2(19.0, size.y / 2.0)
-		var s := 7.0
-		draw_circle(c, 10.0, Color(0, 0, 0, 0.5), true, -1.0, true)
-		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.55, -s * 0.1), c + Vector2(s * 0.6, s * 0.45),
-			c + Vector2(0, s), c + Vector2(-s * 0.6, s * 0.45), c + Vector2(-s * 0.4, -s * 0.2)]), GameSacrificeMode.EMBER)
-		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.2), c + Vector2(s * 0.3, s * 0.3), c + Vector2(0, s * 0.75),
-			c + Vector2(-s * 0.3, s * 0.3)]), Color("ffd27a"))
+		var r := Rect2(Vector2.ZERO, size)
+		var ember: Color = GameSacrificeMode.EMBER
+		GiltDraw.shadow(self, r, Color(ember, 0.3), 12.0, 0.0, 4.0)
+		GiltDraw.panel(self, r, Gilt.MODAL_FILL, 0.16, Color.TRANSPARENT, 4.0)
+		GiltDraw.box(self, r.grow(-5.0), Color.TRANSPARENT, Color(ember, 0.18), 2.0)
+		GiltDraw.box(self, r, Color.TRANSPARENT, Color(ember, 0.75), 4.0)
+		GiltDraw.ornaments(self, r, 9.0)
+		var ic := Gilt.icon("flame")
+		if ic != null:
+			draw_texture_rect(ic, Rect2(Vector2(16.0, size.y / 2.0 - 8.0), Vector2(16, 16)), false, Color("ff9a5a"))

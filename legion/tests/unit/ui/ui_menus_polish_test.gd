@@ -124,7 +124,7 @@ func test_menu_item_is_a_gilt_nav_item_with_a_data_sub_line() -> void:
 	assert_bool(mi is GiltNavItem).is_true()
 	assert_str(mi.title).is_equal("PLAY")
 	assert_str(mi.label_text).is_equal("Play")
-	assert_int(mi.title_px).is_equal(22)
+	assert_int(mi.title_px).is_equal(MainMenu.ITEM_PX)   # MM4 (7 Dec 2026): 30 px, was 22
 	assert_str(mi.sub).is_equal("Best of 3  ·  Custom decks")
 	# Only items with real data carry a sub line, and it makes the item taller.
 	assert_str(bare.sub).is_equal("")
@@ -163,9 +163,12 @@ func test_leaf_is_a_gilt_panel_at_its_design_rect_with_eyebrow_and_title() -> vo
 	assert_bool(leaf.eyebrow_label.visible).is_false()
 	assert_str(leaf.title_label.text).is_equal("Host Game")
 	assert_vector(leaf.panel_pos).is_equal(Vector2(410, 192))
-	assert_vector(leaf.panel_size).is_equal(Vector2(780, 675))
+	# HG1 (owner, 7 Dec 2026): no rule under the title; the panel is shorter by the rule and its gap.
+	assert_vector(leaf.panel_size).is_equal(Vector2(780, 647))
+	assert_bool(leaf.rule.visible).is_false()
 	var s: MenuLeaf = auto_free(MainMenu._leaf("settings"))
 	assert_str(s.eyebrow_label.text).is_equal("THIS DEVICE")
+	assert_bool(s.rule.visible).is_true()   # the cog's sections keep their rule
 	var sv: MenuLeaf = auto_free(MainMenu._leaf("saves"))
 	assert_str(sv.eyebrow_label.text).is_equal("CONTINUE  ·  SAVED SERIES")
 	# No scrim and no hold on the screen: the page chrome (crumb) stays live.

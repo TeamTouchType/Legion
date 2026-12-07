@@ -16,10 +16,11 @@ const READ_PX := 8
 
 
 ## The rules back's first content box for a card `w` px wide (as back_plan lays it out): the same for every
-## category now that units have no badges on the back.
+## category now that units have no badges on the back (CA3, 7 Dec 2026: GiltCardFace.BACK_BOXES, smaller margins).
 func _content(w: float) -> Vector2:
 	var m := w / GiltCardFace.W
-	return Vector2(616.0 * m, (GiltCardFace.H - 82.0 - 90.0) * m)
+	var b: Array = GiltCardFace.BACK_BOXES[0]
+	return Vector2(float(b[2]) * m, float(b[3]) * m)
 
 
 func test_every_rules_back_fits_its_box_at_every_size() -> void:

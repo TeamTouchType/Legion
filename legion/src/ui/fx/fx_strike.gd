@@ -22,6 +22,12 @@ const FLOURISH_LEN := 1.0
 ## Tween speed during the lethal wind-up and lunge (slow motion), and during the hit-stop.
 const SLOW_WIND := 0.5
 const SLOW_LUNGE := 0.3
+## Seconds (tween time, before UIStyle.dur and the slow motion) of the lethal wind-up and of the lunge.
+const LETHAL_WIND := 0.25
+const LETHAL_LUNGE := 0.3
+## The charge cue's crest (s into charge.wav: the owner's 7 Dec riser, 1.32 s long, measured as the centre
+## of its loudest 50 ms; design/audio/sfx-timing-2026-12-07.md). charge_cue() lands it on the impact.
+const CHARGE_PEAK := 1.05
 const HIT_STOP_SPEED := 0.04
 ## Real seconds the hit-stop freezes the lunge on the point of impact.
 const HIT_STOP := 0.14
@@ -32,6 +38,20 @@ const FLASH_WHITE := Color(1.0, 0.98, 0.92)
 const UNIT_OVERFLOW := 0.34
 ## Fraction of the way to the target unit the lethal lunge travels (it stops on the card, not past it).
 const UNIT_LUNGE := 0.78
+
+
+# ---------------------------------------------------------------- timing (pure, testable)
+
+## Real seconds from the start of the lethal sequence to its impact: the wind-up at SLOW_WIND, then the
+## lunge at SLOW_LUNGE (the slow motion replaces the batch's catch-up speed; UIStyle.dur still applies).
+static func lethal_impact_at() -> float:
+	return UIStyle.dur(LETHAL_WIND) / SLOW_WIND + UIStyle.dur(LETHAL_LUNGE) / SLOW_LUNGE
+
+
+## The charge cue of the lethal sequence (FxPlayer.cue_start, in real seconds): its crest (CHARGE_PEAK)
+## lands on the impact; when the impact comes sooner (fast animations) it starts at once, further in.
+static func charge_cue() -> Vector2:
+	return FxPlayer.cue_start(lethal_impact_at(), CHARGE_PEAK, 1.0)
 
 
 # ---------------------------------------------------------------- detection (pure, testable)
@@ -201,13 +221,13 @@ func _run(e: Dictionary, dmg: int, info: Dictionary, extra: Dictionary = {}) -> 
 	var tw := _fx.new_tween()
 	if killing:
 		tw.tween_callback(_lethal_begin.bind(tw, ctx))
-		tw.tween_property(w, "fx_offset", wind, UIStyle.dur(0.25)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(w, "scale", Vector2(1.12, 1.12), UIStyle.dur(0.25))
-		tw.parallel().tween_property(w, "fx_glow", Color(tcol, 0.95), UIStyle.dur(0.25))
+		tw.tween_property(w, "fx_offset", wind, UIStyle.dur(LETHAL_WIND)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(w, "scale", Vector2(1.12, 1.12), UIStyle.dur(LETHAL_WIND))
+		tw.parallel().tween_property(w, "fx_glow", Color(tcol, 0.95), UIStyle.dur(LETHAL_WIND))
 		tw.tween_callback(tw.set_speed_scale.bind(SLOW_LUNGE))
-		tw.tween_property(w, "fx_offset", lunge, UIStyle.dur(0.3)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_property(w, "scale", Vector2(1.4, 1.4), UIStyle.dur(0.3)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_method(_trail.bind(w, holder, tcol, 10, [-1]), 0.0, 1.0, UIStyle.dur(0.3))
+		tw.tween_property(w, "fx_offset", lunge, UIStyle.dur(LETHAL_LUNGE)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(w, "scale", Vector2(1.4, 1.4), UIStyle.dur(LETHAL_LUNGE)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_method(_trail.bind(w, holder, tcol, 10, [-1]), 0.0, 1.0, UIStyle.dur(LETHAL_LUNGE))
 		tw.tween_callback(_lethal_impact.bind(tw, ctx))
 		tw.tween_interval(UIStyle.dur(0.45))
 		tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(0.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -231,7 +251,7 @@ func _run(e: Dictionary, dmg: int, info: Dictionary, extra: Dictionary = {}) -> 
 ## Start of the lethal sequence: slow motion, a darkened table, a lock-on ring and the charge swell.
 func _lethal_begin(tw: Tween, ctx: Dictionary) -> void:
 	tw.set_speed_scale(SLOW_WIND)
-	Sfx.play("charge", 0.0, 0.0)
+	_fx.cue_at("charge", charge_cue(), 0.0)   # 7 Dec: its crest on the impact (was played at once)
 	var area: Rect2 = _fx.screen.get_global_rect()
 	var vig := _vignette(area.size, 0.82)
 	vig.modulate.a = 0.0

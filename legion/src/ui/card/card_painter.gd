@@ -36,6 +36,8 @@ var pv_stat: String = ""
 var pv_value: int = 0
 ## Preview bonus tag.
 var pv_bonus: int = 0
+## G3 (owner, 7 Dec 2026): the card cannot be paid for now; the cost gem is drawn greyed out.
+var unaffordable: bool = false
 ## Scale of the base-unit geometry.
 var s: float = 1.0
 ## Drawn card rect in widget space and the unrotated portrait size.

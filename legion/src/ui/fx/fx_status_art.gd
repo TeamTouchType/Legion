@@ -247,6 +247,8 @@ func _eternal(k: float) -> void:
 		var ang := float(i) * TAU / 12.0 + t * 0.9
 		var d := Vector2(cos(ang), sin(ang))
 		var ln := s.x * (0.75 + 0.15 * _rnd(i, 31)) * _ss(0.0, 0.4, t) * k
+		if ln < 1.0:
+			continue   # the first frame: a zero-length ray is a degenerate polygon (triangulation error)
 		var w := d.orthogonal() * u * 3.2
 		draw_colored_polygon(PackedVector2Array([c + w * 0.2, c + d * ln + w, c + d * ln - w, c - w * 0.2]), Color(1.0, 0.9, 0.55, 0.32 * env))
 	# The halo ring, dropping onto the card's top.

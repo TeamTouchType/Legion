@@ -11,6 +11,7 @@ files are made by tools/sfx_master.py. Python stdlib only.
 Run: python -I -X utf8 -m unittest discover -s tools/tests -p "test_sfx_set.py"
 """
 import array
+import hashlib
 import json
 import math
 import os
@@ -34,6 +35,10 @@ MIN_SPIRIT_ATTACK_MS = 15.0
 MAX_CLIMAX_SPREAD_LU = 1.5
 SPOT_MARGIN_LU = 0.5
 ORDER = (("hover",), ("ui", "ui_soft"), ("card",), ("combat",))
+# Owner (7 Dec 2026): turn is the 0.8.9 bronze bell again, the file kept as the timing round's current.wav
+# (production/audio-staging is gitignored, so its SHA-256 is pinned here too).
+TURN_STAGING = os.path.join(ROOT, "production", "audio-staging", "timing-1207", "turn", "current.wav")
+TURN_SHA256 = "16d664d186c43fbb1d594ba66431ae42d91864f1a5e2d0d4809acc2cc274ee3d"
 
 
 def _cues():
@@ -229,6 +234,15 @@ class SfxSetTest(unittest.TestCase):
         for quiet, loud in zip(groups, groups[1:]):
             self.assertLess(sum(quiet) / len(quiet), sum(loud) / len(loud) - 2.0)
         self.assertLess(max(groups[0]), min(groups[1]))
+
+
+    def test_turn_is_the_0_8_9_bell(self):
+        with open(os.path.join(SFX, "turn.wav"), "rb") as f:
+            turn = f.read()
+        self.assertEqual(hashlib.sha256(turn).hexdigest(), TURN_SHA256)
+        if os.path.exists(TURN_STAGING):
+            with open(TURN_STAGING, "rb") as f:
+                self.assertEqual(turn, f.read())
 
 
 if __name__ == "__main__":

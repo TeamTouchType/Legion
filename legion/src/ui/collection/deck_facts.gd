@@ -1,7 +1,7 @@
 class_name DeckFacts
 extends RefCounted
 ## What the deck screens show about a deck id list (deck-list.png, deck-builder.png): its showcase cards,
-## main race and Types, the copies per Type / race / category (DeckStats), Main / Extra counts, AP curve and
+## main race and Types, the copies per Type / race / category (DeckCompositionCharts), Main / Extra counts, AP curve and
 ## average cost, whether it can be played, and the
 ## record, last game and recent games of the decks the player's statistics name (PlayerStats duels carry
 ## the deck name). Pure: reads CardDB definitions and a statistics record, never writes anything.
@@ -139,6 +139,23 @@ static func curve(cards: Array) -> Array:
 	return out
 
 
+## B5 (owner, 7 Dec 2026): copies per AP cost the deck has, cheapest first, as [[cost, n], ...]: only costs
+## that appear (as the Type, race and category counts), each its own value (no "4+" bucket). AP cards only:
+## Fusion units have no number cost, and an Arcane / Spirit number is paid in another currency.
+static func cost_counts(cards: Array) -> Array:
+	var tally := {}
+	for id in cards:
+		if not CardDB.has(int(id)):
+			continue
+		var d := CardDB.get_def(int(id))
+		if String(d["cost_kind"]) != "ap" or d["cost"] == null:
+			continue
+		tally[int(d["cost"])] = int(tally.get(int(d["cost"]), 0)) + 1
+	var keys := tally.keys()
+	keys.sort()
+	return keys.map(func(k): return [int(k), int(tally[k])])
+
+
 ## The average AP cost of the deck's AP cards (0 when none).
 static func avg_cost(cards: Array) -> float:
 	var n := 0
@@ -170,14 +187,16 @@ static func problem(cards: Array) -> String:
 	return ""
 
 
-## The player's duels by deck name: name -> {w, l, last, recent: [{won, mode, turns, t}] newest first}.
+## The player's duels by deck name, bot games left out: name -> {w, l, last, recent: [{won, mode, turns, t}]
+## newest first}.
 static func by_deck(data: Dictionary = {}) -> Dictionary:
 	var d := data if not data.is_empty() else PlayerStats.load_data()
 	var out := {}
 	var duels: Array = d.get("duels", [])
 	for x in duels:
 		var nm := String(x.get("deck", ""))
-		if nm == "":
+		# G1 (owner, 7 Dec 2026): games against the bot count in no record (older stored ones are kept).
+		if nm == "" or String(x.get("mode", "")) == "bot":
 			continue
 		if not out.has(nm):
 			out[nm] = {"w": 0, "l": 0, "last": 0, "recent": []}

@@ -2,7 +2,8 @@ class_name DuelControls
 extends Control
 ## The local player's duel controls under their plate (owner feedback 2026-10-22; Gilt field toggles of
 ## field.png): two Gilt boxes in the action row's style (GameActionRow.ActionButton: dark box, thin gold
-## line, a Lucide icon, Cinzel label, a gold diamond for a toggle that is on), stacked, as wide as the plate:
+## line, a Lucide icon, Cinzel label, a gold diamond for a toggle that is on), stacked, exactly as wide as the
+## plate (O18, owner 7 Dec 2026: they were a little wider; the label size steps down to fit instead):
 ## - J11 / L5 "Sacrifice Unit" (ember flame medallion): toggles sacrifice MODE (GameSacrificeMode):
 ##   while it is on the plate stays latched in its lit ember state reading "Stop Sacrificing", and a
 ##   click on a glowing unit sacrifices it at once. Enabled only while a sacrifice is legal (or the
@@ -36,8 +37,12 @@ const PROMPT_CYCLE := [EffectEngine.TRAP_PROMPT_ELIGIBLE, EffectEngine.TRAP_PROM
 const TOP_GAP := 8.0
 const GAP := 8.0
 const BUTTON_H := 38.0
-## Narrowest the plates are drawn (px): the player plate's width, so the column reads as one.
+## Width of the plates (px): the player plate's, so the column reads as one (O18).
 const MIN_W := PlayerPlate.PLATE_W
+## Label size (px) of the plates, and the smallest it steps down to so the longest label fits the width
+## (owner, 7 Dec 2026: bigger, up from 12 / 10 (11 shown), set in the tighter plain_label_font).
+const LABEL_PX := 14
+const LABEL_MIN_PX := 12
 
 ## Settings section and keys of the Trap prompts choice (kept in the UI settings file).
 const PREF_SECTION := "duel"
@@ -54,21 +59,43 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sacrifice_btn = GameActionRow.ActionButton.new(SACRIFICE_LABEL, "sacrifice_pick")
 	sacrifice_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	sacrifice_btn.add_theme_font_size_override("font_size", 12)
+	sacrifice_btn.add_theme_font_size_override("font_size", label_px())
 	sacrifice_btn.pressed.connect(_on_sacrifice_pressed)
 	add_child(sacrifice_btn)
 	prompts_btn = GameActionRow.ActionButton.new(PROMPTS_ON_LABEL, "prompts", "on")
 	prompts_btn.lamp = 1
 	prompts_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	prompts_btn.add_theme_font_size_override("font_size", 12)
+	prompts_btn.add_theme_font_size_override("font_size", label_px())
 	prompts_btn.pressed.connect(_on_prompts_pressed)
 	add_child(prompts_btn)
 	_layout()
 
 
-## Width (px) of the plates: the longest label whole.
+## Every label the plates can show.
+const LABELS := [SACRIFICE_LABEL, SACRIFICE_STOP_LABEL, PROMPTS_ON_LABEL, PROMPTS_ALWAYS_LABEL, PROMPTS_OFF_LABEL]
+
+
+## Width (px) of the plates: exactly the player plate's (O18).
 static func plate_width() -> float:
-	return maxf(MIN_W, GameActionRow.label_fit_width([SACRIFICE_LABEL, SACRIFICE_STOP_LABEL, PROMPTS_ON_LABEL, PROMPTS_ALWAYS_LABEL, PROMPTS_OFF_LABEL]) + GameActionRow.ActionButton.LAMP_W)
+	return MIN_W
+
+
+## Width (px) the longest label needs at size `px`, with the icon and the padding (the plain plates draw no
+## lamp, F5). Cinzel has no lower case: the labels are measured in capitals.
+static func label_need(px: int) -> float:
+	var font := GameActionRow.ActionButton.plain_label_font()
+	var widest := 0.0
+	for t in LABELS:
+		widest = maxf(widest, font.get_string_size(String(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	return ceilf(widest + GameActionRow.ActionButton.GLYPH_W + GameActionRow.ActionButton.PAD_X + 4.0)
+
+
+## Label size (px): LABEL_PX, stepped down (never below LABEL_MIN_PX) until the longest label fits the width.
+static func label_px() -> int:
+	var px := LABEL_PX
+	while px > LABEL_MIN_PX and label_need(px) > plate_width():
+		px -= 1
+	return px
 
 
 ## Size (px) of the whole block (both plates).

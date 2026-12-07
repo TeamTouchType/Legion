@@ -47,9 +47,9 @@ var highlighted: bool = false
 ## D9: a valid target shown in the toned-down hover preview of an effect button (a steady, subtle
 ## yellow border; never animated). The full targeting highlight is `highlighted`.
 var preview_target: bool = false
-## Selected: the bright thin pale-gold halo and the breathing corner brackets (CardOverlays). Owner, 6 Dec
-## 2026 (C2): the hover, selected and "can act" glows are thin halos hugging the card's rounded corner
-## (GiltCardFace.radius_for) by default, on every screen; a screen needs no glow of its own.
+## Selected: the breathing corner brackets alone (CardOverlays.selected_mark; owner 7 Dec 2026, B28: the border
+## does not change). Owner, 6 Dec 2026 (C2): the hover and "can act" glows are thin halos hugging the card's
+## rounded corner (GiltCardFace.radius_for) on every screen; B29: no hover halo on a card that grows on hover.
 var selected: bool = false
 var dimmed: bool = false
 var empty_text: String = ""
@@ -76,6 +76,8 @@ var fx_flash: float = 0.0: set = _set_flash
 var fx_glow: Color = Color(1, 1, 1, 0): set = _set_glow
 ## Ordered multi-select badge: 1, 2, 3... drawn on the card while > 0.
 var order_no: int = 0: set = _set_order
+## G3 (owner, 7 Dec 2026): the card cannot be paid for now; its cost gem is greyed out (set_unaffordable).
+var unaffordable: bool = false
 
 ## Hover lift: the card grows to `lift_k` times its resting size and sits `lift_offset` away, about
 ## its centre. Tween these two.
@@ -279,6 +281,23 @@ func set_ready(on: bool) -> void:
 
 func is_ready_on() -> bool:
 	return _is_ready
+
+
+## G3 (owner, 7 Dec 2026): greys the cost gem out while the card cannot be paid for (the hand passes
+## CardWidget.cannot_pay(view, ap) on its turn). A face change, so the face repaints once.
+func set_unaffordable(on: bool) -> void:
+	if unaffordable != on:
+		unaffordable = on
+		request_face()
+
+
+## True when a card of view `v` costs more AP than `ap` (AP costs only: Fusion, Arcane and Spirit are paid
+## with cards, not AP, and a 0-cost card is always payable, G2).
+static func cannot_pay(v: Dictionary, ap: int) -> bool:
+	if String(v.get("cost_kind", "ap")) != "ap" or v.is_empty() or v.get("hidden", false):
+		return false
+	var c = v.get("cost")
+	return c != null and int(c) > ap
 
 
 ## Combat preview (F02-12): shows `value` on the ATK or DEF badge in a provisional style with a
@@ -588,7 +607,7 @@ func face_key() -> int:
 	var empty := view.is_empty()
 	var vp := get_viewport()
 	return hash([view, size_kind, rotated, size, custom_minimum_size, _lifting, lift_k, hovered, _self_hover, flip_t,
-		empty_text, show_label, _pv_stat, _pv_value, _pv_bonus, UIStyle.reduce_motion, face_epoch,
+		empty_text, show_label, _pv_stat, _pv_value, _pv_bonus, unaffordable, UIStyle.reduce_motion, face_epoch,
 		vp.get_oversampling() if vp != null else 1.0,
 		highlighted if empty else false, _mouse_in if empty else false, self_modulate if empty else Color.WHITE])
 
@@ -615,6 +634,7 @@ func _draw_face() -> void:
 	pt.pv_stat = _pv_stat
 	pt.pv_value = _pv_value
 	pt.pv_bonus = _pv_bonus
+	pt.unaffordable = unaffordable
 	# Lifted: lay out at the resting size, draw scaled by k (F05-03, see lift_k).
 	pt.k = draw_k()
 	# The exact resting size (size / k would carry float error into the layout's width keys).
@@ -639,12 +659,16 @@ func _draw_face() -> void:
 	pt.s = maxf(0.2, pt.ps.x / _base().x)
 	pt.flip_sx = absf(cos(flip_t * PI))
 	pt.set_face_transform()
-	if view.get("hidden", false) or size_kind == "back":
-		_draw_back()
-	elif _is_own_set_card():
-		# The design's Set Card: the back lying in the zone, no name (hover shows it in the side panel).
+	if is_set_back():
+		# The design's Set Card: the back lying on its side in the zone (B19, both players), with its name for its
+		# owner (owner, 7 Dec 2026, O13).
 		pt.reset_transform()
-		GiltCardFace.draw_set_card(_face, pt.cr)
+		var nl := GiltCardFace.draw_set_card(_face, pt.cr, {} if view.get("hidden", false) else view, pt.text_os, pt._xf)
+		if pt.tracing and not nl.is_empty():
+			pt.trace.append(["line", nl["text"], nl["fs"], (nl["rect"] as Rect2).position, (nl["rect"] as Rect2).size.x,
+				HORIZONTAL_ALIGNMENT_CENTER, nl["xk"], "set_name", nl["rect"]])
+	elif view.get("hidden", false) or size_kind == "back":
+		_draw_back()
 	elif flip_t >= 0.5 and _can_flip():
 		GiltCardFace.draw_rules_back(pt)
 	else:
@@ -708,8 +732,18 @@ func _base() -> Vector2:
 	return SIZES["hand"] if size_kind in ["mini", "big"] else SIZES[size_kind]
 
 
+## B19: true when this card shows as a face-down card set in a Trap / Spell zone (GiltCardFace.draw_set_card: the
+## back on its side): the opponent's hidden set card, or my own set card (O13, _is_own_set_card).
+func is_set_back() -> bool:
+	if size_kind == "back" or view.is_empty():
+		return false
+	if view.get("hidden", false):
+		return String(view.get("zone", "")) == "backrow"
+	return _is_own_set_card()
+
+
 ## True for a backrow card the viewer can see but that is still face down: it is drawn as a card
-## back with only its name. Face up (view.face_up) or Revealed (statuses.reveal > 0) shows the face.
+## back with only its name (O13). Face up (view.face_up) or Revealed (statuses.reveal > 0) shows the face.
 func _is_own_set_card() -> bool:
 	if view.get("zone", "") != "backrow" or view.get("face_up", true):
 		return false

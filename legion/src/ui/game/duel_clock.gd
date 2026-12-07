@@ -105,11 +105,16 @@ func stopped() -> bool:
 ## run dry for EMPTY_HOLD_MS, and at the start of a turn when the top holds less than half, so each turn
 ## mostly starts with sand to run. Turning it over puts the old bottom on top (top = 1 - top): the sand
 ## is never refilled or teleported. Pure state: the view advances it every frame and draws it.
+## B26 (owner, 7 Dec 2026, second list: "the hourglass is animated: sand falls, it turns over, on a loop", the
+## opponent-choosing notice's hourglass being the model): the top now empties in DRAIN_MS (it took a minute,
+## so the glass looked still), waits EMPTY_HOLD_MS and turns over, a loop of about 5.5 s of running time,
+## calmer than the notice's 2.4 s since it shows the whole game. `turn_flip` tells the view whether the
+## flip just started came with a new turn (only that one plays the flip sound; the loop is silent).
 class Glass extends RefCounted:
 	## Running time (ms) a full top bulb takes to empty.
-	const DRAIN_MS := 60000
+	const DRAIN_MS := 4200
 	## How long (ms) an empty top waits before the glass turns over by itself.
-	const EMPTY_HOLD_MS := 1500
+	const EMPTY_HOLD_MS := 450
 	## Seconds a flip takes.
 	const FLIP_S := 0.9
 	## A new turn turns the glass over when the top holds less than this.
@@ -123,6 +128,8 @@ class Glass extends RefCounted:
 	var turn := -1
 	## Flips started so far.
 	var flips := 0
+	## True when the last flip started came with a new turn (false: the loop's own flip).
+	var turn_flip := false
 	var _last_ms := -1
 	var _empty_ms := 0
 
@@ -136,7 +143,7 @@ class Glass extends RefCounted:
 		if t != turn:
 			turn = t
 			if flip < 0.0 and top < TURN_FLIP_BELOW:
-				started = _start(instant)
+				started = _start(instant, true)
 		if flip >= 0.0:
 			flip += dt / FLIP_S
 			if flip >= 1.0:
@@ -147,7 +154,7 @@ class Glass extends RefCounted:
 			if top <= 0.0:
 				_empty_ms += d
 				if _empty_ms >= EMPTY_HOLD_MS:
-					started = _start(instant)
+					started = _start(instant, false)
 		_last_ms = game_ms
 		return started
 
@@ -167,7 +174,8 @@ class Glass extends RefCounted:
 			return (pow(2.0 * x, 2.0) * ((c2 + 1.0) * 2.0 * x - c2)) / 2.0
 		return (pow(2.0 * x - 2.0, 2.0) * ((c2 + 1.0) * (x * 2.0 - 2.0) + c2) + 2.0) / 2.0
 
-	func _start(instant: bool) -> bool:
+	func _start(instant: bool, by_turn: bool = false) -> bool:
+		turn_flip = by_turn
 		flip = 0.0
 		_empty_ms = 0
 		flips += 1

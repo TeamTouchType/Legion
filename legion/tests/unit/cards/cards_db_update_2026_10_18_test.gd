@@ -534,7 +534,7 @@ func test_c088_elemental_mastery_adds_6_per_copy() -> void:
 func test_renamed_and_recosted_powers_and_spells() -> void:
 	assert_str(CardDB.get_def(82)["name"]).is_equal("Fusion Configuration")
 	assert_str(CardDB.get_def(89)["name"]).is_equal("Fusion Laboratory")
-	assert_int(CardDB.get_def(89)["cost"]).is_equal(1)
+	assert_int(CardDB.get_def(89)["cost"]).is_equal(2)             # 2026-12-07c: 2 (was 1)
 	assert_int(CardDB.get_def(44)["cost"]).is_equal(2)
 
 

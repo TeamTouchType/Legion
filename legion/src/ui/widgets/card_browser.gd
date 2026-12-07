@@ -48,8 +48,9 @@ const SEARCH_THROTTLE_MS := 120
 var click_sound: bool = true
 
 ## The grid card (card-list.png: 206.3 x 291.6, the Gilt card's 764:1080) and the room around it for the
-## hover lift and glow. Five columns put the Collection's cards 20 px apart across its 1110 px grid (the
-## cells overhang it by CELL_PAD each side), four the deck builder's.
+## hover lift and glow (the Collection fits six columns of larger cards to its width, CardListScreen.COLUMNS;
+## the Add a card reward keeps this size, READABLE_W; the deck builder four). Cards are 20 px apart (the
+## cells overhang them by CELL_PAD each side).
 const CARD_W := 206
 const CARD_H := 291
 const CELL_PAD := 10
@@ -69,19 +70,35 @@ const SCROLL_TIME := 0.22
 ## Hover lift of a grid card (scale, rise in px).
 const HOVER_K := 1.03
 const HOVER_RISE := 4.0
+## Owner CO1 (7 Dec 2026, "hovering a card in the top row overflows the grid and is clipped"): the scroll
+## view starts this many px above the grid (in the gap under the filter row) and the grid sits this far
+## down inside it, so the cards rest where they did while a hovered top-row card (its lift, growth and
+## halo, ~16 px over its cell) stays inside the clip.
+const HOVER_ROOM := 18
+## The same room at the grid's left edge (the first column's hover growth and halo reach ~2 px past its cell).
+const HOVER_SIDE := 8
+## Owner G8 (7 Dec 2026): the smallest card width of a big card list (the Add a card reward's grid card,
+## the size the owner called right): the card's rules back stays readable. Lists scroll rather than
+## shrink their cards below it (PileBrowser, the deck views).
+const READABLE_W := float(CARD_W)
 ## The selection glow's old colour (card-list.png #E8B45Acc); the glow is now the card's thin halo.
 const SELECT_GLOW := Color(0.91, 0.706, 0.353, 0.8)
 
-## The cost filter's values ([label, value]); the cost gems tick them (the 4+ gem ticks 4 and 5+).
+## The cost filter's values ([label, value]), one per cost gem of the Filters popup (owner B1, 7 Dec 2026:
+## 0 to 4 and Fusion, no "4+"; the highest cost on any card is 4). "ap:N" is the card's cost NUMBER N, whatever
+## pays it (AP, Arcane runes or Spirit): an Arcane or Spirit card counts as its number. "kind:fusion" is the
+## Fusion units (no number cost). The gems cover the whole model: every gem lit = every value ticked = any cost.
 const COST_OPTIONS := [
-	["0 AP", "ap:0"], ["1 AP", "ap:1"], ["2 AP", "ap:2"], ["3 AP", "ap:3"],
-	["4 AP", "ap:4"], ["5+ AP", "ap:5+"], ["Fusion", "kind:fusion"], ["Arcane", "kind:arcane"],
-	["Spirit", "kind:spirit"],
+	["Cost 0", "ap:0"], ["Cost 1", "ap:1"], ["Cost 2", "ap:2"], ["Cost 3", "ap:3"], ["Cost 4", "ap:4"],
+	["Fusion", "kind:fusion"],
 ]
+## The Fusion cost gem's label (COST_CHIPS): drawn as the card's Fusion gem, no number.
+const FUSION_COST := "Fusion"
 ## The Type chips' order (card-list.png: Fire first).
 const TYPE_ORDER := ["Fire", "Water", "Earth", "Lightning", "Light", "Dark", "Physical"]
-## The cost gems of the filter row: [label, cost values].
-const COST_CHIPS := [["0", ["ap:0"]], ["1", ["ap:1"]], ["2", ["ap:2"]], ["3", ["ap:3"]], ["4+", ["ap:4", "ap:5+"]]]
+## The cost gems of the Filters popup: [label, cost values] (owner B1: a plain "4", and the Fusion gem).
+const COST_CHIPS := [["0", ["ap:0"]], ["1", ["ap:1"]], ["2", ["ap:2"]], ["3", ["ap:3"]], ["4", ["ap:4"]],
+	[FUSION_COST, ["kind:fusion"]]]
 ## 2026-12-03 batch 2 (owner FB-3: "Change 'catalog order' to 'Sort'"): the sheet-index entry reads "Sort".
 const SORT_OPTIONS := [["Sort", "index"], ["Name", "name"], ["Cost", "cost"], ["Highest ATK", "atk"], ["Highest DEF", "def"]]
 
@@ -224,23 +241,29 @@ func build() -> void:
 		grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		stack.add_child(grid)
 		grid.gui_input.connect(_on_grid_wheel)
-		stack.clip_contents = true
+		# CO1: no clip (the other pages' cells are parked far off screen), so a hovered card of the
+		# first row lifts over the gap under the filter row instead of losing its top.
+		stack.clip_contents = false
 	else:
 		area = ScrollArea.new()
+		area.name = "GridArea"
 		area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		area.offset_top = -HOVER_ROOM   # CO1: room over the top row for a hovered card
+		area.offset_left = -HOVER_SIDE
 		stack.add_child(area)
 		scroll = area.scroll
 		scroll.theme = CollectionUi.scroll_theme()
 		grid.fit_scroll = scroll
-		if scroll_pad > 0:
-			var m := MarginContainer.new()
-			m.name = "GridPad"
-			m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			m.add_theme_constant_override("margin_bottom", scroll_pad)
-			m.add_child(grid)
-			scroll.add_child(m)
-		else:
-			scroll.add_child(grid)
+		var m := MarginContainer.new()
+		m.name = "GridPad"
+		m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		m.mouse_filter = Control.MOUSE_FILTER_PASS
+		m.add_theme_constant_override("margin_top", HOVER_ROOM)
+		m.add_theme_constant_override("margin_left", HOVER_SIDE)
+		grid.fit_inset = HOVER_SIDE
+		m.add_theme_constant_override("margin_bottom", scroll_pad)
+		m.add_child(grid)
+		scroll.add_child(m)
 	for d in _def_list:
 		grid.add_child(_make_cell(d))
 		_shown[int(d["id"])] = true
@@ -267,8 +290,8 @@ func build() -> void:
 
 ## True if card def `d` passes the filters. Each filter is an Array of accepted values (empty = any);
 ## a card passes a filter when it matches ANY of its values, and must pass EVERY filter (2026-12-03:
-## multi-select). A plain String is still read as one value ("" = any). Cost values are "ap:N",
-## "ap:5+" or "kind:fusion|arcane|spirit". The search matches every word against the name, rules
+## multi-select). A plain String is still read as one value ("" = any). Cost values are as in
+## cost_matches() ("ap:N", "ap:N+", "kind:fusion|arcane|spirit"). The search matches every word against the name, rules
 ## text, race, type and category name.
 static func matches(d: Dictionary, query: String, category: Variant, type: Variant, race: Variant, cost: Variant) -> bool:
 	var cats := _values(category)
@@ -295,14 +318,16 @@ static func matches(d: Dictionary, query: String, category: Variant, type: Varia
 	return true
 
 
-## True when card def `d` has cost `spec` ("ap:N", "ap:5+" or "kind:fusion|arcane|spirit").
+## True when card def `d` has cost `spec`: "ap:N" (its cost number is N, or at least N for "ap:N+"; owner B1,
+## 7 Dec 2026: an Arcane rune or Spirit cost counts as its number, not only an AP cost; a Fusion unit has
+## none) or "kind:fusion|arcane|spirit" (what pays it).
 static func cost_matches(d: Dictionary, spec: String) -> bool:
 	var parts := spec.split(":")
 	if parts.size() < 2:
 		return false
 	if parts[0] == "kind":
 		return d["cost_kind"] == parts[1]
-	if d["cost_kind"] != "ap" or d["cost"] == null:
+	if d["cost_kind"] == "fusion" or d["cost"] == null:
 		return false
 	if parts[1].ends_with("+"):
 		return int(d["cost"]) >= int(parts[1].trim_suffix("+"))
@@ -618,8 +643,10 @@ func reveal(id: int) -> void:
 	if scroll == null:
 		return
 	var c: Control = _cells[id]["cell"]
-	var top := c.position.y
-	var bottom := top + c.size.y
+	# The cell's place in the scroll content (the grid sits HOVER_ROOM down in it); the room over the
+	# cell is brought into view with it, so its hover lift is never clipped.
+	var top := maxf(0.0, grid.position.y + c.position.y - HOVER_ROOM)
+	var bottom := grid.position.y + c.position.y + c.size.y
 	var view_h := scroll.size.y
 	var cur := float(scroll.scroll_vertical)
 	var to := cur
@@ -1273,6 +1300,8 @@ class CardGrid extends Container:
 	## A scrolling fit grid's scroll view: the cells fit its width less the scroll bar's room whether the
 	## bar shows or not (else a bar that hides when the cards fit widens them until it is needed again).
 	var fit_scroll: ScrollContainer
+	## Px of the scroll view's width left of the grid (the browser's HOVER_SIDE room): not cell width.
+	var fit_inset := 0.0
 	## A paged grid's left inset (its columns centred in the width): the filter row follows it.
 	var page_inset := 0.0
 	var _parked: Dictionary = {}
@@ -1348,7 +1377,7 @@ class CardGrid extends Container:
 			return size.x
 		var bar := fit_scroll.get_v_scroll_bar()
 		var room := bar.get_combined_minimum_size().x + float(fit_scroll.get_theme_constant("scrollbar_v_separation"))
-		return minf(size.x, fit_scroll.size.x - room)
+		return minf(size.x, fit_scroll.size.x - room - fit_inset)
 
 	## Re-reads the fit card size for the current size; true when it changed.
 	func _refit() -> bool:

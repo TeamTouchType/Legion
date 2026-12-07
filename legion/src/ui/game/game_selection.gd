@@ -290,9 +290,30 @@ func confirm_multi() -> void:
 	gs.send({"t": "choose", "id": pd["id"], "indices": picks})
 
 
+## F11 (owner, 7 Dec 2026): the option Esc answers my choice `pd` with: its declining answer (Skip,
+## No, Pass), the plain one when there are several (Skip, not "Skip for the rest of this turn"), or
+## -1 when the choice cannot be declined.
+static func skip_option(pd: Dictionary) -> int:
+	if pd.is_empty() or not bool(pd.get("mine", false)):
+		return -1
+	var best := -1
+	for o in pd.get("options", []):
+		var label := String(o.get("label", ""))
+		if not GamePromptBanner.is_decline(label) or o.has("card") or o.has("ref") or o.has("slot"):
+			continue
+		if label == EffectEngine.TRAP_PASS_TURN:
+			continue
+		if best == -1 or label in GamePromptBanner.DECLINE_LABELS:
+			best = int(o["i"])
+			if label in GamePromptBanner.DECLINE_LABELS:
+				break
+	return best
+
+
 ## Esc / right-click: close popups, cancel a cancellable prompt, otherwise unpin and clear the
-## hover. Returns true when it closed or cancelled something.
-func cancel() -> bool:
+## hover. Returns true when it closed or cancelled something. `skip` (F11, Esc): a choice that can be
+## declined (Skip, No, Pass) is answered with that, rather than cancelled.
+func cancel(skip: bool = false) -> bool:
 	var menu := gs.menu
 	var details := gs.details
 	# F22: closing a screen-level panel (inspector, dialog, menu, pile, settings) is a "back".
@@ -324,7 +345,12 @@ func cancel() -> bool:
 		return true
 	var did := false
 	var pd := gs.pending()
-	if not pd.is_empty() and pd["mine"] and pd["cancellable"] and not answered():
+	var skip_i := skip_option(pd) if skip else -1
+	if skip_i != -1 and not answered() and int(pd.get("max", 1)) <= 1:
+		gs.multi = []
+		pick_option(skip_i)    # F11: Esc skips the effect (the Skip button's own answer and sound)
+		did = true
+	elif not pd.is_empty() and pd["mine"] and pd["cancellable"] and not answered():
 		gs.multi = []
 		_answering(pd)         # L7: the arrow goes at once
 		Sfx.play("cancel")

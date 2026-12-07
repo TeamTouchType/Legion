@@ -15,6 +15,8 @@ var text: String = ""
 var target: String = ""
 ## "good", "bad", "neutral" or "".
 var verdict: String = ""
+## O26: the previewed defender has Eternal (the arrow's even verdict then shows the Eternal symbol).
+var eternal: bool = false
 var _opt: int = -2   # option whose preview is shown
 
 
@@ -61,7 +63,9 @@ func update() -> void:
 			tgt_name = String(tw.view.get("name", "the target"))
 			tw.set_preview("atk" if pv.get("defending_atk", true) else "def", int(pv["dv"]), int(pv.get("bonus", 0)) if pv.get("adv", "") == "defender" else 0)
 			ws.append(tw)
+			eternal = has_eternal(tw.view)
 	verdict = String(pv.get("verdict", "neutral"))
+	_sync_arrow()
 	text = preview_text(pv, src_name, tgt_name)
 	target = "Direct attack" if not o.has("ref") else tgt_name
 	gs.prompt.update_banner_sub()
@@ -76,6 +80,24 @@ func clear() -> void:
 	text = ""
 	target = ""
 	verdict = ""
+	eternal = false
+	_sync_arrow()
+
+
+## O26: true when card view `v` carries the Eternal status.
+static func has_eternal(v: Dictionary) -> bool:
+	var st: Variant = v.get("statuses", {})
+	return st is Dictionary and int((st as Dictionary).get("eternal", 0)) > 0
+
+
+## O26: tells the targeting arrow whether the defender has Eternal (its even verdict shows the symbol).
+func _sync_arrow() -> void:
+	if gs == null or not is_instance_valid(gs) or gs.arrow == null:
+		return
+	var ar: ArrowLayer = gs.arrow
+	if ar.eternal != eternal:
+		ar.eternal = eternal
+		ar.queue_redraw()
 
 
 ## One-line outcome for a battle preview (also used by tests).

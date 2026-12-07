@@ -2,6 +2,8 @@
 // the owner's admin tool. These documents are written by game clients under an UNVERIFIED Steam
 // link (a salted hash the client reports), so they are self-reported and never feed the
 // competitive metrics; every field is type-checked here before it is used.
+// Bot games (G1, owner 7 Dec 2026) count in no figure: clients no longer record them, and rows stored
+// before (mode "bot") stay in the document but are left out of every summary number.
 'use strict';
 const zlib = require('node:zlib');
 
@@ -30,9 +32,12 @@ function decodeStats(data) {
   };
 }
 
-/** One line of figures for a decoded record. */
+/** The rows that count: stored bot rows are left out (G1). */
+const counted = (rows) => rows.filter((r) => r.mode !== 'bot');
+
+/** One line of figures for a decoded record (bot games left out). */
 function summarize(hash, data, rec) {
-  const duels = rec ? rec.duels : [];
+  const duels = rec ? counted(rec.duels) : [];
   const rated = duels.filter((d) => d.won === true || d.won === false);
   const wins = rated.filter((d) => d.won === true).length;
   const timed = duels.filter((d) => num(d.ms) > 0);
@@ -42,11 +47,11 @@ function summarize(hash, data, rec) {
   return {
     steam_hash: hash, last_writer_uid: String(data.uid || ''), rev: num(data.rev),
     updated_at: data.updated_at && data.updated_at.toMillis ? data.updated_at.toMillis() : null,
-    decodable: !!rec, duels: duels.length, series: rec ? rec.series.length : 0,
+    decodable: !!rec, duels: duels.length, series: rec ? counted(rec.series).length : 0,
     win_rate: rated.length ? wins / rated.length : null, wins, losses: rated.length - wins,
     avg_duel_ms: timed.length ? ms / timed.length : null, avg_own_turn_ms: tn ? tms / tn : null,
     machines_with_drafts: rec ? Object.keys(rec.devices).length : 0,
   };
 }
 
-module.exports = { decodeStats, summarize, HASH_RE };
+module.exports = { decodeStats, summarize, counted, HASH_RE };

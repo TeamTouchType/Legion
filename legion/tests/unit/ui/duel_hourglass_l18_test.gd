@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## L18 (owner feedback 2026-11-05): "the turn hourglass timer icon thing should be animated to rotate every
 ## now and then and the sand should fall/move correctly with its orientation".
 ##
-## DuelClock.Glass is the physical glass: the top drains over a minute of running time, the glass turns
+## DuelClock.Glass is the physical glass: the top drains over DRAIN_MS of running time (B26, 7 Dec 2026: a few
+## seconds, so the glass visibly loops), the glass turns
 ## over when the top runs dry (and at a new turn when the top holds under half), and turning it over puts
 ## the old bottom on top: sand is never refilled. DuelClockView.settle() draws the sand settled under
 ## gravity in screen space, so it stays level while the glass tilts.
@@ -23,7 +24,7 @@ func _run(g: DuelClock.Glass, from_ms: int, to_ms: int, step: int = 100, t: int 
 	return flips
 
 
-func test_the_top_drains_over_a_minute_of_running_time() -> void:
+func test_the_top_drains_over_its_drain_time_of_running_time() -> void:
 	# Arrange
 	var g := Glass.new()
 	g.advance(0, 1, 0.0)
@@ -60,12 +61,14 @@ func test_turning_over_puts_the_bottom_sand_on_top_not_a_refill() -> void:
 	g.advance(0, 1, 0.0)
 	_run(g, 0, int(DRAIN * 0.7))
 	assert_float(g.top).is_equal_approx(0.3, 0.001)
-	# Act: the next turn turns it over; let the flip finish (no sand runs while it turns).
+	# Act: the next turn turns it over; let the flip finish (real frames, no running time: no sand runs).
 	assert_bool(g.advance(int(DRAIN * 0.7), 2, 0.0)).is_true()
-	_run(g, int(DRAIN * 0.7), int(DRAIN * 0.7) + 2000, 100, 2)
-	# Assert: the 70 % that had run down is now on top, less the time since the flip ended.
+	assert_bool(g.turn_flip).is_true()         # a new turn's flip (the view plays its sound)
+	for i in 12:
+		g.advance(int(DRAIN * 0.7), 2, 0.1)
+	# Assert: the 70 % that had run down is now on top.
 	assert_bool(g.turning()).is_false()
-	assert_float(g.top).is_between(0.68, 0.7)
+	assert_float(g.top).is_equal_approx(0.7, 0.001)
 
 
 func test_a_new_turn_keeps_a_glass_that_is_still_mostly_full() -> void:

@@ -171,15 +171,15 @@ static func _summoning() -> Dictionary:
 	return {
 		"id": "summoning",
 		"title": "Lesson 2 · Summoning and stances",
-		"summary": "Summon units from your [zone]Hand[/zone] into a zone. On your turn they enter in [kw]Attack[/kw] stance, and you can switch them to [kw]Defense[/kw]. Back-row units are [kw]protected[/kw] by an occupied front zone.",
-		"learned": ["Click [btn]Summon[/btn]: on your turn a unit enters in [kw]Attack stance[/kw]", "Back-row units are [kw]protected[/kw] by the front zone", "Switch stance with [btn]To Defense[/btn] in the [kw]Setup Phase[/kw]"],
+		"summary": "Summon units from your [zone]Hand[/zone] into a zone, in [kw]Attack[/kw] or [kw]Defense[/kw] stance; in the [kw]Setup Phase[/kw] you can switch them afterwards. Back-row units are [kw]protected[/kw] by an occupied front zone.",
+		"learned": ["Click [btn]Summon Attack[/btn] or [btn]Summon Defense[/btn] to choose the stance a unit enters in", "Back-row units are [kw]protected[/kw] by the front zone", "Switch stance with [btn]To Defense[/btn] in the [kw]Setup Phase[/kw]"],
 		"setup": {"first": PLAYER, "turn": 1, "hp": [START_HP, START_HP], "cards": cards},
 		"steps": [
 			_read("Reading a unit", "Units show their [stat]AP[/stat] cost (top left), [stat]ATK[/stat] (red, bottom left) and [stat]DEF[/stat] (blue, bottom right).\n\nThis [card]Basic Mage[/card] costs [stat]1 AP[/stat] and has [stat]8 ATK[/stat] and [stat]8 DEF[/stat].", [{"card": "p_mage"}]),
-			_do("Summon a unit", "Click the [card]Basic Mage[/card] in your [zone]Hand[/zone], then click [btn]Summon[/btn].", [{"t": "summon", "card": "p_mage"}]),
+			_do("Summon a unit", "Click the [card]Basic Mage[/card] in your [zone]Hand[/zone], then click [btn]Summon Attack[/btn].", [{"t": "summon", "card": "p_mage"}]),
 			_do("Choose a zone", "You have six unit zones: three in the [zone]front row[/zone], three [zone]behind[/zone].\n\nClick the highlighted front-row zone.", [{"t": "choose", "opt": {"slot": 1}}]),
-			_read("Attack stance", "Units you summon on your own turn enter in [kw]Attack stance[/kw], and units in Attack stance can attack.\n\nWhen an Attack-stance unit is attacked it compares [stat]ATK[/stat], and the losing side's controller takes the difference as [stat]Damage[/stat].", [{"slot": ["me", "unit", 1]}]),
-			_do("Summon another unit", "Now click the [card]Basic Warrior[/card] in your Hand and click [btn]Summon[/btn].", [{"t": "summon", "card": "p_warrior"}]),
+			_read("Attack stance", "[btn]Summon Attack[/btn] puts a unit in [kw]Attack stance[/kw], and units in Attack stance can attack.\n\nWhen an Attack-stance unit is attacked it compares [stat]ATK[/stat], and the losing side's controller takes the difference as [stat]Damage[/stat].", [{"slot": ["me", "unit", 1]}]),
+			_do("Summon another unit", "Now click the [card]Basic Warrior[/card] in your Hand and click [btn]Summon Attack[/btn].", [{"t": "summon", "card": "p_warrior"}]),
 			_do("Behind the front line", "Put it in the [zone]back row[/zone], directly behind your Mage.", [{"t": "choose", "opt": {"slot": 4}}]),
 			_do("Defense stance", "Switch it to [kw]Defense stance[/kw]: click your Warrior on the field and click [btn]To Defense[/btn].\n\nYou may change stance in the [kw]Setup Phase[/kw], and a unit summoned in the [kw]Recovery Phase[/kw] may change there too.", [{"t": "stance", "card": "p_warrior"}]),
 			_read("Protection", "A back-row unit is [kw]protected[/kw] while the front-row zone of its column is occupied, so the Rival must deal with your Mage first.\n\nA [kw]Defense stance[/kw] unit compares its [stat]DEF[/stat] and costs you no [stat]HP[/stat] when it is beaten.", [{"slot": ["me", "unit", 4]}, {"slot": ["me", "unit", 1]}]),
@@ -254,7 +254,7 @@ static func _spells_traps() -> Dictionary:
 			_do("Same column", "[card]Dimensional Redirect[/card] springs when the Rival has 3 or more units and one in its column declares an attack.\n\nSet it in the middle Trap/Spell zone, in the column of the Rival's Warrior.", [{"t": "choose", "opt": {"slot": 1}}]),
 			_do("End your turn", "Click the phase button until your turn ends:\n[btn]Go to Battle Phase[/btn], [btn]Go to Recovery[/btn], then [btn]End turn[/btn].", [{"t": "next_phase"}], THEIR_TURN),
 			_wait("The Rival attacks", "Watch: the Rival's [type]Fire[/type] Warrior attacks your Warrior.", {"pending_kind": "trap_response", "pending_player": PLAYER}),
-			_do("Spring the Trap", "Your Trap's condition is met.\n\n[btn]Skip[/btn] would let this attack through; [btn]Skip for the rest of this turn[/btn] stops Trap offers until the turn ends.\n\nClick [btn]Activate Dimensional Redirect[/btn].", [{"t": "choose", "opt": {"card": "p_cyl"}}]),
+			_do("Spring the Trap", "Your Trap's condition is met.\n\n[btn]Skip[/btn] would let this attack through; [btn]Skip for the rest of this turn[/btn] stops Trap offers until the turn ends.\n\nClick [btn]Activate[/btn] under [card]Dimensional Redirect[/card].", [{"t": "choose", "opt": {"card": "p_cyl"}}]),
 			_wait("The battle goes on", "[card]Dimensional Redirect[/card] makes the Rival take [stat]Damage[/stat] equal to the attacker's [stat]ATK[/stat] (8); then the attack continues.", MY_TURN),
 			_read("Lesson complete", "Your Warrior defended with [stat]8 DEF[/stat] +6 ([type]Water[/type] is effective against [type]Fire[/type]) = 14.\nThe attacker's controller took the difference as Damage: [stat]6 more Damage[/stat].\n\nThe used Trap went to [zone]Spent[/zone].", [{"plate": "opp"}, {"pile": ["me", "spent"]}]),
 		],
@@ -335,7 +335,7 @@ static func _arcane() -> Dictionary:
 			_do("Add a Rune", "Click [card]Rune Stone[/card] in your [zone]Hand[/zone] and click [btn]Cast[/btn].\n\nIt costs [stat]1 AP[/stat].", [{"t": "cast", "card": "p_offer"}]),
 			_do("Choose its target", "Click your [card]Basic Warrior[/card] to give it a third [kw]Rune[/kw].", [{"t": "choose", "opt": {"card": "p_zealot"}}]),
 			_read("Enough Runes", "The Warrior now carries [stat]3 Runes[/stat]: enough for [card]Null, Familiar to Roma[/card].\n\nAn Arcane summon costs no [stat]AP[/stat]; the Runes are its price.", [{"slot": ["me", "unit", 1]}]),
-			_do("Open the Arcane summon", "Click your [zone]Extra Deck[/zone] pile, click [card]Null, Familiar to Roma[/card] in the list, then click [btn]Summon[/btn].", [{"t": "arcane", "card": "p_null"}]),
+			_do("Open the Arcane summon", "Click your [zone]Extra Deck[/zone] pile, click [card]Null, Familiar to Roma[/card] in the list, then click [btn]Summon Attack[/btn].", [{"t": "arcane", "card": "p_null"}]),
 			_do("Choose the material", "Only units with at least 3 Runes are offered.\n\nClick the Warrior to tribute it.", [{"t": "choose", "opt": {"card": "p_zealot"}}]),
 			_do("Choose its zone", "The material leaves the field first, so its zone is free for the Arcane unit.\n\nClick the highlighted zone.", [{"t": "choose", "opt": {"slot": 1}}]),
 			_read("Where the material went", "The Warrior was tributed to your [zone]Spent[/zone] pile. Its Runes were removed as it left the field: Runes never travel with a card.", [{"pile": ["me", "spent"]}, {"slot": ["me", "unit", 1]}]),
@@ -373,7 +373,7 @@ static func _spirit() -> Dictionary:
 		"steps": [
 			_read("A Spirit unit", "[card]Soul of Benevolent Protection[/card] is a [kw]Spirit[/kw] unit with a requirement of 2.\n\nIt is paid with units from your [zone]Spent[/zone] pile whose current costs total [b]exactly[/b] 2. You pay no [stat]AP[/stat].", [{"pile": ["me", "extra"]}]),
 			_read("Your Spent pile", "Your [zone]Spent[/zone] holds [card]Fledgling Drake[/card] (cost 0), [card]Basic Mage[/card] (1), [card]Frost Wyvern[/card] (2) and [card]Hydra[/card] (2).\n\nA 0-cost unit adds nothing to the total, so the Drake is not offered.", [{"pile": ["me", "spent"]}]),
-			_do("Open the Spirit summon", "Click your [zone]Extra Deck[/zone] pile, click [card]Soul of Benevolent Protection[/card] in the list, then click [btn]Summon[/btn].", [{"t": "spirit", "card": "p_boom"}]),
+			_do("Open the Spirit summon", "Click your [zone]Extra Deck[/zone] pile, click [card]Soul of Benevolent Protection[/card] in the list, then click [btn]Summon Attack[/btn].", [{"t": "spirit", "card": "p_boom"}]),
 			_read("Exactly 2", "The panel asks you to [stat]pay exactly 2[/stat]. The two empty circles are the cost to pay; each material fills as many circles as its current cost.
 
 The Mage alone makes only 1, too little; adding a Dragon would make 3, too much, so it is greyed out ([b]Cannot overpay[/b]). One Dragon makes exactly 2, and only then can you [btn]Confirm[/btn].", []),

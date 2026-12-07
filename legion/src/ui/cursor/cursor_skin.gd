@@ -30,6 +30,15 @@ extends RefCounted
 ## (TEST_SETTINGS_PATH in automated runs). Off: every custom shape is cleared at once and the system
 ## cursor is back; on: the images are applied again.
 ##
+## Press tilt (owner B14, 7 Dec 2026). Pressing the left mouse button tilts the shown cursor a little
+## about its tip (the hotspot, so the click point never moves): it eases to PRESS_DEG over PRESS_IN,
+## stays tilted while the button is held and eases back over PRESS_OUT on release, on every screen and
+## in the match (modes too). The tilt runs in PRESS_STEPS frames; each is a rotated copy of the baked
+## image (made once per art, size and step, then cached) applied with its hotspot moved so the tip stays
+## on the same pixel. Only the shape on screen is tilted (another shape shown while held is tilted when
+## it appears). Reduce motion: the tilt snaps instead of easing. The system cursor (setting off) does
+## not tilt. `install()` adds a small node (PressDriver) to the root that follows the left button.
+##
 ## Pointer shapes. `install()` also watches buttons entering the tree (like Sfx's click hook): a
 ## dropdown or check box that still has the default arrow gets the pointer, and a button that shows
 ## the pointer shows the plain arrow while it is disabled (and the pointer again once enabled).
@@ -78,6 +87,13 @@ const MODES := {
 	&"target_lock": &"target_lock",
 	&"target_no": &"target_no",
 }
+## Press tilt (B14): the angle when fully pressed (degrees; negative = anticlockwise on screen: the
+## arrow dips and the gauntlet leans into the press about their tip), the eased frames and the ease in /
+## out (s).
+const PRESS_DEG := -12.0
+const PRESS_STEPS := 6
+const PRESS_IN := 0.1
+const PRESS_OUT := 0.18
 ## Settings file key ([ui] custom_cursor) and the automated-run file.
 const SETTINGS_KEY := "custom_cursor"
 const TEST_SETTINGS_PATH := "user://test_ui_cursor.cfg"
@@ -95,6 +111,17 @@ static var _size: int = int(BASE_PX)
 static var _applied: Dictionary = {}
 static var _textures: Dictionary = {}
 static var _hook: Hook = null
+static var _driver: PressDriver = null
+## Press tilt state (B14): held now, the eased 0..1 tilt, the ease's start and progress, the frame shown
+## (0 = upright) and the shape it is shown on.
+static var _pressed := false
+static var _press_k := 0.0
+static var _press_from := 0.0
+static var _press_t := 1.0
+static var _press_step := 0
+static var _press_shape: int = Input.CURSOR_ARROW
+## "<art>_<size>_<step>" -> {"tex": ImageTexture, "hot": Vector2i} (a tilted frame).
+static var _tilted: Dictionary = {}
 
 
 ## Tree and window hooks (static functions cannot own signal connections).
@@ -107,6 +134,20 @@ class Hook extends RefCounted:
 
 	func on_button_draw(b: BaseButton) -> void:
 		CursorSkin.sync_disabled(b)
+
+
+## Follows the left mouse button for the press tilt (B14). Polls the button state, so a click that a
+## popup or the board consumes still tilts the cursor.
+class PressDriver extends Node:
+	func _init() -> void:
+		name = "CursorPress"
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _process(delta: float) -> void:
+		CursorSkin.set_pressed(Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
+		CursorSkin.tick(delta)
+		if not CursorSkin.is_pressed():
+			CursorSkin.warm_one()
 
 
 # ---------------------------------------------------------------- setup
@@ -123,6 +164,8 @@ static func install() -> void:
 		if tree.root.has_signal("dpi_changed"):
 			tree.root.connect("dpi_changed", _hook.on_window_changed)
 		_wire_tree(tree.root)
+		_driver = PressDriver.new()
+		tree.root.add_child.call_deferred(_driver)
 	_size = size_for_scale(live_scale())
 	apply()
 
@@ -139,6 +182,15 @@ static func uninstall() -> void:
 			if tree.root.has_signal("dpi_changed") and tree.root.is_connected("dpi_changed", _hook.on_window_changed):
 				tree.root.disconnect("dpi_changed", _hook.on_window_changed)
 	_hook = null
+	if _driver != null and is_instance_valid(_driver):
+		_driver.queue_free()
+	_driver = null
+	_pressed = false
+	_press_k = 0.0
+	_press_from = 0.0
+	_press_t = 1.0
+	_press_step = 0
+	_press_shape = Input.CURSOR_ARROW
 	_modes.clear()
 	_suspended = false
 	for shape in SHAPES:
@@ -330,24 +382,194 @@ static func texture(key: StringName, n: int) -> Texture2D:
 	return _textures[k]
 
 
+# ---------------------------------------------------------------- press tilt (B14)
+
+## The left button went down (`on`) or up: the tilt eases toward pressed or back upright.
+static func set_pressed(on: bool) -> void:
+	if on == _pressed:
+		return
+	_pressed = on
+	_press_from = _press_k
+	_press_t = 0.0
+	if UIStyle.reduce_motion:
+		_press_t = 1.0
+		_press_k = 1.0 if on else 0.0
+		_sync_press()
+
+
+## True while the left button is held (as last seen).
+static func is_pressed() -> bool:
+	return _pressed
+
+
+## Advances the tilt's ease by `delta` seconds and shows the frame it reaches (PressDriver, tests).
+static func tick(delta: float) -> void:
+	if _press_t < 1.0:
+		var d := UIStyle.dur(PRESS_IN if _pressed else PRESS_OUT)
+		_press_t = minf(1.0, _press_t + delta / maxf(d, 0.001))
+		var e := 1.0 - pow(1.0 - _press_t, 3.0)   # cubic ease out
+		_press_k = lerpf(_press_from, 1.0 if _pressed else 0.0, e)
+	_sync_press()
+
+
+## The tilt now, 0 upright .. 1 fully pressed (eased).
+static func press_k() -> float:
+	return _press_k
+
+
+## The tilt frame shown now (0 = upright .. PRESS_STEPS).
+static func press_step() -> int:
+	return _press_step
+
+
+## The tilt (degrees) of frame `step`.
+static func step_angle(step: int) -> float:
+	return PRESS_DEG * float(clampi(step, 0, PRESS_STEPS)) / float(PRESS_STEPS)
+
+
+## Shows the frame the tilt has reached on the shape now on screen (re-applies only on a change).
+static func _sync_press() -> void:
+	var step := roundi(_press_k * float(PRESS_STEPS))
+	var shape := _press_shape
+	if step > 0 and DisplayServer.get_name() != "headless":
+		shape = Input.get_current_cursor_shape()
+	if step == _press_step and shape == _press_shape:
+		return
+	_press_step = step
+	_press_shape = shape
+	apply()
+
+
+## Tests: the shape the tilt is shown on.
+static func set_press_shape(shape: int) -> void:
+	_press_shape = shape
+
+
+## Makes one not yet cached tilt frame of the arrow or the gauntlet at the size in use (PressDriver calls
+## it while the button is up, one per frame, so the first click finds its frames ready). False when all
+## are made.
+static func warm_one() -> bool:
+	for key in [&"normal", &"pointer"]:
+		for step in range(1, PRESS_STEPS + 1):
+			if not _tilted.has("%s_%d_%d" % [key, _size, step]):
+				tilted(key, _size, step)
+				return true
+	return false
+
+
+## Frame `step` of art `key` at size `n`: {"tex": the tilted image, "hot": its hotspot pixel}, made once
+## and cached ({} when the art is missing).
+static func tilted(key: StringName, n: int, step: int) -> Dictionary:
+	var k := "%s_%d_%d" % [key, n, step]
+	if _tilted.has(k):
+		return _tilted[k]
+	var tex := texture(key, n)
+	var src: Image = tex.get_image() if tex != null else null
+	if src == null:
+		_tilted[k] = {}
+		return {}
+	var r := rotate_about(src, hotspot_px(hotspot_units(key), n), step_angle(step))
+	var out := {"tex": ImageTexture.create_from_image(r["image"]), "hot": r["hot"]}
+	_tilted[k] = out
+	return out
+
+
+## `src` rotated by `deg` (clockwise on screen when positive) about the centre of pixel `hot`, on a canvas grown to
+## hold every corner: {"image": the RGBA8 image, "hot": the pixel the hotspot is now at}. Bilinear,
+## with premultiplied alpha so the edges keep no dark fringe.
+static func rotate_about(src: Image, hot: Vector2i, deg: float) -> Dictionary:
+	var img := src.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var c := Vector2(hot) + Vector2(0.5, 0.5)
+	var a := deg_to_rad(deg)
+	var ca := cos(a)
+	var sa := sin(a)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in [Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]:
+		var d: Vector2 = p - c
+		var q := c + Vector2(d.x * ca - d.y * sa, d.x * sa + d.y * ca)
+		lo = lo.min(q)
+		hi = hi.max(q)
+	var ox := floori(lo.x)
+	var oy := floori(lo.y)
+	var nw := mini(ceili(hi.x) - ox, 256)
+	var nh := mini(ceili(hi.y) - oy, 256)
+	var sd := img.get_data()
+	var od := PackedByteArray()
+	od.resize(nw * nh * 4)
+	for y in nh:
+		for x in nw:
+			# The source point under this pixel's centre (rotated back by -deg about c).
+			var dx := float(x + ox) + 0.5 - c.x
+			var dy := float(y + oy) + 0.5 - c.y
+			var sx := c.x + dx * ca + dy * sa - 0.5
+			var sy := c.y - dx * sa + dy * ca - 0.5
+			if sx <= -1.0 or sy <= -1.0 or sx >= float(w) or sy >= float(h):
+				continue
+			var x0 := floori(sx)
+			var y0 := floori(sy)
+			var fx := sx - float(x0)
+			var fy := sy - float(y0)
+			var acc := [0.0, 0.0, 0.0, 0.0]
+			for j in 2:
+				var yy := y0 + j
+				if yy < 0 or yy >= h:
+					continue
+				var wy := fy if j == 1 else 1.0 - fy
+				for i in 2:
+					var xx := x0 + i
+					if xx < 0 or xx >= w:
+						continue
+					var wt := wy * (fx if i == 1 else 1.0 - fx)
+					var o := (yy * w + xx) * 4
+					var al := float(sd[o + 3]) * wt
+					acc[0] += float(sd[o]) * al
+					acc[1] += float(sd[o + 1]) * al
+					acc[2] += float(sd[o + 2]) * al
+					acc[3] += al
+			if acc[3] <= 0.0:
+				continue
+			var t := (y * nw + x) * 4
+			od[t] = clampi(roundi(acc[0] / acc[3]), 0, 255)
+			od[t + 1] = clampi(roundi(acc[1] / acc[3]), 0, 255)
+			od[t + 2] = clampi(roundi(acc[2] / acc[3]), 0, 255)
+			od[t + 3] = clampi(roundi(acc[3]), 0, 255)
+	return {"image": Image.create_from_data(nw, nh, false, Image.FORMAT_RGBA8, od), "hot": hot - Vector2i(ox, oy)}
+
+
 # ---------------------------------------------------------------- applying
 
 ## Sets every SHAPES cursor to its current art at the current size (only the shapes that changed),
-## or clears them all when the setting is off.
+## or clears them all when the setting is off. The shape on screen shows the press tilt's frame (B14).
 static func apply() -> void:
 	for shape in SHAPES:
 		var key := current_art(shape)
+		var step := _press_step if (key != &"" and shape == _press_shape) else 0
 		var tag := "" if key == &"" else "%s@%d" % [key, _size]
+		if step > 0:
+			tag += "r%d" % step
 		if String(_applied.get(shape, "")) == tag:
 			continue
 		var tex: Texture2D = null if key == &"" else texture(key, _size)
+		var hot := Vector2i.ZERO if key == &"" else hotspot_px(hotspot_units(key), _size)
 		if key != &"" and tex == null:
 			push_warning("CursorSkin: missing %s_%d" % [key, _size])
 			tag = ""
+		elif step > 0:
+			var f := tilted(key, _size, step)
+			if not f.is_empty():
+				tex = f["tex"]
+				hot = f["hot"]
 		if tex == null:
 			Input.set_custom_mouse_cursor(null, shape)
 		else:
-			Input.set_custom_mouse_cursor(tex, shape, Vector2(hotspot_px(hotspot_units(key), _size)))
+			Input.set_custom_mouse_cursor(tex, shape, Vector2(hot))
 		_applied[shape] = tag
 
 

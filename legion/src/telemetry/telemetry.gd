@@ -57,10 +57,21 @@ static func boot(parent: Node, cfg: TelemetryConfig = null, transport = null) ->
 	return t
 
 
-## Observe a Series run in this process (hot-seat, bot or network host).
+## Observe a Series run in this process (hot-seat or network host). A series against the bot is not
+## observed (G1, owner 7 Dec 2026: bot games are sent nowhere); it ends the observation of an earlier
+## series as any new series does.
 static func attach_series(s: Series, mode: String, role: String) -> void:
-	if _live():
-		instance.collector.attach(s, mode, role)
+	if not _live():
+		return
+	if not reported_mode(mode):
+		instance.collector.detach()
+		return
+	instance.collector.attach(s, mode, role)
+
+
+## True for the modes whose games are reported (G1: every mode but the bot's).
+static func reported_mode(mode: String) -> bool:
+	return mode != "bot"
 
 
 ## A network client received a view (corroborating report).

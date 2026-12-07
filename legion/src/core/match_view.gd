@@ -609,6 +609,20 @@ static func redact_fx(events: Array, viewer: int) -> Array:
 
 ## Tooltip of a Summon button (B3): the unit enters in Attack stance, changed afterwards.
 const SUMMON_FULL := "Summon in Attack stance (change stance afterwards with To Defense)"
+## F8 (owner, 7 Dec 2026): the two summon actions' labels and descriptions, by stance.
+const SUMMON_LABELS := {"atk": "Summon Attack", "def": "Summon Defense"}
+const SUMMON_STANCE_FULL := {"atk": "Summon in Attack stance", "def": "Summon in Defense stance"}
+
+
+## F8: the "Summon Attack" and "Summon Defense" actions of unit `uid` for command kind `t` ("summon" from the
+## Hand, "arcane" / "spirit" from the Extra Deck). Each is validated on its own, so a unit that cannot be in
+## Defense stance gets a refused "Summon Defense" with its reason.
+static func summon_actions(t: String, uid: int) -> Array:
+	var out := []
+	for st in ["atk", "def"]:
+		out.append({"t": t, "uid": uid, "stance": st, "label": SUMMON_LABELS[st],
+			"full": (t.capitalize() + " " if t != "summon" else "") + String(SUMMON_STANCE_FULL[st])})
+	return out
 
 
 ## Actions for each of the viewer's cards, with a reason when currently illegal.
@@ -636,7 +650,8 @@ static func actions_for(m: MatchEngine, viewer: int) -> Array:
 			_:
 				# B3 (owner feedback 2026-10-20): one Summon button; the unit enters in Attack stance
 				# and its stance is changed afterwards with To Defense.
-				cands.append({"t": "summon", "uid": u, "label": "Summon", "full": SUMMON_FULL})
+				# F8 (owner, 7 Dec 2026): two, "Summon Attack" and "Summon Defense" (each carries its stance).
+				cands += summon_actions("summon", u)
 	for u in m.field_units(viewer):
 		if m.attack_targets(u) == [-1]:
 			cands.append({"t": "attack", "uid": u, "label": "Attack Direct", "full": "Attack the opponent directly"})
@@ -673,11 +688,8 @@ static func actions_for(m: MatchEngine, viewer: int) -> Array:
 			cands.append({"t": "arcane_tribute", "uid": u, "label": "Arcane Summon",
 				"full": "Tribute this unit to Arcane Summon %s" % " or ".join(ok_r.map(func(r): return m.name_of(r)))})
 	for u in pl["extra"]:
-		match m.category(u):
-			"arcane":
-				cands.append({"t": "arcane", "uid": u, "label": "Summon", "full": "Arcane " + SUMMON_FULL})
-			"spirit":
-				cands.append({"t": "spirit", "uid": u, "label": "Summon", "full": "Spirit " + SUMMON_FULL})
+		if m.category(u) in ["arcane", "spirit"]:
+			cands += summon_actions(m.category(u), u)     # F8: Summon Attack / Summon Defense
 	for c in cands:
 		var reason := m.validate(viewer, c)
 		c["ok"] = reason == ""

@@ -7,9 +7,10 @@ extends BaseButton
 ## round icon medallion, the description and, near the point, a footer with live data ("3 friends
 ## online").
 ##
-## At rest the banner hangs dimmed (78 %) with a dark drop shadow; hovered or focused it rises 14 px, is
-## lit fully, gets the brighter gold edge and glows in its tint (keyboard focus shows the same lift).
-## Clicking it emits `pressed`.
+## At rest the banner hangs a little dimmed (REST_ALPHA, 90 %) with a dark drop shadow. Hovered or focused (owner B9, 7 Dec
+## 2026) it unfurls a little further: the gold rod holds still while the cloth, and everything on it,
+## lengthens UNFURL px downward (eased); it is lit fully, its tint grows brighter, it gets the brighter
+## gold edge and glows in its tint (keyboard focus shows the same). Clicking it emits `pressed`.
 ##
 ##   var b := GiltBanner.new("Learn", "Tutorial", art, "graduation-cap", "Learn the field...",
 ##       "Recommended first", Color("7bd08f"))
@@ -20,14 +21,20 @@ const CLOTH_INSET := 14.0      # cloth left/right of the rod ends
 const CLOTH_TOP := 16.0        # cloth top at rest (the rod sits at 10)
 const ROD_Y := 10.0
 const ROD_H := 7.0
+const CLOTH_LEN := 646.0       # cloth length at rest (top to the point)
 const POINT := 46.0            # depth of the cloth's point below its straight sides
 const INNER := 7.0             # inner line inset
 const CONTENT_TOP := 46.0
 const CONTENT_PAD := 24.0
 const GAP := 18.0
 const FOOT_Y := 582.0
-const RISE := 14.0             # hover lift
-const REST_ALPHA := 0.78
+## How much further the cloth unrolls from the rod when hot (B9; drawn below the control's rect).
+const UNFURL := 18.0
+## Hot ease in / out (s).
+const UNFURL_IN := 0.26
+const UNFURL_OUT := 0.3
+## At rest the banner is lit to this share (owner, 7 Dec 2026: brighter at rest, up from 0.78).
+const REST_ALPHA := 0.9
 const MEDAL := 48.0
 const ICON := 22.0
 const DESC_PX := 16
@@ -40,6 +47,12 @@ const INNER_LINE := Color(0.788, 0.631, 0.369, 0.22)
 const ART_EDGE := Color(0.831, 0.686, 0.416, 0.8)    # #D4AF6Acc
 const ART_TRIM := Color(0.953, 0.867, 0.643, 0.333)  # #F3DDA455
 const MEDAL_FILL := Color(0.051, 0.043, 0.039, 0.9)  # #0D0B0Ae6
+## The tint wash from the cloth's top (alpha at rest / hot) and at its low end (B9: brighter when hot; owner,
+## 7 Dec 2026: brighter at rest too, up from 0.188 / 0.031).
+const TINT_TOP := Vector2(0.27, 0.41)
+const TINT_LOW := Vector2(0.05, 0.07)
+## The hot glow's strength (B9: brighter).
+const GLOW := 0.4
 
 var eyebrow := ""
 var title := ""
@@ -56,7 +69,7 @@ var footer := "":
 		queue_redraw()
 var tint := Gilt.GOLD
 var art_size := Vector2(224, 258)
-## Hover / focus lift 0..1 (animated).
+## Hover / focus state 0..1 (animated): the unfurl, the light and the glow.
 var lift := 0.0
 var _tw: Tween
 var _hot := false
@@ -84,7 +97,7 @@ func _init(p_eyebrow: String = "", p_title: String = "", p_art: Texture2D = null
 	focus_exited.connect(func(): set_hot(is_hovered()))
 
 
-## Lifts and lights the banner (hover, keyboard focus, or a screenshot run).
+## Unfurls and lights the banner (hover, keyboard focus, or a screenshot run).
 func set_hot(on: bool) -> void:
 	if on == _hot:
 		return
@@ -96,10 +109,11 @@ func set_hot(on: bool) -> void:
 		_set_lift(to)
 		return
 	_tw = create_tween()
-	_tw.tween_method(_set_lift, lift, to, UIStyle.dur(0.18 if on else 0.24)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tw.tween_method(_set_lift, lift, to, UIStyle.dur(UNFURL_IN if on else UNFURL_OUT)).set_trans(Tween.TRANS_CUBIC) \
+		.set_ease(Tween.EASE_OUT if on else Tween.EASE_IN_OUT)
 
 
-## True while lifted (hovered or focused).
+## True while hot (hovered or focused).
 func is_hot() -> bool:
 	return _hot
 
@@ -122,19 +136,24 @@ func _cloth_w() -> float:
 	return size.x - 2.0 * CLOTH_INSET
 
 
+## The cloth's length now (646 at rest, UNFURL more when hot).
+func cloth_length() -> float:
+	return CLOTH_LEN + UNFURL * lift
+
+
 func _draw() -> void:
 	var k := lift
-	var up := RISE * k
+	var down := UNFURL * k
 	var w := _cloth_w()
-	var ch := 646.0
-	var o := Vector2(CLOTH_INSET, CLOTH_TOP - up)
+	var ch := cloth_length()
+	var o := Vector2(CLOTH_INSET, CLOTH_TOP)
 	var pts := cloth_points(o, w, ch)
 	_shadow(pts, k)
 	# Cloth: dark fill, the leather grain, the tint from the top.
 	draw_colored_polygon(pts, CLOTH)
 	_grain(pts, o, Vector2(w, ch))
-	var top := Color(tint, lerpf(0.188, 0.333, k))
-	var low := Color(tint, 0.031)
+	var top := Color(tint, lerpf(TINT_TOP.x, TINT_TOP.y, k))
+	var low := Color(tint, lerpf(TINT_LOW.x, TINT_LOW.y, k))
 	var cols := PackedColorArray()
 	for p in pts:
 		var t := clampf((p.y - o.y) / (ch * 0.7), 0.0, 1.0)
@@ -147,9 +166,9 @@ func _draw() -> void:
 	var inner := cloth_points(o, w, ch, INNER)
 	inner.append(inner[0])
 	draw_polyline(inner, INNER_LINE, 1.0, true)
-	_rod(ROD_Y - up)
-	_content(o.y + CONTENT_TOP - CLOTH_TOP - 3.0, k)
-	var fy := FOOT_Y - up
+	_rod(ROD_Y)
+	_content(o.y + down + CONTENT_TOP - CLOTH_TOP - 3.0, k)
+	var fy := FOOT_Y + down
 	var lf := Gilt.label_font(1.5)
 	draw_string(lf, Vector2(CLOTH_INSET, fy + lf.get_ascent(13)), footer, HORIZONTAL_ALIGNMENT_CENTER, w, 13,
 		Gilt.DIM.lerp(Gilt.GOLD_L, k))
@@ -159,7 +178,7 @@ func _draw() -> void:
 ## The drop shadow at rest (0 18px 15px #000000cc) turning into the tint glow (0 0 17px tint 33 %).
 func _shadow(pts: PackedVector2Array, k: float) -> void:
 	var dark := Color(0, 0, 0, 0.8 * (1.0 - k))
-	var glow := Color(tint, 0.33 * k)
+	var glow := Color(tint, GLOW * k)
 	var steps := 8
 	for i in range(steps, 0, -1):
 		var grow := float(i) * 2.0

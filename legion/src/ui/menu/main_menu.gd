@@ -4,12 +4,15 @@ extends Control
 ## designs main-menu.png, play.png, online.png, host-game.png, join-game.png). Two kinds of view over
 ## the menu painting (GiltBackdrop "menu"):
 ##
-## - The top level: the top bar (placeholder coins, the player's name, placeholder rank and round
-##   avatar, the cog), the LEGION title block with "RISE OF THE ORDER" under it, the Continue Series
-##   banner (only while a series is saved: it resumes the newest), the items Play, Decks and Quit (no
-##   sub lines), the identity foot, and on the right three fanned cards and, while a series is saved,
-##   the Current Series panel (clicking it lists every saved series). The cog opens a small dropdown:
-##   Settings, Customisation, Statistics, Credits; each opens its panel at the right of the top level.
+## - The top level: the top bar (the round avatar, the player's name and placeholder rank on the left;
+##   the placeholder coins and the cog on the right, owner MM1), the LEGION title block with "RISE OF
+##   THE ORDER" under it and a symmetrical rule (MM3), the Continue Series banner (only while a series
+##   is saved: it resumes the newest), the items Play, Collection and Quit (no sub lines; MM4 larger,
+##   MM6 Collection), the identity foot, and on the right three fanned cards (they splay on hover, MM5)
+##   and, while a series is saved, the Current Series panel (clicking it lists every saved series). The
+##   cog opens a small dropdown: Settings, Customisation, Statistics, Credits; each opens its panel
+##   centred over the dimmed menu. Every page has the same coins and cog at the top right (MM2): a
+##   section chosen there opens over the page.
 ## - A page (MenuPage): Play (banners Tutorial, Versus Bot, Online), Online (Host Game, Join Game),
 ##   Host Game and Versus Bot (the series set-up panel), Join Game (the friends list) and Tutorial (the
 ##   lessons). Each has the small wordmark, a crumb to the page above and the page title.
@@ -28,7 +31,7 @@ signal hotseat_requested
 signal lan_host_requested(port: int)
 ## Emitted to join a LAN game (dev drivers and tests only since M9).
 signal lan_join_requested(host: String, port: int)
-## Emitted to start the lobby's series (Host Lobby; enabled once a guest has joined and is ready).
+## Emitted to start the lobby's series (Start battle; enabled once a guest has joined and is ready).
 signal steam_host_requested
 ## Emitted to open Steam's invite dialog for the open lobby (the Open Seat, owner M6). The player stays on
 ## the Host Game screen.
@@ -58,10 +61,11 @@ signal series_options_changed
 
 ## The top level's items [label, target] (owner M2-M4: no Options, Decks and Collection merged into
 ## Decks). "resume" is the Continue Series banner, shown only while a series is saved.
-const ROOT_ITEMS := [["Continue series", "resume"], ["Play", "@play"], ["Decks", "decks"], ["Quit", "quit"]]
-## The cog's dropdown (owner M5): [label, target, icon].
-const COG_ITEMS := [["Settings", "settings", "settings"], ["Customisation", "customisation", "image"],
-	["Statistics", "stats", "trophy"], ["Credits", "credits", "scroll"]]
+## Owner MM6 (7 Dec 2026): the Decks item reads "Collection" (it still opens the deck list, whose tabs are
+## the cards and the decks).
+const ROOT_ITEMS := [["Continue series", "resume"], ["Play", "@play"], ["Collection", "decks"], ["Quit", "quit"]]
+## The cog's dropdown (owner M5): [label, target, icon] (MenuCog's, shared with every menu screen's cog).
+const COG_ITEMS := MenuCog.ITEMS
 ## The pages: name -> [title, the page the crumb returns to ("" = the top level)].
 const PAGES := {
 	"play": ["Play", ""], "online": ["Online", "play"], "host": ["Host Game", "online"],
@@ -74,14 +78,20 @@ const PLAY_TUTORIAL_ITEM := ["Tutorial", "play_tutorial"]   # P batch (owner, 18
 const TITLE_POS := Vector2(120, 186)
 const LOGO_PX := 112
 const TAGLINE_PX := 21
-const RULE_W := 440.0
+## The rule under the tagline spans the wordmark (MM3: symmetrical, centred under it).
+const RULE_W := 0.0
 const MENU_POS := Vector2(120, 400)
 const MENU_W := 440.0
 const MENU_GAP := 6
-const CONTINUE_SIZE := Vector2(400, 76)
+const CONTINUE_SIZE := Vector2(440, 80)
+## The Continue banner's label (MM4: in step with the larger items).
+const CONTINUE_PX := 25
 const CONTINUE_GAP := 14
-const ITEM_PX := 22
+## Owner MM4 (7 Dec 2026): larger item labels (were 22 px).
+const ITEM_PX := 30
 const FOOT_POS := Vector2(120, 948)
+## The identity foot's text ("Logged in as ... · v0.8.10"; owner B12, 7 Dec 2026: a bit bigger, was 13).
+const IDENTITY_PX := 15
 const STATUS_POS := Vector2(120, 918)
 const PAGE_STATUS_POS := Vector2(56, 900)
 const SERIES_POS := Vector2(850, 740)
@@ -112,7 +122,7 @@ const ONLINE_ART := Vector2(274, 274)
 const LEAF_RECTS := {
 	"settings": Rect2(620, 160, 920, 680), "credits": Rect2(620, 160, 920, 680),
 	"customisation": Rect2(620, 70, 920, 860), "stats": Rect2(620, 150, 920, 700),
-	"host_online": Rect2(410, 192, 780, 675), "bot": Rect2(410, 192, 780, 675), "hotseat": Rect2(700, 150, 780, 700),
+	"host_online": Rect2(410, 192, 780, 647), "bot": Rect2(410, 192, 780, 647), "hotseat": Rect2(700, 150, 780, 700),
 	"host_lan": Rect2(700, 150, 780, 700), "tutorial": Rect2(410, 192, 780, 675), "join_lan": Rect2(700, 300, 780, 400),
 	"saves": Rect2(760, 150, 780, 700),
 }
@@ -144,6 +154,11 @@ const CREDITS_COLOR := Color("ddd3bf")
 const CREDITS_LEADING := 5
 const CREDITS_LINE_GAP := 4
 const CREDITS_HEAD_GAP := 20
+## The host's start button on the Host Game screen (owner HG2, 7 Dec 2026; was "Host lobby").
+const HOST_START_TEXT := "Start battle"
+## Page panels drawn without the rule under their title (owner HG1, 7 Dec 2026: the Host Game modal; the
+## Versus Bot and Lessons panels share its look).
+const RULELESS_LEAVES := ["host_online", "bot", "tutorial"]
 ## Primary start buttons (host-game.png "Host Lobby").
 const START_SIZE := Vector2(300, 57)
 ## View cross-fade and the per-item stagger of a view's items.
@@ -156,7 +171,7 @@ var backdrop: Control
 var status_label: Label
 var top_bar: GiltTopBar
 ## The cog of the top bar and its dropdown while open (else null).
-var cog: GiltIconButton
+var cog: MenuCog
 var cog_menu: GiltDropdown
 var card_fan: MenuCardFan
 var series_panel: MenuSeriesPanel
@@ -168,7 +183,7 @@ var page_view: MenuPage
 var banners := {}
 ## The Host Game screen's lobby (owner, 6 Dec 2026): "host" (this player hosts) or "guest" (this player
 ## joined a friend's lobby: the host's settings read-only, Ready up), the seats (left: the host; right:
-## the open seat / the guest), the footer button (Host Lobby / Ready up) and the last state set_lobby got.
+## the open seat / the guest), the footer button (Start battle / Ready up) and the last state set_lobby got.
 var lobby_role := "host"
 var lobby_host_seat: GiltSeat
 var lobby_seat: GiltSeat
@@ -228,7 +243,8 @@ func _build() -> void:
 	_menu_list.add_theme_constant_override("separation", MENU_GAP)
 	_root_view.add_child(_menu_list)
 	var foot := identity_block()
-	foot.position = FOOT_POS - Vector2(0, (foot.get_child_count() - 1) * 19.0)
+	var last := (foot.get_child(foot.get_child_count() - 1) as Control).get_combined_minimum_size().y
+	foot.position = FOOT_POS - Vector2(0, foot.get_combined_minimum_size().y - last)
 	_root_view.add_child(foot)
 	_page_holder = _full("Pages")
 	add_child(_page_holder)
@@ -273,61 +289,43 @@ static func _full(n: String) -> Control:
 	return c
 
 
-## The top bar: no season line (owner); the placeholder coins, a hairline, the player's name over the
-## placeholder rank with the round avatar, and the cog (opens the cog menu, owner M5).
+## The top bar (owner MM1, 7 Dec 2026): the player's round avatar with their name over the placeholder
+## rank on the left; the placeholder coins and the cog on the right, as on every menu screen's bar (MM2).
+## The cog opens the cog menu (owner M5) through this menu's content area.
 func _top_bar() -> GiltTopBar:
-	var tb := GiltTopBar.new("", "", false)
+	var tb := GiltTopBar.new("", "", true)
 	tb.back_button.visible = false
-	var acct := HBoxContainer.new()
-	acct.name = "Account"
-	acct.add_theme_constant_override("separation", 28)
-	acct.mouse_filter = Control.MOUSE_FILTER_PASS
-	var coins := GiltTopBar.coins()
-	coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	acct.add_child(coins)
-	var sep := ColorRect.new()
-	sep.name = "Sep"
-	sep.color = Gilt.LINE
-	sep.custom_minimum_size = Vector2(1, 28)
-	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	acct.add_child(sep)
+	cog = tb.cog
+	cog.handler = func(): toggle_cog_menu(cog)
+	tb.left_box.add_child(MainMenu.profile_block())
+	return tb
+
+
+## The player's profile of the main menu's top bar: the round avatar, then the name over the
+## placeholder rank, left aligned.
+static func profile_block() -> HBoxContainer:
 	var prof := HBoxContainer.new()
 	prof.name = "Profile"
-	prof.add_theme_constant_override("separation", 12)
+	prof.add_theme_constant_override("separation", 14)
 	prof.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var av := GiltAvatar.new(PlayerProfile.avatar(), 44.0)
+	av.name = "Avatar"
+	av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	prof.add_child(av)
 	var txt := VBoxContainer.new()
 	txt.add_theme_constant_override("separation", 2)
 	txt.alignment = BoxContainer.ALIGNMENT_CENTER
 	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var nm := Gilt.heading(PlayerProfile.display_name(), 16, Gilt.IVORY, 1.0, false)
 	nm.name = "PlayerName"
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	txt.add_child(nm)
 	var rk := Gilt.eyebrow(PlayerProfile.RANK_TEXT, 13, Gilt.GOLD, 1.5)
 	rk.name = "Rank"
-	rk.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	txt.add_child(rk)
+	txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	prof.add_child(txt)
-	var av := GiltAvatar.new(PlayerProfile.avatar(), 44.0)
-	av.name = "Avatar"
-	prof.add_child(av)
 	prof.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	acct.add_child(prof)
-	cog = GiltIconButton.new("settings", 20.0)
-	cog.name = "SettingsGear"
-	cog.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cog.pressed.connect(toggle_cog_menu)
-	acct.add_child(cog)
-	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_right", 4)   # the design's 56 px inset (the bar keeps 48)
-	m.mouse_filter = Control.MOUSE_FILTER_PASS
-	m.add_child(acct)
-	tb.right_box.add_child(m)
-	# GiltTopBar lays its slots out on resize only; place the slot again once its content is measured.
-	tb.right_box.minimum_size_changed.connect(func(): tb._layout.call_deferred())
-	tb._layout.call_deferred()
-	return tb
+	return prof
 
 
 ## The identity foot of the top level and of every page (play.png "Logged in as Fergus · v0.9.4"):
@@ -340,14 +338,14 @@ static func identity_block() -> VBoxContainer:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ver := "v%s" % SteamBridge.build_version()
 	if SteamBridge.available():
-		var who := Gilt.eyebrow("Logged in as %s  ·  %s" % [SteamBridge.persona(), ver], 13, Gilt.DIM, 2.0)
+		var who := Gilt.eyebrow("Logged in as %s  ·  %s" % [SteamBridge.persona(), ver], IDENTITY_PX, Gilt.DIM, 2.0)
 		who.name = "LoggedIn"
 		box.add_child(who)
 		return box
-	var msg := Gilt.eyebrow(SteamBridge.describe(), 13, Gilt.DIM, 1.0)
+	var msg := Gilt.eyebrow(SteamBridge.describe(), IDENTITY_PX, Gilt.DIM, 1.0)
 	msg.name = "SteamState"
 	box.add_child(msg)
-	var v := Gilt.eyebrow(ver, 13, Gilt.DIM, 2.0)
+	var v := Gilt.eyebrow(ver, IDENTITY_PX, Gilt.DIM, 2.0)
 	v.name = "BuildVersion"
 	box.add_child(v)
 	return box
@@ -365,7 +363,7 @@ func _build_root() -> void:
 	for it in root_items(saves):
 		var target := String(it[1])
 		if target == "resume":
-			continue_button = GiltButton.new("Continue series", "primary", "", 22)
+			continue_button = GiltButton.new("Continue series", "primary", "", CONTINUE_PX)
 			continue_button.name = "Continue"
 			continue_button.track = 4.0
 			continue_button.custom_minimum_size = CONTINUE_SIZE
@@ -438,15 +436,18 @@ static func _free_children(n: Node) -> void:
 
 # ---------------------------------------------------------------- the cog menu (owner M5)
 
-## Opens the cog's dropdown (or closes it when open).
-func toggle_cog_menu() -> void:
+## Opens the cog's dropdown under `from` (the top bar's cog, or a page's; the top bar's when null), or
+## closes it when open. The cog it hangs from stays lit while it is open (owner O30).
+func toggle_cog_menu(from: Control = null) -> void:
 	if cog_menu != null and is_instance_valid(cog_menu) and cog_menu.is_open():
 		cog_menu.close()
 		return
+	var anchor: Control = from if from != null else (page_view.cog if page_view != null else cog)
 	cog_menu = GiltDropdown.new(COG_ITEMS)
 	cog_menu.name = "CogMenu"
 	cog_menu.chosen.connect(pick)
-	cog_menu.open_at(self, cog.get_global_rect() if cog.is_inside_tree() else Rect2(1520, 22, 28, 28))
+	var r := anchor.get_global_rect() if anchor.is_inside_tree() else Rect2(1520, 22, 28, 28)
+	cog_menu.open_at(self, r, anchor)
 
 
 ## True while the cog's dropdown is open.
@@ -497,7 +498,8 @@ func pick(target: String) -> void:
 			var panel := _leaf_panel(target)
 			if panel == null:
 				return
-			if page != "":
+			# MM2: a cog section opens over the page it was chosen on (the page, and an open lobby, stay).
+			if page != "" and not is_cog_section(target):
 				_leave_page()
 			_menu_leaf = target
 			_mark_active()
@@ -566,7 +568,7 @@ func _end_lobby() -> void:
 
 
 ## Shows lobby state `state` (NetSession.lobby_state(), plus "steam": false when Steam is off) on the
-## Host Game screen. Host: the open seat becomes the guest (name, avatar, the ready tick) and Host Lobby
+## Host Game screen. Host: the open seat becomes the guest (name, avatar, the ready tick) and Start battle
 ## enables once they are ready; Steam off leaves the seat and the button disabled. Guest: the host's seat,
 ## the host's settings (read-only, live), the ready tick on your seat and Ready up / Unready.
 func set_lobby(state: Dictionary) -> void:
@@ -746,6 +748,7 @@ static func crumb_text(p: String) -> String:
 func _build_page(p: String) -> MenuPage:
 	var view := MenuPage.new(String(PAGES[p][0]), crumb_text(p))
 	view.back_pressed.connect(back_out)
+	view.cog.handler = func(): toggle_cog_menu(view.cog)
 	banners.clear()
 	match p:
 		"play":
@@ -800,8 +803,7 @@ func banner_footer(n: String) -> String:
 		"tutorial":
 			return tutorial_line()
 		"bot":
-			var r := bot_record()
-			return "Record %d – %d" % [r[0], r[1]]
+			return ""   # G1 (owner, 7 Dec 2026): no bot record anywhere; nothing else earns the line
 		"online", "host":
 			return friends_line(FriendsPanel.online_of(SteamBridge.friends()).size(), "online")
 		"join":
@@ -820,22 +822,6 @@ static func tutorial_line() -> String:
 	if done == 0:
 		return "Recommended first"
 	return "%d of %d lessons done" % [done, ls.size()]
-
-
-## The player's duels against the bot as [won, lost] (PlayerStats; unfinished or drawn duels aside).
-static func bot_record(data: Dictionary = {}) -> Array:
-	if data.is_empty():
-		data = PlayerStats.load_data()
-	var w := 0
-	var l := 0
-	for d in data.get("duels", []):
-		if String(d.get("mode", "")) != "bot" or d.get("won") == null:
-			continue
-		if d.get("won") == true:
-			w += 1
-		else:
-			l += 1
-	return [w, l]
 
 
 ## "No friends online" / "1 friend online" / "3 friends online" (`what` = "online", "hosting").
@@ -865,6 +851,8 @@ static func _leaf(target: String) -> MenuLeaf:
 	var eb := "  ·  ".join(PackedStringArray(tags.filter(func(t): return String(t) != "")))
 	var leaf := MenuLeaf.new(eb, String(LEAF_TITLES.get(target, target.capitalize())), LEAF_RECTS.get(target, Rect2(700, 150, 780, 700)))
 	leaf.name = "Leaf_" + target
+	if target in RULELESS_LEAVES:
+		leaf.rule.visible = false
 	return leaf
 
 
@@ -925,7 +913,7 @@ func _leaf_panel(target: String) -> Control:
 		"host_online":
 			# Host Game (host-game.png; owner M6, M7, Q1 and the lobby of 6 Dec 2026): Best of, Decks,
 			# the seats, the footer button. The lobby is open while this screen shows (Main). Host: the
-			# Open Seat opens Steam's invite dialog and becomes the guest once they join; Host Lobby
+			# Open Seat opens Steam's invite dialog and becomes the guest once they join; Start battle
 			# enables once the guest is ready. Guest (lobby_role "guest"): the host's settings
 			# read-only, the host's seat and yours, Ready up. Friends-only: no public toggle; the close
 			# button at the top is the only way out (no Cancel).
@@ -948,7 +936,7 @@ func _leaf_panel(target: String) -> Control:
 				lobby_seat.clickable = true
 				lobby_seat.pressed.connect(pick.bind("invite"))
 				leaf.body.add_child(_seats(lobby_host_seat, lobby_seat))
-				lobby_button = _footer_start(leaf, "Host lobby", steam_host_requested.emit, false)
+				lobby_button = _footer_start(leaf, HOST_START_TEXT, steam_host_requested.emit, false)
 			lobby_button.disabled = true
 		"tutorial":
 			leaf = _leaf(target)
@@ -963,7 +951,7 @@ func _leaf_panel(target: String) -> Control:
 			# The panel fits its lessons (rows of GiltLessonList.ROW_H, 8 apart).
 			var n := list.rows.size()
 			var r: Rect2 = LEAF_RECTS["tutorial"]
-			r.size.y = minf(r.size.y, 28.0 + 41.0 + 18.0 + 10.0 + 18.0 + n * GiltLessonList.ROW_H + (n - 1) * 8.0 + 28.0 + 6.0)
+			r.size.y = minf(r.size.y, 28.0 + 41.0 + 18.0 + n * GiltLessonList.ROW_H + (n - 1) * 8.0 + 28.0 + 6.0)
 			leaf.set_rect(r)
 		"saves":
 			leaf = _leaf(target)
@@ -977,41 +965,8 @@ func _leaf_panel(target: String) -> Control:
 			var r: Rect2 = LEAF_RECTS["saves"]
 			r.size.y = minf(r.size.y, 133.0 + n * SavedSeriesList.ROW_H + (n - 1) * 10.0 + 18.0 + 48.0 + 28.0 + 48.0)
 			leaf.set_rect(r)
-		"settings":
-			leaf = _leaf(target)
-			var form := SettingsForm.new(Callable(), [{"key": "privacy", "text": "Privacy screen between turns (hot-seat)",
-					"on": _options.privacy, "toggled": func(on): _options.privacy = on, "default": true}])
-			form.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			leaf.body.add_child(form)
-			leaf.add_footer_spacer()
-			var d := GiltButton.new("Defaults", "secondary", "rotate-ccw")
-			d.name = "Defaults"
-			d.pressed.connect(form.reset_defaults)
-			leaf.footer.add_child(d)
-			leaf.add_close()
-		"customisation":
-			leaf = _leaf(target)
-			var cp := CustomisationPanel.new()
-			cp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			leaf.body.add_child(cp)
-			_fit_customisation(leaf, cp)
-			leaf.add_footer_spacer()
-			var pv := GiltButton.new("Preview table", "secondary", "eye")
-			pv.name = "PreviewTable"
-			pv.pressed.connect(func(): TablePreview.new().open(self))
-			leaf.footer.add_child(pv)
-			leaf.add_close()
-		"credits":
-			leaf = _leaf(target)
-			var cv := credits_view()
-			cv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			leaf.body.add_child(cv)
-			leaf.add_footer_spacer()
-			leaf.add_close()
-		"stats":
-			var sd := StatsDialog.make()
-			sd.leaf.set_eyebrow("")   # it was Decks > Statistics; now a cog section (owner M5)
-			return sd
+		"settings", "customisation", "credits", "stats":
+			return MenuCog.build_section(target, _options, self)
 		_:
 			return null
 	return leaf

@@ -1,8 +1,9 @@
 class_name GameSidebar
 extends RefCounted
-## Right-hand column of the match screen (Gilt field, owner 5 Dec 2026; field.png): three framed Gilt
-## panels 312 px wide, 12 px apart, 20 px from the window's top, right and bottom edges: the game log
-## (top), card details / own pile list (middle) and the turn panel (bottom); the series summary between games.
+## Right-hand column of the match screen (Gilt field, owner 5 Dec 2026; field.png): framed Gilt panels,
+## 12 px apart, 20 px from the window's top, right and bottom edges: the tabbed panel (F7, owner 7 Dec 2026:
+## the Game log and Card details tabs, SideTabs) taking the height, and the turn panel at the bottom; the
+## series summary between games. The panels fill whatever width the screen gives the column.
 
 ## The host screen this component works on.
 var gs: GameScreen
@@ -22,8 +23,9 @@ var pips: PhasePips
 var brow: HBoxContainer
 ## Advance-phase button (the primary Gilt banner button, field.png "GO TO BATTLE").
 var phase_btn: Button
-## #41: its "do this next" cue (breathing rim and sweep) while nothing else is left to do.
-var cta: CtaCue
+## #41 / B17 (owner, 7 Dec 2026): its "do this next" cue while nothing else is left to do is no box any more:
+## the button's two lines breathe in glow (FieldButton.set_pulse). True while it shows.
+var cta_on: bool = false
 ## The status line's arrow towards the prompt pane (shown while the choice is this player's).
 var state_arrow: Control
 ## Chip showing the game state.
@@ -39,10 +41,15 @@ var series_box: VBoxContainer
 var turn_panel: Control
 ## The series medallion while no game is being played (#49).
 var medallion: SeriesMedallion
-## Panel holding the card details.
+## F7: the tabbed panel (Game log / Card details) and its component.
+var tabs: SideTabs
+var side_panel: Container
+## The tabbed panel again under its former names (callers that showed / hid the two panels).
 var details_panel: Container
-## Panel holding the game log.
-var log_panel: Container
+## F7: the tutorial's slot at the top of the column (the tutorial card covers it, as it covered the log
+## panel; shown only while a tutorial is attached, sized by the tutorial overlay). Named log_panel for the
+## tutorial overlay, which places its card over it.
+var log_panel: Control
 ## Hash of the series summary last rendered (0 forces a re-render).
 var series_sig: int = 0
 ## FB-11 (owner, 3 Dec 2026): the red rim drawn over the phase button while it skips the Battle Phase
@@ -53,6 +60,11 @@ var blocked_rim: BlockedRim
 var _blocked_key: String = ""
 ## The next_phase label of the Setup Phase when the Battle Phase is skipped (MatchView.actions_for).
 const RECOVERY_LABEL := "Go to Recovery"
+## B26: the turn panel's padding above and below (px; the panel's ornament diamonds sit on its edge), the gap
+## between its rows and the turn number's size.
+const TURN_PAD := 12.0
+const TURN_SEP := 9
+const TURN_TITLE_PX := 28
 
 
 ## FB-11: the phase button's red rim (drawn over the button, never takes the mouse).
@@ -99,14 +111,15 @@ func build() -> void:
 	col.add_theme_constant_override("separation", int(FieldGeo.SIDE_GAP))
 	side_root.add_child(col)
 	# Turn panel (field.png "Turn Panel"): eyebrow and turn number with the timer box at the right, the
-	# phase segments, then the primary action.
-	var tp := GameUi.gilt_panel()
+	# phase segments, then the primary action. B26 (owner, 7 Dec 2026, second list): less vertical padding
+	# (TURN_PAD above and below, TURN_SEP between the rows, the height its content needs) and a bigger turn
+	# number (TURN_TITLE_PX); the timer box is bigger inside (DuelClockView).
+	var tp := GiltPanel.new(Vector4(20, TURN_PAD, 20, TURN_PAD), true)
 	tp.name = "TurnPanel"
-	tp.custom_minimum_size = Vector2(0, FieldGeo.TURN_H)
 	turn_panel = tp
 	col.add_child(tp)
 	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 14)
+	tv.add_theme_constant_override("separation", TURN_SEP)
 	tp.add_child(tv)
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 10)
@@ -120,7 +133,7 @@ func build() -> void:
 	turn_eyebrow.clip_text = true
 	turn_eyebrow.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	titles.add_child(turn_eyebrow)
-	turn_title = Gilt.heading("", 22, Gilt.IVORY, 3.0)
+	turn_title = Gilt.heading("", TURN_TITLE_PX, Gilt.IVORY, 3.0)
 	turn_title.clip_text = true
 	titles.add_child(turn_title)
 	clock_view = DuelClockView.new()
@@ -138,8 +151,6 @@ func build() -> void:
 	phase_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	phase_btn.pressed.connect(func(): gs.send({"t": "next_phase"}))
 	brow.add_child(phase_btn)
-	cta = CtaCue.new()
-	phase_btn.add_child(cta)
 	blocked_rim = BlockedRim.new()
 	phase_btn.add_child(blocked_rim)
 	# Status line (NOT a button, design review #40): shown instead of the phase button while a choice
@@ -184,10 +195,19 @@ func build() -> void:
 	series_box = VBoxContainer.new()
 	series_box.add_theme_constant_override("separation", 6)
 	series_panel.add_child(series_box)
-	details_panel = gs.details.build(col)
-	log_panel = gs.game_log.build(col)
-	# Log on top, card details in the middle, the turn panel at the bottom (user feedback).
+	# F7: one tabbed panel for the log and the card details, above the turn panel.
+	tabs = SideTabs.new(gs)
+	side_panel = tabs.build(col)
+	details_panel = side_panel
+	gs.game_log.build(tabs.page(SideTabs.LOG))
+	gs.details.build(tabs.page(SideTabs.DETAILS))
+	log_panel = Control.new()
+	log_panel.name = "TutorialSlot"
+	log_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_panel.visible = false
+	col.add_child(log_panel)
 	col.move_child(log_panel, 0)
+	col.move_child(side_panel, 1)
 	col.move_child(tp, col.get_child_count() - 1)
 
 
@@ -196,48 +216,14 @@ func layout(w: float, h: float) -> void:
 	side_root.scale = Vector2(gs.side_k, gs.side_k)
 	side_root.position = Vector2(w - gs.sidebar_w, 0)
 	side_root.size = Vector2(GameScreen.SIDEBAR_W, h / gs.side_k)
-	_col_h = h / gs.side_k
-	if _log_tw != null and _log_tw.is_valid():
-		_log_tw.kill()
-	log_panel.custom_minimum_size.y = log_height(_col_h, GameLog.expanded(), GameLog.hidden())
 
 
-## #48 / H11: the game log's height in a window `col_h` tall: the design's 232 px on the 1000 px frame
-## (LOG_SHARE), at least LOG_MIN_H; the taller choice LOG_SHARE_TALL (at least LOG_MIN_TALL); the
-## card details below get the rest.
-const LOG_SHARE := 0.232
-const LOG_MIN_H := 150.0
-const LOG_SHARE_TALL := 0.36
-const LOG_MIN_TALL := 240.0
-
-## Sidebar height (layout px) of the last layout, and the log's height tween.
-var _col_h: float = 0.0
-var _log_tw: Tween
-
-
-## Height of the log panel in a sidebar `col_h` tall (layout px), short or `tall`; 0 while `hidden`
-## (N batch: the panel shrinks to its header, the thin "Game log" bar, and the details take the rest).
-static func log_height(col_h: float, tall: bool = false, hidden: bool = false) -> float:
-	if hidden:
-		return 0.0
-	if tall:
-		return maxf(LOG_MIN_TALL, roundf(col_h * LOG_SHARE_TALL))
-	return maxf(LOG_MIN_H, roundf(col_h * LOG_SHARE))
-
-
-## H11: eases the log panel to the height of the viewer's choice (the "slide" motion; at once under
-## reduce motion). The log keeps following its newest line.
-func animate_log() -> void:
-	if log_panel == null or _col_h <= 0.0:
-		return
-	var to := log_height(_col_h, GameLog.expanded(), GameLog.hidden())
-	if _log_tw != null and _log_tw.is_valid():
-		_log_tw.kill()
-	if UIStyle.reduce_motion or not log_panel.is_inside_tree():
-		log_panel.custom_minimum_size.y = to
-		return
-	_log_tw = log_panel.create_tween()
-	UIStyle.tween_token(_log_tw, log_panel, "custom_minimum_size:y", to, "slide")
+## F7: true while a tutorial overlay is attached to the screen (its card then takes the tutorial slot).
+func tutorial_on() -> bool:
+	for c in gs.get_children():
+		if c is TutorialOverlay and not c.is_queued_for_deletion():
+			return true
+	return false
 
 
 ## Turn panel: whose turn, phase pips and the phase button (or the state chip while a choice is
@@ -249,8 +235,17 @@ func render_turnbar() -> void:
 	var in_game := not mv.is_empty() and stage == "game"
 	pips.visible = in_game
 	brow.visible = in_game
-	details_panel.visible = in_game or gs.details.is_drafting()
-	log_panel.visible = not mv.is_empty()
+	# F7: the details tab needs a game or a draft, the log tab a match; the panel shows while either does.
+	var details_ok := in_game or gs.details.is_drafting()
+	var log_ok := not mv.is_empty()
+	tabs.set_available(SideTabs.LOG, log_ok)
+	tabs.set_available(SideTabs.DETAILS, details_ok)
+	side_panel.visible = details_ok or log_ok
+	var tut := tutorial_on()
+	if log_panel.visible != tut:
+		log_panel.visible = tut
+		if not tut:
+			log_panel.custom_minimum_size = Vector2.ZERO
 	series_panel.visible = not in_game
 	gs.menu.update_conn()
 	var clk := DuelClock.for_view(view) if in_game else null
@@ -339,13 +334,19 @@ func render_turnbar() -> void:
 	state_arrow.visible = chip_mine
 	phase_btn.text = label.trim_suffix(" Phase")   # field.png: "GO TO BATTLE"
 	phase_btn.disabled = not ok
-	cta.set_on(chip == "" and ok and nothing_left(mv.get("actions", [])))
+	set_cta(chip == "" and ok and nothing_left(mv.get("actions", [])))
 	phase_btn.tooltip_text = tip
 	# N batch 16 Nov: the owner removed the Sneaky Snunday note ("all ATK/DEF gains and losses are
 	# reversed this turn") by the phase button; the label stays for any future turn note.
 	var note := ""
 	turn_note.text = note
 	turn_note.visible = note != ""
+
+
+## #41 / B17: shows or stops the phase button's "do this next" cue (its lines breathe in glow).
+func set_cta(on: bool) -> void:
+	cta_on = on
+	FieldButton.set_pulse(phase_btn, on)
 
 
 ## The turn panel's eyebrow for active seat `active`: "YOUR TURN", or "<NAME>'S TURN" (the opponent's, or

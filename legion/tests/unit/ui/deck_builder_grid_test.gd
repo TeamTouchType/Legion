@@ -366,16 +366,16 @@ func test_oversized_save_loads_intact_and_save_waits_until_legal() -> void:
 ## F16: a growing count never moves the deck's name (the count sits at the panel's right end).
 func test_count_growth_never_moves_the_name() -> void:
 	var db := _builder()
-	db.deck_name_edit.text = "Stable"
+	db.title_edit().set_value("Stable")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var x0 := db.deck_name_edit.get_global_rect().position.x
+	var x0 := db.title_edit().label.get_global_rect().position.x
 	db.add_card(_first(false), 9)
 	await get_tree().process_frame
-	var x1 := db.deck_name_edit.get_global_rect().position.x
+	var x1 := db.title_edit().label.get_global_rect().position.x
 	db.add_card(_first(false), 50)
 	await get_tree().process_frame
-	var x2 := db.deck_name_edit.get_global_rect().position.x
+	var x2 := db.title_edit().label.get_global_rect().position.x
 	assert_str(db.count_text()).is_equal("59")
 	assert_float(x1).is_equal(x0)
 	assert_float(x2).is_equal(x0)
@@ -403,8 +403,8 @@ func test_open_saved_copy_and_new_set_what_is_loaded() -> void:
 	assert_bool(db.save_button().disabled).is_true()      # nothing to save
 	db.start_copy("Starter (copy)", [1, 2])
 	assert_bool(db.has_saved_deck_loaded()).is_false()
-	assert_bool(db.dirty).is_true()
-	assert_bool(db.save_button().disabled).is_false()
+	assert_bool(db.dirty).is_false()   # DS2: an untouched copy has nothing to ask about...
+	assert_bool(db.save_button().disabled).is_false()   # ...but it is not saved yet
 	assert_bool(db.open_saved("No such deck")).is_false()
 
 
@@ -464,8 +464,8 @@ func test_dominant_types_ranks_by_frequency() -> void:
 	assert_array(DeckBuilder.dominant_types([fire, water, water])).is_equal(["Water", "Fire"])
 
 
-## F19: deck-construction stats show the value with its base (equal outside a match), a dynamic stat
-## reads "?"; live-match panels keep the Base line.
+## F19: deck-construction stats show the value, a dynamic stat reads "?"; owner G7 (7 Dec 2026): no base
+## line outside a game (the stats are the base); live-match panels keep it where a stat differs.
 func test_construction_stats_have_no_base_split() -> void:
 	var db := _builder()
 	var dyn := -1
@@ -479,7 +479,9 @@ func test_construction_stats_have_no_base_split() -> void:
 			plain = int(d["id"])
 	var ins := db.inspect_card(plain)
 	var info := ins.details()
-	assert_bool(info.all_text().contains("ATK %s Base %s" % [str(CardDB.get_def(plain)["atk"]), str(CardDB.get_def(plain)["atk"])])).is_true()
+	assert_bool(info.all_text().contains("ATK %s" % str(CardDB.get_def(plain)["atk"]))).is_true()
+	for b in info.find_children("*", "CardStatBox", true, false):
+		assert_str((b as CardStatBox).note_text()).is_empty()
 	assert_int(info.count_text("Base:")).is_equal(0)
 	CardInspector.close_all()
 	var ins2 := db.inspect_card(dyn)

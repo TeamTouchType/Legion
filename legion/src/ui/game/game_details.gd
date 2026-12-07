@@ -1,7 +1,8 @@
 class_name GameDetails
 extends RefCounted
-## Sidebar card-details panel (inspection only) and the own-pile list that replaces it while
-## a pile is open. Shows the clicked (selected) card, else a card opened from the game log; J4
+## Sidebar card details (inspection only) and the own-pile list that replaces them while
+## a pile is open. F7 (owner, 7 Dec 2026): they are the "Card details" tab of the sidebar's tabbed panel
+## (SideTabs), which comes forward whenever there is something to show here (subject()). Shows the clicked (selected) card, else a card opened from the game log; J4
 ## (owner, 22 Oct): never the hovered card (hover shows the card's tooltip). While drafting it
 ## lists the cards picked so far, in the same layout.
 
@@ -81,18 +82,18 @@ func _set_empty(on: bool) -> void:
 	details_frame.size_flags_vertical = Control.SIZE_FILL if on else Control.SIZE_EXPAND_FILL
 
 
-## Builds the details panel into the sidebar column and returns it.
-func build(col: VBoxContainer) -> Container:
-	var panel := GameUi.gilt_panel()
-	panel.name = "CardDetails"
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL   # F02-05 / #48: the details take the rest
-	col.add_child(panel)
+## Builds the details into `page` (the Card details tab's page of SideTabs) and returns their root.
+func build(page: Control) -> Control:
 	var dv := VBoxContainer.new()
+	dv.name = "CardDetails"
+	dv.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	dv.add_theme_constant_override("separation", 12)
-	panel.add_child(dv)
+	page.add_child(dv)
+	# F7: the tab names the card details; this title shows only over a pile or draft list ("Your Spent (5)").
 	details_title = Gilt.eyebrow("Card details", 13, Gilt.GOLD, 4.0)
 	details_title.uppercase = true
 	details_title.clip_text = true
+	details_title.visible = false
 	dv.add_child(details_title)
 	pile_head = HBoxContainer.new()
 	pile_head.add_theme_constant_override("separation", 6)
@@ -132,9 +133,13 @@ func build(col: VBoxContainer) -> Container:
 	var vb := details_scroll.get_v_scroll_bar()
 	vb.changed.connect(_update_scroll_cue)
 	vb.value_changed.connect(func(_v): _update_scroll_cue())
+	# F7: the details live in a tab page that is often hidden; the cue re-measures the scrollbar whenever
+	# it moves or the page comes back (a hidden page laid the bar out late).
+	vb.item_rect_changed.connect(scroll_cue.place)
+	page.visibility_changed.connect(func(): _update_scroll_cue.call_deferred())
 	details_view.minimum_size_changed.connect(_queue_art_fit)
 	details_scroll.resized.connect(_queue_art_fit)
-	return panel
+	return dv
 
 
 func _queue_art_fit() -> void:
@@ -224,6 +229,7 @@ func render() -> void:
 	if pile_zone != "":
 		if not pile_scroll.visible:
 			render_pile_list()
+		_sync_tabs()
 		return
 	var duid := details_uid()
 	var c := find_card(duid)
@@ -240,6 +246,7 @@ func render() -> void:
 				notes.append("Cannot %s: %s" % [verb, a["reason"]])
 	var uid_key := duid if not c.is_empty() else -1
 	var sig := "%d|%d|%d" % [uid_key, hash(c), hash(notes)]
+	_sync_tabs()
 	if sig == details_sig:
 		return
 	var same_card: bool = details_sig.begins_with("%d|" % uid_key)
@@ -253,6 +260,25 @@ func render() -> void:
 		details_view.show_card(c, notes)
 	details_scroll.set_deferred("scroll_vertical", keep)
 	_update_scroll_cue.call_deferred()
+
+
+## F7: what the details show now, for the sidebar tabs: "pile:<zone>" (a pile or the draft list),
+## "card:<uid>" (a selected or hovered card), "log:<id>" (a card opened from the log), or "" for nothing.
+func subject() -> String:
+	if pile_zone != "":
+		return "pile:" + pile_zone
+	var duid := details_uid()
+	if duid != -1 and not find_card(duid).is_empty():
+		return "card:%d" % duid
+	if not log_card.is_empty():
+		return "log:%d" % int(log_card.get("id", -1))
+	return ""
+
+
+## F7: tells the sidebar tabs the current subject (Card details comes forward for a new one).
+func _sync_tabs() -> void:
+	if gs != null and gs.sidebar != null and gs.sidebar.tabs != null:
+		gs.sidebar.tabs.sync(subject())
 
 
 ## Own pile inspection in the details panel (user feedback 2026-10-16: a scrollable list, not a
@@ -329,6 +355,7 @@ func close_pile() -> void:
 	pile_head.visible = false
 	details_scroll.visible = true
 	details_title.text = "Card details"
+	details_title.visible = false
 	details_sig = ""
 	render()
 	gs.board.render()            # drop the pile's selected brackets
@@ -362,6 +389,8 @@ func render_pile_list() -> void:
 		pile_hint.text = ""   # N batch (owner, 16 Nov): no hint line at the top of the pile viewer
 		details_title.text = "Your %s (%d)" % [PILE_NAMES.get(pile_zone, pile_zone.capitalize()), cards.size()]
 	pile_hint.visible = pile_hint.text != ""
+	details_title.visible = true
+	_sync_tabs()
 	if sig == _pile_sig:
 		return
 	_pile_sig = sig
@@ -418,6 +447,52 @@ func _reveal_pile_row(row: Control) -> void:
 		pile_scroll.ensure_control_visible(row)
 
 
+## The floating rules back of a hovered pile / draft row (null until first shown).
+var row_preview: CardWidget
+
+
+## Floats card view `c`'s rules back (DeckCardGrid.PREVIEW) left of the side panel, level with `row` and kept
+## inside the screen (owner, 7 Dec 2026: the draft pane's preview instead of the old text tooltip).
+func show_row_preview(row: Control, c: Dictionary) -> void:
+	if not is_instance_valid(row) or not row.is_inside_tree() or not gs.is_inside_tree():
+		return
+	if row_preview == null or not is_instance_valid(row_preview):
+		row_preview = CardWidget.new()
+		row_preview.name = "PileRowPreview"
+		row_preview.auto_hover = false
+		row_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_preview.top_level = true
+		row_preview.z_index = 50
+		gs.add_child(row_preview)
+	row_preview.setup(c, "big")
+	row_preview.flip_on_hover = false
+	row_preview.flip_t = 1.0
+	GameUi.resize_card(row_preview, DeckCardGrid.PREVIEW)
+	var sz := DeckCardGrid.PREVIEW
+	var panel := pile_scroll.get_global_rect() if pile_scroll != null and pile_scroll.is_inside_tree() else row.get_global_rect()
+	# Level with the row, kept within the list's height (as the draft pane's preview) and the screen.
+	var screen := gs.get_global_rect()
+	var top := maxf(panel.position.y, screen.position.y + 8.0)
+	var bottom := minf(maxf(panel.end.y, top + sz.y), screen.end.y - 8.0)
+	var y := clampf(row.get_global_rect().get_center().y - sz.y / 2.0, top, maxf(top, bottom - sz.y))
+	row_preview.global_position = Vector2(panel.position.x - sz.x - DeckCardGrid.PREVIEW_GAP, y)
+	row_preview.visible = true
+	row_preview.set_meta("row", row.get_instance_id())
+
+
+## Hides the row preview when it shows `row`'s card.
+func hide_row_preview(row: Control) -> void:
+	if row_preview == null or not is_instance_valid(row_preview):
+		return
+	if row_preview.has_meta("row") and int(row_preview.get_meta("row")) == row.get_instance_id():
+		row_preview.visible = false
+
+
+## The row preview while it shows, else null.
+func shown_row_preview() -> CardWidget:
+	return row_preview if row_preview != null and is_instance_valid(row_preview) and row_preview.visible else null
+
+
 ## One list row: small card, name, kind / cost / race·type line and the effect text; the selected
 ## row shows its actions.
 func _pile_row(c: Dictionary) -> Control:
@@ -441,8 +516,11 @@ func _pile_row(c: Dictionary) -> Control:
 	sb.content_margin_bottom = ROW_PAD - 2
 	row.add_theme_stylebox_override("panel", sb)
 	row.mouse_filter = Control.MOUSE_FILTER_STOP
-	row.tooltip_text = CardWidget.tooltip_for(c)   # P batch B1 (owner, 18 Nov): no "Right-click to inspect" line
-	row.set_meta(&"tip_card", c)   # H8: the coloured card tooltip
+	# Owner (7 Dec 2026): no text tooltip; hovering the row floats the card's rules back beside the panel, as the
+	# draft's "Your draft" cards do.
+	row.mouse_entered.connect(func(): show_row_preview(row, c))
+	row.mouse_exited.connect(func(): hide_row_preview(row))
+	row.tree_exiting.connect(func(): hide_row_preview(row))
 	var editable := pile_zone != DRAFT_ZONE   # draft picks are read-only (but can still be inspected)
 	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var pick := func():
@@ -516,8 +594,16 @@ func _pile_row(c: Dictionary) -> Control:
 		af.add_theme_constant_override("v_separation", UIStyle.sp("sm"))
 		col.add_child(af)
 		for e in buttons:
-			var b := UIStyle.primary_button(String(e["label"]), 13)
-			b.custom_minimum_size = Vector2(0, ROW_BUTTON_H)   # #92: 32 px, 8 px apart
+			# 7 Dec 2026 (F8 follow-up): the action row's Gilt box (GameActionRow.ActionButton: dark box, thin
+			# gold line, a Lucide icon, the Cinzel label), so Summon Attack / Summon Defense read the same here.
+			var b := GameActionRow.ActionButton.new(String(e["label"]), String(e["kind"]), String(e.get("stance", "")))
+			b.custom_minimum_size = Vector2(GameActionRow.label_fit_width([String(e["label"])]), ROW_BUTTON_H)   # #92: 32 px, 8 px apart
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if String(e["kind"]) == "fusion":
+				b.set_meta(Sfx.BUTTON_META, "click_primary")   # run_action plays confirm for the others
+				# B27 (owner, 7 Dec 2026, second list): the Fusion Summon button wears the game's "can act"
+				# blue glow (the cards' ready glow), breathing.
+				b.add_child(CanActRim.new())
 			b.tooltip_text = String(e["full"])
 			b.set_meta("summon_kind", String(e["kind"]))
 			b.pressed.connect(e["run"])
@@ -703,7 +789,7 @@ func _row_actions(uid: int) -> Array:
 	var out := []
 	for a in gs.action_row.actions_for_card(uid):
 		var act: Dictionary = a
-		out.append({"label": a["label"], "full": a.get("full", a["label"]), "kind": a["t"], "run": func():
+		out.append({"label": a["label"], "full": a.get("full", a["label"]), "kind": a["t"], "stance": String(a.get("stance", "")), "run": func():
 			close_pile()
 			gs.row_open = true
 			gs.action_row.run_action(uid, act)})
@@ -721,7 +807,7 @@ func extra_summons(uid: int) -> Array:
 	for a in gs.action_row.actions_for_card(uid):
 		if String(a["t"]) in ["arcane", "spirit"]:
 			var act: Dictionary = a
-			out.append({"label": a["label"], "full": a.get("full", a["label"]), "kind": a["t"], "run": func():
+			out.append({"label": a["label"], "full": a.get("full", a["label"]), "kind": a["t"], "stance": String(a.get("stance", "")), "run": func():
 				close_pile()
 				gs.row_open = true
 				gs.action_row.run_action(uid, act)})
@@ -1010,3 +1096,27 @@ class MethodTile extends PanelContainer:
 			Sfx.hover_item()
 		if _lift.is_valid() and not UIStyle.reduce_motion:
 			_lift.call(on)
+
+
+## B27 (owner, 7 Dec 2026, second list): the "can act" glow round a button (the Extra Deck list's Fusion Summon):
+## the cards' pale blue ready glow (CardOverlays.ready_glow: a crisp line on the edge, a soft falloff outside
+## and a faint rim inside), breathing on the cards' rhythm; steady under reduce motion. Click-through, drawn
+## over the button and a few px beyond it.
+class CanActRim extends Control:
+	## Corner radius (px) of the glow (the button box's 3 px corner).
+	const RADIUS := 3.0
+
+	func _init() -> void:
+		name = "CanActRim"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_READY or what == NOTIFICATION_VISIBILITY_CHANGED:
+			set_process(is_visible_in_tree() and not UIStyle.reduce_motion)
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		CardOverlays.ready_glow(self, Rect2(Vector2.ZERO, size), RADIUS, 1.0, CardOverlays.ready_pulse())

@@ -1,7 +1,11 @@
 class_name GiltButton
 extends BaseButton
 ## The Gilt button family, drawn entirely here (no theme styleboxes):
-## - "primary": the gold name-banner art behind a Cinzel label (Continue Series, Host Lobby, Go to Battle).
+## - "primary": the Gilt line button: the name-banner art (a smoky band between two gold hairlines with
+##   glowing diamonds) behind a Cinzel label (Continue Series, Start Battle, Go to Battle). Owner MM7
+##   (7 Dec 2026): at rest a muted bronze with the glow pulled in; hovering eases to the full gold art
+##   (the look it had before) over HOVER_IN; LineArt draws the art through canvas_ui_line_button.
+##   Owner B10: the label rests in warm ivory (REST_LABEL) and eases to almost white (HOVER_LABEL).
 ## - "secondary": a dark box with a thin gold line, Cinzel label, optional Lucide icon (Cancel, View Art).
 ## - "danger": a secondary in ember red (Delete).
 ## - "segment": a toggle tile of a segmented choice; the active tile is warm gold with a soft glow.
@@ -11,6 +15,14 @@ extends BaseButton
 signal hover_changed(on: bool)
 
 const KINDS := ["primary", "secondary", "danger", "segment", "ghost"]
+## The line button's rest -> hover ease and its way back (owner MM7: a smooth transition).
+const HOVER_IN := 0.22
+const HOVER_OUT := 0.28
+## The line button's label at rest (owner B10, 7 Dec 2026: the hover colour MM7 had, ivory warmed 20 %
+## toward pale gold) and hovered (almost white). field_button.gd's line buttons use the same pair.
+const REST_LABEL := Color(0.9404, 0.8918, 0.7875)
+const HOVER_LABEL := Color(0.988, 0.973, 0.933)
+const LINE_SHADER := "res://assets/shaders/canvas_ui_line_button.gdshader"
 
 var kind := "secondary":
 	set(v):
@@ -58,9 +70,18 @@ var min_width := 0.0:
 		min_width = v
 		_refit()
 var hover := false
+## Primary only: the art layer (drawn behind the label; null for the other kinds).
+var line_art: LineArt
 var _down := false
 var _hover_k := 0.0
 var _tw: Tween
+## Extra click and hover area around the button, px each side (x, y): the button looks the same size but
+## takes the pointer from further out (owner B11, 7 Dec 2026). The parent must not clip its children.
+var hit_margin := Vector2.ZERO
+
+
+func _has_point(p: Vector2) -> bool:
+	return Rect2(-hit_margin, size + hit_margin * 2.0).has_point(p)
 
 
 func _init(p_text: String = "", p_kind: String = "secondary", p_icon: String = "", p_size: int = -1) -> void:
@@ -114,8 +135,20 @@ func _set_hover(on: bool) -> void:
 	if _tw != null and _tw.is_valid():
 		_tw.kill()
 	_tw = create_tween()
-	_tw.tween_method(func(k): _hover_k = k; queue_redraw(), _hover_k, 1.0 if on else 0.0,
-		UIStyle.dur(0.12 if on else 0.18))
+	var d := (HOVER_IN if on else HOVER_OUT) if kind == "primary" else (0.12 if on else 0.18)
+	_tw.tween_method(func(k): _hover_k = k; queue_redraw(), _hover_k, 1.0 if on else 0.0, UIStyle.dur(d))
+	if kind == "primary":
+		_tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+## The line button's label colour at hover state `k` (0 rest .. 1 hovered; owner B10).
+static func line_label_color(k: float) -> Color:
+	return REST_LABEL.lerp(HOVER_LABEL, clampf(k, 0.0, 1.0))
+
+
+## 0 at rest .. 1 hovered (the eased hover state the button draws).
+func hover_k() -> float:
+	return _hover_k
 
 
 func _font() -> Font:
@@ -148,7 +181,8 @@ func _label_color() -> Color:
 	var on := button_pressed and toggle_mode
 	match kind:
 		"primary":
-			return Gilt.IVORY.lerp(Gilt.GOLD_L, _hover_k * 0.6)
+			# B10: warm ivory at rest, almost white once hovered.
+			return GiltButton.line_label_color(_hover_k)
 		"segment":
 			return Gilt.GOLD_L if on else Gilt.MUTED.lerp(Gilt.PARCH, _hover_k)
 		"danger":
@@ -164,10 +198,7 @@ func _draw() -> void:
 	var on := button_pressed and toggle_mode
 	match kind:
 		"primary":
-			var t := Gilt.part("name_bg")
-			if t != null:
-				var m := 1.0 + 0.18 * _hover_k - (0.12 if _down else 0.0)
-				GiltDraw.tex(self, t, r, Color(m, m, m, a))
+			_sync_line_art(a)
 		"segment":
 			if on:
 				GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.25 * a), 12.0, 0.0, 3.0)
@@ -188,6 +219,21 @@ func _draw() -> void:
 					Color(0.91, 0.34, 0.29) if kind == "danger" else Gilt.GOLD)
 			GiltDraw.box(self, r, Color.TRANSPARENT, Color(edge, edge.a * a).lerp(Color(edge_hi, edge_hi.a * a), _hover_k), 3.0)
 	_draw_label(r, a)
+
+
+## Primary: makes sure the art layer exists and hands it the hover, press and disabled state.
+func _sync_line_art(a: float) -> void:
+	if line_art == null:
+		line_art = LineArt.new()
+		add_child(line_art, false, Node.INTERNAL_MODE_FRONT)
+	line_art.set_state(_hover_k, 1.0 + 0.06 * _hover_k - (0.12 if _down else 0.0), a)
+
+
+func _notification(what: int) -> void:
+	# A kind change away from primary drops the art layer.
+	if what == NOTIFICATION_DRAW and kind != "primary" and line_art != null:
+		line_art.queue_free()
+		line_art = null
 
 
 ## Left-to-right gold wash over a box (the design's linear-gradient(90deg, #D4AF6A33, #D4AF6A14)).
@@ -225,3 +271,33 @@ func _draw_label(r: Rect2, a: float) -> void:
 	var sh := 0.85 if kind == "primary" else 0.0
 	# Tracking adds space after the last glyph too: nudge right by half of it so the label looks centred.
 	GiltDraw.text(self, f, Vector2(x + (track / 2.0 if kind != "ghost" else 0.0), y), s, font_size, col, sh * a)
+
+
+## The line button's art (card part name_bg) behind the button's own drawing (show_behind_parent), through
+## the canvas_ui_line_button shader: rest look at hover 0, the painted art at 1 (owner MM7).
+class LineArt extends Control:
+	var _mat: ShaderMaterial
+
+	func _init() -> void:
+		name = "LineArt"
+		show_behind_parent = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_mat = ShaderMaterial.new()
+		_mat.shader = load(GiltButton.LINE_SHADER)
+		material = _mat
+
+	## `hover` 0..1, `bright` the press dip / hover lift, `alpha` the disabled fade.
+	func set_state(hover: float, bright: float, alpha: float) -> void:
+		_mat.set_shader_parameter("hover", hover)
+		_mat.set_shader_parameter("bright", bright)
+		_mat.set_shader_parameter("alpha", alpha)
+
+	## The shader's current value of `param` (tests).
+	func param(p: String) -> Variant:
+		return _mat.get_shader_parameter(p)
+
+	func _draw() -> void:
+		var t := Gilt.part("name_bg")
+		if t != null:
+			GiltDraw.tex(self, t, Rect2(Vector2.ZERO, size))

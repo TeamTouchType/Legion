@@ -20,6 +20,14 @@ const FORM_AT := 0.35
 const REAR_AT := 0.95
 const STRIKE_AT := 1.3
 const IMPACT_AT := 1.48
+## Seconds into serpent_strike.wav of its strike (the cue starts this long before STRIKE_AT, unscaled).
+const STRIKE_CUE_LEAD := 0.05
+## Seconds between the Serpent cards rising (each one's slot cracks with its own destroy cue). Item 5 (7 Dec
+## audit): at 0.06 s the second crack fell inside Sfx's MIN_INTERVAL_MS same-name limit and was dropped; at
+## 0.1 s both cracks play at normal speed, with a frame of slack (CUE_SLACK_MS).
+const MERGE_STAGGER := 0.1
+## Milliseconds of frame jitter allowed for on top of Sfx.MIN_INTERVAL_MS (tween callbacks land on frames).
+const CUE_SLACK_MS := 20
 ## Seconds of the calm (reduced motion) variant.
 const CALM_LEN := 0.9
 ## Water colours of the spirit.
@@ -30,6 +38,25 @@ const DEEP := Color("0b3d66")
 ## Seconds the set piece holds the rest of its batch.
 static func length_for() -> float:
 	return CALM_LEN if UIStyle.reduce_motion else LEN
+
+
+## The serpent_strike cue at `scale` real seconds per animation second (FxPlayer.cue_start): its strike
+## lands on STRIKE_AT.
+static func strike_cue(scale: float = 1.0) -> Vector2:
+	return FxPlayer.cue_start(STRIKE_AT, STRIKE_CUE_LEAD, scale)
+
+
+## Seconds (before UIStyle.dur) the Serpent card `i` (0 = the first) waits before it rises.
+static func merge_delay(i: int) -> float:
+	return float(i) * MERGE_STAGGER
+
+
+## True when the Serpent card `i` plays its own destroy cue as its slot cracks, at `scale` real seconds
+## per animation second (FxPlayer.time_scale). The first card always does; the others only while the cracks
+## stay further apart than Sfx's same-name limit. Sped up beyond that (fast animations, catch-up) only the
+## first crack sounds, deliberately, instead of leaving the limiter to drop cues by frame timing.
+static func destroy_cue_plays(i: int, scale: float = 1.0) -> bool:
+	return i == 0 or MERGE_STAGGER * scale * 1000.0 >= float(Sfx.MIN_INTERVAL_MS + CUE_SLACK_MS)
 
 
 ## The Serpent strike in `events`, or {}: an HP loss of one player directly followed by the destruction of
@@ -130,18 +157,19 @@ func play(info: Dictionary, events: Array, prev_mv: Dictionary, lethal: Dictiona
 	ta.chain().tween_callback(func():
 		_fx.free_node(art)
 		_fx.free_node(glow))
+	var scale := _fx.time_scale()
 	for i in ghosts.size():
-		_rise_and_merge(ghosts[i], slots[i], coil, float(i) * 0.06, p)
+		_rise_and_merge(ghosts[i], slots[i], coil, merge_delay(i), p, destroy_cue_plays(i, scale))
+	_fx.cue_at("serpent_strike", strike_cue(scale), 0.0)
 	var ti := _fx.new_tween()
-	ti.tween_interval(UIStyle.dur(STRIKE_AT - 0.05))
-	ti.tween_callback(func(): Sfx.play("serpent_strike", 0.0, 0.0))
-	ti.tween_interval(UIStyle.dur(IMPACT_AT - STRIKE_AT + 0.05))
+	ti.tween_interval(UIStyle.dur(IMPACT_AT))
 	ti.tween_callback(_impact.bind(pl, plate_c, int(info["d"]), reach, lethal))
 
 
 ## One Serpent card: glows and lifts out of its slot (a water ring at its foot), then spirals up into the
-## coil, shrinking and dissolving into the forming serpent, while its slot cracks and its remains fall to Spent.
-func _rise_and_merge(g: CardWidget, slot_c: Vector2, coil: Vector2, delay: float, p: int) -> void:
+## coil, shrinking and dissolving into the forming serpent, while its slot cracks (with the destroy cue when
+## `cue`) and its remains fall to Spent.
+func _rise_and_merge(g: CardWidget, slot_c: Vector2, coil: Vector2, delay: float, p: int, cue: bool = true) -> void:
 	g.pivot_offset = g.size / 2.0
 	g.fx_glow = Color(WATER, 0.0)
 	var mat := ShaderMaterial.new()
@@ -179,7 +207,8 @@ func _rise_and_merge(g: CardWidget, slot_c: Vector2, coil: Vector2, delay: float
 	tw.parallel().tween_property(g, "scale", Vector2(1.1, 1.1), UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
 		# The slot it left: cracks, embers and the remains dropping to the Spent pile (the destruction).
-		Sfx.play("destroy", -4.0, 0.06)
+		if cue:
+			Sfx.play("destroy", -4.0, 0.06)
 		var cr := FxSigil.new()
 		cr.kind = "crack"
 		cr.col = WATER

@@ -4,13 +4,22 @@ Run:  uv run --no-project --with pillow --with numpy python -I tools/card_parts/
           [--src ~/Pictures/legion/card-elements] [--pennant <crimson pennant png>] [--override <dir>] \
           [--only border,name_bg,...]
 `--only` rebuilds just the named parts (and their tinted variants), leaving every other file as it is.
+`--retint` re-tints the category variants from the base parts already in the output folder (border.png,
+name_bg.png, category_line.png) without rebuilding those bases. The shipped bases are the design's exact crops
+(built with `--override`), so a colour change (owner, 7 Dec 2026, G9: Fusion purple, Arcane blue) re-tints
+them rather than re-cropping the sources. 7 Dec 2026 build:
+    build_card_parts.py --retint --only cost_gem_arcane,pennant,race,type
 
 Writes legion/assets/art/card_parts/:
 - trimmed parts (alpha bounding box): border, name_bg, category_line, cost_gem, cost_gem_fusion,
-  cost_gem_spirit, atk_badge, def_badge, type_ring, pennant (crimson), pennant_plain (grey, no race);
+  cost_gem_spirit, cost_gem_arcane (the grey stone rune, owner 7 Dec 2026, O20), atk_badge, def_badge,
+  type_ring, pennant and pennant_plain (both the owner's grey race pennant: owner, 7 Dec 2026, O22 "the race
+  pennant on cards is grey, not red"; `--pennant` still overrides pennant.png with another cloth);
 - tinted variants of the parts that follow the card category (border, name_bg, category_line):
   <part>_<category>.png for spell, trap, power, fusion, arcane, spirit (units/basics stay gold);
-- race/<race>.png and type/<type>.png icons, trimmed and fitted into a square.
+- race/<race>.png and type/<type>.png icons, cleaned (clean_icon: the near-invisible haze and stray specks
+  some sources carry are cleared, so the trim frames the glyph itself: O21, the Warrior helmet sat ~10% left
+  of centre because specks widened its box), trimmed and fitted centred into a square.
 
 The border's gilt line is thickened by BORDER_GROW texture px (owner, 6 Dec 2026: "coloured borders slightly
 thicker"; ~1.5x the line's coverage, so ~1.5x its visible weight at every card size) before it is tinted.
@@ -30,14 +39,15 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "legion", "assets", "art", "card_parts")
 
-# Owner, 5 Dec 2026: Spell green, Trap red, Power light blue, Fusion dark blue, Arcane purple, Spirit white.
-# Values are the existing UIStyle.CATEGORY_COLORS lifted for thin gilt lines (a 1 px line in 2747a8 vanishes).
+# Owner, 5 Dec 2026: Spell green, Trap red, Power light blue, Spirit white; owner, 7 Dec 2026 (G9): Fusion
+# purple and Arcane blue (the two swapped). Values are Gilt.CATEGORY_COLORS (UIStyle's lifted for thin gilt
+# lines: a 1 px line in the darker UIStyle blue vanishes).
 TINTS = {
     "spell": (63, 179, 96),
     "trap": (208, 72, 60),
     "power": (110, 198, 240),
-    "fusion": (70, 104, 222),
-    "arcane": (155, 95, 230),
+    "fusion": (155, 95, 230),
+    "arcane": (70, 104, 222),
     "spirit": (232, 234, 240),
 }
 TINTED_PARTS = ["border", "name_bg", "category_line"]
@@ -53,10 +63,12 @@ PARTS = {
     "cost_gem": ("card-parts/cost-gem.png", 512),
     "cost_gem_fusion": ("card-parts/fusion-cost-gem.png", 512),
     "cost_gem_spirit": ("card-parts/spirit-cost-gem.png", 512),
+    "cost_gem_arcane": ("card-parts/arcane-cost-gem.png", 512),
     "atk_badge": ("card-parts/atk-icon.png", 512),
     "def_badge": ("card-parts/def-icon.png", 512),
     "type_ring": ("card-parts/type-icon.png", 384),
     "pennant_plain": ("card-parts/race-pennant.png", 512),
+    "pennant": ("card-parts/race-pennant.png", 512),
 }
 RACES = ["beast", "dragon", "god", "mage", "monster", "warrior"]
 TYPES = ["dark", "earth", "fire", "light", "lightning", "physical", "water"]
@@ -85,6 +97,24 @@ def square(im: Image.Image, side: int) -> Image.Image:
     out = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     out.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
     return out
+
+
+def clean_icon(im: Image.Image, floor: int = 24, core: int = 128, pad: int = 8) -> Image.Image:
+    """A glyph with its haze and specks cleared: alpha at or under `floor` (an invisible shadow remnant or
+    noise) becomes 0, and everything outside the box of the solid glyph (alpha >= `core`), grown by `pad`
+    px for its anti-aliased edge, is cleared. trim() then frames the glyph itself, so square() centres it."""
+    arr = np.asarray(im.convert("RGBA")).copy()
+    a = arr[:, :, 3]
+    a[a <= floor] = 0
+    ys, xs = np.where(a >= core)
+    if len(xs):
+        x0, x1 = max(0, xs.min() - pad), min(a.shape[1], xs.max() + 1 + pad)
+        y0, y1 = max(0, ys.min() - pad), min(a.shape[0], ys.max() + 1 + pad)
+        keep = np.zeros_like(a, dtype=bool)
+        keep[y0:y1, x0:x1] = True
+        a[~keep] = 0
+    arr[:, :, 3] = a
+    return Image.fromarray(arr, "RGBA")
 
 
 def strip_halo(im: Image.Image) -> Image.Image:
@@ -158,10 +188,14 @@ def main() -> int:
     ap.add_argument("--override", default="", help="folder of already-trimmed parts, by source file name, that "
                     "replace the originals (the exact crops the design HTML uses, so the design rects fit)")
     ap.add_argument("--only", default="", help="comma-separated part names to rebuild (default: every part)")
+    ap.add_argument("--retint", action="store_true", help="re-tint the category variants from the base parts "
+                    "already in the output folder (keeps their design crops)")
+    ap.add_argument("--out", default=OUT, help="output folder (default: legion/assets/art/card_parts)")
     a = ap.parse_args()
+    out_dir = a.out
     only = {n.strip() for n in a.only.split(",") if n.strip()}
-    os.makedirs(os.path.join(OUT, "race"), exist_ok=True)
-    os.makedirs(os.path.join(OUT, "type"), exist_ok=True)
+    os.makedirs(os.path.join(out_dir, "race"), exist_ok=True)
+    os.makedirs(os.path.join(out_dir, "type"), exist_ok=True)
     built: dict[str, Image.Image] = {}
     for name, (rel, longest) in PARTS.items():
         if only and name not in only:
@@ -174,33 +208,37 @@ def main() -> int:
         if name == "border":
             im = grow_line(im, BORDER_GROW)
         built[name] = im
-        im.save(os.path.join(OUT, name + ".png"), optimize=True)
+        im.save(os.path.join(out_dir, name + ".png"), optimize=True)
     if a.pennant and (not only or "pennant" in only):
         im = trim(Image.open(a.pennant))
         # Same frame as the plain pennant so either drops into one rect.
         im = im.resize(built["pennant_plain"].size, Image.LANCZOS)
-        im.save(os.path.join(OUT, "pennant.png"), optimize=True)
+        im.save(os.path.join(out_dir, "pennant.png"), optimize=True)
+    if a.retint:
+        for part in TINTED_PARTS:
+            if part not in built:
+                built[part] = Image.open(os.path.join(out_dir, part + ".png")).convert("RGBA")
     for part in TINTED_PARTS:
         if part not in built:
             continue
         for cat, rgb in TINTS.items():
-            tint(built[part], rgb).save(os.path.join(OUT, f"{part}_{cat}.png"), optimize=True)
+            tint(built[part], rgb).save(os.path.join(out_dir, f"{part}_{cat}.png"), optimize=True)
     if only and not only & {"race", "type"}:
-        print("wrote", OUT, sorted(built))
+        print("wrote", out_dir, sorted(built))
         return 0
     for r in RACES:
         p = os.path.join(a.src, "race-icons", r + ".png")
         if not os.path.exists(p):
             print("missing race icon", r, file=sys.stderr)
             continue
-        im = Image.open(p)
-        if r == "god":
-            im = strip_halo(im)
-        square(trim(im), 256).save(os.path.join(OUT, "race", r + ".png"), optimize=True)
+        # Owner, 7 Dec 2026 (O23): god.png is the new God glyph without its shadow (the old one needed
+        # strip_halo for the grey disc behind it); every icon goes through clean_icon alone now.
+        im = clean_icon(Image.open(p))
+        square(trim(im), 256).save(os.path.join(out_dir, "race", r + ".png"), optimize=True)
     for t in TYPES:
-        im = Image.open(os.path.join(a.src, "type-icons", t + ".png"))
-        square(trim(im), 256).save(os.path.join(OUT, "type", t + ".png"), optimize=True)
-    print("wrote", OUT)
+        im = clean_icon(Image.open(os.path.join(a.src, "type-icons", t + ".png")))
+        square(trim(im), 256).save(os.path.join(out_dir, "type", t + ".png"), optimize=True)
+    print("wrote", out_dir)
     return 0
 
 

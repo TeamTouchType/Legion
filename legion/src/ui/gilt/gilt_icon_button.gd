@@ -2,7 +2,8 @@ class_name GiltIconButton
 extends BaseButton
 ## A bare Lucide icon that acts as a button (no box): the main menu's settings gear, the settings
 ## screen's speaker (mute) toggle. Muted at rest, pale gold on hover; a toggle can show another icon
-## while pressed (`icon_on`, e.g. "volume-x" for a muted speaker) in `color_on`.
+## while pressed (`icon_on`, e.g. "volume-x" for a muted speaker) in `color_on`. `held` keeps the hover
+## look while the button's popup is open (owner O30, 7 Dec 2026: GiltDropdown sets it).
 
 var icon_name := "settings":
 	set(v):
@@ -18,6 +19,23 @@ var color := Gilt.MUTED
 var color_hover := Gilt.GOLD_L
 var color_on := Gilt.DIM
 var _hover := false
+## Shown hovered whatever the pointer does (its popup is open, O30).
+var held := false:
+	set(v):
+		held = v
+		queue_redraw()
+## Extra click and hover area around the button, px each side (x, y): the button looks the same size but
+## takes the pointer from further out (owner B11, 7 Dec 2026). The parent must not clip its children.
+var hit_margin := Vector2.ZERO
+
+
+func _has_point(p: Vector2) -> bool:
+	return Rect2(-hit_margin, size + hit_margin * 2.0).has_point(p)
+
+
+## True while the icon shows its hover look (pointer over it, or held by its open popup).
+func lit() -> bool:
+	return _hover or held
 
 
 func _init(p_icon: String = "settings", p_px: float = 20.0, p_toggle: bool = false, p_icon_on: String = "") -> void:
@@ -40,11 +58,11 @@ func _draw() -> void:
 	if ic == null:
 		return
 	var col := color_on if on else color
-	if _hover:
+	if lit():
 		col = color_hover
 	if disabled:
 		col.a *= 0.4
 	var r := Rect2((size - Vector2(px, px)) / 2.0, Vector2(px, px))
-	if _hover:
+	if lit():
 		draw_circle(size / 2.0, px * 0.72, Color(Gilt.GOLD, 0.08))
 	draw_texture_rect(ic, r, false, col)

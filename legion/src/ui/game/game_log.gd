@@ -1,10 +1,12 @@
 class_name GameLog
 extends RefCounted
-## Sidebar game log (Gilt field, owner 5 Dec 2026; field.png / fieldlib `sideLog`): a framed Gilt panel
-## with the "GAME LOG" eyebrow and its Hide toggle, turn separators ("TURN 1 · YOU" between faded gold
-## lines) and icon-led entries in EB Garamond (a gem for AP, layers for draws, sparkles for summons, a
-## spark for triggers...). Appends only new entries of the current game, colours lines by kind and turns
-## card names into links that open the card's details.
+## Sidebar game log (Gilt field, owner 5 Dec 2026; field.png / fieldlib `sideLog`): turn separators
+## ("TURN 1 · YOU" between faded gold lines) and icon-led entries in EB Garamond (a gem for AP, layers for
+## draws, sparkles for summons, a spark for triggers...). Appends only new entries of the current game,
+## colours lines by kind and turns card names into links that open the card's details.
+## F7 (owner, 7 Dec 2026): the log is the "Game log" tab of the sidebar's tabbed panel (SideTabs), so it
+## has no panel, header, size toggle or Hide button of its own any more: it fills its tab's page (B20, owner
+## 7 Dec 2026: its tab carries no new-lines dot).
 
 ## Entries shown when (re)attaching; the full history is one click away.
 const LOG_BACKFILL := 100
@@ -17,8 +19,8 @@ const CROWN_PX := 15
 
 ## The host screen this component works on.
 var gs: GameScreen
-## Panel holding the log.
-var panel: Container
+## The log's root in its tab page (the well).
+var panel: Control
 ## Rich text label showing the game log.
 var label: RichTextLabel
 
@@ -36,44 +38,15 @@ func _init(screen: GameScreen) -> void:
 	gs = screen
 
 
-## Builds the log panel into the sidebar column and returns it.
-func build(col: VBoxContainer) -> Container:
-	panel = GameUi.gilt_panel()
-	panel.name = "GameLog"
-	panel.size_flags_vertical = Control.SIZE_FILL   # #48: a fixed share of the sidebar (GameSidebar.log_height)
-	col.add_child(panel)
-	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 10)
-	panel.add_child(lv)
-	# H11 / N batch: the header carries the size toggle and the Hide / Show toggle at its right.
-	var head := HBoxContainer.new()
-	head.name = "LogHead"
-	head.add_theme_constant_override("separation", 6)
-	lv.add_child(head)
-	var title := GameUi.gilt_header("Game log")
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	toggle = LogToggle.new(GameLog.expanded())
-	toggle.name = "LogToggle"
-	toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	toggle.pressed.connect(func(): set_expanded(not GameLog.expanded()))
-	head.add_child(toggle)
-	# N batch (owner, 16 Nov): Hide folds the log to its header; Show brings it back (field.png "Hide ^").
-	hide_btn = FieldButton.ghost("Hide", 13)
-	hide_btn.name = "LogHide"
-	hide_btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hide_btn.add_theme_constant_override("h_separation", 8)
-	hide_btn.custom_minimum_size = Vector2(0, 22)
-	hide_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hide_btn.set_meta(Sfx.BUTTON_META, "none")   # set_hidden plays toggle_on / toggle_off
-	hide_btn.pressed.connect(func(): set_hidden(not GameLog.hidden()))
-	head.add_child(hide_btn)
+## Builds the log into `page` (the Game log tab's page of SideTabs) and returns its root.
+func build(page: Control) -> Control:
 	# The entries sit on the panel itself (no inner well).
 	var lbg := PanelContainer.new()
 	lbg.name = "LogWell"
 	lbg.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	lbg.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lv.add_child(lbg)
+	page.add_child(lbg)
+	panel = lbg
 	well = lbg
 	label = RichTextLabel.new()
 	var tsb := StyleBoxEmpty.new()
@@ -109,8 +82,7 @@ func build(col: VBoxContainer) -> Container:
 	var vs := label.get_v_scroll_bar()
 	vs.value_changed.connect(func(v: float) -> void: top_fade.visible = v > 0.5)
 	top_fade.visible = false
-	_apply_hidden()
-	return panel
+	return lbg
 
 
 ## Entry text size (field.png: EB Garamond 13.5 / 18).
@@ -121,167 +93,17 @@ const ICON_PX := 12
 
 ## The ink fade over the top of the log text (visible while the log is scrolled down).
 var top_fade: Control
-## H11: the collapse / expand button in the log header.
-var toggle: LogToggle
-## N batch: the Hide / Show button in the log header, and the log's body (hidden with the log).
-var hide_btn: Button
+## The log's body (the well holding the entries).
 var well: Control
 
 
-# ---------------------------------------------------------------- N batch: hide the log
-## Settings key of the hidden-log choice (same file and section as SIZE_KEY). Shown by default.
-const HIDDEN_KEY := "log_hidden"
-static var _hidden: bool = false
-static var _hidden_loaded: bool = false
-
-
-## True while the viewer has hidden the game log (a thin "Game log" bar with a Show button).
-static func hidden() -> bool:
-	if not _hidden_loaded:
-		_hidden_loaded = true
-		var cf := ConfigFile.new()
-		if cf.load(settings_path()) == OK:
-			_hidden = bool(cf.get_value(SIZE_SECTION, HIDDEN_KEY, false))
-	return _hidden
-
-
-## Records the viewer's hidden-log choice (and saves it when `persist`), keeping the file's other
-## sections and keys.
-static func store_hidden(on: bool, persist: bool = true) -> void:
-	_hidden = on
-	_hidden_loaded = true
-	if not persist:
-		return
-	var cf := ConfigFile.new()
-	cf.load(settings_path())
-	cf.set_value(SIZE_SECTION, HIDDEN_KEY, on)
-	cf.save(settings_path())
-
-
-## Hides the log to its thin bar (`on`) or shows it again: saves the choice, plays toggle_off /
-## toggle_on and eases the panel to its new height (GameSidebar.animate_log); the panels below take
-## the freed height. `persist` false leaves the saved choice alone (screenshots, tests).
-func set_hidden(on: bool, persist: bool = true) -> void:
-	if on == GameLog.hidden():
-		return
-	GameLog.store_hidden(on, persist)
-	Sfx.play("toggle_off" if on else "toggle_on")
-	_apply_hidden()
-	if gs != null and gs.sidebar != null:
-		gs.sidebar.animate_log()
-
-
-## Shows the header controls and the well for the current hidden-log choice.
-func _apply_hidden() -> void:
-	var h := GameLog.hidden()
-	if well != null:
-		well.visible = not h
-	if toggle != null:
-		toggle.visible = not h
-	if hide_btn != null:
-		hide_btn.text = "Show" if h else "Hide"
-		hide_btn.icon = Gilt.icon_tex("chevron-down" if h else "chevron-up", 14, Gilt.GOLD)
-		hide_btn.tooltip_text = "Show the game log" if h else "Hide the game log to its header"
-
-
-# ---------------------------------------------------------------- H11 log size
-## Settings section and key of the log size choice (kept in the UI settings file, beside [ui]).
-const SIZE_SECTION := "layout"
-const SIZE_KEY := "log_expanded"
-## Automated runs (GdUnit, -s drivers, --*-shots) keep the choice in this file instead.
+## Where the sidebar's layout choices (SideTabs' chosen tab) are saved: the UI settings file, or a test file in
+## automated runs.
 const TEST_SETTINGS_PATH := "user://test_ui_layout.cfg"
-static var _expanded: bool = false
-static var _expanded_loaded: bool = false
 
 
-## Where the log size choice is saved: the UI settings file, or a test file in automated runs.
 static func settings_path() -> String:
 	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else UIStyle.SETTINGS_PATH
-
-
-## True while the viewer has chosen the tall game log (the short one is the default).
-static func expanded() -> bool:
-	if not _expanded_loaded:
-		_expanded_loaded = true
-		var cf := ConfigFile.new()
-		if cf.load(settings_path()) == OK:
-			_expanded = bool(cf.get_value(SIZE_SECTION, SIZE_KEY, false))
-	return _expanded
-
-
-## Records the viewer's log size choice (and saves it when `persist`), keeping the file's other
-## sections.
-static func store_expanded(on: bool, persist: bool = true) -> void:
-	_expanded = on
-	_expanded_loaded = true
-	if not persist:
-		return
-	var cf := ConfigFile.new()
-	cf.load(settings_path())
-	cf.set_value(SIZE_SECTION, SIZE_KEY, on)
-	cf.save(settings_path())
-
-
-## Switches the log between its short and tall size: saves the choice, plays toggle_on / toggle_off,
-## turns the chevron and eases the panel to its new height (GameSidebar.animate_log; instant under
-## reduce motion). `persist` false leaves the saved choice alone (screenshots, tests).
-func set_expanded(on: bool, persist: bool = true) -> void:
-	if on == GameLog.expanded():
-		return
-	GameLog.store_expanded(on, persist)
-	Sfx.play("toggle_on" if on else "toggle_off")
-	if toggle != null and is_instance_valid(toggle):
-		toggle.set_open(on)
-	if gs != null and gs.sidebar != null:
-		gs.sidebar.animate_log()
-
-
-## H11: the log header's size button: a double chevron in gold (no box), pointing down while the log is
-## short (more to show) and up while it is tall; it turns over on a toggle. A JuicyButton (hover lift,
-## press, the shared hover cue); the click sound is the toggle's.
-class LogToggle extends JuicyButton:
-	const SIZE := Vector2(22, 22)
-	## 0 = chevrons down (short log), 1 = up (tall log); eased by set_open.
-	var turn: float = 0.0:
-		set(v):
-			turn = v
-			queue_redraw()
-	var open := false
-
-	func _init(is_open: bool = false) -> void:
-		super()
-		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		custom_minimum_size = SIZE
-		focus_mode = Control.FOCUS_NONE
-		set_meta(Sfx.BUTTON_META, "none")   # set_expanded plays toggle_on / toggle_off
-		open = is_open
-		turn = 1.0 if is_open else 0.0
-		_tip()
-
-	## Shows the tall (`on`) or short state, turning the chevrons (instant under reduce motion).
-	func set_open(on: bool) -> void:
-		open = on
-		_tip()
-		var to := 1.0 if on else 0.0
-		if UIStyle.reduce_motion or not is_inside_tree():
-			turn = to
-			return
-		var tw := UIStyle.restart_tween(self, &"turn_tw")
-		UIStyle.tween_token(tw, self, "turn", to, "slide")
-
-	func _tip() -> void:
-		tooltip_text = "Show less of the game log" if open else "Show more of the game log"
-
-	func _draw() -> void:
-		super()
-		var c := size / 2.0
-		var w := 4.5
-		var h := 2.6 * cos(turn * PI)   # +: pointing down, -: pointing up
-		var col := Gilt.GOLD_L if _hover else Gilt.GOLD
-		for dy in [-3.0, 3.0]:
-			var o := c + Vector2(0, dy)
-			draw_polyline(PackedVector2Array([o + Vector2(-w, -h), o + Vector2(0, h), o + Vector2(w, -h)]), col, 1.4, true)
 
 
 class TopFade extends Control:

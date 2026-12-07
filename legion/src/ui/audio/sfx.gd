@@ -56,6 +56,8 @@ const NAMES: PackedStringArray = [
 	"draft_hover",
 	# M batch (owner, 10 Nov): the Arcane and Spirit set pieces as one long cue each (build, impact, tail).
 	"arcane_full", "spirit_full",
+	# Owner (7 Dec): a Power's flourish, straight after its card_play (FxPlayer).
+	"power_play",
 ]
 ## F22 / F25: UI sounds. One user action makes exactly one UI sound: within one frame only the request
 ## with the highest priority plays (a later, higher one stops the earlier voice, a lower or equal one is
@@ -166,6 +168,18 @@ static func play(name: String, volume_db: float = 0.0, pitch_jitter: float = 0.0
 		_play_ui(name, volume_db, pitch_jitter)
 		return
 	_start(name, volume_db, pitch_jitter)
+
+
+## Plays game sound `name` at `volume_db` from `from_sec` seconds into its file, at normal speed and pitch
+## (7 Dec audit, item 6: a set-piece cue whose animation is sped up starts further in, so its impact still
+## lands on the visual; FxPlayer.cue_start). `from_sec` <= 0 is play() without pitch jitter.
+static func play_from(name: String, volume_db: float, from_sec: float) -> void:
+	if from_sec <= 0.0 or UI_PRIORITY.has(name):
+		play(name, volume_db, 0.0)
+		return
+	if name == "" or not NAMES.has(name):
+		return
+	_start(name, volume_db, 0.0, true, from_sec)
 
 
 ## F22 / F25: the coalescing decision for UI sound `name` requested in process frame `frame`: PLAY (first
@@ -303,6 +317,7 @@ static func install_button_sounds() -> void:
 	if tree.root != null:
 		_wire_tree(tree.root)
 	install_focus_watch()
+	TooltipGuard.install()   # 7 Dec 2026 (O9): a tooltip never sits under the pointer and eats its click
 
 
 static func _wire_tree(n: Node) -> void:
@@ -383,7 +398,7 @@ static func popup_hover(pm: PopupMenu, row: int) -> bool:
 	return hover_at(Time.get_ticks_msec())
 
 
-static func _start(name: String, volume_db: float, pitch_jitter: float, limit: bool = true) -> AudioStreamPlayer:
+static func _start(name: String, volume_db: float, pitch_jitter: float, limit: bool = true, from_sec: float = 0.0) -> AudioStreamPlayer:
 	if not _loaded:
 		load_settings()
 	if _muted:
@@ -399,7 +414,7 @@ static func _start(name: String, volume_db: float, pitch_jitter: float, limit: b
 	voice.stream = stream
 	voice.volume_db = volume_db
 	voice.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
-	voice.play()
+	voice.play(maxf(from_sec, 0.0))
 	debug_played.append(name)
 	if debug_played.size() > 200:
 		debug_played.remove_at(0)
@@ -626,6 +641,12 @@ static func asset_path(name: String) -> String:
 ## True when sound `name` has an asset file (tests and QA).
 static func has_asset(name: String) -> bool:
 	return asset_path(name) != ""
+
+
+## Seconds of sound `name`'s file (its fallback's when it has none), or 0 when it has no file.
+static func length_of(name: String) -> float:
+	var s := _stream_for(name)
+	return s.get_length() if s != null else 0.0
 
 
 static func _stream_for(name: String) -> AudioStream:

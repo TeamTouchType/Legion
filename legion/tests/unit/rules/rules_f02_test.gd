@@ -26,12 +26,13 @@ func _opt_preview(m: MatchEngine, target: int) -> Dictionary:
 
 # B3 (owner feedback 2026-10-20) replaced F02-02's Summon Attack / Summon Defense pair with one
 # Summon button: the unit enters in Attack stance and To Defense changes it afterwards.
+# F8 (owner, 7 Dec 2026): the pair is back.
 
-func test_f02_02_hand_unit_offers_one_summon_button() -> void:
+func test_f02_02_hand_unit_offers_summon_attack_and_summon_defense() -> void:
 	var m := TB.make()
 	var u := TB.card(m, 0, TB.WATER)
 	var labels := _actions(m, 0, u).map(func(a): return a["label"])
-	assert_array(labels).contains_exactly(["Summon"])
+	assert_array(labels).contains_exactly(["Summon Attack", "Summon Defense"])
 
 
 func test_f02_02_summon_then_to_defense_pays_once_and_ends_in_defense() -> void:
@@ -69,7 +70,7 @@ func test_f02_02_no_defense_unit_cannot_change_to_defense_after_its_summon() -> 
 	var to_def: Dictionary = _actions(m, 0, u).filter(func(a): return a["t"] == "stance")[0]
 	assert_bool(to_def["ok"]).is_false()
 	assert_str(to_def["reason"]).contains("Defense")
-	assert_str(m.submit(0, {"t": "summon", "uid": TB.card(m, 0, 150), "stance": "def"})).is_equal(MatchEngine.SUMMON_ATTACK_ONLY)
+	assert_str(m.submit(0, {"t": "summon", "uid": TB.card(m, 0, 150), "stance": "def"})).is_equal(MatchEngine.SUMMON_NO_DEFENSE)
 
 
 func test_f02_02_cancel_at_zone_choice_refunds_nothing_was_paid() -> void:

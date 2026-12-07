@@ -5,10 +5,22 @@ extends RefCounted
 ## selected the hovered card shows in the details panel; a selected card keeps the panel (J4). Over
 ## the selected card's action row, the tray or the banner nothing else hovers.
 
-## Gilt field (owner 5 Dec 2026; field.png "Hand Tag Team - X"): a hovered hand card rises 26 px at its
-## own size with the warm glow (its details show in the side panel, so it no longer grows to be read).
-const HAND_SCALE := 1.0
-const HAND_LIFT := -FieldGeo.HAND_LIFT
+## Owner 7 Dec (O32): hand cards rest small (FieldGeo.HAND_REST) and a hovered one grows, rising so its foot stays
+## FieldGeo.HAND_HOVER_BOTTOM above the window's bottom edge (hand_lift: computed per card, the end cards sit lower
+## on the arc). B16 (second list): it grows to FieldGeo.HAND_HOVER (30% over the old hover size), turns upright,
+## stays inside the field room sideways, and the other hand cards slide away from it (GameHandView.spread_x).
+## No border change on hover (B29): the grow is the cue. HAND_LIFT is the rise of the middle card on the 1000 px
+## frame (the static default of lift_params).
+const HAND_SCALE := FieldGeo.HAND_HOVER.x / FieldGeo.HAND_REST.x
+const HAND_LIFT := -((FieldGeo.HAND_TOP + FieldGeo.HAND_REST.y / 2.0) - (1000.0 - FieldGeo.HAND_HOVER_BOTTOM - FieldGeo.HAND_HOVER.y / 2.0))
+## B16: a hand card grows over HAND_IN (s, a slight overshoot) and settles back over the slower, gentler HAND_OUT
+## (sine in-out) when the hover ends; a field card keeps its quick FIELD_IN / FIELD_OUT.
+const HAND_IN := 0.15
+const HAND_OUT := 0.34
+const FIELD_IN := 0.1
+const FIELD_OUT := 0.09
+## Gap (px) a hovered hand card keeps from the field room's side edges (the plates' column, the sidebar).
+const HAND_EDGE_GAP := 8.0
 ## A hovered field card grows a little (its details show in the side panel).
 const FIELD_SCALE := 1.05
 ## Seconds the pointer may leave a hovered card before it drops.
@@ -55,13 +67,14 @@ func placing_hand_uid() -> int:
 	return uid if gs.hand.items.has(uid) else -1
 
 
-## D2: drops the lift of hand card `uid` at once (it was just chosen to be summoned or set).
+## D2: drops the lift of hand card `uid` at once (it was just chosen to be summoned or set): the quick drop, not
+## the hover's gentle return (B16), so it is off the zones being picked.
 func release_hand(uid: int) -> void:
 	if not hv.is_empty() and int(hv.get("uid", -9)) == uid:
-		clear()
+		clear(true)
 	elif gs.hand.items.has(uid):
 		var it: Dictionary = gs.hand.items[uid]
-		unlift(make_item("h:%d" % uid, it["widget"], it["holder"], uid, "hand", true))
+		unlift(make_item("h:%d" % uid, it["widget"], it["holder"], uid, "hand", true), true)
 
 
 ## FB-13: true when global point `m` is over a visible modal surface of this screen (MODAL_GROUP).
@@ -147,7 +160,8 @@ func update(m: Vector2) -> void:
 			set_hover(cand2)
 
 
-## [scale, lift offset] of a hovered card of this kind (smaller with reduced motion).
+## [scale, lift offset] of a hovered card of this kind (smaller with reduced motion). A hand card's offset is
+## the middle card's; `lift_of` gives each card its own (hand_lift).
 static func lift_params(kind: String) -> Array:
 	var hand := kind == "hand"
 	var sc := HAND_SCALE if hand else FIELD_SCALE
@@ -158,10 +172,30 @@ static func lift_params(kind: String) -> Array:
 	return [sc, lift]
 
 
-## Global rect a lifted item occupies (its holder scaled and offset by lift_params).
+## O32: the offset (screen px, negative y = up) of hand card holder `holder` when it grows to the hovered size:
+## it rises so the grown card's foot sits FieldGeo.HAND_HOVER_BOTTOM above the bottom edge, wherever the card
+## rests on the arc (never a drop), and (B16) an end card shifts sideways just enough to stay whole inside the
+## hand's room (GameHandView.lift_shift: room_x, HAND_EDGE_GAP from its edges).
+func hand_lift(holder: Control) -> Vector2:
+	var rest: Vector2 = holder.get_meta("rest_pos", holder.position)
+	var centre_y := rest.y + holder.size.y / 2.0
+	var want := gs.size.y - FieldGeo.HAND_HOVER_BOTTOM - holder.size.y * HAND_SCALE / 2.0
+	var dx := gs.hand.lift_shift(rest.x) if gs.hand != null else 0.0
+	return Vector2(dx, minf(0.0, want - centre_y))
+
+
+## [scale, lift offset] of item `it`: lift_params, with a hand card's own rise (hand_lift).
+func lift_of(it: Dictionary) -> Array:
+	var lp := lift_params(it["kind"])
+	if it["kind"] == "hand" and is_instance_valid(it["holder"]) and gs != null:
+		lp[1] = hand_lift(it["holder"])
+	return lp
+
+
+## Global rect a lifted item occupies (its holder scaled and offset by lift_of).
 func target_rect(it: Dictionary) -> Rect2:
 	var hr: Rect2 = (it["holder"] as Control).get_global_rect()
-	var lp := lift_params(it["kind"])
+	var lp := lift_of(it)
 	var c := hr.get_center() + (lp[1] as Vector2)
 	return Rect2(c - hr.size * float(lp[0]) / 2.0, hr.size * float(lp[0]))
 
@@ -178,17 +212,22 @@ func lift(it: Dictionary) -> void:
 	holder.z_index = UiLayers.LIFTED_CARD
 	if it["kind"] == "hand":
 		gs.hand.layer.move_child(holder, -1)
-	var lp := lift_params(it["kind"])
+	var lp := lift_of(it)
+	var hand: bool = it["kind"] == "hand"
 	_kill_tween(w)
 	var tw := w.create_tween()
 	w.set_meta("hv_tw", tw)
 	tw.set_parallel(true)
-	var d := UIStyle.dur(0.12 if it["kind"] == "hand" else 0.1)
+	var d := UIStyle.dur(HAND_IN if hand else FIELD_IN)
 	if UIStyle.reduce_motion:
 		d = 0.05
 	# Real size change, not `scale` (F04-05); the face keeps its resting layout, drawn scaled with crisp text (F05-03).
 	tw.tween_property(w, "lift_offset", lp[1], d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(w, "lift_k", float(lp[0]), d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if hand:
+		# B16: the grown card stands upright (out of the fan) and its neighbours make room.
+		tw.tween_property(holder, "rotation", 0.0, d).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		gs.hand.respread()
 
 
 ## Makes `it` the hovered item: lifts it and, with nothing selected, shows it in the details panel
@@ -216,8 +255,9 @@ static func _kill_tween(w: CardWidget) -> void:
 			t.kill()
 
 
-## Drops a lifted item back to rest (unless it is the selected hand card with its row open).
-func unlift(it: Dictionary) -> void:
+## Drops a lifted item back to rest (unless it is the selected hand card with its row open). `quick`: the fast drop
+## (FIELD_OUT) even for a hand card (D2: chosen to be summoned or set).
+func unlift(it: Dictionary, quick: bool = false) -> void:
 	var w: CardWidget = it["w"]
 	if not is_instance_valid(w):
 		return
@@ -225,37 +265,45 @@ func unlift(it: Dictionary) -> void:
 	if _keeps_lift(it):
 		return
 	var holder: Control = it["holder"]
+	var hand: bool = it["kind"] == "hand"
 	_kill_tween(w)
 	var tw := w.create_tween()
 	w.set_meta("hv_tw", tw)
 	tw.set_parallel(true)
-	var d := UIStyle.dur(0.09)
-	tw.tween_property(w, "lift_offset", Vector2.ZERO, d)
-	tw.tween_property(w, "lift_k", 1.0, d)
-	if it["kind"] == "hand" and holder.has_meta("rest_rot"):
-		tw.tween_property(holder, "rotation", float(holder.get_meta("rest_rot")), d)
+	# B16: a hand card settles back slower and more gently than it rose (sine in-out); a field card drops quickly.
+	var gentle := hand and not quick
+	var d := UIStyle.dur(HAND_OUT if gentle else FIELD_OUT)
+	if UIStyle.reduce_motion:
+		d = 0.05
+	var tr := Tween.TRANS_SINE if gentle else Tween.TRANS_LINEAR
+	tw.tween_property(w, "lift_offset", Vector2.ZERO, d).set_trans(tr).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(w, "lift_k", 1.0, d).set_trans(tr).set_ease(Tween.EASE_IN_OUT)
+	if hand and holder.has_meta("rest_rot"):
+		tw.tween_property(holder, "rotation", float(holder.get_meta("rest_rot")), d).set_trans(tr).set_ease(Tween.EASE_IN_OUT)
 	tw.chain().tween_callback(func():
 		if is_instance_valid(holder):
 			holder.z_index = 0)
-	if it["kind"] == "hand":
+	if hand:
 		# The hand order can still list cards removed in this same render; skip them.
-		var hand := gs.hand
+		var hview := gs.hand
 		var idx := 0
-		for huid in hand.order:
-			if hand.items.has(huid):
-				hand.layer.move_child(hand.items[huid]["holder"], idx)
+		for huid in hview.order:
+			if hview.items.has(huid):
+				hview.layer.move_child(hview.items[huid]["holder"], idx)
 				idx += 1
+		hview.respread(quick)
 
 
-## Ends any hover.
-func clear() -> void:
+## Ends any hover (`quick`: the fast drop, see unlift).
+func clear(quick: bool = false) -> void:
 	var had := not hv.is_empty()
 	if had:
-		unlift(hv)
+		unlift(hv, quick)
 	hv = {}
 	forced = false
 	_close_at = -1.0
 	if had:
+		gs.hand.respread(quick)   # B16: the hand closes up again once nothing is lifted
 		_refresh_details()
 
 

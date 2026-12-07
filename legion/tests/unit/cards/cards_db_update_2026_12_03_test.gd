@@ -135,7 +135,8 @@ func _attack_board(trap_id: int, col: int, att_slot: int, extra: int) -> Diction
 # Shen (21) no longer has a permanent loss from the 7 Dec 2026 sheet: cards_db_update_2026_12_07_test.gd.
 
 # @cards 181
-func test_c181_solomon_permanent_six_atk_survives_leaving_and_returning() -> void:
+# 2026-12-07c: +4 ATK (was +6), no Eternal; still permanent.
+func test_c181_solomon_permanent_atk_survives_leaving_and_returning() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, SOLOMON_TYRANT, 0)
 	var ally := TB.unit(m, 0, MAGE, 3)                           # same column
@@ -143,21 +144,21 @@ func test_c181_solomon_permanent_six_atk_survives_leaving_and_returning() -> voi
 	assert_str(TB.choose_uids(m, [ally])).is_equal("")
 	_answer_all(m)
 	assert_str(CF.zone(m, ally)).is_equal("exhaust")
-	assert_int(m.atk_of(sol)).is_equal(24 + 6)
-	assert_int(m.status_count(sol, "eternal")).is_equal(1)
+	assert_int(m.atk_of(sol)).is_equal(24 + 4)
+	assert_int(m.status_count(sol, "eternal")).is_equal(0)
 	_leave_and_return(m, sol, 1)
-	assert_int(m.atk_of(sol)).is_equal(30)                       # "permanently": the rest of the Duel
-	assert_int(m.status_count(sol, "eternal")).is_equal(0)       # statuses do not survive
+	assert_int(m.atk_of(sol)).is_equal(28)                       # "permanently": the rest of the Duel
 	assert_str(str(m.stat_breakdown(sol)["parts"])).contains("permanent")
 
 
 # ------------------------------------------------------------ once per turn (12, 31, 40, 67, 68, 69, 91)
 
-# @cards 12,31,40,67,68,69,91
+# @cards 12,31,40,67,68,69
 func test_abilities_that_became_once_per_turn() -> void:
-	for id in [TAG_X, SILVER_COSMIC, ARMORED_BEAST, VOID_BASILISK, SEPPUKU, MAGENTRIC, ARCANE_SANCT]:
+	# 2026-12-07c: Arcane Sanct (91) is a start-of-turn prompt again (test_c091_arcane_sanct_asks_at_the_start_of_turn).
+	for id in [TAG_X, SILVER_COSMIC, ARMORED_BEAST, VOID_BASILISK, SEPPUKU, MAGENTRIC]:
 		var m := TB.make()
-		var u := TB.power(m, 0, id) if id == ARCANE_SANCT else TB.unit(m, 0, id, 0)
+		var u := TB.unit(m, 0, id, 0)
 		var ab: Dictionary = CardScripts.get_entry(id)["abilities"][0]
 		assert_bool(bool(ab.get("opt", false))).override_failure_message(str(id)).is_true()
 		m.cards[u]["opt"][0] = m.turn                            # used this turn
@@ -165,18 +166,20 @@ func test_abilities_that_became_once_per_turn() -> void:
 		assert_str(m.validate(0, {"t": "ability", "uid": u, "idx": 0})).override_failure_message(str(id)).is_equal("Already used this turn.")
 
 
+# 2026-12-07c sheet (K1): back to a start-of-turn prompt (it was a once-per-turn ability from 2026-12-03 to 12-07).
 # @cards 91
-func test_c091_arcane_sanct_is_a_once_per_turn_rune_not_a_start_of_turn_prompt() -> void:
+func test_c091_arcane_sanct_asks_at_the_start_of_turn() -> void:
 	var m := TB.make()
 	var sanct := TB.power(m, 0, ARCANE_SANCT)
 	var u := TB.unit(m, 0, MAGE, 0)
-	assert_str(TB.ability(m, sanct)).is_equal("")
+	assert_bool(CardScripts.get_entry(ARCANE_SANCT).has("abilities")).is_false()
+	assert_str(TB.ability(m, sanct)).is_not_empty()               # no on-card ability any more
+	CF.end_turn(m)
+	assert_bool(m.pending.is_empty()).is_true()                  # not asked at the start of the opponent's turn
+	CF.end_turn(m)
+	assert_str(String(m.pending.get("prompt", ""))).is_equal("Apply 1 Rune to a unit?")
 	assert_str(TB.choose_uids(m, [u])).is_equal("")
 	assert_int(m.status_count(u, "rune")).is_equal(1)
-	assert_str(TB.ability(m, sanct)).is_equal("Already used this turn.")
-	CF.end_turn(m)
-	CF.end_turn(m)
-	assert_bool(m.pending.is_empty()).is_true()                  # nothing asked at the start of the turn
 
 
 # ------------------------------------------------------------ optional / mandatory
@@ -765,7 +768,10 @@ func test_c140_negate_window_opens_before_the_on_summon_effect_and_negates_it() 
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(0)          # the effect has not happened yet
 	assert_bool(CF.labels(m).has("Activate Energy Dispel")).is_true()
 	assert_bool(CF.labels(m).has("Activate Trap Hole of Ensnarement")).is_false()   # negate Traps only
-	assert_str(TB.choose(m, ["Activate Energy Dispel"])).is_equal("")      # only "Negate" applies here
+	assert_str(TB.choose(m, ["Activate Energy Dispel"])).is_equal("")
+	# O11 (2026-12-07): both choices are offered in this window (it used to offer "Negate" only, taken unasked).
+	assert_array(CF.labels(m)).contains_exactly(["Negate the activation", "Destroy that card"])
+	assert_str(TB.choose(m, ["Negate the activation"])).is_equal("")
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(0)          # negated: it never happens
 	assert_bool(m.unit_on_field(r["u"])).is_true()                         # the unit stays
 	assert_str(CF.zone(m, r["traps"][1])).is_equal("exhaust")
@@ -785,16 +791,28 @@ func test_c140_a_unit_whose_on_summon_is_negated_keeps_its_printed_stats() -> vo
 	assert_str(TB.log_text(m)).contains("was negated")
 
 
+# O11 (2026-12-07): Energy Dispel answers an On Summon effect once, in the negate window, with both choices; skipped
+# there, it is not offered again after the effect (it used to come back with "Destroy that card" alone, auto-picked).
 # @cards 140,24
-func test_c140_skipping_the_negate_window_lets_the_on_summon_resolve_then_offers_destroy() -> void:
+func test_c140_skipping_the_negate_window_lets_the_on_summon_resolve_and_ends_its_chance() -> void:
 	var r := _summon_chidori([ENERGY_DISPEL])
 	var m: MatchEngine = r["m"]
 	assert_str(TB.choose(m, ["Skip"])).is_equal("")
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(1)
-	assert_str(TB.pend_kind(m)).is_equal("trap_response")                  # the regular window, as before
-	assert_str(TB.choose(m, ["Activate Energy Dispel"])).is_equal("")      # only "Destroy that card" applies here
+	assert_bool(m.pending.is_empty()).is_true()
+	assert_str(CF.zone(m, r["u"])).is_equal("unit")
+
+
+# O11: destroying in the negate window removes the unit; its effect still resolves (12-03 ruling).
+# @cards 140,24
+func test_c140_destroy_in_the_negate_window_destroys_the_unit_and_the_effect_still_resolves() -> void:
+	var r := _summon_chidori([ENERGY_DISPEL])
+	var m: MatchEngine = r["m"]
+	assert_str(TB.choose(m, ["Activate Energy Dispel"])).is_equal("")
+	assert_str(TB.choose(m, ["Destroy that card"])).is_equal("")
 	_answer_all(m)
 	assert_str(CF.zone(m, r["u"])).is_equal("spent")
+	assert_str(TB.log_text(m)).not_contains("was negated")
 
 
 # @cards 140,24,49

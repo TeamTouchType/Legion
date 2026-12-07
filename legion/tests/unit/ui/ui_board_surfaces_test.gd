@@ -68,19 +68,12 @@ func test_log_arrival_curve_rises_then_rests() -> void:
 	assert_float(mid.z).is_greater(0.0)
 
 
-func test_log_takes_a_share_of_the_sidebar_with_a_floor() -> void:
-	# #48 / H11: the short default is 22% of the sidebar's height, never under its floor.
-	assert_float(GameSidebar.log_height(1000.0)).is_equal(232.0)   # field.png: the 232 px log
-	assert_float(GameSidebar.log_height(500.0)).is_equal(GameSidebar.LOG_MIN_H)
-
-
-func test_expanded_log_is_a_little_taller_than_the_old_size() -> void:
-	# H11: the tall log is a little larger than the old 28% / 180 px share; the short one smaller.
-	assert_float(GameSidebar.log_height(1000.0, true)).is_equal(360.0)
-	assert_float(GameSidebar.log_height(1000.0, true)).is_greater(280.0)
-	assert_float(GameSidebar.log_height(1000.0)).is_less(280.0)
-	assert_float(GameSidebar.log_height(500.0, true)).is_equal(GameSidebar.LOG_MIN_TALL)
-	assert_float(GameSidebar.LOG_MIN_TALL).is_greater(180.0)
+func test_log_and_details_share_one_tabbed_panel() -> void:
+	# F7 (owner, 7 Dec 2026): the log no longer takes a share of the sidebar; it and the card details are
+	# the two tabs of one panel that takes the column's height (hud_feedback_2026_12_07_test covers the tabs).
+	assert_bool(GameSidebar.new(null).has_method("log_height")).is_false()
+	assert_str(SideTabs.LABELS[SideTabs.LOG]).is_equal("Game log")
+	assert_str(SideTabs.LABELS[SideTabs.DETAILS]).is_equal("Card details")
 
 
 func test_wait_notice_strips_its_static_dots() -> void:

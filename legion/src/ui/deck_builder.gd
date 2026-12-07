@@ -1,12 +1,15 @@
 class_name DeckBuilder
 extends Control
 ## The deck builder (Gilt redesign, owner 5 Dec 2026, deck-builder.png; owner feedback 6 Dec 2026, D8-D10,
-## D12). The top bar with the DECKS tab active and the "< DECKS" crumb back to the deck list; the shared
-## CardBrowser (search, filters, pages of Gilt cards that flip to their rules on hover, each with its
-## "N in deck" pips) filling the width the deck panel leaves; and the thin deck panel on the right: DECK and
-## the card count, the deck's name (pencil to rename) with the composition button (a bar chart: shows and
-## hides the DeckStats over the deck's cards), the description box, then the deck as small card fronts in
-## a tight grid, one per copy, Main Deck and Extra Deck as two sections, and Save Deck. Hovering a deck card
+## D12; 7 Dec 2026, DS1 / DS2). The top bar with the DECKS tab active and the "< DECKS" crumb back to the deck
+## list; the shared CardBrowser (search, filters, pages of Gilt cards that flip to their rules on hover, each
+## with its "N in deck" pips) filling the width the deck panel leaves; and the thin deck panel on the right:
+## DECK, the card count and the composition button (a bar chart: shows and hides the DeckCompositionCharts
+## over the deck's cards), the deck's name and its description as DeckInlineEdits (DS1: an edit button each;
+## while editing, confirm and cancel; a confirmed edit changes the working deck, Save Deck stores it), then
+## the deck as small card fronts in a tight grid, one per copy, Main Deck and Extra Deck as two sections, and
+## Save Deck (B4, owner 7 Dec 2026: a save that succeeds returns to the deck list, which opens on the saved deck;
+## B6: a click on the name or the description opens its editor, as its edit button). Hovering a deck card
 ## floats its rules back beside the panel. The deck is a flat id list; Fusion / Arcane / Spirit cards go to
 ## the Extra Deck automatically. Size is capped by DeckStore (99 combined, 15 Extra, F16) with no visible
 ## limit: Add simply becomes unavailable. Presentation only: persists through DeckStore.
@@ -14,8 +17,11 @@ extends Control
 ## Input (no drag and drop): left-click a grid card to add a copy (it flies to its place in the deck), a
 ## deck card to remove one copy; right-click opens the Card Details (with Add To Deck). Keyboard: arrows move
 ## the grid selection, Enter or + adds the shown card (the last one hovered or picked), - removes one, Esc =
-## Back (with the unsaved-changes question) unless the details, a question, the composition or a text box is
-## open. Edits update `counts` at once; the fly and sound (F24) are presentation on top and never gate input.
+## Back (with the unsaved-changes question) unless the details, a question, the composition or an editor is
+## open (Esc cancels the editor). Edits update `counts` at once; the fly and sound (F24) are presentation on
+## top and never gate input. Unsaved changes (DS2) are the difference between the working deck (name, cards,
+## description, a name or description still being typed included) and the deck as last loaded or saved: an
+## edit undone, or an untouched copy, leaves nothing to ask about.
 ## The deck list (DeckListScreen) holds the deck operations around editing: new, copy, delete, rename.
 
 ## Back (to the deck list).
@@ -39,21 +45,36 @@ const ROW_PREVIEW := DeckCardGrid.PREVIEW
 
 ## card id -> copies in the working deck
 var counts: Dictionary = {}
-## The deck's name (an inline field: the pencil focuses it).
+## The deck's name: the editor field of the name's DeckInlineEdit (its text is the name at rest too).
 var deck_name_edit: LineEdit
-var dirty: bool = false
+## True while the working deck differs from the deck as last loaded or saved (DS2, owner 7 Dec 2026: a
+## sticky flag asked about edits that had been undone). Setting false takes the working deck as saved;
+## setting true marks it changed until the next load or save.
+var dirty: bool:
+	get:
+		return _forced_dirty or (deck_name_edit != null and _desc != null and _state() != _baseline)
+	set(v):
+		_forced_dirty = v
+		if not v and deck_name_edit != null and _desc != null:
+			_baseline = _state()
+		_update_actions()
 ## The shared catalogue browser (filters + grid).
 var browser: CardBrowser
 ## The top bar (crumb, tabs, coins).
 var header: GiltTopBar
 
 var _loaded_name: String = ""
+## The deck as last loaded or saved ({name, cards, description}: see _state()).
+var _baseline: Dictionary = {}
+var _forced_dirty := false
 var _panel: GiltPanel
 var _count_label: Label
-## The deck's description (saved with the deck by Save Deck).
+## The name and the description as inline edits (DS1); _desc is the description's editor box.
+var _title: DeckInlineEdit
+var _desc_edit: DeckInlineEdit
 var _desc: DeckDescription
-## The composition (D10): hidden until the chart button shows it over the deck's cards.
-var _stats: DeckStats
+## The composition (D10, DL2): hidden until the chart button shows it over the deck's cards.
+var _stats: DeckCompositionCharts
 var _stats_box: GiltPanel
 var _stats_btn: ChartButton
 var _deck_scroll: SmoothScroll
@@ -68,7 +89,6 @@ var _deck_tiles: Dictionary = {}
 var _main_n := 0
 var _extra_n := 0
 var _save_btn: GiltButton
-var _pencil: GiltRoundButton
 var _name_err: Label
 var _status: Label
 var _status_panel: PanelContainer
@@ -89,6 +109,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	_refresh_deck()
+	dirty = false
 	SteamBridge.set_presence("deck_building")
 	var ids := browser.visible_ids()
 	if not ids.is_empty():
@@ -171,7 +192,6 @@ func add_card(id: int, n: int = 1) -> int:
 			_main_n += 1
 		added += 1
 	if added > 0:
-		dirty = true
 		_refresh_deck()
 		_update_cell(id)
 	return added
@@ -184,7 +204,6 @@ func remove_card(id: int) -> bool:
 	counts[id] = int(counts[id]) - 1
 	if int(counts[id]) <= 0:
 		counts.erase(id)
-	dirty = true
 	_recount()
 	_refresh_deck()
 	_update_cell(id)
@@ -199,13 +218,12 @@ func set_filters(query: String) -> void:
 ## Starts an empty, unnamed deck.
 func new_deck() -> void:
 	counts = {}
-	deck_name_edit.text = ""
-	(deck_name_edit as NameEdit).fit()
-	_desc.set_value("")
+	_title.set_value("")
+	_desc_edit.set_value("")
 	_loaded_name = ""
-	dirty = false
 	_clear_name_error()
 	_after_replace()
+	dirty = false
 
 
 ## Replaces the working deck with `cards` under `name`, described by `description` (not dirty). Never
@@ -215,13 +233,12 @@ func load_cards(name: String, cards: Array, description: String = "") -> void:
 	for id in cards:
 		if CardDB.has(int(id)):
 			counts[int(id)] = int(counts.get(int(id), 0)) + 1
-	deck_name_edit.text = name
-	(deck_name_edit as NameEdit).fit()
-	_desc.set_value(description)
+	_title.set_value(name)
+	_desc_edit.set_value(description)
 	_loaded_name = name
-	dirty = false
 	_clear_name_error()
 	_after_replace()
+	dirty = false
 
 
 ## Opens saved deck `n` (the deck list's Edit Deck); false when there is no such deck.
@@ -233,19 +250,40 @@ func open_saved(n: String) -> bool:
 	return false
 
 
-## An unsaved copy of `cards` named `n` (a structure deck's Copy Deck, the deck list's copies).
+## An unsaved copy of `cards` named `n` (a structure deck's Copy Deck, the deck list's copies). Save Deck is
+## available (the copy is not saved yet), but leaving an untouched copy asks nothing (DS2: nothing changed).
 func start_copy(n: String, cards: Array) -> void:
 	load_cards(n, cards)
-	dirty = true
 	_loaded_name = ""
 	_refresh_deck()
+
+
+## The working deck as compared for unsaved changes: name (trimmed), cards (sorted ids), description; a
+## name or description still being typed counts as typed.
+func _state() -> Dictionary:
+	return {"name": deck_name_edit.text.strip_edges(), "cards": counts_to_cards(counts), "description": _desc.text}
+
+
+## True when leaving now would lose something: the working deck differs from what was loaded or saved.
+func has_unsaved_changes() -> bool:
+	return dirty and not counts.is_empty()
+
+
+## Takes a name or description still being edited (Save Deck applies what is typed).
+func _apply_open_edits() -> void:
+	if _title.is_editing():
+		_title.confirm()
+	if _desc_edit.is_editing():
+		_desc_edit.confirm()
 
 
 ## Saves the working deck under its name; false (with an inline message by the name field) when
 ## unnamed or over the deck caps.
 func save() -> bool:
+	_apply_open_edits()
 	var n := deck_name_edit.text.strip_edges()
 	if n == "":
+		_title.begin_edit()
 		_say("Give the deck a name before saving.", true)
 		return false
 	var cards := counts_to_cards(counts)
@@ -254,9 +292,10 @@ func save() -> bool:
 		_say(err, true)
 		return false
 	DeckStore.save_deck(n, cards, _desc.text)
-	dirty = false
 	_loaded_name = n
+	_title.set_value(n)
 	_clear_name_error()
+	dirty = false
 	_refresh_deck()
 	_say("Saved \"%s\"." % n)
 	return true
@@ -279,12 +318,12 @@ func rename_loaded() -> bool:
 	if err != "":
 		_say(err, true)
 		return false
-	DeckStore.delete_deck(_loaded_name)
-	DeckStore.save_deck(n, counts_to_cards(counts), _desc.text)
+	DeckStore.rename_deck(_loaded_name, n, counts_to_cards(counts), _desc.text)
 	_say("Renamed \"%s\" to \"%s\"." % [_loaded_name, n])
 	_loaded_name = n
-	dirty = false
+	_title.set_value(n)
 	_clear_name_error()
+	dirty = false
 	_refresh_deck()
 	return true
 
@@ -338,9 +377,19 @@ func description() -> String:
 	return _desc.text
 
 
-## The description box (under the name).
+## The description's editor box (under the name; its text is the description at rest too).
 func description_box() -> DeckDescription:
 	return _desc
+
+
+## The name as an inline edit (DS1).
+func title_edit() -> DeckInlineEdit:
+	return _title
+
+
+## The description as an inline edit (DS1).
+func description_edit() -> DeckInlineEdit:
+	return _desc_edit
 
 
 ## The floating card a hovered deck card shows (its rules back), or null when none is shown.
@@ -348,8 +397,8 @@ func hover_preview() -> CardWidget:
 	return _row_preview if _row_preview.visible else null
 
 
-## The composition block (DeckStats), shown or not.
-func stats() -> DeckStats:
+## The composition charts, shown or not.
+func stats() -> DeckCompositionCharts:
 	return _stats
 
 
@@ -517,8 +566,9 @@ func _build() -> void:
 	var body := MarginContainer.new()
 	body.name = "Body"
 	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# The grid's cells overhang its cards by CardBrowser.CELL_PAD: the cards sit at the design's x 48.
-	body.add_theme_constant_override("margin_left", int(CollectionUi.LEFT) - CardBrowser.CELL_PAD)
+	# 7 Dec 2026: the left margin matches the 20 px gap to the deck panel on the right, so the centred card
+	# grid has equal room on both sides (it was 38, which pushed the cards right of centre).
+	body.add_theme_constant_override("margin_left", 20)
 	body.add_theme_constant_override("margin_right", int(CollectionUi.LEFT))
 	body.add_theme_constant_override("margin_top", int(CollectionUi.TOP))
 	body.add_theme_constant_override("margin_bottom", int(1000.0 - CollectionUi.PANEL_BOTTOM))
@@ -624,43 +674,28 @@ func _build_deck(row: HBoxContainer) -> void:
 	_stats_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_stats_btn.toggled.connect(func(on: bool): set_stats_shown(on))
 	head.add_child(_stats_btn)
-	var nr := HBoxContainer.new()
-	nr.name = "NameRow"
-	nr.add_theme_constant_override("separation", 6)
-	nr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(nr)
-	deck_name_edit = NameEdit.new()
-	deck_name_edit.name = "DeckName"
+	# DS1: the name and the description, each with its edit button (confirm / cancel while editing).
+	_title = DeckInlineEdit.new("title", 17, Gilt.IVORY, false)
+	_title.name = "DeckName"
+	_title.placeholder = "Unnamed deck"
+	deck_name_edit = _title.input as LineEdit
 	deck_name_edit.placeholder_text = "Unnamed deck"
-	deck_name_edit.max_length = 40
 	deck_name_edit.text_changed.connect(func(_t):
-		dirty = true
 		_clear_name_error()
-		(deck_name_edit as NameEdit).fit()
 		_update_actions())
-	deck_name_edit.text_submitted.connect(func(_t):
-		deck_name_edit.release_focus()
-		_on_save_pressed())
-	nr.add_child(deck_name_edit)
-	_pencil = GiltRoundButton.new("pencil", 30.0, 14.0)
-	_pencil.name = "RenamePencil"
-	_pencil.icon_color = Gilt.GOLD
-	_pencil.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_pencil.pressed.connect(func():
-		deck_name_edit.grab_focus()
-		deck_name_edit.select_all())
-	nr.add_child(_pencil)
+	_title.editing_changed.connect(func(_on): _update_actions())
+	v.add_child(_title)
 	_name_err = Gilt.eyebrow("", 13, Color("f08a7a"), 0.5)
 	_name_err.name = "NameError"
 	_name_err.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_name_err.visible = false
 	v.add_child(_name_err)
-	_desc = DeckDescription.new()
-	_desc.max_lines = 4
-	_desc.edited.connect(func(_t):
-		dirty = true
-		_update_actions())
-	v.add_child(_desc)
+	_desc_edit = DeckInlineEdit.new("description", 15, Gilt.PARCH, false, 4)
+	_desc_edit.placeholder = "Description"
+	_desc = _desc_edit.input as DeckDescription
+	_desc_edit.edited.connect(func(_t): _update_actions())
+	_desc_edit.editing_changed.connect(func(_on): _update_actions())
+	v.add_child(_desc_edit)
 	v.add_child(GiltRule.new(true, true))
 	# The deck's cards: the Main Deck, then the Extra Deck, each under its count; the composition overlays
 	# them when shown.
@@ -709,7 +744,7 @@ func _build_deck(row: HBoxContainer) -> void:
 	_stats_box.visible = false
 	_stats_box.z_index = 1
 	stack.add_child(_stats_box)
-	_stats = DeckStats.new()
+	_stats = DeckCompositionCharts.new()
 	_stats_box.add_child(_stats)
 	# Save Deck.
 	var foot := HBoxContainer.new()
@@ -929,8 +964,7 @@ func _say(text: String, bad: bool = false) -> void:
 func _show_name_error(text: String) -> void:
 	_name_err.text = text
 	_name_err.visible = true
-	(deck_name_edit as NameEdit).err = true
-	deck_name_edit.queue_redraw()
+	_title.set_error(true)
 
 
 func _clear_name_error() -> void:
@@ -938,26 +972,48 @@ func _clear_name_error() -> void:
 		return
 	_name_err.visible = false
 	_name_err.text = ""
-	(deck_name_edit as NameEdit).err = false
-	deck_name_edit.queue_redraw()
+	_title.set_error(false)
 
 
-## Save Deck / Enter in the name: a renamed saved deck is renamed (with its cards); a name another saved
-## deck has asks before replacing it; otherwise it saves.
+## Save Deck: a renamed saved deck is renamed (with its cards); a name another saved deck has asks before
+## replacing it; otherwise it saves. B4 (owner, 7 Dec 2026): once saved, back to the deck list (on the saved
+## deck); a save that fails (no name, over the caps) stays here with the reason by the name.
 func _on_save_pressed() -> void:
+	_apply_open_edits()
 	var n := deck_name_edit.text.strip_edges()
 	if has_saved_deck_loaded() and n != "" and n != _loaded_name and not _saved_exists(n):
 		if rename_loaded():
+			_return_after_save()
 			return
 	if n != "" and n != _loaded_name and _saved_exists(n):
-		_confirm("Replace deck", "A saved deck named \"%s\" already exists. Replace it?" % n, "Replace", func(): save())
-	else:
-		save()
+		_confirm("Replace deck", "A saved deck named \"%s\" already exists. Replace it?" % n, "Replace", func():
+			if save():
+				_return_after_save())
+	elif save():
+		_return_after_save()
+
+
+## B4: leaves for the deck list after a save, which opens on the saved deck (DeckListScreen.focus_on_open);
+## emits `closed` once, after the click's frame. Nothing is unsaved, so nothing is asked.
+func _return_after_save() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	DeckListScreen.focus_on_open(_loaded_name)
+	if _status_tw != null and _status_tw.is_valid():
+		_status_tw.kill()
+	_status_panel.visible = false
+	closed.emit.call_deferred()
+
+
+## True once the builder is leaving (Back, the Collection tab, or after Save deck: B4).
+func is_leaving() -> bool:
+	return _leaving
 
 
 ## Runs `proceed` immediately, or after confirmation if there are unsaved edits.
 func _guard_unsaved(proceed: Callable) -> void:
-	if dirty and not counts.is_empty():
+	if has_unsaved_changes():
 		_confirm("Unsaved changes", "You have unsaved changes to this deck. Discard them?", "Discard", proceed)
 	else:
 		proceed.call()
@@ -988,11 +1044,11 @@ func _input(event: InputEvent) -> void:
 		if _overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion():
 			_overlay.close()
 			return
-		if deck_name_edit.has_focus():
-			deck_name_edit.release_focus()
+		if _title.is_editing():
+			_title.cancel()
 			return
-		if _desc.has_focus():
-			_desc.release_focus()
+		if _desc_edit.is_editing():
+			_desc_edit.cancel()
 			return
 		if stats_shown():
 			set_stats_shown(false)
@@ -1030,45 +1086,6 @@ func _confirm(title: String, text: String, yes_text: String, on_yes: Callable) -
 
 
 # ------------------------------------------------------------ pieces
-
-## The deck's name as an inline field: Cinzel on the panel with no box until it is edited (focused: the
-## ink well and a gold line; an error: an ember line).
-class NameEdit extends LineEdit:
-	## The widest the field grows (it fits its text up to this, the pencil right after it; D8: the panel is thin).
-	const MAX_W := 240.0
-	var err := false
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(120, 36)
-		text_changed.connect(func(_t): fit())
-		var idle := StyleBoxEmpty.new()
-		idle.content_margin_left = 0
-		idle.content_margin_right = 4
-		add_theme_stylebox_override("normal", idle)
-		add_theme_stylebox_override("read_only", idle)
-		var f := CollectionUi.box_style(true, Color(0.043, 0.035, 0.031, 0.7))
-		f.content_margin_left = 8
-		add_theme_stylebox_override("focus", f)
-		add_theme_font_override("font", Gilt.heading_font(1.0))
-		add_theme_font_size_override("font_size", 17)
-		add_theme_color_override("font_color", Gilt.IVORY)
-		add_theme_color_override("font_placeholder_color", Gilt.DIM)
-		add_theme_color_override("caret_color", Gilt.GOLD_L)
-		add_theme_color_override("selection_color", Color(0.831, 0.686, 0.416, 0.3))
-		caret_blink = true
-
-	## Fits the field to its text (or the placeholder), between 120 px and MAX_W.
-	func fit() -> void:
-		var f := get_theme_font("font")
-		var fs := get_theme_font_size("font_size")
-		var t := text if text != "" else placeholder_text
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 22.0
-		custom_minimum_size.x = clampf(w, 120.0, MAX_W)
-
-	func _draw() -> void:
-		if err:
-			draw_line(Vector2(0, size.y - 1.0), Vector2(size.x, size.y - 1.0), Color(Gilt.BAD, 0.8), 1.0)
-
 
 ## One deck card (D9, owner 6 Dec 2026): the shared DeckCardGrid tile (a small card front, no turn on hover; the
 ## rules back floats beside the panel). A click removes a copy, a right-click opens the details.

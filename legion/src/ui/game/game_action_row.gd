@@ -17,6 +17,10 @@ var gs: GameScreen
 ## The row's button box (in the hover layer), or null.
 var stack: Control
 var _sig: String = ""
+## O9: the card whose row is shown (-1: none). A rebuild for the same card (its actions changed
+## under it, the keyboard moved) swaps the buttons in place without the entrance motion, so a
+## button never slides or fades out from under the pointer.
+var _row_uid: int = -1
 
 
 func _init(screen: GameScreen) -> void:
@@ -45,15 +49,46 @@ func stack_rect() -> Rect2:
 const ROW_HIDDEN := ["sacrifice"]
 
 
-## Legal actions of a card (only enabled ones; reasons stay in the details panel notes).
+## Legal actions of a card (only enabled ones; reasons stay in the details panel notes). F8: a
+## summon is two actions, one per stance (stance_variants).
 func actions_for_card(uid: int) -> Array:
 	if gs.locked():
 		return []
 	var oks := []
 	for a in gs.mv.get("actions", []):
 		if a.get("uid", -1) == uid and a["ok"] and not (String(a["t"]) in ROW_HIDDEN):
-			oks.append(a)
+			oks.append_array(stance_variants(a, gs.view.has("tutorial")))
 	return oks
+
+
+## F8 (owner, 7 Dec 2026): actions that summon a unit (from the Hand or the Extra Deck).
+const SUMMON_KINDS := ["summon", "arcane", "spirit"]
+## F8: the two summon answers, in the game's stance words, and their descriptions.
+const SUMMON_LABELS := {"atk": "Summon Attack", "def": "Summon Defense"}
+const SUMMON_FULL := {"atk": "Summon in Attack stance", "def": "Summon in Defense stance"}
+
+
+## F8 (owner, 7 Dec 2026): clicking a summonable unit offers "Summon Attack" and "Summon Defense", then
+## the zone. A summon action `a` the authority sends without a stance becomes those two actions (each
+## carries its stance into the command); one that already names its stance is kept as it is. In the
+## tutorial only Attack is offered (its scripted steps summon in Attack stance).
+static func stance_variants(a: Dictionary, tutorial: bool = false) -> Array:
+	if not (String(a.get("t", "")) in SUMMON_KINDS):
+		return [a]
+	if a.has("stance"):
+		# The authority sends both summon actions itself (MatchView.summon_actions); the tutorial keeps Attack.
+		return [] if tutorial and String(a["stance"]) == "def" else [a]
+	var out := []
+	for st in ["atk", "def"]:
+		if st == "def" and tutorial:
+			continue
+		var v := a.duplicate()
+		v["stance"] = st
+		v["label"] = SUMMON_LABELS[st]
+		var kind := String(a["t"])
+		v["full"] = (kind.capitalize() + " " if kind != "summon" else "") + String(SUMMON_FULL[st])
+		out.append(v)
+	return out
 
 
 static func _act_sig(acts: Array) -> String:
@@ -91,10 +126,14 @@ func _sig_for(uid: int, acts: Array) -> String:
 ## status chips stay visible. Buttons carry short labels; the full description is the tooltip
 ## and lives in the details panel.
 func rebuild() -> void:
+	# O9: only a row for a newly selected card plays the entrance motion.
+	var animate := stack == null or not is_instance_valid(stack) or _row_uid != gs.selected_uid
 	clear()
+	_row_uid = -1
 	if not _row_wanted():
 		return
 	var uid := gs.selected_uid
+	_row_uid = uid
 	var it := gs.selection.item_for_uid(uid)
 	var acts := actions_for_card(uid)
 	_sig = _sig_for(uid, acts)
@@ -154,7 +193,7 @@ func rebuild() -> void:
 		box.add_child(b)
 	gs.hover_layer.add_child(box)
 	stack = box
-	if not UIStyle.reduce_motion:
+	if animate and not UIStyle.reduce_motion:
 		# H2: the plates rise into place one after another (STAGGER apart), fading in.
 		var tw := gs.create_tween().set_parallel(true)
 		for j in box.get_child_count():
@@ -175,9 +214,15 @@ const STAGGER := 0.03
 
 ## Sends action `a` of card `uid` if it is still legal (a stale click is denied).
 func run_action(uid: int, a: Dictionary) -> void:
-	# Ignore a stale click: the action must still be legal for this card instance.
+	# Ignore a stale click: the action must still be legal for this card instance (F8: a summon in
+	# either stance is one of the two variants of the authority's summon action).
 	var still := false
-	for b in gs.mv.get("actions", []):
+	var legal := []
+	for x in gs.mv.get("actions", []):
+		legal.append(x)                          # as sent (a stance-less summon: the authority's default)
+		if not x.has("stance"):
+			legal.append_array(stance_variants(x))
+	for b in legal:
 		if b.get("uid", -1) == uid and b["t"] == a["t"] and b.get("idx", -1) == a.get("idx", -1) \
 				and b.get("stance", "") == a.get("stance", "") and b.get("mode", "") == a.get("mode", "") 				and b.get("target", -1) == a.get("target", -1) and b["ok"]:
 			still = true
@@ -237,9 +282,15 @@ class ActionButton extends JuicyButton:
 	## Action kind -> its Lucide icon.
 	const ICONS := {"summon": "circle-arrow-up", "arcane": "wand-sparkles", "spirit": "sparkles", "arcane_tribute": "wand-sparkles",
 		"set": "layers", "cast": "sparkles", "activate_set": "zap", "ability": "zap", "power": "gem", "attack": "sword",
-		"sacrifice": "flame", "sacrifice_pick": "flame", "prompts": "bell", "move": "move", "transform": "rotate-3d"}
+		"sacrifice": "flame", "sacrifice_pick": "flame", "prompts": "bell", "move": "move", "transform": "rotate-3d",
+		"fusion": "git-merge"}
 	## Action kind -> accent of its icon (the gold default for summons and the rest).
 	const ACCENT := {"attack": Color("e8605a"), "sacrifice": Color("e88a4a"), "sacrifice_pick": Color("e88a4a")}
+	## F5 (owner, 7 Dec 2026): the duel controls under the player plate (Sacrifice Unit, Trap Prompts)
+	## are regular Gilt buttons (FieldButton "secondary": the dark box, the thin gold line warming to
+	## gold on hover, the Cinzel label, a Lucide icon in the label's colour): no gold wash, no press-in
+	## scale or gloss, no ember latch glow, no state diamond. Their state reads from the label.
+	const PLAIN_KINDS := ["sacrifice_pick", "prompts"]
 
 	## The action kind (the action's "t") and, for a stance change, the stance it goes to.
 	var kind := ""
@@ -259,25 +310,34 @@ class ActionButton extends JuicyButton:
 	const LATCH_EMBER := Color("ff6a2a")
 	const LATCH_FACE := Color(0.18, 0.08, 0.06, 0.92)
 	## L5: the button is latched down in its lit ember state (sacrifice mode on): an ember line and a
-	## breathing ember glow inside.
+	## breathing ember glow inside. F5: a plain (duel control) button shows it as its lit Gilt state.
 	var latched := false:
 		set(v):
 			if v == latched:
 				return
 			latched = v
 			_restyle()
-			set_process(latched and not UIStyle.reduce_motion)
+			set_process(latched and not plain and not UIStyle.reduce_motion)
+	## F5: drawn as a regular Gilt button (PLAIN_KINDS).
+	var plain := false
 
 	func _init(text_: String = "", kind_: String = "", stance_: String = "", kb_pick: bool = false) -> void:
 		super()
 		kind = kind_
 		to_stance = stance_
 		keyboard_pick = kb_pick
+		plain = kind_ in PLAIN_KINDS
+		# Owner (7 Dec 2026): an effect button's tooltip is its own text only, with no status section under it
+		# ("Reveal: ..." under Sweeper's Break Spell / Trap).
+		status_sections = false
 		text = text_
 		focus_mode = Control.FOCUS_NONE
+		# O9: an action fires on the press itself, so a row rebuilt between press and release (a view
+		# applied meanwhile) can never swallow the click.
+		action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 		clip_text = true
 		text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		add_theme_font_override("font", ActionButton.label_font())
+		add_theme_font_override("font", ActionButton.plain_label_font() if plain else ActionButton.label_font())
 		add_theme_font_size_override("font_size", LABEL_PX)
 		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		_restyle()
@@ -287,15 +347,20 @@ class ActionButton extends JuicyButton:
 	static func label_font() -> Font:
 		return Gilt.heading_font(2.5, 600)
 
+	## The duel controls' label face (owner, 7 Dec 2026: their labels bigger): Cinzel 600 with a tighter 1 px
+	## tracking, so a larger size still fits the plate's width.
+	static func plain_label_font() -> Font:
+		return Gilt.heading_font(1.0, 600)
+
 	func _restyle() -> void:
-		var st := ActionButton.styles(keyboard_pick, lamp != -1, latched)
+		var st := ActionButton.plain_styles(latched) if plain else ActionButton.styles(keyboard_pick, lamp != -1, latched)
 		for k in st:
 			add_theme_stylebox_override(k, st[k])
 		var base := Gilt.PARCH if (lamp != 0) else Gilt.MUTED
 		if keyboard_pick:
 			base = Gilt.GOLD_L
 		if latched:
-			base = Color("ffd9c2")
+			base = Gilt.GOLD_L if plain else Color("ffd9c2")
 		add_theme_color_override("font_color", base)
 		add_theme_color_override("font_hover_color", Color.WHITE if latched else Gilt.GOLD_L)
 		add_theme_color_override("font_pressed_color", Gilt.GOLD_L)
@@ -314,8 +379,31 @@ class ActionButton extends JuicyButton:
 
 	func _process(delta: float) -> void:
 		super(delta)
-		if latched:
+		if latched and not plain:
 			queue_redraw()
+
+	## F5: a plain button keeps its size (no hover lift or press-in, like FieldButton's).
+	func _settle() -> void:
+		if plain:
+			scale = Vector2.ONE
+			return
+		super()
+
+	## F5: the regular Gilt button's state boxes (FieldButton "secondary") with room for the icon; a
+	## latched one (sacrifice mode on) rests in its lit (hover) look.
+	static func plain_styles(latch: bool = false) -> Dictionary:
+		var st := FieldButton.styles("secondary")
+		var out := {}
+		for k in st:
+			var sb := (st[k] as StyleBoxFlat).duplicate() as StyleBoxFlat
+			sb.content_margin_left = GLYPH_W
+			sb.content_margin_right = PAD_X
+			sb.content_margin_top = 1
+			sb.content_margin_bottom = 1
+			out[k] = sb
+		if latch:
+			out["normal"] = out["hover"]
+		return out
 
 	## The button's state boxes {normal, hover, pressed, hover_pressed, disabled}; `kb_pick` gives the
 	## normal box the hover line (the keyboard's choice); `lamp_room` keeps room for a toggle's diamond;
@@ -359,6 +447,9 @@ class ActionButton extends JuicyButton:
 		return "hover" if (_hover or keyboard_pick) else "normal"
 
 	func _draw() -> void:
+		if plain:
+			_draw_plain()
+			return
 		super()
 		if size.x < 24.0 or size.y < 16.0:
 			return
@@ -381,7 +472,7 @@ class ActionButton extends JuicyButton:
 				PackedColorArray([e0, e1, e1, e0]))
 		var cy := size.y / 2.0
 		var acc: Color = ACCENT.get(kind, Gilt.GOLD)
-		if kind == "stance" and to_stance == "atk":
+		if (kind == "stance" or kind in GameActionRow.SUMMON_KINDS) and to_stance == "atk":
 			acc = Color("e8605a")
 		var col: Color = Gilt.DIM if off else (Color("ffb07a") if latch else (acc.lerp(Gilt.GOLD_L, 0.5) if lit else acc))
 		if lamp == 0 and not lit:
@@ -403,9 +494,23 @@ class ActionButton extends JuicyButton:
 				var dark := Color("2a221a")
 				GiltDraw.diamond(self, c, 9.0, 9.0, 1.0, [dark, dark, dark], Gilt.GOLD_D)
 
-	## The Lucide icon of action `k` (stance target `stance`).
+	## F5: the plain button's icon, in its label's colour (parchment, gold when lit, dim when disabled);
+	## Trap Prompts Off strikes its bell through in the same colour.
+	func _draw_plain() -> void:
+		if size.x < 24.0 or size.y < 16.0:
+			return
+		var st := plate_state()
+		var col: Color = Gilt.DIM if st == "disabled" else (Gilt.GOLD_L if (st != "normal" or latched) else get_theme_color("font_color"))
+		var ir := Rect2(Vector2(PAD_X, size.y / 2.0 - ICON_PX / 2.0), Vector2(ICON_PX, ICON_PX))
+		var ic := Gilt.icon(icon_for(kind, to_stance))
+		if ic != null:
+			draw_texture_rect(ic, ir, false, col)
+		if kind == "prompts" and to_stance == "off":
+			draw_line(ir.position + Vector2(0.5, 0.5), ir.end - Vector2(0.5, 0.5), col, 1.5, true)
+
+	## The Lucide icon of action `k` (stance target `stance`; F8: a summon's stance too).
 	static func icon_for(k: String, stance: String) -> String:
-		if k == "stance":
+		if k == "stance" or (k in GameActionRow.SUMMON_KINDS and stance in ["atk", "def"]):
 			return "sword" if stance == "atk" else "shield"
 		return String(ICONS.get(k, ""))
 

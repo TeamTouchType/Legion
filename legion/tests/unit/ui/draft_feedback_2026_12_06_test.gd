@@ -191,19 +191,27 @@ func test_p10_centre_view_opens_basic_and_bonus_only_once_complete() -> void:
 # ---------------------------------------------------------------- P18: the wait's fit
 
 func test_p18_cards_fit_the_area_as_large_as_possible() -> void:
-	var area := Vector2(1100, 700)
-	var sz := GameSeriesOverlay.fit_card_size([11, 3], area, GiltCardFace.ASPECT, 200.0, 74.0)
-	assert_float(sz.x).is_less_equal(200.0)
-	assert_float(sz.x).is_greater(120.0)
+	# Arrange
+	var area := Vector2(1100, 1400)
+	# Act
+	var sz := GameSeriesOverlay.fit_card_size([11, 3], area, GiltCardFace.ASPECT, 240.0, 74.0)
+	# Assert: between the readable least (G8, 7 Dec 2026) and the largest card
+	assert_float(sz.x).is_less_equal(240.0)
+	assert_float(sz.x).is_greater_equal(CardBrowser.READABLE_W)
 	# It fits: rows of each group at that width stay within the height.
 	var per_row := int(floorf((area.x + GameSeriesOverlay.FLOW_H_GAP) / (sz.x + GameSeriesOverlay.FLOW_H_GAP)))
 	var rows := ceili(11.0 / per_row) + ceili(3.0 / per_row)
 	var h := rows * (sz.x / GiltCardFace.ASPECT + GameSeriesOverlay.COPIES_GAP + GameSeriesOverlay.COPIES_H) \
 		+ (rows - 2) * GameSeriesOverlay.FLOW_V_GAP + 74.0
 	assert_float(h).is_less_equal(area.y)
-	# A small deck gets the largest card; a huge one never goes under 40 px.
-	assert_float(GameSeriesOverlay.fit_card_size([3], area, GiltCardFace.ASPECT, 200.0).x).is_equal(200.0)
-	assert_float(GameSeriesOverlay.fit_card_size([400], Vector2(300, 200), GiltCardFace.ASPECT, 200.0).x).is_equal(40.0)
+	# A small deck gets the largest card.
+	assert_float(GameSeriesOverlay.fit_card_size([3], area, GiltCardFace.ASPECT, 240.0).x).is_equal(240.0)
+
+
+func test_g8_a_deck_that_does_not_fit_keeps_readable_cards() -> void:
+	# G8 (owner, 7 Dec 2026): never under the Add a card reward's card width; the list scrolls instead.
+	assert_float(GameSeriesOverlay.fit_card_size([400], Vector2(300, 200), GiltCardFace.ASPECT, 200.0).x).is_equal(CardBrowser.READABLE_W)
+	assert_float(GameSeriesOverlay.fit_card_size([30], Vector2(744, 500), GiltCardFace.ASPECT, 120.0, 0.0, false).x).is_equal(CardBrowser.READABLE_W)
 
 
 func test_p18_wait_group_sizes_split_main_and_extra() -> void:

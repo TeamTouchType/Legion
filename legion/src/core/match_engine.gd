@@ -10,6 +10,8 @@ signal changed
 
 ## Refusal of a summon command asking for Defense stance (B3).
 const SUMMON_ATTACK_ONLY := "Units summoned in your Setup or Recovery Phase enter in Attack stance; change stance afterwards."
+## F8 (owner, 7 Dec 2026): a summon command's "def" for a unit that cannot be in Defense stance (Mumen's Bounty).
+const SUMMON_NO_DEFENSE := "This unit cannot be in Defense stance."
 ## Refusal of a manual stance change outside its timing (B3).
 ## FB-14 (owner, 3 Dec 2026): Unit and Power abilities are not used in the Battle Phase.
 const NO_ABILITY_IN_BATTLE := "Unit and Power effects cannot be used in the Battle Phase."
@@ -451,11 +453,12 @@ func validate(p: int, cmd: Dictionary) -> String:
 	# or Recovery Phase, so the unit always enters in Attack stance (no choice); the player changes
 	# stance afterwards. An explicit "atk" is still accepted from older clients; "def" is refused
 	# whatever the card, so the reply reveals nothing about it (QA-F02-03).
+	# F8 (owner, 7 Dec 2026): "Summon Attack" / "Summon Defense": a summon, Arcane or Spirit summon command
+	# may now name "def" too. A unit that cannot be in Defense stance is refused only after the card was found
+	# in the player's own Hand / Extra Deck (_summon_stance_check), so a probe of a hidden card learns nothing.
 	if cmd.has("stance"):
-		if not (t in ["summon", "arcane", "spirit"]) or not (cmd["stance"] in ["atk", "def"]):
+		if not (t in ["summon", "arcane", "spirit"]) or not (cmd["stance"] is String) or not (cmd["stance"] in ["atk", "def"]):
 			return "Invalid stance."
-		if cmd["stance"] == "def":
-			return SUMMON_ATTACK_ONLY
 	match t:
 		"summon":
 			if inst["owner"] != p or inst["zone"] != "hand": return "Card is not in your Hand."
@@ -464,7 +467,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			if free_unit_slots(p).is_empty(): return "No free unit zone."
 			if _summon_blocked_by_type(p, unit_type(uid)): return "Your opponent's Bahatia prevents summoning %s units." % unit_type(uid)
-			return ""
+			return _summon_stance_check(uid, cmd)
 		"set":
 			if inst["owner"] != p or inst["zone"] != "hand": return "Card is not in your Hand."
 			if not (df["category"] in ["spell", "trap"]): return "Only Spells and Traps can be set."
@@ -535,6 +538,8 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if df["category"] != t: return "Not a %s unit." % t.capitalize()
 			var why_x := _extra_timing_check(p, uid)
 			if why_x != "": return why_x
+			var why_s := _summon_stance_check(uid, cmd)
+			if why_s != "": return why_s
 			if t == "arcane" and _arcane_materials(p, uid).is_empty(): return "No unit with enough Runes."
 			# F03-04: some Spent units' current costs must total exactly the requirement.
 			if t == "spirit" and not spirit_payable(p, int(extra_cost(uid))): return "No Spent units' current costs total exactly %d." % int(extra_cost(uid))
@@ -904,8 +909,20 @@ func _op_arcane_pick(f: Dictionary, op: Dictionary) -> int:
 
 ## Stance step of a summon command. Commands summon only in the player's own Setup or Recovery
 ## Phase, where B3 enters the unit in Attack stance without asking (SummonOps.stance_choice_open).
-func _stance_op(_cmd: Dictionary) -> Dictionary:
-	return {"op": "pick_stance", "as": "stance", "cancellable": true, "slot": "$slot"}
+## F8 (owner, 7 Dec 2026): the command's own stance ("Summon Attack" / "Summon Defense") is `fixed`.
+func _stance_op(cmd: Dictionary) -> Dictionary:
+	var op := {"op": "pick_stance", "as": "stance", "cancellable": true, "slot": "$slot"}
+	if String(cmd.get("stance", "")) in ["atk", "def"]:
+		op["fixed"] = String(cmd["stance"])
+	return op
+
+
+## F8: "" when a summon command `cmd` of unit `uid` may use its stance; a unit that cannot be in Defense stance
+## (no_defense) is refused "def". Asked only once the card is known to be the player's own.
+func _summon_stance_check(uid: int, cmd: Dictionary) -> String:
+	if String(cmd.get("stance", "")) == "def" and has_flag_raw(uid, "no_defense"):
+		return SUMMON_NO_DEFENSE
+	return ""
 
 
 ## B3 (owner feedback 2026-10-20): whether unit `uid` may change stance manually now. Always in

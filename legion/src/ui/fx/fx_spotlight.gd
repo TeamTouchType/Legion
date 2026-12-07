@@ -4,9 +4,21 @@ extends FxPart
 ## "spotlight"). Spotlights run one at a time from their own queue, never overlapping and never
 ## compressed by FxPlayer.play()'s 3 s batch rule.
 
+## The phases of a spotlight (seconds before UIStyle.dur): the card flies in (FLY_IN), lands with its
+## glint and cue and its glow settles (ARRIVE, the longest of the arrival tweens), breathes out and back
+## (BREATH each way) and leaves (EXIT).
+const FLY_IN := 0.34
+const ARRIVE := 0.4
+const BREATH := 0.5
+const EXIT := 0.24
+## The calm (reduced motion) variant: fades in and out over CALM_FADE and holds CALM_HOLD between.
+const CALM_FADE := 0.12
+const CALM_HOLD := 1.0
 ## How long a spotlight occupies the screen (fly-in + hold + exit, before UIStyle.dur scaling);
-## later effects of the same batch start once it has gone (reduced motion: ~1.24 s).
-const HOLD := 1.85
+## later effects of the same batch start once it has gone. Item 7 (7 Dec audit): the sum of its phases
+## (1.98 s; it was a hand-set 1.85, so the next effect cut the exit short). The calm variant takes
+## CALM_FADE * 2 + CALM_HOLD (1.24 s) and fits inside it.
+const HOLD := FLY_IN + ARRIVE + 2.0 * BREATH + EXIT
 ## Spotlights waiting behind the one on screen; the oldest is dropped beyond this.
 const MAX_QUEUED := 4
 ## K1 (owner feedback 2026-10-23): the cue of each presentation, played once as the card lands in the
@@ -18,9 +30,13 @@ const MAX_QUEUED := 4
 const SOUND_SPELL := "spell_cast"
 const SOUND_TRAP := "trap_spring"
 const CALM_DB := -3.0
+## The moment of each cue that lands with the card (s into its file; 0 = its first sample). 7 Dec: the
+## owner's spell_cast builds for 0.33 s to its crest (measured, the centre of its loudest 50 ms;
+## design/audio/sfx-timing-2026-12-07.md), so it starts during the fly-in and crests as the card lands.
+const CUE_PEAK := {"spell_cast": 0.33}
 
-## Plays a sound (name, volume dB); tests swap it to count the cues.
-var play_sfx: Callable = func(n: String, db: float) -> void: Sfx.play(n, db, 0.0)
+## Plays a sound (name, volume dB, seconds into the file); tests swap it to count the cues.
+var play_sfx: Callable = func(n: String, db: float, from_sec: float) -> void: Sfx.play_from(n, db, from_sec)
 
 var _queue: Array = []
 var _active: bool = false
@@ -29,6 +45,12 @@ var _active: bool = false
 ## The cue of the spotlight for fx event `e`: SOUND_TRAP for a Trap, else SOUND_SPELL.
 static func sound_for(e: Dictionary) -> String:
 	return SOUND_TRAP if String(e.get("how", "cast")) == "trap" else SOUND_SPELL
+
+
+## When to start cue `snd` (FxPlayer.cue_start: real seconds after the fly-in starts, seconds into the
+## file) so its CUE_PEAK lands on the card's landing at `scale` real seconds per animation second.
+static func cue_for(snd: String, scale: float) -> Vector2:
+	return FxPlayer.cue_start(FLY_IN, float(CUE_PEAK.get(snd, 0.0)), scale)
 
 
 ## True while a spotlight is on screen (or about to be).
@@ -122,17 +144,17 @@ func _show(e: Dictionary) -> void:
 	var snd := sound_for(e)
 	var tw := _fx.new_tween()
 	if UIStyle.reduce_motion:
-		play_sfx.call(snd, CALM_DB)
+		play_sfx.call(snd, CALM_DB, 0.0)
 		c.position = home
 		c.modulate.a = 0.0
 		tw.set_parallel(true)
-		tw.tween_property(c, "modulate:a", 1.0, 0.12)
-		tw.tween_property(bd, "modulate:a", 1.0, 0.12)
-		tw.tween_property(pill, "modulate:a", 1.0, 0.12)
-		tw.chain().tween_interval(1.0)
-		tw.chain().tween_property(c, "modulate:a", 0.0, 0.12)
-		tw.parallel().tween_property(bd, "modulate:a", 0.0, 0.12)
-		tw.parallel().tween_property(pill, "modulate:a", 0.0, 0.12)
+		tw.tween_property(c, "modulate:a", 1.0, CALM_FADE)
+		tw.tween_property(bd, "modulate:a", 1.0, CALM_FADE)
+		tw.tween_property(pill, "modulate:a", 1.0, CALM_FADE)
+		tw.chain().tween_interval(CALM_HOLD)
+		tw.chain().tween_property(c, "modulate:a", 0.0, CALM_FADE)
+		tw.parallel().tween_property(bd, "modulate:a", 0.0, CALM_FADE)
+		tw.parallel().tween_property(pill, "modulate:a", 0.0, CALM_FADE)
 		tw.chain().tween_callback(done)
 		return
 	c.position = origin - c.size / 2.0
@@ -140,30 +162,32 @@ func _show(e: Dictionary) -> void:
 	c.rotation = deg_to_rad(-10.0 if origin.x < centre.x else 10.0)
 	c.modulate.a = 0.0
 	pill.scale = Vector2(0.7, 0.7)
-	# Fly in.
+	# Fly in. The cue starts so its peak lands with the card (a Spell builds during the flight, a Trap
+	# snaps on the landing). The tween runs at the batch speed: cue.x real seconds is cue.x * speed.
 	tw.set_parallel(true)
+	var cue := cue_for(snd, _fx.time_scale())
+	tw.tween_callback(func() -> void: play_sfx.call(snd, 0.0, cue.y)).set_delay(cue.x * _fx.speed)
 	tw.tween_property(bd, "modulate:a", 1.0, UIStyle.dur(0.22))
 	tw.tween_property(c, "modulate:a", 1.0, UIStyle.dur(0.1))
-	tw.tween_property(c, "position", home, UIStyle.dur(0.34)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tw.tween_property(c, "scale", Vector2.ONE, UIStyle.dur(0.34)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(c, "rotation", 0.0, UIStyle.dur(0.34)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "position", home, UIStyle.dur(FLY_IN)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, UIStyle.dur(FLY_IN)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "rotation", 0.0, UIStyle.dur(FLY_IN)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	# Arrival: glint, accent glow, sparks; the caption pops in.
 	tw.chain().tween_callback(func():
-		play_sfx.call(snd, 0.0)
 		_fx.burst(FxBurst.Kind.SPARK, area.get_center(), accent.lightened(0.4), 12, 170.0, 0.45)
 		c.fx_flash = 0.5
 		c.fx_glow = Color(accent.lightened(0.2), 0.9))
 	tw.parallel().tween_property(c, "fx_flash", 0.0, UIStyle.dur(0.25))
-	tw.parallel().tween_property(c, "fx_glow", Color(accent.lightened(0.2), 0.35), UIStyle.dur(0.4))
+	tw.parallel().tween_property(c, "fx_glow", Color(accent.lightened(0.2), 0.35), UIStyle.dur(ARRIVE))
 	tw.parallel().tween_property(pill, "modulate:a", 1.0, UIStyle.dur(0.14))
 	tw.parallel().tween_property(pill, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# Hold ~1 s with a slow breath so it never sits static.
-	tw.chain().tween_property(c, "scale", Vector2(1.03, 1.03), UIStyle.dur(0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.chain().tween_property(c, "scale", Vector2.ONE, UIStyle.dur(0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.chain().tween_property(c, "scale", Vector2(1.03, 1.03), UIStyle.dur(BREATH)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.chain().tween_property(c, "scale", Vector2.ONE, UIStyle.dur(BREATH)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# Out: shrink, drop slightly and fade.
-	tw.chain().tween_property(c, "scale", Vector2(0.6, 0.6), UIStyle.dur(0.24)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(c, "modulate:a", 0.0, UIStyle.dur(0.24))
-	tw.parallel().tween_property(c, "position:y", home.y + 24.0, UIStyle.dur(0.24)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(bd, "modulate:a", 0.0, UIStyle.dur(0.24))
+	tw.chain().tween_property(c, "scale", Vector2(0.6, 0.6), UIStyle.dur(EXIT)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(c, "modulate:a", 0.0, UIStyle.dur(EXIT))
+	tw.parallel().tween_property(c, "position:y", home.y + 24.0, UIStyle.dur(EXIT)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(bd, "modulate:a", 0.0, UIStyle.dur(EXIT))
 	tw.parallel().tween_property(pill, "modulate:a", 0.0, UIStyle.dur(0.16))
 	tw.chain().tween_callback(done)

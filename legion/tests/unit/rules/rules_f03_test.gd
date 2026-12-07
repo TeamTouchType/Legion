@@ -21,7 +21,8 @@ const FUSION_T := 189           # Owlbear Druid: Beast Unit + Physical Unit
 const BEAST_W := 4              # Basic Beast (Water)
 const PHYS_D := 116             # Basic Dragon (Physical)
 const MAGENTRIC := 69           # unit ability: Fusion Summon (Field)
-const NETHER_PORTAL := 89       # Power: once per turn, pay 1 AP to Fusion Summon (Field)
+const NETHER_PORTAL := 89       # Fusion Laboratory (Power): once per turn, Fusion Summon (Field); free since 2026-12-07c
+const ALASDAIR := 40            # Alasdair the Inventor: once per turn, lose 1 AP to Fusion Summon (Field)
 const OVEREXTEND := 48
 
 
@@ -285,12 +286,24 @@ func test_f03_08_unaffordable_method_gives_no_signal() -> void:
 	var m := TB.make()
 	_materials(m)
 	TB.card(m, 0, FUSION_T, "extra")
-	TB.power(m, 0, NETHER_PORTAL)
+	TB.unit(m, 0, ALASDAIR, 2)                             # 2026-12-07c: Fusion Laboratory no longer costs AP
 	_no_hand_spells(m)
 	m.players[0]["ap"] = 1
 	assert_int(_fusion_avail(m).size()).is_equal(1)
-	m.players[0]["ap"] = 0                                 # Fusion Laboratory costs 1 AP
+	m.players[0]["ap"] = 0                                 # Alasdair's Fusion Summon loses 1 AP
 	assert_array(_fusion_avail(m)).is_empty()
+
+
+# 2026-12-07c sheet (K2): Fusion Laboratory's Fusion Summon is free, so it is offered at 0 AP.
+# @cards 89
+func test_c089_fusion_laboratory_needs_no_ap() -> void:
+	var m := TB.make()
+	_materials(m)
+	TB.card(m, 0, FUSION_T, "extra")
+	TB.power(m, 0, NETHER_PORTAL)
+	_no_hand_spells(m)
+	m.players[0]["ap"] = 0
+	assert_int(_fusion_avail(m).size()).is_equal(1)
 
 
 func test_f03_08_used_once_per_turn_method_gives_no_signal() -> void:

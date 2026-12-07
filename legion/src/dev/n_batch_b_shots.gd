@@ -24,7 +24,6 @@ func run(main_node: Node, dir: String) -> void:
 	if not Sfx._loaded:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
-	GameLog.store_hidden(false, false)
 	await _frames(5)
 	main._privacy = false
 	await _match()
@@ -92,14 +91,14 @@ func _match() -> void:
 	await _move(Vector2(1120, 640))
 	await _wait(1.0)
 	await _shot("b_03_reveal_permanent")
-	# B9: the log hidden to its thin bar, then shown again.
-	gs.game_log.set_hidden(true, false)
+	# B9 (superseded by F7, 7 Dec 2026): the log has no Hide; it is a tab beside the card details.
+	gs.sidebar.tabs.show_tab(SideTabs.DETAILS)
 	await _wait(1.0)
-	_check("B9 log well hidden", not gs.game_log.well.visible)
-	await _shot("b_04_game_log_hidden")
-	gs.game_log.set_hidden(false, false)
+	_check("F7 log page hidden behind the details tab", not gs.sidebar.tabs.page(SideTabs.LOG).visible)
+	await _shot("b_04_card_details_tab")
+	gs.sidebar.tabs.show_tab(SideTabs.LOG)
 	await _wait(1.0)
-	await _shot("b_05_game_log_shown_again")
+	await _shot("b_05_game_log_tab")
 	# B5: Assassinate on the opponent's unit; their Energy Capture prompt shows the arrow.
 	var sp := m._create_instance(ASSASSINATE, a)
 	m.cards[sp]["zone"] = "hand"

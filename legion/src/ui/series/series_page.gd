@@ -9,8 +9,9 @@ extends Control
 ##   chat / spectators tools and the settings cog, which opens the in-game menu as Escape does: leave the
 ##   series, the lobby, settings; owner, 6 Dec 2026, P16: no "< Leave series" crumb, no "Best of n") and
 ##   `content`, a layer in which the stage lays its panels out in design coordinates.
-## - "modal": a framed Gilt panel (`modal_box` inside it) centred over the dimmed field (who goes first,
-##   the series result); the overlay's full-window dim lies under it.
+## - "modal": a framed Gilt panel (`modal_box` inside it) over the dimmed field (who goes first, the series
+##   result), centred on the whole window (O2, owner 7 Dec 2026: the page fills the screen, never the field's
+##   rect between the side panels); the overlay's full-window dim lies under it.
 ##
 ## Everything sits in `frame`, which is never smaller than the 1600 x 1000 design: in a smaller rect the
 ## frame is laid out at the design size and scaled down to fit (the game's stretch mode keeps the real
@@ -144,7 +145,7 @@ func _fit() -> void:
 	place_modal()
 
 
-## Centres the modal panel in the frame at `modal_width`, as tall as its content.
+## Centres the modal panel in the frame (the whole window, O2) at `modal_width`, as tall as its content.
 func place_modal() -> void:
 	if modal_panel == null or not modal_panel.visible:
 		return
@@ -152,3 +153,14 @@ func place_modal() -> void:
 	var w := minf(modal_width, frame.size.x - 80.0)
 	modal_panel.size = Vector2(w, h)
 	modal_panel.position = ((frame.size - Vector2(w, h)) / 2.0).round()
+
+
+## RW2 (owner, 7 Dec 2026): gives every word-wrapping Label under `root` that has no width of its own a minimum
+## width of `w`, so the content measures its real height from the first frame. Before its container has laid it
+## out a wrapping label is 0 px wide, wraps after every word and asks for many times its height: the modal sized
+## from it ("Waiting for <opponent> to ready up") was very tall for one frame.
+static func set_wrap_width(root: Node, w: float) -> void:
+	for l in root.find_children("*", "Label", true, false):
+		var lab := l as Label
+		if lab.autowrap_mode != TextServer.AUTOWRAP_OFF and lab.custom_minimum_size.x <= 0.0:
+			lab.custom_minimum_size.x = w

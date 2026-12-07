@@ -139,8 +139,8 @@ def macos_required(app, ver):
     """The members a macOS zip of `app` ("Legion-playtest" or "Legion-dev") version `ver` must hold: the bundle
     carries the version, its executable and pck do not (Legion-dev-0.8.7.app/Contents/MacOS/Legion-dev)."""
     bundle = "%s-%s.app" % (app, ver)
-    return ["%s/Contents/MacOS/%s" % (bundle, app), "%s/Contents/Info.plist" % bundle,
-            "%s/Contents/Resources/%s.pck" % (bundle, app)]
+    return ["%s/Contents/MacOS/%s" % (bundle, app), "%s/Contents/MacOS/%s-launch" % (bundle, app),
+            "%s/Contents/Info.plist" % bundle, "%s/Contents/Resources/%s.pck" % (bundle, app)]
 
 
 def asset_file(base, ver):

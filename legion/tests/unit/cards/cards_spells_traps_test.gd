@@ -127,13 +127,19 @@ func test_c101_into_the_void_exhausts_opponent_spent_card_and_itself() -> void:
 	assert_str(m.cards[spell]["zone"]).is_equal("exhaust")
 
 
-func test_c104_earthquake_flips_unprotected_opposing_units_only() -> void:
+## 2026-12-07c sheet (K6): "Change the Stance of an opponent's Unit": one opposing unit the caster chooses, a
+## protected one too (was every unprotected opposing unit).
+func test_c104_earthquake_flips_one_chosen_opposing_unit() -> void:
 	var m := TB.make()
 	var front := TB.unit(m, 1, TB.WATER, 0, "atk")
 	var back := TB.unit(m, 1, TB.WATER, 3, "atk")
+	var mine := TB.unit(m, 0, TB.WATER, 1, "atk")
 	TB.cast(m, 0, 104)
-	assert_str(m.cards[front]["stance"]).is_equal("def")
-	assert_str(m.cards[back]["stance"]).is_equal("atk")
+	assert_array(CF.offered(m)).contains_exactly([front, back])
+	assert_str(TB.choose_uids(m, [back])).is_equal("")
+	assert_str(m.cards[back]["stance"]).is_equal("def")
+	assert_str(m.cards[front]["stance"]).is_equal("atk")
+	assert_str(m.cards[mine]["stance"]).is_equal("atk")
 
 
 ## 2026-11-24: 16 ATK or more (was 20). 2026-12-03: 20 ATK or more again.

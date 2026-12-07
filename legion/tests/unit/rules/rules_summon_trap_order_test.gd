@@ -25,9 +25,10 @@ func test_trap_hole_is_offered_after_the_on_summon_effect() -> void:
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(1)
 
 
-## 2026-12-03 (owner, negate timing): a negate-only window opens before the On Summon effect; skipped, the effect
-## resolves and the regular window (after it, as the 18 Oct ruling) still offers Energy Dispel's "Destroy that card".
-func test_energy_dispel_can_negate_before_and_destroy_after_the_on_summon_effect() -> void:
+## 2026-12-03 (owner, negate timing): a negate window opens before the On Summon effect. O11 (2026-12-07): Energy
+## Dispel answers there with both its choices; skipped, the effect resolves and Energy Dispel is not offered again
+## after it (it used to come back with "Destroy that card" only, taken without asking).
+func test_energy_dispel_answers_once_before_the_on_summon_effect() -> void:
 	var r := _summon_into(ENERGY_DISPEL)
 	var m: MatchEngine = r["m"]
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
@@ -35,6 +36,16 @@ func test_energy_dispel_can_negate_before_and_destroy_after_the_on_summon_effect
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(0)
 	TB.choose(m, ["Skip"])
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(1)
-	assert_str(TB.pend_kind(m)).is_equal("trap_response")
+	assert_str(TB.pend_kind(m)).is_not_equal("trap_response")
+	assert_str(m.cards[r["u"]]["zone"]).is_equal("unit")
+
+
+## O11 (2026-12-07): activated in that window, Energy Dispel lets its owner choose to negate or to destroy.
+func test_energy_dispel_before_the_on_summon_effect_offers_negate_or_destroy() -> void:
+	var r := _summon_into(ENERGY_DISPEL)
+	var m: MatchEngine = r["m"]
 	TB.choose(m, ["Activate Energy Dispel"])
+	assert_str(TB.pend_kind(m)).is_equal("mode")
+	assert_array(CF.labels(m)).contains_exactly(["Negate the activation", "Destroy that card"])
+	TB.choose(m, ["Destroy that card"])
 	assert_str(m.cards[r["u"]]["zone"]).is_not_equal("unit")

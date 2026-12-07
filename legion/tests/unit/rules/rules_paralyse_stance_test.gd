@@ -61,6 +61,7 @@ func test_forced_stance_change_from_a_card_still_flips_a_paralysed_unit() -> voi
 	var quake := TB.card(m, 0, EARTHQUAKE)
 	m.players[0]["ap"] = 5
 	assert_str(m.submit(0, {"t": "cast", "uid": quake})).is_empty()
+	assert_str(TB.choose_uids(m, [enemy])).is_empty()          # 2026-12-07c: Earthquake changes one chosen unit
 	assert_bool(m.pending.is_empty()).is_true()
 	assert_str(String(m.cards[enemy]["stance"])).is_equal("def")
 	assert_int(m.status_count(enemy, "paralyse")).is_equal(2)

@@ -19,7 +19,9 @@ const APP_ID_SETTING := "steam/initialization/app_data/app_id"
 
 static var _tried := false
 static var _ok := false
-static var _message := "Steam is off for this session. Bot play still works."
+## The player-facing notice when Steam is not running (owner, 7 Dec 2026: short; the reason goes to the log).
+const OFF_NOTICE := "Steam is off"
+static var _message := OFF_NOTICE
 static var app_id: int = 480
 
 # ---------------------------------------------------------------- friends and presence (Q2)
@@ -48,8 +50,13 @@ const FRIEND_FLAG_IMMEDIATE := 4
 const PERSONA_OFFLINE := 0
 ## Valve's Spacewar test App ID (development builds).
 const DEV_APP_ID := 480
-## A friend's rich presence is requested again at most this often (seconds).
-const PRESENCE_REQUEST_EVERY := 30.0
+## A friend's rich presence is requested again at most this often (seconds). Steam pushes the presence
+## of friends in the same game by itself; the request is a backstop (Steam rate-limits it per friend).
+const PRESENCE_REQUEST_EVERY := 10.0
+## G6 (owner, 7 Dec 2026): while a friends list is shown (a listener is registered) friends() is read
+## again this often (seconds) and the listeners are told when anything a row shows changed, so a list
+## opened before a friend started hosting picks up their lobby even if a Steam callback was missed.
+const FRIENDS_POLL_EVERY := 3.0
 
 ## Dev drivers and tests: when non-empty, friends() returns these (sorted), Steam or not. Each entry
 ## has the friends() keys; missing ones read as their defaults.
@@ -67,6 +74,19 @@ static var _presence_asked: Dictionary = {}   # steam id -> seconds of the last 
 static var _listeners: Array = []             # Callables told when a friend's state may have changed
 static var _notify_pending := false
 static var _friend_conns: Array = []         # [signal name, Callable] connected to the Steam singleton
+static var _polling := false                  # the friends poll loop runs (Steam only)
+static var _poll_sig: Array = []              # friends_signature() of the last poll
+## G6: the network session that owns the presence (instance id; 0 = none) and what it published
+## ([state, data]). While it is "hosting" or "in_series", set_presence (the menus' "online", the deck
+## builder's "deck_building") cannot replace it, and only the owner's release puts "online" back, so an
+## older session freed late never wipes a newer session's lobby.
+static var _owner_id: int = 0
+static var _owned: Array = []
+## G6: the hosting sessions waiting for Steam's createLobby answer, oldest first (Callables taking
+## (connect, lobby_id)). Steam answers asynchronously; a session closed or freed before the answer (the
+## Host Game screen opened and left at once) would otherwise leave the player alone in an orphan lobby,
+## which Steam's game info can keep reporting to friends instead of the real one.
+static var _lobby_waiters: Array = []
 
 
 static func steam() -> Object:
@@ -85,7 +105,8 @@ static func init() -> void:
 	app_id = int(ProjectSettings.get_setting(APP_ID_SETTING, 480))
 	var s := steam()
 	if s == null:
-		_message = "Steam integration unavailable: the GodotSteam extension is not loaded on this platform."
+		_message = OFF_NOTICE
+		print("Steam integration unavailable: the GodotSteam extension is not loaded on this platform.")
 		return
 	var r: Dictionary = s.get_steam_init_result()
 	if int(r.get("status", -1)) != INIT_OK:
@@ -102,8 +123,8 @@ static func init() -> void:
 		# The persona name is never printed: stdout is also written to the log file on disk.
 		print("Steam ready (App ID %d%s)." % [s.getAppID(), ", Spacewar dev ID" if app_id == 480 else ""])
 	else:
-		_message = "Steam unavailable (%s). Start the Steam client and log in, then restart the game. LAN/hot-seat modes still work." % r.get("verbal", "unknown error")
-		print(_message)
+		_message = OFF_NOTICE
+		print("Steam unavailable (%s). Start the Steam client and log in, then restart the game." % r.get("verbal", "unknown error"))
 	if _ok:
 		_log_overlay()
 
@@ -163,10 +184,58 @@ static func launch_lobby() -> int:
 
 # ---------------------------------------------------------------- friends and presence (Q2)
 
-## Publishes this player's Legion state to Steam friends. `state` is one of PRESENCE_STATES;
-## "hosting" reads data `best_of` and `lobby_id`, "in_series" reads `game` and `best_of`. An unknown
-## state is published as "online". Without Steam only `presence` is updated.
+## Publishes this player's Legion state to Steam friends (menus and screens: "online", "deck_building").
+## `state` is one of PRESENCE_STATES; "hosting" reads data `best_of` and `lobby_id`, "in_series" reads
+## `game` and `best_of`. An unknown state is published as "online". While a live network session holds
+## "hosting" or "in_series" (session_presence) its presence is kept instead (G6: the main menu rebuilt
+## under an open lobby published "online" and friends lost the lobby). Without Steam only `presence`
+## is updated.
 static func set_presence(state: String, data: Dictionary = {}) -> void:
+	if session_holds_presence():
+		_publish(String(_owned[0]), _owned[1])
+		return
+	_publish(state, data)
+
+
+## A network session (`owner`, a NetSession) publishes its presence (NetSession.presence_now()) and
+## becomes the presence owner, replacing any older session.
+static func session_presence(owner: Object, state: String, data: Dictionary = {}) -> void:
+	_owner_id = owner.get_instance_id() if owner != null else 0
+	_owned = [state if state in PRESENCE_STATES else "online", data.duplicate()]
+	_publish(String(_owned[0]), _owned[1])
+
+
+## Session `owner` ended (NetSession.close): if it still owns the presence, the presence goes back to
+## "online" (unless it already was). A session that no longer owns it (a newer one published since)
+## changes nothing. Returns true when it was the owner.
+static func release_session_presence(owner: Object) -> bool:
+	if owner == null or owner.get_instance_id() != _owner_id:
+		return false
+	var was := String(_owned[0]) if not _owned.is_empty() else "online"
+	_owner_id = 0
+	_owned = []
+	if was != "online":
+		_publish("online")
+	return true
+
+
+## True when `owner` is the session owning the presence.
+static func owns_presence(owner: Object) -> bool:
+	return owner != null and _owner_id != 0 and owner.get_instance_id() == _owner_id
+
+
+## True while a live session holds "hosting" or "in_series" (set_presence keeps it).
+static func session_holds_presence() -> bool:
+	if _owner_id == 0:
+		return false
+	if not is_instance_id_valid(_owner_id):
+		_owner_id = 0   # freed without closing: it holds nothing any more
+		_owned = []
+		return false
+	return not _owned.is_empty() and String(_owned[0]) in ["hosting", "in_series"]
+
+
+static func _publish(state: String, data: Dictionary = {}) -> void:
 	if not state in PRESENCE_STATES:
 		state = "online"
 	presence = {"state": state, "best_of": int(data.get("best_of", 0)), "game": int(data.get("game", 0)),
@@ -217,7 +286,7 @@ static func friends() -> Array:
 		var s := steam()
 		var ours := int(s.getAppID())
 		for i in int(s.getFriendCount(FRIEND_FLAG_IMMEDIATE)):
-			out.append(_read_friend(s, int(s.getFriendByIndex(i, FRIEND_FLAG_IMMEDIATE)), ours))
+			out.append(read_friend(s, int(s.getFriendByIndex(i, FRIEND_FLAG_IMMEDIATE)), ours))
 	sort_friends(out)
 	return out
 
@@ -314,18 +383,69 @@ static func avatar_of(steam_id: int) -> Texture2D:
 
 
 ## Calls `cb` (no arguments) when a friend's state, presence or avatar may have changed (coalesced to at
-## most one call per 0.25 s). A callable whose object was freed is dropped. No-op without Steam.
+## most one call per 0.25 s), and (G6) when a poll every FRIENDS_POLL_EVERY seconds finds a change. A
+## callable whose object was freed is dropped. Without Steam it is never called.
 static func on_friends_changed(cb: Callable) -> void:
 	if not _listeners.has(cb):
 		_listeners.append(cb)
+	_start_poll()
 
 
 static func off_friends_changed(cb: Callable) -> void:
 	_listeners.erase(cb)
 
 
-## One friend as Steam sees them now.
-static func _read_friend(s: Object, id: int, ours: int) -> Dictionary:
+## What a friends list row shows of each friend in `list` (friends() entries), for change detection:
+## [id, name, online, state, best_of, game, lobby_id] per friend, in order (avatars are left out: their
+## own Steam callback refreshes them).
+static func friends_signature(list: Array) -> Array:
+	var out: Array = []
+	for f in list:
+		out.append([int(f.get("id", 0)), String(f.get("name", "")), bool(f.get("online", false)), String(f.get("state", "")),
+			int(f.get("best_of", 0)), int(f.get("game", 0)), int(f.get("lobby_id", 0))])
+	return out
+
+
+## G6: reads friends() again and tells the listeners when a row would change (a friend started or
+## stopped hosting, moved to another lobby, went on or off line). Returns true on a change. The friends
+## poll calls it; tests call it directly with `fake_friends`.
+static func poll_friends() -> bool:
+	var sig := friends_signature(friends())
+	if sig == _poll_sig:
+		return false
+	_poll_sig = sig
+	for cb in _listeners.duplicate():
+		if (cb as Callable).is_valid():
+			(cb as Callable).call()
+		else:
+			_listeners.erase(cb)
+	return true
+
+
+## Runs poll_friends every FRIENDS_POLL_EVERY seconds while someone listens (Steam only).
+static func _start_poll() -> void:
+	if _polling or not _ok:
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	_polling = true
+	_poll_sig = friends_signature(friends())
+	while _ok and not _listeners.is_empty():
+		await tree.create_timer(FRIENDS_POLL_EVERY).timeout
+		if _listeners.is_empty():
+			break
+		poll_friends()
+	_polling = false
+
+
+## One friend as Steam sees them now (`s`: the Steam singleton, or a test double with the same methods;
+## `ours`: this game's app id).
+## G6 (owner, 7 Dec 2026): a hosting friend's lobby is the one they publish (legion_lobby, set only while
+## they host and cleared otherwise). Steam's own game info lobby is used only when nothing is published
+## (older builds): it can still name the lobby of the series just played, and a friend then saw (or
+## joined) that old, empty lobby instead of the new one.
+static func read_friend(s: Object, id: int, ours: int) -> Dictionary:
 	var f := {"id": id, "name": display_name(String(s.getFriendPersonaName(id))), "online": false, "state": "offline",
 		"best_of": 0, "game": 0, "lobby_id": 0, "avatar": _avatar(s, id), "app_id": 0}
 	if int(s.getFriendPersonaState(id)) == PERSONA_OFFLINE:
@@ -349,10 +469,29 @@ static func _read_friend(s: Object, id: int, ours: int) -> Dictionary:
 	f["best_of"] = int(String(s.getFriendRichPresence(id, RP_BEST_OF)))
 	f["game"] = int(String(s.getFriendRichPresence(id, RP_GAME)))
 	if f["state"] == "hosting":
-		# The lobby Steam reports the friend in (set for lobbies we may join), else the published one.
-		var lobby := int(gp.get("lobby", 0))
-		f["lobby_id"] = lobby if lobby != 0 else int(String(s.getFriendRichPresence(id, RP_LOBBY)))
+		var published := String(s.getFriendRichPresence(id, RP_LOBBY))
+		f["lobby_id"] = int(published) if published.is_valid_int() and int(published) > 0 else int(gp.get("lobby", 0))
 	return f
+
+
+## A hosting session asks Steam for a friends-only lobby of `max_members`; `cb(connect, lobby_id)` gets
+## Steam's answer. If `cb` is gone by then (its session was freed) the new lobby is left at once.
+static func create_lobby(cb: Callable, max_members: int) -> void:
+	_lobby_waiters.append(cb)
+	steam().createLobby(LOBBY_FRIENDS_ONLY, max_members)
+
+
+## Steam answered a createLobby (`s`: the Steam singleton or a test double with leaveLobby): the oldest
+## waiting session gets it, or the lobby is left when that session is gone. An answer nobody here asked
+## for (the manual Steam probe) is left alone.
+static func lobby_created(s: Object, connect: int, lobby_id: int) -> void:
+	if _lobby_waiters.is_empty():
+		return
+	var cb: Callable = _lobby_waiters.pop_front()
+	if cb.is_valid():
+		cb.call(connect, lobby_id)
+	elif connect == 1 and lobby_id != 0:
+		s.leaveLobby(lobby_id)
 
 
 ## Asks Steam for friend `id`'s rich presence, at most every PRESENCE_REQUEST_EVERY seconds.
@@ -393,6 +532,7 @@ static func _connect_friend_signals(s: Object) -> void:
 		["avatar_image_loaded", func(id: int, _i: int, _w: int, _h: int):
 			_avatars.erase(id)
 			_changed()],
+		["lobby_created", func(connect: int, lobby: int): lobby_created(s, connect, lobby)],
 		["join_game_requested", func(user: int, cmd: String):
 			var lobby := connect_lobby(cmd)
 			if lobby != 0:
@@ -416,6 +556,16 @@ static func shutdown() -> void:
 			tree.process_frame.disconnect(s.run_callbacks)
 	_friend_conns.clear()
 	_avatars.clear()
+	_listeners.clear()   # also ends the friends poll after its current wait
+
+
+## Tests: forgets the presence owner, the waiting lobby requests, the friends poll snapshot and the
+## listeners (the published `presence` stays; set it with set_presence).
+static func reset_session_state() -> void:
+	_owner_id = 0
+	_owned = []
+	_lobby_waiters.clear()
+	_poll_sig = []
 	_listeners.clear()
 
 

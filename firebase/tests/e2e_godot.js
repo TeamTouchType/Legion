@@ -1,6 +1,8 @@
-// End-to-end telemetry check on the local emulators: the real Godot client plays a bot-vs-bot
-// draft series through the rules engine and collector, uploads it under the strict rules, and the
-// admin tool reconciles what arrived. Fails unless the series reached the database intact.
+// End-to-end telemetry check on the local emulators: the real Godot client simulates a draft series
+// (BotBrain on both seats) through the rules engine and collector, uploads it under the strict rules,
+// and the admin tool reconciles what arrived. Fails unless the series reached the database intact.
+// G1 (owner, 7 Dec 2026): bot-mode games are no longer sent or counted, so the simulation reports as
+// a hot-seat ("local") series: src/dev/telemetry_tool.gd --sim-series must attach it in "local" mode.
 //   cd firebase && npx firebase emulators:exec --only firestore,auth --project rldb-b5593 "node tests/e2e_godot.js"
 // GODOT may point at the Godot 4.6.1 editor console binary.
 'use strict';
@@ -20,7 +22,7 @@ const GODOT = process.env.GODOT || 'C:/Users/fergm/Downloads/Godot_v4.6.1-stable
   assert.ok(!/SCRIPT ERROR/.test(out), 'Godot script error');
   admin.initializeApp({ projectId: 'rldb-b5593' });
   const raws = await loadSubmissions(admin.firestore());
-  const res = await runReconcile(null, raws, { env: 'test', filter: { modes: ['bot'], statuses: ['local'] } });
+  const res = await runReconcile(null, raws, { env: 'test', filter: { modes: ['local'], statuses: ['local'] } });
   const kinds = raws.reduce((m, r) => { m[r.data.kind] = (m[r.data.kind] || 0) + 1; return m; }, {});
   console.log(`submissions by kind: ${JSON.stringify(kinds)}`);
   const bytes = raws.reduce((m, r) => { m[r.data.kind] = Math.max(m[r.data.kind] || 0, String(r.data.body).length); return m; }, {});

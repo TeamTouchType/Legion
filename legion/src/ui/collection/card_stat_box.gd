@@ -5,12 +5,16 @@ extends Control
 ## Protected") on the left and the value in Cinzel on the right. Like GiltStatBox, but the value may be "?"
 ## (a stat that varies) and the note carries the card's conditional notes. A value above its base reads in
 ## green, below in red (the game's buffed / debuffed colours). `big` is the card details size.
+## Owner G7 (7 Dec 2026): with `show_base` off the box shows no base line (the label alone, centred against
+## the value): outside a live game a card's stats are its base, so "Base 14" beside 14 says nothing new.
 
 var label := "ATK"
 var value: Variant = 0
 var base: Variant = 0
 var note := ""
 var big := false
+## Draw the "Base N" line under the label (CardInfo: only for a live card whose stat differs from its base).
+var show_base := true
 
 
 func _init(p_label: String = "ATK", p_big: bool = false) -> void:
@@ -29,8 +33,10 @@ func set_values(v: Variant, b: Variant, p_note: String = "") -> void:
 	queue_redraw()
 
 
-## The note line: "Base 36" (or "Base ?"), then " · " and the note.
+## The note line: "Base 36" (or "Base ?"), then " · " and the note; "" while the base line is hidden.
 func note_text() -> String:
+	if not show_base:
+		return ""
 	var n := "Base %s" % ("?" if base == null else str(base))
 	if note != "":
 		n += "  ·  " + note
@@ -51,15 +57,16 @@ func _draw() -> void:
 	var nf := Gilt.label_font(0.5)
 	var npx := 13 if big else 12
 	var gap := 2.0 if big else 1.0
-	var lh := lf.get_height(lpx) + gap + nf.get_height(npx)
+	var lh := lf.get_height(lpx) + ((gap + nf.get_height(npx)) if show_base else 0.0)
 	var y0 := (size.y - lh) / 2.0
 	draw_string(lf, Vector2(pad, y0 + lf.get_ascent(lpx)), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, lpx, Gilt.GOLD)
 	var vpx := 32 if big else 24
 	var hf := Gilt.heading_font(2.0, 700)
 	var s := value_text()
 	var w := hf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx).x
-	draw_string(nf, Vector2(pad, y0 + lf.get_height(lpx) + gap + nf.get_ascent(npx)), note_text(), HORIZONTAL_ALIGNMENT_LEFT,
-		size.x - pad * 2.0 - w - 10.0, npx, Gilt.DIM)
+	if show_base:
+		draw_string(nf, Vector2(pad, y0 + lf.get_height(lpx) + gap + nf.get_ascent(npx)), note_text(), HORIZONTAL_ALIGNMENT_LEFT,
+			size.x - pad * 2.0 - w - 10.0, npx, Gilt.DIM)
 	var col := Gilt.IVORY
 	if value != null and base != null and float(value) != float(base):
 		col = Color("8fe0a0") if float(value) > float(base) else Color("f08a7a")

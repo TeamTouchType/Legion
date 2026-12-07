@@ -88,13 +88,24 @@ func _widget_in(n: Node) -> CardWidget:
 	for c in n.get_children():
 		if c is CardWidget:
 			return c
-	return null
+	# O5 (7 Dec 2026): a response row is a column (the card line, then its Activate).
+	var found := n.find_children("*", "CardWidget", true, false)
+	return found[0] if not found.is_empty() else null
+
+
+## The prompt pane's answer buttons in reading order (O5 / O6, 7 Dec 2026: an Activate sits under its
+## card in the response well, the declining answers each on a line of their own at the bottom; Cancel
+## is not an answer).
+func _list_buttons(gs: GameScreen) -> Array:
+	return gs.prompt.ctx_banner.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and not (b is PromptPlate.CancelButton))
 
 
 func _list_texts(gs: GameScreen) -> Array:
-	return gs.prompt.banner_list.find_children("*", "Button", true, false).map(func(b): return String((b as Button).text))
+	return _list_buttons(gs).map(func(b): return String((b as Button).text))
 
 
+## B23 (owner, 7 Dec 2026): the Trap prompt's top section shows the triggering card (the attacker) and my
+## responding Trap side by side, a chevron between them (the target is named by the title and the board).
 func test_g03_trap_response_shows_attacker_target_and_responding_trap() -> void:
 	var r := await _attack_window()
 	var gs: GameScreen = r[0]
@@ -103,45 +114,38 @@ func test_g03_trap_response_shows_attacker_target_and_responding_trap() -> void:
 	assert_bool(gs.prompt.ctx_banner.visible).is_true()
 	assert_bool(gs.prompt.mention_box.visible).is_true()
 	var figs := _figures(gs)
-	assert_array(figs.map(func(f): return String(f.get_meta("role")))).is_equal(["attacker", "target"])
+	assert_array(figs.map(func(f): return String(f.get_meta("role")))).is_equal(["attacker", "response"])
 	assert_int(int(_widget_in(figs[0]).view.get("uid", -1))).is_equal(r[4])
-	assert_int(int(_widget_in(figs[1]).view.get("uid", -1))).is_equal(r[5])
-	var resp := []
-	for row in gs.prompt.respond_col.get_children():
-		var w := _widget_in(row)
-		if w != null:
-			resp.append(int(w.view.get("uid", -1)))
-	assert_array(resp).is_equal([r[6]])
+	assert_int(int(_widget_in(figs[1]).view.get("uid", -1))).is_equal(r[6])
+	assert_int(gs.prompt.mention_row.get_children().filter(func(n): return n is GamePromptBanner.TrapChevron).size()).is_equal(1)
 
 
-## D13 (owner feedback 2026-10-20): Activate, Skip, then Skip for the rest of this turn, one per
-## row, each with its own look (gold primary, slate standard, wine leather).
+## D13 (owner feedback 2026-10-20): Activate, Skip, then Skip for the rest of this turn. O5 / O6 / F11
+## (owner, 7 Dec 2026): "Activate" on one line, each Skip on its own line, the plain Skip the bigger box; no
+## tooltips on the prompt's buttons. B24: Activate is outside the card well, directly above Skip.
 func test_d13_activate_then_skip_then_pass_for_the_turn() -> void:
 	var r := await _attack_window()
 	var gs: GameScreen = r[0]
 	var m: MatchEngine = r[2]
 	assert_str(String(m.pending["options"][0]["label"])).is_equal("Skip")    # the engine lists Skip first
-	assert_array(_list_texts(gs)).is_equal(["Activate Dimensional Conversion", "Skip", "Skip for the rest of this turn"])
-	await await_idle_frame()
-	var btns := gs.prompt.banner_list.find_children("*", "Button", true, false)
-	# Activate on top; Skip and Skip for the rest of this turn below it: side by side when Skip fits
-	# its share of the row, else one per row (H1 release check: side by side, a 190 px panel broke
-	# "Skip" into "Ski / p").
-	assert_float((btns[1] as Control).global_position.y).is_greater((btns[0] as Control).global_position.y)
-	var pair := gs.prompt.decline_pair
-	var inner := gs.prompt.ctx_banner.size.x - (gs.prompt.ctx_banner as HousePanel).chrome_size().x
-	assert_bool(pair.vertical).is_equal(not GamePromptBanner.pair_fits(pair, inner))
-	if pair.vertical:
-		assert_float((btns[2] as Control).global_position.y).is_greater((btns[1] as Control).global_position.y + (btns[1] as Control).size.y - 0.5)
-	else:
-		assert_float((btns[2] as Control).global_position.y).is_equal_approx((btns[1] as Control).global_position.y, 0.5)
-		assert_float((btns[2] as Control).global_position.x).is_greater((btns[1] as Control).global_position.x)
+	assert_array(_list_texts(gs)).is_equal(["Activate", "Skip", "Skip for the rest of this turn"])
+	for i in 8:
+		await await_idle_frame()
+	var btns := _list_buttons(gs)
+	assert_bool(gs.prompt.mention_box.is_ancestor_of(btns[0])).is_false()
+	assert_object((btns[0] as Node).get_parent()).is_same(gs.prompt.decline_col)
+	assert_float((btns[0] as Control).size.x).is_equal_approx((btns[1] as Control).size.x, 0.5)
+	# One per line, top to bottom, each the pane's full width.
+	for i in [1, 2]:
+		assert_float((btns[i] as Control).global_position.y).is_greater((btns[i - 1] as Control).global_position.y + (btns[i - 1] as Control).size.y - 0.5)
+	assert_float((btns[1] as Control).size.x).is_equal_approx((btns[2] as Control).size.x, 0.5)
+	assert_float((btns[1] as Control).size.y).is_greater((btns[2] as Control).size.y)
 	assert_bool(gs.prompt.banner_flow.visible).is_false()
-	# Three distinct faces (Gilt: primary Activate, ghost Skip, secondary Pass for the turn).
-	var faces := btns.map(func(b): return String((b as Button).get_meta(&"gilt_kind", "")))
-	assert_bool(faces[0] != faces[1] and faces[1] != faces[2] and faces[0] != faces[2]).override_failure_message(str(faces)).is_true()
-	assert_str((btns[1] as Button).tooltip_text).is_equal(GamePromptBanner.SKIP_TIP)
-	assert_str((btns[2] as Button).tooltip_text).is_equal(GamePromptBanner.PASS_TURN_TIP)
+	# Activate is the gold primary; the declines are quieter boxes.
+	assert_str(String((btns[0] as Button).get_meta(&"gilt_kind", ""))).is_equal("primary")
+	assert_str(String((btns[1] as Button).get_meta(&"gilt_kind", ""))).is_equal("secondary")
+	for b in btns:
+		assert_str((b as Button).tooltip_text).is_empty()
 	# Pressing the list buttons answers the right options.
 	(btns[1] as Button).pressed.emit()
 	await await_idle_frame()
@@ -149,24 +153,19 @@ func test_d13_activate_then_skip_then_pass_for_the_turn() -> void:
 	assert_bool(m.passing_traps(1 - int(r[3]))).is_false()      # Skip, not the turn pass
 
 
-## H1 release check: at 1600x1000 the side column is thinner; side by side, "Skip" got about 20 px
-## of text room and broke into "Ski / p". There the pair stacks and every decline button is wide
-## enough for its first word.
+## H1 release check: at 1600x1000 the side column is thinner; "Skip" once broke into "Ski / p". Each
+## decline now has its own full-width line (O6), wide enough for its first word.
 func test_d13_thin_column_stacks_skip_and_pass_so_skip_never_breaks() -> void:
 	screen_size = Vector2(1600, 1000)
 	var r := await _attack_window()
 	var gs: GameScreen = r[0]
 	for i in 8:
 		await await_idle_frame()
-	var btns := gs.prompt.banner_list.find_children("*", "Button", true, false)
+	var btns := _list_buttons(gs)
 	var skip := btns[1] as Button
 	var pass_b := btns[2] as Button
 	assert_str(skip.text).is_equal("Skip")
-	var pair := gs.prompt.decline_pair
-	var inner := gs.prompt.ctx_banner.size.x - (gs.prompt.ctx_banner as HousePanel).chrome_size().x
-	assert_bool(pair.vertical).is_equal(not GamePromptBanner.pair_fits(pair, inner))
-	if pair.vertical:
-		assert_float(pass_b.global_position.y).is_greater(skip.global_position.y + skip.size.y - 0.5)
+	assert_float(pass_b.global_position.y).is_greater(skip.global_position.y + skip.size.y - 0.5)
 	var font := skip.get_theme_font("font")
 	var need := font.get_string_size("Skip", HORIZONTAL_ALIGNMENT_LEFT, -1, skip.get_theme_font_size("font_size")).x
 	var sb := skip.get_theme_stylebox("normal")
@@ -199,11 +198,12 @@ func test_g03_direct_attack_shows_the_attacked_player() -> void:
 	var pd := {"id": 884, "mine": true, "player": a, "kind": "trap_response", "prompt": "Respond to: Radablast attacks directly",
 		"options": [{"i": 0, "label": "Skip"}], "min": 1, "max": 1, "cancellable": false, "mentions": ms}
 	await _render(gs, pd)
+	# B23 (owner, 7 Dec 2026): a Trap prompt shows the triggering card (the attacker) and my responding card
+	# only; the direct attack reads from the title ("attacks directly").
 	var figs := _figures(gs)
-	assert_array(figs.map(func(f): return String(f.get_meta("role")))).is_equal(["attacker", "direct"])
-	var tok: Control = figs[1].get_child(0)
-	assert_bool(tok is GamePromptBanner.DirectToken).is_true()
-	assert_str((tok as GamePromptBanner.DirectToken).who).is_equal("YOU")
+	assert_array(figs.map(func(f): return String(f.get_meta("role")))).is_equal(["attacker"])
+	assert_int(int(_widget_in(figs[0]).view.get("uid", -1))).is_equal(rad)
+	assert_str(String(GamePromptBanner.trap_trigger(ms).get("role", ""))).is_equal("attacker")
 
 
 func test_g03_strip_names_shrink_to_fit_instead_of_splitting_a_word() -> void:

@@ -8,7 +8,8 @@ const VOID_BASILISK := 67            # Dragon / Dark; Once Per Turn: Fusion Summ
 const MONSTER_DARK := 129            # Basic Monster (Dark)
 const MIRRORFLESH := 94              # Fusion: a unit with a Type + a unit of the same Type
 const DANTE := 36                    # Fusion with an ability: Apply 1 Cleanse or 8 Burn to a unit
-const ARCANE_SANCT := 91             # Power; ability: apply 1 Rune to a unit
+const ARCANE_SANCT := 91             # Power (a start-of-turn Rune again since 2026-12-07c)
+const PRESERVATION_JAR := 92         # Power; ability: apply 1 Retain to a card in your Hand
 const TYRANTS_LANTERN := 179         # Spell
 const AMBUSH_SPELL := 82             # Fusion Configuration (Spell), used as a set Spell
 const MAGIC_CYLINDER := 45           # Trap: answers an attack
@@ -100,12 +101,13 @@ func test_fb14_unit_ability_refused_in_battle_allowed_in_setup() -> void:
 	assert_str(m.submit(1, cmd)).is_equal(MatchEngine.NO_ABILITY_IN_BATTLE)
 
 
-# @cards 91
+# 2026-12-07c: Arcane Sanct has no ability any more; Preservation Jar stands in for a Power's ability.
+# @cards 92
 func test_fb14_power_ability_refused_in_battle_allowed_in_recovery() -> void:
 	# Arrange
 	var m := TB.make()
 	TB.unit(m, 1, MAGE_WATER, 0)
-	var pw := TB.power(m, 1, ARCANE_SANCT, 0)
+	var pw := TB.power(m, 1, PRESERVATION_JAR, 0)
 	TB.to_turn2(m)
 	TB.to_battle(m)
 	var cmd := {"t": "ability", "uid": pw, "idx": 0}

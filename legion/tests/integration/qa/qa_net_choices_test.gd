@@ -50,19 +50,22 @@ func test_trigger_order_prompts_reject_stale_duplicate_out_of_range_and_foreign_
 		if o.has("ref") and o["ref"]["slot"] == 1:
 			pick = o["i"]
 	client.local_seat.send({"t": "choose", "id": pid, "indices": [pick]})
+	# 2026-11-17 Runic Devourer: "you can apply 1 Rune to a Unit" (an optional target pick per trigger). O4 (owner,
+	# 7 Dec 2026): an optional effect is answered once its controller has chosen to use it, so the client picks
+	# its target first and the host's Trap window follows, before the Rune applies.
+	assert_bool(await _await_pending(m, 1, "select")).is_true()
+	var last_id: int = m.pending["id"]
+	_client_choose(["your Runic Devourer (4/30, front row col 1)"])
 	# P-24: the host may answer the triggered effect with Energy Dispel
 	assert_bool(await _await_pending(m, 0, "trap_response")).is_true()
 	_host_choose(["Energy Dispel"])
 	assert_bool(await _await_pending(m, 0, "mode")).is_true()
 	_host_choose(["Destroy that card"])                         # 2026-12-03: choose one: negate / destroy
-	# 2026-11-17 Runic Devourer: "you can apply 1 Rune to a Unit" (an optional target pick per trigger).
-	# Energy Dispel destroys the card; both client triggers still resolve, each runes the surviving c0.
-	var last_id := -1
-	for i in 2:
-		assert_bool(await _wait(func(): return m.pending.get("id", -1) != last_id)).is_true()
-		assert_bool(await _await_pending(m, 1, "select")).is_true()
-		last_id = m.pending["id"]
-		_client_choose(["your Runic Devourer"])
+	# Energy Dispel destroys the card; its effect still resolves, and the second client trigger runes c0 again.
+	assert_bool(await _wait(func(): return m.pending.get("id", -1) != last_id)).is_true()
+	assert_bool(await _await_pending(m, 1, "select")).is_true()
+	last_id = m.pending["id"]
+	_client_choose(["your Runic Devourer (4/30, front row col 1)"])
 	assert_bool(await _await_pending(m, 0, "order")).is_true()
 	var cn := client_errors.size()
 	client.local_seat.send({"t": "choose", "id": m.pending["id"], "indices": [0]})

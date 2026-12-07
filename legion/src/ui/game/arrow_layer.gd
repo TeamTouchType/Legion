@@ -14,6 +14,9 @@ var on: bool = false
 var col: Color = UIStyle.TARGET
 ## Combat-preview verdict shown as a shape at the arrowhead ("good" ✓, "bad" ✕, "neutral" =).
 var verdict: String = ""
+## O26 (owner, 7 Dec 2026): the defender has Eternal: the even ("=") verdict shows the Eternal symbol (the
+## status badge the card wears) in a ring of the verdict colour instead. Set by GameCombatPreview.
+var eternal: bool = false
 ## N batch: more arrow ends (global, like `b`) from the same start `a`: an enemy effect's other
 ## chosen targets, shown while I decide a Trap response. Empty for every other arrow.
 var extra: Array = []
@@ -123,5 +126,26 @@ func _draw_one() -> void:
 				draw_line(vc + Vector2(-5, -5), vc + Vector2(5, 5), ink, 3.5, true)
 				draw_line(vc + Vector2(5, -5), vc + Vector2(-5, 5), ink, 3.5, true)
 			_:
+				if eternal and _draw_eternal(vc):
+					return
 				draw_line(vc + Vector2(-6, -3), vc + Vector2(6, -3), ink, 3.0, true)
 				draw_line(vc + Vector2(-6, 3), vc + Vector2(6, 3), ink, 3.0, true)
+
+
+## True when the verdict mark shows the Eternal symbol (O26): an even verdict on an Eternal defender.
+func shows_eternal() -> bool:
+	return eternal and verdict not in ["good", "bad", ""]
+
+
+## O26: the Eternal badge over the verdict disk at `vc`; false when its art is missing.
+func _draw_eternal(vc: Vector2) -> bool:
+	var tex := CardStatusIcons.badge("eternal")
+	if tex == null:
+		tex = CardStatusIcons.texture("eternal")
+	if tex == null:
+		return false
+	draw_circle(vc, 16.0, Color(0, 0, 0, 0.85), true, -1.0, true)
+	draw_arc(vc, 14.6, 0.0, TAU, 40, col, 2.2, true)
+	var d := 25.0
+	draw_texture_rect(tex, Rect2(vc - Vector2(d, d) / 2.0, Vector2(d, d)), false)
+	return true

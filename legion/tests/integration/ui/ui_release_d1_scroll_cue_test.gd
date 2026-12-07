@@ -23,6 +23,7 @@ func before_test() -> void:
 	await await_idle_frame()
 	# Intent change (H1 #42): with no card the panel shows the illustrated empty state and no cue;
 	# the forced overflow stands for a long card's details.
+	gs.sidebar.tabs.show_tab(SideTabs.DETAILS, true)   # F7 (7 Dec 2026): the details are a tab of the side panel
 	gs.details._set_empty(false)
 	gs.details.details_view.custom_minimum_size = Vector2(0, 2400)   # taller than the panel
 	await await_millis(400)

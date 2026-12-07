@@ -113,23 +113,28 @@ func test_double_click_on_an_offered_card_takes_one_copy() -> void:
 	assert_int(s.decks[0].count(id)).is_greater(0)
 
 
-func test_spoils_cards_are_bigger_than_the_design_and_fit_the_page() -> void:
+func test_spoils_cards_fill_the_centre_with_the_tight_gap() -> void:
+	# RW1 (owner, 7 Dec 2026): the offer shows in the rewards page's centre, in the banners' place (no page of
+	# its own): the three cards side by side across the centre column, the tight gap between them.
 	# Arrange
 	var s := _series_at_rewards()
 	var host := _host(s)
 	var gs := await _screen(host)
 	# Act
 	await _open_offer(host)
-	# Assert: bigger than the old 320.9 px design card, inside the page, the gap tight.
+	# Assert
 	var offer := _box(gs).find_child("DraftOffer", true, false) as SpoilsOffer
 	var cards := _offer_cards(gs)
-	assert_float(offer.card_size.x).is_greater(SpoilsOffer.CARD.x)
-	var page := Rect2(Vector2.ZERO, gs.overlays.overlay.frame_size())
+	var pane := _box(gs).find_child("RewardPane", true, false) as Control
+	assert_object(pane).is_not_null()
+	assert_bool(offer.is_ancestor_of(cards[0]) and pane.is_ancestor_of(offer)).is_true()
 	for c in cards:
-		assert_bool(page.encloses((c as Control).get_global_rect())).is_true()
+		assert_bool(pane.get_global_rect().grow(SpoilsOffer.HALO_PAD + 1.0).encloses((c as Control).get_global_rect())).is_true()
 	var a := (cards[0] as Control).get_global_rect()
 	var b := (cards[1] as Control).get_global_rect()
 	assert_float(b.position.x - a.end.x).is_equal_approx(SpoilsOffer.GAP, 1.0)
+	# Width-limited: the three cards and their gaps span the centre column.
+	assert_float((cards[2] as Control).get_global_rect().end.x - a.position.x).is_equal_approx(offer.size.x, 2.0)
 
 
 func test_change_basics_has_no_current_now_or_after_text_and_still_changes() -> void:

@@ -129,11 +129,11 @@ func _prepare_machine(args: PackedStringArray) -> void:
 	Telemetry.steam_id_provider = func() -> int: return steam
 
 
-## Bot-vs-bot draft series in "bot" mode through the real Series, rules engine and collector.
+## Bot-vs-bot draft series in "local" mode (G1, 7 Dec 2026: bot-mode games are not sent) through the real Series, rules engine and collector.
 func _sim_series() -> void:
 	var s := Series.new()
-	s.setup({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Sim A", "Sim B"], "mode": "bot"})
-	Telemetry.attach_series(s, "bot", "local")
+	s.setup({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Sim A", "Sim B"], "mode": "local"})
+	Telemetry.attach_series(s, "local", "local")
 	var bots := [BotBrain.new(0, 1), BotBrain.new(1, 2)]
 	var steps := 0
 	while s.stage != Series.STAGE_OVER and steps < 20000:

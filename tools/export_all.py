@@ -28,6 +28,12 @@ entitlements as the preset). Only the bundle folder carries the version (Legion-
 as Resources/<executable>.pck, and get_basename() would cut a dotted version off an extensionless executable, so the
 executable and pck stay Legion-<channel>. Renaming the bundle folder does not touch the signature. Other systems have no codesign: there the macOS export is NOT RUN (a Mac makes it).
 
+macOS Steam overlay (owner, 7 Dec 2026): Steam adds its overlay only to games it launches (DYLD_INSERT_LIBRARIES =
+its gameoverlayrenderer.dylib), so Legion opened from Finder had none. Each app's CFBundleExecutable is a small
+universal launcher, Contents/MacOS/Legion-<channel>-launch (tools/macos_launcher/launcher.c, built here with clang),
+that adds the user's Steam overlay library when Steam is installed and did not launch the game, then execs the game
+executable Contents/MacOS/Legion-<channel> (unchanged name, pck and telemetry channel).
+
 Safety:
 - After a Windows export, rebuilds build/release/Legion-windows-playtest-<version>.zip and
   Legion-windows-dev-<version>.zip
@@ -64,13 +70,17 @@ MACOS_PRESET = "macOS"
 PLAYTEST_APP = publish_github.MACOS_APPS[publish_github.MACOS_BASE]   # "Legion-playtest"
 DEV_APP = publish_github.MACOS_APPS[publish_github.MACOS_DEV_BASE]    # "Legion-dev"
 GODOT_APP = "Legion"   # the .app and executable name Godot's macOS export writes (config/name)
+# The macOS launcher (Steam overlay, 7 Dec 2026): its source and the suffix of its name next to the game executable.
+LAUNCHER_SRC = os.path.join(ROOT, "tools", "macos_launcher", "launcher.c")
+LAUNCHER_SUFFIX = "-launch"
 
 
 def macos_required(app, ver):
     """Members an exported macOS zip of `app` ("Legion-playtest" or "Legion-dev") version `ver` must hold. The bundle
     carries the version, the executable and pck inside it do not: Legion-dev-0.8.7.app/Contents/MacOS/Legion-dev."""
     bundle = "%s-%s.app" % (app, ver)
-    return ["%s/Contents/MacOS/%s" % (bundle, app), "%s/Contents/Info.plist" % bundle,
+    return ["%s/Contents/MacOS/%s" % (bundle, app), "%s/Contents/MacOS/%s%s" % (bundle, app, LAUNCHER_SUFFIX),
+            "%s/Contents/Info.plist" % bundle,
             "%s/Contents/Resources/%s.pck" % (bundle, app), "%s/Contents/_CodeSignature/CodeResources" % bundle,
             "%s/Contents/Frameworks/libgodotsteam.macos.template_release.universal.dylib" % bundle,
             "%s/Contents/Frameworks/libsteam_api.dylib" % bundle]
@@ -140,10 +150,10 @@ def check_macos_zip(path, app, ver):
                     problems.append("missing " + n)
             if not problems:
                 bundle = "%s-%s.app" % (app, ver)
-                exe = "%s/Contents/MacOS/%s" % (bundle, app)
-                head = z.read(exe)[:8]
-                if head[:4] != b"\xca\xfe\xba\xbe" or head[4:8] != b"\x00\x00\x00\x02":
-                    problems.append(exe + " is not a 2-architecture universal binary")
+                for exe in ("%s/Contents/MacOS/%s" % (bundle, app), "%s/Contents/MacOS/%s%s" % (bundle, app, LAUNCHER_SUFFIX)):
+                    head = z.read(exe)[:8]
+                    if head[:4] != b"\xca\xfe\xba\xbe" or head[4:8] != b"\x00\x00\x00\x02":
+                        problems.append(exe + " is not a 2-architecture universal binary")
                 pck = pck_paths(z.read("%s/Contents/Resources/%s.pck" % (bundle, app)))
                 leaked = [n for n in pck if any(f in n for f in FORBIDDEN_IN_PCK)]
                 if leaked:
@@ -272,6 +282,18 @@ def sign_app(app, scratch):
         for name in sorted(os.listdir(frameworks)):
             if name.endswith(".dylib"):
                 steps.append(["codesign", "-f", "-s", "-", "--options", "runtime", os.path.join(frameworks, name)])
+    # Other executables in Contents/MacOS (the game behind the launcher) are nested code: signed before the bundle,
+    # with the entitlements (allow-dyld-environment-variables lets dyld load the Steam overlay into the game).
+    macos = os.path.join(app, "Contents", "MacOS")
+    main_exe = None
+    code, text = run("plutil", "-extract", "CFBundleExecutable", "raw", "-o", "-", os.path.join(app, "Contents", "Info.plist"))
+    if code == 0:
+        main_exe = text.strip()
+    if os.path.isdir(macos):
+        for name in sorted(os.listdir(macos)):
+            if name != main_exe:
+                steps.append(["codesign", "-f", "-s", "-", "--options", "runtime", "--entitlements", plist,
+                              os.path.join(macos, name)])
     steps += [["codesign", "-f", "-s", "-", "--options", "runtime", "--entitlements", plist, app],
               ["codesign", "-v", "--deep", "--strict", app]]
     for cmd in steps:
@@ -306,6 +328,17 @@ def unpack_export(zip_path, scratch):
     return app, []
 
 
+def build_launcher(dest):
+    """Compiles the macOS launcher (tools/macos_launcher/launcher.c: adds the Steam overlay, then execs the game) to
+    `dest`, universal arm64 + x86_64, executable. macOS only (clang). Returns problems (empty = good)."""
+    code, text = run("clang", "-O2", "-Wall", "-Werror", "-arch", "arm64", "-arch", "x86_64",
+                     "-mmacosx-version-min=11.0", "-o", dest, LAUNCHER_SRC)
+    if code != 0:
+        return ["clang (launcher) exited %d:\n%s" % (code, tail(text))]
+    os.chmod(dest, 0o755)
+    return []
+
+
 def make_channel_app(src_app, scratch, name, ver, id_suffix=""):
     """Owner, 4-6 Dec 2026: build/<platform>-<channel>/Legion-<channel>-<version>.app. Copies Godot's Legion.app at
     `src_app` to <scratch>/<name>/<name>-<ver>.app with its executable and pack renamed `name` (unversioned: Godot
@@ -321,11 +354,15 @@ def make_channel_app(src_app, scratch, name, ver, id_suffix=""):
     contents = os.path.join(app, "Contents")
     os.replace(os.path.join(contents, "MacOS", GODOT_APP), os.path.join(contents, "MacOS", name))
     os.replace(os.path.join(contents, "Resources", GODOT_APP + ".pck"), os.path.join(contents, "Resources", name + ".pck"))
+    launcher = name + LAUNCHER_SUFFIX
+    problems = build_launcher(os.path.join(contents, "MacOS", launcher))
+    if problems:
+        return app, problems
     plist = os.path.join(contents, "Info.plist")
     code, text = run("plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-", plist)
     if code != 0:
         return app, ["Info.plist has no CFBundleIdentifier:\n" + tail(text)]
-    for key, value in (("CFBundleExecutable", name), ("CFBundleIdentifier", text.strip() + id_suffix),
+    for key, value in (("CFBundleExecutable", launcher), ("CFBundleIdentifier", text.strip() + id_suffix),
                        ("CFBundleName", name), ("CFBundleDisplayName", name)):
         code, text2 = run("plutil", "-replace", key, "-string", value, plist)
         if code != 0:

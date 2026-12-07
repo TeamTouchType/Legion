@@ -136,6 +136,8 @@ var _chat_guard := NetChat.Guard.new()   # host: per sender; client: its own sen
 var _cursor_last := [0, 0]               # host: last relayed cursor per seat (msec)
 ## Q2: the Steam rich presence this session last published ([state, data]; empty: none yet).
 var _presence_set: Array = []
+## close() ran: this session publishes no more presence (G6).
+var _closed := false
 ## Host: the series is held in the lobby (see the header). Guest: the last view was the host's lobby.
 var in_lobby := false
 ## Host: the guest in the lobby pressed Ready up (reset when they leave or the settings change).
@@ -198,9 +200,13 @@ func _exit_tree() -> void:
 
 ## Ends this session now: presence back to "online", the connection closed, the Steam lobby left (the
 ## lobby screen's close, leaving, quitting). Safe to call more than once; freeing the node calls it too.
+## G6: the presence goes back to "online" only while this session still owns it. The launcher frees a
+## finished session at the end of the frame, after the next session may already have published its
+## lobby ("hosting"); the old session's "online" then wiped that lobby from the friends' lists.
 func close() -> void:
-	if not _presence_set.is_empty() and String(_presence_set[0]) != "online":
-		SteamBridge.set_presence("online")
+	_closed = true
+	if not _presence_set.is_empty():
+		SteamBridge.release_session_presence(self)
 		_presence_set = ["online", {}]
 	if api != null and api.multiplayer_peer != null:
 		api.multiplayer_peer.close()
@@ -435,18 +441,22 @@ func host_steam(cfg: Dictionary, hold: bool = false) -> void:
 	var s := SteamBridge.steam()
 	cfg["host_name"] = s.getPersonaName()
 	_start_series(cfg, hold)
-	if not s.lobby_created.is_connected(_on_lobby_created):
-		s.lobby_created.connect(_on_lobby_created)
 	# Owner Q1 (6 Dec 2026): always friends-only. Such a lobby never appears in lobby searches; friends
-	# see it through the host's rich presence and Steam's game info (SteamBridge.friends: lobby_id) and
-	# join it from the Join Game screen, Steam's "Join Game" or an invite.
-	s.createLobby(SteamBridge.LOBBY_FRIENDS_ONLY, LOBBY_MAX_MEMBERS)
+	# see it through the host's rich presence (SteamBridge.friends: lobby_id) and join it from the Join
+	# Game screen, Steam's "Join Game" or an invite. G6: SteamBridge routes Steam's answer here, or leaves
+	# the lobby if this session is gone by then.
+	SteamBridge.create_lobby(_on_lobby_created, LOBBY_MAX_MEMBERS)
 	_status("Creating a Steam lobby…")
 	_broadcast()
 
 
 func _on_lobby_created(connect: int, id: int) -> void:
 	var s := SteamBridge.steam()
+	if _closed or not is_host or lobby_id != 0:
+		# Not this session's lobby (a closed session, or a second create result): never keep it open.
+		if connect == 1 and id != lobby_id:
+			s.leaveLobby(id)
+		return
 	if connect != 1:
 		_status("Could not create a Steam lobby (result %d)." % connect)
 		return
@@ -456,7 +466,11 @@ func _on_lobby_created(connect: int, id: int) -> void:
 	var peer := SteamMultiplayerPeer.new()
 	var err := peer.create_host(0)
 	if err != OK:
+		# Friends must not be offered a lobby nobody can connect to: leave it and stop advertising it.
+		s.leaveLobby(id)
+		lobby_id = 0
 		_status("Could not open the Steam host socket (error %d)." % err)
+		_broadcast()
 		return
 	api.multiplayer_peer = peer
 	# Owner feedback 2026-10-18: hosting only opens the lobby; the deck choice screen's
@@ -1044,13 +1058,16 @@ static func series_game_number(game_no: int, stage: String) -> int:
 	return game_no if stage == Series.STAGE_GAME else game_no + 1
 
 
-## Publishes presence_now() to Steam friends when it changed.
+## Publishes presence_now() to Steam friends when it changed (or when another session published since:
+## this session takes the presence back). A closed session publishes nothing.
 func _update_presence() -> void:
+	if _closed:
+		return
 	var p := presence_now()
-	if p == _presence_set:
+	if p == _presence_set and SteamBridge.owns_presence(self):
 		return
 	_presence_set = p
-	SteamBridge.set_presence(String(p[0]), p[1])
+	SteamBridge.session_presence(self, String(p[0]), p[1])
 
 
 func _net_info(seat: int) -> Dictionary:

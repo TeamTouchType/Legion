@@ -19,8 +19,9 @@ func _labels(n: Node) -> Array:
 
 
 func test_k2_complete_pane_has_no_basic_copies_caption() -> void:
+	# O24 (owner, 7 Dec 2026): the basic unit and its Change sit in the left panel once the draft is done.
 	var v: DeckSelectView = View.new(null)
-	var pane: Control = auto_free(v.confirm_pane(_dr(true)))
+	var pane: Control = auto_free(v.category_tabs(_dr(true)))
 	add_child(pane)
 	assert_object(pane.find_child("ChangeBasicComplete", true, false)).is_not_null()
 	for t in _labels(pane):

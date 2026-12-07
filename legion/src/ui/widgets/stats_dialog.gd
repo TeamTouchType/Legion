@@ -3,8 +3,9 @@ extends Control
 ## The player's statistics (Decks > Statistics, statistics.png): a Gilt panel beside the side nav with
 ## the facts from PlayerStats laid out as the design:
 ##   four hero tiles   duels played, win rate (with a gold ring at the rate), series won, best streak
-##                     (with a flame); each with its detail line ("62 online · 22 vs bot")
-##   RECORDS           the records by mode, fastest win, longest duel, biggest hit, favourite deck,
+##                     (with a flame); each with its detail line ("62 online, 4 LAN")
+##   RECORDS           the records by mode (online, LAN; games against the bot count nowhere, G1),
+##                     fastest win, longest duel, biggest hit, favourite deck,
 ##                     units summoned (one row each, alternate rows shaded)
 ##   TIME              time in duels, average duel, average turn
 ##   CARDS             the most played, best and most drafted cards, each with its art
@@ -21,7 +22,7 @@ signal closed
 
 ## Hero tiles in order: [fact label, icon ("" none, "ring", "flame")].
 const TILES := [["Duels played", ""], ["Win rate", "ring"], ["Series won", ""], ["Best win streak", "flame"]]
-const RECORD_FACTS := ["Online record", "LAN record", "Record vs bot", "Fastest win", "Longest duel",
+const RECORD_FACTS := ["Online record", "LAN record", "Fastest win", "Longest duel",
 	"Biggest single hit", "Favourite deck", "Units summoned"]
 const TIME_FACTS := ["Time in duels", "Average duel", "Average turn"]
 const CARD_FACTS := ["Most played card", "Your best card", "Most drafted card"]
