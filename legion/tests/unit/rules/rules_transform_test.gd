@@ -60,14 +60,14 @@ func test_transform_replaces_the_card_and_keeps_zone_stance_statuses_and_changes
 func test_transform_is_a_summon() -> void:
 	# 2026-11-10 (owner): a transformation is a Summon: summon effects apply and the summon-response window opens.
 	var m := TB.make()
-	TB.unit(m, 0, SHEN, 0)                                     # the opponent's Shen
+	TB.unit(m, 0, SHEN, 0, "def")                              # the opponent's Shen (Defence Stance, 2026-12-07)
 	TB.set_card(m, 0, SUMMON_TRAP, 0)                          # Trap Hole of Ensnarement, column 1
 	var spawn := TB.unit(m, 1, SPAWN, 3)                       # column 1
 	TB.to_turn2(m)
 	TB.choose(m, ["Transform"])
 	assert_int(int(m.cards[spawn]["id"])).is_equal(LARVA)
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
-	assert_bool(m.cards[spawn]["mods"].is_empty()).is_false()  # Shen's -10 applied
+	assert_bool(m.cards[spawn]["mods"].is_empty()).is_false()  # Shen's -8 applied
 
 
 func test_skip_keeps_the_card() -> void:

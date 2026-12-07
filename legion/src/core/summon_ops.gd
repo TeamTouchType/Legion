@@ -120,7 +120,7 @@ func _op_place(f: Dictionary, op: Dictionary) -> int:
 			return R.END
 		slot = free[0]
 	note("summon", {"uid": uid, "p": f["ctl"], "from": cards[uid]["zone"], "frame": f})
-	# 2026-11-24 Faustian Pact with Roma (213): the pile the unit is summoned from, read (once) by _op_summoned.
+	# 2026-11-24 Faustian Pact (213): the pile the unit is summoned from, read (once) by _op_summoned.
 	cards[uid]["summoned_from"] = String(cards[uid]["zone"])
 	place_unit(uid, f["ctl"], slot, stance)
 	add_log("%s summons %s in %s stance (%s row, column %d)." % [pname(f["ctl"]), name_of(uid),

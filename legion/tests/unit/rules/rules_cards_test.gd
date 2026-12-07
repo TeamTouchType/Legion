@@ -147,7 +147,7 @@ func test_own_hp_reaching_zero_in_ordered_loss_ends_before_second_step() -> void
 func test_narzyl_destroying_crevasse_resolves_narzyl_rune_before_crevasse_paralyse() -> void:
 	var m := _battle_match()
 	var narzyl := TB.unit(m, 1, 18, 0)          # Corrupted Narzyl 14/2 (active player)
-	var crevasse := TB.unit(m, 0, 100, 0)       # Gaping Crevasse 0/10, cost 0
+	var crevasse := TB.unit(m, 0, 100, 0)       # Cragg Urchin 0/10, cost 0
 	m.cards[crevasse]["cost_p"] = 1             # Narzyl's Runes equal the victim's Cost (2026-11-10): 1
 	TB.attack(m, narzyl, crevasse)
 	var rune_i := TB.log_index(m, "gains 1 Rune")

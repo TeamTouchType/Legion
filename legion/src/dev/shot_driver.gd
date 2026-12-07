@@ -167,7 +167,7 @@ func _stage_board(m: MatchEngine) -> void:
 	var a := m.active
 	var o := 1 - a
 	_put(m, a, 36, 0, "atk")         # Dante
-	_put(m, a, 34, 1, "def")         # Dragon of the Cave (adjacent +6 DEF aura)
+	_put(m, a, 34, 1, "def")         # Cave Dragon (adjacent +6 DEF aura)
 	_put(m, a, 112, 4, "atk")        # Basic Warrior (Fire)
 	_put(m, o, 70, 0, "def")         # Krakeshin
 	_put(m, o, 162, 2, "atk")        # Diggie

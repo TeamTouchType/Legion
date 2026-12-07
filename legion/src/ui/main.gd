@@ -155,6 +155,9 @@ func _parse_cmdline() -> void:
 		if a.begins_with("--duelctl-shots="):
 			_run_driver("res://src/dev/duel_controls_shots.gd", a.split("=", true, 1)[1])
 			return
+		if a.begins_with("--transform-shots="):   # owner report 7 Dec 2026: Transform prompts
+			_run_driver("res://src/dev/transform_shots.gd", a.split("=", true, 1)[1])
+			return
 		if a.begins_with("--carddb1117-shots="):   # card database update of 17 Nov 2026
 			_run_driver("res://src/dev/card_db_1117_shots.gd", a.split("=", true, 1)[1])
 			return

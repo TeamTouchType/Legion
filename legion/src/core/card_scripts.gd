@@ -280,7 +280,7 @@ static func soul_summon(type: String) -> Array:
 	return [pick, need("u"), st("$u", "eternal"), st("$u", "cleanse")]
 
 
-## 2026-11-24 (owner): "If this Unit is Sacrificed or Tributed: you can apply `n` `s` to a Unit" (Sparky 74, Da Mage
+## 2026-11-24 (owner): "If this Unit is Sacrificed or Tributed: you can apply `n` `s` to a Unit" (Sparky 74, Alasdair the Invoker
 ## 15, Radablast 77, Magentric 69, Avatar 14, Silver Cosmic Dragon 31): optional and targeted, any unit on the
 ## Field (the unit just summoned with it included), as Bronze Salaman's (186). Replaces the old automatic
 ## `tribute_bonus` on the Fusion/Arcane unit summoned.
@@ -383,8 +383,11 @@ static func _build() -> Dictionary:
 	# 2026-11-24: On Summon 1 Cleanse on itself; +4 ATK/DEF per card in both Exhaust piles (was +6).
 	# 2026-12-03 (owner): "permanently" is for the rest of this Duel: the -10 ATK survives the unit leaving the Field
 	# (`until` "game").
-	t[21] = {"flags": ["no_tribute"], "on": [trig("summoned", [st("self", "cleanse")]),
-			trig("any_summoned", [{"op": "stat", "target": "event.unit", "atk": -10, "until": "game"}], "theirs", "your opponent summoned a unit")],
+	# 2026-12-07 sheet: no On Summon Cleanse; "If this Unit is in Defence Stance: Units your opponent Summons lose -8
+	# ATK" (was -10 permanently, any stance). No duration is stated, so it lasts while that unit is on the Field.
+	t[21] = {"flags": ["no_tribute"], "on": [
+			trig("any_summoned", [{"op": "if", "cond": {"self_def": true}, "then": [{"op": "stat", "target": "event.unit", "atk": -8}]}],
+				"theirs", "your opponent summoned a unit")],
 		"aura": [{"to": "self", "atk": {"pile": "exhaust", "who": "both", "mul": 4}, "def": {"pile": "exhaust", "who": "both", "mul": 4}}]}
 	t[22] = {"flags": ["adjacent_no_attack", "no_tribute"], "on": [trig("destroyed", [hp("self", 8)])]}   # 2026-11-24: On Destruction Heal 8
 	# Auric (from 206). 2026-11-24: no On Summon; take 8 Damage, then either Destroy a Spell/Trap or a Unit (any, chosen)
@@ -478,10 +481,17 @@ static func _build() -> Dictionary:
 	# 2026-11-03: the On Summon is an optional 1 Cleanse on an adjacent unit; when tributed, the
 	# Fusion or Arcane unit summoned gets 1 Cleanse (was 2 Pierce).
 	# 2026-11-24: Sacrificed or Tributed: you can apply 1 Cleanse to a Unit (was automatic, on the unit summoned).
-	# 2026-12-03 sheet: Magentric's and Aleister's (40) Fusion Summons are once per turn (were unlimited).
+	# 2026-12-03 sheet: Magentric's and Alasdair's (40) Fusion Summons are once per turn (were unlimited).
 	t[69] = {"on": [trig("summoned", [ch({"kind": "unit", "side": "self", "adjacent": true}, "u", true, "Apply 1 Cleanse to an adjacent unit?"), st("$u", "cleanse")]), tributed_apply("cleanse")],
 		"abilities": [abil("Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], true)]}
-	t[40] = {"abilities": [abil("Lose 1 AP: Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], true, {"ap": 1})]}
+	# 2026-12-07b (owner): Alasdair the Inventor -> Alasdair the Invoker (15). "If you Fusion Summon: you can Transform this
+	# Unit": like the Komodos, a Fusion Summon by its controller while it is on the Field marks it (kept until it
+	# transforms), and it may then Transform in its controller's Setup or Recovery Phase.
+	var alasdair_mark := trig("any_summoned", [{"op": "mark", "name": "fusion_summoned"}], "mine", "you Fusion Summoned")
+	alasdair_mark["filter"] = {"event_category": "fusion"}
+	t[40] = {"on": [alasdair_mark],
+		"abilities": [abil("Lose 1 AP: Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], true, {"ap": 1}),
+			transform_abil({"self_mark": "fusion_summoned"})]}
 	# 2026-12-03 sheet: "If this Unit moves Zone: this Unit gains +6 ATK" (no longer "permanently": while on the Field).
 	t[70] = {"on": [trig("summoned", [st("self", "nimble", 3)]), trig("moved", [{"op": "stat", "target": "self", "atk": 6}])],
 		"abilities": [abil("Apply 1 Debilitate to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "debilitate")])]}
@@ -529,7 +539,8 @@ static func _build() -> Dictionary:
 			{"op": "mode", "options": [{"label": "1 Curse", "ops": [st("$u", "curse")]}, {"label": "1 Debilitate", "ops": [st("$u", "debilitate")]}]}])]}
 	# 2026-11-03: while Protected by a Dragon unit it cannot be in Attack stance: it is put in Defense
 	# stance and cannot change back to Attack while protected (EffectEngine.enforce_stance_locks).
-	t[135] = {"flags": ["rider_no_attack"], "aura": [{"to": "protector_dragon", "atk": 10}]}
+	# 2026-12-07 sheet: that Dragon Unit gains +10 ATK/DEF (was +10 ATK).
+	t[135] = {"flags": ["rider_no_attack"], "aura": [{"to": "protector_dragon", "atk": 10, "def": 10}]}
 	# 2026-11-24: optional, from Spent or Draw.
 	t[150] = {"flags": ["no_defense"], "on": [trig("summoned", [ch({"kind": "spent_or_draw", "side": "self"}, "u", true, "Move a card from Draw or Spent to the top of Draw?"), {"op": "move", "target": "$u", "to": "draw_top"}]),
 		trig("tribute_or_sacrifice", [{"op": "ap", "n": 1}])]}
@@ -656,7 +667,7 @@ static func _build() -> Dictionary:
 	t[163]["trap"]["ops"][0]["min"] = 1
 	t[163]["trap"]["needs_target"] = true
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): an attack on a unit in this column: Curse and Debilitate on the attacked unit, +8/+8 this turn.
-	# Secret Venom Pack, 2026-11-24: Paralyse (was Curse).
+	# Venom Injection, 2026-11-24: Paralyse (was Curse).
 	t[164] = {"trap": {"when": "attack", "target_column": true, "ops": [st("event.target", "paralyse"), st("event.target", "debilitate"),
 		{"op": "stat", "target": "event.target", "atk": 8, "def": 8, "until": "turn"}]}}
 	# Hero Appears, 2026-11-24: "If your opponent Summons a Unit with 20 ATK or more" (was a 2 Cost or higher Unit).
@@ -703,8 +714,11 @@ static func _build() -> Dictionary:
 	# 2026-10-18: draw first, then discard (Hand to Spent).
 	t[168] = {"abilities": [abil("Draw a card, then discard a card", [{"op": "draw", "n": 1}, ch({"kind": "hand", "side": "self"}, "h", false, "Discard a card: send it from Hand to Spent."),
 		{"op": "move", "target": "$h", "to": "spent"}])]}
-	# 2026-10-18: each copy draws a card at the start of your turn (after the turn's normal draw).
-	t[169] = {"on": [trig("start_turn", [{"op": "draw", "n": 1}], "own_turn", "start of turn")]}
+	# 2026-12-07 sheet: 168 and 169 swapped names. 168 is now Options (disabled; the text above is unchanged) and 169
+	# is Tactical Arrangements: once per turn, draw a card, then you can discard a card (was Options' start-of-turn draw).
+	t[169] = {"abilities": [abil("Draw a card, then you can discard a card", [{"op": "draw", "n": 1},
+		ch({"kind": "hand", "side": "self"}, "h", true, "Discard a card? Send it from Hand to Spent."), need("h"),
+		{"op": "move", "target": "$h", "to": "spent"}])]}
 	# -1 AP since 2026-11-03 (GameCore.current_cost). 2026-12-03 sheet: "If you have no Units: your Units in Hand cost
 	# -1 AP" (whatever the opponent has).
 	t[178] = {"flags": ["units_cost_less_if_behind"]}
@@ -1006,12 +1020,12 @@ static func _build_2026_11_24_new(t: Dictionary) -> void:
 		"abilities": [abil("Afflict: apply 1 Curse, Debilitate, Infiltrate or Pierce to a unit", [ch({"kind": "unit"}, "u"), {"op": "mode", "options": [
 			{"label": "1 Curse", "ops": [st("$u", "curse")]}, {"label": "1 Debilitate", "ops": [st("$u", "debilitate")]},
 			{"label": "1 Infiltrate", "ops": [st("$u", "infiltrate")]}, {"label": "1 Pierce", "ops": [st("$u", "pierce")]}]}])]}
-	# Through the Looking Glass World: once per turn declare a Race; 2026-12-03 (owner): continuous: while this Power
+	# Mirror of Metamorphosis: once per turn declare a Race; 2026-12-03 (owner): continuous: while this Power
 	# is on the Field every Unit on the Field (summoned later too) is that Race; a new declaration replaces it and
 	# Races revert when the Power leaves the Field (GameCore.looking_glass_race; was a one-off permanent change).
 	t[212] = {"flags": ["looking_glass"], "abilities": [abil("Declare a Race: all units on the Field become it", [{"op": "declare_type", "types": CardDB.RACES, "as": "race", "prompt": "Choose a Race."},
 		{"op": "glass_race", "var": "race"}])]}
-	# Faustian Pact with Roma: a Summon from the Extra Deck (the pile the unit came from, SummonOps._op_summoned).
+	# Faustian Pact: a Summon from the Extra Deck (the pile the unit came from, SummonOps._op_summoned).
 	# 2026-12-03 sheet: your own Summon from the Extra Deck also draws a card.
 	var own_extra := trig("any_summoned", [{"op": "ap", "n": 1}, {"op": "draw", "n": 1}], "mine", "you summoned from the Extra Deck")
 	own_extra["filter"] = {"event_from": "extra"}
@@ -1120,13 +1134,13 @@ static func _build_2026_11_24_new(t: Dictionary) -> void:
 ## The 3 new cards of the owner's 3 Dec 2026 sheet (rules/sources/Legion Master - Card Database (2026-12-03).csv,
 ## ids 233-235; texts in data/cards.json). Tests: tests/unit/cards/cards_db_update_2026_12_03_test.gd.
 static func _build_2026_12_03_new(t: Dictionary) -> void:
-	# Bear Sized Murder Crab: On Summon you can apply 1 Pierce to itself. When it destroys one of the opponent's units,
+	# Reaper Crab: On Summon you can apply 1 Pierce to itself. When it destroys one of the opponent's units,
 	# it gets Medic equal to the Damage the opponent took from that battle (the event's `battle_damage`, recorded by
 	# BattleOps._op_battle; nothing when no Damage was dealt, e.g. by an effect or against a Defense-stance unit
 	# without Pierce).
 	t[233] = {"on": [trig("summoned", [yes("Apply 1 Pierce to this unit?"), st("self", "pierce")]),
 		trig("destroyed_opp_unit", [st("self", "medic", {"event_num": "battle_damage"})], "self", "destroyed an opponent's unit")]}
-	# The Pit: On Summon 1 Cleanse on itself. Whenever one of its controller's units is Sacrificed (the sacrifice action;
+	# Bottomless Sinkhole: On Summon 1 Cleanse on itself. Whenever one of its controller's units is Sacrificed (the sacrifice action;
 	# not a Tribute), 2 Medic on itself and +4 ATK/DEF (no stated duration: while it is on the Field).
 	t[234] = {"on": [trig("summoned", [st("self", "cleanse")]),
 		trig("any_sacrificed", [st("self", "medic", 2), {"op": "stat", "target": "self", "atk": 4, "def": 4}], "mine", "your unit was sacrificed")]}

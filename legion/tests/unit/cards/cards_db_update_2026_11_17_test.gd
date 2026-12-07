@@ -162,7 +162,7 @@ func test_c164_secret_venom_pack_paralyses_debilitates_and_boosts_the_attacked_u
 	var a := TB.unit(m, 1, MAGE, 0, "atk", 12)
 	TB.p1_battle(m)
 	TB.attack(m, a, d)
-	TB.choose(m, ["Secret Venom Pack"])
+	TB.choose(m, ["Venom Injection"])
 	assert_int(m.status_count(d, "paralyse")).is_equal(1)
 	assert_int(m.status_count(d, "debilitate")).is_equal(1)
 	_answer_all(m)

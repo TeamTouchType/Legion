@@ -104,7 +104,7 @@ func _states() -> void:
 	await _hover((gs.hand.items[uids["h_dante"]]["holder"] as Control).get_global_rect().get_center())
 	await _snap("04_details_hand_card")
 	_move(_neutral())
-	# An effect that targets a unit (Da Mage: apply Pierce).
+	# An effect that targets a unit (Alasdair the Invoker: apply Pierce).
 	m.submit(a, {"t": "ability", "uid": uids["pierce"], "idx": 0})
 	host.broadcast()
 	await _wait(0.7)

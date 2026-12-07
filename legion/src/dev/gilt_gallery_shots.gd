@@ -177,7 +177,7 @@ func _cards() -> void:
 	var zx := 430.0
 	_card(page, _find("Corrupted Narzyl"), "board", Vector2(zx, 400), {"zone": "unit", "statuses": {"paralyse": 1, "burn": 2}, "runes": 3})
 	_card(page, _find("Battle Komodo"), "board", Vector2(zx + 110, 420), {"zone": "unit"}, true)
-	_card(page, _find("Myth Wukong"), "board", Vector2(zx + 260, 400), {"zone": "unit", "atk": 32, "printed_atk": 16, "upgrades": [{"key": "empower", "used": false}]})
+	_card(page, _find("Wukong, Monk of Agility"), "board", Vector2(zx + 260, 400), {"zone": "unit", "atk": 32, "printed_atk": 16, "upgrades": [{"key": "empower", "used": false}]})
 	_card(page, _find("Chains of Binding"), "power", Vector2(zx + 370, 400))
 	var set := _card(page, _find("Mithral Dome"), "trap", Vector2(zx + 480, 420), {"zone": "backrow", "face_up": false}, true)
 	set.size = Vector2(134, 76)
@@ -203,7 +203,7 @@ func _flips() -> void:
 		w.flip_t = 1.0
 		x += 255.0
 	x = 40.0
-	for n in ["Corrupted Narzyl", "Symbiote Spawn", "Zorath, Shadow of the World", "Myth Wukong", "Abysslord"]:
+	for n in ["Corrupted Narzyl", "Symbiote Spawn", "Zorath, Shadow of the World", "Wukong, Monk of Agility", "Abysslord"]:
 		var w := _card(page, _find(n), "mini", Vector2(x, 420))
 		w.flip_t = 1.0
 		x += 130.0

@@ -217,7 +217,7 @@ func test_c103_alexanders_arrow_uses_lowest_own_atk() -> void:
 	TB.set_card(m, 0, 103, 0)
 	TB.unit(m, 0, TB.WATER, 0, "atk", 10)
 	TB.unit(m, 0, TB.WATER, 1, "atk", 4)
-	var u := TB.summon(m, 1, 24, 2)                             # Chidori, Monk of Speed, 12 ATK (2026-11-24)
+	var u := TB.summon(m, 1, 24, 2)                             # Chidori, Monk of Stealth, 12 ATK (2026-11-24)
 	TB.choose(m, ["Activate Alexander's Arrow"])
 	assert_int(m.atk_of(u)).is_equal(12 - 4)
 
@@ -271,7 +271,7 @@ func test_c164_no_loyalty_ignores_direct_attacks() -> void:
 	TB.set_card(m, 0, 164, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0)
 	TB.attack(m, a, -1)
-	assert_bool(CF.labels(m).has("Activate Secret Venom Pack")).is_false()
+	assert_bool(CF.labels(m).has("Activate Venom Injection")).is_false()
 	assert_int(CF.hp(m, 0)).is_less(GameCore.START_HP)
 
 

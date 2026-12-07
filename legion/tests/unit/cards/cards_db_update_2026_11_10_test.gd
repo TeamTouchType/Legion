@@ -147,7 +147,7 @@ func test_c016_edwin_cannot_transform_on_a_later_turn_after_the_lantern() -> voi
 # @cards 16,14,21
 func test_transformation_keeps_statuses_and_is_a_summon() -> void:
 	var m := TB.make()
-	TB.unit(m, 1, SHEN, 0)                                          # the opponent's Shen (a Spirit Unit, placed)
+	TB.unit(m, 1, SHEN, 0, "def")                                   # the opponent's Shen, in Defence Stance (2026-12-07)
 	var target := TB.unit(m, 1, MAGE, 1)                            # 2026-11-24: Avatar has no On Summon any more
 	var edwin := TB.unit(m, 0, EDWIN, 1)
 	m.apply_status(edwin, "rune", 1)
@@ -164,8 +164,8 @@ func test_transformation_keeps_statuses_and_is_a_summon() -> void:
 	assert_int(m.status_count(target, "debilitate")).is_equal(0)
 	assert_int(m.status_count(edwin, "burn")).is_equal(4)
 	assert_int(m.status_count(edwin, "rune")).is_equal(1)
-	# The transformation is a Summon: the opponent's Shen makes the summoned unit lose 10 ATK.
-	assert_int(m.atk_of(edwin)).is_equal(18 + 4 - 10)               # Avatar 18 (2026-11-24), the Lantern's +4 kept, Shen's -10
+	# The transformation is a Summon: the opponent's Shen makes the summoned unit lose 8 ATK (2026-12-07).
+	assert_int(m.atk_of(edwin)).is_equal(18 + 4 - 8)                # Avatar 18 (2026-11-24), the Lantern's +4 kept, Shen's -8
 
 
 # @cards 16
@@ -181,7 +181,7 @@ func test_transform_action_is_refused_in_the_battle_phase() -> void:
 # @cards 155,156,49
 func test_symbiote_start_of_turn_transform_is_a_summon_with_a_summon_window() -> void:
 	var m := TB.make()
-	TB.unit(m, 0, SHEN, 1)
+	TB.unit(m, 0, SHEN, 1, "def")                                   # 2026-12-07: Shen weakens summons from Defence
 	TB.set_card(m, 0, TH_ENSNAREMENT, 0)                            # answers a Summon in column 1
 	var spawn := TB.unit(m, 1, SPAWN, 3)                            # back row, column 1
 	TB.to_turn2(m)
@@ -189,7 +189,7 @@ func test_symbiote_start_of_turn_transform_is_a_summon_with_a_summon_window() ->
 	TB.choose(m, ["Transform"])
 	assert_int(int(m.cards[spawn]["id"])).is_equal(LARVA)
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
-	assert_bool(m.cards[spawn]["mods"].is_empty()).is_false()      # Shen's -10 applied
+	assert_bool(m.cards[spawn]["mods"].is_empty()).is_false()      # Shen's -8 applied
 
 
 # @cards 16

@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## nothing hidden from either player appears anywhere in the view; with a player's permission that
 ## player's hidden cards appear, in their orientation, and never a prompt or an action.
 
-const SECRET := 34   # Dragon of the Cave: in no structure deck, so its name only appears if leaked
+const SECRET := 34   # Cave Dragon: in no structure deck, so its name only appears if leaked
 
 
 func _board() -> Dictionary:
@@ -40,7 +40,7 @@ func test_spectator_without_permission_sees_no_hidden_card_of_either_player() ->
 	var m: MatchEngine = b["m"]
 	var v := MatchView.build_spectator(m, 0, -1)
 	var blob := JSON.stringify(v)
-	assert_str(blob).not_contains("Dragon of the Cave")
+	assert_str(blob).not_contains("Cave Dragon")
 	assert_str(blob).not_contains("Dimensional Redirect")
 	assert_array(_leaks(blob, _hidden_uids(m, 0) + _hidden_uids(m, 1))).is_empty()
 	for p in 2:
@@ -66,7 +66,7 @@ func test_spectator_permitted_by_seat_sees_that_seat_only_in_its_orientation() -
 	# Seat 0's secrets stay hidden.
 	var blob0 := JSON.stringify(v["players"][0])
 	assert_array(_leaks(blob0, _hidden_uids(m, 0))).is_empty()
-	assert_str(blob0).not_contains("Dragon of the Cave")
+	assert_str(blob0).not_contains("Cave Dragon")
 	assert_bool(v["players"][0].has("hand")).is_false()
 
 

@@ -6,7 +6,7 @@ extends GdUnitTestSuite
 ## Before it the action is cancellable and nothing has changed; after it the cost /
 ## self-destruction resolves, then the summon. Choices are asked
 ## with the method's source still on the Field (pending `source`).
-## Methods: Seppuku (68), Void Basilisk (67), Magentric (69), Aleister the Invoker (40),
+## Methods: Seppuku (68), Void Basilisk (67), Magentric (69), Alasdair the Inventor (40),
 ## Fusion Laboratory (89), Fusion Ceremony cast (82) and set-activated, Tag Team - S (8, On Summon),
 ## and Unstable Fusions (137, Hand materials through Fusion Ceremony).
 ## 2026-11-03 (card sheet, changed on purpose): Seppuku and Void Basilisk Fusion Summon first; their

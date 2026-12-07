@@ -157,11 +157,12 @@ func test_c168_tactical_arrangements_cycles_a_card() -> void:
 	assert_int(m.players[0]["hand"].size()).is_equal(n)
 
 
-func test_c169_options_draws_five() -> void:
+# 2026-12-07 sheet: 169 is Tactical Arrangements (no start-of-turn draw): the turn's normal draw only.
+func test_c169_no_extra_draw_at_the_start_of_the_turn() -> void:
 	var m := TB.make()
 	TB.power(m, 1, 169)
 	TB.to_turn2(m)
-	assert_int(m.players[1]["hand"].size()).is_equal(5)
+	assert_int(m.players[1]["hand"].size()).is_equal(4)
 
 
 # 2026-12-03: "If you have no Units" (was: only your opponent has Units).

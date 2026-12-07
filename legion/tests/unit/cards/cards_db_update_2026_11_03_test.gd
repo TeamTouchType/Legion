@@ -162,24 +162,25 @@ func test_c077_radablast_tributed_can_give_the_arcane_unit_one_infiltrate() -> v
 
 # ---------------------------------------------------------------- 21 Shen
 
-func test_c021_shen_makes_each_unit_the_opponent_summons_lose_10_atk_for_good() -> void:
+# 2026-12-07 sheet: -8, only while Shen is in Defence Stance; it lasts while the unit is on the Field.
+func test_c021_shen_makes_each_unit_the_opponent_summons_lose_8_atk_past_the_turn() -> void:
 	var m := CF.p1_main()
-	TB.unit(m, 0, SHEN, 1)
+	TB.unit(m, 0, SHEN, 1, "def")
 	var cosmic := TB.summon(m, 1, COSMIC_DRAGON, 0)           # 28 ATK (2026-11-24)
-	assert_int(m.atk_of(cosmic)).is_equal(18)
-	CF.end_turn(m)                                            # "Permanently": not until end of turn
-	assert_int(m.atk_of(cosmic)).is_equal(18)
+	assert_int(m.atk_of(cosmic)).is_equal(20)
+	CF.end_turn(m)                                            # not until end of turn
+	assert_int(m.atk_of(cosmic)).is_equal(20)
 
 
 func test_c021_shen_also_weakens_an_opponents_fusion_summon() -> void:
 	var m := CF.p1_main()
-	TB.unit(m, 0, SHEN, 1)
+	TB.unit(m, 0, SHEN, 1, "def")
 	var mage := TB.unit(m, 1, MAGE_WATER, 0)
 	var water := TB.unit(m, 1, MAGE_WATER, 1)
 	var lord := TB.card(m, 1, ABYSSLORD, "extra")
 	TB.cast(m, 1, FUSION_CEREMONY)
 	assert_str(CF.finish_fusion(m, lord, [mage, water], "Front row, column 1")).is_empty()
-	assert_int(m.atk_of(lord)).is_equal(int(CardDB.get_def(ABYSSLORD)["atk"]) - 10)
+	assert_int(m.atk_of(lord)).is_equal(int(CardDB.get_def(ABYSSLORD)["atk"]) - 8)
 
 
 func test_c021_shen_spares_its_own_controllers_summons() -> void:

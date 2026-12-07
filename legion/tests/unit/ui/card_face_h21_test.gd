@@ -117,7 +117,7 @@ func test_name_fit_shrinks_first_then_condenses_within_the_plate() -> void:
 # ---------------------------------------------------------------- Gilt category line
 
 func test_category_word_is_centred_under_the_name() -> void:
-	# Shimmer Serum (Spell), Magic Cylinder (Trap), Marked by the Abyss (Power), a Unit.
+	# Shimmer Serum (Spell), Magic Cylinder (Trap), Mark of Desire (Power), a Unit.
 	for id in [182, 45, 149, 1]:
 		var v := _view(id)
 		var w := _widget(v, "hand")

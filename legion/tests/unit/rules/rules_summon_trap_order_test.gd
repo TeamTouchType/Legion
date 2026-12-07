@@ -31,7 +31,7 @@ func test_energy_dispel_can_negate_before_and_destroy_after_the_on_summon_effect
 	var r := _summon_into(ENERGY_DISPEL)
 	var m: MatchEngine = r["m"]
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
-	assert_str(String(m.pending["prompt"])).contains("Chidori, Monk of Speed's effect")
+	assert_str(String(m.pending["prompt"])).contains("Chidori, Monk of Stealth's effect")
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(0)
 	TB.choose(m, ["Skip"])
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(1)

@@ -167,16 +167,16 @@ func _glows() -> void:
 func _backs() -> void:
 	var page := _page()
 	var x := 30.0
-	for n in ["Basic Mage", "Kamikaze Krew", "Chaos Witch", "Myth Wukong", "Akiramari", "Demented Apparition"]:
+	for n in ["Basic Mage", "Kamikaze Krew", "Chaos Witch", "Wukong, Monk of Agility", "Akiramari", "Demented Apparition"]:
 		var w := _card(page, n, "big", Vector2(x, 30))
 		w.flip_t = 1.0
 		x += 258.0
 	x = 30.0
-	for n in ["Kamikaze Krew", "Chaos Witch", "Myth Wukong", "Akiramari"]:
+	for n in ["Kamikaze Krew", "Chaos Witch", "Wukong, Monk of Agility", "Akiramari"]:
 		var w := _card(page, n, "hand", Vector2(x, 400))
 		w.flip_t = 1.0
 		x += 165.0
-	for n in ["Kamikaze Krew", "Chaos Witch", "Myth Wukong", "Akiramari", "Basic Mage"]:
+	for n in ["Kamikaze Krew", "Chaos Witch", "Wukong, Monk of Agility", "Akiramari", "Basic Mage"]:
 		var w := _card(page, n, "mini", Vector2(x, 400))
 		w.flip_t = 1.0
 		x += 122.0
@@ -234,7 +234,7 @@ func _scroll() -> void:
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 24)
 	sc.add_child(grid)
-	for n in ["Fog of War", "Chaos Witch", "Mithral Dome", "Sparky", "Owlbear Druid", "Myth Wukong",
+	for n in ["Fog of War", "Chaos Witch", "Mithral Dome", "Sparky", "Owlbear Druid", "Wukong, Monk of Agility",
 			"Basic Mage", "Akiramari", "Kamikaze Krew", "Draconic Outcast", "Hydra", "Abraxus Terrormane"]:
 		var w := CardWidget.new()
 		w.setup(MatchView.def_view(_find(n)), "hand")

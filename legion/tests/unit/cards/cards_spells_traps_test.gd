@@ -375,7 +375,7 @@ func test_c163_plan_b_trades_own_cards_for_hp() -> void:
 
 
 ## 2026-11-17: No Loyalty (an Attack on a unit in its column) applies 1 Curse and 1 Debilitate to the attacked
-## unit, which gains +8 ATK/DEF this turn; the adjacent unit is no longer absorbed. 2026-11-24 (Secret Venom Pack):
+## unit, which gains +8 ATK/DEF this turn; the adjacent unit is no longer absorbed. 2026-11-24 (Venom Injection):
 ## 1 Paralyse instead of the Curse, so the attacked unit keeps its Buffs.
 func test_c164_secret_venom_pack_paralyses_debilitates_and_boosts_the_attacked_unit_in_battle() -> void:
 	var m := _p1_turn()
@@ -386,7 +386,7 @@ func test_c164_secret_venom_pack_paralyses_debilitates_and_boosts_the_attacked_u
 	m.apply_status(d, "pierce", 1)
 	var adj := TB.unit(m, 0, TB.WATER, 1, "atk", 10, 6)
 	TB.attack(m, a, d)
-	TB.choose(m, ["Activate Secret Venom Pack"])
+	TB.choose(m, ["Activate Venom Injection"])
 	assert_str(m.cards[adj]["zone"]).is_equal("unit")
 	# The battle resolves at once and destroys the unit (its statuses go with it): the log shows the Paralyse.
 	assert_bool(TB.log_text(m).contains("Paralyse")).is_true()

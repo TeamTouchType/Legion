@@ -130,16 +130,10 @@ func test_c168_tactical_arrangements_keeps_hand_size() -> void:
 	assert_int(m.players[0]["hand"].size()).is_equal(size)
 
 
-# ---------------------------------------------------------------- 169 Options
+# ---------------------------------------------------------------- 169 (Tactical Arrangements from 2026-12-07)
 
-func test_c169_options_two_copies_draw_one_extra_each() -> void:
-	var m := CF.make()
-	TB.power(m, 1, 169, 0)
-	TB.power(m, 1, 169, 1)
-	TB.to_turn2(m)
-	assert_int(m.players[1]["hand"].size()).is_equal(GameCore.BASE_DRAW + 2)
-
-
+# The start-of-turn draw of Options left with the 7 Dec 2026 sheet (169 is now Tactical Arrangements, a
+# once-per-turn ability: cards_db_update_2026_12_07_test.gd). It never adds to either player's draw.
 func test_c169_options_does_not_affect_opponent_draws() -> void:
 	var m := CF.make()
 	TB.power(m, 0, 169)

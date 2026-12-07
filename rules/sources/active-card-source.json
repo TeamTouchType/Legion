@@ -1,7 +1,9 @@
 {
- "file": "RLDB Master - Card Database (2026-12-03b).csv",
- "sha256": "bf730894ca2adfe3ca0cea53bb0e3d6d2fdae4c613df9d38d3a46281411b239a",
+ "file": "RLDB Master - Card Database (2026-12-07b).csv",
+ "sha256": "b2dc18e518d69d172d59233f10bca56bd375b49b6a395b3e6676db51bb2228b6",
  "previous": [
+  "RLDB Master - Card Database (2026-12-07).csv",
+  "RLDB Master - Card Database (2026-12-03b).csv",
   "RLDB Master - Card Database (2026-12-03).csv",
   "RLDB Master - Card Database (2026-11-24).csv",
   "RLDB Master - Card Database (2026-11-18).csv",

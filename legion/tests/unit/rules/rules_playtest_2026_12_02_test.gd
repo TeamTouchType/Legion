@@ -374,7 +374,7 @@ func test_a_spirit_materials_tributed_trigger_does_not_name_it() -> void:
 	_answer_all(m)
 	assert_bool(m.unit_on_field(cliff)).is_true()
 	assert_int(TB.log_index(m, "Trigger: a hidden card")).is_not_equal(-1)
-	_private_to(m, 0, "Da Mage")
+	_private_to(m, 0, "Alasdair the Invoker")
 
 
 ## The opponent's Trap prompt for that effect does not name the material either.
@@ -395,7 +395,7 @@ func test_a_spirit_materials_tributed_trigger_window_does_not_name_it() -> void:
 			seen.append(JSON.stringify(MatchView.build(m, 1)["pending"]))
 		_first(m)
 	assert_bool(seen.any(func(s): return s.contains("A hidden card's effect"))).override_failure_message(str(seen)).is_true()
-	assert_bool(seen.any(func(s): return s.contains("Da Mage"))).override_failure_message(str(seen)).is_false()
+	assert_bool(seen.any(func(s): return s.contains("Alasdair the Invoker"))).override_failure_message(str(seen)).is_false()
 
 
 func test_a_blocked_summon_from_draw_does_not_name_the_card() -> void:

@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## joining mid-game and leaving.
 
 const PORT := 24761
-const SECRET := 34   # Dragon of the Cave: in no structure deck
+const SECRET := 34   # Cave Dragon: in no structure deck
 
 var host: NetSession
 var client: NetSession
@@ -129,7 +129,7 @@ func test_spectator_payloads_without_permission_never_contain_hidden_cards(timeo
 	var pl := _plant(m)
 	assert_bool(await _wait(func(): return _sv().get("match", {}).get("players", [{}])[0].get("backrow", [null])[0] != null)).is_true()
 	var blob := JSON.stringify(spec.raw_received)
-	assert_str(blob).not_contains("Dragon of the Cave")
+	assert_str(blob).not_contains("Cave Dragon")
 	assert_str(blob).not_contains("Dimensional Redirect")
 	assert_array(_leaked(blob, _hidden_uids(m, 0) + _hidden_uids(m, 1))).is_empty()
 	for p in 2:
@@ -160,7 +160,7 @@ func test_permission_toggle_reveals_that_players_cards_then_reverts(timeout := 3
 	assert_bool(await _wait(func(): return not spec.raw_received.is_empty())).is_true()
 	var blob := JSON.stringify(spec.raw_received)
 	assert_array(_leaked(blob, _hidden_uids(m, 0) + _hidden_uids(m, 1))).is_empty()
-	assert_str(blob).not_contains("Dragon of the Cave")
+	assert_str(blob).not_contains("Cave Dragon")
 
 
 func test_spectator_follow_switches_orientation_without_revealing(timeout := 30000) -> void:

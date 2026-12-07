@@ -169,7 +169,8 @@ func test_c019_shapeshifter_loak_destroyed_can_give_eternal_to_a_mage_in_its_col
 func test_c021_c022_c023_c161_divine_units_apply_one_cleanse() -> void:
 	# 2026-11-18: the shared Eternal + Cleanse On Summon is gone: Shen and Zorath have none, Auric gets 1 Cleanse,
 	# Neva 1 Eternal (cards_db_update_2026_11_18_test). 2026-11-24: Shen gets 1 Cleanse, Auric none.
-	var expect := {21: [1, 0], 22: [0, 0], 23: [0, 0], 161: [0, 1]}
+	# 2026-12-07: Shen has no On Summon Cleanse any more.
+	var expect := {21: [0, 0], 22: [0, 0], 23: [0, 0], 161: [0, 1]}
 	for id in expect:
 		var m := TB.make()
 		var u := TB.special(m, 0, id, 0)

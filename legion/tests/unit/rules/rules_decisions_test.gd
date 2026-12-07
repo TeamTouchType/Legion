@@ -48,7 +48,7 @@ func test_p22_on_summon_resolves_before_summon_trap() -> void:
 	var m := TB.make()
 	TB.to_turn2(m)
 	TB.set_card(m, 0, 49, 0)                              # Trap Hole (2+ cost summons)
-	var u := TB.summon(m, 1, 21, 0)                       # Shen: On Summon Cleanse 1 (2026-11-24; Abraxus now Medics)
+	var u := TB.summon(m, 1, 234, 0)                      # Bottomless Sinkhole: On Summon Cleanse 1 (2026-12-07; was Shen)
 	assert_str(m.pending["kind"]).is_equal("trap_response")
 	assert_int(m.status_count(u, "cleanse")).is_equal(1)
 	TB.choose(m, ["Activate Trap Hole"])
@@ -109,12 +109,8 @@ func test_p19_two_elemental_masteries_give_18_advantage() -> void:
 	assert_int(m.players[0]["hp"]).is_equal(60 - 16)
 
 
-func test_p19_two_options_draw_six() -> void:
-	var m := TB.make()
-	TB.power(m, 1, 169, 0)
-	TB.power(m, 1, 169, 1)
-	TB.to_turn2(m)
-	assert_int(m.players[1]["hand"].size()).is_equal(6)
+# P-19 (two Options draw six) left with the 7 Dec 2026 sheet: no card draws at the start of the turn any more
+# (169 is Tactical Arrangements, a once-per-turn ability; 168 Options is disabled).
 
 
 # S-01: two Sneaky Snundays cancel. S-04 is superseded by L15 (2026-11-05): costs are not reversed.

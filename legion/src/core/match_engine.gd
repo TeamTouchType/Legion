@@ -121,7 +121,7 @@ func _start_turn(p: int) -> void:
 	# copies do not stack: +1 while any is in play.
 	if player_has_flag(p, "abyss_ap"):
 		ap += 1
-		notes.append("+1 Marked by the Abyss")
+		notes.append("+1 Mark of Desire")
 	# 2026-11-24 Shameful Regret (232, the Power Obsessive Gratification 229 becomes): "You start a turn with -1 AP",
 	# only while it is on the Field (lead ruling); each copy counts.
 	var regret := count_flag(p, "shameful_regret")
@@ -493,7 +493,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if not main: return "Powers are played in the Setup or Recovery Phase."
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			if free_power_slots(p).is_empty(): return "No free Power zone."
-			return power_play_blocked(uid, p)   # Marked by the Abyss (149), The Old Way (210)
+			return power_play_blocked(uid, p)   # Mark of Desire (149), The Old Way (210)
 		"ability":
 			if inst["ctl"] != p or not (inst["zone"] in ["unit", "power"]): return "Not your card on the Field."
 			if not own_turn_phase: return "Abilities are used during your turn."

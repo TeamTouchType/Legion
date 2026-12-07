@@ -126,4 +126,4 @@ func test_on_summon_resolves_before_summon_trap_prompt_over_network() -> void:
 	assert_int(m.status_count(monk, "infiltrate")).is_equal(1)
 	_host_choose(["Alexander"])
 	assert_bool(await _await_idle(m)).is_true()
-	assert_int(m.atk_of(monk)).is_equal(12 - 8)                # Chidori, Monk of Speed: 12 ATK since 2026-11-24
+	assert_int(m.atk_of(monk)).is_equal(12 - 8)                # Chidori, Monk of Stealth: 12 ATK since 2026-11-24

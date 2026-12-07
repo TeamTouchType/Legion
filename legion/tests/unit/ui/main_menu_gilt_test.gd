@@ -673,7 +673,7 @@ func test_showcase_picks_the_strongest_distinct_units() -> void:
 	CardDB.ensure_loaded()
 	var a := MenuCardFan.find_card("The Legendary Swordsman")
 	var b := MenuCardFan.find_card("Chaos Witch")
-	var c := MenuCardFan.find_card("Myth Wukong")
+	var c := MenuCardFan.find_card("Wukong, Monk of Agility")
 	var ids := MenuCardFan.strongest([c, b, a, a, b], 3)
 	assert_array(ids).is_equal([a, b, c])
 

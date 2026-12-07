@@ -492,16 +492,15 @@ func test_c168_tactical_arrangements_costs_1_and_draws_before_the_discard() -> v
 	assert_str(CF.zone(m, drawn)).is_equal("spent")
 
 
-func test_c169_options_draws_one_card_per_copy_at_the_start_of_your_turn() -> void:
+# 2026-12-07 sheet: 169 is Tactical Arrangements (once-per-turn draw, optional discard); the start-of-turn draw of
+# Options is gone (cards_db_update_2026_12_07_test.gd).
+func test_c169_no_longer_draws_at_the_start_of_your_turn() -> void:
 	var m := TB.make()
 	TB.power(m, 0, 169, 0)
-	TB.power(m, 0, 169, 1)
 	_pass_turn(m)
 	_pass_turn(m)
 	assert_int(m.active).is_equal(0)
-	assert_int(m.players[0]["hand"].size()).is_equal(GameCore.BASE_DRAW + 2)
-	var idx := TB.log_index(m, "Trigger: Options")
-	assert_int(idx).is_greater(TB.log_index(m, "Player 1 draws 4 cards"))
+	assert_int(m.players[0]["hand"].size()).is_equal(GameCore.BASE_DRAW)
 
 
 # 2026-11-03: the discount is -1 AP (was -2); the Power still costs 2.

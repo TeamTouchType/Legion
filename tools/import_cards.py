@@ -128,6 +128,10 @@ ID_ASSIGNMENTS = {"Divine Serpent - Tail": 196, "The Great Leviathan": 197}
 # every export has kept identical to `material`.
 ART_COLUMNS = ("image", "card_img", "type_icon")
 
+# 2026-12-07 (owner): the sheet moved the Arcane and Spirit costs ("2A", "3S") from `cost` to "Tribute
+# Materials", written "2 Arcane" / "3 Spirit" ("? Arcane" for Roma). Only the number is taken from it.
+TRIBUTE_COST = re.compile(r"^(\?|\d+)\s*(?:Arcane|Spirit)$", re.IGNORECASE)
+
 # F03-04: Spirit material is an exact payment. The standardised export states it itself ("whose
 # combined Cost equals this Unit's Cost"); only the older ambiguous wording ("Cost equivilant to
 # Arcane", the old sheet's name for Spirit) is still replaced, in both condition and material.
@@ -342,19 +346,27 @@ def build(card_csv=None):
         if cid in COST_CORRECTIONS and cost_cell.strip() != COST_CORRECTIONS[cid]:
             raw["cost"] = cost_cell
             cost_cell = COST_CORRECTIONS[cid]
-        cost_kind, cost = parse_cost(category, cost_cell)
         condition = row["condition"].strip()
         timings = {k: row[col].strip() if split else "" for k, col in SPLIT_TIMINGS}
+        tribute_cost = None
         if split:
             summons = [row[col].strip() for col in SPLIT_SUMMON_COLS if row[col].strip()]
             on_summon = " ".join(summons)
             material = row["Tribute Materials"].strip()
+            tribute_cost = TRIBUTE_COST.match(material) if category in ("arcane", "spirit") else None
         else:
             on_summon = row["On Summon/Play"].strip()
             if "material" in row:
                 material = row["material"].strip()
             else:
                 material = condition if category in ("fusion", "spirit") else ""
+        if tribute_cost and not cost_cell.strip():
+            # 2026-12-07 sheet: an Arcane / Spirit cost sits in Tribute Materials ("2 Arcane"); only the number
+            # is used (the cost "2A"). The cell is not a material: the material stays as it was.
+            raw["cost"], raw["Tribute Materials"] = cost_cell, row["Tribute Materials"]
+            cost_cell = tribute_cost.group(1) + ("A" if category == "arcane" else "S")
+            material = ""
+        cost_kind, cost = parse_cost(category, cost_cell)
         if cid in MATERIAL_CORRECTIONS and material != MATERIAL_CORRECTIONS[cid]:
             if split:
                 raw["Tribute Materials"] = row["Tribute Materials"]

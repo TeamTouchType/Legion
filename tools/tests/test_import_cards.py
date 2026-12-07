@@ -417,5 +417,22 @@ class AdoptTest(unittest.TestCase):
         self.assertEqual(open(ic.ACTIVE, encoding="utf-8").read(), before)
 
 
+class TributeCostTest(unittest.TestCase):
+    """2026-12-07 sheet: Arcane / Spirit costs sit in Tribute Materials ("2 Arcane"); only the number is used."""
+
+    def test_cost_number_comes_from_tribute_materials(self):
+        by_id = {c["id"]: c for c in ic.build()["cards"]}
+        self.assertEqual((by_id[62]["cost_kind"], by_id[62]["cost"], by_id[62]["material"]), ("arcane", 2, ""))
+        self.assertEqual((by_id[96]["cost_kind"], by_id[96]["cost"]), ("arcane", None))       # "? Arcane"
+        self.assertEqual((by_id[170]["cost_kind"], by_id[170]["cost"]), ("spirit", 1))
+        self.assertEqual(by_id[170]["material"], ic.SPIRIT_REQUIREMENT)
+        self.assertEqual(by_id[62]["source"]["raw"]["Tribute Materials"], "2 Arcane")
+
+    def test_pattern(self):
+        self.assertEqual(ic.TRIBUTE_COST.match("3 Spirit").group(1), "3")
+        self.assertEqual(ic.TRIBUTE_COST.match("? Arcane").group(1), "?")
+        self.assertIsNone(ic.TRIBUTE_COST.match("Mage Unit + Water Unit"))
+
+
 if __name__ == "__main__":
     unittest.main()

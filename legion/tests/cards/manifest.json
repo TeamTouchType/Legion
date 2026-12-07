@@ -445,7 +445,7 @@
 			]
 		},
 		"15": {
-			"name": "Da Mage",
+			"name": "Alasdair the Invoker",
 			"category": "unit",
 			"csv_2026_10_17": "changed",
 			"csv_2026_10_18": "changed",
@@ -475,6 +475,13 @@
 						"test_c015_da_mage_gains_a_rune_when_a_trap_is_activated_not_a_spell",
 						"test_c015_da_mage_tributed_for_a_fusion_can_pierce_the_fusion_unit",
 						"test_tribute_bonuses_are_triggers_not_automatic"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07_test.gd",
+					"tests": [
+						"test_c040_alasdair_transforms_after_you_fusion_summon",
+						"test_c040_alasdair_transforms_into_the_invoker_and_the_invoker_is_not_collectible"
 					]
 				},
 				{
@@ -669,7 +676,7 @@
 					"tests": [
 						"test_c021_debilitated_shen_does_not_weaken_summons",
 						"test_c021_shen_also_weakens_an_opponents_fusion_summon",
-						"test_c021_shen_makes_each_unit_the_opponent_summons_lose_10_atk_for_good",
+						"test_c021_shen_makes_each_unit_the_opponent_summons_lose_8_atk_past_the_turn",
 						"test_c021_shen_spares_its_own_controllers_summons"
 					]
 				},
@@ -694,13 +701,16 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
-						"test_c021_shen_cleanses_itself_and_gains_4_per_exhaust_card"
+						"test_c021_shen_gains_4_per_exhaust_card"
 					]
 				},
 				{
-					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07_test.gd",
 					"tests": [
-						"test_c021_shen_loss_is_permanent_and_survives_leaving_and_returning"
+						"test_c021_shen_has_no_on_summon_cleanse",
+						"test_c021_shen_in_attack_does_nothing_to_a_summon",
+						"test_c021_shen_in_defence_weakens_an_opposing_summon_by_eight",
+						"test_c021_shen_loss_lasts_while_the_unit_is_on_the_field"
 					]
 				},
 				{
@@ -814,7 +824,7 @@
 			]
 		},
 		"24": {
-			"name": "Chidori, Monk of Speed",
+			"name": "Chidori, Monk of Stealth",
 			"category": "unit",
 			"csv_2026_10_17": "unchanged",
 			"csv_2026_10_18": "unchanged",
@@ -1142,7 +1152,7 @@
 			]
 		},
 		"34": {
-			"name": "Dragon of the Cave",
+			"name": "Cave Dragon",
 			"category": "unit",
 			"csv_2026_10_17": "changed",
 			"csv_2026_10_18": "changed",
@@ -1355,7 +1365,7 @@
 			]
 		},
 		"40": {
-			"name": "Aleister the Inventor",
+			"name": "Alasdair the Inventor",
 			"category": "unit",
 			"csv_2026_10_17": "changed",
 			"csv_2026_10_18": "changed",
@@ -1370,6 +1380,16 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_abilities_that_became_once_per_turn"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07_test.gd",
+					"tests": [
+						"test_c040_a_regular_summon_does_not_count",
+						"test_c040_alasdair_cannot_transform_before_a_fusion_summon",
+						"test_c040_alasdair_transforms_after_you_fusion_summon",
+						"test_c040_alasdair_transforms_into_the_invoker_and_the_invoker_is_not_collectible",
+						"test_c040_the_opponents_fusion_summon_does_not_count"
 					]
 				},
 				{
@@ -2396,7 +2416,7 @@
 			]
 		},
 		"72": {
-			"name": "Myth Wukong",
+			"name": "Wukong, Monk of Agility",
 			"category": "unit",
 			"csv_2026_10_17": "changed",
 			"csv_2026_10_18": "unchanged",
@@ -3296,7 +3316,7 @@
 			]
 		},
 		"100": {
-			"name": "Gaping Crevasse",
+			"name": "Cragg Urchin",
 			"category": "unit",
 			"csv_2026_10_17": "changed",
 			"csv_2026_10_18": "unchanged",
@@ -4093,6 +4113,12 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07_test.gd",
+					"tests": [
+						"test_c135_rider_gives_its_dragon_ten_atk_and_ten_def"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
 						"test_c135_dragon_rider_boosts_protecting_dragon_and_cannot_attack"
@@ -4518,7 +4544,7 @@
 			]
 		},
 		"149": {
-			"name": "Marked by the Abyss",
+			"name": "Mark of Desire",
 			"category": "power",
 			"csv_2026_10_17": "changed",
 			"csv_2026_10_18": "changed",
@@ -5090,7 +5116,7 @@
 			]
 		},
 		"164": {
-			"name": "Secret Venom Pack",
+			"name": "Venom Injection",
 			"category": "trap",
 			"csv_2026_10_17": "unchanged",
 			"csv_2026_10_18": "unchanged",
@@ -5214,7 +5240,7 @@
 			]
 		},
 		"168": {
-			"name": "Tactical Arrangements",
+			"name": "Options",
 			"category": "power",
 			"csv_2026_10_17": "unchanged",
 			"csv_2026_10_18": "changed",
@@ -5239,6 +5265,12 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07_test.gd",
+					"tests": [
+						"test_c168_options_is_disabled"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c168_tactical_arrangements_cycles_a_card"
@@ -5253,7 +5285,7 @@
 			]
 		},
 		"169": {
-			"name": "Options",
+			"name": "Tactical Arrangements",
 			"category": "power",
 			"csv_2026_10_17": "unchanged",
 			"csv_2026_10_18": "changed",
@@ -5267,20 +5299,27 @@
 				{
 					"file": "res://tests/cards/unchanged_powers_fusions_test.gd",
 					"tests": [
-						"test_c169_options_does_not_affect_opponent_draws",
-						"test_c169_options_two_copies_draw_one_extra_each"
+						"test_c169_options_does_not_affect_opponent_draws"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_10_18_test.gd",
 					"tests": [
-						"test_c169_options_draws_one_card_per_copy_at_the_start_of_your_turn"
+						"test_c169_no_longer_draws_at_the_start_of_your_turn"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_07_test.gd",
+					"tests": [
+						"test_c169_no_longer_draws_at_the_start_of_the_turn",
+						"test_c169_tactical_arrangements_can_discard",
+						"test_c169_tactical_arrangements_draws_then_may_keep_its_hand"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
-						"test_c169_options_draws_five"
+						"test_c169_no_extra_draw_at_the_start_of_the_turn"
 					]
 				}
 			]
@@ -6730,7 +6769,7 @@
 			]
 		},
 		"212": {
-			"name": "Through the Looking Glass World",
+			"name": "Mirror of Metamorphosis",
 			"category": "power",
 			"csv_2026_10_17": "new",
 			"csv_2026_10_18": "new",
@@ -6761,7 +6800,7 @@
 			]
 		},
 		"213": {
-			"name": "Faustian Pact with Roma",
+			"name": "Faustian Pact",
 			"category": "power",
 			"csv_2026_10_17": "new",
 			"csv_2026_10_18": "new",
@@ -7295,7 +7334,7 @@
 			]
 		},
 		"233": {
-			"name": "Bear Sized Murder Crab",
+			"name": "Reaper Crab",
 			"category": "unit",
 			"csv_2026_10_17": "new",
 			"csv_2026_10_18": "new",
@@ -7318,7 +7357,7 @@
 			]
 		},
 		"234": {
-			"name": "The Pit",
+			"name": "Bottomless Sinkhole",
 			"category": "unit",
 			"csv_2026_10_17": "new",
 			"csv_2026_10_18": "new",

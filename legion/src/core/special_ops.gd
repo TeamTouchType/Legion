@@ -145,7 +145,7 @@ func _op_set_race(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-## Through the Looking Glass World (212, owner 2026-12-03): "All Units on the Field become that Race" is continuous
+## Mirror of Metamorphosis (212, owner 2026-12-03): "All Units on the Field become that Race" is continuous
 ## while the Power is on the Field (GameCore.looking_glass_race, read live). The declared Race in var `var` replaces
 ## any earlier declaration.
 func _op_glass_race(f: Dictionary, op: Dictionary) -> int:

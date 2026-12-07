@@ -182,7 +182,8 @@ func test_short_single_row_is_centred() -> void:
 	var b := _browser()
 	b.set_query("zadus")   # no collectible card: nothing
 	assert_int(b.visible_count()).is_equal(0)
-	var d0: Dictionary = CardDB.collectible()[0]
+	# 2026-12-07: the sheet starts with the Basic Units (many hits); Draw Virus (the old first card) is one hit.
+	var d0: Dictionary = CardDB.get_def(44)
 	b.set_query(String(d0["name"]))
 	await _settle()
 	var ids := b.visible_ids()

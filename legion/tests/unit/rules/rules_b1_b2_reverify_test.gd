@@ -7,7 +7,6 @@ extends GdUnitTestSuite
 
 const HOT_STOVE := 153
 const RITUAL_SANCT := 91           # Power, start of your turn: you can apply 1 Rune to a unit
-const OPTIONS := 169               # Power, start of your turn: draw a card
 const FUSION_LAB := 89             # Power ability: lose 1 AP, Fusion Summon (Field)
 const CHAINS := 90                 # Power ability: apply 1 Paralyse to a unit
 const SWEEPER := 29                # unit ability: destroy a Trap with Reveal
@@ -42,17 +41,8 @@ func _stove_offered(m: MatchEngine) -> bool:
 
 # ---------------------------------------------------------------- B1 Hot Stove
 
-func test_b1_hot_stove_answers_a_start_of_turn_power_effect() -> void:
-	for pw_id in [OPTIONS]:                                  # 2026-12-03: Arcane Sanct (91) is once per turn now
-		var m := TB.make()                                   # turn 1: player 0
-		TB.set_card(m, RESPONDER, HOT_STOVE, 0)
-		var pw := TB.power(m, SUMMONER, pw_id, 0)
-		TB.unit(m, SUMMONER, TB.WATER, 0)
-		m.submit(0, {"t": "next_phase"})
-		m.submit(0, {"t": "next_phase"})                     # player 1's start of turn 2
-		assert_bool(_stove_offered(m)).override_failure_message("power %d: %s" % [pw_id, m.pending]).is_true()
-		TB.choose(m, ["Activate Hot Stove"])
-		assert_str(m.cards[pw]["zone"]).is_equal("spent")
+# 2026-12-07 sheet: no Power has a start-of-turn effect any more (169, once Options, is Tactical Arrangements: a
+# once-per-turn ability, covered below by Chains of Binding), so the start-of-turn case has no card to test with.
 
 
 func test_b1_hot_stove_answers_a_power_ability_but_not_its_play() -> void:

@@ -101,14 +101,14 @@ func test_summon_from_spent_arrow_starts_at_the_summoned_card_not_the_ability_or
 		assert_bool(src == gs.board.piles[1]["spent"].get_global_rect()).is_true()
 
 
-## A Fusion summoned by a unit's ability (Aleister in front zone 2): the arrow starts at the
-## Fusion unit being placed, not at Aleister.
+## A Fusion summoned by a unit's ability (Alasdair in front zone 2): the arrow starts at the
+## Fusion unit being placed, not at Alasdair.
 func test_fusion_by_ability_arrow_starts_at_the_fusion_unit() -> void:
 	var p := m.active
 	# 2026-11-03 Bastion Wyrm: a unit with 20 or more ATK or DEF + a Physical unit.
 	var hydra := TB.unit(m, p, 116, 0)              # Basic Dragon (Physical)
 	var guard := TB.unit(m, p, 28, 2)               # Guardian of the Forest, 22 DEF
-	var al := TB.unit(m, p, 40, 1)                  # Aleister: Pay 1 AP: Fusion Summon (Field)
+	var al := TB.unit(m, p, 40, 1)                  # Alasdair: Pay 1 AP: Fusion Summon (Field)
 	var wyrm := TB.card(m, p, 93, "extra")          # Bastion Wyrm
 	m.players[p]["ap"] = 1
 	host.broadcast()
@@ -131,7 +131,7 @@ func test_fusion_by_ability_arrow_starts_at_the_fusion_unit() -> void:
 	assert_int(gs.targeting.source_uid()).is_equal(wyrm)
 	var src: Rect2 = gs.targeting._source_rect()
 	assert_bool(src.size != Vector2.ZERO).is_true()
-	assert_bool(src == _slot_rect(1)).override_failure_message("arrow starts at Aleister").is_false()
+	assert_bool(src == _slot_rect(1)).override_failure_message("arrow starts at Alasdair").is_false()
 
 
 ## Owner feedback 2026-10-18: while Fusion materials are picked, the arrow starts at the Fusion

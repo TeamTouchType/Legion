@@ -96,8 +96,8 @@ func test_c014_avatar_burns_the_unit_that_destroys_it_for_ten() -> void:
 	assert_int(m.status_count(foe, "burn")).is_equal(10)
 
 
-## 2026-11-17: a Spell activated by either player gave Da Mage 1 Rune. 2026-11-24: the two Mages swapped their
-## triggers: Radablast gains a Rune from a Spell, Da Mage from a Trap.
+## 2026-11-17: a Spell activated by either player gave Alasdair the Invoker 1 Rune. 2026-11-24: the two Mages swapped their
+## triggers: Radablast gains a Rune from a Spell, Alasdair the Invoker from a Trap.
 func test_c077_radablast_gains_a_rune_whenever_a_spell_is_activated() -> void:
 	var m := TB.make()
 	var dm := TB.unit(m, 0, 77, 0)
@@ -142,7 +142,7 @@ func test_c021_shen_scales_with_both_exhaust_piles_and_goes_to_spent_when_destro
 	var m := TB.make()
 	var shen := TB.special(m, 0, 21, 0)
 	assert_int(m.status_count(shen, "eternal")).is_equal(0)
-	assert_int(m.status_count(shen, "cleanse")).is_equal(1)     # 2026-11-24: On Summon 1 Cleanse on itself
+	assert_int(m.status_count(shen, "cleanse")).is_equal(0)     # 2026-12-07 sheet: no On Summon Cleanse (was 1)
 	TB.card(m, 0, TB.WATER, "exhaust")
 	TB.card(m, 1, TB.WATER, "exhaust")
 	assert_int(m.atk_of(shen)).is_equal(0 + 2 * 4)            # 0/0, +4 per Exhaust card (either player's; 2026-11-24)
@@ -519,7 +519,7 @@ func test_c076_soul_devourer_may_rune_any_unit_when_a_unit_is_sacrificed() -> vo
 	assert_int(m.status_count(sd, "rune")).is_equal(0)
 
 
-## 2026-11-24: Da Mage gains a Rune when a Trap is activated (Radablast's old trigger).
+## 2026-11-24: Alasdair the Invoker gains a Rune when a Trap is activated (Radablast's old trigger).
 func test_c015_da_mage_gains_rune_when_trap_activates() -> void:
 	var m := TB.make()
 	TB.p1_battle(m)

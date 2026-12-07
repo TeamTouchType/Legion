@@ -143,7 +143,7 @@ func test_f02_06_ap_start_and_peak_tracked_for_display() -> void:
 
 func test_f02_06_abyss_start_allowance_is_three() -> void:
 	var m := TB.make()
-	TB.power(m, 1, 149, 0)                                # Marked by the Abyss
+	TB.power(m, 1, 149, 0)                                # Mark of Desire
 	TB.card(m, 1, TB.WATER, "exhaust")
 	TB.to_turn2(m)
 	assert_int(m.players[1]["ap_start"]).is_equal(3)
@@ -273,7 +273,7 @@ func test_mandatory_single_target_effect_still_prompts() -> void:
 
 func test_ability_cancelled_at_target_step_spends_and_logs_nothing() -> void:
 	var m := TB.make()
-	# 2026-11-17: Da Mage (the old fixture) lost its Pierce ability; Krakeshin's is the same shape.
+	# 2026-11-17: Alasdair the Invoker (the old fixture) lost its Pierce ability; Krakeshin's is the same shape.
 	var dm := TB.unit(m, 0, 70, 0)                       # Krakeshin: once-per-turn "apply 1 Debilitate to a unit in this column"
 	m.players[0]["ap"] = 5
 	var ap_before: int = m.players[0]["ap"]

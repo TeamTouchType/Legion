@@ -496,7 +496,7 @@ func eval_num(f: Dictionary, x) -> int:
 			var ru := refs(f, x["runes_used"])
 			base = 0 if ru.is_empty() else int(cards[ru[0]].get("runes_used", 0))
 		elif x.has("event_num"):
-			# A number carried by the frame's event (Bear Sized Murder Crab 233: the event's "battle_damage").
+			# A number carried by the frame's event (Reaper Crab 233: the event's "battle_damage").
 			base = int(f["event"].get(String(x["event_num"]), 0))
 		elif x.has("cost_of"):
 			var r3 := refs(f, x["cost_of"])
@@ -577,6 +577,13 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 				if (active == f["ctl"]) != v: return false
 			"var_nonempty":
 				if refs(f, "$" + v).is_empty(): return false
+			"event_category":
+				# 2026-12-07b (Alasdair the Inventor 40): the event's unit is of this card category ("fusion").
+				var eu: int = int(f["event"].get("unit", -1))
+				if not cards.has(eu) or String(d(eu)["category"]) != String(v): return false
+			"self_def":
+				# 2026-12-07 (Shen 21): the frame's unit is on the Field in Defence Stance.
+				if (unit_on_field(f["src"]) and cards[f["src"]]["stance"] == "def") != v: return false
 			"protecting":
 				if (protected_by(f["src"]) != -1) != v: return false
 			"protected":
@@ -625,7 +632,7 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 				# 2026-11-10 (Edwin / Solomon Transform): "ATK is more than Base".
 				if not unit_on_field(f["src"]) or (atk_of(f["src"]) > base_atk(f["src"])) != v: return false
 			"event_from":
-				# 2026-11-24 Faustian Pact with Roma (213): the summoned unit came from this pile ("extra").
+				# 2026-11-24 Faustian Pact (213): the summoned unit came from this pile ("extra").
 				if String(f["event"].get("from", "")) != String(v): return false
 			"event_adjacent":
 				# 2026-11-24 Phoenix Golem (217): the event unit's last zone (`orig_slot`, it has left the Field) was
@@ -1197,7 +1204,7 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 	if was_unit:
 		if by_player != -1 and by_player != p:
 			# `battle_damage`: the Damage the destroyed unit's controller takes from this battle (BattleOps._op_battle;
-			# 0 for an effect), read by Bear Sized Murder Crab (233).
+			# 0 for an effect), read by Reaper Crab (233).
 			emit("destroyed_opp_unit", {"self": by_uid, "victim": uid, "ctl": by_player, "cause": cause, "player": active,
 				"debilitated": battle_vs.get("debilitated", false), "battle_damage": int(battle_vs.get("dmg", 0))})
 		emit("unit_destroyed", {"victim": uid, "ctl": p, "type": snap.get("type_now", ""), "cause": cause, "player": active, "by": by_uid})

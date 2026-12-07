@@ -55,7 +55,7 @@ func test_c162_diggie_new_six_atk_wins_against_a_five_atk_unit() -> void:
 	assert_str(CF.zone(m, foe)).is_equal("spent")
 
 
-# ---------------------------------------------------------------- 34 Dragon of the Cave
+# ---------------------------------------------------------------- 34 Cave Dragon
 
 ## 2026-11-24: "If this Unit is Protecting a Unit: this Unit gains +10 DEF" (was +6 DEF to adjacent units); 6/8.
 func test_c034_dragon_of_the_cave_gains_ten_def_only_while_protecting() -> void:
@@ -202,7 +202,7 @@ func test_c096_roma_paralyses_itself_to_destroy_a_lower_atk_unit_once_per_turn()
 
 
 
-# ---------------------------------------------------------------- 100 Gaping Crevasse
+# ---------------------------------------------------------------- 100 Cragg Urchin
 
 func test_c100_gaping_crevasse_paralyses_the_unit_that_destroyed_it_in_battle() -> void:
 	var m := CF.p1_battle()

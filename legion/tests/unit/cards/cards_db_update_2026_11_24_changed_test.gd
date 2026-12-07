@@ -852,11 +852,11 @@ func test_c023_auric_has_no_on_summon_and_gives_any_unit_8_atk() -> void:
 
 
 # @cards 21
-func test_c021_shen_cleanses_itself_and_gains_4_per_exhaust_card() -> void:
+func test_c021_shen_gains_4_per_exhaust_card() -> void:
 	var m := TB.make()
 	var shen := TB.special(m, 0, SHEN, 0)
 	_answer_all(m)
-	assert_int(m.status_count(shen, "cleanse")).is_equal(1)
+	assert_int(m.status_count(shen, "cleanse")).is_equal(0)       # 2026-12-07 sheet: no On Summon Cleanse
 	for i in 3:
 		TB.card(m, 1, MAGE, "exhaust")
 	TB.card(m, 0, MAGE, "exhaust")
@@ -962,7 +962,7 @@ func test_c164_secret_venom_pack_paralyses_and_debilitates_the_attacked_unit() -
 	var a := TB.unit(m, 1, MAGE, 0, "atk", 12)
 	TB.p1_battle(m)
 	TB.attack(m, a, d)
-	TB.choose(m, ["Secret Venom Pack"])
+	TB.choose(m, ["Venom Injection"])
 	assert_int(m.status_count(d, "paralyse")).is_equal(1)
 	assert_int(m.status_count(d, "debilitate")).is_equal(1)
 	assert_int(m.status_count(d, "curse")).is_equal(0)

@@ -393,7 +393,7 @@ func test_ambush_skips_blocked_basics_without_wasting_zones() -> void:
 	assert_int(m.field_units(0).size()).is_equal(6)
 
 
-## "The Unit that Destroyed it" is only a unit: Gaping Crevasse destroyed by Martyrdom
+## "The Unit that Destroyed it" is only a unit: Cragg Urchin destroyed by Martyrdom
 ## (a Power) paralyses nothing.
 func test_destroyed_by_status_ignores_non_unit_destroyer() -> void:
 	var m := TB.make()

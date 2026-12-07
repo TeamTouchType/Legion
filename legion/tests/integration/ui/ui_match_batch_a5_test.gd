@@ -240,9 +240,9 @@ func _extra_board() -> Array:
 	var a: int = r[3]
 	TB.unit(m, a, 27, 0, "atk")          # Hydra (Dragon)
 	TB.unit(m, a, 28, 1, "atk")          # Guardian of the Forest (Beast)
-	TB.unit(m, a, 40, 2, "atk")          # Aleister: Pay 1 AP: Fusion Summon (Field)
+	TB.unit(m, a, 40, 2, "atk")          # Alasdair: Pay 1 AP: Fusion Summon (Field)
 	var poly := TB.card(m, a, 82, "hand")
-	# 2026-11-03 Bastion Wyrm: 20+ ATK-or-DEF unit (Hydra, Guardian) + Physical unit (Aleister).
+	# 2026-11-03 Bastion Wyrm: 20+ ATK-or-DEF unit (Hydra, Guardian) + Physical unit (Alasdair).
 	var wyrm := TB.card(m, a, 93, "extra")
 	var kaya := TB.card(m, a, 170, "extra")       # Spirit, cost 2 (1 before 2026-11-03)
 	var none := TB.card(m, a, 56, "extra")        # Razeon Storm: no Lightning unit on the field
@@ -353,7 +353,7 @@ func test_method_picker_buttons_name_the_action_and_are_not_clipped() -> void:
 		var need := font.get_string_size(bt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT)
 		assert_float(bt.size.x).override_failure_message("'%s' needs %.0f px, has %.0f" % [bt.text, need, bt.size.x]).is_greater_equal(need)
 		assert_str(bt.tooltip_text).is_not_equal(bt.text)        # the tooltip carries the full label
-		assert_bool(bt.tooltip_text.begins_with("Cast Fusion Configuration") or bt.tooltip_text.begins_with("Aleister the Inventor:")).is_true()
+		assert_bool(bt.tooltip_text.begins_with("Cast Fusion Configuration") or bt.tooltip_text.begins_with("Alasdair the Inventor:")).is_true()
 	assert_array(texts).contains(["Cast"])
-	assert_bool(texts.all(func(t): return not String(t).contains("Aleister"))).is_true()   # no card name on the button
+	assert_bool(texts.all(func(t): return not String(t).contains("Alasdair"))).is_true()   # no card name on the button
 	gs.details.close_method_picker()

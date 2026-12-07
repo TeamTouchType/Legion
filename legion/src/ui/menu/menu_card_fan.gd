@@ -15,7 +15,7 @@ const PLACES := [[Vector2(768, 274), -10.0], [Vector2(1176, 219), 10.0], [Vector
 const GLOW_RECT := Rect2(740, 120, 800, 700)
 const GLOW := Color(0.878, 0.659, 0.353, 0.25)
 ## Left, centre, right when nothing better is known.
-const FIXED_TRIO := ["Chaos Witch", "The Legendary Swordsman", "Myth Wukong"]
+const FIXED_TRIO := ["Chaos Witch", "The Legendary Swordsman", "Wukong, Monk of Agility"]
 const UNIT_CATS := ["unit", "fusion", "arcane", "spirit", "basic_unit"]
 
 ## The card widgets [left, centre, right].

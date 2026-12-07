@@ -72,10 +72,11 @@ func test_each_god_follows_its_soul_in_catalogue_order() -> void:
 	for pair in [[BURNING_SOUL, ZADUS], [204, HERETIC], [205, 22], [208, 161], [209, 21]]:
 		assert_int(int(rank[pair[1]])).override_failure_message("%s" % [pair]).is_equal(int(rank[pair[0]]) + 1)
 	# 2026-12-03 sheet: Leviathan follows Soul of Crashing Ocean (the Serpent parts moved up among the Units,
-	# sheet index 86-88); Auric's Disciple before Auric.
+	# sheet index 86-88). 2026-12-07 sheet: Auric's Disciple moved up among the Warriors (index 64), still before Auric.
 	assert_int(int(rank[LEVIATHAN])).is_equal(int(rank[160]) + 1)
 	assert_bool(int(rank[SERPENT_TAIL]) < int(rank[160])).is_true()
-	assert_int(int(rank[23])).is_equal(int(rank[207]) + 1)
+	assert_int(int(rank[23])).is_equal(int(rank[206]) + 1)
+	assert_bool(int(rank[207]) < int(rank[23])).is_true()
 
 
 func test_within_a_kind_the_source_order_is_kept() -> void:

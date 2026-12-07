@@ -226,7 +226,7 @@ func test_short_rules_text_grows_and_long_text_shrinks() -> void:
 ## C3: the scale chosen is the largest that fits: a step up overflows the box (unless already at the cap).
 func test_rules_back_scale_is_the_largest_that_fits() -> void:
 	var ps := Vector2(152.8, 216)
-	for n in ["Chaos Witch", "Myth Wukong", "Akiramari", "Fog of War"]:
+	for n in ["Chaos Witch", "Wukong, Monk of Agility", "Akiramari", "Fog of War"]:
 		var v := _view(_find(n))
 		var plan := GiltCardFace.back_plan(v, ps)
 		var box: Rect2 = plan["rect"]

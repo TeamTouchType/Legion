@@ -202,10 +202,10 @@ func test_c021_gods_without_an_on_summon_get_no_eternal_or_cleanse() -> void:
 # @cards 21
 func test_c021_shen_still_weakens_the_opponents_summons() -> void:
 	var m := TB.make()
-	TB.unit(m, 1, SHEN, 0)
+	TB.unit(m, 1, SHEN, 0, "def")                                  # 2026-12-07: only from Defence Stance, -8
 	var mage := TB.summon(m, 0, FIRE_MAGE, 0)
 	_answer_all(m)
-	var losses: Array = m.cards[mage]["mods"].filter(func(md): return int(md["atk"]) == -10)
+	var losses: Array = m.cards[mage]["mods"].filter(func(md): return int(md["atk"]) == -8)
 	assert_int(losses.size()).is_equal(1)
 
 
@@ -390,7 +390,7 @@ func test_c008_tag_team_s_searches_a_power_at_1_ap_less() -> void:
 	TB.unit(m, 0, MAGE, 3)                                         # another unit in column 1
 	var pw := TB.card(m, 0, TACTICAL, "draw")
 	TB.summon(m, 0, TAG_TEAM_S, 0)
-	assert_str(TB.choose(m, ["Tactical Arrangements"])).is_equal("")
+	assert_str(TB.choose(m, [String(CardDB.get_def(TACTICAL)["name"])])).is_equal("")
 	_answer_all(m)
 	assert_str(String(m.cards[pw]["zone"])).is_equal("hand")
 	assert_int(m.current_cost(pw)).is_equal(0)

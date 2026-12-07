@@ -426,7 +426,7 @@ func count_flag(p: int, flag: String) -> int:
 
 # ---------------------------------------------------------------- types and stats
 
-## Through the Looking Glass World (212, owner 2026-12-03): continuous. While the Power is on the Field every Unit on
+## Mirror of Metamorphosis (212, owner 2026-12-03): continuous. While the Power is on the Field every Unit on
 ## the Field (either side, summoned later too) is the Race last declared with it (`glass_race`, set by
 ## SpecialOps._op_glass_race); a newer declaration (`glass_at`) replaces an older one, also across copies. When the
 ## Power leaves the Field the declaration is gone (_reset_field_state) and Races revert. "" while none applies.
@@ -1059,7 +1059,7 @@ func _reset_field_state(uid: int) -> void:
 	inst["control_until"] = -1
 	inst.erase("control_slot")
 	inst.erase("runes_used")
-	inst.erase("glass_race")            # Through the Looking Glass World (212): its Race lasts while it is on the Field
+	inst.erase("glass_race")            # Mirror of Metamorphosis (212): its Race lasts while it is on the Field
 	inst.erase("glass_at")
 	inst.erase("lantern_t")             # FB-15: a Tyrant's Lantern's effect ends when the unit leaves the Field
 	# Mirrorflesh / Ultimate Dragon read the Units Tributed for *this* Fusion Summon only.
@@ -1204,12 +1204,12 @@ func old_way_applies(uid: int) -> bool:
 
 ## Why Power `uid` cannot be activated (played) by player p now, or "" when it can. Each is a card's own
 ## activation restriction, read wherever it is (a Power put into play from Spent obeys it too):
-## Marked by the Abyss (149): "only if your Deck does not contain a 0 Cost card"; The Old Way (210, 2026-12-03
+## Mark of Desire (149): "only if your Deck does not contain a 0 Cost card"; The Old Way (210, 2026-12-03
 ## sheet): "only if your Extra Deck does not contain cards".
 func power_play_blocked(uid: int, p: int) -> String:
 	var flags: Array = CardScripts.get_entry(int(cards[uid]["id"])).get("flags", [])
 	if flags.has("abyss_ap") and _deck_has_zero_cost(p):
-		return "Marked by the Abyss cannot be activated while your deck contains a 0-cost card."
+		return "Mark of Desire cannot be activated while your deck contains a 0-cost card."
 	if flags.has("old_way") and not players[p]["extra"].is_empty():
 		return "The Old Way can only be activated while your Extra Deck is empty."
 	return ""

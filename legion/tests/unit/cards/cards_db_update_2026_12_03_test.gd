@@ -132,18 +132,7 @@ func _attack_board(trap_id: int, col: int, att_slot: int, extra: int) -> Diction
 
 # ------------------------------------------------------------ owner ruling: "permanently" = the rest of the Duel
 
-# @cards 21
-func test_c021_shen_loss_is_permanent_and_survives_leaving_and_returning() -> void:
-	var m := CF.p1_main()
-	TB.unit(m, 0, SHEN, 0)
-	var k := TB.summon(m, 1, BATTLE_KOMODO, 0)
-	_answer_all(m)
-	assert_int(m.atk_of(k)).is_equal(2)                          # 12 - 10
-	m.cards[k]["mods"].append({"atk": 4, "def": 0, "until": "field", "src": "test"})
-	assert_int(m.atk_of(k)).is_equal(6)
-	_leave_and_return(m, k, 1)
-	assert_int(m.atk_of(k)).is_equal(2)                          # the Field gain is gone, the -10 stays
-
+# Shen (21) no longer has a permanent loss from the 7 Dec 2026 sheet: cards_db_update_2026_12_07_test.gd.
 
 # @cards 181
 func test_c181_solomon_permanent_six_atk_survives_leaving_and_returning() -> void:

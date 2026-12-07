@@ -21,6 +21,7 @@ const TRANSFORMED_2026_11_18 := [21, 201, 22, 23, 161]
 const BASES_2026_11_18 := [209, 204, 205, 206, 208]
 ## 2026-11-24 (owner): Shameful Regret (232) is the transformation-only form of Obsessive Gratification (229).
 const TRANSFORMED_2026_11_24 := [232]
+const TRANSFORMED_2026_12_07 := [15]   # Alasdair the Invoker (from Alasdair the Inventor, 40)
 
 
 func test_only_the_transformed_forms_are_not_collectible() -> void:
@@ -30,12 +31,13 @@ func test_only_the_transformed_forms_are_not_collectible() -> void:
 	assert_bool(CardDB.is_collectible(-5)).is_false()
 	var ids := CardDB.collectible().map(func(d): return int(d["id"]))
 	assert_int(ids.size()).is_equal(CardDB.all().size() - 2 - TRANSFORMED_2026_11_10.size() - TRANSFORMED_2026_11_17.size()
-		- TRANSFORMED_2026_11_18.size() - TRANSFORMED_2026_11_24.size())
+		- TRANSFORMED_2026_11_18.size() - TRANSFORMED_2026_11_24.size() - TRANSFORMED_2026_12_07.size())
 	assert_array(ids).not_contains([LARVA, SIPHONOPHORE])
 	assert_array(ids).not_contains(TRANSFORMED_2026_11_10)
 	assert_array(ids).not_contains(TRANSFORMED_2026_11_17)
 	assert_array(ids).not_contains(TRANSFORMED_2026_11_18)
 	assert_array(ids).not_contains(TRANSFORMED_2026_11_24)
+	assert_array(ids).not_contains(TRANSFORMED_2026_12_07)
 	assert_array(ids).contains([229])
 	assert_array(ids).contains(BASES_2026_11_18)
 	assert_array(ids).contains([SPAWN])
