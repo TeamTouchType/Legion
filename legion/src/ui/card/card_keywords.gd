@@ -1,8 +1,8 @@
 class_name CardKeywords
 extends RefCounted
 ## Highlighted words of a card's rules text (owner, 7 Dec 2026): on the rules back, status names, card
-## categories, AP costs and races are set in bold and in their own colour, so the words a rule turns on stand
-## out of the sentence.
+## categories, AP costs, races and Types (Fire, Physical...) are set in bold and in their own colour, so the
+## words a rule turns on stand out of the sentence.
 ##
 ##   var marks := CardKeywords.spans("Apply 1 Poison to a Dragon Unit; that Spell costs -1 AP.")
 ##   var tp := CardKeywords.paragraph(text, marks, body_font, bold_font, 16, width)
@@ -17,6 +17,7 @@ const KIND_STATUS := "status"
 const KIND_CATEGORY := "category"
 const KIND_AP := "ap"
 const KIND_RACE := "race"
+const KIND_TYPE := "type"
 
 ## Category words and the category key whose colour they take (Gilt.CATEGORY_COLORS).
 const CATEGORY_WORDS := {"Unit": "unit", "Spell": "spell", "Trap": "trap", "Power": "power", "Fusion": "fusion",
@@ -45,9 +46,12 @@ static func _regex() -> RegEx:
 		var compound := "(?:Basic|Spirit|Arcane|Fusion) Units?"
 		var cats := "|".join(CATEGORY_WORDS.keys().filter(func(w): return w != "Basic"))
 		var races := "|".join(RACE_COLORS.keys())
+		# Types, longest first ("Lightning" before "Light").
+		var types: Array = CardDB.ELEMENTS.duplicate()
+		types.sort_custom(func(a, b): return String(a).length() > String(b).length())
 		_re = RegEx.new()
-		_re.compile("(?<cat2>\\b%s\\b)|(?<ap>(?<![\\w.])[+-]?\\d+ ?AP\\b|\\bAP\\b)|(?<cat>\\b(?:%s)s?\\b)|(?<race>\\b(?:%s)s?\\b)|(?<status>\\b(?:%s)(?:s|d|ed)?\\b)"
-			% [compound, cats, races, "|".join(statuses)])
+		_re.compile("(?<cat2>\\b%s\\b)|(?<ap>(?<![\\w.])[+-]?\\d+ ?AP\\b|\\bAP\\b)|(?<cat>\\b(?:%s)s?\\b)|(?<race>\\b(?:%s)s?\\b)|(?<type>\\b(?:%s)\\b)|(?<status>\\b(?:%s)(?:s|d|ed)?\\b)"
+			% [compound, cats, races, "|".join(types), "|".join(statuses)])
 	return _re
 
 
@@ -70,6 +74,9 @@ static func spans(text: String) -> Array:
 		elif m.get_string("race") != "":
 			kind = KIND_RACE
 			key = s if RACE_COLORS.has(s) else s.trim_suffix("s")
+		elif m.get_string("type") != "":
+			kind = KIND_TYPE
+			key = s
 		else:
 			kind = KIND_STATUS
 			for w in _status_by_word:
@@ -91,6 +98,8 @@ static func color_of(kind: String, key: String) -> Color:
 			return UIStyle.COST_COLORS["ap"]
 		KIND_RACE:
 			return RACE_COLORS.get(key, Gilt.GOLD)
+		KIND_TYPE:
+			return Gilt.TYPE_COLORS.get(key, Gilt.PARCH)
 	return Gilt.PARCH
 
 

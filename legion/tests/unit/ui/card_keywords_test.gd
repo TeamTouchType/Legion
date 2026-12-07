@@ -85,3 +85,21 @@ func test_rules_back_text_carries_its_marks_and_still_fits() -> void:
 	assert_bool(kinds.has("ap")).is_true()
 	assert_bool(kinds.has("category")).is_true()
 	assert_float(float(plan["lay"]["h"])).is_less_equal((plan["rect"] as Rect2).size.y + 0.5)
+
+
+func test_types_are_highlighted_in_their_type_colour() -> void:
+	# Owner (7 Dec 2026): Types (Physical, Fire...) too; "Lightning" is not read as "Light".
+	var w := _words("Make this Unit become Water, Fire, Earth or Lightning Type. Light Unit + Physical Unit.")
+	assert_array(w).is_equal([
+		["Unit", "category", "unit"],
+		["Water", "type", "Water"],
+		["Fire", "type", "Fire"],
+		["Earth", "type", "Earth"],
+		["Lightning", "type", "Lightning"],
+		["Light", "type", "Light"],
+		["Unit", "category", "unit"],
+		["Physical", "type", "Physical"],
+		["Unit", "category", "unit"],
+	])
+	for m in CardKeywords.spans("Dark"):
+		assert_object(m["col"]).is_equal(Gilt.TYPE_COLORS["Dark"])

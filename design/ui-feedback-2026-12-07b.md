@@ -125,6 +125,7 @@ Owner notes sent one by one while the build was checked. Evidence: `production/q
 | C12 | Effect button tooltips (Sweeper's Break Spell / Trap) showed a Reveal description box under the text | `JuicyButton.status_sections`, off on the card effect buttons (`GameActionRow.ActionButton`): their tooltip is the effect text only; other buttons keep the status box |
 | C13 | The forfeit and leave dialog mid-game: too much text, just "are you sure" | Mid-duel the dialog is "Leave game / Are you sure?" with Keep playing / Forfeit and leave; no body text (`ConfirmDialog` hides an empty message). The between-duels Save / Forfeit dialog is unchanged |
 | C14 | The blue Arcane cost number: no outline | The navy outline and its glow are gone (`ARCANE_EDGE` removed): the bright blue number alone |
+| C15 | Types (Physical, Fire...) highlighted on the card text too | `CardKeywords` also marks the seven Types, bold in their Type colours (`Gilt.TYPE_COLORS`); "Lightning" is never read as "Light" |
 
 Race colours chosen (no colour existed for races): Warrior bronze, Mage teal, Beast moss, Dragon ember, Monster rose,
 God pale gold.
