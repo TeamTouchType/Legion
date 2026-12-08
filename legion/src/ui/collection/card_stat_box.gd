@@ -20,6 +20,9 @@ var show_base := true
 var glyph: Texture2D
 var tint := Color(0, 0, 0, 0)
 var lower_is_better := false
+## Owner, 8 Dec 2026: the value is drawn inside the glyph (the cost number in its gem, as on the card), in `tint`
+## (the card's ink, which already marks a cheaper or dearer cost), instead of beside it.
+var value_in_glyph := false
 
 
 func _init(p_label: String = "ATK", p_big: bool = false) -> void:
@@ -67,6 +70,9 @@ func _draw() -> void:
 	draw_string(lf, Vector2(pad, y0 + lf.get_ascent(lpx)), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, lpx, Gilt.GOLD)
 	var vpx := 32 if big else 24
 	var hf := Gilt.heading_font(2.0, 700)
+	if value_in_glyph and glyph != null:
+		_draw_value_in_glyph(lf, lpx, nf, npx, gap, lh, y0, pad)
+		return
 	var s := value_text()
 	var w := hf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx).x
 	var gs := roundf(vpx * 1.05)
@@ -82,3 +88,25 @@ func _draw() -> void:
 	if glyph != null:
 		var gr := Rect2(Vector2(size.x - pad - w - 6.0 - gs, (size.y - gs) / 2.0), Vector2(gs, gs))
 		GiltDraw.tex_fit(self, glyph, gr)
+
+
+## The glyph's rect when the value sits inside it (value_in_glyph): a square at the right, centred vertically.
+func glyph_rect() -> Rect2:
+	var pad := 18.0 if big else 14.0
+	var gs := 52.0 if big else 40.0
+	return Rect2(Vector2(size.x - pad - gs, (size.y - gs) / 2.0), Vector2(gs, gs))
+
+
+func _draw_value_in_glyph(lf: Font, lpx: int, nf: Font, npx: int, gap: float, _lh: float, y0: float, pad: float) -> void:
+	var gr := glyph_rect()
+	if show_base:
+		draw_string(nf, Vector2(pad, y0 + lf.get_height(lpx) + gap + nf.get_ascent(npx)), note_text(), HORIZONTAL_ALIGNMENT_LEFT,
+			gr.position.x - pad - 10.0, npx, Gilt.DIM)
+	GiltDraw.tex_fit(self, glyph, gr)
+	var hf := Gilt.heading_font(0.0, 700)
+	var s := value_text()
+	var vpx := roundi(gr.size.y * (0.46 if s.length() < 2 else 0.36))
+	var w := hf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx).x
+	var c := gr.get_center() - Vector2(0, 1.0)
+	var y := c.y - (hf.get_ascent(vpx) + hf.get_descent(vpx)) / 2.0 + hf.get_ascent(vpx)
+	draw_string(hf, Vector2(c.x - w / 2.0, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx, tint if tint.a > 0.0 else GiltCardFace.COST_INK)

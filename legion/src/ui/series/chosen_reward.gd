@@ -73,6 +73,20 @@ func _init(text: String = "", card_size: Vector2 = CARD) -> void:
 	add_child(badge)
 
 
+## Gives the card a new size `sz` (the holder fits the cards to its row: GameRewardPanels.fit_chosen).
+func set_card_px(sz: Vector2) -> void:
+	if sz == card_px:
+		return
+	card_px = sz
+	var over := BADGE / 2.0 - BADGE_IN
+	custom_minimum_size = card_px + Vector2(over, over)
+	if is_instance_valid(card):
+		GameUi.resize_card(card, card_px)
+	if is_instance_valid(badge):
+		badge.position = Vector2(card_px.x - BADGE_IN - BADGE / 2.0, over + BADGE_IN - BADGE / 2.0)
+	_place_card.call_deferred()
+
+
 func _notification(what: int) -> void:
 	# The card keeps its small size in this plain Control (no container sizes it; a CardWidget set up as "hand"
 	# would otherwise keep the hand card's size).

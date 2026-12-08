@@ -12,6 +12,11 @@ extends Container
 
 const PAD := Vector4(16, 14, 16, 14)
 const ICON_PX := 13.0
+## Owner, 8 Dec 2026: the draft page's smaller rows (SeriesPanel.make_compact): less padding, smaller type.
+const COMPACT_PAD := Vector4(14, 8, 14, 8)
+const COMPACT_NAME_PX := 14
+const COMPACT_STATUS_PX := 12
+const COMPACT_SCORE_PX := 20
 
 var name_label: Label
 var status_label: Label
@@ -31,6 +36,21 @@ var score_shown := true:
 var _status_box: HBoxContainer
 var _spin := false
 var _row: HBoxContainer
+## The smaller row (COMPACT_*).
+var compact := false:
+	set(v):
+		compact = v
+		if name_label != null:
+			name_label.add_theme_font_size_override("font_size", COMPACT_NAME_PX if v else 16)
+			status_label.add_theme_font_size_override("font_size", COMPACT_STATUS_PX if v else 13)
+			score_label.add_theme_font_size_override("font_size", COMPACT_SCORE_PX if v else 26)
+		update_minimum_size()
+		queue_sort()
+
+
+## The padding inside the well (PAD, or COMPACT_PAD when compact).
+func pad() -> Vector4:
+	return COMPACT_PAD if compact else PAD
 
 
 func _init(p_name: String = "", score: int = 0, score_gold: bool = true) -> void:
@@ -91,11 +111,13 @@ func _process(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_SORT_CHILDREN:
-		fit_child_in_rect(_row, Rect2(Vector2(PAD.x, PAD.y), size - Vector2(PAD.x + PAD.z, PAD.y + PAD.w)))
+		var p := pad()
+		fit_child_in_rect(_row, Rect2(Vector2(p.x, p.y), size - Vector2(p.x + p.z, p.y + p.w)))
 
 
 func _get_minimum_size() -> Vector2:
-	return _row.get_combined_minimum_size() + Vector2(PAD.x + PAD.z, PAD.y + PAD.w)
+	var p := pad()
+	return _row.get_combined_minimum_size() + Vector2(p.x + p.z, p.y + p.w)
 
 
 func _draw() -> void:

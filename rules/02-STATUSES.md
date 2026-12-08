@@ -18,7 +18,7 @@ Source: supplied status CSV, reconciled with explicit clarifications. There are 
 | Infiltrate | Buff | This unit may attack protected units. | Consume one when attacking a protected unit. |
 | Blind | Debuff | Choose attack target randomly among all otherwise legal targets. Respect protection and targeting exceptions such as Infiltrate. | Consume one when the unit attacks. Does not make an illegal target legal. |
 | Nimble | Buff | Once per turn this unit may move to an adjacent empty unit zone. Friendly adjacency includes diagonals. | Consume one per such move. Does not permit swapping occupied zones; separate simultaneous-move effects may swap. |
-| Debilitate | Debuff | Cannot be sacrificed or tributed. Treat the card as having no activated, triggered or passive effects; suppress ongoing effects and prevent new ones. | At end of controller's turn, decrement by one. Does not undo an instantaneous effect already resolved, such as a prior +4 granted elsewhere. |
+| Debilitate | Debuff | Cannot be sacrificed (owner, 8 Dec 2026: it can be tributed). Treat the card as having no activated, triggered or passive effects; suppress ongoing effects and prevent new ones. | At end of controller's turn, decrement by one. Does not undo an instantaneous effect already resolved, such as a prior +4 granted elsewhere. |
 
 ## Reset and visibility
 

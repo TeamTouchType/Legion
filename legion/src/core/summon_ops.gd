@@ -302,7 +302,8 @@ func _arcane_materials(p: int, uid: int) -> Array:
 	var need = extra_cost(uid)
 	var out := []
 	for u in field_units(p):
-		if is_debilitated(u) or cannot_be_tributed(u):   # 2026-11-18: no_tribute units are never materials
+		# 2026-11-18: no_tribute units are never materials. Owner, 8 Dec 2026: a Debilitated unit can be Tributed.
+		if cannot_be_tributed(u):
 			continue
 		var r := status_count(u, "rune")
 		if (need == null and r >= 1) or (need != null and r >= need):
@@ -399,11 +400,14 @@ func _op_move_slot(f: Dictionary, op: Dictionary) -> int:
 	if not unit_on_field(uid) or players[cards[uid]["ctl"]]["units"][slot] != -1:
 		return R.CONT
 	f["committed"] = true
+	var from := fx_pos(uid)
 	move_unit_slot(uid, slot)
 	if op.get("nimble", false):
 		cards[uid]["moved_turn"] = turn
 		decrement_status(uid, "nimble")
 	add_log("%s moves to %s row, column %d." % [name_of(uid), "front" if slot_row(slot) == 0 else "back", slot_col(slot) + 1])
+	# Owner, 8 Dec 2026: both seats see the move (the card slides from its old zone; FxCardEffects.move).
+	add_fx({"k": "move", "from": from, "at": fx_pos(uid)})
 	emit("moved", {"self": uid, "ctl": cards[uid]["ctl"], "player": active})
 	emit("own_unit_moved", {"unit": uid, "ctl": cards[uid]["ctl"], "player": active})
 	return R.CONT

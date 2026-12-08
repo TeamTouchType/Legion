@@ -26,7 +26,8 @@ signal tile_right_pressed(tile: Tile)
 const COLS := 4
 const GAP := 5
 ## The floating rules back of a hovered tile, and its gap to the anchor's left edge. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (240 x 339.3 before).
-const PREVIEW := Vector2(240, 360)
+## Owner, 8 Dec 2026: bigger on the deck list and the draft list (240 x 360 before).
+const PREVIEW := Vector2(300, 450)
 const PREVIEW_GAP := 18.0
 ## Group keys in display order.
 const KEYS := ["main", "extra"]

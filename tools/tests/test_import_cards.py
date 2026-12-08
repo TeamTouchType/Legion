@@ -423,15 +423,22 @@ class TributeCostTest(unittest.TestCase):
     def test_cost_number_comes_from_tribute_materials(self):
         by_id = {c["id"]: c for c in ic.build()["cards"]}
         self.assertEqual((by_id[62]["cost_kind"], by_id[62]["cost"], by_id[62]["material"]), ("arcane", 2, ""))
-        self.assertEqual((by_id[96]["cost_kind"], by_id[96]["cost"]), ("arcane", None))       # "? Arcane"
+        self.assertEqual((by_id[96]["cost_kind"], by_id[96]["cost"]), ("arcane", None))       # "?"
         self.assertEqual((by_id[170]["cost_kind"], by_id[170]["cost"]), ("spirit", 1))
         self.assertEqual(by_id[170]["material"], ic.SPIRIT_REQUIREMENT)
-        self.assertEqual(by_id[62]["source"]["raw"]["Tribute Materials"], "2 Arcane")
+        self.assertEqual(by_id[62]["source"]["raw"]["Tribute Materials"], "2")       # 2026-12-08: bare number
 
     def test_pattern(self):
         self.assertEqual(ic.TRIBUTE_COST.match("3 Spirit").group(1), "3")
         self.assertEqual(ic.TRIBUTE_COST.match("? Arcane").group(1), "?")
         self.assertIsNone(ic.TRIBUTE_COST.match("Mage Unit + Water Unit"))
+
+    def test_bare_number_2026_12_08(self):
+        """2026-12-08 sheet: the cell holds only the number ("2", "?" for Roma); the category says Arcane or Spirit."""
+        self.assertEqual(ic.TRIBUTE_COST.match("2").group(1), "2")
+        self.assertEqual(ic.TRIBUTE_COST.match("?").group(1), "?")
+        self.assertIsNone(ic.TRIBUTE_COST.match("2 Basic Units"))
+        self.assertIsNone(ic.TRIBUTE_COST.match("Unit with 20 or more ATK or DEF + Earth Unit"))
 
 
 if __name__ == "__main__":

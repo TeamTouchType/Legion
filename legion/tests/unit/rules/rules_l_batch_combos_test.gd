@@ -139,10 +139,9 @@ func test_loak_keeps_the_spawn_art_it_copied_when_that_spawn_transforms_later() 
 	if TB.pend_kind(m) == "select":
 		TB.choose_uids(m, [spawn])
 	assert_int(m.art_id(loak)).is_equal(SPAWN)
-	# 2026-11-17: Loak's On Summon Debilitates the unit it copies (it gave Eternal) and a Debilitated Spawn
-	# cannot Transform; the Debilitate is lifted here so the Spawn can transform later.
-	assert_int(m.status_count(spawn, "debilitate")).is_equal(1)
-	m.decrement_status(spawn, "debilitate")
+	# 2026-11-17: Loak's On Summon Debilitated the unit it copies (it gave Eternal); 2026-12-08 sheet: it Curses it
+	# instead, which does not stop the Spawn transforming later.
+	assert_int(m.status_count(spawn, "curse")).is_equal(1)
 	m.submit(0, {"t": "next_phase"})
 	m.submit(0, {"t": "next_phase"})
 	assert_str(TB.pend_kind(m)).is_equal("transform")

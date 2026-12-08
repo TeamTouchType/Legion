@@ -71,7 +71,7 @@ const DUST := Color("d8c7a0")
 ## Spirit category grey would read flat).
 const PALETTE := {
 	"fusion": [Color("a35cff"), Color("e08bff")],
-	"arcane": [Color("4f7dff"), Color("ffcf6b")],
+	"arcane": [Color("7fd8ff"), Color("ffcf6b")],   # owner, 8 Dec 2026: Arcane light blue
 	"spirit": [Color("46b4ff"), Color("bfe6ff")],
 }
 

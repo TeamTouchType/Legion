@@ -98,9 +98,8 @@ func build_table() -> void:
 	mat.shader = load("res://assets/shaders/table.gdshader")
 	base.material = mat
 	gs.add_child(base)
-	# ... and the table art (L28: the player's chosen table, Options). D15 (owner 7 Dec 2026, third list): the
-	# art covers the free room (everything left of the right-hand panels, free_room) with its right edge on the
-	# panels' edge (art_rect); past it the bare ground (TableEdge), and the window clips it.
+	# ... and the table art (L28: the player's chosen table, Options), covering the whole window (free_room; owner,
+	# 8 Dec 2026: behind the right-hand panels too); the window clips it.
 	table = UIStyle.table_background()
 	table.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	table.clip_contents = true
@@ -130,10 +129,10 @@ func _table_art() -> TextureRect:
 	return table.get_child(0) as TextureRect
 
 
-## D15 (owner, 7 Dec 2026, third list): the room the table art fills in a `w` x `h` window: the whole window
-## left of the right-hand panels (FieldGeo.SIDEBAR_W), the left column under the plates included.
+## The room the table art fills in a `w` x `h` window: the whole window (owner, 8 Dec 2026: "fill the whole screen
+## including behind the right panes"; D15 of 7 Dec stopped it at the right-hand panels' edge).
 static func free_room(w: float, h: float) -> Rect2:
-	return Rect2(0.0, 0.0, maxf(1.0, w - FieldGeo.SIDEBAR_W), h)
+	return Rect2(0.0, 0.0, maxf(1.0, w), maxf(1.0, h))
 
 
 ## D15: the rect (screen px) the table art covers: its own aspect, scaled to cover `room` (free_room), its right

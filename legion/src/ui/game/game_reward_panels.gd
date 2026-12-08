@@ -562,13 +562,33 @@ func chosen_cards(taken: Array) -> HFlowContainer:
 			c.pop_in.call_deferred(UIStyle.motion("stagger") * fresh)
 			fresh += 1
 	_ledger_seen = taken.size()
+	flow.resized.connect(fit_chosen.bind(flow))
 	return flow
+
+
+## Owner, 8 Dec 2026: the chosen cards stay two to a row whatever the row's width (the scroll bar takes some once
+## the list scrolls; the panel is narrower in a small window): each card's size comes from the row (2:3).
+static func chosen_card_size(row_w: float) -> Vector2:
+	var over := ChosenReward.BADGE / 2.0 - ChosenReward.BADGE_IN
+	var w := clampf(floorf((row_w - CHOSEN_GAP.x) / 2.0 - over), 40.0, CHOSEN_CARD.x)
+	return Vector2(w, roundf(w * 1.5))
+
+
+## Fits the chosen cards in `flow` to its width (chosen_card_size).
+static func fit_chosen(flow: HFlowContainer) -> void:
+	if not is_instance_valid(flow) or flow.size.x <= 1.0:
+		return
+	var sz := chosen_card_size(flow.size.x)
+	for c in flow.get_children():
+		if c is ChosenReward:
+			(c as ChosenReward).set_card_px(sz)
 
 
 ## The chosen rewards' cards: the gaps between them and the card's size, two to a row filling the series panel's
 ## width (owner, 8 Dec 2026; each entry is its card plus the badge's overhang, ChosenReward).
 const CHOSEN_GAP := Vector2i(10, 12)
-## (SeriesPanel.INNER_W 284 - gap 10) / 2 - the badge's 7 px overhang = 130 wide, 2:3.
+## (SeriesPanel.INNER_W 284 - gap 10) / 2 - the badge's 7 px overhang = 130 wide, 2:3: the largest size; a narrower
+## row gets smaller cards (chosen_card_size).
 const CHOSEN_CARD := Vector2(130, 195)
 
 

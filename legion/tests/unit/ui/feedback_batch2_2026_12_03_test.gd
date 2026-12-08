@@ -6,7 +6,7 @@ extends GdUnitTestSuite
 ##   FB-10 the details pane shows one Once Per Turn block per effect ("You can ..." sentence)
 
 const ABYSSLORD := 59        # Fusion: two Once Per Turn effects
-const MULTI_OPT := [59, 102, 143, 57, 60]
+const MULTI_OPT := [59, 102, 143, 146, 60]   # 2026-12-08 sheet: Geolock (57) has one once-per-turn effect; Akiramari two
 const TRITU := 176           # Unit: On Summon + Once Per Turn
 const SORCERERS_FORCEFIELD := 46   # Trap: Condition + On Activation
 const INTO_THE_VOID := 101   # Spell: On Activation + On Leave

@@ -37,6 +37,11 @@ const TILE_GAP := DeckListScreen.TILE_GAP
 ## J30: card size of the basic unit / bonus card in the draft-complete view (O24, owner 7 Dec 2026: in the left
 ## panel, side by side under the categories). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (116 x 164 before).
 const CONFIRM_CARD := Vector2(116, 174)
+## Owner, 8 Dec 2026: once every card is drafted the basic unit and the bonus card stand large in the centre (they
+## were small at the left panel's foot, O24), the drafted deck back in the right panel as while drafting.
+const TOOLS_CARD := Vector2(260, 390)
+## The gap between the two large columns.
+const TOOLS_GAP := 64
 ## O24: the left panel's tool buttons (Change, Add, Remove): compact enough for two columns of the 330 px panel.
 const TOOL_BUTTON_H := 38.0
 const TOOL_BUTTON_PAD := 14.0
@@ -646,16 +651,14 @@ func category_tabs(dr: Dictionary) -> CategoryList:
 					ov.gs.send({"t": "draft_category", "category": key}))
 		panel.add_row(key, row)
 	panel.set_progress(int(dr.get("step", 0)), int(dr.get("total", 0)))
-	if complete:
-		# O24: once drafting is done the basic unit (Change) and the bonus card take the drafted gems' place.
-		panel.set_foot(complete_tools(dr))
+	# Owner, 8 Dec 2026: the basic unit and the bonus card moved from this foot (O24) to the centre (confirm_pane).
 	return panel
 
 
 ## O24 (owner, 7 Dec 2026): the left panel's foot once every card is drafted: a dark well with the basic unit
 ## (its card, its copies as pips and Change) and the bonus card (bonus_column) side by side, so Your Deck's cards
 ## get the whole centre.
-func complete_tools(dr: Dictionary) -> Control:
+func complete_tools(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
 	var well := Wallet.new("")
 	well.name = "DraftTools"
 	well.padding = Vector4(8, 14, 8, 14)
@@ -665,10 +668,10 @@ func complete_tools(dr: Dictionary) -> Control:
 		cap.queue_free()
 	well.body.add_theme_constant_override("separation", 8)
 	well.body.alignment = BoxContainer.ALIGNMENT_CENTER
-	var basic := basic_column(dr)
+	var basic := basic_column(dr, card)
 	if basic != null:
 		well.body.add_child(basic)
-	var bonus := bonus_column(dr)
+	var bonus := bonus_column(dr, card)
 	if bonus != null:
 		well.body.add_child(bonus)
 	return well
@@ -676,22 +679,22 @@ func complete_tools(dr: Dictionary) -> Control:
 
 ## O24: the drafted deck's basic unit in the left panel: its caption, card (hover flips it, right-click inspects
 ## it), its copies as pips and Change (opens Change basic units). Null without a basic unit.
-func basic_column(dr: Dictionary) -> Control:
+func basic_column(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
 	var b: Dictionary = dr.get("basic", {})
 	var copies := int(dr.get("basic_copies", 0))
 	if b.is_empty() or copies <= 0:
 		return null
 	var gs: GameScreen = ov.gs if ov != null else null
-	var col := _tool_column("DraftBasic", "Basic unit")
+	var col := _tool_column("DraftBasic", "Basic unit", card.x)
 	var cw := CardWidget.new().setup(MatchView.summary_view(b), "big")
 	cw.name = "BasicCard"
-	GameUi.resize_card(cw, CONFIRM_CARD)
+	GameUi.resize_card(cw, card)
 	cw.flip_on_hover = true
 	cw.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if gs != null:
 		cw.right_pressed.connect(gs.inspect.inspect_widget)
 	col.add_child(cw)
-	var cp := GiltPips.new(copies, copies, 8.0, 5.0)
+	var cp := GiltPips.new(copies, copies, 8.0 if card.x <= CONFIRM_CARD.x else 11.0, 5.0 if card.x <= CONFIRM_CARD.x else 7.0)
 	cp.name = "BasicCopies"
 	cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(cp)
@@ -708,13 +711,13 @@ func basic_column(dr: Dictionary) -> Control:
 
 
 ## A column of the left panel's draft tools: its small caps caption over what it holds (O24).
-func _tool_column(nm: String, caption: String) -> VBoxContainer:
+func _tool_column(nm: String, caption: String, w: float = CONFIRM_CARD.x) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.name = nm
-	col.add_theme_constant_override("separation", 8)
-	col.custom_minimum_size.x = CONFIRM_CARD.x
+	col.add_theme_constant_override("separation", 8 if w <= CONFIRM_CARD.x else 12)
+	col.custom_minimum_size.x = w
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cap := Gilt.eyebrow(caption.to_upper(), 12, Gilt.GOLD, 3.0)
+	var cap := Gilt.eyebrow(caption.to_upper(), 12 if w <= CONFIRM_CARD.x else 15, Gilt.GOLD, 3.0)
 	cap.name = "Caption"
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(cap)
@@ -744,7 +747,8 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	var gs := ov.gs
 	var view := gs.view
 	var p := gs.me()
-	var sp := ov.series_panel(false, 12 if centre_view(dr) == "deck" else 20, false)   # DR1: room for the charts
+	var sp := ov.series_panel(false, 12, false)
+	sp.make_compact()   # owner, 8 Dec 2026: a smaller dial and player rows leave the draft's cards more room
 	ov.overlay_box.add_child(sp)
 	ov.place_right(sp, frame)
 	sp.players[0].set_status("Confirming…" if bool(dr.get("complete", false)) else "Drafting…", "loader")
@@ -758,17 +762,8 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 		opp.set_status("Drafting · %d of %d" % [int(od.get("step", 0)), int(od.get("total", 0))], "loader")
 	else:
 		opp.set_status("Drafting…", "loader")
-	# On Your Deck the centre shows the whole deck: no second copy at the right (no duplicated information), the
-	# deck's composition charts instead (DR1, owner 7 Dec 2026).
-	if centre_view(dr) == "deck":
-		var charts := composition_charts(dr)
-		var pad := MarginContainer.new()
-		pad.name = "CompositionPad"
-		pad.add_theme_constant_override("margin_top", 0)
-		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pad.add_child(charts)
-		sp.add_item(pad)
-		return
+	# Owner, 8 Dec 2026: once complete too, the drafted deck stays here (DR1 had moved it to the centre), the
+	# composition behind the chart button.
 	var sec := GiltSection.new("Your draft", 13)
 	sec.name = "SectionYourDraft"
 	sp.add_item(sec)
@@ -1011,24 +1006,28 @@ func confirm_pane(dr: Dictionary) -> Control:
 	root.name = "DraftComplete"
 	root.add_theme_constant_override("separation", 14)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var cards: Array = (dr.get("picked", []) as Array).duplicate()
-	var entries := GameSeriesOverlay.copy_entries(cards)
-	if ov != null:
-		var is_extra := func(g): return DeckStore.is_extra(int(g.get("id", -1)))
-		var c := ov.centre_rect(ov.overlay.frame_size(), 112.0)
-		var head_h := 80.0
-		var area := Vector2(c.size.x - SCROLL_ROOM, c.size.y - head_h - CONFIRM_FOOT_H - 16.0)
-		var sizes := wait_group_sizes(entries, is_extra)
-		var card := GameSeriesOverlay.fit_card_size(sizes, area, GiltCardFace.ASPECT, GRID_CARD.x,
-			sizes.size() * WAIT_SECTION_H + maxi(0, sizes.size() - 1) * GameSeriesOverlay.SECTION_GAP, false)
-		var grid := ov.deck_sections(entries, card, func(g): return MatchView.summary_view(g["card"]), is_extra, true, false)
-		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		root.add_child(grid)
-	else:
-		var sp := Control.new()
-		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		root.add_child(sp)
+	# Owner, 8 Dec 2026: the basic unit (Change) and the bonus card (Add / Remove) stand large in the centre; the
+	# drafted deck is in the right panel (Your draft), as while drafting.
+	var top := Control.new()
+	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
+	var tools := HBoxContainer.new()
+	tools.name = "DraftTools"
+	tools.alignment = BoxContainer.ALIGNMENT_CENTER
+	tools.add_theme_constant_override("separation", TOOLS_GAP)
+	tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(tools)
+	var basic := basic_column(dr, TOOLS_CARD)
+	if basic != null:
+		tools.add_child(basic)
+	var bonus := bonus_column(dr, TOOLS_CARD)
+	if bonus != null:
+		tools.add_child(bonus)
+	var low := Control.new()
+	low.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(low)
 	var copies := int(dr.get("basic_copies", 0))
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1048,18 +1047,18 @@ func confirm_pane(dr: Dictionary) -> Control:
 ## Draft bonus card (owner, 24 Nov 2026): an optional Fusion Configuration or Rune Stone, in the left panel once
 ## the draft is done (O24). Not taken: an empty card slot with a plus and Add (both open the bonus offer, P10);
 ## taken: the card and Remove (only the bonus copy goes; a drafted copy stays). Null when the host offers none.
-func bonus_column(dr: Dictionary) -> Control:
+func bonus_column(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
 	var opts: Array = dr.get("bonus_options", [])
 	if opts.is_empty():
 		return null
 	var gs: GameScreen = ov.gs if ov != null else null
 	var bonus := int(dr.get("bonus", -1))
-	var col := _tool_column("DraftBonus", "Bonus card")
+	var col := _tool_column("DraftBonus", "Bonus card", card.x)
 	var btn: GiltButton
 	if bonus != -1 and CardDB.has(bonus):
 		var cw := CardWidget.new().setup(MatchView.summary_view(Series.card_summary(bonus)), "big")
 		cw.name = "BonusCard"
-		GameUi.resize_card(cw, CONFIRM_CARD)
+		GameUi.resize_card(cw, card)
 		cw.flip_on_hover = true
 		cw.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if gs != null:
@@ -1073,7 +1072,7 @@ func bonus_column(dr: Dictionary) -> Control:
 	else:
 		var slot := BonusSlot.new()
 		slot.name = "BonusSlot"
-		slot.custom_minimum_size = CONFIRM_CARD
+		slot.custom_minimum_size = card
 		slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		slot.pressed.connect(_open_bonus)
 		col.add_child(slot)

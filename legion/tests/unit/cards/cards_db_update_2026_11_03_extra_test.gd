@@ -129,19 +129,21 @@ func test_c056_razeon_material_prompt_names_the_new_requirement() -> void:
 
 # ---------------------------------------------------------------- Fusion effects
 
-func test_c057_geolock_has_no_on_summon_and_its_new_ability_targets_one_unit() -> void:
+# 2026-12-08 sheet: its On Summon is a Stance change of the opponent's Unprotected Units, not asked here (none); the
+# Infiltrate / Nimble ability is its only one (index 0).
+func test_c057_geolock_ability_targets_one_unit() -> void:
 	var m := TB.make()
 	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	var other := TB.unit(m, 0, MAGE_FIRE, 2)
 	var geo := TB.special(m, 0, GEOLOCK, 0)
-	assert_bool(m.pending.is_empty()).is_true()                          # the old optional On Summon is gone
+	assert_bool(m.pending.is_empty()).is_true()                          # no opposing unit: nothing asked
 	assert_int(m.status_count(ally, "infiltrate") + m.status_count(ally, "nimble")).is_equal(0)
-	assert_str(TB.ability(m, geo, 1)).is_empty()
+	assert_str(TB.ability(m, geo, 0)).is_empty()
 	TB.choose_uids(m, [ally])
 	assert_int(m.status_count(ally, "infiltrate")).is_equal(1)
 	assert_int(m.status_count(ally, "nimble")).is_equal(1)
 	assert_int(m.status_count(other, "nimble")).is_equal(0)
-	assert_str(TB.ability(m, geo, 1)).is_equal("Already used this turn.")
+	assert_str(TB.ability(m, geo, 0)).is_equal("Already used this turn.")
 
 
 func test_c058_infernogate_draws_a_card_then_discards_and_burns_nothing() -> void:

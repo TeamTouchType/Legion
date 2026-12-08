@@ -55,9 +55,32 @@ func test_rewards_offers_save_forfeit_keep_playing_without_forfeit_warning() -> 
 	var d := gs.menu.dialog()
 	assert_object(d).is_not_null()
 	assert_array(_texts(d)).is_equal(["Save and leave", "Forfeit and leave", "Keep playing"])
-	assert_str(_body(d)).contains("resume it later")
-	assert_str(_body(d)).not_contains("will forfeit the match")
+	# Owner (8 Dec 2026): on the rewards screen too the dialog is its title and buttons, no explanation.
+	assert_str(d.find_child("Message", true, false).text).is_empty()
+	assert_bool((d.find_child("Message", true, false) as Control).visible).is_false()
+	assert_str(_body(d)).contains("Leave the series?")
+	assert_str(_body(d)).not_contains("resume it later")
 	gs.menu.close_dialog()
+
+
+## Owner question (8 Dec 2026): leaving midway through picking rewards keeps the picks made so far.
+func test_save_and_leave_midway_through_rewards_keeps_the_picks_made() -> void:
+	var r: Array = await _screen("rewards")
+	var gs: GameScreen = r[0]
+	var host: LocalHost = r[1]
+	var deck_before: int = host.series.decks[0].size()
+	var left_before := int(host.series.rewards[0]["left"])
+	var cid: int = Series.deck_basic(host.series.decks[0])
+	host.handle(0, {"t": "reward_extra_basic"})     # one point of four: still mid-rewards
+	gs.menu.confirm_forfeit(false)
+	assert_bool(gs.menu.dialog().press("Save and leave")).is_true()
+	var back := SeriesStore.load_series(host.series.save_id)
+	assert_object(back).is_not_null()
+	assert_str(back.stage).is_equal(Series.STAGE_REWARDS)
+	assert_int(back.decks[0].size()).is_equal(deck_before + 1)
+	assert_int(int(back.decks[0][-1])).is_equal(cid)
+	assert_int(int(back.rewards[0]["left"])).is_equal(left_before - 1)
+	assert_bool(bool(back.rewards[0]["done"])).is_false()
 
 
 func test_quit_wording_uses_quit() -> void:

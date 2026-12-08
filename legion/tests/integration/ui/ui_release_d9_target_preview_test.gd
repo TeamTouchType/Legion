@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## (invalid ones stay darkened, valid ones get a subtle border) and clears on hover end. The preview
 ## comes from the engine's own selector, so it matches the real prompt exactly.
 
-const TARGETER := 172        # Tyde, ability: Apply 1 Debilitate to a unit (2026-11-24: Akakaiju now searches a Spell)
+const TARGETER := 71         # Faerie Flight, ability: Apply 1 Nimble to a unit (Tyde's Debilitate until the 2026-12-08 sheet)
 
 var host: LocalHost
 var gs: GameScreen
@@ -69,7 +69,7 @@ func test_actions_that_do_not_target_the_field_carry_no_targets() -> void:
 func test_hovering_the_effect_button_previews_targets_and_leaving_clears() -> void:
 	gs.selection.select(mine)
 	await await_idle_frame()
-	var btn: Button = gs.action_row.stack.get_children().filter(func(b): return (b as Button).text == "Apply Debilitate")[0]
+	var btn: Button = gs.action_row.stack.get_children().filter(func(b): return (b as Button).text == "Apply Nimble")[0]
 	btn.mouse_entered.emit()
 	await await_idle_frame()
 	assert_int(gs.board.preview_refs.size()).is_equal(2)
@@ -91,7 +91,7 @@ func test_hovering_the_effect_button_previews_targets_and_leaving_clears() -> vo
 func test_preview_clears_when_the_row_closes() -> void:
 	gs.selection.select(mine)
 	await await_idle_frame()
-	var btn: Button = gs.action_row.stack.get_children().filter(func(b): return (b as Button).text == "Apply Debilitate")[0]
+	var btn: Button = gs.action_row.stack.get_children().filter(func(b): return (b as Button).text == "Apply Nimble")[0]
 	btn.mouse_entered.emit()
 	await await_idle_frame()
 	gs.action_row.clear()

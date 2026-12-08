@@ -493,17 +493,16 @@ func test_c064_necrovast_has_no_on_destruction_any_more() -> void:
 
 
 # @cards 198
-func test_c198_muscle_blinds_itself_and_can_target_a_unit_in_its_column() -> void:
+# 2026-12-08 sheet: no once-per-turn ability any more (it gains ATK when its attack does not destroy instead).
+func test_c198_muscle_blinds_itself_and_has_no_ability() -> void:
 	var m := TB.make()
 	var mu := TB.special(m, 0, 198, 0)
 	_answer_all(m)
 	assert_int(m.status_count(mu, "blind")).is_equal(1)
 	var foe := TB.unit(m, 1, MAGE, 0, "atk", 14, 6)
-	assert_str(TB.ability(m, mu, 0)).is_equal("")
-	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	_answer_all(m)
-	assert_str(String(m.cards[foe]["stance"])).is_equal("atk")      # 2026-12-03: switches ATK/DEF instead
-	assert_int(m.atk_of(foe)).is_equal(6)
+	assert_str(TB.ability(m, mu, 0)).is_equal("No such ability.")
+	assert_str(String(m.cards[foe]["stance"])).is_equal("atk")
+	assert_int(m.atk_of(foe)).is_equal(14)
 
 
 # @cards 90
@@ -587,7 +586,7 @@ func test_c181_solomon_gains_1_ap_on_summon() -> void:
 
 
 # 2026-11-24: +6 ATK (was +4); any unit of yours in its column (the one it protects here). 2026-12-07c: +4 ATK and
-# no Eternal.
+# no Eternal. 2026-12-08 sheet: ATK 26; any Adjacent unit of yours (the one behind it is adjacent).
 # @cards 181
 func test_c181_solomon_exhausts_the_unit_it_protects_for_4_atk() -> void:
 	var m := TB.make()
@@ -598,7 +597,7 @@ func test_c181_solomon_exhausts_the_unit_it_protects_for_4_atk() -> void:
 	_answer_all(m)
 	assert_str(String(m.cards[behind]["zone"])).is_equal("exhaust")
 	assert_int(m.status_count(sol, "eternal")).is_equal(0)
-	assert_int(m.atk_of(sol)).is_equal(24 + 4)
+	assert_int(m.atk_of(sol)).is_equal(26 + 4)
 
 
 # 2026-11-24 (owner): "Exhaust a Unit in this Column": one of yours in its column, the unit protecting it too.

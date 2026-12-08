@@ -529,8 +529,9 @@ func test_one_deck_card_per_copy_in_two_sections() -> void:
 	assert_int(main_list.get_child_count()).is_equal(4)
 
 
-## D8: the deck panel is thin (about 300-330 px) and the catalogue takes the freed width.
-func test_deck_panel_is_thin_and_the_grid_takes_the_rest() -> void:
+## D8 (6 Dec) made the deck panel thin; owner, 8 Dec 2026: the card list keeps its width at the left and the deck
+## panel takes the rest (ui_feedback_2026_12_08_test); the deck's cards keep the card's aspect.
+func test_deck_panel_is_wide_beside_the_list_and_its_cards_keep_their_aspect() -> void:
 	var host := Control.new()
 	host.size = Vector2(1600, 1000)
 	add_child(host)
@@ -539,13 +540,12 @@ func test_deck_panel_is_thin_and_the_grid_takes_the_rest() -> void:
 	host.add_child(db)
 	for i in 3:
 		await get_tree().process_frame
-	assert_float(db._panel.size.x).is_between(300.0, 330.0)
-	assert_float(db.browser.size.x).is_greater(1600.0 - 48.0 * 2.0 - 330.0 - 40.0)
+	assert_float(db._panel.size.x).is_greater(500.0)
+	assert_float(db.browser.size.x).is_equal_approx(DeckBuilder.CATALOGUE_W, 1.0)
 	db.add_card(_first(false), 5)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var t: Control = db.deck_tiles()[0]
-	assert_float(t.size.x).is_less(CardWidget.SIZES["mini"].x)
 	assert_float(t.size.x / t.size.y).is_equal_approx(GiltCardFace.ASPECT, 0.01)
 
 

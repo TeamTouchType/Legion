@@ -72,6 +72,9 @@ const UI_PRIORITY := {
 ## Cues that borrow another cue's file until their own asset exists (asset_path). The owner's chosen
 ## take for a name replaces the borrowed one as soon as `<name>.wav` / `.ogg` lands in DIR.
 const FALLBACKS := {"dropdown_select": "select", "draft_hover": "card_hover"}
+## Owner, 8 Dec 2026: a unit moving zone (Nimble) sounds for the player watching it: the zone-pick cue the mover hears
+## when they choose the zone.
+const MOVE_SFX := "zone_pick"
 ## M batch: the cue of a user's choice in a dropdown (OptionButton.item_selected, which a scripted
 ## select() never emits, so building a form is silent).
 const DROPDOWN_SFX := "dropdown_select"
@@ -457,6 +460,9 @@ static func for_fx(e: Dictionary, me: int) -> String:
 			return "miss"           # QA final: a declared attack that does not resolve
 		"stance":
 			return "stance_defense" if String(e.get("to", "")) == "def" else "stance_attack"   # L1
+		"move":
+			# Owner, 8 Dec 2026: the opponent's Nimble move is heard; the mover heard their own zone pick.
+			return "" if int(e.get("at", {}).get("p", -1)) == me else MOVE_SFX
 		"stat":
 			# L1: ATK / DEF changes were silent; a net gain shimmers up, a net loss sinks.
 			var net := float(e.get("atk", 0)) + float(e.get("def", 0))

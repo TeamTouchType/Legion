@@ -321,12 +321,12 @@ static func _now_ms() -> float:
 ## translucent tile (#0B09087a) with a thin gold line (#D4AF6A47), corner radius 5.
 const ZONE_GILT_FILL := Color(0.043, 0.035, 0.031, 0.478)
 const ZONE_GILT_RIM := Color(0.831, 0.686, 0.416, 0.28)
-## Owner (7 Dec 2026): the zone lines carry a slight colour of what goes in them: the Power zones blue, the
+## Owner (7 Dec 2026): the zone lines carry a slight colour of what goes in them: the Power zones (dark) blue, the
 ## Trap / Spell zones red (the categories' colours, Gilt.CATEGORY_COLORS), the unit zones the gold line.
 const ZONE_RIM_BY_ROLE := {
 	"unit": Color(0.831, 0.686, 0.416, 0.3),
 	"trap": Color(0.816, 0.282, 0.235, 0.42),
-	"power": Color(0.431, 0.776, 0.941, 0.4),
+	"power": Color(0.275, 0.408, 0.871, 0.5),
 }
 const ZONE_GILT_RADIUS := 5.0
 ## The empty zone's Lucide mark: 18 px, gold at 35% (field.png).

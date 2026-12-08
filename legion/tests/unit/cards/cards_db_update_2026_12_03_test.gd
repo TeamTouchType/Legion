@@ -135,20 +135,20 @@ func _attack_board(trap_id: int, col: int, att_slot: int, extra: int) -> Diction
 # Shen (21) no longer has a permanent loss from the 7 Dec 2026 sheet: cards_db_update_2026_12_07_test.gd.
 
 # @cards 181
-# 2026-12-07c: +4 ATK (was +6), no Eternal; still permanent.
-func test_c181_solomon_permanent_atk_survives_leaving_and_returning() -> void:
+# 2026-12-07c: +4 ATK (was +6), no Eternal. 2026-12-08 sheet: no longer "permanently" (ATK 26, an Adjacent unit): the
+# gain lasts while Solomon is on the Field and is gone when it leaves and returns.
+func test_c181_solomon_gain_is_lost_when_it_leaves_and_returns() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, SOLOMON_TYRANT, 0)
-	var ally := TB.unit(m, 0, MAGE, 3)                           # same column
+	var ally := TB.unit(m, 0, MAGE, 3)                           # adjacent (behind it)
 	assert_str(TB.ability(m, sol)).is_equal("")
 	assert_str(TB.choose_uids(m, [ally])).is_equal("")
 	_answer_all(m)
 	assert_str(CF.zone(m, ally)).is_equal("exhaust")
-	assert_int(m.atk_of(sol)).is_equal(24 + 4)
+	assert_int(m.atk_of(sol)).is_equal(26 + 4)
 	assert_int(m.status_count(sol, "eternal")).is_equal(0)
 	_leave_and_return(m, sol, 1)
-	assert_int(m.atk_of(sol)).is_equal(28)                       # "permanently": the rest of the Duel
-	assert_str(str(m.stat_breakdown(sol)["parts"])).contains("permanent")
+	assert_int(m.atk_of(sol)).is_equal(26)                       # no stated duration: while on the Field
 
 
 # ------------------------------------------------------------ once per turn (12, 31, 40, 67, 68, 69, 91)
@@ -533,21 +533,14 @@ func test_c197_leviathan_applies_eternal_and_cleanse_before_destroying() -> void
 # ------------------------------------------------------------ 198 Muscle of the Marked Claw
 
 # @cards 198
-func test_c198_muscle_switches_atk_def_of_a_unit_in_its_column_until_end_of_turn() -> void:
+# 2026-12-08 sheet: the once-per-turn ATK/DEF switch is gone (new Ongoing: cards_db_update_2026_12_08_test.gd).
+func test_c198_muscle_no_longer_switches_atk_def() -> void:
 	var m := TB.make()
 	var mu := TB.unit(m, 0, MUSCLE, 0)
 	var foe := TB.unit(m, 1, MAGE, 0, "atk", 14, 6)
-	TB.unit(m, 1, MAGE, 1)
-	assert_str(TB.ability(m, mu)).is_equal("")
-	assert_array(CF.offered(m)).contains_exactly([foe])
-	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	_answer_all(m)
-	assert_int(m.atk_of(foe)).is_equal(6)
-	assert_int(m.def_of(foe)).is_equal(14)
-	assert_str(String(m.cards[foe]["stance"])).is_equal("atk")    # no Stance change any more
-	CF.end_turn(m)
-	_answer_all(m)
+	assert_str(TB.ability(m, mu)).is_equal("No such ability.")
 	assert_int(m.atk_of(foe)).is_equal(14)
+	assert_int(m.def_of(foe)).is_equal(6)
 
 
 # ------------------------------------------------------------ 210 The Old Way

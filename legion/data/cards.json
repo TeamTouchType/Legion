@@ -31,7 +31,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 1
    }
@@ -67,7 +67,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 2
    }
@@ -103,7 +103,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 3
    }
@@ -139,7 +139,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 4
    }
@@ -175,7 +175,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 5
    }
@@ -211,7 +211,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 6
    }
@@ -247,7 +247,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 7
    }
@@ -283,7 +283,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 8
    }
@@ -319,7 +319,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 9
    }
@@ -355,7 +355,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 10
    }
@@ -391,7 +391,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 11
    }
@@ -427,7 +427,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 12
    }
@@ -463,7 +463,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 13
    }
@@ -499,7 +499,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 14
    }
@@ -535,7 +535,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 15
    }
@@ -571,7 +571,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 16
    }
@@ -607,7 +607,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 17
    }
@@ -643,7 +643,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 18
    }
@@ -679,7 +679,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 19
    }
@@ -715,7 +715,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 20
    }
@@ -751,7 +751,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 21
    }
@@ -787,7 +787,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 22
    }
@@ -823,7 +823,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 23
    }
@@ -859,7 +859,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 24
    }
@@ -895,7 +895,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 25
    }
@@ -931,7 +931,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 26
    }
@@ -967,7 +967,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 27
    }
@@ -1003,7 +1003,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 28
    }
@@ -1039,7 +1039,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 29
    }
@@ -1075,7 +1075,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 30
    }
@@ -1111,7 +1111,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 31
    }
@@ -1147,7 +1147,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 32
    }
@@ -1183,7 +1183,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 33
    }
@@ -1219,7 +1219,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 34
    }
@@ -1255,7 +1255,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 35
    }
@@ -1295,7 +1295,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 36
    }
@@ -1335,7 +1335,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 37
    }
@@ -1375,7 +1375,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 38
    }
@@ -1414,7 +1414,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 39
    }
@@ -1432,14 +1432,14 @@
    "keywords": [],
    "condition": "",
    "on_summon": "If you have another Unit in this Column: you can add a Unit with the same Cost as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn.",
-   "on_field": "You can apply 1 Debilitate to a Unit in this Column.",
+   "on_field": "You can apply 1 Paralyse to a Unit in this Column.",
    "start_turn": "",
-   "once_per_turn": "You can apply 1 Debilitate to a Unit in this Column.",
+   "once_per_turn": "You can apply 1 Paralyse to a Unit in this Column.",
    "ongoing": "",
    "on_destruction": "",
    "material": "",
    "statuses": [
-    "Debilitate"
+    "Paralyse"
    ],
    "tags": [
     "Column",
@@ -1449,14 +1449,14 @@
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: If you have another Unit in this Column: you can add a Unit with the same Cost as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn. Once Per Turn: You can apply 1 Debilitate to a Unit in this Column.",
+   "description": "On Summon: If you have another Unit in this Column: you can add a Unit with the same Cost as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn. Once Per Turn: You can apply 1 Paralyse to a Unit in this Column.",
    "art": {
     "image": "9.png",
     "card_img": "038.png",
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 40
    }
@@ -1474,14 +1474,14 @@
    "keywords": [],
    "condition": "",
    "on_summon": "If you have another Unit in this Column: you can add a Unit with the same Type as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn.",
-   "on_field": "You can apply 1 Debilitate to a Unit in this Column.",
+   "on_field": "You can apply 1 Curse to a Unit in this Column.",
    "start_turn": "",
-   "once_per_turn": "You can apply 1 Debilitate to a Unit in this Column.",
+   "once_per_turn": "You can apply 1 Curse to a Unit in this Column.",
    "ongoing": "",
    "on_destruction": "",
    "material": "",
    "statuses": [
-    "Debilitate"
+    "Curse"
    ],
    "tags": [
     "Column",
@@ -1491,14 +1491,14 @@
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: If you have another Unit in this Column: you can add a Unit with the same Type as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn. Once Per Turn: You can apply 1 Debilitate to a Unit in this Column.",
+   "description": "On Summon: If you have another Unit in this Column: you can add a Unit with the same Type as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn. Once Per Turn: You can apply 1 Curse to a Unit in this Column.",
    "art": {
     "image": "11.png",
     "card_img": "040.png",
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 41
    }
@@ -1540,7 +1540,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 42
    }
@@ -1582,7 +1582,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 43
    }
@@ -1620,7 +1620,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 44
    }
@@ -1660,7 +1660,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 45
    }
@@ -1689,7 +1689,7 @@
     "Effect Price",
     "Fusion Enabler"
    ],
-   "transform": "If you Fusion Summon: you can Transform this Unit.",
+   "transform": "If you Fusion Summon: you can Transform this unit.",
    "transforms_into": 15,
    "disabled": false,
    "description": "Once Per Turn: You can lose -1 AP to Fusion Summon using your Units as Tribute.",
@@ -1699,9 +1699,48 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 46
+   }
+  },
+  {
+   "id": 15,
+   "name": "Alasdair the Invoker",
+   "category": "unit",
+   "race": "Mage",
+   "type": "Physical",
+   "cost_kind": "ap",
+   "cost": 2,
+   "atk": 20,
+   "def": 2,
+   "keywords": [],
+   "condition": "",
+   "on_summon": "",
+   "on_field": "If a Trap is activated: apply 1 Rune to this Unit.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "If a Trap is activated: apply 1 Rune to this Unit.",
+   "on_destruction": "If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit.",
+   "material": "",
+   "statuses": [
+    "Rune",
+    "Pierce"
+   ],
+   "tags": [],
+   "transform": "",
+   "transforms_into": null,
+   "disabled": false,
+   "description": "If a Trap is activated: apply 1 Rune to this Unit. On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit.",
+   "art": {
+    "image": "15.png",
+    "card_img": "044.png",
+    "type_icon": "Card/types/physical.png"
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
+    "sheet": "main deck",
+    "index": 47
    }
   },
   {
@@ -1737,10 +1776,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 47,
-    "art_note": "A dark skinned woman with slightly draconic features, wearing peasant garb and living in a cave with a campfire."
+    "index": 48
    }
   },
   {
@@ -1776,9 +1814,9 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 48
+    "index": 49
    }
   },
   {
@@ -1816,9 +1854,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 49
+    "index": 50
    }
   },
   {
@@ -1855,46 +1893,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
-    "sheet": "main deck",
-    "index": 50
-   }
-  },
-  {
-   "id": 15,
-   "name": "Alasdair the Invoker",
-   "category": "unit",
-   "race": "Mage",
-   "type": "Physical",
-   "cost_kind": "ap",
-   "cost": 2,
-   "atk": 20,
-   "def": 2,
-   "keywords": [],
-   "condition": "",
-   "on_summon": "",
-   "on_field": "If a Trap is activated: apply 1 Rune to this Unit.",
-   "start_turn": "",
-   "once_per_turn": "",
-   "ongoing": "If a Trap is activated: apply 1 Rune to this Unit.",
-   "on_destruction": "If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit.",
-   "material": "",
-   "statuses": [
-    "Rune",
-    "Pierce"
-   ],
-   "tags": [],
-   "transform": "",
-   "transforms_into": null,
-   "disabled": false,
-   "description": "If a Trap is activated: apply 1 Rune to this Unit. On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit.",
-   "art": {
-    "image": "15.png",
-    "card_img": "044.png",
-    "type_icon": "Card/types/physical.png"
-   },
-   "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 51
    }
@@ -1911,7 +1910,7 @@
    "def": null,
    "keywords": [],
    "condition": "",
-   "on_summon": "Apply 1 Debilitate to one of your opponent's Unprotected Units in this Column, then this Unit's Base ATK/DEF become the ATK/DEF of that Unit.",
+   "on_summon": "Apply 1 Curse to one of your opponent's Unprotected Units in this Column, then this Unit's Base ATK/DEF become the ATK/DEF of that Unit.",
    "on_field": "",
    "start_turn": "",
    "once_per_turn": "",
@@ -1920,7 +1919,7 @@
    "material": "",
    "statuses": [
     "Eternal",
-    "Debilitate"
+    "Curse"
    ],
    "tags": [
     "Column",
@@ -1930,14 +1929,14 @@
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: Apply 1 Debilitate to one of your opponent's Unprotected Units in this Column, then this Unit's Base ATK/DEF become the ATK/DEF of that Unit. On Leave: If this Unit is Destroyed: you can apply 1 Eternal to a Mage Unit in this Column.",
+   "description": "On Summon: Apply 1 Curse to one of your opponent's Unprotected Units in this Column, then this Unit's Base ATK/DEF become the ATK/DEF of that Unit. On Leave: If this Unit is Destroyed: you can apply 1 Eternal to a Mage Unit in this Column.",
    "art": {
     "image": "19.png",
     "card_img": "045.png",
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 52
    }
@@ -1975,7 +1974,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 53
    }
@@ -2013,7 +2012,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 54
    }
@@ -2051,7 +2050,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 55
    }
@@ -2089,7 +2088,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 56
    }
@@ -2125,7 +2124,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 57
    }
@@ -2163,10 +2162,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 58,
-    "art_note": "A small mischievous Gremlin looking maniacal, strapped with fantasy IEDs and holding fantasy dynamite sticks in hand, showing the moment before he self-detonates"
+    "index": 58
    }
   },
   {
@@ -2204,7 +2202,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 59
    }
@@ -2246,7 +2244,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 60
    }
@@ -2287,7 +2285,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 61
    }
@@ -2326,7 +2324,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 62
    }
@@ -2364,7 +2362,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 63
    }
@@ -2402,7 +2400,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 64
    }
@@ -2440,7 +2438,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 65
    }
@@ -2481,7 +2479,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 66
    }
@@ -2520,7 +2518,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 67
    }
@@ -2561,7 +2559,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 68
    }
@@ -2574,37 +2572,36 @@
    "type": "Fire",
    "cost_kind": "ap",
    "cost": 3,
-   "atk": 24,
+   "atk": 26,
    "def": 20,
    "keywords": [],
    "condition": "",
    "on_summon": "Gain +1 AP.",
-   "on_field": "You can Exhaust one of your Units in this Column to make this Unit permanently gain +4 ATK.",
+   "on_field": "You can Exhaust one of your Adjacent Units to make this Unit gain +4 ATK.",
    "start_turn": "",
-   "once_per_turn": "You can Exhaust one of your Units in this Column to make this Unit permanently gain +4 ATK.",
+   "once_per_turn": "You can Exhaust one of your Adjacent Units to make this Unit gain +4 ATK.",
    "ongoing": "",
    "on_destruction": "If this Unit is Destroyed: you must apply 12 Burn to your Units.",
    "material": "",
    "statuses": [
-    "Eternal",
     "Burn"
    ],
    "tags": [
-    "Column",
+    "Adjacent",
     "Gain AP",
     "Exhaust Zone"
    ],
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: Gain +1 AP. Once Per Turn: You can Exhaust one of your Units in this Column to make this Unit permanently gain +4 ATK. On Leave: If this Unit is Destroyed: you must apply 12 Burn to your Units.",
+   "description": "On Summon: Gain +1 AP. Once Per Turn: You can Exhaust one of your Adjacent Units to make this Unit gain +4 ATK. On Leave: If this Unit is Destroyed: you must apply 12 Burn to your Units.",
    "art": {
     "image": "181.png",
     "card_img": "164.png",
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 69
    }
@@ -2643,10 +2640,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 70,
-    "art_note": "a large attractive man in a mafia suit with a mechanical right arm with a knuckle duster gauntlet on. He is walking towards the viewer and in the background you see a Shady Tavern with 2 'Muscle of the Marked Claw' standing at its entrance as bouncers."
+    "index": 70
    }
   },
   {
@@ -2684,7 +2680,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 71
    }
@@ -2722,7 +2718,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 72
    }
@@ -2758,7 +2754,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 73
    }
@@ -2796,7 +2792,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 74
    }
@@ -2835,7 +2831,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 75
    }
@@ -2876,7 +2872,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 76
    }
@@ -2893,7 +2889,7 @@
    "def": 8,
    "keywords": [],
    "condition": "",
-   "on_summon": "You can apply 2 Debilitate to a Unit in this Column.",
+   "on_summon": "You can apply 1 Debilitate to a Unit in this Column.",
    "on_field": "You can Fusion Summon using your Units from the Field, Spent or both as Tribute, then Exhaust this Unit and the Units Tributed from Spent.",
    "start_turn": "",
    "once_per_turn": "You can Fusion Summon using your Units from the Field, Spent or both as Tribute, then Exhaust this Unit and the Units Tributed from Spent.",
@@ -2912,14 +2908,14 @@
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: You can apply 2 Debilitate to a Unit in this Column. Once Per Turn: You can Fusion Summon using your Units from the Field, Spent or both as Tribute, then Exhaust this Unit and the Units Tributed from Spent.",
+   "description": "On Summon: You can apply 1 Debilitate to a Unit in this Column. Once Per Turn: You can Fusion Summon using your Units from the Field, Spent or both as Tribute, then Exhaust this Unit and the Units Tributed from Spent.",
    "art": {
     "image": "67.png",
     "card_img": "067.png",
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 77
    }
@@ -2957,7 +2953,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 78
    }
@@ -2995,7 +2991,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 79
    }
@@ -3036,7 +3032,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 80
    }
@@ -3079,7 +3075,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 81
    }
@@ -3119,7 +3115,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 82
    }
@@ -3157,7 +3153,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 83
    }
@@ -3200,7 +3196,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 84
    }
@@ -3241,7 +3237,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 85
    }
@@ -3277,7 +3273,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 86
    }
@@ -3315,7 +3311,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 87
    }
@@ -3355,7 +3351,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 88
    }
@@ -3373,31 +3369,27 @@
    "keywords": [],
    "condition": "",
    "on_summon": "Apply 1 Blind to this Unit.",
-   "on_field": "Apply 1 Blind to this Unit. You can switch the ATK/DEF of one of your opponent's Unprotected Units in this Column until the end of this turn.",
+   "on_field": "Apply 1 Blind to this Unit. If this Unit's Attack does not Destroy the Attacked Unit: this Unit gains +4 ATK.",
    "start_turn": "Apply 1 Blind to this Unit.",
-   "once_per_turn": "You can switch the ATK/DEF of one of your opponent's Unprotected Units in this Column until the end of this turn.",
-   "ongoing": "",
+   "once_per_turn": "",
+   "ongoing": "If this Unit's Attack does not Destroy the Attacked Unit: this Unit gains +4 ATK.",
    "on_destruction": "",
    "material": "",
    "statuses": [
     "Blind"
    ],
-   "tags": [
-    "Column",
-    "Unprotected",
-    "ATK/DEF Switch"
-   ],
+   "tags": [],
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: Apply 1 Blind to this Unit. Start of Turn: Apply 1 Blind to this Unit. Once Per Turn: You can switch the ATK/DEF of one of your opponent's Unprotected Units in this Column until the end of this turn.",
+   "description": "On Summon: Apply 1 Blind to this Unit. Start of Turn: Apply 1 Blind to this Unit. If this Unit's Attack does not Destroy the Attacked Unit: this Unit gains +4 ATK.",
    "art": {
     "image": "",
     "card_img": "",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 89
    }
@@ -3436,7 +3428,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 90
    }
@@ -3477,7 +3469,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 91
    }
@@ -3519,7 +3511,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 92
    }
@@ -3537,15 +3529,16 @@
    "keywords": [],
    "condition": "",
    "on_summon": "Apply 3 Nimble to this Unit.",
-   "on_field": "You can apply 1 Debilitate to a Unit in this Column. If this Unit moves Zone: this Unit gains +6 ATK.",
+   "on_field": "You can apply 1 Curse and 1 Blind to a Unit in this Column. If this Unit moves Zone: this Unit gains +6 ATK.",
    "start_turn": "",
-   "once_per_turn": "You can apply 1 Debilitate to a Unit in this Column.",
+   "once_per_turn": "You can apply 1 Curse and 1 Blind to a Unit in this Column.",
    "ongoing": "If this Unit moves Zone: this Unit gains +6 ATK.",
    "on_destruction": "",
    "material": "",
    "statuses": [
-    "Nimble",
-    "Debilitate"
+    "Curse",
+    "Blind",
+    "Nimble"
    ],
    "tags": [
     "Column",
@@ -3554,14 +3547,14 @@
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: Apply 3 Nimble to this Unit. Once Per Turn: You can apply 1 Debilitate to a Unit in this Column. If this Unit moves Zone: this Unit gains +6 ATK.",
+   "description": "On Summon: Apply 3 Nimble to this Unit. Once Per Turn: You can apply 1 Curse and 1 Blind to a Unit in this Column. If this Unit moves Zone: this Unit gains +6 ATK.",
    "art": {
     "image": "70.png",
     "card_img": "071.png",
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 93
    }
@@ -3602,7 +3595,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 94
    }
@@ -3640,7 +3633,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 95
    }
@@ -3679,7 +3672,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 96
    }
@@ -3718,10 +3711,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 97,
-    "art_note": "A Magma Rock Golem holding a small pool of calm Lava with a Basic Monster Fire emerging from it."
+    "index": 97
    }
   },
   {
@@ -3757,10 +3749,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 98,
-    "art_note": "A Radiant Multidimensional Upside Down Prism with a microscopic sun burning at its Centre."
+    "index": 98
    }
   },
   {
@@ -3798,7 +3789,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 99
    }
@@ -3836,7 +3827,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 100
    }
@@ -3875,7 +3866,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 101
    }
@@ -3915,7 +3906,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 102
    }
@@ -3954,7 +3945,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 103
    }
@@ -3993,7 +3984,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 104
    }
@@ -4010,31 +4001,31 @@
    "def": 10,
    "keywords": [],
    "condition": "",
-   "on_summon": "You can change the Stance of one of your opponent's Units in this Column.",
+   "on_summon": "You can apply 1 Infiltrate to a Unit.",
    "on_field": "You can add a Spell from Draw or Spent to Hand.",
    "start_turn": "",
    "once_per_turn": "You can add a Spell from Draw or Spent to Hand.",
    "ongoing": "",
    "on_destruction": "",
    "material": "",
-   "statuses": [],
+   "statuses": [
+    "Infiltrate"
+   ],
    "tags": [
-    "Column",
     "Search",
-    "Recursion",
-    "Stance Change"
+    "Recursion"
    ],
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: You can change the Stance of one of your opponent's Units in this Column. Once Per Turn: You can add a Spell from Draw or Spent to Hand.",
+   "description": "On Summon: You can apply 1 Infiltrate to a Unit. Once Per Turn: You can add a Spell from Draw or Spent to Hand.",
    "art": {
     "image": "79.png",
     "card_img": "083.png",
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 105
    }
@@ -4075,10 +4066,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 106,
-    "art_note": "A buff skeleton inspired by Summoned Skull, with a Flaming skull who is the commander of the Archfiends in the underworld."
+    "index": 106
    }
   },
   {
@@ -4114,10 +4104,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 107,
-    "art_note": "A Green Parasitic Carnivorous Plant mid-attack with its 6 Tendrils flying out aimed at the viewer"
+    "index": 107
    }
   },
   {
@@ -4153,7 +4142,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 108
    }
@@ -4191,7 +4180,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 109
    }
@@ -4229,7 +4218,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 110
    }
@@ -4268,7 +4257,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 111
    }
@@ -4306,10 +4295,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 112,
-    "art_note": "same setting as Delayed Gratification but the table is messy and the candle is knocked over as they frantically empty 2 gems out of a small chest"
+    "index": 112
    }
   },
   {
@@ -4345,10 +4333,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 113,
-    "art_note": "same setting as Instant Gratification but the table is chaotic, there is a stein of beer knocked over."
+    "index": 113
    }
   },
   {
@@ -4382,10 +4369,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 114,
-    "art_note": "same setting as Instant Gratification but the table is chaotic, there is a stein of beer knocked over."
+    "index": 114
    }
   },
   {
@@ -4423,7 +4409,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 115
    }
@@ -4461,7 +4447,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 116
    }
@@ -4499,7 +4485,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 117
    }
@@ -4539,7 +4525,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 118
    }
@@ -4577,7 +4563,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 119
    }
@@ -4613,7 +4599,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 120
    }
@@ -4630,7 +4616,7 @@
    "def": null,
    "keywords": [],
    "condition": "",
-   "on_summon": "Change the Stance of an opponent's Unit.",
+   "on_summon": "Change one of your opponent's Units to Defence Stance.",
    "on_field": "",
    "start_turn": "",
    "once_per_turn": "",
@@ -4638,21 +4624,18 @@
    "on_destruction": "",
    "material": "",
    "statuses": [],
-   "tags": [
-    "Unprotected",
-    "Stance Change"
-   ],
+   "tags": [],
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "Change the Stance of an opponent's Unit.",
+   "description": "Change one of your opponent's Units to Defence Stance.",
    "art": {
     "image": "104.png",
     "card_img": "106.png",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 121
    }
@@ -4690,7 +4673,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 122
    }
@@ -4728,7 +4711,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 123
    }
@@ -4767,7 +4750,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 124
    }
@@ -4803,10 +4786,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 125,
-    "art_note": "3 Fledgling Drakes, each being ridden by a Demolitions Gremlin, flying in an arrow formation away from Bottom Right of frame towards Top Left."
+    "index": 125
    }
   },
   {
@@ -4840,10 +4822,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 126,
-    "art_note": "shows The Sweeper with a plethora of trap disabling tools and Man's Best Friend scouting ahead sniffing out traps"
+    "index": 126
    }
   },
   {
@@ -4879,7 +4860,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 127
    }
@@ -4917,7 +4898,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 128
    }
@@ -4955,7 +4936,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 129
    }
@@ -4991,7 +4972,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 130
    }
@@ -5029,7 +5010,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 131
    }
@@ -5067,7 +5048,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 132
    }
@@ -5105,7 +5086,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 133
    }
@@ -5143,7 +5124,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 134
    }
@@ -5182,7 +5163,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 135
    }
@@ -5218,7 +5199,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 136
    }
@@ -5259,7 +5240,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 137
    }
@@ -5295,7 +5276,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 138
    }
@@ -5334,7 +5315,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 139
    }
@@ -5372,7 +5353,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 140
    }
@@ -5410,7 +5391,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 141
    }
@@ -5451,7 +5432,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 142
    }
@@ -5487,7 +5468,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 143
    }
@@ -5523,7 +5504,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 144
    }
@@ -5563,7 +5544,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 145
    }
@@ -5603,7 +5584,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 146
    }
@@ -5641,7 +5622,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 147
    }
@@ -5679,7 +5660,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 148
    }
@@ -5717,7 +5698,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 149
    }
@@ -5756,7 +5737,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 150
    }
@@ -5795,7 +5776,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 151
    }
@@ -5834,7 +5815,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 152
    }
@@ -5870,7 +5851,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 153
    }
@@ -5909,7 +5890,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 154
    }
@@ -5945,7 +5926,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 155
    }
@@ -5984,7 +5965,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 156
    }
@@ -6022,7 +6003,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 157
    }
@@ -6048,7 +6029,6 @@
    "material": "",
    "statuses": [],
    "tags": [
-    "Effect Price",
     "Fusion Enabler"
    ],
    "transform": "",
@@ -6061,7 +6041,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 158
    }
@@ -6099,7 +6079,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 159
    }
@@ -6135,7 +6115,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 160
    }
@@ -6175,7 +6155,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 161
    }
@@ -6213,7 +6193,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 162
    }
@@ -6252,7 +6232,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 163
    }
@@ -6290,7 +6270,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 164
    }
@@ -6308,17 +6288,17 @@
    "keywords": [],
    "condition": "",
    "on_summon": "If you have 3 other 'Prophecy of FATE': you win the duel.",
-   "on_field": "You can apply 1 Curse, 1 Debilitate, 1 Infiltrate or 1 Pierce to a Unit.",
+   "on_field": "You can apply 1 Curse, Reveal, 1 Infiltrate or 1 Pierce to a Unit.",
    "start_turn": "",
-   "once_per_turn": "You can apply 1 Curse, 1 Debilitate, 1 Infiltrate or 1 Pierce to a Unit.",
+   "once_per_turn": "You can apply 1 Curse, Reveal, 1 Infiltrate or 1 Pierce to a Unit.",
    "ongoing": "",
    "on_destruction": "",
    "material": "",
    "statuses": [
+    "Reveal",
     "Pierce",
     "Curse",
-    "Infiltrate",
-    "Debilitate"
+    "Infiltrate"
    ],
    "tags": [
     "Win Condition"
@@ -6326,17 +6306,16 @@
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "If you have 3 other 'Prophecy of FATE': you win the duel. Once Per Turn: You can apply 1 Curse, 1 Debilitate, 1 Infiltrate or 1 Pierce to a Unit.",
+   "description": "If you have 3 other 'Prophecy of FATE': you win the duel. Once Per Turn: You can apply 1 Curse, Reveal, 1 Infiltrate or 1 Pierce to a Unit.",
    "art": {
     "image": "",
     "card_img": "",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 165,
-    "art_note": "a Sanctum where 4 large and heavy stone tablets can be placed side by side, each tablet having stone etchings suggesting one of the 4 horsemen of the apocalypse."
+    "index": 165
    }
   },
   {
@@ -6372,7 +6351,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 166
    }
@@ -6411,10 +6390,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
-    "index": 167,
-    "art_note": "shows you in Roma's evil lair, with Null standing intimidatingly behind Roma and you accepting a stone tablet with Red Runes etched into it."
+    "index": 167
    }
   },
   {
@@ -6452,7 +6430,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 168
    }
@@ -6491,7 +6469,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 169
    }
@@ -6530,7 +6508,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 170
    }
@@ -6566,7 +6544,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 171
    }
@@ -6604,7 +6582,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 172
    }
@@ -6642,7 +6620,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 173
    }
@@ -6678,7 +6656,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 174
    }
@@ -6714,7 +6692,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 175
    }
@@ -6752,7 +6730,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 176
    }
@@ -6791,7 +6769,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 177
    }
@@ -6832,7 +6810,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 178
    }
@@ -6876,7 +6854,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 179
    }
@@ -6917,7 +6895,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 180
    }
@@ -6955,7 +6933,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 181
    }
@@ -6999,7 +6977,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 182
    }
@@ -7037,7 +7015,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 183
    }
@@ -7073,7 +7051,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 184
    }
@@ -7111,10 +7089,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
-    "index": 185,
-    "art_note": "An attractive Harpie Lady who lures in her prey using attraction like a Succubus and Siren."
+    "index": 185
    }
   },
   {
@@ -7153,7 +7130,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 186
    }
@@ -7191,7 +7168,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 187
    }
@@ -7229,7 +7206,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 188
    }
@@ -7246,10 +7223,10 @@
    "def": 40,
    "keywords": [],
    "condition": "",
-   "on_summon": "",
-   "on_field": "You can change the Stance of your opponent's Unprotected Units. You can apply 1 Infiltrate and 1 Nimble to a Unit.",
+   "on_summon": "You can change the Stance of your opponent's Unprotected Units.",
+   "on_field": "You can apply 1 Infiltrate and 1 Nimble to a Unit.",
    "start_turn": "",
-   "once_per_turn": "You can change the Stance of your opponent's Unprotected Units. You can apply 1 Infiltrate and 1 Nimble to a Unit.",
+   "once_per_turn": "You can apply 1 Infiltrate and 1 Nimble to a Unit.",
    "ongoing": "",
    "on_destruction": "",
    "material": "Unit with 20 or more ATK or DEF + Earth Unit",
@@ -7264,14 +7241,14 @@
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "Once Per Turn: You can change the Stance of your opponent's Unprotected Units. You can apply 1 Infiltrate and 1 Nimble to a Unit.",
+   "description": "On Summon: You can change the Stance of your opponent's Unprotected Units. Once Per Turn: You can apply 1 Infiltrate and 1 Nimble to a Unit.",
    "art": {
     "image": "57.png",
     "card_img": "150.png",
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 189
    }
@@ -7313,7 +7290,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 190
    }
@@ -7354,7 +7331,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 191
    }
@@ -7392,7 +7369,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 192
    }
@@ -7431,7 +7408,7 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 193
    }
@@ -7449,9 +7426,9 @@
    "keywords": [],
    "condition": "",
    "on_summon": "This Unit becomes the same Type as the Units Tributed.",
-   "on_field": "You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy an Adjacent Basic Unit to make this Unit gain +4 ATK/DEF.",
+   "on_field": "You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy one of your Adjacent Basic Units to make this Unit gain +4 ATK/DEF.",
    "start_turn": "",
-   "once_per_turn": "You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy an Adjacent Basic Unit to make this Unit gain +4 ATK/DEF.",
+   "once_per_turn": "You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy one of your Adjacent Basic Units to make this Unit gain +4 ATK/DEF.",
    "ongoing": "",
    "on_destruction": "If this Unit is Destroyed: you can Summon a Basic Unit from Draw or Spent to the Zone this Unit was originally in.",
    "material": "3 Basic Units with the same Type",
@@ -7459,20 +7436,19 @@
    "tags": [
     "Adjacent",
     "Revive",
-    "Type Change",
-    "Variable Stats"
+    "Type Change"
    ],
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: This Unit becomes the same Type as the Units Tributed. Once Per Turn: You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy an Adjacent Basic Unit to make this Unit gain +4 ATK/DEF. On Leave: If this Unit is Destroyed: you can Summon a Basic Unit from Draw or Spent to the Zone this Unit was originally in.",
+   "description": "On Summon: This Unit becomes the same Type as the Units Tributed. Once Per Turn: You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy one of your Adjacent Basic Units to make this Unit gain +4 ATK/DEF. On Leave: If this Unit is Destroyed: you can Summon a Basic Unit from Draw or Spent to the Zone this Unit was originally in.",
    "art": {
     "image": "146.png",
     "card_img": "162.png",
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 194
    }
@@ -7514,7 +7490,7 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 195
    }
@@ -7550,7 +7526,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 196
    }
@@ -7588,7 +7564,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 197
    }
@@ -7626,12 +7602,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 198,
-    "art_note": "A Basic Warrior Lightning who has been given a magical Lightning Blade with Runes etched onto the blade and Hilt",
     "raw": {
-     "Tribute Materials": "1 Arcane",
+     "Tribute Materials": "1",
      "cost": ""
     }
    }
@@ -7670,11 +7645,11 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 199,
     "raw": {
-     "Tribute Materials": "1 Arcane",
+     "Tribute Materials": "1",
      "cost": ""
     }
    }
@@ -7714,11 +7689,11 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 200,
     "raw": {
-     "Tribute Materials": "1 Arcane",
+     "Tribute Materials": "1",
      "cost": ""
     }
    }
@@ -7758,12 +7733,11 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 201,
-    "art_note": "A reaper like figure standing before heavy ethereal gates representing the entrance to the afterlife.",
     "raw": {
-     "Tribute Materials": "1 Arcane",
+     "Tribute Materials": "1",
      "cost": ""
     }
    }
@@ -7807,11 +7781,11 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 202,
     "raw": {
-     "Tribute Materials": "2 Arcane",
+     "Tribute Materials": "2",
      "cost": ""
     }
    }
@@ -7852,11 +7826,11 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 203,
     "raw": {
-     "Tribute Materials": "2 Arcane",
+     "Tribute Materials": "2",
      "cost": ""
     }
    }
@@ -7897,11 +7871,11 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 204,
     "raw": {
-     "Tribute Materials": "2 Arcane",
+     "Tribute Materials": "2",
      "cost": ""
     }
    }
@@ -7940,11 +7914,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 205,
     "raw": {
-     "Tribute Materials": "2 Arcane",
+     "Tribute Materials": "2",
      "cost": ""
     }
    }
@@ -7962,33 +7936,31 @@
    "keywords": [],
    "condition": "",
    "on_summon": "You can make a card in Hand cost -1 AP until the end of this turn.",
-   "on_field": "You can apply 1 Debilitate to a Unit.",
+   "on_field": "You can Destroy a Spell or Trap.",
    "start_turn": "",
-   "once_per_turn": "You can apply 1 Debilitate to a Unit.",
+   "once_per_turn": "You can Destroy a Spell or Trap.",
    "ongoing": "",
    "on_destruction": "",
    "material": "",
-   "statuses": [
-    "Debilitate"
-   ],
+   "statuses": [],
    "tags": [
     "Cost Reduction"
    ],
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: You can make a card in Hand cost -1 AP until the end of this turn. Once Per Turn: You can apply 1 Debilitate to a Unit.",
+   "description": "On Summon: You can make a card in Hand cost -1 AP until the end of this turn. Once Per Turn: You can Destroy a Spell or Trap.",
    "art": {
     "image": "172.png",
     "card_img": "178.png",
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 206,
     "raw": {
-     "Tribute Materials": "2 Arcane",
+     "Tribute Materials": "2",
      "cost": ""
     }
    }
@@ -8030,11 +8002,11 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 207,
     "raw": {
-     "Tribute Materials": "3 Arcane",
+     "Tribute Materials": "3",
      "cost": ""
     }
    }
@@ -8072,11 +8044,11 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 208,
     "raw": {
-     "Tribute Materials": "3 Arcane",
+     "Tribute Materials": "3",
      "cost": ""
     }
    }
@@ -8117,11 +8089,11 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 209,
     "raw": {
-     "Tribute Materials": "3 Arcane",
+     "Tribute Materials": "3",
      "cost": ""
     }
    }
@@ -8138,34 +8110,32 @@
    "def": 16,
    "keywords": [],
    "condition": "",
-   "on_summon": "You can change the Stance of your opponent's Units.",
-   "on_field": "You can Destroy a Unit with a Rune.",
+   "on_summon": "You can Destroy a Unit with a Rune.",
+   "on_field": "You can remove 1 Rune from a Unit, then apply 1 Rune to a Unit.",
    "start_turn": "",
-   "once_per_turn": "You can Destroy a Unit with a Rune.",
+   "once_per_turn": "You can remove 1 Rune from a Unit, then apply 1 Rune to a Unit.",
    "ongoing": "",
    "on_destruction": "If this Unit is Destroyed: your Units gain +10 DEF.",
    "material": "",
    "statuses": [
     "Rune"
    ],
-   "tags": [
-    "Stance Change"
-   ],
+   "tags": [],
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "On Summon: You can change the Stance of your opponent's Units. Once Per Turn: You can Destroy a Unit with a Rune. On Leave: If this Unit is Destroyed: your Units gain +10 DEF.",
+   "description": "On Summon: You can Destroy a Unit with a Rune. Once Per Turn: You can remove 1 Rune from a Unit, then apply 1 Rune to a Unit. On Leave: If this Unit is Destroyed: your Units gain +10 DEF.",
    "art": {
     "image": "175.png",
     "card_img": "182.png",
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 210,
     "raw": {
-     "Tribute Materials": "3 Arcane",
+     "Tribute Materials": "3",
      "cost": ""
     }
    }
@@ -8205,11 +8175,11 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 211,
     "raw": {
-     "Tribute Materials": "4 Arcane",
+     "Tribute Materials": "4",
      "cost": ""
     }
    }
@@ -8250,12 +8220,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 212,
-    "art_note": "An attractive Asian woman with Black and gold Trim in her Councillor robes, holding a golden sceptre",
     "raw": {
-     "Tribute Materials": "4 Arcane",
+     "Tribute Materials": "4",
      "cost": ""
     }
    }
@@ -8297,11 +8266,11 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 213,
     "raw": {
-     "Tribute Materials": "? Arcane",
+     "Tribute Materials": "?",
      "cost": ""
     }
    }
@@ -8337,11 +8306,11 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 214,
     "raw": {
-     "Tribute Materials": "1 Spirit",
+     "Tribute Materials": "1",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8383,11 +8352,11 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 215,
     "raw": {
-     "Tribute Materials": "1 Spirit",
+     "Tribute Materials": "1",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8427,11 +8396,11 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 216,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8473,11 +8442,11 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 217,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8518,11 +8487,11 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 218,
     "raw": {
-     "Tribute Materials": "3 Spirit",
+     "Tribute Materials": "3",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8569,11 +8538,11 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 219,
     "raw": {
-     "Tribute Materials": "3 Spirit",
+     "Tribute Materials": "3",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8617,11 +8586,11 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 220,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8662,7 +8631,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 221
    }
@@ -8704,11 +8673,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 222,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8751,7 +8720,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 223
    }
@@ -8793,11 +8762,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 224,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8817,9 +8786,9 @@
    "keywords": [],
    "condition": "",
    "on_summon": "",
-   "on_field": "You can take -8 HP Damage to choose one: Destroy a Power; apply 1 Retain to a card in Hand and that card permanently costs -1 AP. This Unit cannot be Sacrificed or Tributed.",
+   "on_field": "You can take -8 HP Damage to choose one: Destroy a Power; apply 1 Retain to a card in Hand. This Unit cannot be Sacrificed or Tributed.",
    "start_turn": "",
-   "once_per_turn": "You can take -8 HP Damage to choose one: Destroy a Power; apply 1 Retain to a card in Hand and that card permanently costs -1 AP.",
+   "once_per_turn": "You can take -8 HP Damage to choose one: Destroy a Power; apply 1 Retain to a card in Hand.",
    "ongoing": "This Unit cannot be Sacrificed or Tributed.",
    "on_destruction": "",
    "material": "",
@@ -8827,20 +8796,19 @@
     "Retain"
    ],
    "tags": [
-    "Cost Reduction",
     "Effect Price"
    ],
    "transform": "",
    "transforms_into": null,
    "disabled": false,
-   "description": "Once Per Turn: You can take -8 HP Damage to choose one: Destroy a Power; apply 1 Retain to a card in Hand and that card permanently costs -1 AP. This Unit cannot be Sacrificed or Tributed.",
+   "description": "Once Per Turn: You can take -8 HP Damage to choose one: Destroy a Power; apply 1 Retain to a card in Hand. This Unit cannot be Sacrificed or Tributed.",
    "art": {
     "image": "",
     "card_img": "",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 225
    }
@@ -8881,11 +8849,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 226,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8926,7 +8894,7 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 227
    }
@@ -8968,11 +8936,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 228,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -9012,7 +8980,7 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 229
    }
@@ -9053,11 +9021,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 230,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -9101,7 +9069,7 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 231
    }
@@ -9143,11 +9111,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "extra deck",
     "index": 232,
     "raw": {
-     "Tribute Materials": "2 Spirit",
+     "Tribute Materials": "2",
      "condition": "",
      "cost": "",
      "material": ""
@@ -9188,7 +9156,7 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 233
    }
@@ -9224,7 +9192,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 234
    }
@@ -9262,7 +9230,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-07c).csv",
+    "file": "RLDB Master - Card Database (2026-12-08).csv",
     "sheet": "main deck",
     "index": 235
    }

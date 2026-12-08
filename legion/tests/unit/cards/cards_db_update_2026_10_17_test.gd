@@ -487,13 +487,15 @@ func test_c157_symbiote_siphonophore_no_longer_draws_at_start_of_turn() -> void:
 # ---------------------------------------------------------------- Geolock, Last Foundation, Tyde
 
 # 2026-11-03 (intent updated): the On Summon became a once-per-turn ability on one unit.
+# 2026-12-08 sheet: the Stance change is the On Summon again (declined here); this is its only ability.
 func test_c057_geolock_grants_infiltrate_and_nimble_to_one_unit_per_turn() -> void:
 	var m := TB.make()
 	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	var foe := TB.unit(m, 1, BEAST_WATER, 0)
 	var geo := TB.special(m, 0, 57, 0)
+	assert_str(CF.decline(m)).is_empty()
 	assert_bool(m.pending.is_empty()).is_true()
-	assert_str(TB.ability(m, geo, 1)).is_empty()
+	assert_str(TB.ability(m, geo, 0)).is_empty()
 	TB.choose_uids(m, [ally])
 	assert_int(m.status_count(ally, "infiltrate")).is_equal(1)
 	assert_int(m.status_count(ally, "nimble")).is_equal(1)
@@ -501,21 +503,24 @@ func test_c057_geolock_grants_infiltrate_and_nimble_to_one_unit_per_turn() -> vo
 	assert_int(m.status_count(foe, "nimble")).is_equal(0)
 
 
+# 2026-12-08 sheet: the Stance change of the opponent's Unprotected Units is On Summon (was once per turn).
 func test_c057_geolock_changes_stance_of_unprotected_foes_and_no_longer_moves() -> void:
 	var m := TB.make()
-	var geo := TB.unit(m, 0, 57, 0)
 	var front := TB.unit(m, 1, BEAST_WATER, 0, "atk")
 	var back := TB.unit(m, 1, MAGE_WATER, 3, "atk")              # protected
-	assert_int(CardScripts.get_entry(57)["abilities"].size()).is_equal(2)   # 2026-11-03: + Infiltrate/Nimble
-	assert_str(TB.ability(m, geo)).is_empty()
+	assert_int(CardScripts.get_entry(57)["abilities"].size()).is_equal(1)   # only Infiltrate/Nimble
+	TB.special(m, 0, 57, 0)
+	assert_str(TB.choose(m, ["Yes"])).is_empty()
 	assert_str(m.cards[front]["stance"]).is_equal("def")
 	assert_str(m.cards[back]["stance"]).is_equal("atk")
 
 
-func test_c057_geolock_ability_needs_an_unprotected_foe() -> void:
+# 2026-12-08 sheet: the On Summon Stance change is not even asked without an unprotected foe.
+func test_c057_geolock_stance_change_needs_an_unprotected_foe() -> void:
 	var m := TB.make()
-	var geo := TB.unit(m, 0, 57, 0)
-	assert_str(TB.ability(m, geo)).is_not_empty()
+	TB.unit(m, 0, MAGE_WATER, 0, "atk")                          # only your own units
+	TB.special(m, 0, 57, 1)
+	assert_bool(m.pending.is_empty()).is_true()
 
 
 func test_c063_last_foundation_reveals_spells_traps_and_gains_eternal_even_when_buffed() -> void:
@@ -535,7 +540,8 @@ func test_c063_last_foundation_reveals_spells_traps_and_gains_eternal_even_when_
 
 # 2026-11-17: Tyde is an Arcane unit; no Beast search any more (a hand card's cost is lowered, see
 # cards_db_update_2026_11_17_test.gd) and its ability Debilitates any unit instead of destroying a runed one.
-func test_c172_tyde_no_longer_searches_and_its_ability_debilitates_any_unit_once_per_turn() -> void:
+# 2026-12-08 sheet: its ability Destroys a Spell or Trap instead.
+func test_c172_tyde_no_longer_searches_and_its_ability_destroys_a_spell_or_trap_once_per_turn() -> void:
 	var m := TB.make(7, 0)
 	var beast := TB.card(m, 0, BEAST_FIRE, "draw")
 	var tyde := TB.special(m, 0, 172, 0)
@@ -543,15 +549,15 @@ func test_c172_tyde_no_longer_searches_and_its_ability_debilitates_any_unit_once
 	CF.decline(m)
 	assert_str(m.cards[beast]["zone"]).is_equal("draw")
 	var plain := TB.unit(m, 1, MAGE_WATER, 0)
-	var runed := TB.unit(m, 1, MAGE_WATER, 1)
-	m.apply_status(runed, "rune", 1)
+	var foe_set := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
+	var own_set := TB.set_card(m, 0, SACRED_OFFERINGS, 1)
 	assert_str(TB.ability(m, tyde)).is_empty()
-	assert_bool(_opts(m).has(plain)).is_true()                   # any unit, Rune or not
-	assert_bool(_opts(m).has(runed)).is_true()
-	TB.choose_uids(m, [plain])
-	assert_int(m.status_count(plain, "debilitate")).is_equal(1)
+	assert_bool(_opts(m).has(plain)).is_false()                  # units are not targets
+	assert_bool(_opts(m).has(foe_set) and _opts(m).has(own_set)).is_true()   # either side's Spell or Trap
+	TB.choose_uids(m, [foe_set])
+	assert_str(m.cards[foe_set]["zone"]).is_equal("spent")
 	assert_str(m.cards[plain]["zone"]).is_equal("unit")
-	assert_str(m.cards[runed]["zone"]).is_equal("unit")
+	assert_int(m.status_count(plain, "debilitate")).is_equal(0)
 	assert_str(TB.ability(m, tyde)).is_not_empty()               # once per turn
 
 
@@ -569,34 +575,36 @@ func test_c172_tyde_sacrificed_no_longer_destroys_anything() -> void:
 
 # 2026-11-10: Solomon, the Tyrannical destroyed the unit it was Protected by. 2026-11-18: it Exhausts the unit
 # it is Protecting (the one behind it) for 1 Eternal and a permanent +4 ATK. 2026-11-24 (owner): one of your units
-# in its column, for 1 Eternal and a permanent +6 ATK. 2026-12-07c: a permanent +4 ATK, no Eternal.
-func test_c181_solomon_tyrannical_exhausts_a_unit_of_yours_in_its_column() -> void:
+# in its column, for 1 Eternal and a permanent +6 ATK. 2026-12-07c: a permanent +4 ATK, no Eternal. 2026-12-08 sheet:
+# ATK 26; one of your Adjacent units, +4 ATK while on the Field.
+func test_c181_solomon_tyrannical_exhausts_an_adjacent_unit_of_yours() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, 181, 0)
 	var guarded := TB.unit(m, 0, MAGE_WATER, 3)
-	TB.unit(m, 0, MAGE_FIRE, 1)                                  # not in Solomon's column
+	var beside := TB.unit(m, 0, MAGE_FIRE, 1)                    # adjacent, another column
+	TB.unit(m, 0, MAGE_FIRE, 2)                                  # not adjacent
 	var ap: int = 5
 	m.players[0]["ap"] = ap
 	assert_str(TB.ability(m, sol)).is_empty()
-	assert_array(_opts(m)).contains_exactly([guarded])
+	assert_array(_opts(m)).contains_exactly_in_any_order([guarded, beside])
 	TB.choose_uids(m, [guarded])
 	assert_str(m.cards[guarded]["zone"]).is_equal("exhaust")
 	assert_int(m.status_count(sol, "eternal")).is_equal(0)
-	assert_int(m.atk_of(sol)).is_equal(24 + 4)
+	assert_int(m.atk_of(sol)).is_equal(26 + 4)
 	assert_int(m.players[0]["ap"]).is_equal(ap)
 	assert_str(TB.ability(m, sol)).is_not_empty()                 # once per turn
 
 
 # 2026-11-18: the ability needs a unit behind Solomon (Protecting); being Protected is not enough. 2026-11-24: any
-# unit of yours in its column will do (in front of it too); it needs one.
-func test_c181_solomon_tyrannical_needs_a_unit_of_yours_in_its_column() -> void:
+# unit of yours in its column will do (in front of it too); it needs one. 2026-12-08 sheet: an Adjacent one.
+func test_c181_solomon_tyrannical_needs_an_adjacent_unit_of_yours() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, 181, 3)                             # back row, protected by the unit in front
 	TB.unit(m, 0, MAGE_WATER, 0)
 	assert_str(TB.ability(m, sol)).is_empty()
 	var m2 := TB.make()
-	var sol2 := TB.unit(m2, 0, 181, 0)                           # front row, nobody behind it
-	TB.unit(m2, 0, MAGE_WATER, 4)
+	var sol2 := TB.unit(m2, 0, 181, 0)                           # front row, no adjacent unit
+	TB.unit(m2, 0, MAGE_WATER, 5)
 	assert_str(TB.ability(m2, sol2)).is_not_empty()
 
 

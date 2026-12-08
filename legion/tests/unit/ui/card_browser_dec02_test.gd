@@ -256,3 +256,16 @@ func test_pool_browser_keeps_pool_order_and_filters() -> void:
 	b.set_query("zzzz-none")
 	assert_int(b.visible_count()).is_equal(0)
 	assert_bool(b._no_match.visible).is_true()
+
+
+## Owner, 8 Dec 2026: "in the card preview modal on card list we don't need to show what decks it's in".
+func test_card_list_details_do_not_name_the_decks_holding_the_card() -> void:
+	# Arrange: a saved deck holding two copies of Soul's base card
+	DeckStore.save_deck("Zz Usage Probe", [SOUL, SOUL])
+	var s := _list()
+	# Act
+	var ins := s.inspect_card(SOUL)
+	# Assert
+	assert_str(ins.pips().mode).is_equal("owned")
+	assert_str(ins.pips().suffix).is_empty()
+	DeckStore.delete_deck("Zz Usage Probe")

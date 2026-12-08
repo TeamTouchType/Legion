@@ -148,7 +148,7 @@ func test_c135_rider_gives_its_dragon_ten_atk_and_ten_def() -> void:
 func test_c040_alasdair_transforms_into_the_invoker_and_the_invoker_is_not_collectible() -> void:
 	assert_int(CardDB.transforms_into(INVENTOR)).is_equal(INVOKER)
 	assert_bool(CardDB.is_collectible(INVOKER)).is_false()
-	assert_str(String(CardDB.get_def(INVENTOR)["transform"])).is_equal("If you Fusion Summon: you can Transform this Unit.")
+	assert_str(String(CardDB.get_def(INVENTOR)["transform"])).is_equal("If you Fusion Summon: you can Transform this unit.")   # 2026-12-08 sheet
 
 
 # @cards 40

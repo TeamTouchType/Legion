@@ -274,7 +274,7 @@ func _g01_save_and_leave() -> void:
 	await _wait(0.5)
 	await _shot("07_host_quit_dialog")
 	var hd := screen.menu.dialog()
-	_check("G01 host dialog explains Resume on the main menu", hd != null and screen.menu.save_text().contains("Resume"), screen.menu.save_text())
+	_check("G01 host dialog offers Save and quit", hd != null and hd.button_for("Save and quit") != null, "")
 	screen.menu.close_dialog()          # pressing Save and quit would end this run: send it directly
 	host.local_seat.send({"t": "suspend"})
 	await _until(func(): return client.host_suspended, 4.0)

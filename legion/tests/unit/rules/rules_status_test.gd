@@ -85,6 +85,22 @@ func test_debilitated_unit_cannot_be_sacrificed() -> void:
 	assert_str(m.validate(0, {"t": "sacrifice", "uid": u})).is_equal("Debilitated units cannot be sacrificed.")
 
 
+## Owner, 8 Dec 2026: "debilitate should not stop you tributing any more, just stop sacrifice/effects". A Debilitated
+## unit with the Runes an Arcane unit needs is offered as its material (it was left out).
+func test_debilitated_unit_can_be_tributed_for_an_arcane_summon() -> void:
+	# Arrange: Noble Arthur (222, 1 Arcane) in the Extra Deck; a Debilitated unit with 1 Rune
+	var m := TB.make()
+	var arthur := TB.card(m, 0, 222, "extra")
+	var u := TB.unit(m, 0, TB.WATER, 0)
+	m.apply_status(u, "rune", 1)
+	m.apply_status(u, "debilitate", 1)
+	# Act
+	var mats: Array = m._arcane_materials(0, arthur)
+	# Assert: a material, and still never sacrificed
+	assert_array(mats).contains([u])
+	assert_str(m.validate(0, {"t": "sacrifice", "uid": u})).is_equal("Debilitated units cannot be sacrificed.")
+
+
 func test_unit_leaving_field_resets_stats_but_keeps_persistent_cost() -> void:
 	var m := TB.make()
 	var u := TB.unit(m, 0, 13, 0)        # Chaos Witch (cost 3; Shen, the old fixture, is a Spirit since 2026-11-17)

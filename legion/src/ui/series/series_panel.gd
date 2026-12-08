@@ -47,6 +47,20 @@ func _init(best_of: int = 3, orbit: bool = true, gap: int = 22) -> void:
 	box.add_child(bottom)
 
 
+## Owner, 8 Dec 2026: the draft's series header takes less height (a smaller dial and player rows), so the drafted
+## cards under it get more room.
+const COMPACT_DIAL := 92.0
+const COMPACT_GAP := 10
+
+
+## The compact header (COMPACT_DIAL, SeriesPlayerRow.compact) for the draft page; call after adding the players.
+func make_compact() -> void:
+	dial.set_px(COMPACT_DIAL)
+	box.add_theme_constant_override("separation", COMPACT_GAP)
+	for r in players:
+		(r as SeriesPlayerRow).compact = true
+
+
 ## Adds a node above the spacer (after what is already there).
 func add_item(c: Control) -> Control:
 	box.add_child(c)

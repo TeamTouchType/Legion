@@ -246,18 +246,17 @@ func test_p17_p19_your_deck_groups_main_and_extra_without_tags() -> void:
 	var gs: GameScreen = r[1]
 	# Act
 	await _complete(host, gs)
-	# Assert
+	# Assert: owner, 8 Dec 2026: the deck is in the right panel (Your draft), grouped Main / Extra, as while drafting;
+	# the centre pane holds the basic unit and the bonus card, and no tags or counts.
 	var pane := _find(gs, "DraftComplete") as Control
-	var main := pane.find_child("MainDeck", true, false) as Control
-	assert_object(main).is_not_null()
-	assert_object(main.find_child("Header", true, false) as GiltSection).is_not_null()
-	var extra := pane.find_child("ExtraDeck", true, false) as Control
-	if extra != null:
-		assert_str((extra.find_child("Header", true, false) as GiltSection).title.text).is_equal("EXTRA DECK")
+	var grid := _find(gs, "YourDraft") as DeckCardGrid
+	assert_object(grid).is_not_null()
+	assert_object(grid.header("main")).is_not_null()
+	if grid.sections.has("extra") and grid.total("extra") > 0:
+		assert_str(grid.header("extra").title.text).is_equal("EXTRA DECK")
+	assert_object(pane.find_child("MainDeck", true, false)).is_null()
 	assert_object(pane.find_child("DraftedCounts", true, false)).is_null()
 	assert_array(pane.find_children("*", "GiltTag", true, false)).is_empty()
-	# No second copy of the deck at the right while Your Deck shows it.
-	assert_object(_find(gs, "YourDraft")).is_null()
 
 
 # ---------------------------------------------------------------- P18

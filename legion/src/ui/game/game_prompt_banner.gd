@@ -1268,7 +1268,7 @@ func _render_banner() -> void:
 	var declare := {} if pick else declare_cards(pd)
 	if type_choice and not pick:
 		row = type_grid
-	elif not pick and (String(pd["kind"]) in LIST_KINDS or _has_decline(pd) or String(pd["kind"]) == "stance" or (pd.get("options", []) as Array).size() > 4):
+	elif not pick and (String(pd["kind"]) in LIST_KINDS or _has_decline(pd) or String(pd["kind"]) == "stance" or (pd.get("options", []) as Array).size() > 4 or has_long_option(pd)):
 		row = banner_list
 	var responders := 0
 	for o in pd["options"]:
@@ -1422,6 +1422,11 @@ static func declare_cards(pd: Dictionary) -> Dictionary:
 		var l := String(o.get("label", ""))
 		if is_decline(l):
 			continue
+		# Owner bug, 8 Dec 2026: the engine names the card in the chooser's deck (`card`: the Fire Basic Mage, not the
+		# Water one that the name lookup finds first).
+		if o.get("card") is Dictionary and not (o["card"] as Dictionary).is_empty():
+			out[int(o["i"])] = o["card"]
+			continue
 		if not by_name.has(l):
 			return {}
 		out[int(o["i"])] = MatchView.def_view(int(by_name[l]))
@@ -1476,6 +1481,20 @@ static func pair_fits(pair: BoxContainer, inner_w: float) -> bool:
 
 ## A full-width row button of the option list (G03): its label wraps instead of widening the panel
 ## (O5: no tooltip; the label is the whole answer).
+## Owner, 8 Dec 2026: an option label longer than this (Heretic of Divine Pantheon's "Apply 1 Retain to a card in
+## Hand") made its button wider than the prompt; such a choice lists its options one per row, wrapping.
+const LONG_OPTION_CHARS := 18
+
+
+## True when an option of `pd` (declines aside) has a label longer than LONG_OPTION_CHARS.
+static func has_long_option(pd: Dictionary) -> bool:
+	for o in pd.get("options", []):
+		var l := String(o.get("label", ""))
+		if not is_decline(l) and l.length() > LONG_OPTION_CHARS:
+			return true
+	return false
+
+
 static func list_button(b: Button, _full: String = "") -> void:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

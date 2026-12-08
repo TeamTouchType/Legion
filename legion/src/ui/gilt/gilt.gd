@@ -41,11 +41,11 @@ const TYPE_COLORS := {
 	"Water": Color("5aa8e6"), "Fire": Color("e8564a"), "Earth": Color("7db860"), "Lightning": Color("ebc64c"),
 	"Light": Color("f3e3ae"), "Dark": Color("a77ce6"), "Physical": Color("cfc8bc"), "": Color("8a8072"),
 }
-## Category colours of card parts and chips (owner, 5 Dec): units gold; Spell green, Trap red, Power light
-## blue, Spirit white; owner, 7 Dec 2026 (G9): Fusion purple, Arcane blue (the two swapped).
+## Category colours of card parts and chips (owner, 5 Dec): units gold; Spell green, Trap red, Spirit white;
+## owner, 7 Dec 2026 (G9): Fusion purple; owner, 8 Dec 2026: Power dark blue, Arcane light blue (the two swapped).
 const CATEGORY_COLORS := {
-	"basic_unit": GOLD, "unit": GOLD, "spell": Color("3fb360"), "trap": Color("d0483c"), "power": Color("6ec6f0"),
-	"fusion": Color("9b5fe6"), "arcane": Color("4668de"), "spirit": Color("e8eaf0"), "extra": Color("4668de"),
+	"basic_unit": GOLD, "unit": GOLD, "spell": Color("3fb360"), "trap": Color("d0483c"), "power": Color("4668de"),
+	"fusion": Color("9b5fe6"), "arcane": Color("6ec6f0"), "spirit": Color("e8eaf0"), "extra": Color("4668de"),
 }
 ## Rules section colours and icons (giltlib RCOL), by section kind.
 const SECTION_STYLE := {

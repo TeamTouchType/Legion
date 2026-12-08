@@ -458,5 +458,10 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 					change_hp(q, -(av - dv), " (Pierce)")
 		elif av < dv:
 			change_hp(p, -(dv - av), " (battle)")
+	# 2026-12-08 sheet (Muscle of the Marked Claw 198): "If this Unit's Attack does not Destroy the Attacked Unit": the
+	# battle was fought and the attacked unit is still on the Field (lost, tied without destruction, or saved by
+	# Eternal / a guard). Only while the attacker is still on the Field to gain from it.
+	if unit_on_field(target) and unit_on_field(a):
+		emit("attack_not_destroyed", {"self": a, "target": target, "ctl": p, "player": active})
 	_apply_burn(a, p, burn_before)
 	return R.CONT

@@ -431,6 +431,9 @@ func test_c165_saviour_defcon_1_answers_big_summon() -> void:
 	var ally := TB.card(m, 0, 38, "spent")                  # The Lone Warrior, 24 ATK: not eligible
 	var ok := TB.card(m, 0, 28, "spent")                    # Guardian of the Forest, 12 ATK
 	TB.summon(m, 1, 79, 2)                                  # Akakaiju 26 ATK
+	# 2026-12-08 sheet: Akakaiju's On Summon may now ask to apply 1 Infiltrate to any unit: declined here.
+	if String(m.pending.get("prompt", "")).contains("Infiltrate"):
+		CF.decline(m)
 	TB.choose(m, ["Activate Saviour Appears"])
 	var opts: Array = m.pending["options"].map(func(o): return o["v"])
 	assert_bool(ally in opts).is_false()

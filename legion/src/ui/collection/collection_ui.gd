@@ -7,10 +7,11 @@ extends RefCounted
 ## Display only: nothing here reads or changes game state.
 
 ## The top bar's tabs (owner, 5 Dec: the card list and the deck list; no Codex). Owner DL1 (7 Dec 2026): they
-## read "Cards" and "Decks" (the main menu item that opens them is now "Collection").
-const TABS := ["Cards", "Decks"]
-const TAB_COLLECTION := 0
-const TAB_DECKS := 1
+## read "Cards" and "Decks" (the main menu item that opens them is now "Collection"). Owner, 8 Dec 2026: Decks on the
+## left, Cards on the right.
+const TABS := ["Decks", "Cards"]
+const TAB_COLLECTION := 1
+const TAB_DECKS := 0
 ## Content left edge and top of the filter row in the 1600 x 1000 frame (the designs' 48 / 98).
 const LEFT := 48.0
 const TOP := 98.0

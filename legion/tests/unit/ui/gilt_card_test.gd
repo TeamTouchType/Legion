@@ -31,8 +31,8 @@ func test_category_parts_are_tinted_and_units_stay_gold() -> void:
 
 
 func test_owner_category_colours() -> void:
-	# Owner, 5 Dec 2026: Spell green, Trap red, Power light blue, Spirit white, Units gold; owner, 7 Dec 2026
-	# (G9): Fusion purple, Arcane blue (swapped).
+	# Owner, 5 Dec 2026: Spell green, Trap red, Spirit white, Units gold; owner, 7 Dec 2026 (G9): Fusion purple;
+	# owner, 8 Dec 2026: Power dark blue, Arcane light blue (the two swapped).
 	assert_object(Gilt.category_color("unit")).is_equal(Gilt.GOLD)
 	var trap := Gilt.category_color("trap")
 	assert_bool(trap.r > trap.g and trap.r > trap.b).is_true()
@@ -40,11 +40,40 @@ func test_owner_category_colours() -> void:
 	assert_bool(spell.g > spell.r and spell.g > spell.b).is_true()
 	var power := Gilt.category_color("power")
 	var arcane := Gilt.category_color("arcane")
-	assert_bool(power.b > power.r and arcane.b > arcane.r and arcane.b > arcane.g).is_true()
-	assert_float(power.get_luminance()).is_greater(arcane.get_luminance())   # light blue vs dark blue
+	assert_bool(power.b > power.r and power.b > power.g and arcane.b > arcane.r).is_true()
+	assert_float(arcane.get_luminance()).is_greater(power.get_luminance())   # light blue vs dark blue
+	assert_float(UIStyle.CATEGORY_COLORS["arcane"].get_luminance()).is_greater(UIStyle.CATEGORY_COLORS["power"].get_luminance())
 	var fusion := Gilt.category_color("fusion")
 	assert_bool(fusion.b > fusion.g and fusion.r > fusion.g).is_true()   # purple
 	assert_float(Gilt.category_color("spirit").s).is_less(0.1)   # white
+
+
+## The mean colour of the opaque pixels of `t`.
+func _ink(t: Texture2D) -> Color:
+	var img := t.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var sum := Color(0, 0, 0, 0)
+	var n := 0
+	for y in range(0, img.get_height(), 3):
+		for x in range(0, img.get_width(), 3):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.8:
+				sum += Color(c.r, c.g, c.b, 0.0)
+				n += 1
+	return Color(sum.r / n, sum.g / n, sum.b / n) if n > 0 else Color.BLACK
+
+
+func test_power_frames_are_darker_blue_than_arcane_frames() -> void:
+	# Owner, 8 Dec 2026: Power cards dark blue, Arcane cards light blue (the border, name banner and category line
+	# pictures are tinted per category by tools/card_parts/build_card_parts.py).
+	for base in ["border", "name_bg", "category_line"]:
+		# Arrange
+		var power := _ink(Gilt.part_for(base, "power"))
+		var arcane := _ink(Gilt.part_for(base, "arcane"))
+		# Act / Assert
+		assert_float(arcane.get_luminance()).override_failure_message("%s: arcane %s not lighter than power %s" % [base, arcane, power]).is_greater(power.get_luminance())
 
 
 func test_every_race_and_type_in_the_database_has_an_icon() -> void:

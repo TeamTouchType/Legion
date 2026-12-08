@@ -17,6 +17,14 @@ func _init(p_best_of: int = 3, p_px: float = 150.0, p_orbit: bool = true) -> voi
 	custom_minimum_size = Vector2(px + 24.0, px + 24.0) if orbit else Vector2(px, px)
 
 
+## Resizes the dial to `p_px` (SeriesPanel.make_compact).
+func set_px(p_px: float) -> void:
+	px = p_px
+	custom_minimum_size = Vector2(px + 24.0, px + 24.0) if orbit else Vector2(px, px)
+	update_minimum_size()
+	queue_redraw()
+
+
 func _draw() -> void:
 	var c := size / 2.0
 	var r := px / 2.0
@@ -37,7 +45,7 @@ func _draw() -> void:
 		for d in [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]:
 			GiltDraw.diamond(self, c + d * (r + 1.0), 10.0)
 	var lf := Gilt.label_font(3.0)
-	var lfs := 12
+	var lfs := 12 if px >= 120.0 else 10
 	var lw := lf.get_string_size("BEST OF", HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
 	# "BEST OF" 38 px below the dial's top at 150 px (32 at 132): its glyph top, so add the ascent.
 	var ly := c.y - r + px * 0.253 + lf.get_ascent(lfs)

@@ -238,8 +238,9 @@ func _refresh_context() -> void:
 			var dn := String(_opts.get("deck_name", ""))
 			_pips.suffix = ("  ·  %d in %s" % [n, dn]) if n > 0 and dn != "" else (("  ·  %d in deck" % n) if n > 0 else "")
 		else:
+			# Owner, 8 Dec 2026: the card list's details do not name the decks holding the card (was usage_suffix).
 			_pips.set_owned(PlayerProfile.owned_count(id))
-			_pips.suffix = usage_suffix(id)
+			_pips.suffix = ""
 		_pips.queue_redraw()
 	if _add != null:
 		var can: bool = id >= 0 and not CardBrowser.is_transform_only(id)
@@ -248,7 +249,8 @@ func _refresh_context() -> void:
 		_add.disabled = not can
 
 
-## " · 2 in Embers of Drakmoor" (one saved deck holds it), " · in 3 decks", or "" (none).
+## " · 2 in Embers of Drakmoor" (one saved deck holds it), " · in 3 decks", or "" (none). Not shown since the owner's
+## 8 Dec 2026 feedback; kept for callers outside the card list.
 static func usage_suffix(id: int) -> String:
 	var hits: Array = []
 	for dk in DeckStore.list():

@@ -50,6 +50,40 @@ static func attack_impact_at() -> float:
 	return 0.0 if UIStyle.reduce_motion else ATTACK_WIND + ATTACK_LUNGE
 
 
+## Owner, 8 Dec 2026: a unit moving zone (Nimble) slides from its old zone to its new one over MOVE_S (before
+## UIStyle.dur), lifted a little and glowing in Nimble's colour; reduced motion: the glow alone.
+const MOVE_S := 0.45
+const MOVE_GLOW := Color("6ff0e0")
+
+
+## Move event `from` -> `at` ({p, zone, slot}): the card now in `at` slides there from `from`'s zone.
+func move(from: Dictionary, at: Dictionary) -> void:
+	var it: Dictionary = _fx.screen.fx_slot_item(int(at["p"]), String(at.get("zone", "unit")), int(at["slot"]))
+	if it.is_empty():
+		return
+	var w: CardWidget = it["widget"]
+	var holder: Control = it["holder"]
+	_fx.unhide(w)
+	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
+	w.fx_glow = Color(MOVE_GLOW, 0.75)
+	if UIStyle.reduce_motion:
+		var tr := _fx.new_tween()
+		tr.tween_property(w, "fx_glow", Color(MOVE_GLOW, 0.0), 0.3)
+		tr.tween_callback(_fx.reset_widget.bind(w, holder))
+		return
+	var old_c: Vector2 = _fx.screen.fx_slot_global_rect(int(from["p"]), String(from.get("zone", "unit")), int(from["slot"])).get_center()
+	var new_c: Vector2 = holder.get_global_rect().get_center()
+	w.fx_offset = old_c - new_c
+	holder.z_index = UiLayers.FX_CARD
+	var tw := _fx.new_tween()
+	tw.set_parallel(true)
+	tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(MOVE_S)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(w, "scale", Vector2(1.06, 1.06), UIStyle.dur(MOVE_S * 0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(w, "scale", Vector2.ONE, UIStyle.dur(MOVE_S * 0.5)).set_delay(UIStyle.dur(MOVE_S * 0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.chain().tween_property(w, "fx_glow", Color(MOVE_GLOW, 0.0), UIStyle.dur(0.2))
+	tw.chain().tween_callback(_fx.reset_widget.bind(w, holder))
+
+
 ## A card arrives in its slot from the owner's hand anchor (summon / play).
 func arrive(p: int, zone: String, slot: int) -> void:
 	var it: Dictionary = _fx.screen.fx_slot_item(p, zone, slot)

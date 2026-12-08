@@ -45,13 +45,14 @@ func test_changed_cards_carry_the_new_sheet_text() -> void:
 	assert_int(int(lab["cost"])).is_equal(2)
 	assert_str(String(lab["once_per_turn"])).is_equal("You can Fusion Summon using your Units as Tribute.")
 	assert_str(String(CardDB.get_def(VENOM_INJECTION)["name"])).is_equal("Venom Injection")
+	# 2026-12-08 sheet: Solomon, Akiramari and Earthquake changed again (cards_db_update_2026_12_08_test.gd).
 	assert_str(String(CardDB.get_def(SOLOMON_TYRANT)["once_per_turn"])).is_equal(
-		"You can Exhaust one of your Units in this Column to make this Unit permanently gain +4 ATK.")
+		"You can Exhaust one of your Adjacent Units to make this Unit gain +4 ATK.")
 	var aki := CardDB.get_def(AKIRAMARI)
 	assert_str(String(aki["once_per_turn"])).is_equal(
-		"You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy an Adjacent Basic Unit to make this Unit gain +4 ATK/DEF.")
+		"You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy one of your Adjacent Basic Units to make this Unit gain +4 ATK/DEF.")
 	assert_str(String(aki["ongoing"])).is_empty()
-	assert_str(String(CardDB.get_def(EARTHQUAKE)["on_summon"])).is_equal("Change the Stance of an opponent's Unit.")
+	assert_str(String(CardDB.get_def(EARTHQUAKE)["on_summon"])).is_equal("Change one of your opponent's Units to Defence Stance.")
 
 
 # ------------------------------------------------------------ K1 Arcane Sanct
@@ -100,17 +101,18 @@ func test_c089_fusion_laboratory_fusion_summon_does_not_lose_ap() -> void:
 # ------------------------------------------------------------ K4 Solomon, the Tyrannical
 
 # @cards 181
-func test_c181_solomon_gains_a_permanent_4_atk_and_no_eternal() -> void:
+# 2026-12-08 sheet: ATK 26 and the +4 is no longer "permanently" (while on the Field).
+func test_c181_solomon_gains_4_atk_and_no_eternal() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, SOLOMON_TYRANT, 0)
 	var ally := TB.unit(m, 0, MAGE_WATER, 3)
 	assert_str(TB.ability(m, sol)).is_equal("")
 	assert_str(TB.choose_uids(m, [ally])).is_equal("")
 	assert_str(CF.zone(m, ally)).is_equal("exhaust")
-	assert_int(m.atk_of(sol)).is_equal(24 + 4)
+	assert_int(m.atk_of(sol)).is_equal(26 + 4)
 	assert_int(m.def_of(sol)).is_equal(20)
 	assert_int(m.status_count(sol, "eternal")).is_equal(0)
-	assert_str(str(m.stat_breakdown(sol)["parts"])).contains("permanent")
+	assert_str(str(m.stat_breakdown(sol)["parts"])).not_contains("permanent")
 
 
 # ------------------------------------------------------------ K5 Akiramari
@@ -192,12 +194,13 @@ func test_c104_earthquake_needs_an_opposing_unit() -> void:
 
 
 # @cards 104
+# 2026-12-08 sheet: to Defence Stance, so the chosen unit is one in Attack Stance.
 func test_c104_earthquake_changes_only_the_chosen_opposing_unit() -> void:
 	var m := TB.make()
 	var a := TB.unit(m, 1, MAGE_WATER, 0, "atk")
-	var b := TB.unit(m, 1, MAGE_WATER, 1, "def")
+	var b := TB.unit(m, 1, MAGE_WATER, 1, "atk")
 	TB.cast(m, 0, EARTHQUAKE)
 	assert_str(TB.choose_uids(m, [b])).is_equal("")
 	_answer_all(m)
-	assert_str(String(m.cards[b]["stance"])).is_equal("atk")
+	assert_str(String(m.cards[b]["stance"])).is_equal("def")
 	assert_str(String(m.cards[a]["stance"])).is_equal("atk")

@@ -124,27 +124,25 @@ func test_your_turn_text_keeps_its_full_size() -> void:
 
 # ---------------------------------------------------------------- D15
 
-func test_table_art_fills_the_room_left_of_the_panels_not_the_field_centre() -> void:
+## Owner, 8 Dec 2026: "The field background should fill the whole screen including behind the right panes, not
+## just the play space" (D15 of 7 Dec stopped it at the panels' edge).
+func test_table_art_fills_the_whole_window_behind_the_panels_too() -> void:
 	for sz in [BIG, SMALL]:
+		# Arrange
 		var free := GameBoardView.free_room(sz.x, sz.y)
-		assert_float(free.position.x).is_equal(0.0)
-		assert_float(free.end.x).is_equal_approx(sz.x - FieldGeo.SIDEBAR_W, 0.01)
+		# Act
 		var ar := GameBoardView.art_rect(free, TEX)
-		# Covers the whole free room (left edge at or past the screen's left, full height) ...
-		assert_bool(ar.grow(0.01).encloses(free)).is_true()
-		# ... its right edge on the panels' edge, so none of it is lost under them ...
-		assert_float(ar.end.x).is_equal_approx(free.end.x, 0.01)
+		# Assert: the room is the whole window and the art covers it, its own aspect kept
+		assert_object(free).is_equal(Rect2(Vector2.ZERO, sz))
+		assert_bool(ar.grow(0.01).encloses(Rect2(Vector2.ZERO, sz))).is_true()
 		assert_float(ar.size.x / ar.size.y).is_equal_approx(TEX.x / TEX.y, 0.001)
-		# ... and not centred on the field room any more (it moved left).
-		var field := FieldGeo.field_room(sz.x, sz.y)
-		assert_float(ar.get_center().x).is_less(field.get_center().x - 1.0)
 
 
 func test_board_lays_the_table_art_on_the_free_room() -> void:
 	await _attach(BIG)
 	var art: TextureRect = gs.board.table.get_child(0)
 	var r := Rect2(art.position, art.size)
-	assert_float(r.end.x).is_equal_approx(BIG.x - FieldGeo.SIDEBAR_W, 0.5)
+	assert_float(r.end.x).is_greater_equal(BIG.x - 0.5)   # 8 Dec 2026: under the right-hand panels too
 	assert_float(r.position.x).is_less_equal(0.01)
 	assert_float(r.position.y).is_less_equal(0.01)
 	assert_float(r.end.y).is_greater_equal(BIG.y - 0.01)

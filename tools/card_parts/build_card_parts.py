@@ -9,6 +9,8 @@ name_bg.png, category_line.png) without rebuilding those bases. The shipped base
 (built with `--override`), so a colour change (owner, 7 Dec 2026, G9: Fusion purple, Arcane blue) re-tints
 them rather than re-cropping the sources. 7 Dec 2026 build:
     build_card_parts.py --retint --only cost_gem_arcane,pennant,race,type
+8 Dec 2026 build (Power / Arcane swap; `tints` names no part, so only the tinted variants are written):
+    build_card_parts.py --retint --only tints
 
 Writes legion/assets/art/card_parts/:
 - trimmed parts (alpha bounding box): border, name_bg, category_line, cost_gem, cost_gem_fusion,
@@ -39,15 +41,15 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "legion", "assets", "art", "card_parts")
 
-# Owner, 5 Dec 2026: Spell green, Trap red, Power light blue, Spirit white; owner, 7 Dec 2026 (G9): Fusion
-# purple and Arcane blue (the two swapped). Values are Gilt.CATEGORY_COLORS (UIStyle's lifted for thin gilt
+# Owner, 5 Dec 2026: Spell green, Trap red, Spirit white; owner, 7 Dec 2026 (G9): Fusion purple; owner,
+# 8 Dec 2026: Power dark blue and Arcane light blue (the two swapped). Values are Gilt.CATEGORY_COLORS (UIStyle's lifted for thin gilt
 # lines: a 1 px line in the darker UIStyle blue vanishes).
 TINTS = {
     "spell": (63, 179, 96),
     "trap": (208, 72, 60),
-    "power": (110, 198, 240),
+    "power": (70, 104, 222),
     "fusion": (155, 95, 230),
-    "arcane": (70, 104, 222),
+    "arcane": (110, 198, 240),
     "spirit": (232, 234, 240),
 }
 TINTED_PARTS = ["border", "name_bg", "category_line"]

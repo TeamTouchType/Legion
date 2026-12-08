@@ -109,12 +109,14 @@ func test_c077_radablast_gains_a_rune_whenever_a_spell_is_activated() -> void:
 
 
 ## 2026-11-17: Loak debilitates the column foe (was Eternal) and copies its ATK/DEF, not its Race.
-func test_c019_shapeshifter_loak_copies_column_foes_stats_and_debilitates_it() -> void:
+## 2026-12-08 sheet: 1 Curse (was Debilitate).
+func test_c019_shapeshifter_loak_copies_column_foes_stats_and_curses_it() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, 37, 0)            # Solomon, the Captain 20/20 Warrior (2026-11-24)
 	var loak := TB.summon(m, 0, 19, 0)
 	TB.choose_uids(m, [foe])                   # sole column foe: still chosen by the player
-	assert_int(m.status_count(foe, "debilitate")).is_equal(1)
+	assert_int(m.status_count(foe, "curse")).is_equal(1)
+	assert_int(m.status_count(foe, "debilitate")).is_equal(0)
 	assert_int(m.status_count(foe, "eternal")).is_equal(0)
 	assert_int(m.atk_of(loak)).is_equal(20)
 	assert_int(m.def_of(loak)).is_equal(20)
@@ -550,14 +552,16 @@ func test_c078_abraxus_medics_debilitates_poisons_and_recovers_dragon() -> void:
 
 
 ## 2026-11-24: On Summon it can change the Stance of an opponent's Unit in its column (was: destroy a Water Unit).
-func test_c079_akakaiju_changes_the_stance_of_a_column_foe() -> void:
+## 2026-12-08 sheet: On Summon it can apply 1 Infiltrate to a Unit instead.
+func test_c079_akakaiju_infiltrates_a_unit_on_summon() -> void:
 	var m := TB.make()
 	var water := TB.unit(m, 1, TB.WATER, 0)
-	TB.unit(m, 1, TB.FIRE, 1)
+	var fire := TB.unit(m, 1, TB.FIRE, 1)
 	TB.summon(m, 0, 79, 0)
-	TB.choose_uids(m, [water])                  # only column foe: still chosen by the player
+	TB.choose_uids(m, [fire])                   # any unit, not only the column foe
 	assert_str(m.cards[water]["zone"]).is_equal("unit")
-	assert_str(String(m.cards[water]["stance"])).is_equal("def")
+	assert_int(m.status_count(fire, "infiltrate")).is_equal(1)
+	assert_str(String(m.cards[water]["stance"])).is_equal("atk")
 
 
 func test_c099_anduras_moves_unit_from_spent_to_draw() -> void:

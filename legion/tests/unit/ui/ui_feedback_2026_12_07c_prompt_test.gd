@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## close button, where a pick answers like the list's own) and D4 (a left click on the field never cancels
 ## the pending choice; Esc and right-click still do). On the real GameScreen bound to a local host.
 
-const TARGET_UNIT := 172    # Tyde, ability: Apply 1 Debilitate to a unit (a cancellable board pick)
+const TARGET_UNIT := 71     # Faerie Flight, ability: Apply 1 Nimble to a unit (a cancellable board pick; Tyde's was until the 2026-12-08 sheet)
 
 var host: LocalHost
 var gs: GameScreen
@@ -116,7 +116,7 @@ func _push_click(at: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	gs.skip_effects()
 
 
-## Opens Tyde's targeted ability (a cancellable board pick on the real engine); returns its pending id.
+## Opens Faerie Flight's targeted ability (a cancellable board pick on the real engine); returns its pending id.
 func _open_target_pick() -> int:
 	var u := TB.unit(m, me, TARGET_UNIT, 0)
 	TB.unit(m, 1 - me, TB.WATER, 1)
@@ -126,7 +126,7 @@ func _open_target_pick() -> int:
 	for a in gs.mv.get("actions", []):
 		if String(a["t"]) == "ability" and int(a.get("uid", -1)) == u and a["ok"]:
 			act = a
-	assert_bool(act.is_empty()).override_failure_message("no Debilitate ability offered").is_false()
+	assert_bool(act.is_empty()).override_failure_message("no targeted ability offered").is_false()
 	gs.action_row.run_action(u, act)
 	gs.skip_effects()
 	await await_idle_frame()

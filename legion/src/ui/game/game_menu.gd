@@ -590,7 +590,8 @@ func confirm_forfeit(quit: bool) -> void:
 			ConfirmDialog.choice("Abandon and %s" % verb, func(): _leave(quit, "forfeit_series"), "danger"),
 			ConfirmDialog.choice("Keep playing")])
 	elif bool(gs.view.get("at_checkpoint", false)):
-		_choices("Leave the series?", save_text(), [
+		# Owner (8 Dec 2026): between duels too the dialog is its title and buttons, no explanation.
+		_choices("Leave the series?", "", [
 			ConfirmDialog.choice("Save and %s" % verb, func(): _save_and_leave(quit), "primary"),
 			ConfirmDialog.choice("Forfeit and %s" % verb, func(): _leave(quit, "forfeit_series"), "danger"),
 			ConfirmDialog.choice("Keep playing")])
@@ -599,16 +600,6 @@ func confirm_forfeit(quit: bool) -> void:
 		_choices(FORFEIT_TITLE, "", [
 			ConfirmDialog.choice("Forfeit and %s" % verb, func(): _leave(quit, "forfeit_series"), "danger"),
 			ConfirmDialog.choice("Keep playing")])
-
-
-## The Save and quit explanation for this kind of series (G01).
-func save_text() -> String:
-	var tail := " Forfeiting ends the series now as a loss."
-	if not gs.is_network():
-		return "The series is saved here, so you can resume it later from Resume on the main menu." + tail
-	if gs.view.get("net", {}).get("is_host", false):
-		return "The series is saved on this computer. Resume it later from Resume on the main menu, and your opponent can join again to continue." + tail
-	return "The series is saved on the host's computer. When %s resumes it, join their game again to continue." % String(gs.view["names"][0]) + tail
 
 
 ## Save and quit / leave. Online the other player can start the next duel while this dialog is

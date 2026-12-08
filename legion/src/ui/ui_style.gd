@@ -50,20 +50,20 @@ const GOLD_GRAIN := 0.07
 const BUTTON_SHEEN := 0.1
 const BACKDROP_GRAIN := 0.85
 const BACKDROP_TILE := 640.0
-const ZONE_TINT := {"unit": Color("3b2a1a"), "trap": Color("3a1c1c"), "power": Color("1c2a3d")}
+const ZONE_TINT := {"unit": Color("3b2a1a"), "trap": Color("3a1c1c"), "power": Color("1a2142")}
 
 const TYPE_COLORS := {
 	"Water": Color("3f86d6"), "Fire": Color("d4533a"), "Earth": Color("5fae3c"),
 	"Lightning": Color("e0bd32"), "Light": Color("f0e4b0"), "Dark": Color("7e4fb5"),
 	"Physical": Color("98979a"), "": Color("5b5a58"),
 }
-## Card-kind colours (user decision 2026-10-16): Trap red, Power light blue, Unit brown, Spell green, Spirit
-## grey; owner, 7 Dec 2026 (G9): Fusion purple and Arcane dark blue (the two swapped). Used on card frames,
+## Card-kind colours (user decision 2026-10-16): Trap red, Unit brown, Spell green, Spirit grey; owner, 7 Dec
+## 2026 (G9): Fusion purple; owner, 8 Dec 2026: Power dark blue and Arcane light blue (the two swapped). Used on card frames,
 ## pills, the deck builder and the game log. "extra" (the Extra deck group) keeps its own blue.
 const CATEGORY_COLORS := {
 	"basic_unit": Color("7a5636"), "unit": Color("8b5a2b"), "spell": Color("2e9e48"),
-	"trap": Color("c8352e"), "power": Color("6ec6f0"), "fusion": Color("8e4fd0"),
-	"arcane": Color("2747a8"), "spirit": Color("9a9ca3"),
+	"trap": Color("c8352e"), "power": Color("2747a8"), "fusion": Color("8e4fd0"),
+	"arcane": Color("6ec6f0"), "spirit": Color("9a9ca3"),
 	"extra": Color("2747a8"),
 }
 const CATEGORY_NAMES := {
@@ -71,8 +71,8 @@ const CATEGORY_NAMES := {
 	"fusion": "Fusion Unit", "arcane": "Arcane Unit", "spirit": "Spirit Unit",
 	"extra": "Extra Deck",       # F03-11: the combined Fusion/Arcane/Spirit reward and draft group
 }
-## Cost-kind colours (G9, 7 Dec 2026: Fusion purple, Arcane blue).
-const COST_COLORS := {"ap": Color("f2b544"), "arcane": Color("5a7fe0"), "spirit": Color("b4b6bc"), "fusion": Color("a874e0")}
+## Cost-kind colours (G9, 7 Dec 2026: Fusion purple; 8 Dec 2026: Arcane light blue).
+const COST_COLORS := {"ap": Color("f2b544"), "arcane": Color("7fd0f5"), "spirit": Color("b4b6bc"), "fusion": Color("a874e0")}
 const STATUS_SHORT := {
 	"retain": "RET", "reveal": "REV", "eternal": "ETR", "burn": "BRN", "pierce": "PRC", "cleanse": "CLN",
 	"paralyse": "PAR", "medic": "MED", "curse": "CRS", "poison": "PSN", "infiltrate": "INF", "blind": "BLD",

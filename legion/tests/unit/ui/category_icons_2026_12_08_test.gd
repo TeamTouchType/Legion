@@ -1,10 +1,16 @@
 extends GdUnitTestSuite
 ## Owner, 8 Dec 2026: the category icons are the owner's own pictures (~/Pictures/legion/card-elements/category-icons,
 ## baked by tools/bake_category_icons.py), the same size everywhere: every icon a 256 px square whose drawn glyph
-## spans 208 px on its longer side, centred; the draft's category banners and rows show them in their own colours.
+## is GLYPH_H px tall, centred; the draft's category banners and rows show them in their own colours.
+## Owner, 8 Dec 2026 (later): the icons other than the units were too small; they are all the same height now. An icon
+## too wide for the square at that height (the trap) spans the full width instead.
 
 const SIDE := 256
-const GLYPH_PX := 208
+const GLYPH_H := 200
+## Owner, 8 Dec 2026 (later): the spell icon still looked smaller: most of its height is the star's thin points, so it
+## is drawn OPTICAL times taller than the others (tools/bake_category_icons.py OPTICAL; the most its square allows) with
+## its strokes a little thicker (THICKEN), to match their visible bodies ("definitely smaller than the swords").
+const OPTICAL := {"spell": 1.28}
 const CATS := ["unit", "basic_unit", "spell", "trap", "power", "fusion", "arcane", "spirit"]
 
 
@@ -22,7 +28,7 @@ func _alpha_box(img: Image) -> Rect2i:
 	return r
 
 
-func test_every_category_icon_is_the_same_size_and_centred() -> void:
+func test_every_category_icon_is_the_same_height_and_centred() -> void:
 	for c in CATS:
 		# Arrange
 		var img := _image(CardIcons.category(c))
@@ -30,7 +36,11 @@ func test_every_category_icon_is_the_same_size_and_centred() -> void:
 		var box := _alpha_box(img)
 		# Assert
 		assert_vector(Vector2(img.get_size())).override_failure_message("%s is not %d px square" % [c, SIDE]).is_equal(Vector2(SIDE, SIDE))
-		assert_int(maxi(box.size.x, box.size.y)).override_failure_message("%s glyph spans %s" % [c, box.size]).is_between(GLYPH_PX - 2, GLYPH_PX + 2)
+		var want := roundi(GLYPH_H * float(OPTICAL.get(c, 1.0)))
+		if box.size.x >= SIDE - 2:
+			assert_int(box.size.y).override_failure_message("%s glyph spans %s" % [c, box.size]).is_greater(GLYPH_H * 85 / 100)
+		else:
+			assert_int(box.size.y).override_failure_message("%s glyph spans %s" % [c, box.size]).is_between(want - 2, want + 2)
 		var off := Vector2(box.get_center()) - Vector2(SIDE, SIDE) / 2.0
 		assert_float(off.length()).override_failure_message("%s off centre by %s" % [c, off]).is_less(3.0)
 

@@ -90,7 +90,9 @@ func test_modal_cost_box_sits_beside_atk_def_with_the_card_cost() -> void:
 	var cb := boxes[2] as CardStatBox
 	assert_str(cb.value_text()).is_equal(str(int(d["cost"])))
 	assert_object(cb.glyph).is_same(Gilt.part("cost_gem"))
-	assert_object(cb.tint).is_equal(UIStyle.COST_COLORS["ap"])
+	# Owner, 8 Dec 2026: the number sits in the gem in the card's ink (it stood beside the gem in AP gold before)
+	assert_bool(cb.value_in_glyph).is_true()
+	assert_object(cb.tint).is_equal(GiltCardFace.COST_INK)
 	assert_bool(cb.show_base).is_false()
 	for t in _tags(info):
 		assert_str((t as GiltTag).icon_name).is_not_equal("gem")
@@ -101,7 +103,8 @@ func test_modal_cost_box_wears_the_arcane_and_spirit_gems() -> void:
 		var cb := _cost_box(_info(MatchView.def_view(int(pair[0])))) as CardStatBox
 		assert_object(cb).is_not_null()
 		assert_object(cb.glyph).is_same(Gilt.part("cost_gem_" + String(pair[1])))
-		assert_object(cb.tint).is_equal(UIStyle.COST_COLORS[pair[1]])
+		assert_bool(cb.value_in_glyph).is_true()
+		assert_object(cb.tint).is_equal(GiltCardFace.cost_ink(MatchView.def_view(int(pair[0]))))
 		assert_str(cb.value_text()).is_equal(CardFaceParts.cost_text(MatchView.def_view(int(pair[0]))))
 
 
@@ -160,7 +163,8 @@ func test_pane_cost_box_shows_the_card_cost_with_its_gem() -> void:
 	var cb := _cost_box(p)
 	assert_object(cb).is_not_null()
 	assert_str((cb.find_child("Value", true, false) as Label).text).is_equal(str(int(CardDB.get_def(id)["cost"])))
-	assert_object((cb.find_child("Value", true, false) as Label).get_theme_color("font_color")).is_equal(UIStyle.COST_COLORS["ap"])
+	# Owner, 8 Dec 2026: the number sits in the gem, in the card's ink (it stood beside the gem in gold before)
+	assert_object((cb.find_child("Value", true, false) as Label).get_theme_color("font_color")).is_equal(GiltCardFace.COST_INK)
 	assert_object((cb.find_child("Gem", true, false) as TextureRect).texture).is_same(Gilt.part("cost_gem"))
 	for t in _tags(p):
 		assert_str((t as GiltTag).icon_name).is_not_equal("gem")
@@ -173,6 +177,24 @@ func test_pane_spell_shows_a_cost_box_and_fusion_none() -> void:
 	assert_object(_cost_box(_pane(MatchView.def_view(FUSION_ID)))).is_null()
 	var a := _pane(MatchView.def_view(ARCANE_ID))
 	assert_object((_cost_box(a).find_child("Gem", true, false) as TextureRect).texture).is_same(Gilt.part("cost_gem_arcane"))
+
+
+func test_pane_cost_number_sits_inside_its_gem_for_ap_arcane_and_spirit() -> void:
+	# Owner, 8 Dec 2026: "cost on the details modal/right pane should have the number in the gem like on the
+	# card, same for arcane and spirit".
+	for id in [_ap_unit_id(), ARCANE_ID, SPIRIT_ID]:
+		# Arrange
+		var v := MatchView.def_view(id)
+		var p := _pane(v)
+		# Act
+		var cb := _cost_box(p)
+		var gem := cb.find_child("Gem", true, false) as TextureRect
+		var val := cb.find_child("Value", true, false) as Label
+		# Assert
+		assert_object(val.get_parent()).override_failure_message("card %d: the number is not in the gem" % id).is_same(gem)
+		assert_int(val.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_CENTER)
+		assert_str(val.text).is_equal(GiltCardFace.cost_label(v))
+		assert_object(val.get_theme_color("font_color")).is_equal(GiltCardFace.cost_ink(v))
 
 
 # ------------------------------------------------------------------ D8: keywords in both

@@ -6,13 +6,14 @@ extends SpecialOps
 
 func _fusion_pool(p: int, sources: Array) -> Array:
 	var pool := []
+	# Owner, 8 Dec 2026: a Debilitated unit can be Tributed (Debilitate stops only sacrifice and effects).
 	if "field" in sources:
-		pool += field_units(p).filter(func(u): return not is_debilitated(u))
+		pool += field_units(p)
 	# 2026-11-17 (Tag Team - S): "colN" = the units in column N (resolved from "column" by _fusion_sources).
 	for src in sources:
 		if String(src).begins_with("col") and String(src) != "column":
 			var col := int(String(src).substr(3))
-			pool += field_units(p).filter(func(u): return not is_debilitated(u) and column_of(u) == col)
+			pool += field_units(p).filter(func(u): return column_of(u) == col)
 	if "spent" in sources:
 		pool += players[p]["spent"].filter(func(u): return is_unit(u))
 	if player_has_flag(p, "hand_fusion"):

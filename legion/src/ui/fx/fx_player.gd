@@ -541,6 +541,11 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 					sched.append([t, _cards.effect_arrow.bind(e["from"], e["at"]), "arrow"])
 					t += FxCardEffects.STAT_ARROW_LEAD
 				sched.append([t, _cards.stat.bind(e["at"]), "stat"])
+			"move":
+				var mat_: Dictionary = e["at"]
+				if not (e.get("from", {}) as Dictionary).is_empty() and not mat_.is_empty():
+					sched.append([t, _cards.move.bind(e["from"], mat_), "move"])
+					t += FxCardEffects.MOVE_S * 0.6
 			"stance":
 				var sat: Dictionary = e["at"]
 				sched.append([t, _cards.stance.bind(int(sat["p"]), int(sat["slot"]), String(e.get("to", "def"))), "stance"])

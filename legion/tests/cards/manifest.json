@@ -233,9 +233,10 @@
 					]
 				},
 				{
-					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
 					"tests": [
-						"test_tag_teams_f_j_w_debilitate_in_their_column_and_have_no_on_destruction"
+						"test_c009_tag_team_f_applies_paralyse_in_its_column",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
@@ -273,9 +274,9 @@
 					]
 				},
 				{
-					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
 					"tests": [
-						"test_tag_teams_f_j_w_debilitate_in_their_column_and_have_no_on_destruction"
+						"test_c010_tag_team_w_still_applies_debilitate"
 					]
 				},
 				{
@@ -313,9 +314,10 @@
 					]
 				},
 				{
-					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
 					"tests": [
-						"test_tag_teams_f_j_w_debilitate_in_their_column_and_have_no_on_destruction"
+						"test_c011_tag_team_j_applies_curse_in_its_column",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
@@ -620,9 +622,16 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c019_loak_curses_the_unit_then_copies_its_atk_def",
+						"test_changed_cards_carry_the_new_sheet_text"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
-						"test_c019_shapeshifter_loak_copies_column_foes_stats_and_debilitates_it"
+						"test_c019_shapeshifter_loak_copies_column_foes_stats_and_curses_it"
 					]
 				}
 			]
@@ -1394,6 +1403,12 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_changed_cards_carry_the_new_sheet_text"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
 						"test_c040_aleister_pays_one_ap_to_fuse"
@@ -1898,16 +1913,24 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_10_17_test.gd",
 					"tests": [
-						"test_c057_geolock_ability_needs_an_unprotected_foe",
 						"test_c057_geolock_changes_stance_of_unprotected_foes_and_no_longer_moves",
-						"test_c057_geolock_grants_infiltrate_and_nimble_to_one_unit_per_turn"
+						"test_c057_geolock_grants_infiltrate_and_nimble_to_one_unit_per_turn",
+						"test_c057_geolock_stance_change_needs_an_unprotected_foe"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_03_extra_test.gd",
 					"tests": [
-						"test_c057_geolock_has_no_on_summon_and_its_new_ability_targets_one_unit",
+						"test_c057_geolock_ability_targets_one_unit",
 						"test_unit_with_20_or_more_atk_or_def_material_reads_either_current_stat"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c057_geolock_changes_unprotected_stances_on_summon",
+						"test_c057_geolock_once_per_turn_is_only_infiltrate_and_nimble",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
@@ -2250,13 +2273,20 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
-						"test_c067_void_basilisk_applies_2_debilitate_in_its_column"
+						"test_c067_void_basilisk_applies_1_debilitate_in_its_column"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_abilities_that_became_once_per_turn"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c067_void_basilisk_applies_one_debilitate_on_summon",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
@@ -2403,6 +2433,13 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_03_test.gd",
 					"tests": [
 						"test_c070_krakeshin_gains_6_atk_when_it_moves_zone"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c070_krakeshin_applies_curse_and_blind_in_its_column",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
@@ -2733,7 +2770,7 @@
 				{
 					"file": "res://tests/cards/unchanged_units_test.gd",
 					"tests": [
-						"test_c079_akakaiju_on_summon_offers_only_the_opponents_column_unit",
+						"test_c079_akakaiju_on_summon_offers_every_unit_and_can_be_declined",
 						"test_c079_akakaiju_spell_search_once_per_turn_and_no_on_destruction"
 					]
 				},
@@ -2741,13 +2778,20 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
 						"test_c079_akakaiju_adds_a_spell_from_spent_or_draw",
-						"test_c079_akakaiju_topples_an_opponents_unit_in_its_column"
+						"test_c079_akakaiju_can_apply_infiltrate_to_any_unit"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c079_akakaiju_can_apply_infiltrate_to_any_unit_on_summon",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
-						"test_c079_akakaiju_changes_the_stance_of_a_column_foe"
+						"test_c079_akakaiju_infiltrates_a_unit_on_summon"
 					]
 				}
 			]
@@ -3531,6 +3575,14 @@
 					"tests": [
 						"test_c104_earthquake_changes_only_the_chosen_opposing_unit",
 						"test_c104_earthquake_needs_an_opposing_unit",
+						"test_changed_cards_carry_the_new_sheet_text"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c104_earthquake_needs_an_opposing_unit_in_attack_stance",
+						"test_c104_earthquake_puts_an_opposing_attack_stance_unit_in_defence",
 						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
@@ -4625,6 +4677,13 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c146_akiramari_destroys_only_your_own_adjacent_basic_units",
+						"test_changed_cards_carry_the_new_sheet_text"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c146_akiramari_no_longer_gives_medic_to_basic_units"
@@ -5604,7 +5663,7 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_10_17_test.gd",
 					"tests": [
-						"test_c172_tyde_no_longer_searches_and_its_ability_debilitates_any_unit_once_per_turn",
+						"test_c172_tyde_no_longer_searches_and_its_ability_destroys_a_spell_or_trap_once_per_turn",
 						"test_c172_tyde_sacrificed_no_longer_destroys_anything"
 					]
 				},
@@ -5624,6 +5683,13 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_c172_tyde_discount_lasts_only_this_turn"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c172_tyde_destroys_a_spell_or_trap",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
@@ -5751,13 +5817,21 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
-						"test_c175_boom_stance_change_is_optional"
+						"test_c175_boom_rune_destruction_is_optional"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c175_boom_destroys_a_unit_with_a_rune_on_summon_and_leaves_stances",
+						"test_c175_boom_moves_a_rune_once_per_turn",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
-						"test_c175_boom_flips_opposing_stances"
+						"test_c175_boom_destroys_a_runed_unit_and_no_longer_flips_stances"
 					]
 				}
 			]
@@ -5971,9 +6045,9 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_10_17_test.gd",
 					"tests": [
-						"test_c181_solomon_tyrannical_exhausts_a_unit_of_yours_in_its_column",
+						"test_c181_solomon_tyrannical_exhausts_an_adjacent_unit_of_yours",
 						"test_c181_solomon_tyrannical_gains_ap_on_summon_and_burns_its_side_on_destruction",
-						"test_c181_solomon_tyrannical_needs_a_unit_of_yours_in_its_column"
+						"test_c181_solomon_tyrannical_needs_an_adjacent_unit_of_yours"
 					]
 				},
 				{
@@ -5997,20 +6071,27 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
 						"test_c181_solomon_destroyed_applies_12_burn_to_your_units",
-						"test_c181_solomon_exhausts_one_of_your_units_in_its_column",
-						"test_c181_solomon_needs_another_unit_of_yours_in_its_column"
+						"test_c181_solomon_exhausts_one_of_your_adjacent_units",
+						"test_c181_solomon_needs_an_adjacent_unit_of_yours"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
-						"test_c181_solomon_permanent_atk_survives_leaving_and_returning"
+						"test_c181_solomon_gain_is_lost_when_it_leaves_and_returns"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_07c_test.gd",
 					"tests": [
-						"test_c181_solomon_gains_a_permanent_4_atk_and_no_eternal",
+						"test_c181_solomon_gains_4_atk_and_no_eternal",
+						"test_changed_cards_carry_the_new_sheet_text"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c181_solomon_exhausts_an_adjacent_unit_for_4_atk_while_on_the_field",
 						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				}
@@ -6572,13 +6653,23 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_18_test.gd",
 					"tests": [
-						"test_c198_muscle_blinds_itself_and_can_target_a_unit_in_its_column"
+						"test_c198_muscle_blinds_itself_and_has_no_ability"
 					]
 				},
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
-						"test_c198_muscle_switches_atk_def_of_a_unit_in_its_column_until_end_of_turn"
+						"test_c198_muscle_no_longer_switches_atk_def"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c198_muscle_gains_4_atk_when_its_attack_does_not_destroy",
+						"test_c198_muscle_gains_nothing_when_its_attack_destroys",
+						"test_c198_muscle_gains_stack_across_attacks",
+						"test_c198_muscle_has_no_once_per_turn_ability",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				}
 			]
@@ -6665,8 +6756,15 @@
 				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
-						"test_c201_heretic_retains_a_hand_card_that_permanently_costs_1_less",
+						"test_c201_heretic_retains_a_hand_card_at_its_cost",
 						"test_c201_heretic_takes_8_to_destroy_a_power"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c201_heretic_retain_no_longer_reduces_the_cost",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				},
 				{
@@ -6984,6 +7082,13 @@
 						"test_c211_playing_a_fourth_copy_wins_the_duel",
 						"test_c211_the_opponents_copies_do_not_count",
 						"test_new_cards_are_implemented_and_offerable"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c211_prophecy_offers_reveal_instead_of_debilitate",
+						"test_changed_cards_carry_the_new_sheet_text"
 					]
 				}
 			]
@@ -7628,6 +7733,14 @@
 						"test_c235_premonition_offers_the_names_in_your_own_deck",
 						"test_c235_premonition_right_name_costs_two_less_this_turn",
 						"test_c235_premonition_wrong_name_discards_and_deals_ten"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_08_test.gd",
+					"tests": [
+						"test_c235_declared_basic_is_the_type_in_your_deck",
+						"test_c235_declared_name_shows_the_type_with_most_copies_in_your_deck",
+						"test_c235_drawing_a_basic_of_the_declared_name_and_type_is_the_declared_card"
 					]
 				}
 			]

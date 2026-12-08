@@ -225,7 +225,7 @@ func test_c201_without_a_power_heretic_goes_straight_to_the_hand_card() -> void:
 	_answer_all(m)
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 8)
 	assert_int(m.status_count(c, "retain")).is_equal(1)
-	assert_int(m.current_cost(c)).is_equal(1)
+	assert_int(m.current_cost(c)).is_equal(2)                    # 2026-12-08 sheet: no cost reduction any more
 
 
 # @cards 201

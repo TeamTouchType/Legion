@@ -243,12 +243,13 @@ func test_c077_radablast_gains_a_rune_when_a_spell_is_activated() -> void:
 # ---------------------------------------------------------------- 79 Akakaiju
 
 ## 2026-11-24: On Summon "You can change the Stance of an opponent's Unit in this Column" (was: destroy a Water Unit).
-func test_c079_akakaiju_on_summon_offers_only_the_opponents_column_unit() -> void:
+## 2026-12-08 sheet: "You can apply 1 Infiltrate to a Unit": every unit on the Field is offered, and it is optional.
+func test_c079_akakaiju_on_summon_offers_every_unit_and_can_be_declined() -> void:
 	var m := CF.make()
 	var fire := TB.unit(m, 1, TB.FIRE, 0)
 	var far := TB.unit(m, 1, TB.FIRE, 1)
-	TB.summon(m, 0, 79, 0)
-	assert_array(CF.offered(m)).contains_exactly([fire])
+	var ak := TB.summon(m, 0, 79, 0)
+	assert_array(CF.offered(m)).contains_exactly_in_any_order([fire, far, ak])
 	assert_str(CF.decline(m)).is_empty()
 	assert_str(CF.zone(m, fire)).is_equal("unit")
 	assert_str(String(m.cards[fire]["stance"])).is_equal("atk")

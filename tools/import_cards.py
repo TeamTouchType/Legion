@@ -130,7 +130,9 @@ ART_COLUMNS = ("image", "card_img", "type_icon")
 
 # 2026-12-07 (owner): the sheet moved the Arcane and Spirit costs ("2A", "3S") from `cost` to "Tribute
 # Materials", written "2 Arcane" / "3 Spirit" ("? Arcane" for Roma). Only the number is taken from it.
-TRIBUTE_COST = re.compile(r"^(\?|\d+)\s*(?:Arcane|Spirit)$", re.IGNORECASE)
+# 2026-12-08 sheet: the cell holds only the number ("2", "?" for Roma); the card's category says whether it is an
+# Arcane or a Spirit cost. Both spellings are accepted.
+TRIBUTE_COST = re.compile(r"^(\?|\d+)(?:\s*(?:Arcane|Spirit))?$", re.IGNORECASE)
 
 # F03-04: Spirit material is an exact payment. The standardised export states it itself ("whose
 # combined Cost equals this Unit's Cost"); only the older ambiguous wording ("Cost equivilant to

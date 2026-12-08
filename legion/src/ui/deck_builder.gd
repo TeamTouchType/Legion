@@ -29,11 +29,16 @@ signal closed
 ## The COLLECTION tab (after the unsaved-changes question).
 signal collection_requested
 
-## The deck panel's width (D8, owner 6 Dec 2026: thinner than deck-builder.png's 572 px; the card grid takes
-## the rest).
+## The deck panel's least width (D8, owner 6 Dec 2026: 316 px). Owner, 8 Dec 2026: the panel takes the page's width
+## beside the card list (much wider; ~560 px at 1600 x 1000).
 const PANEL_W := 316
-## The deck's cards (D9): columns of the tight grid and the gap between the small cards (DeckCardGrid).
-const TILE_COLS := DeckCardGrid.COLS
+## The deck's cards (D9): columns of the tight grid and the gap between the small cards (DeckCardGrid). Owner, 8 Dec
+## 2026: six to a row in the wider panel, each a bit bigger than the four of the old 316 px panel.
+const TILE_COLS := 6
+## The card list (owner, 8 Dec 2026): four cards across at the size the pages had (216 px), at the page's left, one
+## scrolling list (it was pages of four by two, centred in the room the panel left).
+const CATALOGUE_COLS := 4
+const CATALOGUE_W := 966.0
 const TILE_GAP := DeckCardGrid.GAP
 ## Gap between the status toast and the bottom edge of the page.
 const TOAST_GAP := 24
@@ -625,9 +630,11 @@ func _build_catalogue(row: HBoxContainer) -> void:
 	browser.include_transform_only = true
 	browser.hide_basics = true   # owner D1 (7 Dec 2026): Basic Units hidden until Basic is lit
 	browser.pips_mode = "deck"
-	browser.paged_rows = 2
-	# D8: the grid takes every pixel the thin deck panel leaves (CardBrowser fits its cells to it).
-	browser.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Owner, 8 Dec 2026: five cards to a row filling the list's width, one scrolling list (pages of 4 x 2 before).
+	browser.fit_columns = CATALOGUE_COLS
+	# Owner, 8 Dec 2026: the list keeps its width at the left; the deck panel takes the rest.
+	browser.custom_minimum_size.x = CATALOGUE_W
+	browser.size_flags_horizontal = Control.SIZE_FILL
 	browser.card_selected.connect(func(id): _select(id, false))
 	browser.card_inspected.connect(func(id): inspect_card(id))
 	browser.card_activated.connect(func(_id): ui_add())
@@ -642,6 +649,7 @@ func _build_deck(row: HBoxContainer) -> void:
 	_panel = GiltPanel.new(Vector4(20, 24, 20, 22))
 	_panel.name = "DeckPanel"
 	_panel.custom_minimum_size.x = PANEL_W
+	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)

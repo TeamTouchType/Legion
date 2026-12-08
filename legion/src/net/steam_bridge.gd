@@ -57,6 +57,9 @@ const PRESENCE_REQUEST_EVERY := 10.0
 ## again this often (seconds) and the listeners are told when anything a row shows changed, so a list
 ## opened before a friend started hosting picks up their lobby even if a Steam callback was missed.
 const FRIENDS_POLL_EVERY := 3.0
+## The most friends read_friends reads, far more than a Steam friends list holds. Owner, 8 Dec 2026: the
+## game froze when Steam answered getFriendCount with a count far past the real list.
+const MAX_FRIENDS := 3000
 
 ## Dev drivers and tests: when non-empty, friends() returns these (sorted), Steam or not. Each entry
 ## has the friends() keys; missing ones read as their defaults.
@@ -284,10 +287,25 @@ static func friends() -> Array:
 			out.append(normalised_friend(f))
 	elif _ok:
 		var s := steam()
-		var ours := int(s.getAppID())
-		for i in int(s.getFriendCount(FRIEND_FLAG_IMMEDIATE)):
-			out.append(read_friend(s, int(s.getFriendByIndex(i, FRIEND_FLAG_IMMEDIATE)), ours))
+		out = read_friends(s, int(s.getAppID()))
 	sort_friends(out)
+	return out
+
+
+## Every friend Steam lists (`s`: the Steam singleton or a test double), unsorted; `ours`: this game's app id.
+## Owner, 8 Dec 2026 (the game froze in the menu): Steam's count is not trusted. Nothing is read while
+## Steam is not logged on, at most MAX_FRIENDS are read, and the list ends at the first invalid id (0,
+## what getFriendByIndex answers past the end of the real list).
+static func read_friends(s: Object, ours: int) -> Array:
+	var out: Array = []
+	if s.has_method("loggedOn") and not bool(s.loggedOn()):
+		return out
+	var count := clampi(int(s.getFriendCount(FRIEND_FLAG_IMMEDIATE)), 0, MAX_FRIENDS)
+	for i in count:
+		var id := int(s.getFriendByIndex(i, FRIEND_FLAG_IMMEDIATE))
+		if id == 0:
+			break
+		out.append(read_friend(s, id, ours))
 	return out
 
 

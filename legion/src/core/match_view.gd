@@ -329,6 +329,10 @@ static func _pending_view(m: MatchEngine, viewer: int) -> Dictionary:
 		if o.has("slot"):
 			ov["slot"] = o["slot"]
 			ov["zone"] = o["zone"]
+		# Owner bug of 8 Dec 2026 (An Auspicious Premonition 235): a declared card name shows the card of that name in
+		# the chooser's own deck (SpecialOps.declarable_cards), e.g. the Fire Basic Mage rather than the Water one.
+		if int(o.get("def_id", -1)) >= 0:
+			ov["card"] = def_view(int(o["def_id"]))
 		if o.has("uid") and m.cards.has(o["uid"]):
 			var u: int = o["uid"]
 			var inst: Dictionary = m.cards[u]

@@ -364,7 +364,8 @@ func test_tyrants_lantern_burns_and_makes_the_unit_fire_this_turn() -> void:
 # @cards 181
 func test_solomon_tyrannical_exhausts_the_unit_it_protects() -> void:
 	# 2026-11-18: it Exhausts the unit it is Protecting (behind it) for Eternal and +4 ATK (was: destroy its
-	# protector for Eternal and +1 AP). 2026-12-07c: a permanent +4 ATK only (no Eternal).
+	# protector for Eternal and +1 AP). 2026-12-07c: a permanent +4 ATK only (no Eternal). 2026-12-08 sheet: ATK 26,
+	# an Adjacent unit (the one behind it is), +4 ATK while on the Field.
 	var m := TB.make()
 	var sol := TB.unit(m, 0, SOLOMON_TYRANNICAL, 0)
 	var guarded := TB.unit(m, 0, MAGE, 3)
@@ -372,7 +373,7 @@ func test_solomon_tyrannical_exhausts_the_unit_it_protects() -> void:
 	_answer_all(m)
 	assert_str(String(m.cards[guarded]["zone"])).is_equal("exhaust")
 	assert_int(m.status_count(sol, "eternal")).is_equal(0)
-	assert_int(m.atk_of(sol)).is_equal(24 + 4)
+	assert_int(m.atk_of(sol)).is_equal(26 + 4)
 
 
 # @cards 36

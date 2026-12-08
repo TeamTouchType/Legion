@@ -526,14 +526,16 @@ func test_c173_thunderclap_dragon_hits_per_opposing_unit() -> void:
 	assert_int(m.players[1]["hp"]).is_equal(52)
 
 
-func test_c175_boom_flips_opposing_stances() -> void:
+## 2026-12-08 sheet: Boom's On Summon destroys a Unit with a Rune (optional); it no longer flips stances.
+func test_c175_boom_destroys_a_runed_unit_and_no_longer_flips_stances() -> void:
 	var m := TB.make()
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk")
 	var b := TB.unit(m, 1, TB.WATER, 4, "def")
+	m.apply_status(b, "rune", 1)
 	TB.special(m, 0, 175, 0)
-	TB.choose(m, ["Yes"])                                  # 2026-11-24: optional
-	assert_str(m.cards[a]["stance"]).is_equal("def")
-	assert_str(m.cards[b]["stance"]).is_equal("atk")
+	TB.choose_uids(m, [b])
+	assert_str(m.cards[a]["stance"]).is_equal("atk")
+	assert_str(m.cards[b]["zone"]).is_equal("spent")
 
 
 ## 2026-11-17: Tritu (a plain Unit now) takes the combined ATK/DEF of the Water units adjacent to it only.

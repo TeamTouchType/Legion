@@ -385,8 +385,8 @@ func _gilt_stats(c: Dictionary) -> void:
 ## The Cost box of card view `c` (owner D6 / D7, 7 Dec 2026), or {} when the card has none (Fusion: its gem
 ## carries no number and the category says Fusion). {"kind": the gem kind ("ap", "arcane", "spirit"),
 ## "value": the cost as the gem shows it (null: varies), "base": the printed cost, "changed": true when the
-## live cost differs from it, "color": the kind's colour (UIStyle.COST_COLORS), "glyph": the kind's gem}.
-## A 0 AP card shows 0.
+## live cost differs from it, "color": the kind's colour (UIStyle.COST_COLORS), "glyph": the kind's gem,
+## "ink": the number's colour inside the gem, as on the card (GiltCardFace.cost_ink)}. A 0 AP card shows 0.
 static func cost_box_info(c: Dictionary) -> Dictionary:
 	var gk := GiltCardFace.gem_kind(c)
 	if gk == "fusion" or c.is_empty():
@@ -398,7 +398,8 @@ static func cost_box_info(c: Dictionary) -> Dictionary:
 	var value = cur if (kind == "ap" or live) else printed
 	var changed: bool = value != null and printed != null and value != printed and (kind == "ap" or live)
 	var glyph := Gilt.part("cost_gem" if gk == "ap" else "cost_gem_" + gk)
-	return {"kind": gk, "value": value, "base": printed, "changed": changed, "color": UIStyle.COST_COLORS.get(gk, Gilt.GOLD), "glyph": glyph}
+	return {"kind": gk, "value": value, "base": printed, "changed": changed, "color": UIStyle.COST_COLORS.get(gk, Gilt.GOLD), "glyph": glyph,
+		"ink": GiltCardFace.cost_ink(c)}
 
 
 ## A Spell, Trap or Power's Cost box alone, as wide as a unit's (a third of the row).
@@ -417,8 +418,10 @@ func _gilt_cost_row(c: Dictionary) -> void:
 
 
 ## The Cost box (cost_box_info `info`) in the stat boxes' style: "COST" over its base when the live cost
-## changed, and at the right the cost gem of the card's cost kind with the number in that kind's colour
-## (green when cheaper than printed, red when dearer).
+## changed, and at the right the cost gem of the card's cost kind with the number inside it in the card's ink
+## (owner, 8 Dec 2026: "like on the card"; it stood beside the gem before): dark on the gold and silver gems,
+## blue on Arcane's stone, green when cheaper than printed, red when dearer.
+const GILT_GEM_PX := 34.0
 func _gilt_cost(info: Dictionary) -> Control:
 	var w := _gilt_well("COST", ("Base %s" % str(info["base"])) if info["changed"] else "")
 	var pc: PanelContainer = w[0]
@@ -433,18 +436,19 @@ func _gilt_cost(info: Dictionary) -> Control:
 	gem.texture = info["glyph"]
 	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	gem.custom_minimum_size = Vector2(GILT_STAT_PX, GILT_STAT_PX)
+	gem.custom_minimum_size = Vector2(GILT_GEM_PX, GILT_GEM_PX)
 	gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right.add_child(gem)
 	var v = info["value"]
-	var col: Color = info["color"]
-	if info["changed"]:
-		col = Color("8fe0a0") if v < info["base"] else Color("f08a7a")
-	var num := Gilt.heading("?" if v == null else str(v), GILT_STAT_PX, col, 2.0, false)
+	var num := Gilt.heading("?" if v == null else str(v), 16, info["ink"], 0.0, false)
 	num.name = "Value"
-	num.add_theme_font_override("font", Gilt.heading_font(2.0, 700))
-	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	right.add_child(num)
+	num.add_theme_font_override("font", Gilt.heading_font(0.0, 700))
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	num.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	num.offset_top = -1.0
+	num.offset_bottom = -1.0
+	gem.add_child(num)
 	return pc
 
 

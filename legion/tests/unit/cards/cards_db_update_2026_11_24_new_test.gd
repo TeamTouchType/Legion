@@ -196,10 +196,11 @@ func test_c211_once_per_turn_applies_one_of_four_statuses() -> void:
 	var foe := TB.unit(m, 1, MAGE, 0)
 	assert_str(TB.ability(m, pw)).is_equal("")
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	assert_array(CF.labels(m)).contains(["1 Curse", "1 Debilitate", "1 Infiltrate", "1 Pierce"])
-	assert_str(TB.choose(m, ["1 Debilitate"])).is_equal("")
+	# 2026-12-08 sheet: Reveal replaces Debilitate.
+	assert_array(CF.labels(m)).contains(["1 Curse", "Reveal", "1 Infiltrate", "1 Pierce"])
+	assert_str(TB.choose(m, ["1 Pierce"])).is_equal("")
 	_answer_all(m)
-	assert_int(m.status_count(foe, "debilitate")).is_equal(1)
+	assert_int(m.status_count(foe, "pierce")).is_equal(1)
 	assert_str(TB.ability(m, pw)).is_equal("Already used this turn.")
 
 

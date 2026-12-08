@@ -341,7 +341,9 @@ func test_c026_tag_team_c_has_no_on_destruction() -> void:
 
 
 # @cards 9,10,11
-func test_tag_teams_f_j_w_debilitate_in_their_column_and_have_no_on_destruction() -> void:
+# 2026-12-08 sheet: F applies 1 Paralyse and J 1 Curse (W keeps Debilitate).
+func test_tag_teams_f_j_w_apply_their_status_in_their_column_and_have_no_on_destruction() -> void:
+	var status := {TAG_F: "paralyse", TAG_W: "debilitate", TAG_J: "curse"}
 	for id in [TAG_F, TAG_W, TAG_J]:
 		var m := TB.make()
 		var tt := TB.unit(m, 0, id, 0)
@@ -350,13 +352,13 @@ func test_tag_teams_f_j_w_debilitate_in_their_column_and_have_no_on_destruction(
 		var cheap := TB.unit(m, 0, MAGE, 3)                          # 1 cost, in its column
 		var st := TB.set_card(m, 1, EMERGENCY_EVADE, 0)
 		var pw := TB.power(m, 1, JAR)
-		var i := _abil(m, tt, "Apply 1 Debilitate to a unit in this column")
+		var i := _abil(m, tt, "Apply 1 %s to a unit in this column" % String(status[id]).capitalize())
 		assert_int(i).override_failure_message(str(id)).is_greater_equal(0)
 		assert_str(TB.ability(m, tt, i)).is_equal("")
 		assert_bool(CF.offered(m).has(far)).override_failure_message(str(id)).is_false()
 		TB.choose_uids(m, [foe])
 		_answer_all(m)
-		assert_int(m.status_count(foe, "debilitate")).override_failure_message(str(id)).is_equal(1)
+		assert_int(m.status_count(foe, status[id])).override_failure_message(str(id)).is_equal(1)
 		assert_str(TB.ability(m, tt, i)).is_not_empty()             # once per turn
 		TB.kill(m, tt)
 		_answer_all(m)
@@ -384,13 +386,14 @@ func test_c035_battle_komodo_has_no_on_summon_pierce() -> void:
 
 
 # @cards 67
-func test_c067_void_basilisk_applies_2_debilitate_in_its_column() -> void:
+# 2026-12-08 sheet: 1 Debilitate (was 2).
+func test_c067_void_basilisk_applies_1_debilitate_in_its_column() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, MAGE, 0)
 	TB.special(m, 0, VOID_BASILISK, 0)
 	TB.choose_uids(m, [foe])
 	_answer_all(m)
-	assert_int(m.status_count(foe, "debilitate")).is_equal(2)
+	assert_int(m.status_count(foe, "debilitate")).is_equal(1)
 	assert_int(m.status_count(foe, "paralyse")).is_equal(0)
 
 
@@ -541,16 +544,18 @@ func test_c072_wukong_no_longer_moves_and_gives_nimble_at_the_start_of_turn() ->
 
 
 # @cards 79
-func test_c079_akakaiju_topples_an_opponents_unit_in_its_column() -> void:
+# 2026-12-08 sheet: On Summon "You can apply 1 Infiltrate to a Unit." (any unit; was a Stance change in its column).
+func test_c079_akakaiju_can_apply_infiltrate_to_any_unit() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, MAGE, 0)
 	var far := TB.unit(m, 1, MAGE, 1)
-	TB.special(m, 0, AKAKAIJU, 0)
-	assert_array(CF.offered(m)).contains_exactly([foe])
+	var ak := TB.special(m, 0, AKAKAIJU, 0)
+	assert_array(CF.offered(m)).contains_exactly_in_any_order([foe, far, ak])
 	assert_bool(CF.labels(m).has("Skip")).is_true()
-	TB.choose_uids(m, [foe])
+	TB.choose_uids(m, [far])
 	_answer_all(m)
-	assert_str(String(m.cards[foe]["stance"])).is_equal("def")
+	assert_int(m.status_count(far, "infiltrate")).is_equal(1)
+	assert_str(String(m.cards[foe]["stance"])).is_equal("atk")
 	assert_str(String(m.cards[far]["stance"])).is_equal("atk")
 
 
@@ -580,30 +585,33 @@ func test_c037_solomon_captain_gets_1_pierce_and_10_atk_while_protecting() -> vo
 
 
 # @cards 181
-func test_c181_solomon_exhausts_one_of_your_units_in_its_column() -> void:
+# 2026-12-08 sheet: one of your Adjacent Units (was one in its column).
+func test_c181_solomon_exhausts_one_of_your_adjacent_units() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, SOLOMON_TYRANT, 3)                     # back row: protected, not Protecting
-	var front := TB.unit(m, 0, MAGE, 0)                             # same column
-	var other := TB.unit(m, 0, MAGE, 1)
+	var front := TB.unit(m, 0, MAGE, 0)                             # adjacent (in front)
+	var other := TB.unit(m, 0, MAGE, 1)                             # adjacent (diagonal)
+	var far := TB.unit(m, 0, MAGE, 2)                               # not adjacent
 	var foe := TB.unit(m, 1, MAGE, 0)
 	var base := m.atk_of(sol)
 	assert_str(TB.ability(m, sol, 0)).is_equal("")
-	assert_array(CF.offered(m)).contains_exactly([front])
+	assert_array(CF.offered(m)).contains_exactly_in_any_order([front, other])
 	TB.choose_uids(m, [front])
 	_answer_all(m)
 	assert_str(CF.zone(m, front)).is_equal("exhaust")
 	assert_int(m.status_count(sol, "eternal")).is_equal(0)          # 2026-12-07c: no Eternal (was 1)
 	assert_int(m.atk_of(sol)).is_equal(base + 4)                    # 2026-12-07c: +4 (was +6)
-	assert_bool(m.on_field(other) and m.on_field(foe)).is_true()
+	assert_bool(m.on_field(other) and m.on_field(far) and m.on_field(foe)).is_true()
 	assert_str(TB.ability(m, sol, 0)).is_not_empty()               # once per turn
 
 
 # @cards 181
-func test_c181_solomon_needs_another_unit_of_yours_in_its_column() -> void:
+# 2026-12-08 sheet: needs an Adjacent unit of yours (the opponent's and a non-adjacent one do not count).
+func test_c181_solomon_needs_an_adjacent_unit_of_yours() -> void:
 	var m := TB.make()
 	var sol := TB.unit(m, 0, SOLOMON_TYRANT, 0)
 	TB.unit(m, 1, MAGE, 0)
-	TB.unit(m, 0, MAGE, 1)
+	TB.unit(m, 0, MAGE, 2)
 	assert_str(TB.ability(m, sol, 0)).is_not_empty()
 
 
@@ -814,7 +822,8 @@ func test_c201_heretic_takes_8_to_destroy_a_power() -> void:
 
 
 # @cards 201
-func test_c201_heretic_retains_a_hand_card_that_permanently_costs_1_less() -> void:
+# 2026-12-08 sheet: the Retain no longer makes the card cost 1 AP less.
+func test_c201_heretic_retains_a_hand_card_at_its_cost() -> void:
 	var m := TB.make()
 	var h := TB.unit(m, 0, HERETIC, 0)
 	var c := TB.card(m, 0, FROST_WYVERN)                             # costs 2
@@ -824,7 +833,7 @@ func test_c201_heretic_retains_a_hand_card_that_permanently_costs_1_less() -> vo
 	assert_str(TB.choose_uids(m, [c])).is_equal("")
 	_answer_all(m)
 	assert_int(m.status_count(c, "retain")).is_equal(1)
-	assert_int(m.current_cost(c)).is_equal(1)
+	assert_int(m.current_cost(c)).is_equal(2)
 
 
 # @cards 22
@@ -898,13 +907,16 @@ func test_c095_mimic_destroyed_can_change_a_units_race_and_type() -> void:
 
 
 # @cards 175
-func test_c175_boom_stance_change_is_optional() -> void:
+# 2026-12-08 sheet: the On Summon is "You can Destroy a Unit with a Rune." (was an optional Stance change).
+func test_c175_boom_rune_destruction_is_optional() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, MAGE, 0)
+	m.apply_status(foe, "rune", 1)
 	TB.special(m, 0, BOOM, 0)
-	assert_str(TB.pend_kind(m)).is_equal("confirm")
-	TB.choose(m, ["No"])
+	assert_str(TB.pend_kind(m)).is_equal("select")
+	assert_str(CF.decline(m)).is_equal("")
 	_answer_all(m)
+	assert_bool(m.unit_on_field(foe)).is_true()
 	assert_str(String(m.cards[foe]["stance"])).is_equal("atk")
 
 

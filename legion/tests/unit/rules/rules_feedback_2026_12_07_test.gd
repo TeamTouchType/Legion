@@ -10,7 +10,7 @@ extends GdUnitTestSuite
 ## G2  a 0-cost card can be played at 0 AP.
 ## G5  Auric's Disciple with Infiltrate can attack.
 
-const VOID_BASILISK := 67          # Dragon / Dark 8/8; On Summon: you can apply 2 Debilitate to a unit in this column
+const VOID_BASILISK := 67          # Dragon / Dark 8/8; On Summon: you can apply 1 Debilitate to a unit in this column (2026-12-08)
 const ENERGY_DISPEL := 140
 const REAPER_CRAB := 233           # On Summon: "Apply 1 Pierce to this unit?" (a Yes/No prompt)
 const ARCANE_SANCT := 91           # start of turn: you can apply 1 Rune to a unit
@@ -86,7 +86,7 @@ func test_o4_skipping_the_window_lets_the_chosen_effect_apply() -> void:
 	TB.choose_uids(m, [r["foe"]])
 	assert_str(TB.choose(m, ["Skip"])).is_equal("")
 	_answer_all(m)
-	assert_int(m.status_count(r["foe"], "debilitate")).is_equal(2)
+	assert_int(m.status_count(r["foe"], "debilitate")).is_equal(1)   # 2026-12-08 sheet: 1 Debilitate (was 2)
 	assert_str(CF.zone(m, r["dispel"])).is_equal("backrow")
 
 
@@ -373,7 +373,7 @@ func test_g5_aurics_disciple_with_infiltrate_can_attack_protected_and_unprotecte
 	var geo := TB.unit(m, 1, GEOLOCK, 1)
 	var front := TB.unit(m, 0, MAGE_WATER, 0)
 	var back := TB.unit(m, 0, MAGE_WATER, 3)
-	assert_str(TB.ability(m, geo, 1)).is_equal("")
+	assert_str(TB.ability(m, geo, 0)).is_equal("")               # 2026-12-08 sheet: its only once-per-turn ability
 	assert_str(TB.choose_uids(m, [disciple])).is_equal("")
 	_answer_all(m)
 	assert_int(m.status_count(disciple, "infiltrate")).is_equal(1)

@@ -1,8 +1,8 @@
 class_name PickPips
 extends Control
 ## Remaining reward picks (the "PICKS LEFT" wallet of reward-screen.png): the design's gold hex gems
-## (24 x 28, the card cost gem art, 4 px apart); a spent pick is the same gem sunk dark. A hovered reward
-## hollows the gems it would spend. The static draw_gem / draw_socket painters are shared with the field's
+## (24 x 28, the card cost gem art, 4 px apart); a spent pick is the owner's empty gem (empty_cost_gem, as the AP
+## gems; owner, 8 Dec 2026: it was the gold gem darkened). A hovered reward hollows the gems it would spend. The static draw_gem / draw_socket painters are shared with the field's
 ## cost pips and the series widgets (unchanged).
 
 ## Distance between gem centres and the radius of the shared painters.
@@ -74,22 +74,32 @@ static func _hex(c: Vector2, r: float) -> PackedVector2Array:
 	return p
 
 
+## How gem `i` is drawn at rest: {"tex": the texture, "mod": its modulate}: a pick left is the gold gem, a spent
+## pick the empty gem picture.
+func slot_look(i: int) -> Dictionary:
+	if i < left:
+		return {"tex": Gilt.part("cost_gem"), "mod": Color.WHITE}
+	return {"tex": ApGemRow.empty_texture(), "mod": Color.WHITE}
+
+
 func _draw() -> void:
 	var t := Gilt.part("cost_gem")
+	var empty := ApGemRow.empty_texture()
 	for i in total:
 		var r := Rect2(Vector2(i * (GEM.x + GEM_GAP), (size.y - GEM.y) / 2.0), GEM)
 		if i < left:
 			var k := float(_pop[i]) if i < _pop.size() else 1.0
 			var rr := Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
 			if i >= left - spend:
-				# Would be spent by the hovered reward: hollowed, ringed in pale gold.
-				_gem(t, r, Color(0.32, 0.25, 0.17, 1.0))
+				# Would be spent by the hovered reward: the empty gem with a faint gold gem inside, ringed in pale gold.
+				_gem(empty, r, Color.WHITE)
 				_gem(t, rr.grow(-4.0), Color(1, 1, 1, 0.5))
 				draw_arc(r.get_center(), GEM.y / 2.0 + 1.5, 0.0, TAU, 28, Color(Gilt.GOLD_L, 0.8), 1.2, true)
 			else:
 				_gem(t, rr, Color(1, 1, 1, clampf(k * 1.5, 0.0, 1.0)))
 		else:
-			_gem(t, r, Color(0.32, 0.25, 0.17, 1.0))
+			var look := slot_look(i)
+			_gem(look["tex"], r, look["mod"])
 
 
 ## The cost gem art in `r` (a dark hex drawn when the art is missing), tinted `mod`.

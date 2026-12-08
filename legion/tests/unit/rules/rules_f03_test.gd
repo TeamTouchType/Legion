@@ -329,7 +329,9 @@ func test_f03_08_wrong_phase_hand_spell_gives_no_signal() -> void:
 	assert_array(_fusion_avail(m, 1)).is_empty()
 
 
-func test_f03_08_debilitated_method_or_material_gives_no_signal() -> void:
+## A Debilitated method card (its ability is an effect) gives no signal. Owner, 8 Dec 2026: a Debilitated material
+## still counts ("debilitate should not stop you tributing any more, just stop sacrifice/effects").
+func test_f03_08_debilitated_method_gives_no_signal_but_a_debilitated_material_counts() -> void:
 	var m := TB.make()
 	var mats := _materials(m)
 	TB.card(m, 0, FUSION_T, "extra")
@@ -340,7 +342,7 @@ func test_f03_08_debilitated_method_or_material_gives_no_signal() -> void:
 	assert_array(_fusion_avail(m)).is_empty()
 	m.cards[mag]["st"] = {}
 	m.apply_status(mats[1], "debilitate", 1)                # the Physical unit (Magentric is itself a Beast)
-	assert_array(_fusion_avail(m)).is_empty()
+	assert_int(_fusion_avail(m).size()).is_equal(1)
 
 
 func test_f03_08_full_field_with_field_materials_still_qualifies() -> void:

@@ -102,8 +102,8 @@ func test_resting_hand_is_smaller_and_grows_past_the_old_size() -> void:
 
 
 func test_table_art_covers_the_free_room_right_aligned_to_the_panels() -> void:
-	# D15 (owner 7 Dec, third list) replaced O33's centring on the field room: the art covers the room left of
-	# the right-hand panels with its right edge on their edge (ui_feedback_2026_12_07c_board_test).
+	# D15 (owner 7 Dec, third list) replaced O33's centring on the field room; owner, 8 Dec 2026: the room is the
+	# whole window (ui_feedback_2026_12_07c_board_test).
 	var tex := Vector2(2967, 2156)
 	for sz in SIZES:
 		var room := GameBoardView.free_room(sz.x, sz.y)
@@ -112,11 +112,10 @@ func test_table_art_covers_the_free_room_right_aligned_to_the_panels() -> void:
 		assert_float(ar.end.x).is_equal_approx(room.end.x, 0.01)
 		assert_float(ar.get_center().y).is_equal_approx(room.get_center().y, 0.01)
 		assert_float(ar.size.x / ar.size.y).is_equal_approx(tex.x / tex.y, 0.001)
-	# O33 regression: on the base window the art still does not run past the screen's top and bottom (it was
-	# scaled to cover the whole 1600 x 1000 window, 1162 px tall).
+	# Owner, 8 Dec 2026: the art covers the whole window (behind the right-hand panels too), centred on its height.
 	var base := GameBoardView.art_rect(GameBoardView.free_room(1600, 1000), tex)
-	assert_float(base.size.y).is_equal_approx(1000.0, 0.01)
-	assert_float(base.position.y).is_equal_approx(0.0, 0.01)
+	assert_bool(base.grow(0.01).encloses(Rect2(0, 0, 1600, 1000))).is_true()
+	assert_float(base.get_center().y).is_equal_approx(500.0, 0.01)
 
 
 func test_vignette_centres_on_the_board() -> void:

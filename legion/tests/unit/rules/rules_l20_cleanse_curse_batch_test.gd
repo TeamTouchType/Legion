@@ -121,7 +121,7 @@ func test_geolock_infiltrate_and_nimble_are_both_prevented_by_one_curse() -> voi
 	var geo := TB.unit(m, 0, GEOLOCK, 0)
 	var own := TB.unit(m, 0, TB.WATER, 1)
 	m.apply_status(own, "curse", 1)
-	assert_str(TB.ability(m, geo, 1)).is_empty()
+	assert_str(TB.ability(m, geo, 0)).is_empty()                  # 2026-12-08 sheet: its only once-per-turn ability
 	assert_str(TB.choose_uids(m, [own])).is_empty()
 	assert_int(m.status_count(own, "infiltrate")).is_equal(0)
 	assert_int(m.status_count(own, "nimble")).is_equal(0)

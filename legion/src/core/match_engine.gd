@@ -668,7 +668,7 @@ func _spell_target_check(p: int, uid: int) -> String:
 ## "idx": ability index (abilities only), "targets": [Fusion units in p's Extra Deck]}.
 ## Legality is the activation's own: validate() (timing, phase, AP, once-per-turn, Debilitate,
 ## pending choices / resolving effects) and the same fusion_candidates() the summon uses
-## (distinct current-stat materials, no Debilitated materials, zone after Field materials leave).
+## (distinct current-stat materials, zone after Field materials leave; Debilitated materials count since 8 Dec 2026).
 func fusion_methods(p: int) -> Array:
 	var cmds := []
 	for u in players[p]["hand"]:

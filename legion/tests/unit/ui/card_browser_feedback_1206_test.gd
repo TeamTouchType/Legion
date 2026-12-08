@@ -83,17 +83,17 @@ func test_paged_grid_shows_eight_cards_that_grow_with_the_width() -> void:
 	assert_float(sizes[1]).is_greater(sizes[0])
 
 
-func test_deck_builder_grid_shows_eight_whole_cards_and_no_selection_glow() -> void:
+func test_deck_builder_grid_shows_four_across_scrolling_and_no_selection_glow() -> void:
 	var db := DeckBuilder.new()
 	_host(Vector2(1600, 1000)).add_child(db)
 	await _settle()
 	var b := db.browser
-	assert_int(b.grid.page_size()).is_equal(8)
-	var grid_r := b.grid.get_global_rect()
+	# Owner, 8 Dec 2026: four cards to a row in one scrolling list (it was pages of 4 x 2).
 	var ids := b.visible_ids()
-	for i in 8:
-		assert_bool(grid_r.encloses(b.cell_widget(int(ids[i])).get_global_rect())).is_true()
-	assert_bool(grid_r.encloses(b.cell_widget(int(ids[8])).get_global_rect())).is_false()
+	var y0 := b.cell_widget(int(ids[0])).get_global_rect().position.y
+	for i in 4:
+		assert_float(b.cell_widget(int(ids[i])).get_global_rect().position.y).is_equal_approx(y0, 0.5)
+	assert_float(b.cell_widget(int(ids[4])).get_global_rect().position.y).is_greater(y0 + 1.0)
 	# D7: a click adds (and selects for + / -) but no glow marks it.
 	var w := b.cell_widget(int(ids[0]))
 	w.pressed.emit(w)

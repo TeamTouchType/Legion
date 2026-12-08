@@ -32,7 +32,7 @@ const STATUS_HELP := {
 	"infiltrate": "Infiltrate: may attack protected units. One stack consumed when it does.",
 	"blind": "Blind: attack target is chosen at random among legal targets. One stack consumed when it attacks.",
 	"nimble": "Nimble: once per turn move to an adjacent empty zone (diagonals count). One stack consumed per move.",
-	"debilitate": "Debilitate: cannot be sacrificed or tributed; all its effects are suppressed. -1 at the end of its controller's turn.",
+	"debilitate": "Debilitate: cannot be sacrificed; all its effects are suppressed. -1 at the end of its controller's turn.",
 }
 
 static var _defs: Dictionary = {}

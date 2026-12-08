@@ -63,3 +63,41 @@ Rewards screen series panel (owner, 8 Dec 2026): no Games list; the chosen rewar
 panel's width (130 x 195, `GameRewardPanels.CHOSEN_CARD`), scrolling when there are more. Tests:
 `rewards_side_panel_2026_12_08_test`, `ui_feedback_2026_12_07_draft_test` (O28). Evidence:
 `2026-12-08-category-icons/series/i03_*`.
+
+Menu freeze in 0.8.11 (owner, 8 Dec 2026): after hours in the menu the game stopped responding. Steam answered
+`getFriendCount` with a count far past the real friends list, and `SteamBridge.friends()` asked for every index up
+to it in one frame: each index past the end came back as the invalid id 0 (Steam's log: "Overflowed friends list in
+GetFriendByIndex() call"; the game's log grew by 1.7 MB/s of "Invalid Steam ID sent to getFriendPersonaName").
+`SteamBridge.read_friends` now reads nothing while Steam is not logged on, reads at most `MAX_FRIENDS` (3000), and
+stops at the first invalid id. Test: `tests/unit/net/steam_bridge_friends_list_test.gd` (seen failing on the old
+loop; the huge-count case was left out of that run because the old loop would not finish).
+
+## Later list of 8 Dec 2026
+
+| Owner note | Done | Tests |
+|---|---|---|
+| Category icons other than the units too small; the same height | `tools/bake_category_icons.py` bakes every icon 200 px tall on its 256 px square (the trap, too wide at that height, spans the full width, 176 px tall) | `category_icons_2026_12_08_test` |
+| Power cards dark blue, Arcane light blue (swapped); new icons | Owner's replaced icons rebaked; `UIStyle` / `Gilt` category colours, the Arcane cost colour, the Power zone line, the Draft a card pennant and the Arcane summon effect swapped; card frame parts re-tinted (`build_card_parts.py --retint --only tints`) | `gilt_card_test`, `card_feedback_1207_test` |
+| Cost on the details modal and pane: the number in the gem, as on the card (AP, Arcane, Spirit) | `CardDetailsPanel._gilt_cost` and `CardStatBox.value_in_glyph`: the number inside the gem in the card's ink (`GiltCardFace.cost_ink`) | `ui_feedback_2026_12_07c_inspect_test` |
+| A long choice (Heretic of Divine Pantheon) made its button overflow the prompt | A choice with an option over 18 characters lists one option per row, wrapping (`GamePromptBanner.has_long_option`) | `ui_feedback_2026_12_08_prompt_test` |
+| An Auspicious Premonition declared the Water basic | The engine names the chooser's own card on each option (`card_db` agent, `design/card-database-update-2026-12-08.md`); the prompt shows it (`declare_cards`) | `ui_feedback_2026_12_08_prompt_test`, `cards_db_update_2026_12_08_test` |
+| The field background fills the whole screen, behind the right-hand panels too | `GameBoardView.free_room` is the whole window (D15 had stopped at the panels) | `ui_feedback_2026_12_07c_board_test`, `board_layout_1207_test` |
+| Chosen rewards not two to a row | The cards take their size from the row (`GameRewardPanels.chosen_card_size`), so the scroll bar's room or a smaller window keeps two across | `rewards_side_panel_2026_12_08_test` |
+| Picks left: the empty gem picture, not a darkened gem | `PickPips.slot_look` | `rewards_side_panel_2026_12_08_test` |
+| The opponent's Nimble animated, with a sound | The engine adds a public `move` event; the card slides from its old zone over 0.45 s glowing in Nimble's colour (`FxCardEffects.move`); the watching player hears `zone_pick` (the mover hears their own zone pick) | `fx_move_2026_12_08_test` |
+| Card list details: no deck names | The owned line no longer adds "in N decks" | `card_browser_dec02_test` |
+| Finished draft: deck back at the right, Change basic / bonus card large in the centre, the spread behind the chart button; a smaller series header (drafting too) | `confirm_pane`: basic unit and bonus card at 260 x 390; Your draft stays in the series panel with its chart button; `SeriesPanel.make_compact` (92 px dial, tighter rows) | `ui_feedback_2026_12_08_draft_test`, older draft tests updated |
+| The deck list's and draft list's pop-up card bigger | `DeckCardGrid.PREVIEW` 300 x 450 (240 x 360) | `ui_feedback_2026_12_08_test` |
+| Decks tab on the left, Cards on the right | `CollectionUi.TABS` | `ui_feedback_2026_12_08_test` |
+
+| The spell icon still smaller than the swords | Most of the star's height is its thin points: it is drawn 1.28 times taller (the most its square allows) with its strokes 4 px thicker (`bake_category_icons.py` OPTICAL / THICKEN) | `category_icons_2026_12_08_test` |
+| The deck builder's card list scrolling, not pages; then (replacing "five cards wide"): the list keeps its width at the left, the deck panel much wider, its cards a bit bigger | One scrolling list of four 217 px cards across (`CATALOGUE_W` 966) at the page's left; the deck panel takes the rest (546 px at 1600 x 1000, 316 before), its cards six to a row at 78 px (about 60 before) | `ui_feedback_2026_12_08_test`, `card_browser_feedback_1206_test`, `deck_builder_grid_test` |
+
+| Debilitate should not stop tributing, only sacrifice and effects | A Debilitated unit is a Fusion or Arcane material again (`FusionOps._fusion_pool`, `SummonOps._arcane_materials`); it still cannot be sacrificed and its effects, its own "if this Unit is Tributed" included, stay suppressed; the status help reads "cannot be sacrificed; all its effects are suppressed". The owner's status sheet (`rules/sources/RLDB Master - status.csv`) still says "Sacrificed, Tributed": the game no longer follows that word | `rules_status_test`, `rules_f03_test` |
+| Leave dialog on the rewards screen: just the title and buttons | Between duels (rewards, who goes first) the leave dialog is "Leave the series?" with Save / Forfeit / Keep playing and no explanation (`GameMenu.confirm_forfeit`; `save_text` removed). Leaving midway through rewards with Save keeps every pick already made (deck changes, points spent, an open offer) and resumes on the rewards screen; Forfeit ends the series | `ui_fb08_leave_series_test` (new `test_save_and_leave_midway_through_rewards_keeps_the_picks_made`); evidence `2026-12-08-later/series/k07_rewards_leave_dialog_title_and_buttons.png` |
+
+Also: SteamBridge.read_friends stops at the end of the real friends list (the 0.8.11 menu freeze, above).
+
+Interpretations: two notes were cut off in the message ("same for arcane and spirit should", "it should"); read as
+"Arcane and Spirit costs show their number in their gems too" and "stay inside the prompt". Evidence:
+`production/qa/evidence/2026-12-08-later/` (match, series, collection; drivers `src/dev/fb1208_*`).

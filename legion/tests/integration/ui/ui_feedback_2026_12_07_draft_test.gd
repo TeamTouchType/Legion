@@ -336,47 +336,19 @@ func test_o28_chosen_shows_each_reward_as_a_card_with_its_change_badge() -> void
 
 # ---------------------------------------------------------------- O24 / DR1
 
-func test_o24_change_basic_and_add_bonus_move_into_the_left_panel() -> void:
+## O24's left-panel tools and DR1's deck in the centre were reversed by the owner on 8 Dec 2026 (the basic unit and
+## the bonus card in the centre, the deck in the right panel): ui_feedback_2026_12_08_draft_test.
+
+
+func test_dr1_finished_draft_charts_count_every_copy_behind_the_chart_button() -> void:
 	# Arrange
 	var r := await _complete_draft()
 	var gs: GameScreen = r[1]
-	# Assert
-	var left := _find(gs, "DraftCategories") as Control
-	assert_object(left.find_child("ChangeBasicComplete", true, false)).is_not_null()
-	assert_object(left.find_child("BasicCard", true, false)).is_not_null()
-	if not (gs.view["draft"].get("bonus_options", []) as Array).is_empty():
-		assert_object(left.find_child("AddBonus", true, false)).is_not_null()
-	assert_bool((left.find_child("Wallet", true, false) as Control).visible).is_false()
-	var pane := _find(gs, "DraftComplete") as Control
-	assert_object(pane.find_child("ChangeBasicComplete", true, false)).is_null()
-	assert_object(pane.find_child("BasicCard", true, false)).is_null()
-	assert_object(pane.find_child("BonusSlot", true, false)).is_null()
-
-
-func test_o24_your_deck_shows_one_card_per_copy_across_the_centre() -> void:
-	# Arrange
-	var r := await _complete_draft()
-	var gs: GameScreen = r[1]
-	var picked: Array = gs.view["draft"]["picked"]
-	# Assert
-	var pane := _find(gs, "DraftComplete") as Control
-	var cards := pane.find_children("*", "CardWidget", true, false)
-	assert_int(cards.size()).is_equal(picked.size())
-	assert_array(pane.find_children("*", "GiltPips", true, false)).is_empty()
-	# G8: readable cards across the whole centre (the deck scrolls when it does not fit).
-	assert_float((cards[0] as Control).size.x).is_greater_equal(CardBrowser.READABLE_W)
-	var centre := gs.overlays.centre_rect(gs.overlays.overlay.frame_size(), 112.0)
-	for c in cards:
-		var cr := (c as Control).get_global_rect()
-		assert_bool(cr.position.x >= centre.position.x - 2.0 and cr.end.x <= centre.end.x + 2.0).is_true()
-
-
-func test_dr1_your_deck_shows_the_composition_charts_at_the_right() -> void:
-	# Arrange
-	var r := await _complete_draft()
-	var gs: GameScreen = r[1]
-	# Assert: in the series panel, fed with every copy of the deck (drafted cards and basic units)
+	# Act: owner, 8 Dec 2026: the composition is behind the chart button once the draft is done too
 	var sp := _find(gs, "SeriesPanel") as Control
+	(sp.find_child("DraftChartsButton", true, false) as BaseButton).button_pressed = true
+	await _settle()
+	# Assert: in the series panel, fed with every copy of the deck (drafted cards and basic units)
 	var charts := sp.find_child("DeckComposition", true, false) as DeckCompositionCharts
 	assert_object(charts).is_not_null()
 	var counts := DeckSelectView.draft_counts(gs.view["draft"])
@@ -385,8 +357,8 @@ func test_dr1_your_deck_shows_the_composition_charts_at_the_right() -> void:
 		copies += int(counts[id])
 	assert_int(charts.entries("category").reduce(func(acc, e): return acc + int(e[1]), 0)).is_equal(copies)
 	assert_bool(sp.get_global_rect().encloses(charts.get_global_rect())).is_true()
-	# Not on the offer pages: Change basic units shows Your draft instead.
-	(_find(gs, "ChangeBasicComplete") as BaseButton).pressed.emit()
+	# The button hides them again (Your draft shows).
+	(sp.find_child("DraftChartsButton", true, false) as BaseButton).button_pressed = false
 	await _settle()
 	assert_object(_find(gs, "DeckComposition")).is_null()
 

@@ -776,9 +776,33 @@ func declarable_names(p: int) -> Array:
 	return out
 
 
+## Owner bug of 8 Dec 2026: the card each declarable name stands for (name -> card id), from player p's own deck. Basic
+## Units of one Race share a name across seven Types ("Basic Mage" is Water 1, Light 105, Fire 110...), so a name alone
+## resolved to the Water one. The id is the card of that name with the most copies in p's deck (ties: catalogue order).
+## The declared name is still what counts when the card is drawn (_op_premonition compares names).
+func declarable_cards(p: int) -> Dictionary:
+	var copies := {}
+	for u in cards:
+		if int(cards[u]["owner"]) == p and not CardDB.is_extra_category(String(d(u)["category"])):
+			var id := int(cards[u]["id"])
+			copies[id] = int(copies.get(id, 0)) + 1
+	var rank := CardDB.catalogue_rank()
+	var out := {}
+	for id in copies:
+		var nm := String(CardDB.get_def(id)["name"])
+		if not out.has(nm):
+			out[nm] = id
+			continue
+		var cur: int = out[nm]
+		if copies[id] > copies[cur] or (copies[id] == copies[cur] and int(rank.get(id, 1 << 30)) < int(rank.get(cur, 1 << 30))):
+			out[nm] = id
+	return out
+
+
 ## An Auspicious Premonition (235): "Declare a card name". The frame's controller picks one of the names in their
 ## own deck (declarable_names) into var `as`. A "mode" prompt (a list of labelled options) marked `declare_name`
-## for the bot (BotBrain.choose). The declared name is public.
+## for the bot (BotBrain.choose). The declared name is public. Each option carries `def_id`, the card of that name
+## in the player's own deck (declarable_cards), so the choice shows the right card (MatchView: the option's `card`).
 func _op_declare_name(f: Dictionary, op: Dictionary) -> int:
 	var names := declarable_names(int(f["ctl"]))
 	var ans: Variant = take_answer(f)
@@ -790,9 +814,10 @@ func _op_declare_name(f: Dictionary, op: Dictionary) -> int:
 	if names.is_empty():
 		f["vars"][String(op["as"])] = ""
 		return R.CONT
+	var ids := declarable_cards(int(f["ctl"]))
 	var opts := []
 	for i in names.size():
-		opts.append({"v": i, "label": String(names[i])})
+		opts.append({"v": i, "label": String(names[i]), "def_id": int(ids.get(String(names[i]), -1))})
 	return ask(f, f["ctl"], "mode", String(op.get("prompt", "Declare a card name.")), opts, 1, 1, false, {"declare_name": true})
 
 
