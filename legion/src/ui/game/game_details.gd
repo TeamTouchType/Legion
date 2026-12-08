@@ -263,13 +263,14 @@ func render() -> void:
 
 
 ## F7: what the details show now, for the sidebar tabs: "pile:<zone>" (a pile or the draft list),
-## "card:<uid>" (a selected or hovered card), "log:<id>" (a card opened from the log), or "" for nothing.
+## "card:<uid>" (a selected card), "hover:<uid>" (a hovered card while nothing is selected; D14: it does not
+## bring the details forward over the game log), "log:<id>" (a card opened from the log), or "" for nothing.
 func subject() -> String:
 	if pile_zone != "":
 		return "pile:" + pile_zone
 	var duid := details_uid()
 	if duid != -1 and not find_card(duid).is_empty():
-		return "card:%d" % duid
+		return ("card:%d" if gs.selected_uid == duid else SideTabs.HOVER + "%d") % duid
 	if not log_card.is_empty():
 		return "log:%d" % int(log_card.get("id", -1))
 	return ""

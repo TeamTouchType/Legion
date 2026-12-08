@@ -1,17 +1,170 @@
 {
   "id": 27,
-  "prompt": "A three-headed fire hydra stands in a dusk swamp, its massive body scaled in charcoal and maroon. One thick shared neck rises from the chest and forks partway up into three necks. The central head is highest and the side heads turn outward, all three fully inside the frame with dusky sky around them. Open fanged jaws glow orange and trail grey smoke, orange-red seams run down the neck and chest, and a clawed foreleg steps into still dark water between cattail reeds. Vertical 2:3 portrait composition, extending upward into sky and downward into dark water, reflections and reed bases. A hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. The subject is small, sharp-edged, knife-like strokes laid like overlapping shards, each a flat plane with slight brush grain; a claw is a dozen strokes, a face about fifteen, and small detail is sparse. Sky, distant ground and water use larger, looser, calmer diagonal strokes and soft scumbled smoke-like passages, never flat, smooth or tiled. Very dark and low-key: near-black charcoal and plum darks, moderately saturated crimson, maroon and smoky violet-grey, and ember-orange glows reaching only mid-value. No fine scales, no cross-hatching, no smooth gradients, no glossy render. Menacing. No text, no frame, no border.",
+  "prompt": "A three-headed fire hydra stands on a quiet battlefield after the fighting has ended. Its three long, smooth serpentine necks rise from one broad point at the top of its chest and blend into each other there as a single mass of muscle. All three heads are lifted high in the air: the middle one faces forward, and the outer two turn calmly left and right, as if keeping watch. Their mouths are closed. A soft orange-red heat glows through the seam where the necks join and along each throat. Its pose is upright and steady, with its claws planted and its tail curled low behind it. One abandoned helmet lies beside a forefoot. Behind it, a few broken spears and two torn banners lean against a dusk sky, with a low ruined fort far off on a ridge. There are no other creatures or figures anywhere.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The hydra reads first as solid, lit volumes built from medium-sized tapered strokes. Most strokes blend into neighbouring strokes of similar value and colour, with a mix of crisp and soft edges. Slightly pointed marks appear only as an accent on its scales, and the larger planes are calm and blended. The strokes are large against the whole picture: a hand would take five or six strokes, and small detail is sparse. There are no fine individual strands, no cross-hatching, no photographic detail and no glossy render.\n\nThe image is low-key and dark, with true near-black darks and highlights that peak at only a dim mid-tone, and firm contrast between the dark hydra and its glowing passages. Colour is moderately saturated and never greyed out. The hydra is near-black charcoal with deep crimson, and small hot orange-red glows are the accents. The sky is a dusky red with muted plum-violet, so the background differs in hue from the subject and keeps a cool purple note against the warm reds, without washing into one all-over cast. The background, sky and ground are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the hydra. They are never blurred and never angular, with no fog or lens effects.\n\nThe lower quarter is plain, dark trampled earth. The mood is watchful and quietly menacing. This is a vertical 2:3 portrait composition with the hydra in the middle third. No text, no frame, no border.",
   "prompt_source": "accepted option",
   "prompt_history": [
     {
       "prompt": "A three-headed fire hydra stands in a dusk swamp, its massive body dark with charcoal and maroon scales. The central head rises highest and the left and right heads turn outward, each with open fanged jaws glowing orange inside and trailing grey smoke. Glowing orange-red seams run down the necks and chest, and one clawed foreleg steps into still dark water. Cattail reeds frame the left and right foreground, and a faint red-lit marsh horizon lies behind. Vertical 2:3 portrait composition: more dusky sky above the heads, and more dark water, reflections and reed bases below. It is a hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. The subject is built from short, hard-edged, angular strokes like small pointed facets, one flat dark shape per scale or spike, with detail concentrated on the heads. The palette is low-key and moderately saturated: charcoal, maroon and deep crimson, with small warm orange-red inner glows giving local contrast. Quiet areas are calmer. The sky uses larger, looser diagonal strokes of dusky red and purple-grey, the water is broad dark strokes with simple reflections, and the reeds are simple dark blades, none of it faceted or tiled. There are no fine scale textures, no cross-hatching, no smooth gradients and no glossy rendering. The mood is menacing. No text, no frame, no border.",
       "source": "described",
       "replaced_at": "2026-12-04T20:15:05"
+    },
+    {
+      "prompt": "A three-headed fire hydra stands in a dusk swamp, its massive body scaled in charcoal and maroon. One thick shared neck rises from the chest and forks partway up into three necks. The central head is highest and the side heads turn outward, all three fully inside the frame with dusky sky around them. Open fanged jaws glow orange and trail grey smoke, orange-red seams run down the neck and chest, and a clawed foreleg steps into still dark water between cattail reeds. Vertical 2:3 portrait composition, extending upward into sky and downward into dark water, reflections and reed bases. A hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. The subject is small, sharp-edged, knife-like strokes laid like overlapping shards, each a flat plane with slight brush grain; a claw is a dozen strokes, a face about fifteen, and small detail is sparse. Sky, distant ground and water use larger, looser, calmer diagonal strokes and soft scumbled smoke-like passages, never flat, smooth or tiled. Very dark and low-key: near-black charcoal and plum darks, moderately saturated crimson, maroon and smoky violet-grey, and ember-orange glows reaching only mid-value. No fine scales, no cross-hatching, no smooth gradients, no glossy render. Menacing. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-07T23:35:51"
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-04T20:15:05",
+  "status_at": "2026-12-07T23:35:51",
   "rounds": [
+    {
+      "id": "20261207-233548-af6d",
+      "created": "2026-12-07T23:35:48",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261207-233428-536d/0",
+      "zoom": 1.1,
+      "pan": [
+        0.5217,
+        0.3682
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra stands on a quiet battlefield after the fighting has ended. Its three long, smooth serpentine necks rise from one broad point at the top of its chest and blend into each other there as a single mass of muscle. All three heads are lifted high in the air: the middle one faces forward, and the outer two turn calmly left and right, as if keeping watch. Their mouths are closed. A soft orange-red heat glows through the seam where the necks join and along each throat. Its pose is upright and steady, with its claws planted and its tail curled low behind it. One abandoned helmet lies beside a forefoot. Behind it, a few broken spears and two torn banners lean against a dusk sky, with a low ruined fort far off on a ridge. There are no other creatures or figures anywhere.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The hydra reads first as solid, lit volumes built from medium-sized tapered strokes. Most strokes blend into neighbouring strokes of similar value and colour, with a mix of crisp and soft edges. Slightly pointed marks appear only as an accent on its scales, and the larger planes are calm and blended. The strokes are large against the whole picture: a hand would take five or six strokes, and small detail is sparse. There are no fine individual strands, no cross-hatching, no photographic detail and no glossy render.\n\nThe image is low-key and dark, with true near-black darks and highlights that peak at only a dim mid-tone, and firm contrast between the dark hydra and its glowing passages. Colour is moderately saturated and never greyed out. The hydra is near-black charcoal with deep crimson, and small hot orange-red glows are the accents. The sky is a dusky red with muted plum-violet, so the background differs in hue from the subject and keeps a cool purple note against the warm reds, without washing into one all-over cast. The background, sky and ground are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the hydra. They are never blurred and never angular, with no fog or lens effects.\n\nThe lower quarter is plain, dark trampled earth. The mood is watchful and quietly menacing. This is a vertical 2:3 portrait composition with the hydra in the middle third. No text, no frame, no border.",
+      "images": [
+        "20261207-233548-af6d-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-233428-536d",
+      "created": "2026-12-07T23:34:55",
+      "mode": "new",
+      "notes": "A three headed fire hydra on a battlefield, all threenecks splitting from the same part of the chest, blended together, all three heads in the air, no other subjects in shot, no animals/beasts/other dragons",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        98,
+        14
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra stands on a quiet battlefield after the fighting has ended. Its three long, smooth serpentine necks rise from one broad point at the top of its chest and blend into each other there as a single mass of muscle. All three heads are lifted high in the air: the middle one faces forward, and the outer two turn calmly left and right, as if keeping watch. Their mouths are closed. A soft orange-red heat glows through the seam where the necks join and along each throat. Its pose is upright and steady, with its claws planted and its tail curled low behind it. One abandoned helmet lies beside a forefoot. Behind it, a few broken spears and two torn banners lean against a dusk sky, with a low ruined fort far off on a ridge. There are no other creatures or figures anywhere.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The hydra reads first as solid, lit volumes built from medium-sized tapered strokes. Most strokes blend into neighbouring strokes of similar value and colour, with a mix of crisp and soft edges. Slightly pointed marks appear only as an accent on its scales, and the larger planes are calm and blended. The strokes are large against the whole picture: a hand would take five or six strokes, and small detail is sparse. There are no fine individual strands, no cross-hatching, no photographic detail and no glossy render.\n\nThe image is low-key and dark, with true near-black darks and highlights that peak at only a dim mid-tone, and firm contrast between the dark hydra and its glowing passages. Colour is moderately saturated and never greyed out. The hydra is near-black charcoal with deep crimson, and small hot orange-red glows are the accents. The sky is a dusky red with muted plum-violet, so the background differs in hue from the subject and keeps a cool purple note against the warm reds, without washing into one all-over cast. The background, sky and ground are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the hydra. They are never blurred and never angular, with no fog or lens effects.\n\nThe lower quarter is plain, dark trampled earth. The mood is watchful and quietly menacing. This is a vertical 2:3 portrait composition with the hydra in the middle third. No text, no frame, no border.",
+      "images": [
+        "20261207-233428-536d-1.png",
+        "20261207-233428-536d-2.png",
+        "20261207-233428-536d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-231148-e529",
+      "created": "2026-12-07T23:12:09",
+      "mode": "new",
+      "notes": "A three headed fire hydra on a battlefield, all threenecks splitting from the same part of the chest, blended together,  all three heads in the air",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        14,
+        6
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra stands on a churned battlefield at dusk, its body large in the middle of the frame. All three long necks rise from one broad point high on its chest, joined smoothly into a single heavy trunk, and all three heads are lifted into the air: the centre head tall and watchful, the two side heads turned outward, jaws closed, a faint orange-red heat showing between the scales where the necks meet. Its stance is calm and grounded, forelegs planted. Near its front claw, a small dragon hatchling curls in the hydra's shadow. Behind it, a few broken spears lean in the earth, a torn banner hangs from a pole, and distant soldiers stand as dark, rounded shapes under a dusky red and muted plum-violet sky. The lower quarter is plain trampled dark ground.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not 3D, not flat vector. The subject reads first as solid, lit volumes built from medium-sized tapered strokes. Most strokes blend into similar neighbours, with mixed crisp and soft edges and slightly pointed marks only on the scales. Small detail is sparse, with no fine strands, no hatching and no glossy render. The picture is low-key, with near-black darks and firm contrast against the few glows. The hydra is charcoal and deep crimson. The background is painted loosely in broad, soft, rounded strokes with low contrast. The mood is steady and menacing. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261207-231148-e529-1.png",
+        "20261207-231148-e529-2.png",
+        "20261207-231148-e529-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-231043-4e00",
+      "created": "2026-12-07T23:11:07",
+      "mode": "new",
+      "notes": "A three headed fire hydra on a battlefield, all three heads in the air",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        98,
+        216
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra stands on a trampled battlefield at dusk. All three heads rise high on long, sinuous necks, held upright and watchful rather than striking, jaws slightly parted with a dim orange-red heat in each throat. Its broad, heavy body is near-black charcoal with deep crimson along the neck ridges and belly, and it is planted solidly in the middle third of the frame. Beside one forefoot, a small hatchling dragon crouches in its shadow. Behind it, a few broken spears lean in the earth, a torn banner sags on its pole, and a distant line of retreating soldiers sits beneath a low, smoky sky. The lower quarter is simple, plain dark trampled ground. The light is low-key and dark: most of the image sits in deep shadow with true near-black darks, the brightest light peaks at a dim mid-tone, and firm contrast falls between the dark hydra and its few glowing throats. The hydra is near-black charcoal and crimson, the accents are hot orange-red, and the sky and distance are dusky red and muted plum-violet, keeping a cool purple note against the warm reds with no all-over cast. The mood is steady menace.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject reads first as solid, lit volumes built from medium-sized tapered strokes. Most strokes blend into neighbours of similar value and colour, with a mix of crisp and soft edges. Slightly broken, pointed marks appear only as an accent on the scales, and calmer passages fill the larger planes. The strokes are large and small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy render. Colour is moderately saturated. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail, never blurred and with no fog or lens effects. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261207-231043-4e00-1.png",
+        "20261207-231043-4e00-2.png",
+        "20261207-231043-4e00-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-230406-8d3b",
+      "created": "2026-12-07T23:04:30",
+      "mode": "new",
+      "notes": "A three headed fire hydra on a battlefield",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        14,
+        6
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra stands over a quiet battlefield at dusk, its heavy body turned three-quarters to the viewer and centred in the middle third. The heads rise at different heights: one lifted high and watchful, one curving forward with its jaws slightly parted, and the third lowered to nose at a dented round shield in the mud. Warm orange-red light glows softly in its throats and along the seams of its chest. Behind it, the plain is painted loosely in broad, soft-edged, rounded strokes that blend gently together, with low contrast: a few broken spears, a far-off line of tattered banners and a distant siege tower burning faintly, each a few large soft shapes. The lower quarter is simple, dark trampled earth. The hydra is near-black charcoal with deep crimson, the glows are small hot orange-red accents, the sky is dusky red fading into muted plum-violet, and the ground is dark umber. The mood is grim and steady. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The hydra reads first as solid, lit volumes built from medium tapered strokes that mostly blend into their neighbours, with a mix of crisp and soft edges. Slightly broken, pointed marks appear only as an accent on the scales, and calmer passages fill the larger planes. Strokes are large and small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The image is low-key, with true near-black darks, firm contrast and moderately saturated colour. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261207-230406-8d3b-1.png",
+        "20261207-230406-8d3b-2.png",
+        "20261207-230406-8d3b-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-230144-f9ad",
+      "created": "2026-12-07T23:02:16",
+      "mode": "change",
+      "notes": "The necks should be splitting out from the same part of the chest, and the reeds should be a bit less obvious",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261207-230144-f9ad-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A three-headed fire hydra stands in a dark dusk swamp, its heavy body scaled in near-black charcoal edged with deep crimson. All three necks spring from one shared point at the centre of its broad chest and fan outward together: the middle neck rises highest, the two side necks curve away to left and right, and every head sits fully inside the frame against open sky. Jaws parted, fangs showing, mouths lit by a dim orange-red glow trailing thin grey smoke, with faint glowing seams down the necks. A clawed foreleg rests in still black water holding soft red reflections; a few low reeds at the edges sink into shadow. Vertical 2:3 portrait composition. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The hydra reads first as solid, lit volumes built from medium-sized tapered strokes that mostly blend into neighbours of similar value, with mixed crisp and soft edges and slightly pointed marks only as an accent on the scales. A head takes about a dozen strokes, and small detail is sparse. There are no fine strands, no cross-hatching and no glossy render. Low-key and dark, with true near-black shadows and the brightest light at a dim mid-tone, the image keeps firm contrast and moderately saturated colour. The sky is dusky red and muted plum-violet, painted loosely in broad, soft-edged, rounded strokes that blend gently. Menacing. No text, no frame, no border.",
+      "images": [
+        "20261207-230144-f9ad-1.png",
+        "20261207-230144-f9ad-2.png",
+        "20261207-230144-f9ad-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
     {
       "id": "20261204-201232-6881",
       "created": "2026-12-04T20:12:57",
@@ -77,6 +230,16 @@
   ],
   "history": [
     {
+      "at": "2026-12-07T23:35:51",
+      "action": "replaced",
+      "round": "20261207-233548-af6d",
+      "option": 1,
+      "backup": "20261207-233551.webp",
+      "prev_prompt": "A three-headed fire hydra stands in a dusk swamp, its massive body scaled in charcoal and maroon. One thick shared neck rises from the chest and forks partway up into three necks. The central head is highest and the side heads turn outward, all three fully inside the frame with dusky sky around them. Open fanged jaws glow orange and trail grey smoke, orange-red seams run down the neck and chest, and a clawed foreleg steps into still dark water between cattail reeds. Vertical 2:3 portrait composition, extending upward into sky and downward into dark water, reflections and reed bases. A hand-painted 2D digital painting with visible brush texture in every mark, not low-poly 3D, not flat vector. The subject is small, sharp-edged, knife-like strokes laid like overlapping shards, each a flat plane with slight brush grain; a claw is a dozen strokes, a face about fifteen, and small detail is sparse. Sky, distant ground and water use larger, looser, calmer diagonal strokes and soft scumbled smoke-like passages, never flat, smooth or tiled. Very dark and low-key: near-black charcoal and plum darks, moderately saturated crimson, maroon and smoky violet-grey, and ember-orange glows reaching only mid-value. No fine scales, no cross-hatching, no smooth gradients, no glossy render. Menacing. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
+    {
       "at": "2026-12-04T20:15:05",
       "action": "replaced",
       "round": "20261204-200216-1e0a",
@@ -88,8 +251,8 @@
     }
   ],
   "last_error": "",
-  "style": "A hand-painted 2D digital painting with visible brush texture inside every mark, not low-poly 3D and not flat vector: the subject is built from small, sharp-edged, angular knife-like strokes laid like overlapping shards, each stroke one flat plane of colour with slight brush grain, so a scaled surface or a clawed hand is a dozen or so dagger-shaped strokes and a face is perhaps fifteen. Edges are hard and crisp on the subject, and small detail is sparse even there, carried by the stroke shapes rather than by fine rendering, with no fine individual strands or scales, no cross-hatching, no smooth gradients, no photographic texture and no glossy 3D render. The large quiet areas (sky, distant ground, still water) are painted with noticeably larger, looser, calmer diagonal strokes and soft scumbled smoke-like passages, in the same brushy technique but restful, neither flat fills nor smooth gradients, and never fractured or tiled. The image is very dark and low-key: most of it sits in deep shadow tones, the darks are true near-black charcoal and plum, and even the brightest accents reach only a glowing mid-value rather than white, with strong local contrast where warm light cuts against black. The colour is moderately saturated, with deep crimson, maroon and smoky violet-grey throughout, and the only light comes from ember-orange inner glows that bleed softly out of the darkest planes, never washed out or greyed.",
-  "style_from": "27.webp",
-  "style_v": 4,
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not a 3D render, not flat vector art), where the subject reads first as solid, lit volumes built from medium-sized tapered strokes. Most strokes blend into neighbours of similar value and colour, with a mix of crisp and soft edges; slightly broken, pointed marks appear only as an accent on textured surfaces, and smoother, calmer passages fill the larger planes. The strokes are large against the whole picture: a hand would take five or six strokes, and small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy render. The image is low-key and dark (most of it sits in deep shadow, the darkest areas are true near-black, and even the brightest light peaks at only a dim mid-tone), with firm contrast between the dark subject and its few glowing passages; colour is moderately saturated, never greyed out. The palette keeps distinct zones: the subject is near-black charcoal with deep crimson, small hot orange-red glows are the accents, and the background is a dusky red and muted plum-violet, so it differs in hue from the subject and keeps a cool purple note against the dominant warm reds without washing into one all-over cast. The background and quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the subject; any scene elements there are a few large soft shapes, never blurred, never angular, with no fog or lens effects.",
+  "style_from": "20261204-201505.webp",
+  "style_v": 9,
   "prompt_v": 2
 }

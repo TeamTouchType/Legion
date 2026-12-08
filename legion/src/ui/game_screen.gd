@@ -708,7 +708,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		selection.cancel()
+		selection.cancel(false, true)   # D4: a right-click on the table keeps my pending choice
 
 
 func _input(event: InputEvent) -> void:

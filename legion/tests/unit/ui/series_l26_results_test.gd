@@ -52,10 +52,10 @@ func test_l26_scoreboard_shows_the_score_with_my_side_left() -> void:
 	sb.show_model(SeriesResults.model(_view(3, [1]), 1), "s1")
 	assert_array(sb.shown).is_equal([0, 1])
 	assert_bool(sb.gem_pos(true, 0).x < sb.size.x / 2.0).is_true()
-	assert_str(sb.tooltip_text).contains("Ben 1 – 0 Ana")
-	var card = auto_free(sb._make_custom_tooltip(""))
-	assert_object(card).is_not_null()
-	assert_int((card as Node).find_children("*", "SeriesResults", true, false).size()).is_equal(1)
+	# Owner, 8 Dec 2026: no hover card (the full results tooltip was unnecessary).
+	assert_str(sb.tooltip_text).is_empty()
+	assert_bool(sb.has_method("_make_custom_tooltip")).is_false()
+	assert_int(sb.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 
 
 func test_l26_a_won_game_pops_its_point_in_with_the_cue() -> void:

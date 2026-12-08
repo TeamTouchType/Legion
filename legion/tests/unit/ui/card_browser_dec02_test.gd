@@ -48,8 +48,9 @@ func _settle() -> void:
 
 func test_card_list_lists_every_card_in_catalogue_order() -> void:
 	var s := _list()
-	# 2026-12-03 batch 2 (FB-5): the disabled cards are hidden until Disabled is ticked.
-	var want := CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"])))
+	# 2026-12-03 batch 2 (FB-5): the disabled cards are hidden until Disabled is ticked; D1 (7 Dec 2026): so are
+	# the Basic Units until Basic is lit.
+	var want := CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"])) and String(d["category"]) != "basic_unit")
 	want.sort_custom(func(a, b): return CardDB.catalogue_before(a, b))
 	assert_array(s.browser.visible_ids()).is_equal(want.map(func(d): return int(d["id"])))
 	var ids := s.browser.visible_ids()
@@ -113,7 +114,9 @@ func test_deck_builder_lists_forms_and_plain_browser_stays_collectible_only() ->
 	var db: DeckBuilder = auto_free(DeckBuilder.new())
 	add_child(db)
 	assert_bool(db.browser.is_shown(GOD)).is_true()
-	assert_int(db.browser.visible_count()).is_equal(CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"]))).size())
+	# D1 (7 Dec 2026): the Basic Units hidden by default.
+	assert_int(db.browser.visible_count()).is_equal(CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"])) \
+		and String(d["category"]) != "basic_unit").size())
 	var b := _browser()
 	assert_int(b.visible_count()).is_equal(CardDB.collectible().size())
 	assert_bool(b.cell(GOD) == null).is_true()

@@ -2,7 +2,8 @@ class_name PlayerPlate
 extends PanelContainer
 ## Player HP panel of the Gilt field (owner 5 Dec 2026; field.png "HP Panel", fieldlib `hpBar`): a dark
 ## Gilt panel (fill #100D0Be6 with the leather grain, a thin gold line) holding the name row (a gold
-## diamond, the name in Cinzel capitals, the seat tag "You" / "Bot" at the right), the HP bar (HpVial: the
+## diamond, the name in Cinzel capitals, the seat tag "Bot" at the right on a bot's plate; D10, owner 7 Dec 2026:
+## no "You" on the player's own plate, and an empty tag takes no room so the name has the row), the HP bar (HpVial: the
 ## 3D Vial of Life with the current health alone, F10 owner 7 Dec 2026) and the AP gems (ApGemRow: gold gems,
 ## the owner's empty gem for a spent AP, F4). F3 (owner, 7 Dec 2026): the opponent's hand is no longer in
 ## their plate (the board shows the tips of its face-down cards at the top of the field).
@@ -98,7 +99,7 @@ class Edge extends Node2D:
 
 
 var name_label: Label
-## The seat tag at the right of the name row ("You", "Bot"; empty for an online opponent).
+## The seat tag at the right of the name row ("Bot"; empty, and hidden, on any other plate).
 var next_label: Label
 ## The HP bar (HpVial; named hp_bar for the effects that address it).
 var hp_bar: HpVial
@@ -158,6 +159,7 @@ func _init() -> void:
 	next_label = Gilt.eyebrow("", 13, Gilt.MUTED, 1.0)
 	next_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	next_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	next_label.visible = false
 	_head.add_child(next_label)
 	hp_bar = HpVial.new()
 	hp_bar.shake_target = self
@@ -182,10 +184,12 @@ func _on_resized() -> void:
 	_edge.queue_redraw()
 
 
-## The seat tag at the right of the name row ("You", "Bot", or "" for none).
+## The seat tag at the right of the name row ("Bot", or "" for none). D10: an empty tag is hidden, so the
+## row's gap goes with it and the name has the whole row.
 func set_tag(t: String) -> void:
 	if next_label.text != t:
 		next_label.text = t
+	next_label.visible = t != ""
 
 
 func _draw() -> void:
@@ -219,7 +223,7 @@ func update_from(pv: Dictionary, active: bool, mine: bool, label_suffix: String,
 	ap_gems.set_bonus(next_ap(pv))
 	_ap_claimed = false
 	if next_text != "":
-		next_label.text = next_text
+		set_tag(next_text)
 	if active != _active:
 		_active = active
 		_active_t0 = _now()

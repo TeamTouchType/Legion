@@ -55,6 +55,7 @@ func _ready() -> void:
 	add_child(body)
 	browser = CardBrowser.new(true, CardBrowser.FOOT_H)
 	browser.include_transform_only = true
+	browser.hide_basics = true   # owner D1 (7 Dec 2026): Basic Units hidden until Basic is lit
 	browser.pips_mode = "owned"
 	browser.fit_columns = COLUMNS
 	browser.click_selects = false
@@ -113,6 +114,9 @@ func go_to_card(id: int) -> void:
 		return
 	if not browser.is_shown(id):
 		browser.clear_filters()
+		if not browser.is_shown(id) and String(CardDB.get_def(id).get("category", "")) == CardBrowser.BASIC_CATEGORY:
+			# A Basic Unit is hidden by default (D1): light Basic to reach it.
+			browser.set_filter("category", browser.filter_values("category") + [CardBrowser.BASIC_CATEGORY])
 		if not browser.is_shown(id) and CardDB.is_disabled(id):
 			# A disabled card is hidden by default (FB-5): tick Disabled to reach it.
 			browser.set_filter("special", browser.filter_values("special") + [CardBrowser.SPECIAL_DISABLED])

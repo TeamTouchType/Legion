@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Owner feedback of 7 Dec 2026, second list, prompts area (design/ui-feedback-2026-12-07b.md): B18 (hovering
 ## a prompt-pane card shows it in the right pane), B21 (a picked list card wears only the selection corners),
-## B22 (the list is one card wide, a header per source), B23 (the Trap prompt's two cards side by side and
+## B22 (a header per source; the list is two cards wide since D3), B23 (the Trap prompt's two cards side by side and
 ## the effect text alone) and B24 (Activate directly above Skip, outside the card well; the two Skips in one
 ## text colour).
 
@@ -199,7 +199,8 @@ func test_b22_well_groups_head_each_source_only_when_there_are_several() -> void
 	assert_str(GamePromptBanner.option_source({"i": 9, "label": "Skip"}, me)).is_empty()
 
 
-func test_b22_list_is_one_card_wide_with_a_header_per_source() -> void:
+## D3 (owner, 7 Dec 2026) replaced B22's one card wide: two cards a row (ui_feedback_2026_12_07c_prompt_test).
+func test_b22_list_is_two_cards_wide_with_a_header_per_source() -> void:
 	var me := gs.me()
 	await _pile_pick([_card(1, 601, "spent", me), _card(110, 602, "draw", me), _card(120, 603, "spent", me)])
 	var pr := gs.prompt
@@ -207,10 +208,13 @@ func test_b22_list_is_one_card_wide_with_a_header_per_source() -> void:
 	assert_array(_heads()).is_equal(["Spent", "Draw"])
 	var cards := _well_cards()
 	assert_int(cards.size()).is_equal(3)
-	var x0 := (cards[0] as Control).get_global_rect().position.x
+	# The two Spent cards share a row; the Draw card heads its own group under them.
+	var r: Array = cards.map(func(c): return (c as Control).get_global_rect())
+	assert_float(r[0].position.y).is_equal_approx(r[1].position.y, 0.5)
+	assert_float(r[1].position.x).is_greater(r[0].end.x)
+	assert_float(r[2].position.y).is_greater(r[0].end.y)
 	for c in cards:
-		assert_float((c as Control).get_global_rect().position.x).is_equal_approx(x0, 0.5)   # one column
-		assert_float((c as Control).size.x).is_greater(GamePromptBanner.MENTION_CARD_MAX + 40.0)   # as big as the pane allows
+		assert_float((c as Control).size.x).is_greater_equal(GamePromptBanner.WELL_CARD_MIN)
 		assert_float((c as Control).get_global_rect().end.x).is_less_equal(pr.tray.get_global_rect().end.x)
 	# One source: no header.
 	await _pile_pick([_card(1, 611, "spent", me), _card(110, 612, "spent", me)])

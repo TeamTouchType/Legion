@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## CardWidget geometry contract (F02-03; Gilt card 5 Dec 2026): every face is 764:1080 (turned when
+## CardWidget geometry contract (F02-03; Gilt card 5 Dec 2026; E2 7 Dec 2026): every face is 2:3 (turned when
 ## rotated), preview/ready/order
 ## state never mutates the redacted view, and the drawn card rect letterboxes inside any widget rect.
 
@@ -11,34 +11,35 @@ func _unit_view() -> Dictionary:
 		"stance": "atk", "protected": false, "attacked": false}
 
 
-const K := GiltCardFace.ASPECT   # 764 / 1080, the Gilt card (UI redesign, owner 5 Dec 2026)
+const K := GiltCardFace.ASPECT   # 2 / 3 (E2, owner 7 Dec 2026: cards a bit taller; 764 / 1080 before)
 
 
 func test_all_sizes_keep_the_gilt_card_aspect() -> void:
 	for k in CardWidget.SIZES:
 		var s: Vector2 = CardWidget.SIZES[k]
 		# Sizes are rounded to a tenth of a pixel: allow a small error on the long side.
-		assert_float(absf(s.x - s.y * K)).override_failure_message("kind %s is not 764:1080" % k).is_less(0.15)
+		assert_float(absf(s.x - s.y * K)).override_failure_message("kind %s is not 2:3" % k).is_less(0.15)
 
 
 func test_required_sizes_match_the_design() -> void:
-	# field.png: field tokens 94.7 x 133.9 in 134 px zones; hand cards 152.8 x 216.
-	assert_vector(CardWidget.SIZES["board"]).is_equal(Vector2(94.7, 133.9))
-	assert_vector(CardWidget.SIZES["hand"]).is_equal(Vector2(152.8, 216))
-	assert_vector(CardWidget.SIZES["trap"]).is_equal(Vector2(94.7, 133.9))
-	assert_vector(CardWidget.SIZES["power"]).is_equal(Vector2(94.7, 133.9))
+	# field.png's widths; E2 (owner, 7 Dec 2026): 2:3, field tokens 94.7 x 142.05 (133.9 before) in card-tall
+	# zones; hand cards 152.8 x 229.2 (216 before).
+	assert_vector(CardWidget.SIZES["board"]).is_equal(Vector2(94.7, 142.05))
+	assert_vector(CardWidget.SIZES["hand"]).is_equal(Vector2(152.8, 229.2))
+	assert_vector(CardWidget.SIZES["trap"]).is_equal(Vector2(94.7, 142.05))
+	assert_vector(CardWidget.SIZES["power"]).is_equal(Vector2(94.7, 142.05))
 
 
 func test_setup_sets_size_and_rotation_swaps_it() -> void:
 	var w: CardWidget = auto_free(CardWidget.new())
 	w.setup(_unit_view(), "board")
-	assert_vector(w.size).is_equal(Vector2(94.7, 133.9))
-	assert_vector(w.custom_minimum_size).is_equal(Vector2(94.7, 133.9))
+	assert_vector(w.size).is_equal(Vector2(94.7, 142.05))
+	assert_vector(w.custom_minimum_size).is_equal(Vector2(94.7, 142.05))
 	var r: CardWidget = auto_free(CardWidget.new())
 	r.setup(_unit_view(), "board", "", true)
 	assert_bool(r.rotated).is_true()
-	assert_vector(r.size).is_equal(Vector2(133.9, 94.7))
-	assert_vector(r.pivot_offset).is_equal_approx(Vector2(66.95, 47.35), Vector2(0.001, 0.001))
+	assert_vector(r.size).is_equal(Vector2(142.05, 94.7))
+	assert_vector(r.pivot_offset).is_equal_approx(Vector2(71.025, 47.35), Vector2(0.001, 0.001))
 
 
 func test_setup_is_backwards_compatible() -> void:
@@ -50,20 +51,21 @@ func test_setup_is_backwards_compatible() -> void:
 func test_card_rect_keeps_aspect_inside_a_square() -> void:
 	var w: CardWidget = auto_free(CardWidget.new())
 	w.setup(_unit_view(), "board")
-	w.size = Vector2(134, 134)
+	# E2 (2:3): the unit zone square is the card's height, 142.05 (it was 134).
+	w.size = Vector2(FieldGeo.UNIT, FieldGeo.UNIT)
 	var cr := w.card_rect()
 	assert_float(cr.size.x).is_equal_approx(cr.size.y * K, 0.001)
-	assert_float(cr.size.y).is_equal_approx(134.0, 0.001)
-	assert_vector(cr.get_center()).is_equal_approx(Vector2(67, 67), Vector2(0.01, 0.01))
+	assert_float(cr.size.y).is_equal_approx(FieldGeo.UNIT, 0.001)
+	assert_vector(cr.get_center()).is_equal_approx(Vector2.ONE * FieldGeo.UNIT / 2.0, Vector2(0.01, 0.01))
 
 
 func test_card_rect_rotated_inside_a_square_and_a_wide_rect() -> void:
 	var w: CardWidget = auto_free(CardWidget.new())
 	w.setup(_unit_view(), "board", "", true)
-	w.size = Vector2(134, 134)
+	w.size = Vector2(FieldGeo.UNIT, FieldGeo.UNIT)
 	var cr := w.card_rect()
 	assert_float(cr.size.y).is_equal_approx(cr.size.x * K, 0.001)
-	assert_float(cr.size.x).is_equal_approx(134.0, 0.001)
+	assert_float(cr.size.x).is_equal_approx(FieldGeo.UNIT, 0.001)
 	var wide: CardWidget = auto_free(CardWidget.new())   # no minimum size, so it can be 300x60
 	wide.rotated = true
 	wide.size = Vector2(300, 60)
@@ -76,7 +78,7 @@ func test_card_rect_rotated_inside_a_square_and_a_wide_rect() -> void:
 func test_card_rect_fills_exact_size() -> void:
 	var w: CardWidget = auto_free(CardWidget.new())
 	w.setup(_unit_view(), "hand")
-	assert_vector(w.card_rect().size).is_equal(Vector2(152.8, 216))
+	assert_vector(w.card_rect().size).is_equal(Vector2(152.8, 229.2))
 	assert_vector(w.card_rect().position).is_equal(Vector2.ZERO)
 
 

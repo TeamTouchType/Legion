@@ -10,7 +10,8 @@ extends Control
 ## count slides the cards to their new places (GROW_TIME, none under reduce motion).
 
 ## Legacy: the tiny back of the old fan in the opponent's plate (kept for callers until the plate drops it).
-const BACK := Vector2(26, 36)
+## E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (26 x 36 before).
+const BACK := Vector2(26, 39)
 ## A card of the fan: the resting size of my own hand cards.
 const CARD := FieldGeo.HAND_REST
 ## Seconds a changed count takes to slide the cards to their new places.

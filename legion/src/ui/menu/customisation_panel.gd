@@ -21,8 +21,8 @@ signal card_back_picked(id: String)
 const THUMB_H := 116.0
 const TILE_GAP := 16
 const PER_ROW := 4
-## Card back thumbnail size.
-const BACK_SIZE := Vector2(78, 110)
+## Card back thumbnail size. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (78 x 110 before).
+const BACK_SIZE := Vector2(78, 117)
 
 ## The table tiles and card back tiles by id.
 var tiles: Dictionary = {}

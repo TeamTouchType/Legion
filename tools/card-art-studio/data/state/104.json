@@ -1,16 +1,56 @@
 {
   "id": 104,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T22:54:16",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:49:38",
+  "rounds": [
+    {
+      "id": "20261207-220056-e2f1",
+      "created": "2026-12-07T22:01:19",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.65,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-220056-e2f1-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-220056-e2f1-1.png"
+      ],
+      "raw": [
+        "20261207-220056-e2f1-1-raw.png"
+      ],
+      "kept_diff": [
+        0.13
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:49:38",
+      "action": "replaced",
+      "round": "20261207-220056-e2f1",
+      "option": 1,
+      "backup": "20261207-224937.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T22:54:16",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "prompt_v": 2
 }

@@ -10,8 +10,34 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T01:26:22",
+  "status_at": "2026-12-07T23:23:40",
   "rounds": [
+    {
+      "id": "20261207-232338-084c",
+      "created": "2026-12-07T23:23:38",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-012414-26b6/2",
+      "zoom": 1.1,
+      "pan": [
+        0.5,
+        0.5
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "The pickpocket from reference image 1, a lean young thief with messy dark hair, a pale grey hood, a grey cloth mask over his lower face, a ragged grey cloak, a red scarf and a red sash hung with small bone charms, creeps on tiptoe through a dim stone hall at night. He glances back over his shoulder and cradles against his chest, in bandaged hands, the small brass armillary sphere from reference image 2: gold rings around a dark blue orb on a slender stand. Behind him, painted as a few large soft shapes, stand an empty stone plinth, a tall arched window of moonlight and a guard asleep in a chair with a lantern at his feet. A pale dust ring on the plinth marks where the sphere stood. The view is eye-level and the scale human, with the thief in the middle third and the lower quarter plain dark floor. The only magic is a faint violet glint of the claw mark on his shoulder. Deep blue-violet and blue-black shadows reach near-black, warm lantern-gold light rims him, and the small gold and violet highlights stay short of white. Colour is moderately saturated, never greyed, and the mood is hushed and sly. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. The subject is built from large strokes that mostly blend into neighbours, so forms read as solid lit volumes. Edges are crisp and soft, and detail is sparse, with no fine strands, cross-hatching or glossy render. The background is painted loosely with broad, soft, rounded blending strokes at lower contrast. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261207-232338-084c-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-012414-26b6",
       "created": "2026-12-05T01:24:44",
@@ -68,6 +94,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:23:40",
+      "action": "replaced",
+      "round": "20261207-232338-084c",
+      "option": 1,
+      "backup": "20261207-232340.webp",
+      "prev_prompt": "The pickpocket from reference image 1, a lean young thief with messy dark hair, a pale grey hood, a grey cloth mask over his lower face, a ragged grey cloak, a red scarf and a red sash hung with small bone charms, creeps on tiptoe through a dim stone hall at night. He glances back over his shoulder and cradles against his chest, in bandaged hands, the small brass armillary sphere from reference image 2: gold rings around a dark blue orb on a slender stand. Behind him, painted as a few large soft shapes, stand an empty stone plinth, a tall arched window of moonlight and a guard asleep in a chair with a lantern at his feet. A pale dust ring on the plinth marks where the sphere stood. The view is eye-level and the scale human, with the thief in the middle third and the lower quarter plain dark floor. The only magic is a faint violet glint of the claw mark on his shoulder. Deep blue-violet and blue-black shadows reach near-black, warm lantern-gold light rims him, and the small gold and violet highlights stay short of white. Colour is moderately saturated, never greyed, and the mood is hushed and sly. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. The subject is built from large strokes that mostly blend into neighbours, so forms read as solid lit volumes. Edges are crisp and soft, and detail is sparse, with no fine strands, cross-hatching or glossy render. The background is painted loosely with broad, soft, rounded blending strokes at lower contrast. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T01:26:22",
       "action": "replaced",

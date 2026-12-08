@@ -14,7 +14,7 @@ const ui = {
   detail: null,       // /api/card/<id> payload
   detailKey: "",      // last rendered payload, to skip identical re-renders
   settings: null,
-  composer: null,     // {mode: "change"|"new", ref: "current"|"<round>/<i>", imagination: 1-4}
+  composer: null,     // {mode: "change"|"new"|"zoom"|"crop", ref: "current"|"<round>/<i>", imagination: 1-4, zoom: 0.4-2.5}
   drafts: {},         // per card: {composer: text}
 };
 
@@ -114,7 +114,66 @@ function pick(d) {
   return o;
 }
 
-const STAGE = { describe: "Reading the art", change: "Working", new: "Working", again: "Working" };
+const STAGE = { describe: "Reading the art", change: "Working", new: "Working", again: "Working", zoom: "Working" };
+
+// Zoom out (server.py job_zoom): 1 = framed the way the game crops it; smaller pulls the camera back.
+// The slider starts at 80% (owner, 2026-12-07); the tick marks full width for square art.
+const ZOOM_MIN = 40;
+const fullWidthZoom = (a) => Math.min(1, (1 / a) / Math.max(1 / a, 1.5));   // a = width / height
+// Zoom in (server.py crop_round): the same slider from 100% up, cropping the art; no AI.
+const CROP_MAX = 250;
+const isPull = (c) => !!c && (c.mode === "zoom" || c.mode === "crop");
+const pullRange = (c) => (c.mode === "crop" ? [100, CROP_MAX] : [ZOOM_MIN, 100]);
+// The slider moves in 5s; the − / + buttons nudge by 1 (the slider then shows the nearest 5).
+function setPull(v) {
+  const [lo, hi] = pullRange(ui.composer);
+  v = Math.max(lo, Math.min(hi, v));
+  const fw = fullWidthZoom(ui.composer.sq ? 1 : 2 / 3);
+  ui.composer.zoom = v === Math.round(fw * 100) ? fw : v / 100;      // the tick is exactly full width
+  $("#pullback-name").textContent = `${v}%`;
+  const range = $("#pullback");
+  if (+range.value !== v) range.value = v;
+  layoutPullPreview();
+}
+function layoutPullPreview() {
+  const box = $("#pullprev"), img = box && box.querySelector("img");
+  if (!img || !isPull(ui.composer)) return;
+  const a = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : (ui.composer.sq ? 1 : 2 / 3);
+  const W = 1, H = 1.5, s = Math.max(W / a, H) * ui.composer.zoom, iw = a * s, ih = s;
+  const [px, py] = ui.composer.mode === "crop" ? ui.composer.pan : [0.5, 0.5];
+  Object.assign(img.style, { width: `${iw / W * 100}%`, height: `${ih / H * 100}%`,
+    left: `${(W - iw) * px / W * 100}%`, top: `${(H - ih) * py / H * 100}%` });
+}
+
+// Zoom in: drag the art in the preview to choose what the crop keeps; double-click centres it again.
+// pan is where the crop sits in the enlarged art: 0 = its left / top edge, 0.5 = centred, 1 = right / bottom.
+let panDrag = null;
+$("#main").addEventListener("pointerdown", (ev) => {
+  const box = ev.target.closest("#pullprev");
+  if (!box || ui.composer?.mode !== "crop") return;
+  ev.preventDefault();
+  box.setPointerCapture(ev.pointerId);
+  const img = box.querySelector("img"), b = box.getBoundingClientRect(), r = img.getBoundingClientRect();
+  panDrag = { x: ev.clientX, y: ev.clientY, pan: ui.composer.pan.slice(),
+              spanX: r.width - b.width, spanY: r.height - b.height };       // how far the art can move
+  box.classList.add("dragging");
+});
+$("#main").addEventListener("pointermove", (ev) => {
+  if (!panDrag || ui.composer?.mode !== "crop") return;
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  ui.composer.pan = [
+    panDrag.spanX > 0.5 ? clamp(panDrag.pan[0] - (ev.clientX - panDrag.x) / panDrag.spanX) : 0.5,
+    panDrag.spanY > 0.5 ? clamp(panDrag.pan[1] - (ev.clientY - panDrag.y) / panDrag.spanY) : 0.5];
+  layoutPullPreview();
+});
+const endPan = () => { if (panDrag) { panDrag = null; $("#pullprev")?.classList.remove("dragging"); } };
+$("#main").addEventListener("pointerup", endPan);
+$("#main").addEventListener("pointercancel", endPan);
+$("#main").addEventListener("dblclick", (ev) => {
+  if (!ev.target.closest("#pullprev") || ui.composer?.mode !== "crop") return;
+  ui.composer.pan = [0.5, 0.5];
+  layoutPullPreview();
+});
 
 function optionSrc(cid, img) { return `/gen/${cid}/${img}`; }
 
@@ -148,7 +207,30 @@ function renderDetail() {
       : pair(art, "Current");
 
   let composer = "";
-  if (ui.composer) {
+  if (isPull(ui.composer)) {
+    const ref = refImage(d, ui.composer.ref);
+    const crop = ui.composer.mode === "crop";
+    const [lo, hi] = pullRange(ui.composer);
+    const fw = Math.round(fullWidthZoom(ui.composer.sq ? 1 : 2 / 3) * 100);
+    composer = `<section class="block"><div class="composer pull">
+      ${ref ? `<div id="pullprev" class="pullprev ${crop ? "pan" : "zoom"}" data-src="${ref.src}"><img src="${ref.src}" alt="" draggable="false"></div>` : ""}
+      <div class="col">
+        ${crop ? "" : `<textarea id="composer-text" rows="2" placeholder="For the border (optional)">${esc(dr.composer)}</textarea>`}
+        <div class="bar">
+          <label class="imagination" title="Zoom">
+            <span class="lv lo">${crop ? "⤢" : "⤡"}</span>
+            <input type="range" id="pullback" min="${lo}" max="${hi}" step="5" value="${Math.round(ui.composer.zoom * 100)}" ${crop ? "" : `list="pull-ticks"`}>
+            ${crop ? "" : `<datalist id="pull-ticks"><option value="${fw}"></option></datalist>`}</label>
+          <span class="nudge">
+            <button class="small" data-act="pull-nudge" data-d="-1" aria-label="Zoom out 1%">−</button>
+            <b id="pullback-name">${Math.round(ui.composer.zoom * 100)}%</b>
+            <button class="small" data-act="pull-nudge" data-d="1" aria-label="Zoom in 1%">+</button></span>
+          <span class="grow"></span>
+          <button class="ghost" data-act="close-composer">Cancel</button>
+          <button class="primary" data-act="run-composer" ${busy ? "disabled" : ""}>${crop ? "Crop" : "Generate"}</button>
+        </div>
+      </div></div></section>`;
+  } else if (ui.composer) {
     const ref = ui.composer.mode === "change" ? refImage(d, ui.composer.ref) : null;
     composer = `<section class="block"><div class="composer">
       ${ref ? `<img class="refthumb ${ref.sq ? "sq" : ""} zoom" src="${ref.src}" alt="">` : ""}
@@ -173,9 +255,9 @@ function renderDetail() {
 
   const rounds = st.rounds || [];
   const roundHtml = (r) => `<div class="round">
-      <div class="block-head"><span class="tag">${esc(r.mode)}</span>${r.imagination ? `<span class="tag">${IMAGINATION[r.imagination - 1]}</span>` : ""}<span class="tag">${esc(r.created.replace("T", " "))}</span>
+      <div class="block-head"><span class="tag">${esc(r.mode)}</span>${r.imagination ? `<span class="tag">${IMAGINATION[r.imagination - 1]}</span>` : ""}${r.zoom ? `<span class="tag">${Math.round(r.zoom * 100)}%</span>` : ""}<span class="tag">${esc(r.created.replace("T", " "))}</span>
         <span class="grow"></span>
-        <button class="small" data-act="again" data-round="${r.id}" ${busy ? "disabled" : ""}>Regenerate</button></div>
+        ${r.mode === "crop" ? "" : `<button class="small" data-act="again" data-round="${r.id}" ${busy ? "disabled" : ""}>Regenerate</button>`}</div>
       ${r.notes ? `<div class="sub" style="margin:0 0 4px">“${esc(r.notes)}”</div>` : ""}
       ${(r.card_refs || []).length ? `<div class="mentions">${r.card_refs.map((id) => cardChip(id, false)).join("")}</div>` : ""}
       <details><summary>Prompt</summary><p>${esc(r.prompt)}</p></details>
@@ -184,7 +266,11 @@ function renderDetail() {
           <div class="bar">
             <button class="ok small" data-act="use" data-round="${r.id}" data-i="${i}" ${busy ? "disabled" : ""}>Use</button>
             <button class="small" data-act="change-from" data-ref="${r.id}/${i}">Change</button>
-          </div></div>`).join("")}</div></div>`;
+            <button class="small" data-act="zoom-from" data-ref="${r.id}/${i}">Zoom out</button>
+            <button class="small" data-act="crop-from" data-ref="${r.id}/${i}">Zoom in</button>
+          </div></div>${r.raw && r.raw[i] ? `<div class="opt raw">
+          <div class="card23 zoom" data-src="${optionSrc(d.id, r.raw[i])}"><img src="${optionSrc(d.id, r.raw[i])}" alt="" loading="lazy"></div>
+          <div class="bar"><span class="tag">${String(r.model || "").startsWith("flux") ? "BFL" : "OpenAI"}</span></div></div>` : ""}`).join("")}</div></div>`;
   const options = rounds.length ? `<section class="block"><div class="block-head"><h3>Options</h3></div>
       ${roundHtml(rounds[0])}
       ${rounds.length > 1 ? `<details class="earlier"><summary>Earlier (${rounds.length - 1})</summary>${rounds.slice(1).map(roundHtml).join("")}</details>` : ""}
@@ -205,10 +291,14 @@ function renderDetail() {
     <div class="actions">
       <button class="ok" data-act="accept-current" ${d.has_art ? "" : "disabled"}>${st.status === "accepted" ? "✓ Accepted" : "Accept"}</button>
       <button data-act="open-change" class="${ui.composer?.mode === "change" && ui.composer.ref === "current" ? "on" : ""}" ${d.has_art ? "" : "disabled"}>Change</button>
+      <button data-act="open-zoom" class="${ui.composer?.mode === "zoom" && ui.composer.ref === "current" ? "on" : ""}" ${d.has_art ? "" : "disabled"}>Zoom out</button>
+      <button data-act="open-crop" class="${ui.composer?.mode === "crop" && ui.composer.ref === "current" ? "on" : ""}" ${d.has_art ? "" : "disabled"}>Zoom in</button>
       <button data-act="open-new" class="${ui.composer?.mode === "new" ? "on" : ""}">New image</button>
     </div>
     ${composer}${options}${backups}`;
 
+  const pimg = $("#pullprev img");
+  if (pimg) { layoutPullPreview(); pimg.addEventListener("load", layoutPullPreview, { once: true }); }
   const focusId = renderDetail.focus;
   renderDetail.focus = null;
   if (focusId) { const el = $("#" + focusId); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
@@ -262,9 +352,14 @@ async function act(action, body = {}, id = ui.sel) {
 function openComposer(mode, ref = "current") {
   const same = ui.composer && ui.composer.mode === mode && ui.composer.ref === ref;
   ui.composer = same ? null : { mode, ref, imagination: savedImagination(), refs: [], dropped: new Set() };
+  if (isPull(ui.composer)) {
+    ui.composer.sq = !!refImage(ui.detail, ref)?.sq;
+    ui.composer.zoom = mode === "crop" ? 1.1 : 0.8;
+    ui.composer.pan = [0.5, 0.5];
+  }
   renderDetail.focus = ui.composer ? "composer-text" : null;
   renderDetail();
-  if (ui.composer) { $("#composer-text")?.scrollIntoView({ block: "center", behavior: "smooth" }); detectMentions(); }
+  if (ui.composer) { ($("#composer-text") || $("#pullprev"))?.scrollIntoView({ block: "center", behavior: "smooth" }); if (!isPull(ui.composer)) detectMentions(); }
 }
 
 $("#main").addEventListener("click", async (ev) => {
@@ -285,10 +380,29 @@ $("#main").addEventListener("click", async (ev) => {
     case "open-change": openComposer("change", "current"); break;
     case "open-new": openComposer("new", ""); break;
     case "change-from": openComposer("change", b.dataset.ref); break;
+    case "open-zoom": openComposer("zoom", "current"); break;
+    case "zoom-from": openComposer("zoom", b.dataset.ref); break;
+    case "open-crop": openComposer("crop", "current"); break;
+    case "crop-from": openComposer("crop", b.dataset.ref); break;
+    case "pull-nudge": setPull(Math.round(ui.composer.zoom * 100) + +b.dataset.d); break;
     case "close-composer": ui.composer = null; renderDetail(); break;
     case "run-composer": {
       const cmp = ui.composer;
+      if (cmp.mode === "crop") {
+        if (await act("crop", { reference: cmp.ref, zoom: cmp.zoom, pan_x: cmp.pan[0], pan_y: cmp.pan[1] }, id) && ui.composer === cmp) {
+          ui.composer = null;
+          if (ui.sel === id) renderDetail();
+        }
+        break;
+      }
       const notes = $("#composer-text").value.trim();
+      if (cmp.mode === "zoom") {
+        if (await act("generate", { mode: "zoom", notes, reference: cmp.ref, zoom: cmp.zoom }, id)) {
+          dr.composer = "";
+          if (ui.composer === cmp) { ui.composer = null; if (ui.sel === id) renderDetail(); }
+        }
+        break;
+      }
       if (cmp.mode === "change" && !notes) { toast("Say what should change.", true); return; }
       clearTimeout(detectMentions.t);
       const found = notes ? await api(`/api/mentions?card=${id}&text=${encodeURIComponent(notes)}`).catch(() => cmp.refs) : [];
@@ -318,6 +432,7 @@ $("#main").addEventListener("click", async (ev) => {
 $("#main").addEventListener("input", (ev) => {
   if (!ui.detail) return;
   const dr = draft(ui.detail.id);
+  if (ev.target.id === "pullback" && ui.composer) { setPull(+ev.target.value); return; }
   if (ev.target.id === "imagination" && ui.composer) {
     ui.composer.imagination = +ev.target.value;
     localStorage.setItem("imagination", ev.target.value);
@@ -374,6 +489,9 @@ async function openSettings() {
   $("#s-akey").value = "";
   $("#s-akey").placeholder = s.has_anthropic_key ? "Saved" : "sk-ant-…";
   $("#s-akey-hint").textContent = s.anthropic_hint;
+  $("#s-bkey").value = "";
+  $("#s-bkey").placeholder = s.has_bfl_key ? "Saved" : "For Zoom out";
+  $("#s-bkey-hint").textContent = s.bfl_hint;
   $("#s-prompt").value = s.prompt_model;
   $("#s-image").value = s.image_model;
   $("#s-size").value = s.image_size || "1024x1536";
@@ -392,6 +510,8 @@ $("#s-save").addEventListener("click", async () => {
   if (k) body.api_key = k;
   const ak = $("#s-akey").value.trim();
   if (ak) body.anthropic_key = ak;
+  const bk = $("#s-bkey").value.trim();
+  if (bk) body.bfl_key = bk;
   try {
     await api("/api/settings", body);
     await loadSettings();
@@ -419,11 +539,26 @@ $("#s-models").addEventListener("click", async () => {
   } catch (e) { msg.textContent = e.message; msg.className = "msg bad"; }
 });
 
+// ---------------------------------------------------------------- code changed on disk
+
+// The server keeps running the code it started with; the page keeps what it loaded. Say which one is
+// behind (server.py code_status).
+async function checkStatus() {
+  const s = await api("/api/status");
+  if (checkStatus.static == null) checkStatus.static = s.static;
+  const box = $("#stale");
+  if (s.server_stale) box.innerHTML = `Studio updated: restart <code>run.sh</code>`;
+  else if (s.static !== checkStatus.static) box.innerHTML = `Page updated <button class="small" data-act="reload">Reload</button>`;
+  box.hidden = !(s.server_stale || s.static !== checkStatus.static);
+}
+$("#stale").addEventListener("click", (ev) => { if (ev.target.closest("[data-act=reload]")) location.reload(); });
+
 // ---------------------------------------------------------------- polling
 
 async function poll() {
   try {
     if (ui.detail?.job) await loadDetail();
+    if (!(poll.n % 5)) await checkStatus();
     if (ui.cards.some((c) => c.busy) || !(poll.n++ % 5)) {
       const before = new Map(ui.cards.map((c) => [c.id, c.busy]));
       await loadList();
@@ -438,7 +573,7 @@ async function poll() {
 poll.n = 1;
 
 (async function init() {
-  await Promise.all([loadList(), loadSettings()]);
+  await Promise.all([loadList(), loadSettings(), checkStatus().catch(() => {})]);
   const h = parseInt(location.hash.slice(1), 10);
   const first = ui.cards.find((c) => c.id === h) || ui.cards[0];
   if (first) await select(first.id, false);

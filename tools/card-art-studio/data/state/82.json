@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-04T20:35:02",
+  "status_at": "2026-12-07T23:53:53",
   "rounds": [
+    {
+      "id": "20261207-232518-d489",
+      "created": "2026-12-07T23:25:18",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261204-203407-2d33/0",
+      "zoom": 1.15,
+      "pan": [
+        0.5892,
+        1.0
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A cube-shaped magic puzzle device with interlocking geometric faces rests alone on a plain dark table, centred in the middle third of a vertical 2:3 portrait composition, with the empty table top forming a simple lower quarter. A few simple inlaid line patterns run across its sides. Its seams glow softly, amber-orange on one side and violet-purple on the other, meeting at the top. The mood is quiet and mysterious, with minimal effects. Hand-painted 2D digital painting built from small angular, straight-edged brush strokes that read as faceted planes, each with visible brush texture (not low-poly 3D, not flat vector, no glossy 3D render). The planes meet at hard edges, with no cross-hatching, no smooth gradients and no photographic detail. Facets are tightest and sharpest on the device. The dark background wall, shadowy space and plain table surface are painted with larger, calmer, looser angular strokes and much less detail. Very dark and low-key: deep navy, slate and truly black shadow. Strong contrast and strongly saturated colour, with cool indigo-blue shadows against glowing amber-orange and violet-purple rim highlights. The rest stays dark, not greyed out. No text, no frame, no border.",
+      "images": [
+        "20261207-232518-d489-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-203407-2d33",
       "created": "2026-12-04T20:34:36",
@@ -30,6 +56,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:53:53",
+      "action": "replaced",
+      "round": "20261207-232518-d489",
+      "option": 1,
+      "backup": "20261207-235353.webp",
+      "prev_prompt": "A cube-shaped magic puzzle device with interlocking geometric faces rests alone on a plain dark table, centred in the middle third of a vertical 2:3 portrait composition, with the empty table top forming a simple lower quarter. A few simple inlaid line patterns run across its sides. Its seams glow softly, amber-orange on one side and violet-purple on the other, meeting at the top. The mood is quiet and mysterious, with minimal effects. Hand-painted 2D digital painting built from small angular, straight-edged brush strokes that read as faceted planes, each with visible brush texture (not low-poly 3D, not flat vector, no glossy 3D render). The planes meet at hard edges, with no cross-hatching, no smooth gradients and no photographic detail. Facets are tightest and sharpest on the device. The dark background wall, shadowy space and plain table surface are painted with larger, calmer, looser angular strokes and much less detail. Very dark and low-key: deep navy, slate and truly black shadow. Strong contrast and strongly saturated colour, with cool indigo-blue shadows against glowing amber-orange and violet-purple rim highlights. The rest stays dark, not greyed out. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T20:35:02",
       "action": "replaced",

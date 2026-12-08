@@ -1,16 +1,135 @@
 {
   "id": 93,
-  "prompt": "",
-  "prompt_source": "",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T22:34:20",
-  "rounds": [],
+  "prompt": "Bastion Wyrm, a colossal, thick-bodied wyrm of pale white and light grey metal, coiled twice around a lone stone keep on a crag, its massive armoured body pressed protectively against the walls. Its broad head rests on the highest battlement, gazing out with calm, watchful menace, while tiny warm-lit figures on the walls stand in its shadow. There is no magic and no glow anywhere. The keep is warm ochre-brown stone with deep red banners, olive-green slopes fall away below, and behind lie a cool sky-blue afternoon sky, white clouds and distant cyan-grey mountains. Low warm sunlight catches the wyrm's top planes in near-white, with true near-black shadows under its coils and strong contrast. Warm and cool are evenly balanced, with no all-over golden cast. The mood is majestic, ancient and protective. It is a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting, not a 3D render and not flat vector, with visible brush texture inside every shape. The wyrm is built from medium, distinct strokes that mostly blend into neighbours of similar value, so the forms read first as solid, lit volumes. Edges are a mix of crisp and soft, the metal plates stay calm and blended, and a few broken marks fall on the rough stone. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The sky, mountains and slopes are painted loosely in broad, soft-edged, rounded strokes with lower contrast. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Bastion Wyrm, a colossal serpentine dragon coiled around a ruined mountain fortress, its long body wrapping the castle walls and towers in great loops. Its head rises above the highest tower in right-facing profile, mouth closed, horns sweeping back. Its large overlapping scales are warm cream-ochre on top and deep slate in shadow. A glowing white-gold ring marked with runes haloes the head, and bands of the same light spiral around the coils. The tail winds away to the right over a sea of clouds. The fortress has dark stone, mossy ledges and deep blue banners. Dark forested cliffs with mossy green fill the lower left. Behind are a blue sky, cream clouds and distant sharp blue mountains. Vertical 2:3 portrait composition: the scene continues upward into open sky above the halo and downward into more cliffs, castle footings and cloud. The light is bright and comes from behind, with near-black shadows, strong contrast and thin, clean highlights that reach almost pure white. The palette is moderately saturated. The mood is majestic, ancient and protective. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject is painted in short, loosely broken strokes that mostly blend into neighbours of similar value, with angular marks only as an accent on scale ridges, so the forms read first as solid lit volumes. Edges are a mix of crisp and soft. The strokes are large and small detail is sparse: no fine strands, no cross-hatching, no glossy render. The sky, mountains and clouds are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast than the subject. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T22:13:43"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:13:43",
+  "rounds": [
+    {
+      "id": "20261207-221207-e141",
+      "created": "2026-12-07T22:12:33",
+      "mode": "change",
+      "notes": "A large thick white/light grey metallic wyrm encircling a keep, no magical effects",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        200,
+        185
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Bastion Wyrm, a colossal, thick-bodied wyrm of pale white and light grey metal, coiled twice around a lone stone keep on a crag, its massive armoured body pressed protectively against the walls. Its broad head rests on the highest battlement, gazing out with calm, watchful menace, while tiny warm-lit figures on the walls stand in its shadow. There is no magic and no glow anywhere. The keep is warm ochre-brown stone with deep red banners, olive-green slopes fall away below, and behind lie a cool sky-blue afternoon sky, white clouds and distant cyan-grey mountains. Low warm sunlight catches the wyrm's top planes in near-white, with true near-black shadows under its coils and strong contrast. Warm and cool are evenly balanced, with no all-over golden cast. The mood is majestic, ancient and protective. It is a vertical 2:3 portrait composition. This is a hand-painted 2D digital painting, not a 3D render and not flat vector, with visible brush texture inside every shape. The wyrm is built from medium, distinct strokes that mostly blend into neighbours of similar value, so the forms read first as solid, lit volumes. Edges are a mix of crisp and soft, the metal plates stay calm and blended, and a few broken marks fall on the rough stone. Small detail is sparse, with no fine strands, no cross-hatching and no glossy render. The sky, mountains and slopes are painted loosely in broad, soft-edged, rounded strokes with lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261207-221207-e141-1.png",
+        "20261207-221207-e141-2.png",
+        "20261207-221207-e141-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261207-221046-b1ee",
+      "created": "2026-12-07T22:11:11",
+      "mode": "change",
+      "notes": "A large white/light grey metallic wyrm encircling a keep, no magical effects",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261207-221046-b1ee-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Bastion Wyrm, a colossal serpentine dragon of white and pale silver-grey metal, coiled protectively around a ruined mountain keep, its long armoured body wrapping the walls and towers in great loops. Its head rises above the highest tower in right-facing profile, mouth closed, horns sweeping back, and its large overlapping plate-scales gleam like burnished steel. A few tiny sentries on the battlements look up at it. The tail winds away right over a sea of clouds. The keep is dark umber stone with olive moss and deep blue banners, on forested cliffs at lower left. Vertical 2:3 portrait composition: the scene continues upward into open sky and downward into cliffs, castle footings and cloud. Bright light comes from behind, with near-black shadows, strong contrast and near-white highlights on the wyrm's top edges. The wyrm is cool silver-white with warm sunlit glints, the sky deep blue, the clouds warm cream, the stone umber, the moss olive, with no magic, glow or runes. The mood is majestic, ancient and protective. A hand-painted 2D digital painting, not low-poly 3D and not flat vector. Its strokes are medium-sized and mostly blend into similar values, so forms read as solid lit volumes. Edges are mixed crisp and soft, and small detail is sparse: no glossy 3D render. Sky, mountains and clouds are painted in broad, soft-edged, rounded blending strokes with lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261207-221046-b1ee-1.png",
+        "20261207-221046-b1ee-2.png",
+        "20261207-221046-b1ee-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-220548-3bd0",
+      "created": "2026-12-07T22:06:24",
+      "mode": "change",
+      "notes": "A large metallic wyrm encircling a keep, no magical effects",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        200,
+        185
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Bastion Wyrm, a colossal dragon of burnished bronze and brass, its whole body coiled in three great rings around a tall grey stone keep on a lone crag, armoured plates overlapping like a living rampart. Its head rests on the topmost battlement, turned three-quarters toward the viewer, jaw closed, golden eyes calm and watchful, swept-back metal horns catching the sun. Beside its jaw a small sentry stands on the wall, one hand raised to touch the metal plates. Dark red banners hang from the keep. Far below, olive-green hills fall away, and a distant enemy army is painted as a few low dark shapes on the plain. Late afternoon after a storm, cool blue sky with cream-white clouds behind. Vertical 2:3 portrait composition, the wyrm filling the frame. The mood is majestic, immovable and protective. There is no magic, no glow and no runes. This is a hand-painted 2D digital painting, not low-poly 3D and not flat vector, with visible brush texture inside every shape. The subject is built from many small strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges mix crisp and soft, with calmer, blended passages on the metal and broken marks only as an accent on rough stone. Strokes are medium-sized and small detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy 3D render, no smooth airbrushed gradients on the subject. Values are low-key and contrasty, with true near-black shadows under the coils and bright near-white sun glints on the top planes of the metal. Colour is moderately saturated, with each part keeping its own hue: the wyrm in warm bronze, ochre and umber, the keep in cool grey, the banners in dark red, the hills in muted olive, and the sky in sky blue and cyan-grey. Warm and cool stay evenly balanced, with no golden cast. The sky, clouds, hills and distant army are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and less detail than the subject. No text, no frame, no border.",
+      "images": [
+        "20261207-220548-3bd0-1.png",
+        "20261207-220548-3bd0-2.png",
+        "20261207-220548-3bd0-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-215533-ee5c",
+      "created": "2026-12-07T21:56:18",
+      "mode": "change",
+      "notes": "A large metallic wyrm encircling a keep, no magical effects",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        72,
+        62
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Bastion Wyrm, a colossal metal-scaled dragon coiled three times around a lone stone keep on a high crag, its body forming a living wall. Its scales are broad and overlapping like burnished bronze and dark iron armour, warm cream-ochre where light strikes and deep slate in shadow. Its great horned head rests on the battlements above the gate, jaw closed and eyes fixed on the horizon in calm, watchful defiance. A small deep blue banner flutters from the keep's roof beside its brow, and a few tiny defenders stand on the wall in its shadow. Far below, a dark distant army spreads across a misty valley beneath a stormy late-afternoon sky, where low gold sunlight breaks through heavy blue clouds and rakes across the coils. There is no magic and no glow anywhere. The light is strong and side-lit, with near-black shadows and thin, clean, near-white highlights on the metal scale edges. The palette is moderately saturated: cool deep blues and slate greys against warm cream-ochre lights, with touches of mossy green on the crag. The mood is majestic, ancient, immovable and protective, and the wyrm fills the frame. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is painted in short, loosely broken strokes that mostly blend into neighbours of similar value and colour, so the forms read first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft, with a few sharper marks only as an accent on scale edges. The strokes are large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy render. The sky, clouds, valley and distant army are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, never hazy or photographic. No text, no frame, no border.",
+      "images": [
+        "20261207-215533-ee5c-1.png",
+        "20261207-215533-ee5c-2.png",
+        "20261207-215533-ee5c-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:13:43",
+      "action": "replaced",
+      "round": "20261207-221207-e141",
+      "option": 3,
+      "backup": "20261207-221343.webp",
+      "prev_prompt": "Bastion Wyrm, a colossal serpentine dragon coiled around a ruined mountain fortress, its long body wrapping the castle walls and towers in great loops. Its head rises above the highest tower in right-facing profile, mouth closed, horns sweeping back. Its large overlapping scales are warm cream-ochre on top and deep slate in shadow. A glowing white-gold ring marked with runes haloes the head, and bands of the same light spiral around the coils. The tail winds away to the right over a sea of clouds. The fortress has dark stone, mossy ledges and deep blue banners. Dark forested cliffs with mossy green fill the lower left. Behind are a blue sky, cream clouds and distant sharp blue mountains. Vertical 2:3 portrait composition: the scene continues upward into open sky above the halo and downward into more cliffs, castle footings and cloud. The light is bright and comes from behind, with near-black shadows, strong contrast and thin, clean highlights that reach almost pure white. The palette is moderately saturated. The mood is majestic, ancient and protective. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. The subject is painted in short, loosely broken strokes that mostly blend into neighbours of similar value, with angular marks only as an accent on scale ridges, so the forms read first as solid lit volumes. Edges are a mix of crisp and soft. The strokes are large and small detail is sparse: no fine strands, no cross-hatching, no glossy render. The sky, mountains and clouds are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast than the subject. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T22:34:20",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector, with visible brush texture inside every shape: the subject is built from many small, distinct strokes, most of which blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second, with a mix of crisp and soft edges and broken, angular marks kept as an accent on rough, textured surfaces while smoother passages stay calmer and more blended. Strokes are medium-sized against the whole picture, so a face would be about a dozen strokes and a hand five or six; small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail, no glossy 3D render and no smooth airbrushed gradients on the subject. Values are low-key and contrasty, with most of the picture in deep mid-darks, true near-black shadows in crevices and undersides, and bright near-white highlights only where the light catches the top planes of the subject and in the glowing accents. Colour is moderately saturated, with four or five distinct hues each kept to its own part: the subject in warm cream, ochre and umber, the sky and distance in cool sky blue and cyan-grey with white, secondary mid-ground areas in a muted olive green, and the accents in a warm glowing gold-white, so warm and cool stay about evenly balanced and the subject never matches the colour behind it, with no all-over golden or sepia cast. The background and every large quiet area are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and much less detail than the subject, and the brush texture stays visible and soft, never blurred, out of focus, misty or photographic.",
+  "style_from": "93.webp",
+  "style_v": 9,
+  "prompt_v": 2
 }

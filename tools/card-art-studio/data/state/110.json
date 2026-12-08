@@ -1,11 +1,45 @@
 {
   "id": 110,
-  "prompt": "A young hooded fire mage, a slender woman with shoulder-length dark brown hair framing a calm, serious face, looks toward the viewer with her head tilted slightly. She wears a deep charcoal-brown hooded robe wrapped closed with a plain brown sash. Her right hand grips a tall, rough wooden staff on the left of the picture, and her raised left hand holds a small flickering flame above her palm. Vertical 2:3 portrait composition: the deep red backdrop continues above her hood and the staff's top, and below, the robe falls past her knees while the staff runs down out of frame.\n\nThe flame's small, warm, saturated glow rims her fingers, sleeve and cheek and is the only strong highlight. Everything else sits in deep shadow near 10–15% brightness, with darks near black and the brightest lights at a modest mid value. The colour is strongly saturated deep crimson, oxblood and warm umber, never greyed. The mood is quiet and modest.\n\nThe image is a hand-painted 2D digital painting with soft brush texture inside every shape, not a 3D render and not flat vector. The figure reads as solid, softly lit volumes built from broad strokes that mostly blend into neighbours, with a few crisper edges where planes turn. Detail is sparse: a hand is five or six strokes and the face about a dozen. Skin and cloth are calm and blended, with no fine strands, no cross-hatching, no photographic texture and no glossy rendering. The background is painted loosely in broad, soft-edged, rounded strokes of deep red that blend gently, lower in contrast than the subject. It has no blur, fog or lens effects.\n\nNo text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young hooded fire mage, a slender woman with shoulder-length dark brown hair framing a calm, serious face, looks toward the viewer with her head tilted slightly. She wears a deep charcoal-brown hooded robe wrapped closed with a plain brown sash. Her right hand grips a tall, rough wooden staff on the left of the picture, and her raised left hand holds a small flickering flame above her palm. Vertical 2:3 portrait composition: the deep red backdrop continues above her hood and the staff's top, and below, the robe falls past her knees while the staff runs down out of frame.\n\nThe flame's small, warm, saturated glow rims her fingers, sleeve and cheek and is the only strong highlight. Everything else sits in deep shadow near 10–15% brightness, with darks near black and the brightest lights at a modest mid value. The colour is strongly saturated deep crimson, oxblood and warm umber, never greyed. The mood is quiet and modest.\n\nThe image is a hand-painted 2D digital painting with soft brush texture inside every shape, not a 3D render and not flat vector. The figure reads as solid, softly lit volumes built from broad strokes that mostly blend into neighbours, with a few crisper edges where planes turn. Detail is sparse: a hand is five or six strokes and the face about a dozen. Skin and cloth are calm and blended, with no fine strands, no cross-hatching, no photographic texture and no glossy rendering. The background is painted loosely in broad, soft-edged, rounded strokes of deep red that blend gently, lower in contrast than the subject. It has no blur, fog or lens effects.\n\nNo text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:40:17"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:40:17",
   "rounds": [
+    {
+      "id": "20261207-233911-d0ee",
+      "created": "2026-12-07T23:39:30",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-233911-d0ee-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-233911-d0ee-1.png"
+      ],
+      "raw": [
+        "20261207-233911-d0ee-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172230-e5e0",
       "created": "2026-12-05T17:23:09",
@@ -27,7 +61,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:40:17",
+      "action": "replaced",
+      "round": "20261207-233911-d0ee",
+      "option": 1,
+      "backup": "20261207-234017.webp",
+      "prev_prompt": "A young hooded fire mage, a slender woman with shoulder-length dark brown hair framing a calm, serious face, looks toward the viewer with her head tilted slightly. She wears a deep charcoal-brown hooded robe wrapped closed with a plain brown sash. Her right hand grips a tall, rough wooden staff on the left of the picture, and her raised left hand holds a small flickering flame above her palm. Vertical 2:3 portrait composition: the deep red backdrop continues above her hood and the staff's top, and below, the robe falls past her knees while the staff runs down out of frame.\n\nThe flame's small, warm, saturated glow rims her fingers, sleeve and cheek and is the only strong highlight. Everything else sits in deep shadow near 10–15% brightness, with darks near black and the brightest lights at a modest mid value. The colour is strongly saturated deep crimson, oxblood and warm umber, never greyed. The mood is quiet and modest.\n\nThe image is a hand-painted 2D digital painting with soft brush texture inside every shape, not a 3D render and not flat vector. The figure reads as solid, softly lit volumes built from broad strokes that mostly blend into neighbours, with a few crisper edges where planes turn. Detail is sparse: a hand is five or six strokes and the face about a dozen. Skin and cloth are calm and blended, with no fine strands, no cross-hatching, no photographic texture and no glossy rendering. The background is painted loosely in broad, soft-edged, rounded strokes of deep red that blend gently, lower in contrast than the subject. It has no blur, fog or lens effects.\n\nNo text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape (not a 3D render, not flat vector art), where the subject reads first as solid, softly lit volumes built from broad, flat-ish strokes that mostly blend into neighbours of similar value and colour, with only a few crisper edges where planes turn. Detail is sparse and the strokes are large against the picture: a hand is five or six strokes, a face about a dozen, with calm, blended passages on skin, cloth and large planes and no fine strands, no cross-hatching, no photographic texture and no glossy rendering. The picture is dark and low-key: most of it sits in deep shadow tones near 10–15% brightness, the darks go to near-black, and even the brightest lights stay at a modest mid value. The only strong highlight is a small, warm, saturated glow that rims nearby edges. Colour is strongly saturated throughout, built on deep crimson, oxblood and warm umber, and never greyed or washed out. The background is a calm painted backdrop of broad, soft-edged, rounded strokes in deep saturated reds that blend gently into one another, lower in contrast and detail than the subject, with the soft brush texture still visible and no blur, fog or lens effects.",
   "style_from": "110.webp",

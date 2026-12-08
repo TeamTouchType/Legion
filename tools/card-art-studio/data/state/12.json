@@ -1,16 +1,99 @@
 {
   "id": 12,
-  "prompt": "",
-  "prompt_source": "",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T19:19:31",
-  "rounds": [],
+  "prompt": "Outpainting a finished card painting. Reference image 1 is the painting, shown smaller and centred on a taller canvas; the transparent border around it is empty and is the only part to paint. Leave the painting itself exactly as it is: same size and position, same subject, pose, colours and brushwork; nothing redrawn, moved or rescaled. Continue the scene outward from every edge so that no join shows: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Paint the border in the painting's own style: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector art. On the subject, broad flat-ended strokes laid side by side build each form as a solid, lit volume, with most strokes blending into neighbours of similar value and colour, edges a mix of crisp and soft, and livelier broken, angular marks kept as an accent where a surface has texture; a hand is five or six strokes, a face about a dozen, and small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. Values are mid-key overall but with true near-black shadows and a few near-white highlights where the light is strongest, giving strong contrast between warm glowing gold-cream lights and cool slate-blue and charcoal shadows, in moderately saturated colour that stays clear rather than greyed. The light glows from within the subject and spills warmly onto what it touches as a few soft, bright passages rather than fine sparkle. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, scene-setting forms reduced to a few large soft shapes in cooler, lower-contrast blues and dusky greens, the brush texture visible and soft, never angular, with no depth-of-field blur, bokeh, fog or lens effects.\n\nWhat the painting shows: A tall masked mage of light stands on a dark rocky ledge, seen from a low angle, in long layered cream-and-gold robes that flare toward the hem. A pale mask hides his face beneath dark hair and a crown of rust-brown branching antlers, with matching branches rising from his shoulders. Red cloth with trailing ribbons and a small gold charm wraps his lowered left wrist. His right hand grips a tall, dark, twisted staff topped by a rust-brown branching frame around a glowing golden orb, small flecks of gold light floating beside it. Behind him to the left rises a glowing pale-gold spirit fox with a ring sigil on its brow, beneath an arch of light. Towering dark stone ruins, mossy cliffs, thin waterfalls and a cloudy slate-blue sky fill the backdrop. A vertical 2:3 portrait composition, with more sky and ruin tops above and the ledge and robe hem below. The mood is radiant, calm and powerful. A hand-painted 2D digital painting with visible brush texture, not 3D-rendered and not flat vector art. Broad strokes blending into similar neighbours build solid, lit volumes with mixed crisp and soft edges and sparse small detail. Warm gold-cream light glows against near-black and slate-blue shadows in clear colour. The background uses soft, rounded, blended strokes in cooler, low-contrast blues and dusky greens. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A tall masked mage of light stands on a dark rocky ledge, seen from a low angle, in long layered cream-and-gold robes that flare toward the hem. A pale mask hides his face beneath dark hair and a crown of rust-brown branching antlers, with matching branches rising from his shoulders. Red cloth with trailing ribbons and a small gold charm wraps his lowered left wrist. His right hand grips a tall, dark, twisted staff topped by a rust-brown branching frame around a glowing golden orb, small flecks of gold light floating beside it. Behind him to the left rises a glowing pale-gold spirit fox with a ring sigil on its brow, beneath an arch of light. Towering dark stone ruins, mossy cliffs, thin waterfalls and a cloudy slate-blue sky fill the backdrop. A vertical 2:3 portrait composition, with more sky and ruin tops above and the ledge and robe hem below. The mood is radiant, calm and powerful. A hand-painted 2D digital painting with visible brush texture, not 3D-rendered and not flat vector art. Broad strokes blending into similar neighbours build solid, lit volumes with mixed crisp and soft edges and sparse small detail. Warm gold-cream light glows against near-black and slate-blue shadows in clear colour. The background uses soft, rounded, blended strokes in cooler, low-contrast blues and dusky greens. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T21:05:03"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T21:05:03",
+  "rounds": [
+    {
+      "id": "20261207-210416-d4f1",
+      "created": "2026-12-07T21:04:28",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-210416-d4f1-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Outpainting a finished card painting. Reference image 1 is the painting, shown smaller and centred on a taller canvas; the transparent border around it is empty and is the only part to paint. Leave the painting itself exactly as it is: same size and position, same subject, pose, colours and brushwork; nothing redrawn, moved or rescaled. Continue the scene outward from every edge so that no join shows: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Paint the border in the painting's own style: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector art. On the subject, broad flat-ended strokes laid side by side build each form as a solid, lit volume, with most strokes blending into neighbours of similar value and colour, edges a mix of crisp and soft, and livelier broken, angular marks kept as an accent where a surface has texture; a hand is five or six strokes, a face about a dozen, and small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. Values are mid-key overall but with true near-black shadows and a few near-white highlights where the light is strongest, giving strong contrast between warm glowing gold-cream lights and cool slate-blue and charcoal shadows, in moderately saturated colour that stays clear rather than greyed. The light glows from within the subject and spills warmly onto what it touches as a few soft, bright passages rather than fine sparkle. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, scene-setting forms reduced to a few large soft shapes in cooler, lower-contrast blues and dusky greens, the brush texture visible and soft, never angular, with no depth-of-field blur, bokeh, fog or lens effects.\n\nWhat the painting shows: A tall masked mage of light stands on a dark rocky ledge, seen from a low angle, in long layered cream-and-gold robes that flare toward the hem. A pale mask hides his face beneath dark hair and a crown of rust-brown branching antlers, with matching branches rising from his shoulders. Red cloth with trailing ribbons and a small gold charm wraps his lowered left wrist. His right hand grips a tall, dark, twisted staff topped by a rust-brown branching frame around a glowing golden orb, small flecks of gold light floating beside it. Behind him to the left rises a glowing pale-gold spirit fox with a ring sigil on its brow, beneath an arch of light. Towering dark stone ruins, mossy cliffs, thin waterfalls and a cloudy slate-blue sky fill the backdrop. A vertical 2:3 portrait composition, with more sky and ruin tops above and the ledge and robe hem below. The mood is radiant, calm and powerful. A hand-painted 2D digital painting with visible brush texture, not 3D-rendered and not flat vector art. Broad strokes blending into similar neighbours build solid, lit volumes with mixed crisp and soft edges and sparse small detail. Warm gold-cream light glows against near-black and slate-blue shadows in clear colour. The background uses soft, rounded, blended strokes in cooler, low-contrast blues and dusky greens. No text, no frame, no border.",
+      "images": [
+        "20261207-210416-d4f1-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-205442-6640",
+      "created": "2026-12-07T20:55:01",
+      "mode": "change",
+      "notes": "zoom out very slightly, the subject should take up the full width of the frame and be centred",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261207-205442-6640-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A tall masked mage of light stands centred on a dark rocky ledge, seen from a low angle and framed from a very slightly wider view, his flaring cream-and-gold robes, outstretched staff and the spirit fox at his side together spanning the full width of the frame. A pale mask hides his face beneath dark hair and a crown of rust-brown branching antlers, with matching branches rising from his shoulders. Red cloth with trailing ribbons and a small gold charm wraps his lowered left wrist. His right hand grips a tall, dark, twisted staff topped by a rust-brown branching frame around a glowing golden orb. Behind him to the left rises a glowing pale-gold spirit fox with a ring sigil on its brow, beneath an arch of light. Dark stone ruins, mossy cliffs, thin waterfalls and a cloudy slate-blue sky extend upward, with the ledge continuing below. A vertical 2:3 portrait composition. The mood is radiant, calm and powerful. A hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector art. Broad strokes blend into similar neighbours, building solid, lit volumes with mixed crisp and soft edges and sparse small detail. Warm glowing gold-cream light sits against near-black and slate-blue shadows in clear colour. The background is painted loosely with broad, soft, rounded strokes that blend gently in cooler, low-contrast blues and dusky greens. No text, no frame, no border.",
+      "images": [
+        "20261207-205442-6640-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-205315-5185",
+      "created": "2026-12-07T20:54:07",
+      "mode": "change",
+      "notes": "reframe by zooming out very slightly, they should take up the full width of the frame",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261207-205315-5185-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A tall masked mage of light stands on a dark rocky ledge, seen from a low angle, in long layered cream-and-gold robes flaring toward the hem. A pale mask sits beneath dark hair and a crown of rust-brown branching antlers, matching branches rise from his shoulders, and red cloth with trailing ribbons and a small gold charm wraps his lowered left wrist. His right hand grips a tall dark twisted staff topped by a rust-brown branching frame around a glowing golden orb. Behind him to the left rises a glowing pale-gold spirit fox with a ring sigil on its brow, beneath an arch of light. The view is pulled back very slightly, so the group spans the full width of the frame, with the fox at the left edge, the staff at the right edge and the mage's whole figure centred. Dark stone ruins, mossy cliffs and thin waterfalls sit behind them under a cloudy slate-blue sky. It is a vertical 2:3 portrait composition, with ruin tops and sky above and the dark ledge below. The mood is radiant, calm and powerful. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector art. On the subject, broad strokes blend into similar neighbours to build solid, lit volumes. Edges are mixed crisp and soft, broken marks appear only as an accent, and small detail is sparse. True near-black shadows sit against warm glowing gold-cream light in clear colour. The background is painted loosely with broad, soft, rounded, blended strokes in cooler, low-contrast blues and dusky greens. No text, no frame, no border.",
+      "images": [
+        "20261207-205315-5185-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T21:05:03",
+      "action": "replaced",
+      "round": "20261207-210416-d4f1",
+      "option": 1,
+      "backup": "20261207-210503.webp",
+      "prev_prompt": "A tall masked mage of light stands on a dark rocky ledge, seen from a low angle, in long layered cream-and-gold robes that flare toward the hem. A pale mask hides his face beneath dark hair and a crown of rust-brown branching antlers, with matching branches rising from his shoulders. Red cloth with trailing ribbons and a small gold charm wraps his lowered left wrist. His right hand grips a tall, dark, twisted staff topped by a rust-brown branching frame around a glowing golden orb, small flecks of gold light floating beside it. Behind him to the left rises a glowing pale-gold spirit fox with a ring sigil on its brow, beneath an arch of light. Towering dark stone ruins, mossy cliffs, thin waterfalls and a cloudy slate-blue sky fill the backdrop. A vertical 2:3 portrait composition, with more sky and ruin tops above and the ledge and robe hem below. The mood is radiant, calm and powerful. A hand-painted 2D digital painting with visible brush texture, not 3D-rendered and not flat vector art. Broad strokes blending into similar neighbours build solid, lit volumes with mixed crisp and soft edges and sparse small detail. Warm gold-cream light glows against near-black and slate-blue shadows in clear colour. The background uses soft, rounded, blended strokes in cooler, low-contrast blues and dusky greens. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T19:19:31",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector art. On the subject, broad flat-ended strokes laid side by side build each form as a solid, lit volume, with most strokes blending into neighbours of similar value and colour, edges a mix of crisp and soft, and livelier broken, angular marks kept as an accent where a surface has texture; a hand is five or six strokes, a face about a dozen, and small detail is sparse, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D render. Values are mid-key overall but with true near-black shadows and a few near-white highlights where the light is strongest, giving strong contrast between warm glowing gold-cream lights and cool slate-blue and charcoal shadows, in moderately saturated colour that stays clear rather than greyed. The light glows from within the subject and spills warmly onto what it touches as a few soft, bright passages rather than fine sparkle. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, scene-setting forms reduced to a few large soft shapes in cooler, lower-contrast blues and dusky greens, the brush texture visible and soft, never angular, with no depth-of-field blur, bokeh, fog or lens effects.",
+  "style_from": "12.webp",
+  "style_v": 8,
+  "prompt_v": 2
 }

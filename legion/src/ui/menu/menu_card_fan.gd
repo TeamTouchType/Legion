@@ -15,8 +15,8 @@ extends Control
 ## Which cards (owner, 7 Dec 2026): three random cards from the showcase pool (showcase_pool: 3-cost units,
 ## Arcane units costing 2+, 3-cost Spirit units), drawn again each time the menu is built.
 
-## Card size at the design's scale (764:1080).
-const CARD := Vector2(320.9, 453.6)
+## Card size at the design's scale (2:3). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (320.9 x 453.6, 764:1080, before).
+const CARD := Vector2(320.9, 481.35)
 ## [top-left position, rotation in degrees] of the left, right and centre cards, in draw order.
 const PLACES := [[Vector2(768, 274), -10.0], [Vector2(1176, 219), 10.0], [Vector2(970, 213), 0.0]]
 ## Splayed pose of the left, right and centre cards (draw order): [offset of the bottom centre, extra

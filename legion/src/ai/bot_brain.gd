@@ -285,6 +285,15 @@ func choose(m: MatchEngine, depth: int) -> Dictionary:
 		var label := String(opts[i].get("label", ""))
 		if (String(pd["kind"]) == "transform" and label == MatchEngine.TRANSFORM_YES) or label.strip_edges().to_lower().begins_with("transform"):
 			return {"t": "choose", "id": pd["id"], "indices": [i]}
+	# D13 (owner feedback 2026-12-07c): Man's Best Friend's Yes/No (EffectEngine.ask_guards). The bot uses it whenever
+	# the Eternal can save its Warrior, and keeps the dog when the Eternal would fail (Curse, no Buffs).
+	if pd.has("guard"):
+		var v: int = int(pd.get("victim", -1))
+		var helps: bool = m.cards.has(v) and not m.has_flag(v, "no_buffs") and m.status_count(v, "curse") == 0
+		var want: int = EffectEngine.GUARD_YES if helps else EffectEngine.GUARD_NO
+		for i in n:
+			if int(opts[i]["v"]) == want:
+				return {"t": "choose", "id": pd["id"], "indices": [i]}
 	if pd.get("declare_name", false):
 		return {"t": "choose", "id": pd["id"], "indices": [_likely_name(m, opts)]}
 	if int(pd["max"]) > 1:

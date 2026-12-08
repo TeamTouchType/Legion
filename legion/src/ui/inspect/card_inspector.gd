@@ -21,8 +21,8 @@ extends Control
 signal closed
 
 ## The modal and the big card (card-details.png).
-const MODAL_SIZE := Vector2(1140, 740)
-const CARD_SIZE := Vector2(320.9, 453.6)
+const MODAL_SIZE := Vector2(1140, 768)   # E2: 740 before, room for the 2:3 card
+const CARD_SIZE := Vector2(320.9, 481.35)   # E2 (owner, 7 Dec 2026): cards a bit taller, 2:3
 
 ## Inspectors currently open, oldest first (the last one is on top).
 static var _stack: Array = []
@@ -359,12 +359,14 @@ func _build() -> void:
 	_scroll.add_child(info)
 	_details = CardInfo.new(17.0)
 	info.add_child(_details)
-	# L23: the transformation line; a stage opens that card's details on top of this one, so the chain
-	# can be walked and each one closes back to the last.
+	# L23: the transformation line. E1 (owner, 7 Dec 2026): a stage replaces this card's details rather than
+	# opening another inspector on top, so one close closes it fully. The card no longer flies back on close:
+	# it is not the card it came out of.
 	_transform = TransformPreview.new()
-	_transform.open_requested.connect(func(v: Dictionary, from: Rect2) -> void:
+	_transform.open_requested.connect(func(v: Dictionary, _from_rect: Rect2) -> void:
 		if not _closing and is_inside_tree():
-			CardInspector.open(get_parent(), v, Callable(), from, _opts))
+			_from = Rect2()
+			show_card(v))
 	info.add_child(_transform)
 	if _opts.has("add"):
 		_add = GiltButton.new("Add to deck", "primary")

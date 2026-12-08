@@ -7,7 +7,8 @@ extends Control
 ## and in the middle a raised cartouche with "BEST OF n" over one dot per game (the winner's colour;
 ## the game in play breathing). The leader's gems sit in a small gold laurel; the series winner's
 ## shine. When a game is won its gem pops into its socket with a burst and the series_point cue.
-## Hovering shows the full SeriesResults card. Hidden in a single game (best of 1) and tutorials.
+## No hover card (owner, 8 Dec 2026: the full SeriesResults tooltip was unnecessary). Hidden in a single game
+## (best of 1) and tutorials.
 ## It centres itself (at its scale) in its parent Control.
 ##
 ##     var sb := SeriesScoreboard.new()
@@ -48,22 +49,27 @@ const CART_GAP := 10.0
 const POP_TIME := 0.55
 const POP_OVERSHOOT := 1.45
 
-## M batch (owner, 10 Nov), compact mode (the in-game menu): only the cartouche, narrower: "BEST OF n"
-## over [my name] dots [their name], the names in their seat colours (gold / blue, as in chat and the
-## lobby list) and each won game's dot filled in its winner's colour; no gems, sockets or laurel.
-const COMPACT_NAME_PX := 15
-## Room between a name and the dots in compact mode.
-const COMPACT_NAME_GAP := 10.0
-## The dots are a little larger in compact mode (they carry the whole score).
-const COMPACT_DOT_R := 4.6
-const COMPACT_DOT_STEP := 14.0
+## M batch (owner, 10 Nov), compact mode (the in-game menu): no plaque, gems, sockets or laurel; the names in
+## their seat colours (gold / blue, as in chat and the lobby list) and each won game's diamond filled in its
+## winner's colour. Owner, 8 Dec 2026: a bit bigger, on three lines: "BEST OF n", then [my name] vs [their
+## name] (larger, a small "vs" between), then the game diamonds on their own line, larger and further apart.
+const COMPACT_H := 84.0
+const COMPACT_CAPTION_PX := 14
+const COMPACT_CAPTION_BASE := 17.0
+const COMPACT_NAME_PX := 22
+const COMPACT_NAME_BASE := 48.0
+const COMPACT_VS_PX := 13
+## Room between a name and the "vs".
+const COMPACT_NAME_GAP := 12.0
+## The game diamonds' line (centre y), half-width (r; a diamond is 2.3 r across) and step.
+const COMPACT_DOTS_Y := 69.0
+const COMPACT_DOT_R := 5.8
+const COMPACT_DOT_STEP := 24.0
 ## Q1 (owner, 6 Dec 2026: Best of 9 and 11): in compact mode (the in-game menu) a series of LONG_FROM
-## games or more packs its dots closer (LONG_DOT_K of the step and radius) and the names give up the
-## extra width, so the plaque is never wider than a best of 7 with the same names (the menu scales it no
-## smaller).
+## games or more packs its dots closer (LONG_DOT_K of the step and radius), so the diamonds' line stays no
+## wider than the names' (the menu scales it no smaller).
 const LONG_FROM := 8
 const LONG_DOT_K := 0.86
-const WIDEST_SHORT := 7
 
 ## Emitted after the plaque re-sized itself for a new series model (its holder refits it).
 signal laid_out
@@ -97,8 +103,7 @@ static var _caption_font: FontVariation
 
 func _init() -> void:
 	name = "SeriesScoreboard"
-	mouse_filter = Control.MOUSE_FILTER_PASS
-	mouse_default_cursor_shape = Control.CURSOR_HELP
+	mouse_filter = Control.MOUSE_FILTER_IGNORE   # owner, 8 Dec 2026: no hover card
 	visible = false
 	custom_minimum_size = Vector2(320, H)
 	size = custom_minimum_size
@@ -181,18 +186,21 @@ func _relayout() -> void:
 	var cap_w := caption_font().get_string_size(caption_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_PX).x
 	var dots_w := dots_width(int(m["best_of"]))
 	var w := 0.0
+	var h := H
 	if compact:
-		# Symmetric about the dots: the longer name decides both sides.
-		var row := dots_w + 2.0 * (maxf(_name_w[0], _name_w[1]) + COMPACT_NAME_GAP)
-		cart_w = ceilf(maxf(cap_w, row) + 2.0 * CART_PAD)
+		# Symmetric about the "vs": the longer name decides both sides; the caption and the diamonds have
+		# lines of their own.
+		cap_w = Gilt.label_font(3.0).get_string_size(caption_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, COMPACT_CAPTION_PX).x
+		var row := 2.0 * (maxf(_name_w[0], _name_w[1]) + COMPACT_NAME_GAP + vs_width() / 2.0)
+		cart_w = ceilf(maxf(maxf(cap_w, row), dots_w) + 2.0 * CART_PAD)
 		w = cart_w
+		h = COMPACT_H
 	else:
 		cart_w = ceilf(maxf(CART_MIN_W, maxf(cap_w, dots_w) + 2.0 * CART_PAD))
 		var side := maxf(_name_w[0], _name_w[1]) + NAME_GAP + GEM_STEP * float(int(m["need"])) + 8.0 + (CART_GAP - 8.0)
 		w = ceilf(2.0 * (PAD + side) + cart_w)
-	custom_minimum_size = Vector2(w, H)
+	custom_minimum_size = Vector2(w, h)
 	size = custom_minimum_size
-	tooltip_text = SeriesResults.summary(m)
 	place()
 	queue_redraw()
 	_breath.queue_redraw()
@@ -219,24 +227,21 @@ func _process(_d: float) -> void:
 		_breath.queue_redraw()
 
 
-## The full results card as this plaque's tooltip.
-func _make_custom_tooltip(_for_text: String) -> Object:
-	if m.is_empty():
-		return null
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	var head := UIStyle.label("SERIES", 12, Gilt.GOLD, false, true)
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(head)
-	box.add_child(SeriesResults.new().setup(m))
-	return box
-
-
 ## Centre of the cartouche's dot for game `i`.
 func dot_pos(i: int) -> Vector2:
 	var n: int = m.get("best_of", 3)
 	var x0 := size.x / 2.0 - dot_step() * float(n - 1) / 2.0
-	return Vector2(x0 + dot_step() * i, DOT_Y)
+	return Vector2(x0 + dot_step() * i, dots_y())
+
+
+## The game dots' centre line.
+func dots_y() -> float:
+	return COMPACT_DOTS_Y if compact else DOT_Y
+
+
+## Width of the small "vs" between the names (compact mode).
+func vs_width() -> float:
+	return Gilt.label_font(1.0).get_string_size("vs", HORIZONTAL_ALIGNMENT_LEFT, -1, COMPACT_VS_PX).x
 
 
 ## The game dots' radius and spacing (larger in compact mode; closer in a long series).
@@ -258,14 +263,10 @@ func dots_width(n: int) -> float:
 	return dot_step() * float(n - 1) + 2.0 * (dot_r() + RING_GAP + 0.7)
 
 
-## The room each name is fitted into: name_max, less half of what a long series' dots add over a best
-## of 7 in compact mode (so the plaque keeps a best of 7's width).
+## The room each name is fitted into (the diamonds have their own line in compact mode, so a long series
+## takes no room from the names).
 func name_room() -> float:
-	var n := int(m.get("best_of", 3))
-	if not compact or n <= WIDEST_SHORT:
-		return name_max
-	var base := (COMPACT_DOT_STEP * float(WIDEST_SHORT - 1) + 2.0 * (COMPACT_DOT_R + RING_GAP + 0.7))
-	return maxf(40.0, name_max - maxf(0.0, dots_width(n) - base) / 2.0)
+	return name_max
 
 
 ## The names' font size.
@@ -327,7 +328,7 @@ func dots_rect() -> Rect2:
 	var r := dot_r() + RING_GAP + 0.7
 	var a := dot_pos(0)
 	var b := dot_pos(n - 1)
-	return Rect2(a.x - r, DOT_Y - r, b.x - a.x + 2.0 * r, 2.0 * r)
+	return Rect2(a.x - r, dots_y() - r, b.x - a.x + 2.0 * r, 2.0 * r)
 
 
 ## Centre of gem `i` (0 nearest the cartouche) of the side `left` or right.
@@ -396,14 +397,15 @@ func _draw_side(seat: int, left: bool, leading: bool) -> void:
 	draw_string(f, Vector2(x, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_PX, Gilt.GOLD_L if winner else col.lightened(0.4))
 
 
-## Compact mode (Gilt): my name left of the dots, the opponent's right, in the italic label face on the
-## dots' centre line, each in its seat colour (gold once the series is theirs).
+## Compact mode (Gilt): my name left of a small "vs", the opponent's right, in the italic label face, each in
+## its seat colour (gold once the series is theirs).
 func _draw_compact_names() -> void:
 	var f := name_font()
 	var me: int = m["me"]
-	var n: int = m.get("best_of", 3)
-	var half := dot_step() * float(n - 1) / 2.0 + dot_r() + RING_GAP + 0.7 + COMPACT_NAME_GAP
-	var y := DOT_Y + float(COMPACT_NAME_PX) * 0.32
+	var vw := vs_width()
+	var half := vw / 2.0 + COMPACT_NAME_GAP
+	var y := COMPACT_NAME_BASE
+	draw_string(Gilt.label_font(1.0), Vector2(size.x / 2.0 - vw / 2.0, y - 2.0), "vs", HORIZONTAL_ALIGNMENT_LEFT, -1, COMPACT_VS_PX, Gilt.MUTED)
 	for k in 2:
 		var seat: int = me if k == 0 else 1 - me
 		var nm := SeriesResults._fit(f, name_text(seat), name_room(), COMPACT_NAME_PX)
@@ -418,8 +420,8 @@ func _draw_compact_names() -> void:
 func _draw_compact() -> void:
 	var cap := caption_text()
 	var lf := Gilt.label_font(3.0)
-	var cw := lf.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_PX).x
-	draw_string(lf, Vector2(size.x / 2.0 - cw / 2.0 + 1.5, CAPTION_BASE - 3.0), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, CAPTION_PX, Gilt.GOLD)
+	var cw := lf.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, COMPACT_CAPTION_PX).x
+	draw_string(lf, Vector2(size.x / 2.0 - cw / 2.0 + 1.5, COMPACT_CAPTION_BASE), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, COMPACT_CAPTION_PX, Gilt.GOLD)
 	var res: Array = m["results"]
 	var dark := Color("2a221a")
 	for i in int(m["best_of"]):

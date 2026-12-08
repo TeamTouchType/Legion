@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-05T02:49:28",
+  "status_at": "2026-12-07T23:28:03",
   "rounds": [
+    {
+      "id": "20261207-232800-353e",
+      "created": "2026-12-07T23:28:00",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-024752-ed23/2",
+      "zoom": 1.1,
+      "pan": [
+        0.4964,
+        1.0
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young, ordinary warrior kneels small in the middle distance of a dark battlefield, landed on one knee with one hand braced on the muddy ground and a short spear held low in the other, no shield. He is seen whole at eye level, filling about a third of the frame's height, and reads as a near-black silhouette: short untidy hair, a simple quilted tunic and a belt, edged by a thin golden rim of light. A brilliant golden-white beam falls straight down from a break in the storm clouds and strikes the ground just behind him, so his dark shape stands out against its glow and a soft pool of warm light spreads across the mud. A dented helmet lies near his hand. Far off to one side, a hunched ogre and a few tattered banners stand as soft dark shapes. This is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat-ended strokes that mostly blend softly into neighbours of similar value, with crisp and soft edges. Detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. Values are dark and low-key with near-black shadows. Colour is saturated indigo and cobalt against the golden-white beam and small rust accents. Sky, ground and distance are painted loosely in broad, soft, rounded strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261207-232800-353e-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-024752-ed23",
       "created": "2026-12-05T02:48:14",
@@ -59,6 +85,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:28:03",
+      "action": "replaced",
+      "round": "20261207-232800-353e",
+      "option": 1,
+      "backup": "20261207-232802.webp",
+      "prev_prompt": "A young, ordinary warrior kneels small in the middle distance of a dark battlefield, landed on one knee with one hand braced on the muddy ground and a short spear held low in the other, no shield. He is seen whole at eye level, filling about a third of the frame's height, and reads as a near-black silhouette: short untidy hair, a simple quilted tunic and a belt, edged by a thin golden rim of light. A brilliant golden-white beam falls straight down from a break in the storm clouds and strikes the ground just behind him, so his dark shape stands out against its glow and a soft pool of warm light spreads across the mud. A dented helmet lies near his hand. Far off to one side, a hunched ogre and a few tattered banners stand as soft dark shapes. This is a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. The subject is built from short, flat-ended strokes that mostly blend softly into neighbours of similar value, with crisp and soft edges. Detail is sparse, with no fine strands, cross-hatching, photographic detail or glossy render. Values are dark and low-key with near-black shadows. Colour is saturated indigo and cobalt against the golden-white beam and small rust accents. Sky, ground and distance are painted loosely in broad, soft, rounded strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T02:49:28",
       "action": "replaced",

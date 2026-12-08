@@ -1,16 +1,83 @@
 {
   "id": 96,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T22:45:24",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:35:55",
+  "rounds": [
+    {
+      "id": "20261207-223427-775b",
+      "created": "2026-12-07T22:34:47",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.7,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-223427-775b-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-223427-775b-1.png"
+      ],
+      "raw": [
+        "20261207-223427-775b-1-raw.png"
+      ],
+      "kept_diff": [
+        0.07
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-215600-d28c",
+      "created": "2026-12-07T21:56:19",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.65,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-215600-d28c-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-215600-d28c-1.png"
+      ],
+      "raw": [
+        "20261207-215600-d28c-1-raw.png"
+      ],
+      "kept_diff": [
+        0.13
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:35:55",
+      "action": "replaced",
+      "round": "20261207-223427-775b",
+      "option": 1,
+      "backup": "20261207-223554.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T22:45:24",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "prompt_v": 2
 }

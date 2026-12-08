@@ -1,11 +1,45 @@
 {
   "id": 31,
-  "prompt": "A silver-white cosmic dragon with golden crescent horns coils around a ruined domed observatory holding a bronze armillary sphere. Its head is turned right, breathing a pale gold beam, and its spread wings carry star-filled indigo membranes. Thin gold orbital rings dotted with small stars loop around it, and jagged dark ruins fill the foreground under a night sky. It is a vertical 2:3 portrait composition that extends upward into quiet night sky above the wings and downward into dark rubble and broken towers. The mood is majestic and celestial. It is a hand-painted 2D digital painting built from small, hard-edged angular brush dabs, like short palette-knife strokes laid edge to edge, each with a little visible brush texture, not low-poly 3D and not flat vector. On the dragon the strokes are small, overlapping and shard-shaped: a claw takes five or six marks, the face a dozen. There are no strands, no cross-hatching, no fine line detail, no smooth gradients and no glossy sheen. The sky and distance are painted with larger, calmer, softly blended strokes and very little detail, quiet rather than broken up. The palette is strongly saturated and low-key: ultramarine, indigo and cobalt sinking to near-black, with a few cream and gold highlights reaching near-white. Contrast is strong, the darks stay truly dark, and glow is limited to thin gold accents without haze. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T20:23:34",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A silver-white cosmic dragon with golden crescent horns coils around a ruined domed observatory holding a bronze armillary sphere. Its head is turned right, breathing a pale gold beam, and its spread wings carry star-filled indigo membranes. Thin gold orbital rings dotted with small stars loop around it, and jagged dark ruins fill the foreground under a night sky. It is a vertical 2:3 portrait composition that extends upward into quiet night sky above the wings and downward into dark rubble and broken towers. The mood is majestic and celestial. It is a hand-painted 2D digital painting built from small, hard-edged angular brush dabs, like short palette-knife strokes laid edge to edge, each with a little visible brush texture, not low-poly 3D and not flat vector. On the dragon the strokes are small, overlapping and shard-shaped: a claw takes five or six marks, the face a dozen. There are no strands, no cross-hatching, no fine line detail, no smooth gradients and no glossy sheen. The sky and distance are painted with larger, calmer, softly blended strokes and very little detail, quiet rather than broken up. The palette is strongly saturated and low-key: ultramarine, indigo and cobalt sinking to near-black, with a few cream and gold highlights reaching near-white. Contrast is strong, the darks stay truly dark, and glow is limited to thin gold accents without haze. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T22:32:03"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:32:03",
   "rounds": [
+    {
+      "id": "20261207-214218-dbb4",
+      "created": "2026-12-07T21:42:40",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.7,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-214218-dbb4-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-214218-dbb4-1.png"
+      ],
+      "raw": [
+        "20261207-214218-dbb4-1-raw.png"
+      ],
+      "kept_diff": [
+        0.05
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-202007-1f3f",
       "created": "2026-12-04T20:20:30",
@@ -50,6 +84,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T22:32:03",
+      "action": "replaced",
+      "round": "20261207-214218-dbb4",
+      "option": 1,
+      "backup": "20261207-223203.webp",
+      "prev_prompt": "A silver-white cosmic dragon with golden crescent horns coils around a ruined domed observatory holding a bronze armillary sphere. Its head is turned right, breathing a pale gold beam, and its spread wings carry star-filled indigo membranes. Thin gold orbital rings dotted with small stars loop around it, and jagged dark ruins fill the foreground under a night sky. It is a vertical 2:3 portrait composition that extends upward into quiet night sky above the wings and downward into dark rubble and broken towers. The mood is majestic and celestial. It is a hand-painted 2D digital painting built from small, hard-edged angular brush dabs, like short palette-knife strokes laid edge to edge, each with a little visible brush texture, not low-poly 3D and not flat vector. On the dragon the strokes are small, overlapping and shard-shaped: a claw takes five or six marks, the face a dozen. There are no strands, no cross-hatching, no fine line detail, no smooth gradients and no glossy sheen. The sky and distance are painted with larger, calmer, softly blended strokes and very little detail, quiet rather than broken up. The palette is strongly saturated and low-key: ultramarine, indigo and cobalt sinking to near-black, with a few cream and gold highlights reaching near-white. Contrast is strong, the darks stay truly dark, and glow is limited to thin gold accents without haze. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T20:23:34",
       "action": "accepted current"

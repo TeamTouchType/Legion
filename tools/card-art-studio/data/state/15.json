@@ -1,16 +1,188 @@
 {
   "id": 15,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T19:33:24",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T21:37:16",
+  "rounds": [
+    {
+      "id": "20261207-213641-8c39",
+      "created": "2026-12-07T21:37:02",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-213641-8c39-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-213641-8c39-1.png"
+      ],
+      "raw": [
+        "20261207-213641-8c39-1-raw.png"
+      ],
+      "kept_diff": [
+        0.04
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-213426-bee1",
+      "created": "2026-12-07T21:34:46",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-213426-bee1-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-213426-bee1-1.png"
+      ],
+      "raw": [
+        "20261207-213426-bee1-1-raw.png"
+      ],
+      "kept_diff": [
+        0.04
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-213244-39b4",
+      "created": "2026-12-07T21:32:52",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-213244-39b4-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Paint only the masked border around this painting, extending the scene outward so the picture reads as the same painting seen from a little further back. Continue the scene seamlessly from every edge: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Match the painting's style exactly: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly broad: a hand is five or six strokes and a face about a dozen. Most strokes blend softly into neighbours of similar value and colour, and edges mix crisp and soft, so the subject reads first as solid, lit volume and only second as brushwork. Broken, slightly angular marks appear only as an accent on textured surfaces, with calmer, more blended passages on skin, faces and large planes; small detail is sparse. The palette is low-key and muted, built on charcoal, slate grey and deep brown with restrained accents of dull red and warm ochre. Darks sink to near-black, most of the picture stays in deep to middle values, and only small passages of directional light reach a warm pale ochre, giving firm but not harsh contrast. The background and other large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene-setting elements are a few large soft shapes, with the brush texture still visible. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or glossy 3D render, and no depth-of-field blur, bokeh or realistic fog.",
+      "images": [
+        "20261207-213244-39b4-1.png"
+      ],
+      "kept_diff": [
+        0.0
+      ],
+      "model": "flux-3.1-image",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-212958-6158",
+      "created": "2026-12-07T21:30:08",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-212958-6158-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Paint only the masked border around this painting, extending the scene outward so the picture reads as the same painting seen from a little further back. Continue the scene seamlessly from every edge: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Match the painting's style exactly: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly broad: a hand is five or six strokes and a face about a dozen. Most strokes blend softly into neighbours of similar value and colour, and edges mix crisp and soft, so the subject reads first as solid, lit volume and only second as brushwork. Broken, slightly angular marks appear only as an accent on textured surfaces, with calmer, more blended passages on skin, faces and large planes; small detail is sparse. The palette is low-key and muted, built on charcoal, slate grey and deep brown with restrained accents of dull red and warm ochre. Darks sink to near-black, most of the picture stays in deep to middle values, and only small passages of directional light reach a warm pale ochre, giving firm but not harsh contrast. The background and other large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene-setting elements are a few large soft shapes, with the brush texture still visible. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or glossy 3D render, and no depth-of-field blur, bokeh or realistic fog.",
+      "images": [
+        "20261207-212958-6158-1.png"
+      ],
+      "kept_diff": [
+        0.0
+      ],
+      "model": "flux-3.1-image",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-211350-1ef5",
+      "created": "2026-12-07T21:14:06",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-211350-1ef5-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Outpainting a finished card painting. Reference image 1 is the painting, shown smaller and centred on a taller canvas; the transparent border around it is empty and is the only part to paint. Leave the painting itself exactly as it is: same size and position, same subject, pose, colours and brushwork; nothing redrawn, moved or rescaled. Continue the scene outward from every edge so that no join shows: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Paint the border in the painting's own style: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly broad: a hand is five or six strokes and a face about a dozen. Most strokes blend softly into neighbours of similar value and colour, and edges mix crisp and soft, so the subject reads first as solid, lit volume and only second as brushwork. Broken, slightly angular marks appear only as an accent on textured surfaces, with calmer, more blended passages on skin, faces and large planes; small detail is sparse. The palette is low-key and muted, built on charcoal, slate grey and deep brown with restrained accents of dull red and warm ochre. Darks sink to near-black, most of the picture stays in deep to middle values, and only small passages of directional light reach a warm pale ochre, giving firm but not harsh contrast. The background and other large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene-setting elements are a few large soft shapes, with the brush texture still visible. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or glossy 3D render, and no depth-of-field blur, bokeh or realistic fog.",
+      "images": [
+        "20261207-211350-1ef5-1.png"
+      ],
+      "raw": [
+        "20261207-211350-1ef5-1-raw.png"
+      ],
+      "align": [
+        {
+          "scale": 0.86,
+          "dx": 0.0,
+          "dy": -28.0,
+          "diff_before": 32.0,
+          "diff_after": 21.1
+        }
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-210458-db28",
+      "created": "2026-12-07T21:05:21",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-210458-db28-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Outpainting a finished card painting. Reference image 1 is the painting, shown smaller and centred on a taller canvas; the transparent border around it is empty and is the only part to paint. Leave the painting itself exactly as it is: same size and position, same subject, pose, colours and brushwork; nothing redrawn, moved or rescaled. Continue the scene outward from every edge so that no join shows: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Paint the border in the painting's own style: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly broad: a hand is five or six strokes and a face about a dozen. Most strokes blend softly into neighbours of similar value and colour, and edges mix crisp and soft, so the subject reads first as solid, lit volume and only second as brushwork. Broken, slightly angular marks appear only as an accent on textured surfaces, with calmer, more blended passages on skin, faces and large planes; small detail is sparse. The palette is low-key and muted, built on charcoal, slate grey and deep brown with restrained accents of dull red and warm ochre. Darks sink to near-black, most of the picture stays in deep to middle values, and only small passages of directional light reach a warm pale ochre, giving firm but not harsh contrast. The background and other large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene-setting elements are a few large soft shapes, with the brush texture still visible. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or glossy 3D render, and no depth-of-field blur, bokeh or realistic fog.",
+      "images": [
+        "20261207-210458-db28-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T21:37:16",
+      "action": "replaced",
+      "round": "20261207-213641-8c39",
+      "option": 1,
+      "backup": "20261207-213716.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T19:33:24",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. Strokes are fairly broad: a hand is five or six strokes and a face about a dozen. Most strokes blend softly into neighbours of similar value and colour, and edges mix crisp and soft, so the subject reads first as solid, lit volume and only second as brushwork. Broken, slightly angular marks appear only as an accent on textured surfaces, with calmer, more blended passages on skin, faces and large planes; small detail is sparse. The palette is low-key and muted, built on charcoal, slate grey and deep brown with restrained accents of dull red and warm ochre. Darks sink to near-black, most of the picture stays in deep to middle values, and only small passages of directional light reach a warm pale ochre, giving firm but not harsh contrast. The background and other large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject; any scene-setting elements are a few large soft shapes, with the brush texture still visible. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or glossy 3D render, and no depth-of-field blur, bokeh or realistic fog.",
+  "style_from": "15.webp",
+  "style_v": 8,
+  "prompt_v": 2
 }

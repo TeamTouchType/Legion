@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-04T22:27:55",
+  "status_at": "2026-12-07T23:24:26",
   "rounds": [
+    {
+      "id": "20261207-232422-5c1e",
+      "created": "2026-12-07T23:24:22",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261204-222428-b0e8/0",
+      "zoom": 1.15,
+      "pan": [
+        0.9676,
+        0.7476
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A worn, ordinary hand seen from the side holds a small blank Rune Stone at the centre of the picture, gripped between thumb and fingers. The stone is a smooth, flat grey disc like the one in reference image 2. A thin, faint thread of violet light drifts into it, and the first lines of a simple rune glow softly on its face. Far behind, on a dark plain, stands the dim silhouette of the Last Foundation from reference image 1, a huge hunched stone colossus with a pale mask-like face, inside a faint ring of ritual light. The lower quarter is plain dark ground. The mood is quiet and the scale everyday, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with soft, visible brush texture, not a 3D render and not flat vector art. Forms read as solid, lit volumes built from fairly broad, blending strokes (the hand a dozen or so), with a gentle mix of crisp and soft edges and sparse small detail: no fine strands, no cross-hatching, no photographic detail. The picture is low-key, with near-black darks, mid-value lights and saturated blue-indigo, violet and copper-orange. The background is loose, broad, soft-edged rounded strokes in a few low-contrast dark-blue shapes, not angular, no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261207-232422-5c1e-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-222608-9d16",
       "created": "2026-12-04T22:26:37",
@@ -93,6 +119,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:24:26",
+      "action": "replaced",
+      "round": "20261207-232422-5c1e",
+      "option": 1,
+      "backup": "20261207-232426.webp",
+      "prev_prompt": "A worn, ordinary hand seen from the side holds a small blank Rune Stone at the centre of the picture, gripped between thumb and fingers. The stone is a smooth, flat grey disc like the one in reference image 2. A thin, faint thread of violet light drifts into it, and the first lines of a simple rune glow softly on its face. Far behind, on a dark plain, stands the dim silhouette of the Last Foundation from reference image 1, a huge hunched stone colossus with a pale mask-like face, inside a faint ring of ritual light. The lower quarter is plain dark ground. The mood is quiet and the scale everyday, in a vertical 2:3 portrait composition. It is a hand-painted 2D digital painting with soft, visible brush texture, not a 3D render and not flat vector art. Forms read as solid, lit volumes built from fairly broad, blending strokes (the hand a dozen or so), with a gentle mix of crisp and soft edges and sparse small detail: no fine strands, no cross-hatching, no photographic detail. The picture is low-key, with near-black darks, mid-value lights and saturated blue-indigo, violet and copper-orange. The background is loose, broad, soft-edged rounded strokes in a few low-contrast dark-blue shapes, not angular, no blur or fog. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T22:27:55",
       "action": "replaced",

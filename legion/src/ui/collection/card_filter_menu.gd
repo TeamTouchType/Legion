@@ -26,6 +26,11 @@ extends BaseButton
 ##   Disabled marks show the model's ticks directly (Transformed lit and Disabled unlit by default).
 ## Clear filters puts every model back on its defaults (not the search or the sort). A click outside the
 ## popup or Esc closes it.
+## Owner D1 (7 Dec 2026, third list): a narrowing section whose model's defaults leave values out (the
+## collection grids' categories start without Basic Units, CardBrowser.hide_basics) narrows within its defaults
+## as above, and each value outside them is a switch: unlit and greyed by default (those cards hidden), lit to
+## list them as well. So at rest the Basic toggle is greyed and the others are in full colour; lighting Basic
+## brings the Basic Units back beside every other category.
 
 ## The player lit, unlit or cleared something (the models are already updated).
 signal changed
@@ -231,13 +236,16 @@ func sync() -> void:
 	for g in _groups:
 		var f: CardBrowser.MultiFilter = g["filter"]
 		var vals := f.values()
-		var all := f.all_ticked()
-		# B7: a narrowing section at rest (every value ticked: no filter) greys nothing; once it narrows, its
-		# unlit options grey. The marks are switches: an unlit mark is always greyed.
-		var active := bool(g["direct"]) or not all
+		var direct := bool(g["direct"])
+		var rest := _defaults_ticked(f)
+		# B7: a narrowing section at rest (every default value ticked: no filter) greys nothing; once it narrows,
+		# its unlit options grey. The marks are switches: an unlit mark is always greyed. D1: so is a value
+		# outside the defaults (Basic Units in the collection grids).
 		for it in g["items"]:
+			var switch := direct or not _in_defaults(f, it[1])
+			var active := switch or not rest
 			var on := true
-			if not bool(g["direct"]) and all:
+			if not switch and rest:
 				on = false
 			else:
 				for val in it[1]:
@@ -270,6 +278,23 @@ func active_count() -> int:
 	return n
 
 
+## True when every default value of `f` is ticked (a narrowing section at rest; more may be ticked).
+static func _defaults_ticked(f: CardBrowser.MultiFilter) -> bool:
+	var vals := f.values()
+	for v in f.defaults:
+		if not vals.has(String(v)):
+			return false
+	return true
+
+
+## True when every value of `vals` is one of `f`'s defaults (D1: the others are switches).
+static func _in_defaults(f: CardBrowser.MultiFilter, vals: Array) -> bool:
+	for v in vals:
+		if not f.defaults.has(String(v)):
+			return false
+	return true
+
+
 static func _at_default(f: CardBrowser.MultiFilter) -> bool:
 	var a := f.values()
 	var b := f.defaults.duplicate()
@@ -297,8 +322,8 @@ func toggle_for(key: String, value: String) -> BaseButton:
 	return null
 
 
-## A toggle of group `key` changed: lit toggles -> the model (none lit = its defaults for a narrowing
-## group; the marks map one to one).
+## A toggle of group `key` changed: lit toggles -> the model (none of its defaults lit = all its defaults for a
+## narrowing group, plus any lit switch outside them, D1; the marks map one to one).
 func _on_toggled(key: String) -> void:
 	if _syncing:
 		return
@@ -306,14 +331,21 @@ func _on_toggled(key: String) -> void:
 		if g["key"] != key:
 			continue
 		var f: CardBrowser.MultiFilter = g["filter"]
-		var lit := []
+		if bool(g["direct"]):
+			var lit := []
+			for it in g["items"]:
+				if (it[0] as BaseButton).button_pressed:
+					lit.append_array(it[1])
+			f.set_values(lit)
+			continue
+		var core := []
+		var extra := []
 		for it in g["items"]:
 			if (it[0] as BaseButton).button_pressed:
-				lit.append_array(it[1])
-		if lit.is_empty() and not bool(g["direct"]):
-			f.reset()
-		else:
-			f.set_values(lit)
+				(core if _in_defaults(f, it[1]) else extra).append_array(it[1])
+		if core.is_empty():
+			core = f.defaults.duplicate()
+		f.set_values(core + extra)
 	sync()
 	changed.emit()
 

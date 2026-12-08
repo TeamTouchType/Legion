@@ -132,9 +132,13 @@ func test_a_hovered_hand_card_grows_to_the_hover_size_on_screen() -> void:
 		await await_idle_frame()
 
 
-func test_table_art_is_centred_on_the_field_room() -> void:
+## D15 (owner 7 Dec 2026, third list) replaced O33's centring on the field room: the art covers everything left
+## of the right-hand panels, its right edge on their edge.
+func test_table_art_covers_the_room_left_of_the_panels() -> void:
 	var gs: GameScreen = (await _screen(SIZES[1]))[0]
 	var art := gs.board.table.get_child(0) as TextureRect
 	var ar := art.get_global_rect()
-	assert_vector(ar.get_center()).is_equal_approx(gs.board.field_room().get_center(), Vector2(1.0, 1.0))
+	var free := GameBoardView.free_room(gs.size.x, gs.size.y)
+	assert_float(ar.end.x).is_equal_approx(free.end.x, 1.0)
+	assert_bool(ar.grow(1.0).encloses(free)).is_true()
 	assert_bool(ar.grow(1.0).encloses(gs.board.field_room())).is_true()

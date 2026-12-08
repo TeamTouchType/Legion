@@ -16,7 +16,8 @@ signal changed(type: String, race: String)
 const TYPE_H := 92.0
 const RACE_H := 52.0
 const GAP := 10
-const CARD := Vector2(206.3, 291.6)
+## The offered basic unit's card. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (206.3 x 291.6 before).
+const CARD := Vector2(206.3, 309.45)
 
 var type: String = ""
 var race: String = ""

@@ -33,7 +33,9 @@ func test_lift_offset_moves_the_card_and_rest_restores_position() -> void:
 	assert_vector(w.position + w.size / 2.0).is_equal_approx(centre + Vector2(0, -48), Vector2(1, 1))
 	w.lift_k = 1.0
 	w.lift_offset = Vector2.ZERO
-	assert_vector(w.size).is_equal(rest)
+	# E2 (owner, 7 Dec 2026, 2:3): the 229.2 px hand card is not exact in float32, and Control derives its size
+	# from its offsets, so the restored size may read back an ulp off.
+	assert_vector(w.size).is_equal_approx(rest, Vector2(0.0001, 0.0001))
 	assert_vector(w.position).is_equal(Vector2(40, 60))
 
 

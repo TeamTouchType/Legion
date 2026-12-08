@@ -9,8 +9,8 @@ extends Control
 ##     var s := DraftSlots.new()
 ##     s.setup(12, [card_view_a, card_view_b])     # 12 picks, two made (MatchView.def_view)
 
-## Slot size (the duel's pile-row card, 56 x 84), gaps and columns (px).
-const SLOT := Vector2(56, 79.25)   # the Gilt card shape (764:1080), exactly representable
+## Slot size (the Gilt card's 2:3, 56 x 84), gaps and columns (px). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (56 x 79.25, 764:1080, before).
+const SLOT := Vector2(56, 84)
 
 
 ## Corner radius of a slot: every card's at this size (owner, 6 Dec 2026: cards rounded everywhere).

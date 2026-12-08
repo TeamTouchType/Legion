@@ -443,7 +443,10 @@ func _op_plan_b(f: Dictionary, op: Dictionary) -> int:
 
 func _op_planb_destroy(f: Dictionary, op: Dictionary) -> int:
 	var u: int = op["target"]
-	if cards.has(u) and on_field(u) and destroy(u, "effect", f["src"], f["ctl"]):
+	if cards.has(u) and ask_guards(f, [u], "effect") == R.WAIT:
+		return R.WAIT                     # D13: Man's Best Friend's Yes/No first
+	var guards := take_guards(f)
+	if cards.has(u) and on_field(u) and destroy(u, "effect", f["src"], f["ctl"], {}, int(guards.get(u, -1))):
 		f["vars"]["planb_count"] += 1
 	return R.CONT
 
@@ -724,11 +727,15 @@ func _op_taunt(f: Dictionary, op: Dictionary) -> int:
 		return R.CONT
 	var dv := def_of(mine)
 	var av := atk_of(theirs)
+	# D13: Man's Best Friend's Yes/No before anything happens (the op then runs again).
+	if dv < av and ask_guards(f, [mine], "effect") == R.WAIT:
+		return R.WAIT
+	var guards := take_guards(f)
 	add_log("%s: %s %d DEF against %s %d ATK." % [f["label"], name_of(mine), dv, name_of(theirs), av])
 	if dv >= av:
 		change_hp(opp(int(f["ctl"])), -(dv - av), " (%s)" % f["label"])
 	else:
-		destroy(mine, "effect", int(f["src"]), int(f["ctl"]))
+		destroy(mine, "effect", int(f["src"]), int(f["ctl"]), {}, int(guards.get(mine, -1)))
 	return R.CONT
 
 

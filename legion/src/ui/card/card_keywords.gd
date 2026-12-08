@@ -2,7 +2,9 @@ class_name CardKeywords
 extends RefCounted
 ## Highlighted words of a card's rules text (owner, 7 Dec 2026): on the rules back, status names, card
 ## categories, AP costs, races and Types (Fire, Physical...) are set in bold and in their own colour, so the
-## words a rule turns on stand out of the sentence.
+## words a rule turns on stand out of the sentence. Owner D9 (7 Dec 2026): signed stat changes ("+4 ATK", "-8 DEF",
+## "+6 ATK/DEF": each stat in its own colour) and HP changes ("Heal +10 HP" green, "-6 HP Damage" red) too.
+## The card details pane and the Card Details modal show the same highlighting as BBCode (bbcode(), owner D8).
 ##
 ##   var marks := CardKeywords.spans("Apply 1 Poison to a Dragon Unit; that Spell costs -1 AP.")
 ##   var tp := CardKeywords.paragraph(text, marks, body_font, bold_font, 16, width)
@@ -18,6 +20,11 @@ const KIND_CATEGORY := "category"
 const KIND_AP := "ap"
 const KIND_RACE := "race"
 const KIND_TYPE := "type"
+## A signed ATK or DEF change ("+4 ATK", "-8 DEF"); key "atk" or "def". "+6 ATK/DEF" is two marks, "+6 ATK" and
+## "DEF", each in its stat's colour.
+const KIND_STAT := "stat"
+## A signed HP change; key "heal" ("Heal +10 HP", "+4 HP") or "damage" ("-6 HP Damage", "-4 HP").
+const KIND_HP := "hp"
 
 ## Category words and the category key whose colour they take (Gilt.CATEGORY_COLORS).
 const CATEGORY_WORDS := {"Unit": "unit", "Spell": "spell", "Trap": "trap", "Power": "power", "Fusion": "fusion",
@@ -28,6 +35,9 @@ const RACE_COLORS := {
 	"Warrior": Color("dba36e"), "Mage": Color("62d2c6"), "Beast": Color("a9c860"), "Dragon": Color("f2804f"),
 	"Monster": Color("e27a9a"), "God": Color("fff0b8"),
 }
+## Heal and damage colours (the game's raised / lowered value colours, as on the ATK / DEF boxes).
+const HEAL_COLOR := Color("8fe0a0")
+const DAMAGE_COLOR := Color("f08a7a")
 ## The weight of a highlighted word (the body face is a variable EB Garamond).
 const BOLD := 700
 
@@ -49,8 +59,12 @@ static func _regex() -> RegEx:
 		# Types, longest first ("Lightning" before "Light").
 		var types: Array = CardDB.ELEMENTS.duplicate()
 		types.sort_custom(func(a, b): return String(a).length() > String(b).length())
+		# Stat and HP changes need a sign ("20 ATK or less" is a threshold, not a change) and come first, so "+1 AP"
+		# stays an AP cost and "-6 HP Damage" is one mark.
+		var stat := "(?<stat>(?<![\\w.])[+-]\\d+ ?(?:ATK(?:/DEF| and DEF)?|DEF(?:/ATK| and ATK)?)\\b)"
+		var hp := "(?<hp>(?:\\bHeal )?(?<![\\w.])[+-]\\d+ ?HP\\b(?: Damage\\b)?)"
 		_re = RegEx.new()
-		_re.compile("(?<cat2>\\b%s\\b)|(?<ap>(?<![\\w.])[+-]?\\d+ ?AP\\b|\\bAP\\b)|(?<cat>\\b(?:%s)s?\\b)|(?<race>\\b(?:%s)s?\\b)|(?<type>\\b(?:%s)\\b)|(?<status>\\b(?:%s)(?:s|d|ed)?\\b)"
+		_re.compile(stat + "|" + hp + "|" + "(?<cat2>\\b%s\\b)|(?<ap>(?<![\\w.])[+-]?\\d+ ?AP\\b|\\bAP\\b)|(?<cat>\\b(?:%s)s?\\b)|(?<race>\\b(?:%s)s?\\b)|(?<type>\\b(?:%s)\\b)|(?<status>\\b(?:%s)(?:s|d|ed)?\\b)"
 			% [compound, cats, races, "|".join(types), "|".join(statuses)])
 	return _re
 
@@ -62,7 +76,13 @@ static func spans(text: String) -> Array:
 		var s := m.get_string()
 		var kind := ""
 		var key := ""
-		if m.get_string("cat2") != "":
+		if m.get_string("stat") != "":
+			out.append_array(_stat_marks(s, m.get_start()))
+			continue
+		if m.get_string("hp") != "":
+			kind = KIND_HP
+			key = "damage" if s.contains("-") else "heal"
+		elif m.get_string("cat2") != "":
 			kind = KIND_CATEGORY
 			key = String(CATEGORY_WORDS[s.get_slice(" ", 0)])
 		elif m.get_string("ap") != "":
@@ -87,6 +107,25 @@ static func spans(text: String) -> Array:
 	return out
 
 
+## The marks of a signed stat change `s` found at `at`: the sign, number and first stat ("+6 ATK") in that stat's
+## colour, then a second stat ("/DEF", " and DEF") as its own word in its colour.
+static func _stat_marks(s: String, at: int) -> Array:
+	var out := []
+	var first_at := s.find("ATK")
+	var def_at := s.find("DEF")
+	var first := "atk"
+	if def_at != -1 and (first_at == -1 or def_at < first_at):
+		first_at = def_at
+		first = "def"
+	var first_end := first_at + 3
+	out.append({"from": at, "to": at + first_end, "kind": KIND_STAT, "key": first, "col": color_of(KIND_STAT, first)})
+	if s.length() > first_end:
+		var second := "def" if first == "atk" else "atk"
+		var w := s.length() - 3
+		out.append({"from": at + w, "to": at + s.length(), "kind": KIND_STAT, "key": second, "col": color_of(KIND_STAT, second)})
+	return out
+
+
 ## The colour of a highlighted word of `kind` and `key`.
 static func color_of(kind: String, key: String) -> Color:
 	match kind:
@@ -100,6 +139,10 @@ static func color_of(kind: String, key: String) -> Color:
 			return RACE_COLORS.get(key, Gilt.GOLD)
 		KIND_TYPE:
 			return Gilt.TYPE_COLORS.get(key, Gilt.PARCH)
+		KIND_STAT:
+			return CardDetailsPanel.STAT_EDGE.get(key.to_upper(), Gilt.PARCH)
+		KIND_HP:
+			return HEAL_COLOR if key == "heal" else DAMAGE_COLOR
 	return Gilt.PARCH
 
 
@@ -146,3 +189,26 @@ static func draw(ci: CanvasItem, tp: TextParagraph, pos: Vector2, col: Color, ma
 		for h in hot:
 			srv.shaped_text_draw(rid, canvas, ofs, h[0].x, h[0].y, h[1], oversampling)
 		y += srv.shaped_text_get_size(rid).y + tp.line_spacing
+
+
+## `text` as RichTextLabel BBCode with every highlighted word in bold and its colour (the card details pane and
+## the Card Details modal: owner D8, 7 Dec 2026); set the label's bold font to the body face at BOLD. With
+## `link_status` each status word is also a StatusHelp link ([url=status:<key>]), so hovering it shows its
+## effect (StatusHelp.watch_rich). Square brackets in the text are escaped.
+static func bbcode(text: String, link_status: bool = true) -> String:
+	var out := ""
+	var at := 0
+	for mk in spans(text):
+		var a := int(mk["from"])
+		var b := int(mk["to"])
+		out += _escape(text.substr(at, a - at))
+		var word := "[b][color=#%s]%s[/color][/b]" % [(mk["col"] as Color).to_html(false), _escape(text.substr(a, b - a))]
+		if link_status and mk["kind"] == KIND_STATUS:
+			word = "[url=%s%s]%s[/url]" % [StatusHelp.META, mk["key"], word]
+		out += word
+		at = b
+	return out + _escape(text.substr(at))
+
+
+static func _escape(t: String) -> String:
+	return t.replace("[", "[lb]")

@@ -22,8 +22,8 @@ signal selection_changed(index: int)
 ## Deprecated (6 Dec 2026, P8). Never emitted; connect to card_claimed.
 signal activated(index: int)
 
-## The design's card size (draft-rewards.png): the reference the fit scales from.
-const CARD := Vector2(320.9, 453.6)
+## The design's card size (draft-rewards.png): the reference the fit scales from. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (320.9 x 453.6 before).
+const CARD := Vector2(320.9, 481.35)
 ## The space between two offered cards (design 64; owner P11: tight but comfortable).
 const GAP := 30.0
 ## The largest card, as a multiple of CARD (a lone or wide offer does not grow without end).

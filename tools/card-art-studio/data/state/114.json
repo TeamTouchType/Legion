@@ -1,11 +1,45 @@
 {
   "id": 114,
-  "prompt": "A small, thin goblin-like monster with dark grey-brown skin, large pointed ears and glowing orange eyes stands hunched and wary, head tilted, glancing sideways at the viewer. Its bony hands clutch a ragged dark shawl and tunic at its chest, and it stands barefoot on clawed feet. It is set against an empty dark backdrop of deep wine-red and near-black. This is a vertical 2:3 portrait composition: more dark red backdrop rises above the ears, and the shadowed ground continues below the feet. A thin warm orange-red rim light runs along the ears, hair, shoulder and tattered hems, and the eyes give a small glow at the focal point. The mood is uneasy and furtive. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector. Broad strokes mostly blend into neighbours of similar value, so forms read first as solid, dimly lit volumes. The face takes about a dozen strokes and a hand five or six. Edges are mostly soft, with a few crisp ones where light catches the silhouette, and slightly broken marks appear only on the ragged cloth. The picture is very dark and low-key, with near-black darks and moderately saturated maroons and browns. The background is painted loosely with broad, soft-edged, rounded strokes blending gently, lower in contrast. There are no fine strands, no cross-hatching, no photographic detail, no blur and no glossy render. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A small, thin goblin-like monster with dark grey-brown skin, large pointed ears and glowing orange eyes stands hunched and wary, head tilted, glancing sideways at the viewer. Its bony hands clutch a ragged dark shawl and tunic at its chest, and it stands barefoot on clawed feet. It is set against an empty dark backdrop of deep wine-red and near-black. This is a vertical 2:3 portrait composition: more dark red backdrop rises above the ears, and the shadowed ground continues below the feet. A thin warm orange-red rim light runs along the ears, hair, shoulder and tattered hems, and the eyes give a small glow at the focal point. The mood is uneasy and furtive. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector. Broad strokes mostly blend into neighbours of similar value, so forms read first as solid, dimly lit volumes. The face takes about a dozen strokes and a hand five or six. Edges are mostly soft, with a few crisp ones where light catches the silhouette, and slightly broken marks appear only on the ragged cloth. The picture is very dark and low-key, with near-black darks and moderately saturated maroons and browns. The background is painted loosely with broad, soft-edged, rounded strokes blending gently, lower in contrast. There are no fine strands, no cross-hatching, no photographic detail, no blur and no glossy render. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:53:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:53:22",
   "rounds": [
+    {
+      "id": "20261207-235223-304a",
+      "created": "2026-12-07T23:52:45",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-235223-304a-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-235223-304a-1.png"
+      ],
+      "raw": [
+        "20261207-235223-304a-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172302-338f",
       "created": "2026-12-05T17:23:42",
@@ -27,7 +61,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:53:22",
+      "action": "replaced",
+      "round": "20261207-235223-304a",
+      "option": 1,
+      "backup": "20261207-235322.webp",
+      "prev_prompt": "A small, thin goblin-like monster with dark grey-brown skin, large pointed ears and glowing orange eyes stands hunched and wary, head tilted, glancing sideways at the viewer. Its bony hands clutch a ragged dark shawl and tunic at its chest, and it stands barefoot on clawed feet. It is set against an empty dark backdrop of deep wine-red and near-black. This is a vertical 2:3 portrait composition: more dark red backdrop rises above the ears, and the shadowed ground continues below the feet. A thin warm orange-red rim light runs along the ears, hair, shoulder and tattered hems, and the eyes give a small glow at the focal point. The mood is uneasy and furtive. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector. Broad strokes mostly blend into neighbours of similar value, so forms read first as solid, dimly lit volumes. The face takes about a dozen strokes and a hand five or six. Edges are mostly soft, with a few crisp ones where light catches the silhouette, and slightly broken marks appear only on the ragged cloth. The picture is very dark and low-key, with near-black darks and moderately saturated maroons and browns. The background is painted loosely with broad, soft-edged, rounded strokes blending gently, lower in contrast. There are no fine strands, no cross-hatching, no photographic detail, no blur and no glossy render. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from broad strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, dimly lit volumes and the strokes second. A face takes about a dozen strokes and a hand five or six; edges are mostly soft, with a few crisp ones where light catches a silhouette, small detail is sparse, and slightly broken marks appear only as an accent on rough or ragged surfaces. The picture is very dark and low-key: most of it sits in deep shadow, the darkest areas are near-black, and even the brightest passages stay dim, lifted only by a thin warm orange-red rim light along edges and a small glow at the focal point, giving strong contrast between those few accents and the dark mass. Colour is moderately saturated, with deep wine-reds, maroons and warm browns over near-black, never greyed out or washed pale; the background is painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, lower in contrast and detail than the subject, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no depth-of-field blur and no glossy 3D render.",
   "style_from": "114.webp",

@@ -135,6 +135,9 @@ func show_zone(zone_id: String) -> void:
 		return
 	_zone = zone_id
 	_title = ZONE_TITLES.get(zone_id, zone_id.capitalize())
+	# D12 (owner, 7 Dec 2026, third list): the tabs are toggle segments with no ButtonGroup, so a click left
+	# the old tab pressed as well; only the shown pile's tab reads as selected.
+	_update_tabs()
 	_scroll.scroll_vertical = 0
 	set_cards(sorted(zone_id, _piles.get(zone_id, [])))
 	Sfx.play("select")

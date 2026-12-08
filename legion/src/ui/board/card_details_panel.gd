@@ -259,9 +259,12 @@ func _show_gilt(c: Dictionary) -> void:
 	sections.append("identity")
 	var nm := _gilt_name(String(c.get("name", "?")))
 	add_child(nm)
-	add_child(gilt_tags(c))
+	var cost := cost_box_info(c)
+	add_child(gilt_tags(c, cost.is_empty()))
 	if is_unit_view(c):
 		_gilt_stats(c)
+	elif not cost.is_empty():
+		_gilt_cost_row(c)
 	_gilt_rules(c)
 	if not c.get("abilities", []).is_empty():
 		_gilt_abilities(c)
@@ -291,9 +294,18 @@ func _gilt_name(text: String) -> Label:
 	return l
 
 
-## The Gilt identity tags of card view `c`: category, cost (gem icon; a changed cost reads in red / green
-## with its base), and for a unit its Race (race icon) and Type (type icon, type colour).
-func gilt_tags(c: Dictionary) -> HFlowContainer:
+## Owner D6 / D7 (7 Dec 2026): the pane's tags are bigger (13 px label, 24 px pill before) and its ATK / DEF
+## boxes smaller (22 px value, 12 / 7 px padding before), with a Cost box beside them.
+const GILT_TAG_PX := 15
+const GILT_TAG_H := 28.0
+const GILT_STAT_PX := 18
+const GILT_STAT_PAD := Vector2i(8, 4)
+
+
+## The Gilt identity tags of card view `c`: category, cost when `with_cost` (gem icon; a changed cost reads in
+## red / green with its base; off where the Cost box shows the cost), and for a unit its Race (race icon) and
+## Type (type icon, type colour).
+func gilt_tags(c: Dictionary, with_cost: bool = true) -> HFlowContainer:
 	var f := HFlowContainer.new()
 	f.add_theme_constant_override("h_separation", 5)
 	f.add_theme_constant_override("v_separation", 5)
@@ -302,7 +314,7 @@ func gilt_tags(c: Dictionary) -> HFlowContainer:
 	var cat := String(c.get("category", "unit"))
 	f.add_child(_gilt_tag(GiltCardFace.category_word(c).capitalize(), "", Gilt.category_color(cat)))
 	var kind := String(c.get("cost_kind", "ap"))
-	if kind != "fusion":
+	if kind != "fusion" and with_cost:
 		var cost = c.get("cost")
 		var printed = c.get("printed_cost")
 		var txt := ("%s AP" % str(cost)) if kind == "ap" else String(c.get("cost_text", ""))
@@ -327,6 +339,7 @@ func gilt_tags(c: Dictionary) -> HFlowContainer:
 ## A Gilt pill tag whose text is also a (hidden) Label, so all_text() reads it.
 func _gilt_tag(text: String, icon: String, accent: Color, tex: Texture2D = null) -> GiltTag:
 	var t := GiltTag.new(text, icon, accent, tex)
+	t.set_size_px(GILT_TAG_PX, GILT_TAG_H)
 	var ghost := Label.new()
 	ghost.text = text
 	ghost.visible = false
@@ -337,10 +350,14 @@ func _gilt_tag(text: String, icon: String, accent: Color, tex: Texture2D = null)
 func _gilt_stats(c: Dictionary) -> void:
 	sections.append("stats")
 	var row := HBoxContainer.new()
+	row.name = "Stats"
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
 	row.add_child(_gilt_stat("ATK", c.get("atk"), c.get("printed_atk"), c.get("base_atk")))
 	row.add_child(_gilt_stat("DEF", c.get("def"), c.get("printed_def"), c.get("base_def")))
+	var cost := cost_box_info(c)
+	if not cost.is_empty():
+		row.add_child(_gilt_cost(cost))
 	if c.get("zone", "") == "unit":
 		var cu = c.get("controlled_until", -1)
 		if cu != null and int(cu) != -1:
@@ -365,10 +382,75 @@ func _gilt_stats(c: Dictionary) -> void:
 			box.add_child(r)
 
 
-## One Gilt stat box (fieldlib sideDetails): an ink well with a thin line, "ATK" in gold italic capitals
-## over "Base 24" in dim italic at the left, the value in Cinzel 22 at the right (green above its base,
-## red below; a base an effect set reads "Base 8 → 20").
-func _gilt_stat(cap: String, cur: Variant, printed: Variant, set_base: Variant = null) -> Control:
+## The Cost box of card view `c` (owner D6 / D7, 7 Dec 2026), or {} when the card has none (Fusion: its gem
+## carries no number and the category says Fusion). {"kind": the gem kind ("ap", "arcane", "spirit"),
+## "value": the cost as the gem shows it (null: varies), "base": the printed cost, "changed": true when the
+## live cost differs from it, "color": the kind's colour (UIStyle.COST_COLORS), "glyph": the kind's gem}.
+## A 0 AP card shows 0.
+static func cost_box_info(c: Dictionary) -> Dictionary:
+	var gk := GiltCardFace.gem_kind(c)
+	if gk == "fusion" or c.is_empty():
+		return {}
+	var kind := String(c.get("cost_kind", "ap"))
+	var cur = c.get("cost")
+	var printed = c.get("printed_cost", cur)
+	var live := int(c.get("uid", -1)) >= 0
+	var value = cur if (kind == "ap" or live) else printed
+	var changed: bool = value != null and printed != null and value != printed and (kind == "ap" or live)
+	var glyph := Gilt.part("cost_gem" if gk == "ap" else "cost_gem_" + gk)
+	return {"kind": gk, "value": value, "base": printed, "changed": changed, "color": UIStyle.COST_COLORS.get(gk, Gilt.GOLD), "glyph": glyph}
+
+
+## A Spell, Trap or Power's Cost box alone, as wide as a unit's (a third of the row).
+func _gilt_cost_row(c: Dictionary) -> void:
+	sections.append("cost")
+	var row := HBoxContainer.new()
+	row.name = "Stats"
+	row.add_theme_constant_override("separation", 8)
+	add_child(row)
+	row.add_child(_gilt_cost(cost_box_info(c)))
+	for i in 2:
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(gap)
+
+
+## The Cost box (cost_box_info `info`) in the stat boxes' style: "COST" over its base when the live cost
+## changed, and at the right the cost gem of the card's cost kind with the number in that kind's colour
+## (green when cheaper than printed, red when dearer).
+func _gilt_cost(info: Dictionary) -> Control:
+	var w := _gilt_well("COST", ("Base %s" % str(info["base"])) if info["changed"] else "")
+	var pc: PanelContainer = w[0]
+	pc.name = "CostBox"
+	var hb: HBoxContainer = w[1]
+	var right := HBoxContainer.new()
+	right.add_theme_constant_override("separation", 4)
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(right)
+	var gem := TextureRect.new()
+	gem.name = "Gem"
+	gem.texture = info["glyph"]
+	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gem.custom_minimum_size = Vector2(GILT_STAT_PX, GILT_STAT_PX)
+	gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	right.add_child(gem)
+	var v = info["value"]
+	var col: Color = info["color"]
+	if info["changed"]:
+		col = Color("8fe0a0") if v < info["base"] else Color("f08a7a")
+	var num := Gilt.heading("?" if v == null else str(v), GILT_STAT_PX, col, 2.0, false)
+	num.name = "Value"
+	num.add_theme_font_override("font", Gilt.heading_font(2.0, 700))
+	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	right.add_child(num)
+	return pc
+
+
+## A stat box's well: [the PanelContainer (ink, thin line, GILT_STAT_PAD), the row inside it]; the row holds the
+## caption `cap` in gold italic capitals over `base_txt` in dim italic ("" for none) at the left.
+func _gilt_well(cap: String, base_txt: String) -> Array:
 	var pc := PanelContainer.new()
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := StyleBoxFlat.new()
@@ -377,32 +459,45 @@ func _gilt_stat(cap: String, cur: Variant, printed: Variant, set_base: Variant =
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(3)
 	sb.anti_aliasing = true
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 7
+	sb.content_margin_left = GILT_STAT_PAD.x
+	sb.content_margin_right = GILT_STAT_PAD.x
+	sb.content_margin_top = GILT_STAT_PAD.y
+	sb.content_margin_bottom = GILT_STAT_PAD.y
 	pc.add_theme_stylebox_override("panel", sb)
 	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 4)
 	pc.add_child(hb)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 0)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_child(left)
-	var capl := Gilt.eyebrow(cap, 12, Gilt.GOLD, 2.5)
-	left.add_child(capl)
+	left.add_child(Gilt.eyebrow(cap, 11, Gilt.GOLD, 2.0))
+	if base_txt != "":
+		var bl := Gilt.eyebrow(base_txt, 10, Gilt.DIM, 0.5)
+		bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # three boxes share the narrow pane
+		left.add_child(bl)
+	return [pc, hb]
+
+
+## One Gilt stat box (fieldlib sideDetails): an ink well with a thin line, "ATK" in gold italic capitals
+## over "Base 24" in dim italic at the left, the value in Cinzel GILT_STAT_PX at the right (green above its
+## base, red below; a base an effect set reads "Base 8 → 20").
+func _gilt_stat(cap: String, cur: Variant, printed: Variant, set_base: Variant = null) -> Control:
 	var bp := base_parts(printed, set_base)
 	var base_txt := String(bp[0]).replace("Base: ", "Base ").replace("Base:", "Base")
 	if String(bp[1]) != "":
 		base_txt += " " + String(bp[1])
-	left.add_child(Gilt.eyebrow(base_txt, 11, Gilt.DIM, 0.5))
+	var w := _gilt_well(cap, base_txt)
+	var pc: PanelContainer = w[0]
+	var hb: HBoxContainer = w[1]
 	var ref: Variant = set_base if set_base != null else printed
 	if set_base != null and set_base != printed:
 		pc.tooltip_text = "%s: printed %s, set to %s by an effect." % [cap, "varies" if printed == null else str(printed), str(set_base)]
 	var col := Gilt.IVORY
 	if cur != null and ref != null and cur != ref:
 		col = Color("8fe0a0") if cur > ref else Color("f08a7a")
-	var num := Gilt.heading("?" if cur == null else str(cur), 22, col, 2.0, false)
+	var num := Gilt.heading("?" if cur == null else str(cur), GILT_STAT_PX, col, 2.0, false)
 	num.add_theme_font_override("font", Gilt.heading_font(2.0, 700))
 	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(num)

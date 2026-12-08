@@ -1,7 +1,7 @@
 class_name GameHandView
 extends RefCounted
 ## My hand along the bottom of the field (Gilt field, owner 5 Dec 2026; field.png, fieldlib `hand`). Owner
-## 7 Dec (O32): the cards rest small (FieldGeo.HAND_REST, the "mini" card, 110 x 155.5) so the board gets the
+## 7 Dec (O32): the cards rest small (FieldGeo.HAND_REST, the "mini" card, 110 x 165 since E2) so the board gets the
 ## room, and a hovered card grows to the old hand size (FieldGeo.HAND_CARD, GameHoverController). They fan
 ## about the board's centre line, FieldGeo.HAND_SPREAD apart, each turned 2 degrees per step from the middle
 ## and set HAND_ARC px lower per step (an arc), with a soft drop shadow; one widget per card (kept across

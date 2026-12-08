@@ -7,7 +7,8 @@ extends Control
 ## Emitted once the preview is closed (it frees itself).
 signal closed
 
-const CARD := Vector2(110, 155.5)
+## The preview's cards: the resting hand card. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (110 x 155.5 before).
+const CARD := FieldGeo.HAND_REST
 
 
 func _init() -> void:

@@ -20,17 +20,18 @@ extends RefCounted
 ## M batch (owner, 9 Nov: the tables are "a bit distracting"): in a match each table also recedes a
 ## little behind the cards: `recede` is a faint extra black veil over the art (0..1, on top of
 ## `veil`) and `desat` a slight loss of colour (0 = the art's own colours, 1 = grey). Tuned per table
-## so each still looks like itself: the bright, busy ones (leather, dragon) recede most.
+## so each still looks like itself: the bright, busy ones (leather, dragon) recede most. D15 (owner, 7 Dec 2026,
+## third list: "the darkening ... is too aggressive"): every veil and recede about a quarter lighter.
 const TABLES := [
 	{"id": "ruins", "name": "Forest Ruins", "blurb": "Moss-grown flagstones",
-		"path": "res://assets/art/tables/table_ruins.jpg", "thumb": "res://assets/art/tables/thumbs/table_ruins.jpg", "veil": 0.36, "recede": 0.06, "desat": 0.08},
+		"path": "res://assets/art/tables/table_ruins.jpg", "thumb": "res://assets/art/tables/thumbs/table_ruins.jpg", "veil": 0.27, "recede": 0.05, "desat": 0.08},
 	# P batch (owner, 18 Nov): fire, water and lightning tables.
 	{"id": "volcano", "name": "Scorched Wastes", "blurb": "Ash plains ringed by lava",
-		"path": "res://assets/art/tables/table_volcano.jpg", "thumb": "res://assets/art/tables/thumbs/table_volcano.jpg", "veil": 0.32, "recede": 0.08, "desat": 0.12},
+		"path": "res://assets/art/tables/table_volcano.jpg", "thumb": "res://assets/art/tables/thumbs/table_volcano.jpg", "veil": 0.24, "recede": 0.06, "desat": 0.12},
 	{"id": "lagoon", "name": "Coral Lagoon", "blurb": "Clear shallows over sand",
-		"path": "res://assets/art/tables/table_lagoon.jpg", "thumb": "res://assets/art/tables/thumbs/table_lagoon.jpg", "veil": 0.42, "recede": 0.1, "desat": 0.16},
+		"path": "res://assets/art/tables/table_lagoon.jpg", "thumb": "res://assets/art/tables/thumbs/table_lagoon.jpg", "veil": 0.31, "recede": 0.08, "desat": 0.16},
 	{"id": "storm", "name": "Storm Summit", "blurb": "A peak struck by lightning",
-		"path": "res://assets/art/tables/table_storm.jpg", "thumb": "res://assets/art/tables/thumbs/table_storm.jpg", "veil": 0.32, "recede": 0.07, "desat": 0.1},
+		"path": "res://assets/art/tables/table_storm.jpg", "thumb": "res://assets/art/tables/thumbs/table_storm.jpg", "veil": 0.24, "recede": 0.05, "desat": 0.1},
 ]
 ## The table of a new profile (owner, 5 Nov: the "Luxury Fantasy Table Background").
 const DEFAULT_TABLE := "ruins"

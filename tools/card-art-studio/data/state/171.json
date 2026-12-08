@@ -1,16 +1,60 @@
 {
   "id": 171,
-  "prompt": "",
-  "prompt_source": "",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-05T00:14:02",
-  "rounds": [],
+  "prompt": "A small flying sandworm, a slender segmented desert dragon turned desert spirit, drifts low over the dunes from right to left. Its blunt head points left with two curved hooked mandibles, a softly glowing mint-green eye and fine mint-green whiskers trailing back. Two translucent mint-green wings spread from its shoulders. The ringed burnt orange and rust red body is faintly see-through, with dark dunes showing dimly through it. It thins toward the tail, which curls up to the top right and dissolves into a loose trail of drifting pale sand. Behind it, dark rocky cliffs rise on the left and distant stone spires stand under a cloudy dusty olive-khaki sky. Below lie sandy ochre dunes, small spiky plants and dark rocks, the worm's faint shadow barely touching the sand. It is a vertical 2:3 portrait composition, with more sky above and more dunes below. Warm light falls from above. The mood is quiet and eerie at an everyday scale. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector and not a glossy 3D render. The worm is built from broad, mostly blended strokes with a mix of crisp and soft edges, reading first as lit volumes, with short broken marks only as accents on its hide and no fine strands or cross-hatching. Shadows reach near-black brown and highlights stop short of white. The colour is strongly saturated. The sky, cliffs and dunes are painted loosely with broad, soft-edged, rounded strokes, lower in contrast, with no blur or haze. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A flying sandworm, a long segmented desert dragon, glides low over the dunes from right to left. Its blunt armoured head points left with two curved hooked mandibles, a small dark eye and long fine mint-green whiskers trailing back. Two broad, translucent mint-green wings spread from its shoulders. The ringed body arcs right and lifts into a tail that curls up toward the top right, wrapped in a swirl of blown sand and thin mint-green wind ribbons. Behind it rise dark rocky cliffs on the left and distant stone spires under a cloudy sky, each a few large soft shapes. Rolling sand dunes, small spiky desert plants and dark rocks fill the foreground. It is a vertical 2:3 portrait composition, with more cloudy sky above the spires and more dune foreground below. The light is warm and comes from above. The worm's body is burnt orange and rust red with deep umber shadows, the dunes are a lighter sandy ochre, the sky a dusty olive-khaki, and the mint-green wings and whiskers give a cool accent. The mood is menacing and agile. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector and not a glossy 3D render. The worm is built from broad, mostly blended strokes with a mix of crisp and soft edges, so it reads first as solid, lit volumes. Short broken marks appear only as accents on its rough hide. There are no fine strands, no cross-hatching and no photographic detail. Shadows go down to near-black brown, the highlights stop short of white, and the contrast is clear and firm. The sky, cliffs and dunes are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or haze. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T22:51:49"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:51:49",
+  "rounds": [
+    {
+      "id": "20261207-220942-f55a",
+      "created": "2026-12-07T22:10:28",
+      "mode": "change",
+      "notes": "Make him more of a desert spirit, with a ghostly ethereal nature",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261207-220942-f55a-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A small flying sandworm, a slender segmented desert dragon turned desert spirit, drifts low over the dunes from right to left. Its blunt head points left with two curved hooked mandibles, a softly glowing mint-green eye and fine mint-green whiskers trailing back. Two translucent mint-green wings spread from its shoulders. The ringed burnt orange and rust red body is faintly see-through, with dark dunes showing dimly through it. It thins toward the tail, which curls up to the top right and dissolves into a loose trail of drifting pale sand. Behind it, dark rocky cliffs rise on the left and distant stone spires stand under a cloudy dusty olive-khaki sky. Below lie sandy ochre dunes, small spiky plants and dark rocks, the worm's faint shadow barely touching the sand. It is a vertical 2:3 portrait composition, with more sky above and more dunes below. Warm light falls from above. The mood is quiet and eerie at an everyday scale. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector and not a glossy 3D render. The worm is built from broad, mostly blended strokes with a mix of crisp and soft edges, reading first as lit volumes, with short broken marks only as accents on its hide and no fine strands or cross-hatching. Shadows reach near-black brown and highlights stop short of white. The colour is strongly saturated. The sky, cliffs and dunes are painted loosely with broad, soft-edged, rounded strokes, lower in contrast, with no blur or haze. No text, no frame, no border.",
+      "images": [
+        "20261207-220942-f55a-1.png",
+        "20261207-220942-f55a-2.png",
+        "20261207-220942-f55a-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:51:49",
+      "action": "replaced",
+      "round": "20261207-220942-f55a",
+      "option": 3,
+      "backup": "20261207-225148.webp",
+      "prev_prompt": "A flying sandworm, a long segmented desert dragon, glides low over the dunes from right to left. Its blunt armoured head points left with two curved hooked mandibles, a small dark eye and long fine mint-green whiskers trailing back. Two broad, translucent mint-green wings spread from its shoulders. The ringed body arcs right and lifts into a tail that curls up toward the top right, wrapped in a swirl of blown sand and thin mint-green wind ribbons. Behind it rise dark rocky cliffs on the left and distant stone spires under a cloudy sky, each a few large soft shapes. Rolling sand dunes, small spiky desert plants and dark rocks fill the foreground. It is a vertical 2:3 portrait composition, with more cloudy sky above the spires and more dune foreground below. The light is warm and comes from above. The worm's body is burnt orange and rust red with deep umber shadows, the dunes are a lighter sandy ochre, the sky a dusty olive-khaki, and the mint-green wings and whiskers give a cool accent. The mood is menacing and agile. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector and not a glossy 3D render. The worm is built from broad, mostly blended strokes with a mix of crisp and soft edges, so it reads first as solid, lit volumes. Short broken marks appear only as accents on its rough hide. There are no fine strands, no cross-hatching and no photographic detail. Shadows go down to near-black brown, the highlights stop short of white, and the contrast is clear and firm. The sky, cliffs and dunes are painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or haze. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T00:14:02",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape; it is not low-poly 3D, not flat vector and not a glossy 3D render. The subject is built from broad, mostly blended strokes with a mix of crisp and soft edges, so its forms read first as solid, lit volumes and the strokes second. A face would take about a dozen strokes and a hand five or six, small detail is sparse, and short broken marks appear only as an accent where a surface has texture, with no fine strands, no cross-hatching and no photographic detail. Values sit mid-key with real depth: shadows go down to a deep near-black brown, the brightest lights stop at a warm light tone well short of white, most of the picture sits in dark-to-middle values, and the contrast between lit planes and shadow is clear and firm. Colour is strongly saturated and mostly warm but varies by area: the subject carries burnt orange and rust red, the lower background a lighter sandy ochre, the upper background a dusty olive-khaki, the darks a deep umber, and small cool mint-green accents stand out against them, so the subject never matches the colour behind it and nothing is washed in one golden or sepia cast. The background and every quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into one another, lower in contrast and detail than the subject yet still visibly brushed, with distant forms as a few large soft shapes and no blur, haze, bokeh or lens effects.",
+  "style_from": "171.webp",
+  "style_v": 9,
+  "prompt_v": 2
 }

@@ -69,7 +69,6 @@ func _run() -> void:
 			n.queue_free()
 	_stage()
 	await _wait(1.5)
-	_move(gs.get_global_transform() * Vector2(gs.board._ux - 260.0, gs.board._y0 + 360.0))
 	await _wait(0.6)
 	_freeze_motes()
 	await _snap("board")

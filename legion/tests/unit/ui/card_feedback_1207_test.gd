@@ -4,8 +4,9 @@ extends GdUnitTestSuite
 ## when a card cannot be paid for), G9 (Fusion purple, Arcane blue), O10 (statuses clear of the name), O13 (a
 ## face-down Trap names itself to its owner), O20 (Arcane's stone rune gem) and O22 (the grey race pennant).
 
-const BIG := Vector2(240, 339.3)
-const HAND := Vector2(152.8, 216)
+## E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (240 x 339.3 and 152.8 x 216 before).
+const BIG := Vector2(240, 360)
+const HAND := Vector2(152.8, 229.2)
 
 
 func _find(name: String) -> int:
@@ -66,9 +67,10 @@ func _mean(img: Image, step: int = 3) -> Color:
 
 func test_front_name_banner_sits_higher_and_spans_almost_the_full_width() -> void:
 	var b := GiltCardFace.NAME_BANNER
-	assert_float(b.position.y).is_less(796.0)            # the design's banner top
+	# E2 (owner, 7 Dec 2026, 2:3): the foot's parts all sit FOOT_DY lower than on the 1080 master.
+	assert_float(b.position.y).is_less(796.0 + GiltCardFace.FOOT_DY)   # the design's banner top
 	assert_float(b.size.x).is_greater(GiltCardFace.W * 0.88)
-	assert_float(b.end.y).is_less(906.0)                 # the category line stays where it was, under it
+	assert_float(b.end.y).is_less(GiltCardFace.CATEGORY_Y - 6.0)       # the category line stays under it
 	assert_float(GiltCardFace.NAME_MAX_W).is_greater(520.0)   # the 6 Dec name width
 
 

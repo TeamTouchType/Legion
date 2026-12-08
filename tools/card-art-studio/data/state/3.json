@@ -1,17 +1,55 @@
 {
   "id": 3,
-  "prompt": "A young warrior stands in three-quarter view on a dark rocky shore, gazing steadily at the viewer: short tousled brown hair, a plain serious face, a dark brown padded tunic with short sleeves over long dark sleeves, a knotted brown cloth belt with hanging ends and a small cyan clasp at the collar. His right hand holds a short wooden spear angled down across his body, its iron head pointing low to the right. A round wooden shield with a dark iron boss hangs at his left side. Behind him, shallow tidal pools glint cyan between low dark rocks and a low headland, under a stormy overcast sky of deep blues. In this vertical 2:3 portrait composition, the central picture stays as it is, with more brooding sky rising above his head and his legs in dark trousers continuing down to dark rocky ground at the bottom. The mood is quiet and grim. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from medium-sized, calm strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. A face is about a dozen strokes and a hand five or six. Edges are mostly soft, and small detail is sparse, with no fine strands and no cross-hatching. The image is low-key, with near-black shadows and only mid-bright highlights. Colour is strongly saturated: inky blues and teals, earthy tones on the figure, small vivid cyan accents and cool, dim side light. The background is painted loosely with broad, soft-edged, rounded strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+  "prompt": "(FLUX Outpainting needs no prompt)",
   "prompt_source": "accepted option",
   "prompt_history": [
     {
       "prompt": "A young warrior stands in three-quarter view on a dark rocky shore, gazing steadily at the viewer: short tousled brown hair, a plain serious face, a dark brown padded tunic with short sleeves over long dark sleeves, a knotted brown cloth belt and a small cyan clasp at the collar. His right hand holds a short wooden spear angled down across his body. A round wooden shield with a dark iron boss hangs at his left side. Behind him, shallow tidal pools glint cyan between low dark rocks under a stormy overcast sky of deep blues. As a vertical 2:3 portrait, more brooding sky rises above his head and his legs continue down to rocky ground at the bottom. The mood is quiet and grim. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from medium-sized, calm strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. A face is about a dozen strokes and a hand five or six. Edges are mostly soft, small detail is sparse, and there are no fine strands, no cross-hatching, no airbrushed gradients on the subject. The image is low-key, with near-black shadows, highlights only mid-bright and moderate contrast. Colour is strongly saturated: inky blues and teals, earthy tones on the figure, small vivid cyan accents and cool, dim light from one side. The background is painted loosely with broad, soft-edged, rounded strokes, lower in contrast and detail, with no blur, bokeh or fog. No text, no frame, no border.",
       "source": "described",
       "replaced_at": "2026-12-05T17:26:43"
+    },
+    {
+      "prompt": "A young warrior stands in three-quarter view on a dark rocky shore, gazing steadily at the viewer: short tousled brown hair, a plain serious face, a dark brown padded tunic with short sleeves over long dark sleeves, a knotted brown cloth belt with hanging ends and a small cyan clasp at the collar. His right hand holds a short wooden spear angled down across his body, its iron head pointing low to the right. A round wooden shield with a dark iron boss hangs at his left side. Behind him, shallow tidal pools glint cyan between low dark rocks and a low headland, under a stormy overcast sky of deep blues. In this vertical 2:3 portrait composition, the central picture stays as it is, with more brooding sky rising above his head and his legs in dark trousers continuing down to dark rocky ground at the bottom. The mood is quiet and grim. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from medium-sized, calm strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. A face is about a dozen strokes and a hand five or six. Edges are mostly soft, and small detail is sparse, with no fine strands and no cross-hatching. The image is low-key, with near-black shadows and only mid-bright highlights. Colour is strongly saturated: inky blues and teals, earthy tones on the figure, small vivid cyan accents and cool, dim side light. The background is painted loosely with broad, soft-edged, rounded strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-07T23:45:07"
+    },
+    {
+      "prompt": "A young warrior stands in three-quarter view on a dark rocky shore, gazing steadily at the viewer: short tousled brown hair, a plain serious face, a dark brown padded tunic with short sleeves over long dark sleeves, a knotted brown cloth belt and a small cyan clasp at the collar. His right hand holds a short wooden spear angled down across his body. A round wooden shield with a dark iron boss hangs at his left side. Behind him, shallow tidal pools glint cyan between low dark rocks under a stormy overcast sky of deep blues. As a vertical 2:3 portrait, more brooding sky rises above his head and his legs continue down to rocky ground at the bottom. The mood is quiet and grim. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from medium-sized, calm strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. A face is about a dozen strokes and a hand five or six. Edges are mostly soft, small detail is sparse, and there are no fine strands, no cross-hatching, no airbrushed gradients on the subject. The image is low-key, with near-black shadows, highlights only mid-bright and moderate contrast. Colour is strongly saturated: inky blues and teals, earthy tones on the figure, small vivid cyan accents and cool, dim light from one side. The background is painted loosely with broad, soft-edged, rounded strokes, lower in contrast and detail, with no blur, bokeh or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:46:08"
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T17:26:43",
+  "status_at": "2026-12-07T23:46:08",
   "rounds": [
+    {
+      "id": "20261207-234519-c89a",
+      "created": "2026-12-07T23:45:39",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-234519-c89a-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-234519-c89a-1.png"
+      ],
+      "raw": [
+        "20261207-234519-c89a-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172203-34b2",
       "created": "2026-12-05T17:22:46",
@@ -35,6 +73,25 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:46:08",
+      "action": "replaced",
+      "round": "20261207-234519-c89a",
+      "option": 1,
+      "backup": "20261207-234608.webp",
+      "prev_prompt": "A young warrior stands in three-quarter view on a dark rocky shore, gazing steadily at the viewer: short tousled brown hair, a plain serious face, a dark brown padded tunic with short sleeves over long dark sleeves, a knotted brown cloth belt and a small cyan clasp at the collar. His right hand holds a short wooden spear angled down across his body. A round wooden shield with a dark iron boss hangs at his left side. Behind him, shallow tidal pools glint cyan between low dark rocks under a stormy overcast sky of deep blues. As a vertical 2:3 portrait, more brooding sky rises above his head and his legs continue down to rocky ground at the bottom. The mood is quiet and grim. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from medium-sized, calm strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. A face is about a dozen strokes and a hand five or six. Edges are mostly soft, small detail is sparse, and there are no fine strands, no cross-hatching, no airbrushed gradients on the subject. The image is low-key, with near-black shadows, highlights only mid-bright and moderate contrast. Colour is strongly saturated: inky blues and teals, earthy tones on the figure, small vivid cyan accents and cool, dim light from one side. The background is painted loosely with broad, soft-edged, rounded strokes, lower in contrast and detail, with no blur, bokeh or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-07T23:45:07",
+      "action": "restored",
+      "from": "20261205-172643.webp",
+      "backup": "20261207-234507.webp",
+      "prev_prompt": "A young warrior stands in three-quarter view on a dark rocky shore, gazing steadily at the viewer: short tousled brown hair, a plain serious face, a dark brown padded tunic with short sleeves over long dark sleeves, a knotted brown cloth belt with hanging ends and a small cyan clasp at the collar. His right hand holds a short wooden spear angled down across his body, its iron head pointing low to the right. A round wooden shield with a dark iron boss hangs at his left side. Behind him, shallow tidal pools glint cyan between low dark rocks and a low headland, under a stormy overcast sky of deep blues. In this vertical 2:3 portrait composition, the central picture stays as it is, with more brooding sky rising above his head and his legs in dark trousers continuing down to dark rocky ground at the bottom. The mood is quiet and grim. It is a hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from medium-sized, calm strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. A face is about a dozen strokes and a hand five or six. Edges are mostly soft, and small detail is sparse, with no fine strands and no cross-hatching. The image is low-key, with near-black shadows and only mid-bright highlights. Colour is strongly saturated: inky blues and teals, earthy tones on the figure, small vivid cyan accents and cool, dim side light. The background is painted loosely with broad, soft-edged, rounded strokes, lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T17:26:43",
       "action": "replaced",

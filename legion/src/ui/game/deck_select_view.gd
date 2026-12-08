@@ -35,16 +35,16 @@ const PICK_SETTLE := 0.5
 ## Deck page: the tiles' gap (B33: as the Decks page).
 const TILE_GAP := DeckListScreen.TILE_GAP
 ## J30: card size of the basic unit / bonus card in the draft-complete view (O24, owner 7 Dec 2026: in the left
-## panel, side by side under the categories).
-const CONFIRM_CARD := Vector2(116, 164)
+## panel, side by side under the categories). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (116 x 164 before).
+const CONFIRM_CARD := Vector2(116, 174)
 ## O24: the left panel's tool buttons (Change, Add, Remove): compact enough for two columns of the 330 px panel.
 const TOOL_BUTTON_H := 38.0
 const TOOL_BUTTON_PAD := 14.0
 const TOOL_BUTTON_FONT := 13
 const CONFIRM_W := 300.0
 ## The largest card of Your Deck's grid (it shrinks to fit the whole deck, never under CardBrowser.READABLE_W:
-## G8, then the deck scrolls).
-const GRID_CARD := Vector2(240, 339.3)
+## G8, then the deck scrolls). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (240 x 339.3 before).
+const GRID_CARD := Vector2(240, 360)
 ## Where an offer's cards sit in the room under the title (0 top, 0.5 centred): a little above the middle,
 ## so they read with the title rather than float apart from it.
 const OFFER_V_ALIGN := 0.3
@@ -1237,6 +1237,7 @@ class CategoryRow extends RewardRow:
 
 	func _init(cat: String, title: String, n_left: int, pal: Array) -> void:
 		super("cat_" + cat, title, String(CategoryBanner.ICON.get(cat, "layers")), 0, pal, 56.0)
+		icon_tex = CardIcons.category(cat)   # the category's own icon (owner, 8 Dec 2026)
 		name = "Cat_" + cat
 		cost = n_left
 		remaining_label = Gilt.eyebrow("%d remaining" % n_left, 15, Gilt.MUTED, 0.5)
@@ -1307,6 +1308,10 @@ func _draft_wait() -> void:
 		games.add_child(SeriesPanel.rule_item(String(r[0]), String(r[1])))
 	var opp_ready: bool = bool(view["deck_ready"][1 - p])
 	var wp := WaitPlate.new("Deck locked in", "Starting soon…" if opp_ready else "Waiting for your opponent…", [])
+	if not opp_ready:
+		var pips := opponent_draft_pips(view)
+		if pips != null:
+			wp.content().add_child(pips)
 	sp.add_bottom(wp)
 	var c := wait_rect(frame)
 	var centre := VBoxContainer.new()
@@ -1330,6 +1335,27 @@ func _draft_wait() -> void:
 		true, false)
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	centre.add_child(grid)
+
+
+## Owner D2 (7 Dec 2026, third list: "Waiting for opponent should show how many they've drafted"): the wait
+## plate's row of the opponent's drafted cards, `step` of `total` gems lit (the left list's DRAFTED pips; no
+## count in words: show, don't tell), from the series view's draft.opponent (every seat's view carries it, the
+## online guest's too). Null when the view holds no opponent progress.
+static func opponent_draft_pips(view: Dictionary) -> SpreadPips:
+	var od: Dictionary = (view.get("draft", {}) as Dictionary).get("opponent", {})
+	var total := int(od.get("total", 0))
+	if total <= 0:
+		return null
+	var px := clampf((WAIT_PIPS_W + 5.0) / float(total) - 5.0, 5.0, 11.0)
+	var pips := SpreadPips.new(total, clampi(int(od.get("step", 0)), 0, total), px, 5.0)
+	pips.name = "OpponentDraftPips"
+	pips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return pips
+
+
+## The width (px) the wait plate gives the opponent's draft pips (the series panel less its and the plate's
+## padding).
+const WAIT_PIPS_W := 240.0
 
 
 ## Gap under the wait's title and the height of a group header with its gap to the cards (px).

@@ -10,8 +10,34 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-04T21:01:22",
+  "status_at": "2026-12-07T23:28:44",
   "rounds": [
+    {
+      "id": "20261207-232843-0bb2",
+      "created": "2026-12-07T23:28:43",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261204-205510-b34f/2",
+      "zoom": 1.15,
+      "pan": [
+        0.5839,
+        1.0
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A glowing rounded forcefield dome bursts outward over a small village at night. Its curved lavender-white shell flares brightest at the crown, and a ring-shaped violet shockwave rolls out across the dark fields around a cluster of steep-roofed cottages. There are no people, figures or creatures anywhere. Vertical 2:3 portrait composition, with the dome in the lower middle and tall night sky above. It is a hand-painted 2D digital painting built from hard-edged, angular brush strokes laid like shards or palette-knife cuts, each with a little visible brush texture inside it; not low-poly 3D, not flat vector. On the dome, the shockwave and the cottages the strokes are small and splintered: a roof is a few sharp planes, and the dome's rim breaks into angular wedges of light. Sky and open fields are painted with larger, calmer, mostly horizontal blocky strokes and far less detail, never flat fills or smooth gradients. It is very dark and low-key, in deep near-black indigo, navy and dark brown, with true black in the deepest shadows. Strong contrast comes only from the glowing lavender-white and violet light, which casts hard-edged light onto the nearby roofs. Colour is strongly saturated, with dark rust-red accents and no greyed midtones, no cross-hatching, no soft gradients, no photographic texture and no glossy 3D render. No text, no frame, no border.",
+      "images": [
+        "20261207-232843-0bb2-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-205510-b34f",
       "created": "2026-12-04T20:55:51",
@@ -36,6 +62,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:28:44",
+      "action": "replaced",
+      "round": "20261207-232843-0bb2",
+      "option": 1,
+      "backup": "20261207-232844.webp",
+      "prev_prompt": "A glowing rounded forcefield dome bursts outward over a small village at night. Its curved lavender-white shell flares brightest at the crown, and a ring-shaped violet shockwave rolls out across the dark fields around a cluster of steep-roofed cottages. There are no people, figures or creatures anywhere. Vertical 2:3 portrait composition, with the dome in the lower middle and tall night sky above. It is a hand-painted 2D digital painting built from hard-edged, angular brush strokes laid like shards or palette-knife cuts, each with a little visible brush texture inside it; not low-poly 3D, not flat vector. On the dome, the shockwave and the cottages the strokes are small and splintered: a roof is a few sharp planes, and the dome's rim breaks into angular wedges of light. Sky and open fields are painted with larger, calmer, mostly horizontal blocky strokes and far less detail, never flat fills or smooth gradients. It is very dark and low-key, in deep near-black indigo, navy and dark brown, with true black in the deepest shadows. Strong contrast comes only from the glowing lavender-white and violet light, which casts hard-edged light onto the nearby roofs. Colour is strongly saturated, with dark rust-red accents and no greyed midtones, no cross-hatching, no soft gradients, no photographic texture and no glossy 3D render. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T21:01:22",
       "action": "replaced",

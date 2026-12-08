@@ -1,16 +1,104 @@
 {
   "id": 159,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T23:39:54",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:47:43",
+  "rounds": [
+    {
+      "id": "20261207-224740-fa6a",
+      "created": "2026-12-07T22:47:40",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261207-224653-38fc/0",
+      "zoom": 1.25,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-224740-fa6a-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-224653-38fc",
+      "created": "2026-12-07T22:47:16",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.7,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-224653-38fc-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-224653-38fc-1.png"
+      ],
+      "raw": [
+        "20261207-224653-38fc-1-raw.png"
+      ],
+      "kept_diff": [
+        0.05
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-220650-2b6b",
+      "created": "2026-12-07T22:07:10",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.7,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-220650-2b6b-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-220650-2b6b-1.png"
+      ],
+      "raw": [
+        "20261207-220650-2b6b-1-raw.png"
+      ],
+      "kept_diff": [
+        0.05
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:47:43",
+      "action": "replaced",
+      "round": "20261207-224740-fa6a",
+      "option": 1,
+      "backup": "20261207-224743.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T23:39:54",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "prompt_v": 2
 }

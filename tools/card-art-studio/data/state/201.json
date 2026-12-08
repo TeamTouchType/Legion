@@ -10,8 +10,30 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T01:30:41",
+  "status_at": "2026-12-07T22:55:34",
   "rounds": [
+    {
+      "id": "20261207-225532-9892",
+      "created": "2026-12-07T22:55:32",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-012816-472a/2",
+      "zoom": 1.15,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A colossal heretic god crouches low in a ruined temple, hunched forward with his left hand planted on the floor and his right fist raised high, wrapped in a broken chain and glowing with warm golden light. His face is hidden under a wild grey mane and long beard. He wears dull bronze-gold armour with smoothly rounded shoulder guards and round ring ornaments, with heavy chains hanging from his wrists; his body and armour have soft, rounded contours. Teal light spreads in glowing cracks across the dark stone floor from his planted hand. Behind him, tall rounded stone columns rise and smooth, rounded rocks float in the air. Pale light falls from a round opening high above. In this vertical 2:3 portrait composition, the columns and shaft of light continue above, and the dark floor with its teal cracks spreads below. The mood is defiant, heavy and full of menace. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. Short strokes on the figure blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. Broken marks appear only as an accent in the mane, with calmer, blended passages on skin, metal and cloth, and small detail is sparse. The picture is dark and low-key, with deep near-black shadows, mostly dark-to-middle values and a few near-white highlights. The colour is moderately saturated: warm earthy browns and dull golds against cool slate greys and blues, with small spots of vivid gold and teal glow. The columns, sky and floor are painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast. No fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy surfaces. No text, no frame, no border.",
+      "images": [
+        "20261207-225532-9892-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-012816-472a",
       "created": "2026-12-05T01:29:24",
@@ -37,6 +59,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T22:55:34",
+      "action": "replaced",
+      "round": "20261207-225532-9892",
+      "option": 1,
+      "backup": "20261207-225533.webp",
+      "prev_prompt": "A colossal heretic god crouches low in a ruined temple, hunched forward with his left hand planted on the floor and his right fist raised high, wrapped in a broken chain and glowing with warm golden light. His face is hidden under a wild grey mane and long beard. He wears dull bronze-gold armour with smoothly rounded shoulder guards and round ring ornaments, with heavy chains hanging from his wrists; his body and armour have soft, rounded contours. Teal light spreads in glowing cracks across the dark stone floor from his planted hand. Behind him, tall rounded stone columns rise and smooth, rounded rocks float in the air. Pale light falls from a round opening high above. In this vertical 2:3 portrait composition, the columns and shaft of light continue above, and the dark floor with its teal cracks spreads below. The mood is defiant, heavy and full of menace. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. Short strokes on the figure blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. Broken marks appear only as an accent in the mane, with calmer, blended passages on skin, metal and cloth, and small detail is sparse. The picture is dark and low-key, with deep near-black shadows, mostly dark-to-middle values and a few near-white highlights. The colour is moderately saturated: warm earthy browns and dull golds against cool slate greys and blues, with small spots of vivid gold and teal glow. The columns, sky and floor are painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast. No fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy surfaces. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T01:30:41",
       "action": "replaced",

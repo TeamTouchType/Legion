@@ -28,9 +28,11 @@ func _laid_out() -> CardListScreen:
 
 
 ## Cards the list shows by default: every card (the transformation-only forms too, playtest 2 Dec
-## 2026) but the disabled ones (2026-12-03 batch 2 FB-5: Disabled unticked by default).
+## 2026) but the disabled ones (2026-12-03 batch 2 FB-5: Disabled unticked by default) and the Basic Units
+## (D1, 7 Dec 2026: hidden until Basic is lit).
 func _default_count() -> int:
-	return CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"]))).size()
+	return CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"])) \
+		and String(d["category"]) != "basic_unit").size()
 
 
 func test_opens_with_every_card_and_nothing_selected() -> void:

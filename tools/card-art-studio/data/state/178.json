@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-05T00:44:38",
+  "status_at": "2026-12-07T23:33:00",
   "rounds": [
+    {
+      "id": "20261207-233257-b343",
+      "created": "2026-12-07T23:32:58",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-004101-a2d6/2",
+      "zoom": 1.15,
+      "pan": [
+        0.6012,
+        0.5757
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A wide column of white light falls straight from a break in a dark night sky and strikes the crest of a low, rounded hill in the centre of the frame. Where it lands it spreads outward across the grass in a soft pale pool that thins into a faint glow down the slopes. There are no figures anywhere, only the light. The cloud cover opens in a ragged ring around the beam, and its inner edges are lit near-white. On the hilltop a few weathered standing stones catch rim highlights. A single crimson banner on a tall pole near the crest stirs in the downdraft, the one warm accent beside the cold white. Distant ridgelines and a far, dark forest sit low on the horizon, painted as a few large soft masses. The lower quarter is a simple, dark open slope. The mood is quiet and expectant, a summons answered, with restrained power. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, lit volumes first. Edges mix crisp and soft, with slightly broken marks only on the grass and stone. Small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail. The picture is low-key, with deep near-black navy and slate-blue shadows, strong contrast and saturated colour; only the beam and its rim highlights reach near-white. The sky and land are painted loosely with broad, soft-edged, rounded strokes, with lower contrast and less detail than the subject, never blurred or misted. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261207-233257-b343-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-004101-a2d6",
       "created": "2026-12-05T00:41:28",
@@ -84,6 +110,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:33:00",
+      "action": "replaced",
+      "round": "20261207-233257-b343",
+      "option": 1,
+      "backup": "20261207-233300.webp",
+      "prev_prompt": "A wide column of white light falls straight from a break in a dark night sky and strikes the crest of a low, rounded hill in the centre of the frame. Where it lands it spreads outward across the grass in a soft pale pool that thins into a faint glow down the slopes. There are no figures anywhere, only the light. The cloud cover opens in a ragged ring around the beam, and its inner edges are lit near-white. On the hilltop a few weathered standing stones catch rim highlights. A single crimson banner on a tall pole near the crest stirs in the downdraft, the one warm accent beside the cold white. Distant ridgelines and a far, dark forest sit low on the horizon, painted as a few large soft masses. The lower quarter is a simple, dark open slope. The mood is quiet and expectant, a summons answered, with restrained power. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector art. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, lit volumes first. Edges mix crisp and soft, with slightly broken marks only on the grass and stone. Small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail. The picture is low-key, with deep near-black navy and slate-blue shadows, strong contrast and saturated colour; only the beam and its rim highlights reach near-white. The sky and land are painted loosely with broad, soft-edged, rounded strokes, with lower contrast and less detail than the subject, never blurred or misted. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T00:44:38",
       "action": "replaced",

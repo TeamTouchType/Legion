@@ -10,8 +10,34 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T02:50:11",
+  "status_at": "2026-12-07T23:30:10",
   "rounds": [
+    {
+      "id": "20261207-233008-f590",
+      "created": "2026-12-07T23:30:08",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-024903-9246/0",
+      "zoom": 1.6,
+      "pan": [
+        0.4968,
+        0.3835
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Waang, the elemental bender from reference image 2, stands at human scale in the centre at eye level, in the same pose as the mage he replaces: eyes lowered, both hands open around a small armillary sphere floating at chest height. He is a lean young man with messy black hair tied in a topknot, faintly glowing blue eyes, a dark grey scarf wrapped at the neck, a layered grey-blue wrapped tunic with a brown sash, and dark cloth arm wraps over bare shoulders. The sphere's rings are made of the four elements: mossy stone, fire, water and lightning. Nothing else circles it. Behind him are dark crags, a ruined tower on the right and low ruins at lower left under a stormy sky. Above his head the stormy sky continues, and below, his tunic hem meets plain rocky ground. Soft warm light from the sphere falls on his face and hands, and the rest sits in deep blue-black shadow. The mood is quiet, modest focus. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector art. Forms read first as solid, lit volumes. The strokes blend into similar neighbours, edges mix crisp and soft, and slightly broken marks appear only on the cloth and stone. Detail is sparse: a hand is six or eight strokes and a face about a dozen. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key with strong contrast, light values never pure white, and strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes in muted blue-greys, lower in contrast, with each shape a few soft masses. No text, no frame, no border.",
+      "images": [
+        "20261207-233008-f590-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-024903-9246",
       "created": "2026-12-05T02:49:26",
@@ -39,6 +65,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:30:10",
+      "action": "replaced",
+      "round": "20261207-233008-f590",
+      "option": 1,
+      "backup": "20261207-233009.webp",
+      "prev_prompt": "Waang, the elemental bender from reference image 2, stands at human scale in the centre at eye level, in the same pose as the mage he replaces: eyes lowered, both hands open around a small armillary sphere floating at chest height. He is a lean young man with messy black hair tied in a topknot, faintly glowing blue eyes, a dark grey scarf wrapped at the neck, a layered grey-blue wrapped tunic with a brown sash, and dark cloth arm wraps over bare shoulders. The sphere's rings are made of the four elements: mossy stone, fire, water and lightning. Nothing else circles it. Behind him are dark crags, a ruined tower on the right and low ruins at lower left under a stormy sky. Above his head the stormy sky continues, and below, his tunic hem meets plain rocky ground. Soft warm light from the sphere falls on his face and hands, and the rest sits in deep blue-black shadow. The mood is quiet, modest focus. Vertical 2:3 portrait composition. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector art. Forms read first as solid, lit volumes. The strokes blend into similar neighbours, edges mix crisp and soft, and slightly broken marks appear only on the cloth and stone. Detail is sparse: a hand is six or eight strokes and a face about a dozen. There are no fine strands, no cross-hatching, no photographic detail and no glossy render. The picture is dark and low-key with strong contrast, light values never pure white, and strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes in muted blue-greys, lower in contrast, with each shape a few soft masses. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T02:50:11",
       "action": "replaced",

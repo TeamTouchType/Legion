@@ -1,16 +1,80 @@
 {
   "id": 19,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T19:46:05",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T21:37:40",
+  "rounds": [
+    {
+      "id": "20261207-213650-d841",
+      "created": "2026-12-07T21:37:10",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-213650-d841-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-213650-d841-1.png"
+      ],
+      "raw": [
+        "20261207-213650-d841-1-raw.png"
+      ],
+      "kept_diff": [
+        0.03
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-210540-7a52",
+      "created": "2026-12-07T21:06:01",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-210540-7a52-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Outpainting a finished card painting. Reference image 1 is the painting, shown smaller and centred on a taller canvas; the transparent border around it is empty and is the only part to paint. Leave the painting itself exactly as it is: same size and position, same subject, pose, colours and brushwork; nothing redrawn, moved or rescaled. Continue the scene outward from every edge so that no join shows: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Paint the border in the painting's own style: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized, mostly straight brush strokes that blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second; a hand takes about eight to ten strokes and a face a dozen, and small detail is sparse. Broken, more directional marks appear only as an accent where a surface has texture, while skin and large planes stay calmer and more blended, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. Values are low-key and dark, with true near-black shadows, most of the picture in deep shadow to lower mid-tones and highlights only reaching a light mid-tone, giving firm contrast. The palette is moderately saturated deep blue-violets and blue-blacks against dusky ochre-gold, with a single cool luminous accent as the brightest, most saturated note. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the subject; the brush texture stays visible and soft, and any scene elements are a few large soft shapes, never blurred or photographic.",
+      "images": [
+        "20261207-210540-7a52-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T21:37:40",
+      "action": "replaced",
+      "round": "20261207-213650-d841",
+      "option": 1,
+      "backup": "20261207-213740.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T19:46:05",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized, mostly straight brush strokes that blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second; a hand takes about eight to ten strokes and a face a dozen, and small detail is sparse. Broken, more directional marks appear only as an accent where a surface has texture, while skin and large planes stay calmer and more blended, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. Values are low-key and dark, with true near-black shadows, most of the picture in deep shadow to lower mid-tones and highlights only reaching a light mid-tone, giving firm contrast. The palette is moderately saturated deep blue-violets and blue-blacks against dusky ochre-gold, with a single cool luminous accent as the brightest, most saturated note. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the subject; the brush texture stays visible and soft, and any scene elements are a few large soft shapes, never blurred or photographic.",
+  "style_from": "19.webp",
+  "style_v": 8,
+  "prompt_v": 2
 }

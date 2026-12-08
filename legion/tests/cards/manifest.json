@@ -2525,6 +2525,23 @@
 					"tests": [
 						"test_c073_mans_best_friend_can_reveal_a_spell_trap_in_its_column_on_summon"
 					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_mbf_optional_test.gd",
+					"tests": [
+						"test_an_exhausted_mans_best_friend_cannot_offer_again",
+						"test_battle_destroying_a_guarded_warrior_asks_the_defender",
+						"test_battle_no_destroys_the_warrior",
+						"test_battle_yes_saves_the_warrior_once_and_logs_the_battle_once",
+						"test_bot_declines_when_its_warrior_cannot_receive_the_eternal",
+						"test_bot_uses_mans_best_friend",
+						"test_effect_destroying_a_guarded_warrior_asks_its_controller",
+						"test_no_destroys_the_warrior_and_mans_best_friend_stays",
+						"test_no_prompt_for_a_non_warrior_or_another_column",
+						"test_one_effect_destroying_two_guarded_warriors_asks_for_each",
+						"test_yes_exhausts_mans_best_friend_and_saves_the_warrior",
+						"test_yes_saves_the_warrior_when_the_same_effect_also_destroys_the_dog"
+					]
 				}
 			]
 		},

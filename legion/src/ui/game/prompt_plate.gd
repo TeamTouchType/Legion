@@ -4,9 +4,23 @@ extends HousePanel
 ## (HousePanel) with the prompt's margins. The header row carries the "YOUR DECISION" eyebrow; `attend()` is
 ## its attention loop and `fit()` sizes it to exactly its content for a given width.
 
+## D3 (owner, 7 Dec 2026): size (px) of the header's expand button and of its icon.
+const EXPAND_PX := 22.0
+const EXPAND_ICON_PX := 13.0
+
+## D3: the header's expand button (a Lucide maximize icon, no text): opens the choice's card list in a big
+## modal. Shown only while the pane lists cards (GamePromptBanner._render_tray).
+var expand_button: GiltRoundButton
+
 
 func _init() -> void:
 	super("", "", Vector2(18, 16), 10)
+	expand_button = GiltChips.square_button("maximize", EXPAND_PX, EXPAND_ICON_PX)
+	expand_button.name = "ExpandButton"
+	expand_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	expand_button.visible = false
+	head_row.add_child(expand_button)
+	head_row.move_child(expand_button, tag_label.get_index() + 1)   # before the flourish room at the end
 
 
 ## L6 (owner feedback 2026-11-05): the prompt's Cancel, a real button as wide as the panel under the

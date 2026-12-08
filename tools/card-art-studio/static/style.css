@@ -199,3 +199,22 @@ dialog label.check { flex-direction: row; align-items: center; gap: 8px; color: 
 .imagination input[type=range] { width: 130px; accent-color: var(--gold); padding: 0; border: 0; background: none; }
 .imagination .lv { color: var(--text3); font-size: 12px; }
 .imagination b { color: var(--gold-hi); font-weight: 600; min-width: 62px; }
+
+/* Zoom out: where the art will sit on the 2:3 card; the hatched area is what gets painted. */
+.composer.pull { flex-wrap: wrap; }
+.composer.pull .col { min-width: 260px; }
+.pullprev { position: relative; width: 360px; max-width: 100%; aspect-ratio: 2/3; flex: none; overflow: hidden; border-radius: 6px;
+  border: 1px solid var(--line); background: repeating-linear-gradient(45deg, var(--panel2) 0 5px, var(--bg) 5px 10px); }
+.pullprev img { position: absolute; max-width: none; display: block; }
+.nudge { display: flex; align-items: center; gap: 4px; }
+.nudge button { width: 26px; padding: 2px 0; }
+.nudge b { color: var(--gold-hi); font-weight: 600; min-width: 40px; text-align: center; }
+.pullprev.pan { cursor: grab; touch-action: none; user-select: none; }
+.pullprev.pan.dragging { cursor: grabbing; }
+
+/* Restart / reload notice (app.js checkStatus) */
+#stale { position: fixed; top: 14px; right: 18px; z-index: 70; display: flex; gap: 10px; align-items: center;
+  background: #3a2c14; border: 1px solid var(--gold); color: var(--gold-hi); padding: 8px 14px; border-radius: 9px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: 13px; }
+#stale[hidden] { display: none; }
+#stale code { background: rgba(0,0,0,.3); padding: 1px 5px; border-radius: 4px; }

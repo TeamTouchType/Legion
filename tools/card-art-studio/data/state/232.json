@@ -1,16 +1,134 @@
 {
   "id": 232,
-  "prompt": "",
-  "prompt_source": "",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-05T01:58:36",
-  "rounds": [],
+  "prompt": "The man from reference image 1, a dark-haired, bearded man in a dark red-brown robe with worn gold embroidery and white shirt cuffs, sits slumped at the same wooden table in the same shadowy room. The camera angle matches reference image 1: slightly low, the table running diagonally across the foreground. His elbows rest on the table and his head sinks into both hands, fingers pushed into his hair, face hidden. Before him a tipped goblet has spilled a dark red pool of wine across the bare boards, and beside it sits an open, empty wooden box. There are no coins and no gems. A candle lies tipped over, its small flame still burning in a puddle of wax, giving the only warm light. Behind him, cool blue night shows through the shuttered window over distant mountains. This is a quiet, ordinary moment of regret, in a vertical 2:3 portrait composition with the man in the middle third and a plain, dark lower quarter of tabletop.\n\nIt is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. Short strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with mostly soft edges and crisp ones only on lit rims. A hand takes about a dozen strokes, and small detail is sparse: no fine strands, no cross-hatching, no glossy render. The picture is low-key and very dark, with small warm pools of light in strong contrast against the dark. Colour is saturated: the robe is red-brown, the candlelight amber and the wine deep red, while the walls and shadows are deep blue and blue-violet and the window a cool blue. The background is painted loosely with broad, soft, rounded strokes in low contrast. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Two weathered, red-brown hands of a hunched figure in a dark blue-black robe reach across a worn wooden table at night. One rests on a small, empty, open wooden box; the other hovers beside an overturned wooden tankard whose pale ale spills across the boards among scattered gold coins, a small glowing amber crystal vial and a grey cloth pouch with a loose cord. At right, a toppled candle burns low in its holder, melted wax pooling under a tiny flame. In this vertical 2:3 portrait composition, the robed shoulders and a lowered, hooded head sink into shadow above, and the dark table edge and floor fill the space below. Behind, a shuttered window shows a blue night sky, a small moon and distant mountains. The mood is quiet regret. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. Short, squarish strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes. Edges are mostly soft, with a few crisp rims, and small detail is sparse. The picture is low-key and near-black, with strong contrast against small warm pools of candlelight. Orange and amber sit on the hands, coins, vial and candle, while deep blue and blue-violet fill the walls, robe and window, so no amber cast covers the whole scene. The walls and window are painted loosely in broad, soft, rounded strokes. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T22:52:33"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:52:33",
+  "rounds": [
+    {
+      "id": "20261207-224418-2cad",
+      "created": "2026-12-07T22:44:43",
+      "mode": "new",
+      "notes": "The character from obsessive gratification in the same room on the same table same camera angle, but not holding any gems, with his head in his hands over a table which has spilt wine from a goblet, an empty box, no coins, and a tipped over candle",
+      "reference": "",
+      "card_refs": [
+        229
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        182,
+        228
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "The man from reference image 1, a dark-haired, bearded man in a dark red-brown robe with worn gold embroidery and white shirt cuffs, sits slumped at the same wooden table in the same shadowy room. The camera angle matches reference image 1: slightly low, the table running diagonally across the foreground. His elbows rest on the table and his head sinks into both hands, fingers pushed into his hair, face hidden. Before him a tipped goblet has spilled a dark red pool of wine across the bare boards, and beside it sits an open, empty wooden box. There are no coins and no gems. A candle lies tipped over, its small flame still burning in a puddle of wax, giving the only warm light. Behind him, cool blue night shows through the shuttered window over distant mountains. This is a quiet, ordinary moment of regret, in a vertical 2:3 portrait composition with the man in the middle third and a plain, dark lower quarter of tabletop.\n\nIt is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. Short strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes, with mostly soft edges and crisp ones only on lit rims. A hand takes about a dozen strokes, and small detail is sparse: no fine strands, no cross-hatching, no glossy render. The picture is low-key and very dark, with small warm pools of light in strong contrast against the dark. Colour is saturated: the robe is red-brown, the candlelight amber and the wine deep red, while the walls and shadows are deep blue and blue-violet and the window a cool blue. The background is painted loosely with broad, soft, rounded strokes in low contrast. No text, no frame, no border.",
+      "images": [
+        "20261207-224418-2cad-1.png",
+        "20261207-224418-2cad-2.png",
+        "20261207-224418-2cad-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261207-224002-5e49",
+      "created": "2026-12-07T22:40:57",
+      "mode": "change",
+      "notes": "Remove the gem from the table, the table should have no glowing gem, the table should only contain the box/candle/spilled beer/coins etc, remove the gem.",
+      "reference": "",
+      "card_refs": [],
+      "imagination": 4,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        225,
+        182
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A tired, hunched man in a plain dark blue robe sits at a small wooden table in a cramped room at night, his head bowed and one rough, red-brown hand pressed to his brow while the other rests beside an empty, open wooden box. Before him lie a tipped-over tankard with spilled ale pooling across the boards, a few scattered copper and gold coins, a slack empty purse and a short candle burning low. The table holds only these. The candle flame is the only light on it, and no gem, crystal or glowing object sits there. Behind him, a small shuttered window shows a deep blue night sky and a faint moon, and a bare plaster wall fades into dark. The mood is quiet, everyday shame and regret. The composition is a vertical 2:3 portrait. The image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector. Short, squarish strokes mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp rims, and small detail is sparse. The picture is low-key and very dark, with strong contrast against small warm pools of candlelight. The hands, wood and coins carry orange, amber and red-brown, while the robe, walls and window hold deep blue and blue-violet. The wall and window are painted loosely with broad, soft, rounded strokes. No text, no frame, no border.",
+      "images": [
+        "20261207-224002-5e49-1.png",
+        "20261207-224002-5e49-2.png",
+        "20261207-224002-5e49-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-223746-c06d",
+      "created": "2026-12-07T22:38:08",
+      "mode": "change",
+      "notes": "Remove the gem from the table, the table should have no glowing gem, the table should only contain the box/candle/spilled beer/coins etc, remove the gem.",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261207-223746-c06d-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "Two weathered, red-brown hands of a hunched figure in a dark blue-black robe reach across a worn wooden table at night; one rests on a small, empty, open wooden box, the other hovers above an overturned wooden tankard whose pale ale spills across the boards among scattered gold coins and a grey cloth pouch with a loose cord. At right, a toppled candle burns low, its wax pooling beneath a tiny flame, the only light in the room. The table holds nothing else. In this vertical 2:3 portrait composition, the robed shoulders and lowered hooded head sink into shadow above, and the dark table edge and floor fill the space below; behind, a shuttered window shows a blue night sky, a small moon and distant mountains. The mood is quiet, humble regret. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. Short, softly squarish strokes blend into neighbours of similar value, so forms read as solid, lit volumes, with mostly soft edges, a few crisp rims and sparse small detail. The picture is low-key and near-black, with strong contrast against small, richly saturated pools of candlelight. Orange and amber sit on the hands, coins and candle, while deep blue and blue-violet fill the robe, walls and window. The walls, window and floor are painted loosely in broad, soft, rounded strokes. No text, no frame, no border.",
+      "images": [
+        "20261207-223746-c06d-1.png",
+        "20261207-223746-c06d-2.png",
+        "20261207-223746-c06d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-222838-e110",
+      "created": "2026-12-07T22:29:23",
+      "mode": "change",
+      "notes": "There should be no gem on the table, just the guy searching the empty box and with the stuff on the table spilt over like it currently is",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261207-222838-e110-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A hunched figure in a dark blue-black robe leans over a worn wooden table at night. Both weathered red-brown hands search a small open wooden box, fingers pressed into its bare corners and finding it empty. Beside it, an overturned wooden tankard spills pale ale across the boards among scattered gold coins and a grey cloth pouch with a loose cord. At right, a toppled candle burns low as wax pools under a tiny flame. In this vertical 2:3 portrait composition, the robed shoulders and lowered hooded head sink into shadow above, and the dark table edge and plank floor fill the space below. Behind, a shuttered window shows a blue night sky, a small moon and distant mountains. The mood is quiet, ordinary regret. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. Short, squarish strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp rims. A hand takes about a dozen strokes, small detail is sparse, and there are no fine strands, no cross-hatching and no glossy 3D render. The scene is very dark and near-black, with strong contrast against small, richly saturated pools of candlelight. Orange, amber and red-brown sit on the hands, coins and candle, while deep blue and blue-violet fill the robe, walls and window. Walls, window and floor are painted loosely in broad, soft, rounded strokes. No text, no frame, no border.",
+      "images": [
+        "20261207-222838-e110-1.png",
+        "20261207-222838-e110-2.png",
+        "20261207-222838-e110-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:52:33",
+      "action": "replaced",
+      "round": "20261207-224418-2cad",
+      "option": 3,
+      "backup": "20261207-225233.webp",
+      "prev_prompt": "Two weathered, red-brown hands of a hunched figure in a dark blue-black robe reach across a worn wooden table at night. One rests on a small, empty, open wooden box; the other hovers beside an overturned wooden tankard whose pale ale spills across the boards among scattered gold coins, a small glowing amber crystal vial and a grey cloth pouch with a loose cord. At right, a toppled candle burns low in its holder, melted wax pooling under a tiny flame. In this vertical 2:3 portrait composition, the robed shoulders and a lowered, hooded head sink into shadow above, and the dark table edge and floor fill the space below. Behind, a shuttered window shows a blue night sky, a small moon and distant mountains. The mood is quiet regret. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. Short, squarish strokes mostly blend into neighbours of similar value, so forms read as solid, lit volumes. Edges are mostly soft, with a few crisp rims, and small detail is sparse. The picture is low-key and near-black, with strong contrast against small warm pools of candlelight. Orange and amber sit on the hands, coins, vial and candle, while deep blue and blue-violet fill the walls, robe and window, so no amber cast covers the whole scene. The walls and window are painted loosely in broad, soft, rounded strokes. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T01:58:36",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector: the subject is built from short, squarish strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes. Edges are mostly soft with a few crisp ones where the light catches a rim; slightly broken marks appear only as an accent on rough surfaces, with calmer, more blended passages elsewhere, and a hand takes about a dozen strokes, so small detail is sparse, with no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is low-key and very dark: most of it sits in deep shadow close to black, the strongest lights reach only a warm mid-light in small concentrated pools, and the contrast between those pools and the surrounding dark is strong. Colour is richly saturated, even in the shadows, with a few distinct hues that each keep their own area: the subject and nearby lit surfaces carry warm orange, amber and red-brown; the shadows and the background hold cool deep blues and blue-violet; small bright warm accents stand apart from both, so warm and cool stay balanced and nothing turns into an all-over amber or sepia cast. The background and other quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, in lower contrast and less detail than the subject, with no blur, bokeh, realistic fog or lens effects.",
+  "style_from": "232.webp",
+  "style_v": 9,
+  "prompt_v": 2
 }

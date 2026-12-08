@@ -4,6 +4,9 @@ extends SceneTree
 ## in each category's colour (Gilt.CATEGORY_COLORS) with a soft top-to-bottom shade, on a transparent
 ## square, into assets/art/card_parts/category/<category>.png. CardIcons.category() loads them (an exported
 ## build has the imported textures, not the SVG sources, so the bake happens here, once).
+## SUPERSEDED (owner, 8 Dec 2026): the category icons are now the owner's own pictures, baked by
+## tools/bake_category_icons.py. Running this would put the old line glyphs back; it refuses unless given
+## --old-glyphs.
 ## Run headless, then import:
 ##   godot --headless --path legion -s res://src/dev/fb1207_card_category_icons.gd
 ##   godot --headless --path legion --import
@@ -12,6 +15,10 @@ const OUT := "res://assets/art/card_parts/category/"
 
 
 func _initialize() -> void:
+	if not "--old-glyphs" in OS.get_cmdline_user_args():
+		printerr("Superseded: bake the owner's icons with tools/bake_category_icons.py (pass -- --old-glyphs to force).")
+		quit(1)
+		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	for cat in CardIcons.CATEGORY_GLYPH:
 		var img := bake(String(cat))

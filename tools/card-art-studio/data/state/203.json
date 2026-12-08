@@ -1,16 +1,77 @@
 {
   "id": 203,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-05T01:31:07",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:19:49",
+  "rounds": [
+    {
+      "id": "20261207-221841-3692",
+      "created": "2026-12-07T22:19:01",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "20261207-221820-43bb/0",
+      "zoom": 0.9,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-221841-3692-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-221841-3692-1.png"
+      ],
+      "raw": [
+        "20261207-221841-3692-1-raw.png"
+      ],
+      "kept_diff": [
+        0.1
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-221820-43bb",
+      "created": "2026-12-07T22:18:20",
+      "mode": "crop",
+      "notes": "",
+      "reference": "current",
+      "zoom": 1.1,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 1,
+      "prompt": "(cropped from the art; no AI)",
+      "images": [
+        "20261207-221820-43bb-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:19:49",
+      "action": "replaced",
+      "round": "20261207-221841-3692",
+      "option": 1,
+      "backup": "20261207-221949.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-05T01:31:07",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "prompt_v": 2
 }

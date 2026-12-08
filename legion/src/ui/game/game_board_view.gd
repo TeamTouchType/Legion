@@ -75,7 +75,7 @@ var preview_src: int = -1
 ## Top-left of the board block in the window (FieldGeo.board_origin) and the board's scale (FieldGeo.board_scale).
 var _o: Vector2 = Vector2.ZERO
 var _k: float = 1.0
-## The field room of the last layout (FieldGeo.field_room): the table art is centred on it and fills it (O33).
+## The field room of the last layout (FieldGeo.field_room; the opponent's hand tips run along its top).
 var _room: Rect2 = Rect2()
 ## O33: the fade of the table art's edges where they end inside the window.
 var table_edge: TableEdge
@@ -98,9 +98,9 @@ func build_table() -> void:
 	mat.shader = load("res://assets/shaders/table.gdshader")
 	base.material = mat
 	gs.add_child(base)
-	# ... and the table art (L28: the player's chosen table, Options). Owner 7 Dec (O33): the art is centred on
-	# the field room and covers it (art_rect); where it runs on under the plates or the sidebar it fades out
-	# (TableEdge), and the window clips it.
+	# ... and the table art (L28: the player's chosen table, Options). D15 (owner 7 Dec 2026, third list): the
+	# art covers the free room (everything left of the right-hand panels, free_room) with its right edge on the
+	# panels' edge (art_rect); past it the bare ground (TableEdge), and the window clips it.
 	table = UIStyle.table_background()
 	table.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	table.clip_contents = true
@@ -130,14 +130,21 @@ func _table_art() -> TextureRect:
 	return table.get_child(0) as TextureRect
 
 
-## O33: the rect (screen px) the table art covers: its own aspect, scaled to cover the field room `room` and
-## centred on it.
+## D15 (owner, 7 Dec 2026, third list): the room the table art fills in a `w` x `h` window: the whole window
+## left of the right-hand panels (FieldGeo.SIDEBAR_W), the left column under the plates included.
+static func free_room(w: float, h: float) -> Rect2:
+	return Rect2(0.0, 0.0, maxf(1.0, w - FieldGeo.SIDEBAR_W), h)
+
+
+## D15: the rect (screen px) the table art covers: its own aspect, scaled to cover `room` (free_room), its right
+## edge on the room's right edge (the panels' edge, so none of the art is lost under them; any spare width runs
+## off the window's left) and centred on the room's height. Not centred on the field (it was, O33).
 static func art_rect(room: Rect2, tex_size: Vector2) -> Rect2:
 	if tex_size.x <= 0.0 or tex_size.y <= 0.0:
 		return room
 	var k := maxf(room.size.x / tex_size.x, room.size.y / tex_size.y)
 	var sz := tex_size * k
-	return Rect2(room.get_center() - sz / 2.0, sz)
+	return Rect2(Vector2(room.end.x - sz.x, room.get_center().y - sz.y / 2.0), sz)
 
 
 ## Builds the decoration, every zone slot, the plates, piles and the opponent hand.
@@ -268,7 +275,7 @@ static func power_cell(side: int, slot: int) -> Vector2i:
 
 ## Lays the field out on the window (w x h): the board block scaled to fill the field room between the left
 ## column and the sidebar (FieldGeo.board_scale / board_origin, owner 7 Dec F6 / O32), the plates on the left
-## edge, the table art over the field room (O33) and the opponent's hand tips along the top (F3).
+## edge, the table art over the free room (D15) and the opponent's hand tips along the top (F3).
 func layout(w: float, h: float) -> void:
 	_k = FieldGeo.board_scale(w, h)
 	_o = FieldGeo.board_origin(w, h)
@@ -277,10 +284,12 @@ func layout(w: float, h: float) -> void:
 	table.size = Vector2(w, h)
 	var art := _table_art()
 	if art != null:
-		var ar := art_rect(_room, art.texture.get_size() if art.texture != null else Vector2.ZERO)
+		var free := free_room(w, h)
+		var ar := art_rect(free, art.texture.get_size() if art.texture != null else Vector2.ZERO)
 		art.position = ar.position
 		art.size = ar.size
 		table_edge.art = ar
+		table_edge.room = free
 		table_edge.position = Vector2.ZERO
 		table_edge.size = Vector2(w, h)
 		table_edge.queue_redraw()
@@ -441,13 +450,12 @@ func render() -> void:
 	_render_hidden_own_hand(have)
 
 
-## The seat tag on player `pidx`'s plate (field.png "You" / "Bot"): "You" on my own seat (not for a
-## spectator), "Bot" on the bot's, nothing on another person's.
+## The seat tag on player `pidx`'s plate (field.png "Bot"): "Bot" on the bot's, nothing on anyone else's.
+## D10 (owner, 7 Dec 2026): no "You" on the player's own plate (its place on the field already says so).
+## A bot already named "Bot" gets no tag (the plate would read "BOT ... Bot"; CLAUDE.md: no duplicated information).
 func seat_tag(pidx: int) -> String:
-	if pidx == gs.me() and not gs.is_spectator():
-		return "" if String(gs.pv(pidx).get("name", "")).to_lower() == "you" else "You"
 	if String(gs.view.get("mode", "")) == "bot" and pidx != gs.me():
-		return "Bot"
+		return "" if String(gs.pv(pidx).get("name", "")).strip_edges().to_lower() == "bot" else "Bot"
 	return ""
 
 
@@ -754,14 +762,17 @@ func pile_anchor(p: int, zone: String) -> Vector2:
 	return ps.top_center() if ps != null else hand_anchor(p)
 
 
-## O33: the table art covers the field room and runs on under the plates and the sidebar; this fades each of
-## its edges that ends inside the window into the table's dark ground (FieldShade.INK), over EDGE px, so the
-## art never shows a hard border. Click-through, redrawn on layout only.
+## The table's dark ground (FieldShade.INK) wherever the art does not reach, and a fade of each art edge that
+## ends inside the room the art fills (over EDGE px) so the art never shows a hard border there. D15: the art's
+## right edge lies on the right-hand panels' edge, which hides it, so that edge is not faded (no dark band
+## beside the panels). Click-through, redrawn on layout only.
 class TableEdge extends Control:
-	## Fade length (px) at each edge of the art that lies inside the window.
+	## Fade length (px) at each edge of the art that lies inside `room`.
 	const EDGE := 120.0
 	## The art's rect (screen px).
 	var art: Rect2 = Rect2()
+	## The room the art fills (screen px; GameBoardView.free_room). Empty: the whole control.
+	var room: Rect2 = Rect2()
 
 	func _init() -> void:
 		name = "TableEdge"
@@ -772,7 +783,7 @@ class TableEdge extends Control:
 			return
 		var ink := Color(FieldShade.INK, 1.0)
 		var clear := Color(FieldShade.INK, 0.0)
-		var r := Rect2(Vector2.ZERO, size)
+		var r := room if room.size.x > 0.0 else Rect2(Vector2.ZERO, size)
 		# Bare ground outside the art.
 		if art.position.x > 0.0:
 			draw_rect(Rect2(0, 0, art.position.x, size.y), ink)
@@ -782,15 +793,15 @@ class TableEdge extends Control:
 			draw_rect(Rect2(0, 0, size.x, art.position.y), ink)
 		if art.end.y < size.y:
 			draw_rect(Rect2(0, art.end.y, size.x, size.y - art.end.y), ink)
-		# The fades inside the art, only along edges that are on screen.
+		# The fades inside the art, only along edges inside the room (half a px of rounding allowed).
 		var e := minf(EDGE, art.size.x / 4.0)
-		if art.position.x > r.position.x:
+		if art.position.x > r.position.x + 0.5:
 			_band(Rect2(art.position.x, art.position.y, e, art.size.y), ink, clear, true)
-		if art.end.x < r.end.x:
+		if art.end.x < r.end.x - 0.5:
 			_band(Rect2(art.end.x - e, art.position.y, e, art.size.y), clear, ink, true)
-		if art.position.y > r.position.y:
+		if art.position.y > r.position.y + 0.5:
 			_band(Rect2(art.position.x, art.position.y, art.size.x, e), ink, clear, false)
-		if art.end.y < r.end.y:
+		if art.end.y < r.end.y - 0.5:
 			_band(Rect2(art.position.x, art.end.y - e, art.size.x, e), clear, ink, false)
 
 	func _band(b: Rect2, from: Color, to: Color, horizontal: bool) -> void:

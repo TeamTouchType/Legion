@@ -15,6 +15,11 @@ var note := ""
 var big := false
 ## Draw the "Base N" line under the label (CardInfo: only for a live card whose stat differs from its base).
 var show_base := true
+## Owner D6 (7 Dec 2026), the Cost box: a glyph drawn before the value (the cost gem of the card's cost kind),
+## the value's colour at its base (transparent: ivory), and a value below its base reads green (a cheaper cost).
+var glyph: Texture2D
+var tint := Color(0, 0, 0, 0)
+var lower_is_better := false
 
 
 func _init(p_label: String = "ATK", p_big: bool = false) -> void:
@@ -64,11 +69,16 @@ func _draw() -> void:
 	var hf := Gilt.heading_font(2.0, 700)
 	var s := value_text()
 	var w := hf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx).x
+	var gs := roundf(vpx * 1.05)
+	var gw := (gs + 6.0) if glyph != null else 0.0
 	if show_base:
 		draw_string(nf, Vector2(pad, y0 + lf.get_height(lpx) + gap + nf.get_ascent(npx)), note_text(), HORIZONTAL_ALIGNMENT_LEFT,
-			size.x - pad * 2.0 - w - 10.0, npx, Gilt.DIM)
-	var col := Gilt.IVORY
+			size.x - pad * 2.0 - w - gw - 10.0, npx, Gilt.DIM)
+	var col := Gilt.IVORY if tint.a <= 0.0 else tint
 	if value != null and base != null and float(value) != float(base):
-		col = Color("8fe0a0") if float(value) > float(base) else Color("f08a7a")
+		col = Color("8fe0a0") if (float(value) > float(base)) != lower_is_better else Color("f08a7a")
 	var vy := (size.y - (hf.get_ascent(vpx) + hf.get_descent(vpx))) / 2.0 + hf.get_ascent(vpx)
 	GiltDraw.text(self, hf, Vector2(size.x - pad - w + 1.0, vy), s, vpx, col, 0.0)
+	if glyph != null:
+		var gr := Rect2(Vector2(size.x - pad - w - 6.0 - gs, (size.y - gs) / 2.0), Vector2(gs, gs))
+		GiltDraw.tex_fit(self, glyph, gr)

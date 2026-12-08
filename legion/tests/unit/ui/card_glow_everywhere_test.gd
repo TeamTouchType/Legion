@@ -33,17 +33,19 @@ func test_spoils_offer_marks_no_card_selected_and_keeps_the_hover_halo() -> void
 		assert_float((w as CardWidget).modulate.a).is_equal_approx(1.0, 0.001)
 
 
-## The rewards' deck grid: the picked copy's card is the selected CardWidget.
+## The rewards' deck grid: the picked copy glows with the card list's selection glow; its CardWidget is not
+## marked selected (no corner brackets; owner D5, 7 Dec 2026).
 func test_reward_deck_cell_marks_its_card_selected() -> void:
-	var cell: Control = auto_free(GameRewardPanels.DeckCell.new())
+	var cell: GameRewardPanels.DeckCell = auto_free(GameRewardPanels.DeckCell.new())
 	var cw := CardWidget.new()
 	cw.setup(MatchView.def_view(_find("Chaos Witch")), "hand")
 	cell.add_child(cw)
 	cell.card = cw
 	cell.selected = true
-	assert_bool(cw.selected).is_true()
-	cell.selected = false
 	assert_bool(cw.selected).is_false()
+	assert_bool(cell.glow.selected and cell.glow.visible).is_true()
+	cell.selected = false
+	assert_bool(cell.glow.visible).is_false()
 
 
 ## The preview card holder seats its shadow and halo on the card's own face (sized as its callers size it:

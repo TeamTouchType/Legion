@@ -306,12 +306,13 @@ func test_o19_declared_card_names_show_as_cards_in_the_well() -> void:
 	assert_dict(GamePromptBanner.declare_cards({"kind": "mode", "mine": true, "options": [{"i": 0, "label": "Water"}]})).is_empty()
 
 
-## B22 (owner, 7 Dec 2026, replaces O19's columns): the list is one card wide, the card as wide as the pane
-## allows (its edges kept clear for the selection corners), capped by WELL_CARD_MAX and by the height given.
+## B22 / D3 (owner, 7 Dec 2026, replaces O19's columns): the list is two cards wide, the cards sharing the
+## pane's width (their edges kept clear for the selection corners), capped by WELL_CARD_MAX and by the height given.
 func test_o19_well_columns_follow_the_pane_width() -> void:
 	var w := GamePromptBanner.well_card_w(264.0)
-	assert_float(w).is_greater(180.0)
-	assert_float(w).is_less_equal(264.0 - 18.0 - 2.0 * GamePromptBanner.WELL_EDGE)
+	assert_float(w).is_greater(80.0)
+	assert_float(2.0 * w + GamePromptBanner.WELL_GAP).is_less_equal(264.0 - 18.0 - 2.0 * GamePromptBanner.WELL_EDGE)
+	assert_float(GamePromptBanner.well_card_w(264.0, INF, 1)).is_greater(180.0)
 	assert_float(GamePromptBanner.well_card_w(2000.0)).is_equal(GamePromptBanner.WELL_CARD_MAX)
 	assert_float(GamePromptBanner.well_card_w(60.0)).is_equal(GamePromptBanner.WELL_CARD_MIN)
 	assert_float(GamePromptBanner.well_card_w(264.0, 200.0) / GiltCardFace.ASPECT).is_less_equal(200.5)

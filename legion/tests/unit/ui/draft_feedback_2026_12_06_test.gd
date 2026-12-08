@@ -192,7 +192,9 @@ func test_p10_centre_view_opens_basic_and_bonus_only_once_complete() -> void:
 
 func test_p18_cards_fit_the_area_as_large_as_possible() -> void:
 	# Arrange
-	var area := Vector2(1100, 1400)
+	# E2 (owner, 7 Dec 2026): cards a bit taller, 2:3: the area is 6% taller to fit the same deck (it was 1400,
+	# where the 2:3 cards now scroll at the readable width).
+	var area := Vector2(1100, 1485)
 	# Act
 	var sz := GameSeriesOverlay.fit_card_size([11, 3], area, GiltCardFace.ASPECT, 240.0, 74.0)
 	# Assert: between the readable least (G8, 7 Dec 2026) and the largest card

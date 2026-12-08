@@ -15,8 +15,34 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T16:34:26",
+  "status_at": "2026-12-07T23:26:09",
   "rounds": [
+    {
+      "id": "20261207-232607-336a",
+      "created": "2026-12-07T23:26:07",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-163325-61d4/0",
+      "zoom": 1.15,
+      "pan": [
+        0.5781,
+        0.6305
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small square steampunk time bomb sits buried in the dirt of a quiet battlefield at dusk, seen from a low eye level just above the ground. Most of its iron body is hidden by earth; only the top is uncovered where a shallow patch of soil has been brushed away, showing its face: a round brass analogue timer with a single needle, two or three short coiled wires, and a dark metal panel marked with small blue arcane symbols that glow faintly. Beside it lies one small clump of loose soil. Behind it, the open field fades into the distance: a leaning war banner, a broken wagon wheel, low smoke and the soft orange-gold glow of far-off fires under a dark slate sky. No people or figures appear anywhere. The fires' warm light catches the brass rim of the timer, and the blue symbols are a small cool accent. The mood is still, ordinary and tense. Vertical 2:3 portrait composition, with the bomb large and centred in the middle third and a simple lower quarter of plain dark earth. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft. A few sharper broken marks appear only on the rough soil, with calmer, more blended passages on the metal and brass and sparse small detail. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and hot orange-gold light glowing intensely against them for strong local contrast. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently into one another, lower in contrast and detail than the subject. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or lens effects, no glossy 3D render, and no greying of the deep shadows. No text, no frame, no border.",
+      "images": [
+        "20261207-232607-336a-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-163325-61d4",
       "created": "2026-12-05T16:33:51",
@@ -164,6 +190,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:26:09",
+      "action": "replaced",
+      "round": "20261207-232607-336a",
+      "option": 1,
+      "backup": "20261207-232609.webp",
+      "prev_prompt": "A small square steampunk time bomb sits buried in the dirt of a quiet battlefield at dusk, seen from a low eye level just above the ground. Most of its iron body is hidden by earth; only the top is uncovered where a shallow patch of soil has been brushed away, showing its face: a round brass analogue timer with a single needle, two or three short coiled wires, and a dark metal panel marked with small blue arcane symbols that glow faintly. Beside it lies one small clump of loose soil. Behind it, the open field fades into the distance: a leaning war banner, a broken wagon wheel, low smoke and the soft orange-gold glow of far-off fires under a dark slate sky. No people or figures appear anywhere. The fires' warm light catches the brass rim of the timer, and the blue symbols are a small cool accent. The mood is still, ordinary and tense. Vertical 2:3 portrait composition, with the bomb large and centred in the middle third and a simple lower quarter of plain dark earth. A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from medium-sized flat strokes that mostly blend into neighbours of a similar value and colour, so forms read first as solid, lit volumes and the strokes second. Edges are a mix of crisp and soft. A few sharper broken marks appear only on the rough soil, with calmer, more blended passages on the metal and brass and sparse small detail. The palette is low-key and strongly saturated: deep blue-black and slate shadow with near-black darks, and hot orange-gold light glowing intensely against them for strong local contrast. The background is painted loosely in broad, soft-edged, rounded strokes of muted cool blue that blend gently into one another, lower in contrast and detail than the subject. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail or lens effects, no glossy 3D render, and no greying of the deep shadows. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T16:34:26",
       "action": "replaced",

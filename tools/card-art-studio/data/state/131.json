@@ -1,11 +1,45 @@
 {
   "id": 131,
-  "prompt": "A young lightning dragon with slate-grey and blue hide stands alert atop a dark rocky outcrop, body angled left, head raised and turned right, one large bright blue eye watchful; two small pale horns, a spiky crest down the neck, small folded wings and a long tail curling down over the rock, with a small glowing pale blue lightning mark on its shoulder. Behind it is a stormy night sky of dark blue cloud with faint distant mountain peaks on the left. Vertical 2:3 portrait composition, with more sky above the head and the rock continuing below into a dark cliff. The mood is quiet and watchful. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. Values are low-key, with near-black darks, lights reaching only a middle value and firm contrast. Colour is strongly saturated in deep ultramarine, cobalt and cool slate grey under a cool light from above. The only glow is small, intense and pale blue. The background is painted loosely with broad, soft-edged, rounded strokes in dark blues that blend gently, lower in contrast and detail than the subject, with no blur, fog or lens effects. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young lightning dragon with slate-grey and blue hide stands alert atop a dark rocky outcrop, body angled left, head raised and turned right, one large bright blue eye watchful; two small pale horns, a spiky crest down the neck, small folded wings and a long tail curling down over the rock, with a small glowing pale blue lightning mark on its shoulder. Behind it is a stormy night sky of dark blue cloud with faint distant mountain peaks on the left. Vertical 2:3 portrait composition, with more sky above the head and the rock continuing below into a dark cliff. The mood is quiet and watchful. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. Values are low-key, with near-black darks, lights reaching only a middle value and firm contrast. Colour is strongly saturated in deep ultramarine, cobalt and cool slate grey under a cool light from above. The only glow is small, intense and pale blue. The background is painted loosely with broad, soft-edged, rounded strokes in dark blues that blend gently, lower in contrast and detail than the subject, with no blur, fog or lens effects. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:44:58"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:44:58",
   "rounds": [
+    {
+      "id": "20261207-234351-c7ed",
+      "created": "2026-12-07T23:44:11",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-234351-c7ed-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-234351-c7ed-1.png"
+      ],
+      "raw": [
+        "20261207-234351-c7ed-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172455-6351",
       "created": "2026-12-05T17:25:34",
@@ -27,7 +61,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:44:58",
+      "action": "replaced",
+      "round": "20261207-234351-c7ed",
+      "option": 1,
+      "backup": "20261207-234458.webp",
+      "prev_prompt": "A young lightning dragon with slate-grey and blue hide stands alert atop a dark rocky outcrop, body angled left, head raised and turned right, one large bright blue eye watchful; two small pale horns, a spiky crest down the neck, small folded wings and a long tail curling down over the rock, with a small glowing pale blue lightning mark on its shoulder. Behind it is a stormy night sky of dark blue cloud with faint distant mountain peaks on the left. Vertical 2:3 portrait composition, with more sky above the head and the rock continuing below into a dark cliff. The mood is quiet and watchful. A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes. Small detail is sparse, with no fine strands, no cross-hatching, no photographic detail and no glossy render. Values are low-key, with near-black darks, lights reaching only a middle value and firm contrast. Colour is strongly saturated in deep ultramarine, cobalt and cool slate grey under a cool light from above. The only glow is small, intense and pale blue. The background is painted loosely with broad, soft-edged, rounded strokes in dark blues that blend gently, lower in contrast and detail than the subject, with no blur, fog or lens effects. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, broad strokes that mostly blend into neighbours of similar value and colour, with a mix of crisp and soft edges, so forms read first as solid, lit volumes and the strokes second. A face takes about a dozen strokes and a hand five or six, small detail is sparse, and there are no fine individual strands, no cross-hatching, no photographic detail and no glossy render. Values are low-key and dark: most of the picture sits in deep shadow tones, the darkest areas are near-black, and the brightest lights reach only a middle value, with firm contrast between cool lit planes and deep shadow rather than a lifted, greyed haze; colour is strongly saturated, led by deep ultramarine and cobalt blues with cool slate greys under a cool light from above, and any glow is small, intense and pale blue. The background is painted loosely with broad, soft-edged, rounded strokes in dark blues that blend gently into each other, lower in contrast and detail than the subject, like the painted backdrop of a fantasy illustration, with soft visible brush texture and no blur, fog or lens effects.",
   "style_from": "131.webp",

@@ -257,7 +257,13 @@ func test_c073_mans_best_friend_is_exhausted_guarding_a_warrior() -> void:
 	var m := TB.make()
 	var dog := TB.unit(m, 0, MANS_BEST_FRIEND, 0)
 	var war := TB.unit(m, 0, WARRIOR, 3)
-	TB.kill(m, war)
+	# D13 (owner feedback 2026-12-07c): optional, so it is offered (Yes is the first option) to an effect's
+	# destruction; a bare destroy() call never uses it (tests/unit/rules/rules_mbf_optional_test.gd).
+	var f := m.make_frame(-1, 1, [{"op": "destroy", "target": "$v"}], "test effect")
+	f["vars"]["v"] = [war]
+	m.push_frame(f)
+	m.run()
+	assert_int(int(m.pending.get("guard", -1))).is_equal(dog)
 	_answer_all(m)
 	assert_bool(m.on_field(war)).is_true()
 	assert_str(String(m.cards[dog]["zone"])).is_equal("exhaust")

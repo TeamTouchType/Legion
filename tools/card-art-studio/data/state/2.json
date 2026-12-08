@@ -1,17 +1,55 @@
 {
   "id": 2,
-  "prompt": "A young slate-grey water dragon stands alert on a dark, mossy rock above the sea, body angled to the right, head raised and turned toward the viewer, with glowing cyan eyes, two small pale horns and a spiky crest. Its wings are folded along its back, and its tail curls down the left side of the rock. Thin luminous cyan markings mark its chest, wing edges and tail. Dark cliffs with olive moss rise on the left, and a deep-blue sea with a few low dark rocks stretches right under a stormy dusk sky. The scene is a vertical 2:3 portrait composition: the central picture stays as it is, with more dark streaked cloud above and the rock running down to a dark shoreline and water below. The mood is quiet, watchful and cold. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value, so forms read as solid, lit volumes. Its head takes about a dozen strokes. Edges are mostly soft and small detail is sparse, with no fine strands, cross-hatching or glossy render. The palette is dark and low-key: near-black blue shadows, mid-tone highlights, saturated cold blues and teals, small olive accents and cyan as the brightest notes. Cliffs, sea and sky are painted loosely with broad, soft, rounded, gently blending strokes in lower contrast, with no blur or fog. No text, no frame, no border.",
+  "prompt": "(FLUX Outpainting needs no prompt)",
   "prompt_source": "accepted option",
   "prompt_history": [
     {
       "prompt": "A young slate-grey water dragon stands alert on a dark, mossy rock above the sea, head raised and turned toward the viewer, wings folded along its back, tail curling down the rock. It has glowing cyan eyes and thin luminous cyan markings on its chest, wings and tail. Dark cliffs rise on the left, a deep-blue sea with a few low rocks stretches to the right, and a stormy dusk sky hangs overhead. As a vertical 2:3 portrait composition, more cloudy sky continues above and the rock runs down to a dark shoreline below. The mood is quiet, watchful and cold. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes; its head takes about a dozen strokes. Edges are mostly soft, crisp only where a contour catches light. Small detail is sparse, with slightly broken marks only on the rough rock, and there are no fine strands, no cross-hatching and no photographic detail. Dark and low-key, it has near-black blue and slate shadows, mid-tone highlights, saturated cold blues and teals, small olive accents and cyan as the brightest notes. Cliffs, sea and sky are painted with broad, soft, rounded, gently blending strokes in lower contrast, with no blur or fog. No text, no frame, no border.",
       "source": "described",
       "replaced_at": "2026-12-05T17:25:33"
+    },
+    {
+      "prompt": "A young slate-grey water dragon stands alert on a dark, mossy rock above the sea, body angled to the right, head raised and turned toward the viewer, with glowing cyan eyes, two small pale horns and a spiky crest. Its wings are folded along its back, and its tail curls down the left side of the rock. Thin luminous cyan markings mark its chest, wing edges and tail. Dark cliffs with olive moss rise on the left, and a deep-blue sea with a few low dark rocks stretches right under a stormy dusk sky. The scene is a vertical 2:3 portrait composition: the central picture stays as it is, with more dark streaked cloud above and the rock running down to a dark shoreline and water below. The mood is quiet, watchful and cold. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value, so forms read as solid, lit volumes. Its head takes about a dozen strokes. Edges are mostly soft and small detail is sparse, with no fine strands, cross-hatching or glossy render. The palette is dark and low-key: near-black blue shadows, mid-tone highlights, saturated cold blues and teals, small olive accents and cyan as the brightest notes. Cliffs, sea and sky are painted loosely with broad, soft, rounded, gently blending strokes in lower contrast, with no blur or fog. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-07T23:42:39"
+    },
+    {
+      "prompt": "A young slate-grey water dragon stands alert on a dark, mossy rock above the sea, head raised and turned toward the viewer, wings folded along its back, tail curling down the rock. It has glowing cyan eyes and thin luminous cyan markings on its chest, wings and tail. Dark cliffs rise on the left, a deep-blue sea with a few low rocks stretches to the right, and a stormy dusk sky hangs overhead. As a vertical 2:3 portrait composition, more cloudy sky continues above and the rock runs down to a dark shoreline below. The mood is quiet, watchful and cold. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes; its head takes about a dozen strokes. Edges are mostly soft, crisp only where a contour catches light. Small detail is sparse, with slightly broken marks only on the rough rock, and there are no fine strands, no cross-hatching and no photographic detail. Dark and low-key, it has near-black blue and slate shadows, mid-tone highlights, saturated cold blues and teals, small olive accents and cyan as the brightest notes. Cliffs, sea and sky are painted with broad, soft, rounded, gently blending strokes in lower contrast, with no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:44:03"
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T17:25:33",
+  "status_at": "2026-12-07T23:44:03",
   "rounds": [
+    {
+      "id": "20261207-234249-1901",
+      "created": "2026-12-07T23:43:11",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-234249-1901-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-234249-1901-1.png"
+      ],
+      "raw": [
+        "20261207-234249-1901-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172158-8c2a",
       "created": "2026-12-05T17:22:47",
@@ -35,6 +73,25 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:44:03",
+      "action": "replaced",
+      "round": "20261207-234249-1901",
+      "option": 1,
+      "backup": "20261207-234403.webp",
+      "prev_prompt": "A young slate-grey water dragon stands alert on a dark, mossy rock above the sea, head raised and turned toward the viewer, wings folded along its back, tail curling down the rock. It has glowing cyan eyes and thin luminous cyan markings on its chest, wings and tail. Dark cliffs rise on the left, a deep-blue sea with a few low rocks stretches to the right, and a stormy dusk sky hangs overhead. As a vertical 2:3 portrait composition, more cloudy sky continues above and the rock runs down to a dark shoreline below. The mood is quiet, watchful and cold. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not flat vector. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes; its head takes about a dozen strokes. Edges are mostly soft, crisp only where a contour catches light. Small detail is sparse, with slightly broken marks only on the rough rock, and there are no fine strands, no cross-hatching and no photographic detail. Dark and low-key, it has near-black blue and slate shadows, mid-tone highlights, saturated cold blues and teals, small olive accents and cyan as the brightest notes. Cliffs, sea and sky are painted with broad, soft, rounded, gently blending strokes in lower contrast, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-07T23:42:39",
+      "action": "restored",
+      "from": "20261205-172532.webp",
+      "backup": "20261207-234239.webp",
+      "prev_prompt": "A young slate-grey water dragon stands alert on a dark, mossy rock above the sea, body angled to the right, head raised and turned toward the viewer, with glowing cyan eyes, two small pale horns and a spiky crest. Its wings are folded along its back, and its tail curls down the left side of the rock. Thin luminous cyan markings mark its chest, wing edges and tail. Dark cliffs with olive moss rise on the left, and a deep-blue sea with a few low dark rocks stretches right under a stormy dusk sky. The scene is a vertical 2:3 portrait composition: the central picture stays as it is, with more dark streaked cloud above and the rock running down to a dark shoreline and water below. The mood is quiet, watchful and cold. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The dragon is built from short, broad strokes that mostly blend into neighbours of similar value, so forms read as solid, lit volumes. Its head takes about a dozen strokes. Edges are mostly soft and small detail is sparse, with no fine strands, cross-hatching or glossy render. The palette is dark and low-key: near-black blue shadows, mid-tone highlights, saturated cold blues and teals, small olive accents and cyan as the brightest notes. Cliffs, sea and sky are painted loosely with broad, soft, rounded, gently blending strokes in lower contrast, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T17:25:33",
       "action": "replaced",

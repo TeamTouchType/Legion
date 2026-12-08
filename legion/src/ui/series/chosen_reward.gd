@@ -19,8 +19,8 @@ extends Control
 signal inspected(w: CardWidget)
 
 ## The small card and the badge (diameter); the badge's centre sits BADGE_IN px inside the card's corner, so it
-## stands out of the card by BADGE / 2 - BADGE_IN.
-const CARD := Vector2(60, 84.8)
+## stands out of the card by BADGE / 2 - BADGE_IN. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (60 x 84.8 before).
+const CARD := Vector2(60, 90)
 const BADGE := 22.0
 const BADGE_IN := 4.0
 ## What each kind of change looks like: [Lucide icon, colour].
@@ -39,18 +39,23 @@ var card: CardWidget
 var badge: Badge
 
 
-## `text`: one sentence of the rewards view's `taken` list ("Drafted Faerie Flight").
-func _init(text: String = "") -> void:
+## The card's size (CARD unless the holder asks for another; owner, 8 Dec 2026: two across the rewards' panel).
+var card_px: Vector2 = CARD
+
+
+## `text`: one sentence of the rewards view's `taken` list ("Drafted Faerie Flight"); `card_size` the card's size.
+func _init(text: String = "", card_size: Vector2 = CARD) -> void:
 	name = "ChosenReward"
 	entry = entry_of(text)
+	card_px = card_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var over := BADGE / 2.0 - BADGE_IN
-	custom_minimum_size = CARD + Vector2(over, over)
+	custom_minimum_size = card_px + Vector2(over, over)
 	card = CardWidget.new()
 	card.name = "Card"
 	var id := int(entry.get("id", -1))
 	card.setup(GameRewardPanels.card_view(Series.card_summary(id), entry.get("upgrades", [])) if id >= 0 else {}, "hand")
-	GameUi.resize_card(card, CARD)
+	GameUi.resize_card(card, card_px)
 	card.position = Vector2(0, over)
 	card.flip_on_hover = false
 	card.auto_hover = id >= 0
@@ -63,7 +68,7 @@ func _init(text: String = "") -> void:
 	badge = Badge.new(String(look[0]), look[1] as Color)
 	badge.name = "Badge_" + String(entry.get("change", "added"))
 	badge.size = Vector2(BADGE, BADGE)
-	badge.position = Vector2(CARD.x - BADGE_IN - BADGE / 2.0, over + BADGE_IN - BADGE / 2.0)
+	badge.position = Vector2(card_px.x - BADGE_IN - BADGE / 2.0, over + BADGE_IN - BADGE / 2.0)
 	badge.pivot_offset = badge.size / 2.0
 	add_child(badge)
 
@@ -77,8 +82,8 @@ func _notification(what: int) -> void:
 
 func _place_card() -> void:
 	if is_instance_valid(card):
-		card.size = CARD
-		card.pivot_offset = CARD / 2.0
+		card.size = card_px
+		card.pivot_offset = card_px / 2.0
 
 
 ## What a `taken` sentence was about: {kind (GameRewardPanels.reward_kind), change ("added", "upgraded",

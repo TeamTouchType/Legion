@@ -1,16 +1,77 @@
 {
   "id": 158,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T23:39:52",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:49:13",
+  "rounds": [
+    {
+      "id": "20261207-224911-5a00",
+      "created": "2026-12-07T22:49:11",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261207-220636-403d/0",
+      "zoom": 1.2,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-224911-5a00-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-220636-403d",
+      "created": "2026-12-07T22:06:55",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-220636-403d-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-220636-403d-1.png"
+      ],
+      "raw": [
+        "20261207-220636-403d-1-raw.png"
+      ],
+      "kept_diff": [
+        0.05
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:49:13",
+      "action": "replaced",
+      "round": "20261207-224911-5a00",
+      "option": 1,
+      "backup": "20261207-224913.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T23:39:52",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "prompt_v": 2
 }

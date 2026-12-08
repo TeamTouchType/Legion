@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-05T00:12:17",
+  "status_at": "2026-12-07T23:30:46",
   "rounds": [
+    {
+      "id": "20261207-233044-f662",
+      "created": "2026-12-07T23:30:44",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-001015-9a93/2",
+      "zoom": 1.25,
+      "pan": [
+        0.7181,
+        0.7263
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A gloved hand in a dark leather gauntlet and worn sleeve reaches in from the right and sets a small glowing blue miniature supply cart onto the war table from reference image 1, a dark sculpted relief map of sharp, dark mountain peaks crossed by a winding road of soft amber-gold light. The cart is a simple two-wheeled wagon with a few tiny crates, its pale blue glow small and gentle. It touches down beside the road in the centre of the picture, where a faint ring of blue light spreads on the map. A few small glowing blue soldier figures with spears and one banner stand along the road further back. A single candle in a stone dish burns warm gold at the upper left, and the plain dark wooden edge of the table fills a simple lower quarter. The view is quiet and at eye level, like a commander's ordinary planning in a dim tent. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not 3D and not flat vector. Strokes are broad, most blending gently, and forms read as solid lit volumes, with calmer passages on the hand. It is dark, low-key and strongly saturated: deep near-black blues and indigo against small areas of amber-gold and cool blue glow. The background is painted loosely in broad, soft, rounded strokes, darker and with less detail, with no fine strands, no cross-hatching, no photographic detail, no glossy render and no blur. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261207-233044-f662-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-001015-9a93",
       "created": "2026-12-05T00:10:48",
@@ -36,6 +62,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:30:46",
+      "action": "replaced",
+      "round": "20261207-233044-f662",
+      "option": 1,
+      "backup": "20261207-233046.webp",
+      "prev_prompt": "A gloved hand in a dark leather gauntlet and worn sleeve reaches in from the right and sets a small glowing blue miniature supply cart onto the war table from reference image 1, a dark sculpted relief map of sharp, dark mountain peaks crossed by a winding road of soft amber-gold light. The cart is a simple two-wheeled wagon with a few tiny crates, its pale blue glow small and gentle. It touches down beside the road in the centre of the picture, where a faint ring of blue light spreads on the map. A few small glowing blue soldier figures with spears and one banner stand along the road further back. A single candle in a stone dish burns warm gold at the upper left, and the plain dark wooden edge of the table fills a simple lower quarter. The view is quiet and at eye level, like a commander's ordinary planning in a dim tent. The image is a hand-painted 2D digital painting with soft, visible brush texture inside every shape, not 3D and not flat vector. Strokes are broad, most blending gently, and forms read as solid lit volumes, with calmer passages on the hand. It is dark, low-key and strongly saturated: deep near-black blues and indigo against small areas of amber-gold and cool blue glow. The background is painted loosely in broad, soft, rounded strokes, darker and with less detail, with no fine strands, no cross-hatching, no photographic detail, no glossy render and no blur. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T00:12:17",
       "action": "replaced",

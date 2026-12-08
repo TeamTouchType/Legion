@@ -10,8 +10,30 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T02:06:03",
+  "status_at": "2026-12-07T23:12:15",
   "rounds": [
+    {
+      "id": "20261207-231213-f4f4",
+      "created": "2026-12-07T23:12:13",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-015610-060d/1",
+      "zoom": 1.5,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Noble Arthur, a young warrior with short tousled dark brown hair and a calm, solemn face, kneels on one knee with head bowed and eyes lowered, both hands clasped over the grip of a longsword planted point-down in dark stone ground. The blade glows vivid electric blue, with diamond-shaped runes along its length, crossguard and pommel. Forked arcs of electric-blue lightning crackle along the blade, coil up around his hands and the crossguard, and branch outward across the stone from the tip, lighting his face and tunic from below. He wears a dark grey-blue tunic over long sleeves, a brown leather belt, dark trousers and brown leather boots. The mood is quiet, reverent, noble and charged with power. Vertical 2:3 portrait composition: dark open space above his head, uneven stone floor below, with dark blue diagonal rain strokes behind him. Hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, gently lit volumes, with a few crisp edges on lit contours and slightly broken marks only on cloth and stone. Face and hands stay smoothly blended. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic texture and no glossy render. Very dark and low-key, with near-black darks; only the cold sword and its lightning are bright. Saturated inky blues, muted browns. The background and floor are painted loosely with broad, soft, rounded strokes that blend gently at lower contrast, never blurred. No text, no frame, no border.",
+      "images": [
+        "20261207-231213-f4f4-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-015610-060d",
       "created": "2026-12-05T01:56:55",
@@ -37,6 +59,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:12:15",
+      "action": "replaced",
+      "round": "20261207-231213-f4f4",
+      "option": 1,
+      "backup": "20261207-231215.webp",
+      "prev_prompt": "Noble Arthur, a young warrior with short tousled dark brown hair and a calm, solemn face, kneels on one knee with head bowed and eyes lowered, both hands clasped over the grip of a longsword planted point-down in dark stone ground. The blade glows vivid electric blue, with diamond-shaped runes along its length, crossguard and pommel. Forked arcs of electric-blue lightning crackle along the blade, coil up around his hands and the crossguard, and branch outward across the stone from the tip, lighting his face and tunic from below. He wears a dark grey-blue tunic over long sleeves, a brown leather belt, dark trousers and brown leather boots. The mood is quiet, reverent, noble and charged with power. Vertical 2:3 portrait composition: dark open space above his head, uneven stone floor below, with dark blue diagonal rain strokes behind him. Hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D, not flat vector. Medium-sized strokes mostly blend into neighbours of similar colour and value, so forms read as solid, gently lit volumes, with a few crisp edges on lit contours and slightly broken marks only on cloth and stone. Face and hands stay smoothly blended. Detail is sparse: a face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic texture and no glossy render. Very dark and low-key, with near-black darks; only the cold sword and its lightning are bright. Saturated inky blues, muted browns. The background and floor are painted loosely with broad, soft, rounded strokes that blend gently at lower contrast, never blurred. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T02:06:03",
       "action": "replaced",

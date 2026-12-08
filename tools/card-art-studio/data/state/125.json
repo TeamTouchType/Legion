@@ -1,11 +1,45 @@
 {
   "id": 125,
-  "prompt": "A young hooded mage stands in three-quarter view, a slim youth with dark, untidy hair falling from under a deep blue-violet hood, a calm, thoughtful face turned toward the right of the picture. He wears a plain, loose indigo robe tied at the collar with a small brown cord and belted with a wrapped brown cloth sash. His right hand grips a tall, knotted wooden staff, and his left hand is held open, palm up, with a small flickering flame of intense cool violet light that softly tints his fingers and sleeve. This is a modest basic mage, quiet and simple. The vertical 2:3 portrait composition extends the scene with more dark backdrop above the hood and continues below to show the robe falling toward its hem and the staff reaching down. The image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from fairly large, flat-ish strokes that mostly blend into neighbours of similar value, so forms read first as solid, simply lit volumes. Edges are mostly soft, with only a few crisp ones, and skin and cloth are calmer and more blended. Detail is sparse: a hand takes five or six strokes and the face about a dozen, with no fine strands, no cross-hatching and no glossy or photographic detail. The values are dark and low-key, with near-black shadows and lights that stay at a modest mid-tone. The palette is strongly saturated deep blue-violet and indigo with muted brown and tan accents. The background is a calm indigo backdrop painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast than the subject. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young hooded mage stands in three-quarter view, a slim youth with dark, untidy hair falling from under a deep blue-violet hood, a calm, thoughtful face turned toward the right of the picture. He wears a plain, loose indigo robe tied at the collar with a small brown cord and belted with a wrapped brown cloth sash. His right hand grips a tall, knotted wooden staff, and his left hand is held open, palm up, with a small flickering flame of intense cool violet light that softly tints his fingers and sleeve. This is a modest basic mage, quiet and simple. The vertical 2:3 portrait composition extends the scene with more dark backdrop above the hood and continues below to show the robe falling toward its hem and the staff reaching down. The image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from fairly large, flat-ish strokes that mostly blend into neighbours of similar value, so forms read first as solid, simply lit volumes. Edges are mostly soft, with only a few crisp ones, and skin and cloth are calmer and more blended. Detail is sparse: a hand takes five or six strokes and the face about a dozen, with no fine strands, no cross-hatching and no glossy or photographic detail. The values are dark and low-key, with near-black shadows and lights that stay at a modest mid-tone. The palette is strongly saturated deep blue-violet and indigo with muted brown and tan accents. The background is a calm indigo backdrop painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast than the subject. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:40:42"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:40:42",
   "rounds": [
+    {
+      "id": "20261207-233954-0b06",
+      "created": "2026-12-07T23:40:17",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-233954-0b06-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-233954-0b06-1.png"
+      ],
+      "raw": [
+        "20261207-233954-0b06-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172427-dce9",
       "created": "2026-12-05T17:25:04",
@@ -27,7 +61,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:40:42",
+      "action": "replaced",
+      "round": "20261207-233954-0b06",
+      "option": 1,
+      "backup": "20261207-234042.webp",
+      "prev_prompt": "A young hooded mage stands in three-quarter view, a slim youth with dark, untidy hair falling from under a deep blue-violet hood, a calm, thoughtful face turned toward the right of the picture. He wears a plain, loose indigo robe tied at the collar with a small brown cord and belted with a wrapped brown cloth sash. His right hand grips a tall, knotted wooden staff, and his left hand is held open, palm up, with a small flickering flame of intense cool violet light that softly tints his fingers and sleeve. This is a modest basic mage, quiet and simple. The vertical 2:3 portrait composition extends the scene with more dark backdrop above the hood and continues below to show the robe falling toward its hem and the staff reaching down. The image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from fairly large, flat-ish strokes that mostly blend into neighbours of similar value, so forms read first as solid, simply lit volumes. Edges are mostly soft, with only a few crisp ones, and skin and cloth are calmer and more blended. Detail is sparse: a hand takes five or six strokes and the face about a dozen, with no fine strands, no cross-hatching and no glossy or photographic detail. The values are dark and low-key, with near-black shadows and lights that stay at a modest mid-tone. The palette is strongly saturated deep blue-violet and indigo with muted brown and tan accents. The background is a calm indigo backdrop painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast than the subject. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape (not a 3D render, not flat vector art): the subject is built from fairly large, flat-ish strokes of paint that mostly blend into neighbours of similar value and colour, so forms read first as solid, simply lit volumes and the strokes second, with only a few crisp edges where a light plane meets a shadow and calmer, more blended passages on skin and large surfaces. Detail is sparse and the strokes are big against the picture: a hand is five or six strokes, a face about a dozen, with no fine individual strands, no cross-hatching, no tiny texture, no photographic detail and no glossy rendering. The value range is dark and low-key: deep shadows sink to near-black, most of the image sits in dim mid-darks, and even the brightest lights stay at a modest mid-tone, with contrast coming from warm lit areas against cool darkness rather than from bright whites. Colour is strongly saturated, dominated by deep blue-violets and indigo with muted warm browns and tan accents, plus one small area of intense cool violet light that softly tints nearby surfaces. The background is painted loosely with broad, soft-edged, rounded brush strokes that blend gently into each other, in the same dark saturated hues at lower contrast and with less detail than the subject, a calm painted backdrop with soft visible brush texture, never blurred and never photographic.",
   "style_from": "125.webp",

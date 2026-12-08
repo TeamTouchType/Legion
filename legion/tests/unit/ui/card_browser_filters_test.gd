@@ -423,10 +423,12 @@ func test_deck_builder_lists_every_transform_form_by_default() -> void:
 	for id in forms:
 		assert_bool(db.browser.is_shown(int(id))).is_true()
 	assert_bool(db.browser.is_shown(LARVA) and db.browser.is_shown(ANGERED_KOMODO)).is_true()
-	assert_int(db.browser.visible_count()).is_equal(_default_count(CardDB.all(), true))
+	# D1 (7 Dec 2026): the deck builder hides the Basic Units by default.
+	var no_basics := func(defs: Array) -> Array: return defs.filter(func(d): return String(d["category"]) != "basic_unit")
+	assert_int(db.browser.visible_count()).is_equal(_default_count(no_basics.call(CardDB.all()), true))
 	# Transformed unticked: the enabled collectible cards alone.
 	db.browser.special_filter.get_popup().index_pressed.emit(0)
-	assert_int(db.browser.visible_count()).is_equal(_default_count(CardDB.collectible(), true))
+	assert_int(db.browser.visible_count()).is_equal(_default_count(no_basics.call(CardDB.collectible()), true))
 
 
 func test_deck_builder_hides_disabled_cards_until_ticked() -> void:

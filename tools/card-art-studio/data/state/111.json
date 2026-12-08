@@ -1,11 +1,45 @@
 {
   "id": 111,
-  "prompt": "A young dragon with dark charcoal and violet-brown scales stands alert on a dark rock outcrop, body angled right, its head on a slender neck turned three-quarters toward the viewer. It has one glowing orange-red eye, two short pale horns, small folded wings with dim red membranes, a few glowing rune-like markings on its shoulder, and a tail curling down past the rock on the left. Behind it is a dark crimson sky of drifting cloud masses. Vertical 2:3 portrait composition, with more dark sky above the horns and the rock continuing to the bottom edge. A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The dragon is built from broad, firm brushstrokes that mostly blend into neighbours of similar value and colour, reading first as a solid, softly lit volume. Edges are a gentle mix of crisp and soft, with slightly broken marks only as occasional accents along outlines and the rock. Detail is sparse and strokes are large: the head is about a dozen strokes, with no fine detail, no cross-hatching, no photographic detail and no glossy rendering. Very dark and low-key, strongly saturated deep crimson, wine red and blackened violet-brown under a dim warm rim light, with the eye and markings as the brightest accents. The background is painted loosely in broad, soft-edged, rounded strokes of dark red and near-black that blend gently, calm and lower in contrast, nothing angular, blurred or photographic. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young dragon with dark charcoal and violet-brown scales stands alert on a dark rock outcrop, body angled right, its head on a slender neck turned three-quarters toward the viewer. It has one glowing orange-red eye, two short pale horns, small folded wings with dim red membranes, a few glowing rune-like markings on its shoulder, and a tail curling down past the rock on the left. Behind it is a dark crimson sky of drifting cloud masses. Vertical 2:3 portrait composition, with more dark sky above the horns and the rock continuing to the bottom edge. A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The dragon is built from broad, firm brushstrokes that mostly blend into neighbours of similar value and colour, reading first as a solid, softly lit volume. Edges are a gentle mix of crisp and soft, with slightly broken marks only as occasional accents along outlines and the rock. Detail is sparse and strokes are large: the head is about a dozen strokes, with no fine detail, no cross-hatching, no photographic detail and no glossy rendering. Very dark and low-key, strongly saturated deep crimson, wine red and blackened violet-brown under a dim warm rim light, with the eye and markings as the brightest accents. The background is painted loosely in broad, soft-edged, rounded strokes of dark red and near-black that blend gently, calm and lower in contrast, nothing angular, blurred or photographic. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:44:08"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:44:08",
   "rounds": [
+    {
+      "id": "20261207-234319-6692",
+      "created": "2026-12-07T23:43:39",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-234319-6692-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-234319-6692-1.png"
+      ],
+      "raw": [
+        "20261207-234319-6692-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172234-6f10",
       "created": "2026-12-05T17:23:11",
@@ -27,7 +61,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:44:08",
+      "action": "replaced",
+      "round": "20261207-234319-6692",
+      "option": 1,
+      "backup": "20261207-234408.webp",
+      "prev_prompt": "A young dragon with dark charcoal and violet-brown scales stands alert on a dark rock outcrop, body angled right, its head on a slender neck turned three-quarters toward the viewer. It has one glowing orange-red eye, two short pale horns, small folded wings with dim red membranes, a few glowing rune-like markings on its shoulder, and a tail curling down past the rock on the left. Behind it is a dark crimson sky of drifting cloud masses. Vertical 2:3 portrait composition, with more dark sky above the horns and the rock continuing to the bottom edge. A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The dragon is built from broad, firm brushstrokes that mostly blend into neighbours of similar value and colour, reading first as a solid, softly lit volume. Edges are a gentle mix of crisp and soft, with slightly broken marks only as occasional accents along outlines and the rock. Detail is sparse and strokes are large: the head is about a dozen strokes, with no fine detail, no cross-hatching, no photographic detail and no glossy rendering. Very dark and low-key, strongly saturated deep crimson, wine red and blackened violet-brown under a dim warm rim light, with the eye and markings as the brightest accents. The background is painted loosely in broad, soft-edged, rounded strokes of dark red and near-black that blend gently, calm and lower in contrast, nothing angular, blurred or photographic. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The subject is built from broad, firm brushstrokes that mostly blend into neighbours of a similar value and colour, so it reads first as a solid, softly lit volume and only second as strokes; edges are a gentle mix of crisp and soft, and the slightly broken marks appear only as an occasional accent along outlines and textured surfaces. Detail is sparse and the strokes are large against the whole picture: a face takes about a dozen strokes, a hand five or six, with no fine individual strands, no cross-hatching, no photographic detail and no glossy rendering. The whole image is very dark and low-key, mostly near-black to deep shadow tones with even the brightest areas staying dim, and the colour is strongly saturated: deep crimson, wine red and blackened violet-brown, lit by a dim warm rim light, with only a few small spots of glowing orange-red as the brightest, most intense accents. The background and all large quiet areas are painted loosely in broad, soft-edged, rounded strokes of dark red and near-black that blend gently into each other, with lower contrast and less detail than the subject, like the calm painted backdrop of a fantasy illustration, with the brush texture still visible and nothing angular, blurred or photographic.",
   "style_from": "111.webp",

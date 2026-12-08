@@ -10,8 +10,34 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-04T22:45:19",
+  "status_at": "2026-12-07T23:33:40",
   "rounds": [
+    {
+      "id": "20261207-233338-a0b6",
+      "created": "2026-12-07T23:33:38",
+      "mode": "crop",
+      "notes": "",
+      "reference": "current",
+      "zoom": 1.2,
+      "pan": [
+        0.0,
+        0.4516
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A gaunt masked monster crouches at the edge of a still black puddle in the ruins, leaning low and staring down into the water. It wears a pale white mask with narrow violet eyes and a curled horn-like crest, and a ragged blue-black feathered cloak over a dark, wiry body; both dark hands grip the stone edge. Its reflection is a different, more monstrous creature: a hulking horned beast with a fanged maw and glowing violet eyes staring back up. Vertical 2:3 portrait, low angle: plain weathered pillars and dim spires above, dark water and mossy ledges below. Menacing, deceptive mood in cold blue light. A hand-painted 2D digital painting with soft brush texture inside every shape, not 3D, not flat vector. Medium, mostly blended strokes, a hand about six strokes, a face a dozen, forms reading as solid, lit volumes; edges mix crisp and soft. Broken marks are accents only on feathers and stone, with calm blended passages on the mask and cloth; no fine strands, no cross-hatching, no photographic detail. Low-key, near-black darks, mid-light highlights. Saturated inky blues, blue-blacks and murky olive-greens with intense violet accents. The background is painted in broad, soft, rounded, low-contrast strokes, with no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261207-233338-a0b6-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-224407-919d",
       "created": "2026-12-04T22:44:56",
@@ -37,6 +63,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:33:40",
+      "action": "replaced",
+      "round": "20261207-233338-a0b6",
+      "option": 1,
+      "backup": "20261207-233340.webp",
+      "prev_prompt": "A gaunt masked monster crouches at the edge of a still black puddle in the ruins, leaning low and staring down into the water. It wears a pale white mask with narrow violet eyes and a curled horn-like crest, and a ragged blue-black feathered cloak over a dark, wiry body; both dark hands grip the stone edge. Its reflection is a different, more monstrous creature: a hulking horned beast with a fanged maw and glowing violet eyes staring back up. Vertical 2:3 portrait, low angle: plain weathered pillars and dim spires above, dark water and mossy ledges below. Menacing, deceptive mood in cold blue light. A hand-painted 2D digital painting with soft brush texture inside every shape, not 3D, not flat vector. Medium, mostly blended strokes, a hand about six strokes, a face a dozen, forms reading as solid, lit volumes; edges mix crisp and soft. Broken marks are accents only on feathers and stone, with calm blended passages on the mask and cloth; no fine strands, no cross-hatching, no photographic detail. Low-key, near-black darks, mid-light highlights. Saturated inky blues, blue-blacks and murky olive-greens with intense violet accents. The background is painted in broad, soft, rounded, low-contrast strokes, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T22:45:19",
       "action": "replaced",

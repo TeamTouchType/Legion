@@ -1,11 +1,45 @@
 {
   "id": 121,
-  "prompt": "A small, slender earth dragon perches on a thick mossy branch that runs diagonally across the lower part of the picture. Its body is covered in overlapping leaf-like green scales, its wings fold close like layered leaves, and its pale olive throat and belly catch the light. The head turns to the right, with two small ochre horns and a calm yellow-green eye. A long tail curls back to the left and ends in a softly glowing yellow-green leaf tip. Clusters of broad leaves frame the upper and lower left. Behind it a night forest of dim tree trunks recedes into deep blue and teal. The tall 2:3 portrait continues upward into dark canopy and leaves, and downward below the branch into deeper shadowed foliage. The mood is quiet and watchful. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not low-poly 3D and not flat vector art. On the dragon, strokes are short, flat-ended and fairly large, and most blend softly into neighbours of similar colour and value, so forms read first as solid, gently lit volumes. A few crisper marks appear only as accents on scale edges and highlights. Small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy render. The palette is dark and low-key, with near-black darks and muted mid-tone highlights in moderately saturated deep greens, olive and blue-teal with warm ochre-brown accents. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur, bokeh or fog. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A small, slender earth dragon perches on a thick mossy branch that runs diagonally across the lower part of the picture. Its body is covered in overlapping leaf-like green scales, its wings fold close like layered leaves, and its pale olive throat and belly catch the light. The head turns to the right, with two small ochre horns and a calm yellow-green eye. A long tail curls back to the left and ends in a softly glowing yellow-green leaf tip. Clusters of broad leaves frame the upper and lower left. Behind it a night forest of dim tree trunks recedes into deep blue and teal. The tall 2:3 portrait continues upward into dark canopy and leaves, and downward below the branch into deeper shadowed foliage. The mood is quiet and watchful. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not low-poly 3D and not flat vector art. On the dragon, strokes are short, flat-ended and fairly large, and most blend softly into neighbours of similar colour and value, so forms read first as solid, gently lit volumes. A few crisper marks appear only as accents on scale edges and highlights. Small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy render. The palette is dark and low-key, with near-black darks and muted mid-tone highlights in moderately saturated deep greens, olive and blue-teal with warm ochre-brown accents. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur, bokeh or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:44:14"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:44:14",
   "rounds": [
+    {
+      "id": "20261207-234338-0348",
+      "created": "2026-12-07T23:43:56",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-234338-0348-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-234338-0348-1.png"
+      ],
+      "raw": [
+        "20261207-234338-0348-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172409-f8ee",
       "created": "2026-12-05T17:24:45",
@@ -27,7 +61,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:44:14",
+      "action": "replaced",
+      "round": "20261207-234338-0348",
+      "option": 1,
+      "backup": "20261207-234414.webp",
+      "prev_prompt": "A small, slender earth dragon perches on a thick mossy branch that runs diagonally across the lower part of the picture. Its body is covered in overlapping leaf-like green scales, its wings fold close like layered leaves, and its pale olive throat and belly catch the light. The head turns to the right, with two small ochre horns and a calm yellow-green eye. A long tail curls back to the left and ends in a softly glowing yellow-green leaf tip. Clusters of broad leaves frame the upper and lower left. Behind it a night forest of dim tree trunks recedes into deep blue and teal. The tall 2:3 portrait continues upward into dark canopy and leaves, and downward below the branch into deeper shadowed foliage. The mood is quiet and watchful. The image is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render, not low-poly 3D and not flat vector art. On the dragon, strokes are short, flat-ended and fairly large, and most blend softly into neighbours of similar colour and value, so forms read first as solid, gently lit volumes. A few crisper marks appear only as accents on scale edges and highlights. Small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject and no glossy render. The palette is dark and low-key, with near-black darks and muted mid-tone highlights in moderately saturated deep greens, olive and blue-teal with warm ochre-brown accents. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur, bokeh or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. On the subject, strokes are short, flat-ended and fairly large (a face takes about a dozen), and most blend softly into neighbours of similar colour and value, so forms read first as solid, gently lit volumes; a few crisper, slightly broken marks appear only as an accent on textured edges and highlights, with calmer, more blended passages across larger planes. Small detail is sparse: there are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key, mostly deep shadow at around 10–20% brightness with near-black darks and highlights that rise only to a muted mid-tone, never bright. Colour is moderately saturated, mainly deep greens, olive and blue-teal with warm ochre-brown accents, under dim, soft light with one small, restrained glowing accent. The background is painted loosely in broad, soft-edged, rounded strokes of deep blue and teal that blend gently into each other, with lower contrast and less detail than the subject, like a calm painted backdrop, with no blur, bokeh, fog or lens effects.",
   "style_from": "121.webp",

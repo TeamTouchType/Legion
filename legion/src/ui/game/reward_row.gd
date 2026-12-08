@@ -28,6 +28,9 @@ var disabled: bool = false:
 		disabled = v
 		_apply_state()
 var icon_name := "layers"
+## A picture icon drawn in its own colours instead of the tinted `icon_name` glyph (null: the glyph). The draft's
+## category rows use the category icons (CardIcons.category; owner, 8 Dec 2026).
+var icon_tex: Texture2D
 var _hover := 0.0
 var _title: Label
 var _icon_px := GLYPH
@@ -135,6 +138,9 @@ func _draw() -> void:
 		GiltDraw.box(self, r, Color.TRANSPARENT, Color(0.788, 0.631, 0.369, 0.2 + 0.35 * hv), 3.0)
 	var cc := Vector2(PAD_X + _chip_px / 2.0, size.y / 2.0)
 	GiltDraw.tex(self, Gilt.part("type_ring"), Rect2(cc - Vector2(_chip_px, _chip_px) / 2.0, Vector2(_chip_px, _chip_px)))
+	if icon_tex != null:
+		draw_texture_rect(icon_tex, Rect2(cc - Vector2(_icon_px, _icon_px) / 2.0, Vector2(_icon_px, _icon_px)), false)
+		return
 	var ic := Gilt.icon(icon_name)
 	if ic != null:
 		var col: Color = (palette[2] as Color) if palette.size() > 2 else Gilt.GOLD

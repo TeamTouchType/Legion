@@ -31,7 +31,7 @@ func test_hover_size_is_thirty_percent_over_the_old_hover_size() -> void:
 	assert_vector(FieldGeo.HAND_HOVER).is_equal_approx(FieldGeo.HAND_CARD * 1.3, Vector2(0.01, 0.01))
 	assert_float(GameHoverController.HAND_SCALE).is_equal_approx(FieldGeo.HAND_HOVER.x / FieldGeo.HAND_REST.x, 0.0001)
 	# The resting size stays the small one.
-	assert_vector(FieldGeo.HAND_REST).is_equal(Vector2(110, 155.5))
+	assert_vector(FieldGeo.HAND_REST).is_equal(Vector2(110, 165))   # E2 (owner, 7 Dec 2026, 2:3; 155.5 before)
 
 
 func test_the_return_is_slower_than_the_rise() -> void:

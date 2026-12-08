@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-04T22:19:32",
+  "status_at": "2026-12-07T23:24:56",
   "rounds": [
+    {
+      "id": "20261207-232453-32ab",
+      "created": "2026-12-07T23:24:54",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261204-220518-a913/2",
+      "zoom": 1.3,
+      "pan": [
+        0.5661,
+        1.0
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A single smooth, rounded grey rune stone, palm-sized, lies flat at the centre of a plain wooden table, seen at eye level. Its top face carries a fairly complex rune of interlocking lines and circles that glows a soft pale blue. This is the only bright light, and it casts small, cool, hard-edged highlights on the stone's rim and the nearby tabletop. Dim, empty room behind; quiet, humble mood. Hand-painted 2D digital painting, not low-poly 3D, not flat vector. The stone and table are built from short, angular, hard-edged brush strokes laid side by side like cut planes, each with a little visible brush texture. Detail is coarse and sparse, with no smooth gradients on the subject, no glossy render and no photographic detail. Low-key and dark: most of the picture sits at 5–18% brightness, with true near-black darks that never lift to grey. Moderately saturated deep blues, slate teals and murky olive greens. The back wall and the plain table edge filling the lower quarter are painted loosely in a few large, low-contrast shapes. Broad, soft-edged, rounded strokes blend gently there with soft visible brush texture; not angular or tiled, no blur, bokeh or fog. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261207-232453-32ab-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-221355-ac0a",
       "created": "2026-12-04T22:14:34",
@@ -109,6 +135,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:24:56",
+      "action": "replaced",
+      "round": "20261207-232453-32ab",
+      "option": 1,
+      "backup": "20261207-232456.webp",
+      "prev_prompt": "A single smooth, rounded grey rune stone, palm-sized, lies flat at the centre of a plain wooden table, seen at eye level. Its top face carries a fairly complex rune of interlocking lines and circles that glows a soft pale blue. This is the only bright light, and it casts small, cool, hard-edged highlights on the stone's rim and the nearby tabletop. Dim, empty room behind; quiet, humble mood. Hand-painted 2D digital painting, not low-poly 3D, not flat vector. The stone and table are built from short, angular, hard-edged brush strokes laid side by side like cut planes, each with a little visible brush texture. Detail is coarse and sparse, with no smooth gradients on the subject, no glossy render and no photographic detail. Low-key and dark: most of the picture sits at 5–18% brightness, with true near-black darks that never lift to grey. Moderately saturated deep blues, slate teals and murky olive greens. The back wall and the plain table edge filling the lower quarter are painted loosely in a few large, low-contrast shapes. Broad, soft-edged, rounded strokes blend gently there with soft visible brush texture; not angular or tiled, no blur, bokeh or fog. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T22:19:32",
       "action": "replaced",

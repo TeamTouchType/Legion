@@ -1232,7 +1232,9 @@ func snapshot(uid: int) -> Dictionary:
 ## (Man's Best Friend), protection flags and Eternal. Returns true if the card was destroyed.
 ## battle_vs: the other combatant's state captured before either unit was destroyed
 ## ({"atk", "type", "debilitated"}), so simultaneous destruction reads consistent values.
-func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Dictionary = {}) -> bool:
+## guard: the Man's Best Friend its controller chose to use for this unit (ask_guards), -1 for none. D13 (owner
+## feedback 2026-12-07c): it is optional, so destroy() never uses one it was not given.
+func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Dictionary = {}, guard: int = -1) -> bool:
 	if not on_field(uid) and not (cards.has(uid) and cards[uid]["zone"] == "limbo"):
 		return false
 	var inst: Dictionary = cards[uid]
@@ -1251,18 +1253,11 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 		add_log("%s cannot be destroyed." % name_of(uid))
 		return false
 	if inst["zone"] == "unit":
-		if cause == "battle" and not battle_vs.is_empty():
-			if has_flag(uid, "battle_immune_high_atk") and battle_vs["atk"] >= CardScripts.HIGH_ATK_IMMUNE:
-				add_log("%s cannot be destroyed by battle with a unit of %d+ ATK." % [name_of(uid), CardScripts.HIGH_ATK_IMMUNE])
-				return false
-			if has_flag(uid, "battle_immune_lightning") and battle_vs["type"] == "Lightning":
-				add_log("%s cannot be destroyed by battle with a Lightning unit." % name_of(uid))
-				return false
-			# 2026-11-24 Parasitic Carnivore Plant (220): "cannot be Destroyed by Battle with an Earth Unit".
-			if has_flag(uid, "battle_immune_earth") and battle_vs["type"] == "Earth":
-				add_log("%s cannot be destroyed by battle with an Earth unit." % name_of(uid))
-				return false
-		_guardian_replacement(uid)
+		var immune := battle_immunity(uid, cause, battle_vs)
+		if immune != "":
+			add_log(immune)
+			return false
+		_guardian_replacement(uid, guard)
 		if status_count(uid, "eternal") > 0:
 			decrement_status(uid, "eternal")
 			add_log("Eternal prevents the destruction of %s (Eternal -1)." % name_of(uid))
@@ -1319,15 +1314,98 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 
 
 
-## Man's Best Friend: if your Warrior in its column would be destroyed, give it Eternal and destroy MBF.
-func _guardian_replacement(uid: int) -> void:
-	if unit_race(uid) != "Warrior":
-		return
+## Why unit `uid` cannot be destroyed by this battle (`cause` "battle", `battle_vs` the other combatant as in
+## destroy()): the log line, or "" when it can be.
+func battle_immunity(uid: int, cause: String, battle_vs: Dictionary) -> String:
+	if cause != "battle" or battle_vs.is_empty():
+		return ""
+	if has_flag(uid, "battle_immune_high_atk") and battle_vs["atk"] >= CardScripts.HIGH_ATK_IMMUNE:
+		return "%s cannot be destroyed by battle with a unit of %d+ ATK." % [name_of(uid), CardScripts.HIGH_ATK_IMMUNE]
+	if has_flag(uid, "battle_immune_lightning") and battle_vs["type"] == "Lightning":
+		return "%s cannot be destroyed by battle with a Lightning unit." % name_of(uid)
+	# 2026-11-24 Parasitic Carnivore Plant (220): "cannot be Destroyed by Battle with an Earth Unit".
+	if has_flag(uid, "battle_immune_earth") and battle_vs["type"] == "Earth":
+		return "%s cannot be destroyed by battle with an Earth unit." % name_of(uid)
+	return ""
+
+
+# ---------------------------------------------------------------- Man's Best Friend (D13)
+
+## Option values of the Man's Best Friend prompt (ask_guards).
+const GUARD_YES := 1
+const GUARD_NO := 0
+
+
+## D13 (owner feedback 2026-12-07c, design/ui-feedback-2026-12-07c.md): Man's Best Friend (73, flag
+## `warrior_guard`): "If your Warrior Unit in this Column would be Destroyed: you can Exhaust this Unit to apply 1
+## Eternal to that Unit" is optional (it was automatic). The Man's Best Friend that could save unit `uid` from being
+## destroyed now (`cause`, `battle_vs` as destroy()), or -1: a Warrior on the Field that this destruction can reach,
+## with a Man's Best Friend of its controller in its Column. Only one on the Field (so never one already Exhausted)
+## with its effect not suppressed can offer; a Column holds two units per side, so there is at most one. A Warrior
+## with Eternal is still offered, as before (the guard came before Eternal), and so is one that cannot receive
+## the Eternal (Curse, The Lone Warrior): Exhausting it is the cost, paid even if the Eternal fails (QA-F02-02).
+func guard_for(uid: int, cause: String = "effect", battle_vs: Dictionary = {}) -> int:
+	if not unit_on_field(uid) or unit_race(uid) != "Warrior" or battle_immunity(uid, cause, battle_vs) != "":
+		return -1
 	for g in field_units(cards[uid]["ctl"]):
 		if g != uid and has_flag(g, "warrior_guard") and column_of(g) == column_of(uid):
-			add_log("%s protects %s." % [name_of(g), name_of(uid)])
-			apply_status(uid, "eternal", 1)
-			# 2026-11-17: Man's Best Friend is Exhausted (was Destroyed).
-			_leave_field(g, "exhaust", "effect")
-			add_log("%s is exhausted." % name_of(g))
-			return
+			return g
+	return -1
+
+
+## D13: before the current op of frame `f` destroys the units `victims` (`vs`: unit -> battle_vs for a battle),
+## the controller of each one a Man's Best Friend could save (guard_for) is asked, one at a time in `victims`
+## order, whether to use it: a Yes/No "confirm" prompt whose source is the Man's Best Friend (pending "guard": its
+## uid, "victim": the Warrior). Nothing is destroyed before every answer is in, so the op re-runs from its start on
+## each answer (it must have done nothing yet), and its destruction then happens at once, as before. The answers
+## are kept in the frame (`_guard`: victim -> the Man's Best Friend to use, or -1; `_guard_q`: the open question),
+## so a bot look-ahead copy or a replayed command stream reaches the same state. Returns R.WAIT while a prompt is
+## open, else R.CONT; the op then takes the answers with take_guards().
+func ask_guards(f: Dictionary, victims: Array, cause: String, vs: Dictionary = {}) -> int:
+	var dec: Dictionary = f["vars"].get("_guard", {})
+	if f["vars"].has("_guard_q"):
+		var q: Array = f["vars"]["_guard_q"]
+		var ans: Variant = take_answer(f)
+		if ans != null:
+			f["vars"].erase("_guard_q")
+			var use := int(ans[0]) == GUARD_YES
+			dec[int(q[0])] = int(q[1]) if use else -1
+			if not use:
+				add_log("%s does not use %s." % [pname(int(cards[q[0]]["ctl"])), name_of(q[1])])
+	for v in victims:
+		if dec.has(v):
+			continue
+		var g := guard_for(v, cause, vs.get(v, {}))
+		if g == -1:
+			continue
+		f["vars"]["_guard"] = dec
+		f["vars"]["_guard_q"] = [v, g]
+		var r := ask(f, int(cards[v]["ctl"]), "confirm", "Exhaust %s to apply 1 Eternal to %s?" % [name_of(g), name_of(v)],
+			[{"v": GUARD_YES, "label": "Yes"}, {"v": GUARD_NO, "label": "No"}], 1, 1, false, {"guard": g, "victim": v})
+		pending["source"] = g             # the prompt is Man's Best Friend's, not the destroying effect's
+		pending["label"] = name_of(g)
+		return r
+	f["vars"]["_guard"] = dec
+	return R.CONT
+
+
+## D13: the Man's Best Friend answers ask_guards() collected for frame `f` (victim -> guard, -1 declined), cleared
+## from the frame so its next destroy op asks again.
+func take_guards(f: Dictionary) -> Dictionary:
+	var dec: Dictionary = f["vars"].get("_guard", {})
+	f["vars"].erase("_guard")
+	f["vars"].erase("_guard_q")
+	return dec
+
+
+## Man's Best Friend `g` (the one its controller chose, ask_guards; -1 = none): if it is still on the Field
+## guarding Warrior `uid`'s Column, it is Exhausted and gives the Warrior 1 Eternal.
+func _guardian_replacement(uid: int, g: int) -> void:
+	if g == -1 or g == uid or unit_race(uid) != "Warrior" or not unit_on_field(g) \
+			or int(cards[g]["ctl"]) != int(cards[uid]["ctl"]) or not has_flag(g, "warrior_guard") or column_of(g) != column_of(uid):
+		return
+	add_log("%s protects %s." % [name_of(g), name_of(uid)])
+	apply_status(uid, "eternal", 1)
+	# 2026-11-17: Man's Best Friend is Exhausted (was Destroyed).
+	_leave_field(g, "exhaust", "effect")
+	add_log("%s is exhausted." % name_of(g))

@@ -75,7 +75,9 @@ func test_grid_has_one_cell_per_catalogue_card() -> void:
 	# 2026-12-03: the grid also holds the transformation-only forms; batch 2 (FB-5) lists them by
 	# default (Transformed ticked) and hides the disabled cards (Disabled unticked).
 	assert_int(db.browser.grid.get_child_count()).is_equal(CardDB.all().size())
-	assert_int(db.visible_cell_count()).is_equal(CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"]))).size())
+	# D1 (7 Dec 2026): the Basic Units are hidden until Basic is lit.
+	assert_int(db.visible_cell_count()).is_equal(CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"])) \
+		and String(d["category"]) != "basic_unit").size())
 	db.set_filters("zzzz-no-such-card")
 	assert_int(db.visible_cell_count()).is_equal(0)
 

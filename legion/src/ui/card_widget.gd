@@ -22,15 +22,18 @@ extends Control
 signal pressed(widget: CardWidget)
 signal right_pressed(widget: CardWidget)
 
-## Portrait sizes, all the Gilt card's 764:1080 (UI redesign, owner 5 Dec 2026: the design's card).
-## "board" / "power" / "trap" are the field tokens of field.png (94.7 x 134 in 134 px zones), "hand" the
-## field hand card (152.8 x 216), "mini" the browser and deck-builder grid, "big" the details views.
+## Portrait sizes, all the Gilt card's 2:3 (GiltCardFace.ASPECT). "board" / "power" / "trap" are the field
+## tokens (FieldGeo.CARD, in card-tall zones), "hand" the field hand card, "mini" the browser and deck-builder
+## grid, "big" the details views. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3: every size keeps its width
+## and is 6% taller than the design's 764:1080 (e.g. the hand card was 152.8 x 216, the token 94.7 x 133.9).
 const SIZES := {
-	"hand": Vector2(152.8, 216), "mini": Vector2(110, 155.5), "big": Vector2(240, 339.3), "back": Vector2(60, 84.8),
-	"board": Vector2(94.7, 133.9), "power": Vector2(94.7, 133.9), "trap": Vector2(94.7, 133.9),
+	"hand": Vector2(152.8, 229.2), "mini": Vector2(110, 165), "big": Vector2(240, 360), "back": Vector2(60, 90),
+	"board": Vector2(94.7, 142.05), "power": Vector2(94.7, 142.05), "trap": Vector2(94.7, 142.05),
 }
-## Default sizes of EMPTY zone backgrounds (callers normally size these to the zone rect).
-const EMPTY_SIZES := {"board": Vector2(134, 134), "trap": Vector2(134, 76), "power": Vector2(98, 134)}
+## Default sizes of EMPTY zone backgrounds (callers normally size these to the zone rect): FieldGeo's zones at
+## scale 1. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (they were the older 134 / 76 / 98 px zones).
+const EMPTY_SIZES := {"board": Vector2(FieldGeo.UNIT, FieldGeo.UNIT), "trap": Vector2(FieldGeo.UNIT, FieldGeo.TRAP_H),
+	"power": FieldGeo.CARD}
 const ART_DIR := CardArt.ART_DIR
 const UNIT_CATS := ["basic_unit", "unit", "fusion", "arcane", "spirit"]
 const BIG_KINDS := ["hand", "big", "mini", "back"]
@@ -324,7 +327,7 @@ func has_preview() -> bool:
 	return _pv_stat != ""
 
 
-## The rect (widget space) the card face occupies: exactly 764:1080 (turned when rotated), centred and
+## The rect (widget space) the card face occupies: exactly 2:3 (turned when rotated), centred and
 ## letterboxed inside the widget rect, never stretched.
 func card_rect() -> Rect2:
 	return _card_rect_in(size)
@@ -637,8 +640,10 @@ func _draw_face() -> void:
 	pt.unaffordable = unaffordable
 	# Lifted: lay out at the resting size, draw scaled by k (F05-03, see lift_k).
 	pt.k = draw_k()
-	# The exact resting size (size / k would carry float error into the layout's width keys).
-	var ls := custom_minimum_size if _lifting else size
+	# The exact resting size (size / k would carry float error into the layout's width keys). At rest too when
+	# size only differs from it by float error (Control derives size from its float offsets; E2's 229.2 px hand
+	# card is not exact in float32, so size can read back an ulp off).
+	var ls := custom_minimum_size if _lifting or size.is_equal_approx(custom_minimum_size) else size
 	_text_k = _screen_text_k()
 	pt.text_os = text_oversampling()
 	pt.hits.clear()

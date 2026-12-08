@@ -24,7 +24,8 @@ func test_a_single_card_back_fills_the_pile_zone_exactly() -> void:
 	# Arrange / Act
 	var ps := _pile(1)
 	# Assert (F2): the zone has the card's aspect and the back is the zone.
-	assert_float(PILE_SIZE.x / PILE_SIZE.y).is_equal_approx(764.0 / 1080.0, 0.002)
+	# E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (764:1080 before).
+	assert_float(PILE_SIZE.x / PILE_SIZE.y).is_equal_approx(2.0 / 3.0, 0.002)
 	assert_that(ps.top_rect()).is_equal(Rect2(Vector2.ZERO, PILE_SIZE))
 
 

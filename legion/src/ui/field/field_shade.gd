@@ -1,13 +1,16 @@
 class_name FieldShade
 extends Control
-## The darkening over the table art of the Gilt field (field.png root background): a 40 % ink veil, a soft
+## The darkening over the table art of the Gilt field (field.png root background): an ink veil (VEIL_A), a soft
 ## elliptical vignette (owner 7 Dec: centred on the board block, reaching VIGNETTE_PAD past it; clear to 35 %
-## then ink #0B0908e0 at the rim) and the Rail Shade under the sidebar (a left-to-right ink gradient to #0B0908d9). One shader
+## then ink at RIM_A at the rim) and the Rail Shade under the sidebar (a left-to-right ink gradient to #0B0908d9). One shader
 ## quad and one gradient quad; static (redrawn only on resize). Click-through, never moved by a camera shake.
 
 const INK := Color(0.043, 0.035, 0.031)
-const VEIL_A := 0.4
-const RIM_A := 0.878
+## D15 (owner, 7 Dec 2026, third list: "the darkening effect on the in game background is too aggressive"): the
+## veil 0.4 -> 0.22 and the vignette's rim 0.878 -> 0.55. The zones keep their own ink fill, so the field's
+## text stays readable.
+const VEIL_A := 0.22
+const RIM_A := 0.55
 const RAIL_A := 0.851
 
 ## Left edge of the rail shade (window px); its width is FieldGeo.RAIL_W.
@@ -28,6 +31,9 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = _vignette_shader()
+	mat.set_shader_parameter("ink", Vector3(INK.r, INK.g, INK.b))
+	mat.set_shader_parameter("veil", VEIL_A)
+	mat.set_shader_parameter("rim", RIM_A)
 	material = mat
 
 

@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-05T00:05:30",
+  "status_at": "2026-12-07T23:28:15",
   "rounds": [
+    {
+      "id": "20261207-232813-11a6",
+      "created": "2026-12-07T23:28:13",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-000030-d7c0/0",
+      "zoom": 1.1,
+      "pan": [
+        0.4895,
+        1.0
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A big, strongly built armoured warrior kneels in a superhero landing pose, one knee down, one gauntleted hand flat on the earth, head bowed, seen almost entirely as a dark silhouette against a column of golden-white light pouring down from the night sky. He sits in the middle third of a vertical 2:3 portrait composition. A soft circle of light spreads on the ground beneath his palm, and the light rims the edges of his pauldrons and helm. The setting is a dark night battlefield. Far behind him, a hulking enemy brute looms as a few large soft shadowy masses, with faint tattered banners and a low ridge, all painted in deep blue-grey. The lower quarter is plain, dark, open ground. The mood is quiet, steadfast rescue, with restrained effects. This is a hand-painted 2D digital painting built from broad, visible brush strokes with brush texture inside each one, not a 3D render and not flat vector art. Forms read first as solid, lit volumes and the strokes second, most strokes blending gently into their neighbours. Edges mix crisp and soft. Detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy rendering. The image is dark and low-key with near-black darks and strong contrast from the saturated golden-white beam. The background is painted loosely in broad, soft-edged, rounded strokes, lower in contrast and detail than the warrior, never blurred and without fog or lens effects. No text, no frame, no border.",
+      "images": [
+        "20261207-232813-11a6-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-000030-d7c0",
       "created": "2026-12-05T00:01:00",
@@ -34,6 +60,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:28:15",
+      "action": "replaced",
+      "round": "20261207-232813-11a6",
+      "option": 1,
+      "backup": "20261207-232815.webp",
+      "prev_prompt": "A big, strongly built armoured warrior kneels in a superhero landing pose, one knee down, one gauntleted hand flat on the earth, head bowed, seen almost entirely as a dark silhouette against a column of golden-white light pouring down from the night sky. He sits in the middle third of a vertical 2:3 portrait composition. A soft circle of light spreads on the ground beneath his palm, and the light rims the edges of his pauldrons and helm. The setting is a dark night battlefield. Far behind him, a hulking enemy brute looms as a few large soft shadowy masses, with faint tattered banners and a low ridge, all painted in deep blue-grey. The lower quarter is plain, dark, open ground. The mood is quiet, steadfast rescue, with restrained effects. This is a hand-painted 2D digital painting built from broad, visible brush strokes with brush texture inside each one, not a 3D render and not flat vector art. Forms read first as solid, lit volumes and the strokes second, most strokes blending gently into their neighbours. Edges mix crisp and soft. Detail is sparse: no fine strands, no cross-hatching, no photographic detail, no glossy rendering. The image is dark and low-key with near-black darks and strong contrast from the saturated golden-white beam. The background is painted loosely in broad, soft-edged, rounded strokes, lower in contrast and detail than the warrior, never blurred and without fog or lens effects. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T00:05:30",
       "action": "replaced",

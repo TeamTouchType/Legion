@@ -14,13 +14,15 @@ extends RefCounted
 ## the card's proportions (F2 / F12): piles and Power zones are exactly a card (CARD), a Trap / Spell zone is
 ## exactly a card lying on its side, a unit zone is the card's height square (a Defense unit turns in it).
 
-## The field token (CardWidget "board"): 94.7 x 133.9 at scale 1 (the card's 764:1080 aspect).
-const CARD := Vector2(94.7, 133.9)
+## The field token (CardWidget "board"): 94.7 x 142.05 at scale 1 (the card's 2:3). E2 (owner, 7 Dec 2026):
+## cards a bit taller, 2:3 (94.7 x 133.9, 764:1080, before): the same width, 6% taller.
+const CARD := Vector2(94.7, 142.05)
 ## Zone sizes at scale 1: a side zone (Powers, piles) is exactly a card (F2), a centre unit zone is a square
-## as tall as a unit row, a Trap / Spell zone is the card on its side (F12).
+## as tall as a card (a Defense unit turns in it), a Trap / Spell zone is the card on its side (F12). E2 (owner,
+## 7 Dec 2026): cards a bit taller, 2:3: the card's height (and the unit square) grows from 133.9 / 134.
 const SIDE_W := 94.7
-const SIDE_H := 133.9
-const UNIT := 134.0
+const SIDE_H := 142.05
+const UNIT := SIDE_H
 const TRAP_H := 94.7
 ## Gaps at scale 1: between the columns of a group (GAP), between the side columns and the unit columns
 ## (GROUP_GAP), between rows (ROW_GAP) and between the two players' halves (MID_GAP).
@@ -45,7 +47,9 @@ const ROW := {
 	"mb": TRAP_H + 3.0 * ROW_GAP + MID_GAP + 3.0 * UNIT,
 	"mt": TRAP_H + 4.0 * ROW_GAP + MID_GAP + 4.0 * UNIT,
 }
-## The whole board block at scale 1 (852.8 x 769.4).
+## The whole board block at scale 1 (876.95 x 801.6; E2: 852.8 x 769.4 for the 764:1080 card). The board is
+## bound by the window's height, so the taller board scales a little smaller: its cards come out about as tall
+## on screen as before and ~5% narrower (2:3 rather than 0.707).
 const BOARD_W := 4.0 * SIDE_W + 3.0 * UNIT + 4.0 * GAP + 2.0 * GROUP_GAP
 const BOARD_H := 2.0 * TRAP_H + 4.0 * UNIT + 4.0 * ROW_GAP + MID_GAP
 ## x of the board's centre line (board-local, scale 1): the hands fan about it.
@@ -106,8 +110,9 @@ const FIELD_HAND_MARGIN := 8.0
 ## My hand (O32): the cards rest small (HAND_REST, the "mini" card) and a hovered card grows to HAND_HOVER (B16:
 ## 30% over HAND_CARD, the old hand size), rising so its foot stays HAND_HOVER_BOTTOM above the window's bottom. Resting spacing,
 ## rotation step (degrees), arc (px per step from the middle), the bottom margin under a resting card.
-const HAND_CARD := Vector2(152.8, 216)
-const HAND_REST := Vector2(110, 155.5)
+## E2 (owner, 7 Dec 2026): cards a bit taller, 2:3: both keep their widths (152.8 x 216 and 110 x 155.5 before).
+const HAND_CARD := Vector2(152.8, 229.2)
+const HAND_REST := Vector2(110, 165)
 const HAND_SPREAD := 92.0
 const HAND_ROT := 2.0
 const HAND_ARC := 5.0

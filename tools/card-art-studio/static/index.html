@@ -45,6 +45,10 @@
       <input id="s-key" type="password" autocomplete="off" spellcheck="false">
       <small id="s-key-hint"></small>
     </label>
+    <label>Black Forest Labs API key
+      <input id="s-bkey" type="password" autocomplete="off" spellcheck="false">
+      <small id="s-bkey-hint"></small>
+    </label>
     <label>Prompt model
       <input id="s-prompt" list="dl-prompt" spellcheck="false" placeholder="claude-opus-5-5">
     </label>
@@ -80,6 +84,7 @@
   </form>
 </dialog>
 
+<div id="stale" hidden></div>
 <div id="toast" hidden></div>
 <script src="/static/app.js"></script>
 </body>

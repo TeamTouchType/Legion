@@ -1,11 +1,45 @@
 {
   "id": 127,
-  "prompt": "A young, ordinary foot soldier stands in a calm three-quarter pose, seen from slightly below and looking off to the left with a steady, serious expression. He has short, tousled dark brown hair and wears a plain quilted brown gambeson tied at the waist with a leather belt, a dark undershirt and dark trousers. His right hand holds a short wooden spear low and angled downward, and a round wooden plank shield with an iron rim and boss rests on his left arm. Soft light falls from the upper left. He is a simple, unremarkable basic unit with a quiet presence. This is a vertical 2:3 portrait composition: dusky sky continues above his head, and below he stands to his boots on dark ground. The background is an empty night sky of deep blue and dusky violet. The image is a hand-painted 2D digital painting with soft, visible brush texture in every shape, not a 3D render and not flat vector art. The subject is built from short, broad strokes that mostly blend into neighbours, so forms read first as solid, gently lit volumes. Edges are mostly soft, with a few crisp ones, and small detail is sparse. There are no fine strands, no cross-hatching and no glossy rendering. The picture is low-key, with near-black shadows and held, moody contrast. Colour is moderately saturated, with muted warm earth tones against cool blue and violet. The background is painted loosely in broad, soft-edged, rounded sweeping strokes, lower in contrast, never blurred or photographic, with no fog. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young, ordinary foot soldier stands in a calm three-quarter pose, seen from slightly below and looking off to the left with a steady, serious expression. He has short, tousled dark brown hair and wears a plain quilted brown gambeson tied at the waist with a leather belt, a dark undershirt and dark trousers. His right hand holds a short wooden spear low and angled downward, and a round wooden plank shield with an iron rim and boss rests on his left arm. Soft light falls from the upper left. He is a simple, unremarkable basic unit with a quiet presence. This is a vertical 2:3 portrait composition: dusky sky continues above his head, and below he stands to his boots on dark ground. The background is an empty night sky of deep blue and dusky violet. The image is a hand-painted 2D digital painting with soft, visible brush texture in every shape, not a 3D render and not flat vector art. The subject is built from short, broad strokes that mostly blend into neighbours, so forms read first as solid, gently lit volumes. Edges are mostly soft, with a few crisp ones, and small detail is sparse. There are no fine strands, no cross-hatching and no glossy rendering. The picture is low-key, with near-black shadows and held, moody contrast. Colour is moderately saturated, with muted warm earth tones against cool blue and violet. The background is painted loosely in broad, soft-edged, rounded sweeping strokes, lower in contrast, never blurred or photographic, with no fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:46:29"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:46:29",
   "rounds": [
+    {
+      "id": "20261207-234557-438f",
+      "created": "2026-12-07T23:46:16",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-234557-438f-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-234557-438f-1.png"
+      ],
+      "raw": [
+        "20261207-234557-438f-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172434-8ee8",
       "created": "2026-12-05T17:25:13",
@@ -27,7 +61,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:46:29",
+      "action": "replaced",
+      "round": "20261207-234557-438f",
+      "option": 1,
+      "backup": "20261207-234628.webp",
+      "prev_prompt": "A young, ordinary foot soldier stands in a calm three-quarter pose, seen from slightly below and looking off to the left with a steady, serious expression. He has short, tousled dark brown hair and wears a plain quilted brown gambeson tied at the waist with a leather belt, a dark undershirt and dark trousers. His right hand holds a short wooden spear low and angled downward, and a round wooden plank shield with an iron rim and boss rests on his left arm. Soft light falls from the upper left. He is a simple, unremarkable basic unit with a quiet presence. This is a vertical 2:3 portrait composition: dusky sky continues above his head, and below he stands to his boots on dark ground. The background is an empty night sky of deep blue and dusky violet. The image is a hand-painted 2D digital painting with soft, visible brush texture in every shape, not a 3D render and not flat vector art. The subject is built from short, broad strokes that mostly blend into neighbours, so forms read first as solid, gently lit volumes. Edges are mostly soft, with a few crisp ones, and small detail is sparse. There are no fine strands, no cross-hatching and no glossy rendering. The picture is low-key, with near-black shadows and held, moody contrast. Colour is moderately saturated, with muted warm earth tones against cool blue and violet. The background is painted loosely in broad, soft-edged, rounded sweeping strokes, lower in contrast, never blurred or photographic, with no fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with soft, visible brush texture inside every shape, not a 3D render and not flat vector art: the subject is built from short, broad strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, gently lit volumes and the strokes only second, with a face taking about a dozen strokes and a hand five or six. Edges are mostly soft with a few crisp ones where a form turns against the light, and small detail is sparse, with no fine strands, no cross-hatching, no photographic texture and no glossy rendering. The whole picture is low-key and dark: shadows sink to near-black, most of the image sits in deep mid-darks, and even the brightest lit planes stay at a modest mid-value. Contrast is held and moody rather than stark. Colour is moderately saturated, with muted warm earth tones on the subject set against cool deep blue and dusky violet, never greyed out. The background and other quiet areas are painted loosely in broad, soft-edged, rounded sweeping strokes that blend gently into one another, lower in contrast and detail than the subject, with any scene elements kept as a few large soft shapes, never blurred, never photographic, and without fog or lens effects.",
   "style_from": "127.webp",

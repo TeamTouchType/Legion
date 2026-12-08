@@ -5,8 +5,8 @@ extends Control
 ## space. No hint text (CLAUDE.md, show don't tell): `hint` is kept for callers and only shown as the
 ## tooltip. The engraving breathes slowly; still under reduce motion. Click-through.
 
-## The outline's size at rest (px; it shrinks to fit a short panel) and the line alpha.
-const CARD := Vector2(140, 196)
+## The outline's size at rest (px; it shrinks to fit a short panel) and the line alpha. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (140 x 196 before).
+const CARD := Vector2(140, 210)
 const LINE_A := 0.25
 ## Hint sizes (px) and the gap between the outline and the hint.
 const HINT_PX := 14

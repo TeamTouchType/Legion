@@ -16,9 +16,10 @@ Open Settings (⚙) and paste:
 
 - **Anthropic API key**: Claude writes every prompt (default model `claude-opus-5-5`).
 - **OpenAI API key**: paints the images (the newest `gpt-image-*` model on the account unless you pick one).
+- **Black Forest Labs API key** (bfl.ai): Zoom out only, painted by FLUX Outpainting.
 
 Keys are saved in `data/settings.json` (git-ignored, readable only by you). They can also come from
-`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`. Without an Anthropic key, Claude also works from an
+`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `BFL_API_KEY`. Without an Anthropic key, Claude also works from an
 `ant auth login` profile. Keys never reach the browser.
 
 ## Using it
@@ -50,7 +51,21 @@ Keys are saved in `data/settings.json` (git-ignored, readable only by you). They
   type (or eight of any type) whose originals are closest in brushwork busyness to this card's original
   (see below), so a calm card is not sent the busiest paintings in the set. Each round keeps its two
   (`style_cards`), so Regenerate uses the same ones. A shuffled-tile swatch was tried first; its tiles
-  came back as a patchwork background.
+  came back as a patchwork background. They give technique, brushwork, texture and edges only: the
+  image model is told not to take their colours, palette or lighting, which come from the prompt.
+- **Colour variety is kept.** A Free change of card 93 came back warm brown all over. Orange and red
+  were 64-76% of the coloured area, against 41% in the original, and its blues fell from 50% to 21-33%.
+  The prompt gave one palette list for the whole picture and lit it with gold sunlight, and a mostly
+  red series card set the colours. Every prompt now carries an owner rule:
+  - each large part of the picture keeps its own colour (a blue sky, grey stone, green moss, a cream
+    subject), so neighbouring areas differ in hue as well as value
+  - the picture keeps at least the original's balance of warm and cool colours
+  - light may warm or cool things, but never washes everything into one hue (no all-over golden,
+    sepia or amber cast), and the subject is never the colour of what is behind it
+  - palettes are described part by part, never as one list for the whole picture
+
+  Claude also gets the original's measured colour balance (for example "warm 48%, cool 51%; main hues
+  orange, cyan, sky blue") when it writes the card's style text, a New image or a Free change.
 - **Brushwork one step gentler than the original.** Image models paint harder, more angular and busier
   strokes than they are asked for. Card 73's original measures 12 on the texture scale (the mean edge
   strength of the centre square at 512 px; the originals run from 6 to 41, median 18). Its Free options
@@ -103,7 +118,7 @@ Keys are saved in `data/settings.json` (git-ignored, readable only by you). They
   soft visible brush texture: not angular or faceted, and not photographic (no depth-of-field blur,
   bokeh or realistic fog; "out of focus" made the image model paint a photo blur). Broken or angular brushwork is
   only on the subject. The image model is told to use the style reference's brushwork on the subject only.
-  Styles saved before the current rules (`style_v` below 8) are written again on their next use.
+  Styles saved before the current rules (`style_v` below 9) are written again on their next use.
   Prompts written before per-image prompts (`prompt_v` 1, with a generic style line) are rewritten from
   their image on the next Change, unless they were edited by hand.
 - **Imagination** (the slider under your change notes; it remembers your last setting):
@@ -148,6 +163,36 @@ Keys are saved in `data/settings.json` (git-ignored, readable only by you). They
 
   Everything you name stays, the subject stays the clear focus, and the cost tier still sets how epic it
   is. Notes asking for something plain or minimal win over this. Prompts may run to 220 words.
+- **Zoom out**: pulls the camera back without repainting the art. The slider sets how big the art sits on
+  the 2:3 card, and the preview shows the hatched border that will be painted:
+  - 100% is the art framed the way the 2:3 crop shows it now, and lower pulls back
+  - it starts at 80% and moves in steps of 5; − and + beside it nudge by 1
+  - for square art, the tick is full width: the whole picture across the card, centred, with only
+    the top and bottom painted
+
+  Zoom out is painted by Black Forest Labs' FLUX Outpainting, not OpenAI. It gets the art scaled to
+  the zoom, the 1024 x 1536 canvas size and where the art sits, and paints only the canvas around it.
+  It needs no prompt; your optional notes go along as one ("more stormy sky").
+
+  Three ways were tried on card 15 at 80% (2026-12-07):
+  - OpenAI edits repaint the whole picture, art included, so the border never lined up
+  - FLUX 3.1 Image masked edits kept the art but left a hard straight line at the seam
+  - FLUX Outpainting carried the scene across the seam (a wall went on up into an arch) and left the
+    art unchanged
+
+  Nothing is blended or repainted on our side. BFL's file is kept byte for byte and shown beside the
+  option (tagged BFL); the option is that file scaled to 1000 x 1500. One option. Regenerate repaints
+  the border at the same zoom. Options have their own **Zoom out** button too. Each round records
+  `kept_diff`: how far the art moved from what was sent (0 = identical).
+
+- **Zoom in**: the opposite of Zoom out, with no AI. The same slider, − / + buttons and preview, from
+  100% (the art framed the way the 2:3 crop shows it now) up to 250%, starting at 110%. Drag the art in
+  the preview to choose what the crop keeps (double-click centres it again); the position stays put while
+  you change the zoom. **Crop** makes a round at once with the art enlarged and cropped where you left
+  it, at 1000 x 1500 (the round keeps the position as `pan`); **Use** puts it in the
+  game like any option (the old art is backed up). A crop keeps the prompt of the art it came from and
+  has no Regenerate. Options have their own **Zoom in** button too. Enlarging softens the art: square
+  originals are 768 px, so 150% stretches them about 3x.
 - **Options**: **Use** puts that option in the game. **Change** asks for changes to that option.
   **Regenerate** paints three more from the same prompt.
 - **Mentioning other cards**: name another card in your notes ("like Shen the World Dragon") or give
@@ -156,6 +201,11 @@ Keys are saved in `data/settings.json` (git-ignored, readable only by you). They
 - **Backups**: every replaced image, with Restore. Restoring also brings back that image's prompt.
 - Work runs on the server, so several cards can generate at once while you move between them.
   ↑/↓ move through the list.
+
+- **Restart and reload notices**: the page picks up changes on reload, but the server keeps running the
+  code it started with. Every 10 seconds the page checks: "Studio updated: restart `run.sh`" when
+  `server.py` changed since the server started, and "Page updated" with a Reload button when the page's
+  own files changed since it loaded.
 
 ## What Use changes
 

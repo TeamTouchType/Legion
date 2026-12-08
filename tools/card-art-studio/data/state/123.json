@@ -1,11 +1,45 @@
 {
   "id": 123,
-  "prompt": "A lean wild wolf with a tawny ochre, rust and umber coat mottled with darker brown stands on all four legs on a mossy forest floor. Its body is turned in three-quarter view toward the left, its long bushy tail hangs low with a dark tip, and its head turns right, ears up, gazing calmly off to the side. A moss-covered fallen log curves across the lower right, ferns rise at either side, and a single orange leaf lies near its paws. Behind it, dark teal tree trunks and moss-green canopy fill a dim forest. Vertical 2:3 portrait composition: the trunks and canopy continue above, and more forest floor with ferns continues below. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The wolf is built from short, broad, directional strokes that mostly blend into neighbours of similar value, so it reads first as a solid, softly lit volume, with a few crisper marks only as accents in the fur. The marks are large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the wolf, no photographic detail, no glossy render. The palette is dark and low-key, moderately saturated, with deep teal and moss greens against warm ochre and rust and shadows sinking to near-black. Soft directional light keeps the highlights at muted warm mid-tones. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, darker, cooler and lower in contrast than the wolf, with no blur or fog. The mood is quiet and watchful. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A lean wild wolf with a tawny ochre, rust and umber coat mottled with darker brown stands on all four legs on a mossy forest floor. Its body is turned in three-quarter view toward the left, its long bushy tail hangs low with a dark tip, and its head turns right, ears up, gazing calmly off to the side. A moss-covered fallen log curves across the lower right, ferns rise at either side, and a single orange leaf lies near its paws. Behind it, dark teal tree trunks and moss-green canopy fill a dim forest. Vertical 2:3 portrait composition: the trunks and canopy continue above, and more forest floor with ferns continues below. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The wolf is built from short, broad, directional strokes that mostly blend into neighbours of similar value, so it reads first as a solid, softly lit volume, with a few crisper marks only as accents in the fur. The marks are large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the wolf, no photographic detail, no glossy render. The palette is dark and low-key, moderately saturated, with deep teal and moss greens against warm ochre and rust and shadows sinking to near-black. Soft directional light keeps the highlights at muted warm mid-tones. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, darker, cooler and lower in contrast than the wolf, with no blur or fog. The mood is quiet and watchful. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:50:03"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:50:03",
   "rounds": [
+    {
+      "id": "20261207-234933-d68c",
+      "created": "2026-12-07T23:49:54",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.85,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-234933-d68c-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-234933-d68c-1.png"
+      ],
+      "raw": [
+        "20261207-234933-d68c-1-raw.png"
+      ],
+      "kept_diff": [
+        0.03
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172424-f37a",
       "created": "2026-12-05T17:25:04",
@@ -27,7 +61,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:50:03",
+      "action": "replaced",
+      "round": "20261207-234933-d68c",
+      "option": 1,
+      "backup": "20261207-235003.webp",
+      "prev_prompt": "A lean wild wolf with a tawny ochre, rust and umber coat mottled with darker brown stands on all four legs on a mossy forest floor. Its body is turned in three-quarter view toward the left, its long bushy tail hangs low with a dark tip, and its head turns right, ears up, gazing calmly off to the side. A moss-covered fallen log curves across the lower right, ferns rise at either side, and a single orange leaf lies near its paws. Behind it, dark teal tree trunks and moss-green canopy fill a dim forest. Vertical 2:3 portrait composition: the trunks and canopy continue above, and more forest floor with ferns continues below. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The wolf is built from short, broad, directional strokes that mostly blend into neighbours of similar value, so it reads first as a solid, softly lit volume, with a few crisper marks only as accents in the fur. The marks are large and small detail is sparse: no fine strands, no cross-hatching, no smooth airbrushed gradients on the wolf, no photographic detail, no glossy render. The palette is dark and low-key, moderately saturated, with deep teal and moss greens against warm ochre and rust and shadows sinking to near-black. Soft directional light keeps the highlights at muted warm mid-tones. The background is painted loosely in broad, soft-edged, rounded strokes that blend gently, darker, cooler and lower in contrast than the wolf, with no blur or fog. The mood is quiet and watchful. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The subject is built from short, broad, directional strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, softly lit volumes and the strokes second, with a few crisper broken marks only as accents where a surface is textured and calmer, more blended passages elsewhere. The marks are large against the picture (a face is about a dozen strokes) and small detail is sparse: no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail, no glossy render. The palette is dark and low-key, moderately saturated deep teal and moss greens against warm ochre, rust and umber, with shadows sinking to near-black. The light is soft and directional, and the brightest highlights stay at muted warm mid-tones, never near white. The background and all quiet areas are painted loosely in broad, soft-edged, rounded strokes that blend gently into each other, darker, cooler and lower in contrast and detail than the subject, like the painted backdrop of a fantasy illustration, with the brush texture still visible but soft and with no blur, bokeh or realistic fog.",
   "style_from": "123.webp",

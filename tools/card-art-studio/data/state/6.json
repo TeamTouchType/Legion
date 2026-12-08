@@ -1,16 +1,65 @@
 {
   "id": 6,
-  "prompt": "A cunning fire fox beast with rust-red fur, two short curved black horns and glowing amber eyes, three bushy tails whose tips smoulder like live embers, stands in the centre of the frame with a sly, knowing half-smile. One foreleg, bound with a knotted red cord, is raised as its paw pulls a coiled hemp rope tied to a curved iron snare hook, setting a trap beside a weathered dark wooden post fitted with an iron ring. The setting is a gloomy twilight forest of dim crimson and plum shadows, with fallen leaves scattered over simple dark ground. Low, restrained light comes mainly from the ember-glowing tails and eyes, rim-lighting the fur. The palette is muted umber, rust and deep slate-plum, with ember orange as the single magical accent. The mood is quiet, mischievous and watchful. Painterly digital fantasy illustration with rich oil-paint texture and a vertical 2:3 portrait composition. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T19:02:35",
-  "rounds": [],
+  "prompt": "A sly red fox beast with two dark curved horns rising between its tall ears, crouched low and stalking forward in three-quarter view, framed slightly wider so a little more forest, post and ground show around it. Its amber eyes glow and its mouth curls in a knowing grin. Three thick tails fan out behind it, the upper two tipped with glowing orange flame. One raised foreleg, its wrist bound with a red cord, grips a coiled rope trailing to a curved iron grappling hook on the ground. At the right stands a weathered wooden post with an iron ring, carved with the marked-claw emblem from reference image 2: three parallel diagonal claw slashes, painted red. Behind is a dim forest of twisted dark trunks under a deep plum sky, with fallen rust leaves on the ground. The vertical 2:3 portrait composition adds dark branches and sky above and leaf-strewn ground below. Low-key light comes mostly from the tail-flames and eyes, with near-black shadows. The colour is strongly saturated: rust-red and ember orange against wine, plum and violet, never greyed. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. The fox is built from fairly large strokes that blend into similar values and reads as a solid, lit volume, with a few crisper marks as fur accents and sparse small detail. It has no fine strands, cross-hatching, airbrushed gradients or glossy render. The background is painted loosely with broad, soft-edged, rounded strokes, at lower contrast. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A cunning fire fox beast with rust-red fur, two short curved black horns and glowing amber eyes, three bushy tails whose tips smoulder like live embers, stands in the centre of the frame with a sly, knowing half-smile. One foreleg, bound with a knotted red cord, is raised as its paw pulls a coiled hemp rope tied to a curved iron snare hook, setting a trap beside a weathered dark wooden post fitted with an iron ring. The setting is a gloomy twilight forest of dim crimson and plum shadows, with fallen leaves scattered over simple dark ground. Low, restrained light comes mainly from the ember-glowing tails and eyes, rim-lighting the fur. The palette is muted umber, rust and deep slate-plum, with ember orange as the single magical accent. The mood is quiet, mischievous and watchful. Painterly digital fantasy illustration with rich oil-paint texture and a vertical 2:3 portrait composition. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T20:50:32"
+    },
+    {
+      "prompt": "A sly red fox beast with two dark curved horns rising between its tall ears, crouched low and stalking forward in three-quarter view toward the viewer. Its amber eyes glow and its mouth curls in a knowing grin. Three thick tails fan out behind it, the upper two tipped with glowing orange flame. One foreleg is raised, its wrist bound with a red cord, and that paw grips a coiled rope trailing down to a curved iron grappling hook on the ground. At the right stands a weathered wooden post with an iron ring and a carved red diamond rune. Behind is a dim forest of twisted dark trunks under a deep plum sky, and fallen rust leaves cover the ground. The vertical 2:3 portrait composition extends the scene with more dark branches and sky above and more leaf-strewn ground below. The light is low-key and comes mostly from the tail-flames and the eyes, with near-black pockets in the shadows. The palette is saturated rust-red and ember orange against wine, plum and violet. It is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The fox is built from fairly large strokes that mostly blend into neighbours of similar value, so it reads as a solid, lit volume, with a few crisper broken marks only as accents in the fur and small detail kept sparse. There are no fine individual strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast and with less detail than the subject. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T20:52:31"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T20:52:31",
+  "rounds": [
+    {
+      "id": "20261207-205015-a65d",
+      "created": "2026-12-07T20:50:53",
+      "mode": "change",
+      "notes": "reframe by zooming out slightly, replace the symbol on the pillar with the marked claw from Muscle of the marked claw",
+      "reference": "current",
+      "card_refs": [
+        198
+      ],
+      "imagination": 1,
+      "sent_reference": "20261207-205015-a65d-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A sly red fox beast with two dark curved horns rising between its tall ears, crouched low and stalking forward in three-quarter view, framed slightly wider so a little more forest, post and ground show around it. Its amber eyes glow and its mouth curls in a knowing grin. Three thick tails fan out behind it, the upper two tipped with glowing orange flame. One raised foreleg, its wrist bound with a red cord, grips a coiled rope trailing to a curved iron grappling hook on the ground. At the right stands a weathered wooden post with an iron ring, carved with the marked-claw emblem from reference image 2: three parallel diagonal claw slashes, painted red. Behind is a dim forest of twisted dark trunks under a deep plum sky, with fallen rust leaves on the ground. The vertical 2:3 portrait composition adds dark branches and sky above and leaf-strewn ground below. Low-key light comes mostly from the tail-flames and eyes, with near-black shadows. The colour is strongly saturated: rust-red and ember orange against wine, plum and violet, never greyed. This is a hand-painted 2D digital painting with soft brush texture inside every shape, not low-poly 3D and not flat vector. The fox is built from fairly large strokes that blend into similar values and reads as a solid, lit volume, with a few crisper marks as fur accents and sparse small detail. It has no fine strands, cross-hatching, airbrushed gradients or glossy render. The background is painted loosely with broad, soft-edged, rounded strokes, at lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261207-205015-a65d-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T20:52:31",
+      "action": "replaced",
+      "round": "20261207-205015-a65d",
+      "option": 1,
+      "backup": "20261207-205231.webp",
+      "prev_prompt": "A sly red fox beast with two dark curved horns rising between its tall ears, crouched low and stalking forward in three-quarter view toward the viewer. Its amber eyes glow and its mouth curls in a knowing grin. Three thick tails fan out behind it, the upper two tipped with glowing orange flame. One foreleg is raised, its wrist bound with a red cord, and that paw grips a coiled rope trailing down to a curved iron grappling hook on the ground. At the right stands a weathered wooden post with an iron ring and a carved red diamond rune. Behind is a dim forest of twisted dark trunks under a deep plum sky, and fallen rust leaves cover the ground. The vertical 2:3 portrait composition extends the scene with more dark branches and sky above and more leaf-strewn ground below. The light is low-key and comes mostly from the tail-flames and the eyes, with near-black pockets in the shadows. The palette is saturated rust-red and ember orange against wine, plum and violet. It is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. The fox is built from fairly large strokes that mostly blend into neighbours of similar value, so it reads as a solid, lit volume, with a few crisper broken marks only as accents in the fur and small detail kept sparse. There are no fine individual strands, no cross-hatching, no airbrushed gradients on the subject and no glossy render. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, at lower contrast and with less detail than the subject. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T19:02:35",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with soft brush texture visible inside every shape, not low-poly 3D and not flat vector. The subject is built from fairly large strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes; a face takes about a dozen strokes and a hand five or six. A few crisper, broken marks appear only as accents where a surface has texture, with calmer, more blended passages elsewhere and small detail kept sparse: no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy render. The picture is dark and low-key, with most of it sitting in deep shadow tones, true near-black in the darkest pockets, and highlights that reach only a moderate mid-light except for a few small hot orange-yellow glow accents. Colour is strongly saturated throughout, rich rust-reds and ember oranges set against deep plum, wine and violet shadows that are never greyed out. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, like the painted backdrop of a fantasy illustration, with no blur, haze or lens effects.",
+  "style_from": "6.webp",
+  "style_v": 8,
+  "prompt_v": 2
 }

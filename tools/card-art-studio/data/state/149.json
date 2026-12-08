@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-05T02:55:46",
+  "status_at": "2026-12-07T23:32:13",
   "rounds": [
+    {
+      "id": "20261207-233211-05bd",
+      "created": "2026-12-07T23:32:11",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-025341-b29b/1",
+      "zoom": 1.1,
+      "pan": [
+        0.4528,
+        0.645
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A single human forearm and clenched fist rise from the lower left into the centre of the frame, held out over the edge of a dark abyss at night. Set into the inner wrist is the gem from reference image 1: a small elongated amber crystal with a pointed tip, bound in thin dark bronze wire, now sunk flush into the skin. The wire is drawn through the flesh like rough stitches. It pours out a bright, strongly saturated amber glow that lights the fist and casts warm light a short way up the arm, where faint lines of light follow the veins. Behind, a vast chasm opens into blue-black depths with a faint cold violet shimmer far below, broken cliffs on either side and a lone ruined watchtower on the far rim. The lower quarter is a plain dark rock ledge. The mood is a quiet, restrained oath of power. Vertical 2:3 portrait composition.\n\nThis is a hand-painted 2D digital painting with soft, visible brush texture; not 3D, not flat vector, not photographic. On the arm, strokes stay visible but blend into neighbours of similar value, with crisp and soft edges, so forms read as solid, lit volumes. The hand is about a dozen strokes, with sparse detail and no fine strands, cross-hatching or glossy rendering. Values are very dark and low-key, with near-black, saturated blue-black darks that are never greyed. The background is painted loosely in broad, soft, rounded strokes blending into a few large, dark, low-contrast shapes. No text, no frame, no border.",
+      "images": [
+        "20261207-233211-05bd-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-025341-b29b",
       "created": "2026-12-05T02:54:07",
@@ -115,6 +141,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:32:13",
+      "action": "replaced",
+      "round": "20261207-233211-05bd",
+      "option": 1,
+      "backup": "20261207-233213.webp",
+      "prev_prompt": "A single human forearm and clenched fist rise from the lower left into the centre of the frame, held out over the edge of a dark abyss at night. Set into the inner wrist is the gem from reference image 1: a small elongated amber crystal with a pointed tip, bound in thin dark bronze wire, now sunk flush into the skin. The wire is drawn through the flesh like rough stitches. It pours out a bright, strongly saturated amber glow that lights the fist and casts warm light a short way up the arm, where faint lines of light follow the veins. Behind, a vast chasm opens into blue-black depths with a faint cold violet shimmer far below, broken cliffs on either side and a lone ruined watchtower on the far rim. The lower quarter is a plain dark rock ledge. The mood is a quiet, restrained oath of power. Vertical 2:3 portrait composition.\n\nThis is a hand-painted 2D digital painting with soft, visible brush texture; not 3D, not flat vector, not photographic. On the arm, strokes stay visible but blend into neighbours of similar value, with crisp and soft edges, so forms read as solid, lit volumes. The hand is about a dozen strokes, with sparse detail and no fine strands, cross-hatching or glossy rendering. Values are very dark and low-key, with near-black, saturated blue-black darks that are never greyed. The background is painted loosely in broad, soft, rounded strokes blending into a few large, dark, low-contrast shapes. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T02:55:46",
       "action": "replaced",

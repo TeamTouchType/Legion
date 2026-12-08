@@ -1,16 +1,62 @@
 {
   "id": 22,
-  "prompt": "Zorath, Shadow of the World, a colossal faceless god towering over a ruined realm, its pale ivory mask crowned by jagged black shard-spikes before a dark eclipse halo rimmed in cold white light. Several translucent, ghostly pale arms unfurl from its sides: one grips an enormous black greatsword, another raises a dark ringed orb, while a smaller orb and a star-shaped spear float nearby. Its vast cloak of black and ivory cascades downward, trimmed with abstract gold circular ornaments, and opens at the chest onto a swirling violet void around a black sphere. Below, gothic cathedral ruins and broken spires hang suspended amid drifting stone fragments over a shadowed plain. Dramatic backlighting, slate, bone and bronze tones with restrained deep violet as the magical accent, simpler darker ground in the lower quarter. Ominous, silent, godlike mood. Painterly digital fantasy illustration, faceted oil-paint brushwork, vertical 2:3 portrait composition, mask centred in the middle third. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T19:47:36",
-  "rounds": [],
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Zorath, Shadow of the World, a colossal faceless god towering over a ruined realm, its pale ivory mask crowned by jagged black shard-spikes before a dark eclipse halo rimmed in cold white light. Several translucent, ghostly pale arms unfurl from its sides: one grips an enormous black greatsword, another raises a dark ringed orb, while a smaller orb and a star-shaped spear float nearby. Its vast cloak of black and ivory cascades downward, trimmed with abstract gold circular ornaments, and opens at the chest onto a swirling violet void around a black sphere. Below, gothic cathedral ruins and broken spires hang suspended amid drifting stone fragments over a shadowed plain. Dramatic backlighting, slate, bone and bronze tones with restrained deep violet as the magical accent, simpler darker ground in the lower quarter. Ominous, silent, godlike mood. Painterly digital fantasy illustration, faceted oil-paint brushwork, vertical 2:3 portrait composition, mask centred in the middle third. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T21:41:22"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T21:41:22",
+  "rounds": [
+    {
+      "id": "20261207-213918-3bc8",
+      "created": "2026-12-07T21:39:36",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.8,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-213918-3bc8-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-213918-3bc8-1.png"
+      ],
+      "raw": [
+        "20261207-213918-3bc8-1-raw.png"
+      ],
+      "kept_diff": [
+        0.04
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T21:41:22",
+      "action": "replaced",
+      "round": "20261207-213918-3bc8",
+      "option": 1,
+      "backup": "20261207-214121.webp",
+      "prev_prompt": "Zorath, Shadow of the World, a colossal faceless god towering over a ruined realm, its pale ivory mask crowned by jagged black shard-spikes before a dark eclipse halo rimmed in cold white light. Several translucent, ghostly pale arms unfurl from its sides: one grips an enormous black greatsword, another raises a dark ringed orb, while a smaller orb and a star-shaped spear float nearby. Its vast cloak of black and ivory cascades downward, trimmed with abstract gold circular ornaments, and opens at the chest onto a swirling violet void around a black sphere. Below, gothic cathedral ruins and broken spires hang suspended amid drifting stone fragments over a shadowed plain. Dramatic backlighting, slate, bone and bronze tones with restrained deep violet as the magical accent, simpler darker ground in the lower quarter. Ominous, silent, godlike mood. Painterly digital fantasy illustration, faceted oil-paint brushwork, vertical 2:3 portrait composition, mask centred in the middle third. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T19:47:36",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "prompt_v": 2
 }

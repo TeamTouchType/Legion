@@ -4,8 +4,34 @@
   "prompt_source": "accepted option",
   "prompt_history": [],
   "status": "replaced",
-  "status_at": "2026-12-05T00:53:25",
+  "status_at": "2026-12-07T23:26:37",
   "rounds": [
+    {
+      "id": "20261207-232635-9c50",
+      "created": "2026-12-07T23:26:35",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-005108-4f3f/0",
+      "zoom": 1.15,
+      "pan": [
+        0.5478,
+        1.0
+      ],
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A plain wooden chest, about knee height, sits on the floor of a dim cellar storeroom, seen straight on at eye level and placed in the middle of the picture. Thick iron chains wrap it several times, crossing over the lid and held by four heavy padlocks. A thin violet light leaks from the keyhole and the seam under the lid. It is small and faint, and it casts a soft violet rim light along the chains and the chest's corners. One padlock lies snapped open on the floor beside the chest, the small telling detail. Behind it, a few stacked crates, a narrow stone stair rising into darkness and a small barred window with a hint of cold night are painted as large dim shapes. The lower quarter is plain, empty floor in shadow. The mood is quiet, ordinary and watchful, with nothing heroic in it.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The chest reads first as a solid, lit volume and only second as strokes. Most marks blend into neighbours of similar value, edges mix crisp and soft, and short broken strokes appear only as an accent on the wood grain. Detail is sparse and the strokes are fairly large. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy rendering.\n\nThe picture is dark and low-key, with near-black darks, deep indigo and navy shadows, and warm copper and amber on the lit edges, all in strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, in lower contrast and with less detail than the chest. It is never blurred or foggy.\n\nVertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261207-232635-9c50-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-005108-4f3f",
       "created": "2026-12-05T00:51:43",
@@ -34,6 +60,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:26:37",
+      "action": "replaced",
+      "round": "20261207-232635-9c50",
+      "option": 1,
+      "backup": "20261207-232637.webp",
+      "prev_prompt": "A plain wooden chest, about knee height, sits on the floor of a dim cellar storeroom, seen straight on at eye level and placed in the middle of the picture. Thick iron chains wrap it several times, crossing over the lid and held by four heavy padlocks. A thin violet light leaks from the keyhole and the seam under the lid. It is small and faint, and it casts a soft violet rim light along the chains and the chest's corners. One padlock lies snapped open on the floor beside the chest, the small telling detail. Behind it, a few stacked crates, a narrow stone stair rising into darkness and a small barred window with a hint of cold night are painted as large dim shapes. The lower quarter is plain, empty floor in shadow. The mood is quiet, ordinary and watchful, with nothing heroic in it.\n\nThis is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The chest reads first as a solid, lit volume and only second as strokes. Most marks blend into neighbours of similar value, edges mix crisp and soft, and short broken strokes appear only as an accent on the wood grain. Detail is sparse and the strokes are fairly large. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy rendering.\n\nThe picture is dark and low-key, with near-black darks, deep indigo and navy shadows, and warm copper and amber on the lit edges, all in strongly saturated colour. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently, in lower contrast and with less detail than the chest. It is never blurred or foggy.\n\nVertical 2:3 portrait composition. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T00:53:25",
       "action": "replaced",

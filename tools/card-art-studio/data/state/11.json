@@ -1,6 +1,6 @@
 {
   "id": 11,
-  "prompt": "A lynx-like beast with slate blue-grey and near-black fur, long black-tufted ears and two jagged copper horns stalks forward and slightly down toward the viewer, glaring with pale icy eyes, one heavy clawed forepaw gripping the edge of a dark rock ledge flecked with olive moss. Its fur is plain and unmarked, with no lightning, glow or markings anywhere on its body or around its horns, and its neck is bare with no collar or pendant. Behind it rise jagged grey mountain peaks with snow patches and a small dark pine under a turbulent indigo storm sky. The vertical 2:3 portrait composition keeps the beast centred, continues churning cloud above the horns and ears, and extends the mossy rock outcrop below. Cool blues, greys and near-black dominate, with pale cold highlights and copper accents only on the horns. The style uses flat, hard-edged angular shards like palette-knife strokes. Each fur clump is one pointed facet of flat colour, and the sky and rocks use streaky diagonal slabs of the same chunky mark-making. It has no fine individual hairs, smooth gradients, cross-hatching, photographic detail or glossy 3D rendering. The mood is tense and menacing. No text, no frame, no border.",
+  "prompt": "A lynx-like beast with slate blue-grey and silvery-grey fur darkening to near-black along its back and legs, long black-tufted ears and pale icy eyes, stalks forward and slightly down toward the viewer. One heavy clawed forepaw grips the edge of a dark rock ledge spotted with olive moss and a few rust-brown lichen patches. Its head is clean and hornless, with a rounded skull between the ears, a small red-brown nose, plain unmarked fur, and a bare neck with no collar. Far behind, on a lower ridge, a second smaller lynx silhouette watches, its hunting partner. Grey mountain peaks with snow patches, a small dark pine with a red-brown trunk and a dusky indigo storm sky fill the background, with cool pale light breaking through the clouds onto the beast's shoulders. The vertical 2:3 portrait composition keeps the beast centred and dominant, with a tense, menacing, watchful mood. A hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from lively mid-sized strokes that mostly blend into neighbours, so forms read first as solid, lit volumes. Slightly broken marks are an accent on the fur, with calmer passages on the face. Edges mix crisp and soft. There are no fine strands, no cross-hatching and no photographic detail. Values are low-key and contrasty, with near-black darks. The beast is painted in cool blue-greys against a deeper grey-blue sky, the foreground rock in near-black with olive moss, and the small copper and red-brown accents stay warm. The sky, mountains and distant ridge are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or fog. No text, no frame, no border.",
   "prompt_source": "accepted option",
   "prompt_history": [
     {
@@ -12,11 +12,39 @@
       "prompt": "A lynx-like storm beast with slate blue-grey fur, long black-tufted ears, two jagged copper horns and a crackling ring of white-blue lightning arcing between them stalks forward and slightly down toward the viewer. It glares with pale icy eyes, one heavy clawed forepaw gripping the edge of a dark mossy rock ledge. Glowing lightning-bolt markings run across its shoulder, flank and foreleg, and a frayed red cord collar hangs a small square copper pendant. Behind it rise jagged grey mountain peaks with patches of snow under a turbulent indigo storm sky. The image is a vertical 2:3 portrait composition: more churning cloud continues above the halo, and the rocky outcrop extends below. Cool blues, greys and near-black dominate, with hard electric-white highlights and small accents of rust red and copper. The style is built from flat, hard-edged angular shards, like palette-knife strokes. Each fur clump is one pointed facet of flat colour, with the same chunky mark-making in the sky and rocks. There are no fine individual hairs, no smooth gradients, no cross-hatching, no photographic detail and no glossy 3D rendering. The mood is tense and menacing. No text, no frame, no border.",
       "source": "described",
       "replaced_at": "2026-12-04T19:27:15"
+    },
+    {
+      "prompt": "A lynx-like beast with slate blue-grey and near-black fur, long black-tufted ears and two jagged copper horns stalks forward and slightly down toward the viewer, glaring with pale icy eyes, one heavy clawed forepaw gripping the edge of a dark rock ledge flecked with olive moss. Its fur is plain and unmarked, with no lightning, glow or markings anywhere on its body or around its horns, and its neck is bare with no collar or pendant. Behind it rise jagged grey mountain peaks with snow patches and a small dark pine under a turbulent indigo storm sky. The vertical 2:3 portrait composition keeps the beast centred, continues churning cloud above the horns and ears, and extends the mossy rock outcrop below. Cool blues, greys and near-black dominate, with pale cold highlights and copper accents only on the horns. The style uses flat, hard-edged angular shards like palette-knife strokes. Each fur clump is one pointed facet of flat colour, and the sky and rocks use streaky diagonal slabs of the same chunky mark-making. It has no fine individual hairs, smooth gradients, cross-hatching, photographic detail or glossy 3D rendering. The mood is tense and menacing. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-07T22:54:21"
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-04T19:27:15",
+  "status_at": "2026-12-07T22:54:21",
   "rounds": [
+    {
+      "id": "20261207-225307-b38e",
+      "created": "2026-12-07T22:53:46",
+      "mode": "change",
+      "notes": "Remove the horns",
+      "reference": "20261204-192540-3374/0",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261207-225307-b38e-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A lynx-like beast with slate blue-grey and silvery-grey fur darkening to near-black along its back and legs, long black-tufted ears and pale icy eyes, stalks forward and slightly down toward the viewer. One heavy clawed forepaw grips the edge of a dark rock ledge spotted with olive moss and a few rust-brown lichen patches. Its head is clean and hornless, with a rounded skull between the ears, a small red-brown nose, plain unmarked fur, and a bare neck with no collar. Far behind, on a lower ridge, a second smaller lynx silhouette watches, its hunting partner. Grey mountain peaks with snow patches, a small dark pine with a red-brown trunk and a dusky indigo storm sky fill the background, with cool pale light breaking through the clouds onto the beast's shoulders. The vertical 2:3 portrait composition keeps the beast centred and dominant, with a tense, menacing, watchful mood. A hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from lively mid-sized strokes that mostly blend into neighbours, so forms read first as solid, lit volumes. Slightly broken marks are an accent on the fur, with calmer passages on the face. Edges mix crisp and soft. There are no fine strands, no cross-hatching and no photographic detail. Values are low-key and contrasty, with near-black darks. The beast is painted in cool blue-greys against a deeper grey-blue sky, the foreground rock in near-black with olive moss, and the small copper and red-brown accents stay warm. The sky, mountains and distant ridge are painted loosely in broad, soft-edged, rounded strokes that blend gently, with lower contrast and no blur or fog. No text, no frame, no border.",
+      "images": [
+        "20261207-225307-b38e-1.png",
+        "20261207-225307-b38e-2.png",
+        "20261207-225307-b38e-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
     {
       "id": "20261204-192540-3374",
       "created": "2026-12-04T19:26:08",
@@ -105,6 +133,16 @@
   ],
   "history": [
     {
+      "at": "2026-12-07T22:54:21",
+      "action": "replaced",
+      "round": "20261207-225307-b38e",
+      "option": 3,
+      "backup": "20261207-225420.webp",
+      "prev_prompt": "A lynx-like beast with slate blue-grey and near-black fur, long black-tufted ears and two jagged copper horns stalks forward and slightly down toward the viewer, glaring with pale icy eyes, one heavy clawed forepaw gripping the edge of a dark rock ledge flecked with olive moss. Its fur is plain and unmarked, with no lightning, glow or markings anywhere on its body or around its horns, and its neck is bare with no collar or pendant. Behind it rise jagged grey mountain peaks with snow patches and a small dark pine under a turbulent indigo storm sky. The vertical 2:3 portrait composition keeps the beast centred, continues churning cloud above the horns and ears, and extends the mossy rock outcrop below. Cool blues, greys and near-black dominate, with pale cold highlights and copper accents only on the horns. The style uses flat, hard-edged angular shards like palette-knife strokes. Each fur clump is one pointed facet of flat colour, and the sky and rocks use streaky diagonal slabs of the same chunky mark-making. It has no fine individual hairs, smooth gradients, cross-hatching, photographic detail or glossy 3D rendering. The mood is tense and menacing. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
+    {
       "at": "2026-12-04T19:27:15",
       "action": "replaced",
       "round": "20261204-192540-3374",
@@ -116,5 +154,8 @@
     }
   ],
   "last_error": "",
-  "prompt_v": 2
+  "prompt_v": 2,
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape; not low-poly 3D, not flat vector, not a glossy 3D render. The subject is built from lively, mid-sized brush strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second. Broken, slightly angular marks are an accent on textured surfaces, with calmer, more blended passages on the face and larger planes, and edges that mix crisp and soft; a face is about a dozen strokes, small detail is sparse, and there are no fine individual strands, no cross-hatching and no photographic detail. Values are low-key and contrasty: most of the picture sits in deep blue mid-darks, the darkest accents are near-black, and only small highlights and glowing accents climb to a pale, near-white cyan, so the darks stay dark and the shadows are not lightened. The palette is about 95% cool and moderately saturated, with each part keeping its own colour: the subject in cool blue-greys and silvery greys against a deeper dusky grey-blue background, a near-black foreground with muted olive touches, small warm copper and red-brown accents that stay clearly warm, and bright electric cyan-white light used only as accents, with no all-over monochrome or grey wash and the subject never the same colour as what is behind it; the background and other quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and less detail than the subject, scene elements kept as a few large soft shapes, brush texture visible but soft and never angular, and no blur, bokeh, fog or lens effects.",
+  "style_from": "20261204-192714.webp",
+  "style_v": 9
 }

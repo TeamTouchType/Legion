@@ -47,12 +47,13 @@ const SEARCH_THROTTLE_MS := 120
 ## Off when the owner plays its own sound for a click (the deck builder's add sound).
 var click_sound: bool = true
 
-## The grid card (card-list.png: 206.3 x 291.6, the Gilt card's 764:1080) and the room around it for the
+## The grid card (card-list.png's 206.3 wide, the Gilt card's 2:3; E2 (owner, 7 Dec 2026): cards a bit taller,
+## 2:3, 291 px tall before) and the room around it for the
 ## hover lift and glow (the Collection fits six columns of larger cards to its width, CardListScreen.COLUMNS;
 ## the Add a card reward keeps this size, READABLE_W; the deck builder four). Cards are 20 px apart (the
 ## cells overhang them by CELL_PAD each side).
 const CARD_W := 206
-const CARD_H := 291
+const CARD_H := 309
 const CELL_PAD := 10
 const CELL_W := CARD_W + CELL_PAD * 2
 ## A paged grid's columns when the owner sets no fit_columns (deck-builder.png: 4 x 2 = 8 a page).
@@ -133,6 +134,13 @@ var selection_glow: int = SELECTION_AUTO
 const SELECTION_AUTO := 0
 const SELECTION_ON := 1
 const SELECTION_OFF := 2
+## Owner D1 (7 Dec 2026, third list: "Hide basic filter by default"): on, the browser starts with the Basic Units
+## hidden (the Collection, the deck builder): its category filter's defaults are every category but
+## BASIC_CATEGORY. The Filters popup's Basic toggle brings them back; Clear filters hides them again, and the
+## default does not count as a filter in use. Ignored with a pool (the Add a card reward lists its pool whole).
+## Set before build().
+var hide_basics: bool = false
+const BASIC_CATEGORY := "basic_unit"
 ## Off: a left click does nothing at all (the Collection, owner Q4: hover flips, right-click inspects).
 var click_selects: bool = true
 ## Columns the cells grow to fill (0: fixed CARD_W cards, as many columns as fit). A paged grid without
@@ -452,6 +460,23 @@ func set_query(text: String) -> void:
 	refresh()
 
 
+## True when this browser starts (and clears back to) the Basic Units hidden (D1: hide_basics, no pool).
+func hides_basics() -> bool:
+	return hide_basics and pool.is_empty()
+
+
+## The category filter's default ticks: every category key but BASIC_CATEGORY while hides_basics(), else null
+## (every category).
+func category_defaults() -> Variant:
+	if not hides_basics():
+		return null
+	var out: Array = []
+	for k in UIStyle.CATEGORY_NAMES:
+		if String(k) != BASIC_CATEGORY:
+			out.append(String(k))
+	return out
+
+
 ## True when this browser holds the transformation-only forms (include_transform_only, no pool).
 func lists_transform_only() -> bool:
 	return pool.is_empty() and include_transform_only
@@ -462,7 +487,8 @@ static func is_transform_only(id: int) -> bool:
 	return CardDB.has(id) and not CardDB.is_collectible(id)
 
 
-## Resets the search, every filter to its default ticks (all ticked; Transformed alone) and the sort.
+## Resets the search, every filter to its default ticks (all ticked; Transformed alone; every category but
+## Basic Units while hides_basics()) and the sort.
 func clear_filters() -> void:
 	search.text = ""
 	if search is GiltSearch:
@@ -862,7 +888,7 @@ func _build_filters() -> void:
 	var cats: Array = []
 	for k in UIStyle.CATEGORY_NAMES:
 		cats.append([UIStyle.CATEGORY_NAMES[k], k])
-	cat_filter = MultiFilter.new("All Categories", "categories", cats)
+	cat_filter = MultiFilter.new("All Categories", "categories", cats, category_defaults())
 	type_filter = MultiFilter.new("Any Type", "Types", _pairs(CardDB.ELEMENTS))
 	race_filter = MultiFilter.new("All Races", "Races", _pairs(CardDB.RACES))
 	cost_filter = MultiFilter.new("Any cost", "costs", COST_OPTIONS)

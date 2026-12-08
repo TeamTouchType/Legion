@@ -368,6 +368,9 @@ func test_sepukku_prevented_self_destroy_still_fuses_and_stays() -> void:
 	assert_str(TB.choose_uids(m, [warrior])).is_empty()
 	assert_str(TB.choose_uids(m, [fire])).is_empty()
 	CF.place(m, "Front row, column 2")
+	# D13 (owner feedback 2026-12-07c): Man's Best Friend is optional; its controller says Yes.
+	assert_int(int(m.pending.get("guard", -1))).is_equal(mbf)
+	assert_str(TB.choose(m, ["Yes"])).is_empty()
 	assert_bool(m.pending.is_empty()).override_failure_message(str(m.pending)).is_true()
 	assert_str(m.cards[sol]["zone"]).is_equal("unit")
 	assert_str(m.cards[sep]["zone"]).is_equal("unit")          # saved by Man's Best Friend

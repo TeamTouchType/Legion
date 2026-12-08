@@ -1,6 +1,6 @@
 {
   "id": 1,
-  "prompt": "A young hooded mage stands on a stormy coastline, seen from mid-thigh up, his body turned slightly to the right while his calm, watchful gaze looks off past the viewer's right. He has short dark hair, a slim, quiet face and a deep blue hooded robe with wide sleeves, cinched by a muted brown cloth sash. On the left, his right hand grips a tall, gnarled brown wooden staff whose knotted top rises past his head. His left hand cups a small swirling cyan orb of water magic at his waist. Behind him are a dark churning sea with pale surf, low dark rocks, distant cliffs on the right and a streaked night sky. This is a vertical 2:3 portrait composition. The existing picture stays unchanged in the middle; above it, more calm, streaked night sky continues, and below it, the robe falls toward his knees beside low dark rocks and pale surf. The image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. Broad, flat-ish strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones at the silhouette. A hand is five or six strokes and the face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The palette is low-key and saturated: deep blues and blue-greens with warm brown accents. Darks are near-black, and the orb is the only bright point. The background is painted with broad, soft-edged, rounded strokes, calm and lower in contrast, with no blur or fog. No text, no frame, no border.",
+  "prompt": "(FLUX Outpainting needs no prompt)",
   "prompt_source": "accepted option",
   "prompt_history": [
     {
@@ -12,11 +12,49 @@
       "prompt": "A young hooded mage stands at a stormy coastline, seen from the thighs up, body turned slightly to the right while his calm, watchful gaze looks off past the viewer's right. He has short dark hair, a slim, quiet face and a deep blue hooded robe with wide sleeves, cinched by a muted brown cloth sash. His right hand grips a tall, gnarled brown wooden staff that rises past his head, and his left hand cups a small swirling cyan orb of water magic at his waist. Behind him lie a dark churning sea with pale surf, low dark rocks, distant cliffs on the right and a heavy, streaked night sky. Vertical 2:3 portrait composition: the sky and the staff's top continue above, and the robe and rocky shore continue below. Hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. Broad strokes blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones at the silhouette. A hand is five or six strokes and the face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The palette is low-key and saturated, with deep blues and blue-greens and warm brown accents. Darks are near-black, and the orb is the only bright point. The background is loose, broad, soft-edged, rounded strokes, calm and lower in contrast, with no blur or fog. No text, no frame, no border.",
       "source": "described",
       "replaced_at": "2026-12-05T17:21:54"
+    },
+    {
+      "prompt": "A young hooded mage stands on a stormy coastline, seen from mid-thigh up, his body turned slightly to the right while his calm, watchful gaze looks off past the viewer's right. He has short dark hair, a slim, quiet face and a deep blue hooded robe with wide sleeves, cinched by a muted brown cloth sash. On the left, his right hand grips a tall, gnarled brown wooden staff whose knotted top rises past his head. His left hand cups a small swirling cyan orb of water magic at his waist. Behind him are a dark churning sea with pale surf, low dark rocks, distant cliffs on the right and a streaked night sky. This is a vertical 2:3 portrait composition. The existing picture stays unchanged in the middle; above it, more calm, streaked night sky continues, and below it, the robe falls toward his knees beside low dark rocks and pale surf. The image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. Broad, flat-ish strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones at the silhouette. A hand is five or six strokes and the face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The palette is low-key and saturated: deep blues and blue-greens with warm brown accents. Darks are near-black, and the orb is the only bright point. The background is painted with broad, soft-edged, rounded strokes, calm and lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "source": "accepted option",
+      "replaced_at": "2026-12-07T23:38:16"
+    },
+    {
+      "prompt": "A young hooded mage stands at a stormy coastline, seen from the thighs up, body turned slightly to the right while his calm, watchful gaze looks off past the viewer's right. He has short dark hair, a slim, quiet face and a deep blue hooded robe with wide sleeves, cinched by a muted brown cloth sash. His right hand grips a tall, gnarled brown wooden staff that rises past his head, and his left hand cups a small swirling cyan orb of water magic at his waist. Behind him lie a dark churning sea with pale surf, low dark rocks, distant cliffs on the right and a heavy, streaked night sky. Vertical 2:3 portrait composition: the sky and the staff's top continue above, and the robe and rocky shore continue below. Hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. Broad strokes blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones at the silhouette. A hand is five or six strokes and the face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The palette is low-key and saturated, with deep blues and blue-greens and warm brown accents. Darks are near-black, and the orb is the only bright point. The background is loose, broad, soft-edged, rounded strokes, calm and lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:40:09"
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T17:21:54",
+  "status_at": "2026-12-07T23:40:09",
   "rounds": [
+    {
+      "id": "20261207-233842-5cd8",
+      "created": "2026-12-07T23:39:34",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.75,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-233842-5cd8-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-233842-5cd8-1.png"
+      ],
+      "raw": [
+        "20261207-233842-5cd8-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172102-99d6",
       "created": "2026-12-05T17:21:39",
@@ -40,6 +78,29 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:40:09",
+      "action": "replaced",
+      "round": "20261207-233842-5cd8",
+      "option": 1,
+      "backup": "20261207-234009.webp",
+      "prev_prompt": "A young hooded mage stands at a stormy coastline, seen from the thighs up, body turned slightly to the right while his calm, watchful gaze looks off past the viewer's right. He has short dark hair, a slim, quiet face and a deep blue hooded robe with wide sleeves, cinched by a muted brown cloth sash. His right hand grips a tall, gnarled brown wooden staff that rises past his head, and his left hand cups a small swirling cyan orb of water magic at his waist. Behind him lie a dark churning sea with pale surf, low dark rocks, distant cliffs on the right and a heavy, streaked night sky. Vertical 2:3 portrait composition: the sky and the staff's top continue above, and the robe and rocky shore continue below. Hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. Broad strokes blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones at the silhouette. A hand is five or six strokes and the face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The palette is low-key and saturated, with deep blues and blue-greens and warm brown accents. Darks are near-black, and the orb is the only bright point. The background is loose, broad, soft-edged, rounded strokes, calm and lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-07T23:38:16",
+      "action": "restored",
+      "from": "20261205-172154.webp",
+      "backup": "20261207-233816.webp",
+      "prev_prompt": "A young hooded mage stands on a stormy coastline, seen from mid-thigh up, his body turned slightly to the right while his calm, watchful gaze looks off past the viewer's right. He has short dark hair, a slim, quiet face and a deep blue hooded robe with wide sleeves, cinched by a muted brown cloth sash. On the left, his right hand grips a tall, gnarled brown wooden staff whose knotted top rises past his head. His left hand cups a small swirling cyan orb of water magic at his waist. Behind him are a dark churning sea with pale surf, low dark rocks, distant cliffs on the right and a streaked night sky. This is a vertical 2:3 portrait composition. The existing picture stays unchanged in the middle; above it, more calm, streaked night sky continues, and below it, the robe falls toward his knees beside low dark rocks and pale surf. The image is a hand-painted 2D digital painting with soft brush texture visible inside every shape, not a 3D render and not flat vector art. Broad, flat-ish strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are mostly soft, with a few crisp ones at the silhouette. A hand is five or six strokes and the face about a dozen. Small detail is sparse, with no fine strands, no cross-hatching and no glossy rendering. The palette is low-key and saturated: deep blues and blue-greens with warm brown accents. Darks are near-black, and the orb is the only bright point. The background is painted with broad, soft-edged, rounded strokes, calm and lower in contrast, with no blur or fog. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-07T23:37:50",
+      "action": "accepted current"
+    },
     {
       "at": "2026-12-05T17:21:54",
       "action": "replaced",

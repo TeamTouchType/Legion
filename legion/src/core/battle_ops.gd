@@ -404,6 +404,21 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 	var dv: int = calc["dv"]
 	var defending_atk: bool = calc["defending_atk"]
 	var notes: Array = calc["notes"]
+	# D13: the units this battle would destroy; a Man's Best Friend's controller chooses first whether to use it
+	# (the defender's, then the attacker's), and the op then runs again from the top, nothing done yet.
+	var doomed := []
+	var doomed_vs := {}
+	if av > dv or (defending_atk and av == dv):
+		doomed.append(target)
+		doomed_vs[target] = snap_a
+	if defending_atk and av <= dv:
+		doomed.append(a)
+		doomed_vs[a] = snap_t
+	if ask_guards(f, doomed, "battle", doomed_vs) == R.WAIT:
+		return R.WAIT
+	var guards := take_guards(f)
+	var g_t := int(guards.get(target, -1))
+	var g_a := int(guards.get(a, -1))
 	var summary := "%s %d vs %s %s %d" % [name_of(a), av, name_of(target), "ATK" if defending_atk else "DEF", dv]
 	if notes:
 		summary += " (" + ", ".join(notes) + ")"
@@ -417,22 +432,22 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 		snap_a["dmg"] = av - dv
 	if defending_atk:
 		if av > dv:
-			destroy(target, "battle", a, p, snap_a)
+			destroy(target, "battle", a, p, snap_a, g_t)
 			if winner == -1:
 				if no_dmg:
 					add_log("%s's attacks do not inflict damage." % name_of(a))
 				else:
 					change_hp(q, -(av - dv), " (battle)")
 		elif av == dv:
-			destroy(target, "battle", a, p, snap_a)
-			destroy(a, "battle", target, q, snap_t)
+			destroy(target, "battle", a, p, snap_a, g_t)
+			destroy(a, "battle", target, q, snap_t, g_a)
 		else:
-			destroy(a, "battle", target, q, snap_t)
+			destroy(a, "battle", target, q, snap_t, g_a)
 			if winner == -1:
 				change_hp(p, -(dv - av), " (battle)")
 	else:
 		if av > dv:
-			destroy(target, "battle", a, p, snap_a)
+			destroy(target, "battle", a, p, snap_a, g_t)
 			# P-12: Pierce is consumed only when excess damage is actually applied to HP.
 			if pierce_before > 0 and winner == -1:
 				if no_dmg:

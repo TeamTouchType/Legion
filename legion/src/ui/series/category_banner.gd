@@ -2,8 +2,8 @@ class_name CategoryBanner
 extends Control
 ## A card category of "Draft a card" (reward-screen.png): a tall pointed pennant (140 x 400, the cloth cut
 ## to a point over its last 50 px) of dark leather washed from the top in the category's colour, a thin
-## gold edge and inner trim, the category's round icon chip, its name in Cinzel over a short rule in its
-## colour, a fan of three card backs and the number of cards offered. Hover (or keyboard focus) eases in a soft
+## gold edge and inner trim, the category's round icon chip and its name in Cinzel over a short rule in its
+## colour (owner, 8 Dec 2026: no fan of card backs, no "3 offers" count). Hover (or keyboard focus) eases in a soft
 ## glow in the category's colour where the drop shadow was (B31, owner 7 Dec 2026, second list; GiltBanner's
 ## shadow-to-tint glow), and eases it out again. The chosen banner has a pale gold edge, a stronger wash, the
 ## glow at full strength and a diamond at its foot. Click picks it; a double click (or Enter) drafts it at once.
@@ -157,9 +157,15 @@ func _draw() -> void:
 	# Icon chip (56 px, the type ring) at y 34.
 	var cc := Vector2(W / 2.0, 34.0 + 28.0)
 	GiltDraw.tex(self, Gilt.part("type_ring"), Rect2(cc - Vector2(28, 28), Vector2(56, 56)))
-	var icon := Gilt.icon(String(ICON.get(key, "layers")))
-	if icon != null:
-		draw_texture_rect(icon, Rect2(cc - Vector2(14, 14), Vector2(28, 28)), false, ICON_COL.get(key, Gilt.GOLD))
+	# The category's own icon in its own colours (owner, 8 Dec 2026; CardIcons.category); the tinted Gilt glyph
+	# only for a key with none.
+	var cat_tex := CardIcons.category(key)
+	if cat_tex != null:
+		draw_texture_rect(cat_tex, Rect2(cc - Vector2(14, 14), Vector2(28, 28)), false)
+	else:
+		var icon := Gilt.icon(String(ICON.get(key, "layers")))
+		if icon != null:
+			draw_texture_rect(icon, Rect2(cc - Vector2(14, 14), Vector2(28, 28)), false, ICON_COL.get(key, Gilt.GOLD))
 	# Name and its short rule.
 	var hf := Gilt.heading_font(2.5 if title.length() < 9 else 1.5)
 	var fs := 16 if title.length() < 9 else 14
@@ -168,12 +174,7 @@ func _draw() -> void:
 	GiltDraw.text_centered(self, hf, Rect2(0, ty, W, 22), title.to_upper(), fs, name_col)
 	var ry := ty + 22.0 + 14.0
 	draw_line(Vector2(W / 2.0 - 20.0, ry), Vector2(W / 2.0 + 20.0, ry), tint, 1.0, true)
-	# The fan of three card backs (80 x 76 box at x 30, y 226).
-	_fan(Vector2(30, 226))
-	# Offers count and, chosen, the foot diamond.
-	var lf := Gilt.label_font(1.5)
-	var oc := Gilt.GOLD_L if on else Gilt.DIM.lerp(Gilt.MUTED, _hover)
-	GiltDraw.text_centered(self, lf, Rect2(0, 318, W, 18), "%d offers" % offers, 13, oc, 0.0)
+	# Owner, 8 Dec 2026: no card-back fan and no offers count on the pennant; chosen, the foot diamond.
 	if on:
 		GiltDraw.diamond(self, Vector2(W / 2.0, 362.0), 16.0)
 
@@ -194,20 +195,3 @@ func _shadow(pts: PackedVector2Array, k: float) -> void:
 		var grow := GLOW_REACH * float(i) / GLOW_STEPS
 		for poly in Geometry2D.offset_polygon(pts, grow, Geometry2D.JOIN_ROUND):
 			draw_colored_polygon(poly, Color(glow, glow.a / GLOW_STEPS))
-
-
-## Three card backs fanned (-12, 0, +12 degrees) in the 80 x 76 box at `o`.
-func _fan(o: Vector2) -> void:
-	var specs := [[Vector2(10, 18), 12.0], [Vector2(26, 8), 0.0], [Vector2(42, 18), -12.0]]
-	var t := CardBack.texture()
-	for s in specs:
-		var at: Vector2 = o + (s[0] as Vector2)
-		var rot := deg_to_rad(float(s[1]))
-		draw_set_transform(at, rot, Vector2.ONE)
-		var r := Rect2(Vector2.ZERO, Vector2(40, 56))
-		GiltDraw.box(self, Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.45), Color.TRANSPARENT, 3.0)
-		GiltDraw.box(self, r, Color("0f0c0b"), Color.TRANSPARENT, 3.0)
-		if t != null:
-			GiltDraw.tex_cover(self, t, r.grow(-1.0), CardBack.style().get("tint", Color.WHITE))
-		GiltDraw.box(self, r, Color.TRANSPARENT, Color(0.831, 0.686, 0.416, 0.6), 3.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -10,8 +10,30 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-04T23:16:22",
+  "status_at": "2026-12-07T23:12:39",
   "rounds": [
+    {
+      "id": "20261207-231237-1173",
+      "created": "2026-12-07T23:12:37",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261204-230207-2b77/2",
+      "zoom": 1.3,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Waang, a lean young elemental warrior woman with dark blue hair in a messy topknot and a calm, focused face, stands in a wide, steady stance on a dark rock ledge, her legs encased to the knees in rough rock rising from the ledge. She wears layered, sleeveless wrapped robes in muted grey-beige with a brown sash and bound forearms. Each open palm holds a small glowing orange flame, a thin ring of pale blue water circles her waist, and small blue lightning sparks flicker from her eyes. Behind her rise a stormy blue sky, floating rock pillars and a distant waterfall, continuing upward into cloudy sky and downward into the ledge. Vertical 2:3 portrait composition. The picture is low-key and dark with a saturated, deep, cool palette and near-black shadows. Highlights stop at mid-light, and the flames, water and lightning give the only bright light with a soft local glow. It is a hand-painted 2D digital painting, not a 3D render, not flat vector. Medium, mostly blended strokes build solid, lit forms, with mixed crisp and soft edges, calm modelling on face and cloth, and no fine strands. The background is painted in broad, soft, rounded strokes blending into a few low-contrast shapes. No text, no frame, no border.",
+      "images": [
+        "20261207-231237-1173-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-230207-2b77",
       "created": "2026-12-04T23:02:32",
@@ -59,6 +81,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T23:12:39",
+      "action": "replaced",
+      "round": "20261207-231237-1173",
+      "option": 1,
+      "backup": "20261207-231239.webp",
+      "prev_prompt": "Waang, a lean young elemental warrior woman with dark blue hair in a messy topknot and a calm, focused face, stands in a wide, steady stance on a dark rock ledge, her legs encased to the knees in rough rock rising from the ledge. She wears layered, sleeveless wrapped robes in muted grey-beige with a brown sash and bound forearms. Each open palm holds a small glowing orange flame, a thin ring of pale blue water circles her waist, and small blue lightning sparks flicker from her eyes. Behind her rise a stormy blue sky, floating rock pillars and a distant waterfall, continuing upward into cloudy sky and downward into the ledge. Vertical 2:3 portrait composition. The picture is low-key and dark with a saturated, deep, cool palette and near-black shadows. Highlights stop at mid-light, and the flames, water and lightning give the only bright light with a soft local glow. It is a hand-painted 2D digital painting, not a 3D render, not flat vector. Medium, mostly blended strokes build solid, lit forms, with mixed crisp and soft edges, calm modelling on face and cloth, and no fine strands. The background is painted in broad, soft, rounded strokes blending into a few low-contrast shapes. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T23:16:22",
       "action": "replaced",

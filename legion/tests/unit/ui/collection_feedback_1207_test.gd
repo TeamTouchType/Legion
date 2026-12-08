@@ -182,7 +182,7 @@ func test_card_details_outside_a_game_show_no_base_line() -> void:
 	await _settle(2)
 	# Assert: ATK and DEF with their values, no "Base" line (the stats are the base outside a game).
 	var boxes := ins.details().find_children("*", "CardStatBox", true, false)
-	assert_int(boxes.size()).is_equal(2)
+	assert_int(boxes.size()).is_equal(3)   # ATK, DEF and the Cost box (owner D6, 7 Dec 2026)
 	for b in boxes:
 		assert_bool((b as CardStatBox).show_base).is_false()
 		assert_str((b as CardStatBox).note_text()).is_empty()

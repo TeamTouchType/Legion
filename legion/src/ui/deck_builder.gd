@@ -623,6 +623,7 @@ func _build_catalogue(row: HBoxContainer) -> void:
 	# 2026-12-03 batch 2 (owner FB-5): the transformation-only forms are listed while Transformed is
 	# ticked (the default), marked, view and inspect only: never added.
 	browser.include_transform_only = true
+	browser.hide_basics = true   # owner D1 (7 Dec 2026): Basic Units hidden until Basic is lit
 	browser.pips_mode = "deck"
 	browser.paged_rows = 2
 	# D8: the grid takes every pixel the thin deck panel leaves (CardBrowser fits its cells to it).

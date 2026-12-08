@@ -10,8 +10,30 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-04T20:30:09",
+  "status_at": "2026-12-07T22:56:37",
   "rounds": [
+    {
+      "id": "20261207-225636-f85c",
+      "created": "2026-12-07T22:56:36",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261204-202713-58b3/2",
+      "zoom": 1.15,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "The Lone Warrior, the same young man as The Sweeper (reference image 2): lean face, tousled dark hair, pointed elf ears and cracked brass goggles pushed up on his brow, now hollow-eyed with grief, his eyes faintly violet. He keeps the high-collared black coat, raven-head pauldron of violet-tipped feathers and torn violet sash, with a frayed ochre scrap of his old cloak knotted at one gloved wrist. He stands alone, blade angled low, violet shards splintering toward a glowing rune at right, dark violet veins creeping up his neck. Empty gothic ruins and one raven sit behind him. The vertical 2:3 portrait extends upward into sky and down to his coat hem and dark ground. The mood is bereaved and menacing. Hand-painted 2D digital painting of angular, knife-like strokes with crisp edges and dry brush texture, not low-poly 3D, not flat vector. On the figure the strokes are small sharp planes: a face about a dozen, a hand five or six, hair a few jagged clumps, with sparse detail. Sky and background are much larger, calmer slate-blue diagonal slabs, restful, never fractured or tiled. Ground fades into broad dark strokes. Low-key and contrasty with near-black darks; cold indigo and steel blue, and violet is the only luminous light. No fur strands, no cross-hatching, no smooth gradients, no glossy sheen. No text, no frame, no border.",
+      "images": [
+        "20261207-225636-f85c-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-202713-58b3",
       "created": "2026-12-04T20:28:09",
@@ -38,6 +60,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T22:56:37",
+      "action": "replaced",
+      "round": "20261207-225636-f85c",
+      "option": 1,
+      "backup": "20261207-225637.webp",
+      "prev_prompt": "The Lone Warrior, the same young man as The Sweeper (reference image 2): lean face, tousled dark hair, pointed elf ears and cracked brass goggles pushed up on his brow, now hollow-eyed with grief, his eyes faintly violet. He keeps the high-collared black coat, raven-head pauldron of violet-tipped feathers and torn violet sash, with a frayed ochre scrap of his old cloak knotted at one gloved wrist. He stands alone, blade angled low, violet shards splintering toward a glowing rune at right, dark violet veins creeping up his neck. Empty gothic ruins and one raven sit behind him. The vertical 2:3 portrait extends upward into sky and down to his coat hem and dark ground. The mood is bereaved and menacing. Hand-painted 2D digital painting of angular, knife-like strokes with crisp edges and dry brush texture, not low-poly 3D, not flat vector. On the figure the strokes are small sharp planes: a face about a dozen, a hand five or six, hair a few jagged clumps, with sparse detail. Sky and background are much larger, calmer slate-blue diagonal slabs, restful, never fractured or tiled. Ground fades into broad dark strokes. Low-key and contrasty with near-black darks; cold indigo and steel blue, and violet is the only luminous light. No fur strands, no cross-hatching, no smooth gradients, no glossy sheen. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T20:30:09",
       "action": "replaced",

@@ -1,16 +1,81 @@
 {
   "id": 186,
-  "prompt": "",
-  "prompt_source": "",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-05T00:55:31",
-  "rounds": [],
+  "prompt": "A slender bronze dragon stands upright on the rim of a round stone basin of dark green water, its long body in three-quarter profile facing right, head raised on a curving neck with swept-back horns and a calm, watchful eye. Its olive-gold wings arch back, its long tail curls down over the basin's edge, and both forelimbs cradle a softly glowing orb of warm yellow light blending into deep violet. The orb is a plain sphere of swirling colour with nothing recognisable inside, and it is held alone, attached to nothing. At the right a dark stone pillar rises with a small green-and-gold amulet hanging still on its cord. At the left a ruined stone archway holds a small brazier fire. Behind, slate-blue cliffs, olive greenery and a distant ruined tower rise under a dusky cyan sky. The vertical 2:3 portrait composition continues above into more sky and ruins, and below into the basin's carved stone base and dark ivy.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), in which the subject reads first as a solid, lit volume and the strokes second. Strokes are visible and fairly large, a claw being five or six of them, but most blend into neighbours of similar value and colour. Small, slightly angular marks appear only as an accent on the scales, with calmer, more blended passages on the cream throat and belly, the wings and the stone. Edges are a mix of crisp and soft, and small detail is sparse. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render.\n\nThe picture is dark and low-key, with near-black darks in the recesses and strong contrast against a few warm highlights reaching only pale cream, in moderately saturated colour that never greys out. The dragon carries warm copper, orange and rust-red with cream light planes. The background holds cool slate blue, dusky cyan and muted dark olive. The orb adds pale yellow and violet, and the brazier adds a touch of fiery orange, so no single cast covers the picture. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently at lower contrast and with less detail than the dragon, with soft visible brush texture and no blur, bokeh or fog.\n\nThe mood is quiet, arcane and dignified. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A slender bronze dragon stands upright on the rim of a round stone basin of dark green water, its long body in three-quarter profile facing right, head raised on a curving neck with swept-back horns and a calm, watchful eye. Its wings arch back in olive-gold membranes, its long tail curls down over the basin's edge, and both forelimbs cradle a glowing pale yellow orb from which a thin thread of light runs to a green-and-gold diamond amulet hanging on a cord from a dark stone pillar at the right. At the left, a ruined stone archway holds a small brazier fire. Behind, slate-blue cliffs, olive greenery and a distant ruined tower rise under a dusky cyan sky. The vertical 2:3 portrait composition continues above into more sky and ruins and below into the basin's carved stone base and dark ivy.\n\nHand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), in which the subject reads first as a solid, lit volume and the strokes second: strokes are visible and fairly large, a claw being five or six of them, but most blend into neighbours of similar value and colour, with small, slightly angular marks only as an accent on the scales, and calmer, more blended passages on the cream throat and belly, the wing membranes and the stone. Edges are a mix of crisp and soft, and small detail is sparse; there are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, with near-black darks in the recesses and strong contrast against a few warm highlights reaching only pale cream, in moderately saturated colour that never greys out. The dragon carries warm copper, orange and rust-red scales with cream light planes; the background holds cool slate blue, dusky cyan and muted dark olive; the orb adds glowing pale yellow and the brazier a touch of fiery orange, so no single cast covers the picture. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently at lower contrast and with less detail, with soft visible brush texture and no blur, bokeh or fog. The mood is quiet, arcane and dignified. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T22:40:53"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:40:53",
+  "rounds": [
+    {
+      "id": "20261207-221925-9161",
+      "created": "2026-12-07T22:19:25",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261207-221330-a6d9/1",
+      "zoom": 1.25,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A slender bronze dragon stands upright on the rim of a round stone basin of dark green water, its long body in three-quarter profile facing right, head raised on a curving neck with swept-back horns and a calm, watchful eye. Its olive-gold wings arch back, its long tail curls down over the basin's edge, and both forelimbs cradle a softly glowing orb of warm yellow light blending into deep violet. The orb is a plain sphere of swirling colour with nothing recognisable inside, and it is held alone, attached to nothing. At the right a dark stone pillar rises with a small green-and-gold amulet hanging still on its cord. At the left a ruined stone archway holds a small brazier fire. Behind, slate-blue cliffs, olive greenery and a distant ruined tower rise under a dusky cyan sky. The vertical 2:3 portrait composition continues above into more sky and ruins, and below into the basin's carved stone base and dark ivy.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), in which the subject reads first as a solid, lit volume and the strokes second. Strokes are visible and fairly large, a claw being five or six of them, but most blend into neighbours of similar value and colour. Small, slightly angular marks appear only as an accent on the scales, with calmer, more blended passages on the cream throat and belly, the wings and the stone. Edges are a mix of crisp and soft, and small detail is sparse. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render.\n\nThe picture is dark and low-key, with near-black darks in the recesses and strong contrast against a few warm highlights reaching only pale cream, in moderately saturated colour that never greys out. The dragon carries warm copper, orange and rust-red with cream light planes. The background holds cool slate blue, dusky cyan and muted dark olive. The orb adds pale yellow and violet, and the brazier adds a touch of fiery orange, so no single cast covers the picture. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently at lower contrast and with less detail than the dragon, with soft visible brush texture and no blur, bokeh or fog.\n\nThe mood is quiet, arcane and dignified. No text, no frame, no border.",
+      "images": [
+        "20261207-221925-9161-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-221330-a6d9",
+      "created": "2026-12-07T22:14:17",
+      "mode": "change",
+      "notes": "the ball he's holding should be yellow and purple, and you should not be able to make out beasts/animals/anything within it, also the ball should not be connected to anything, remove that glowing thread",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261207-221330-a6d9-ref.png",
+      "style_ref": true,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A slender bronze dragon stands upright on the rim of a round stone basin of dark green water, its long body in three-quarter profile facing right, head raised on a curving neck with swept-back horns and a calm, watchful eye. Its olive-gold wings arch back, its long tail curls down over the basin's edge, and both forelimbs cradle a softly glowing orb of warm yellow light blending into deep violet. The orb is a plain sphere of swirling colour with nothing recognisable inside, and it is held alone, attached to nothing. At the right a dark stone pillar rises with a small green-and-gold amulet hanging still on its cord. At the left a ruined stone archway holds a small brazier fire. Behind, slate-blue cliffs, olive greenery and a distant ruined tower rise under a dusky cyan sky. The vertical 2:3 portrait composition continues above into more sky and ruins, and below into the basin's carved stone base and dark ivy.\n\nThe image is a hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), in which the subject reads first as a solid, lit volume and the strokes second. Strokes are visible and fairly large, a claw being five or six of them, but most blend into neighbours of similar value and colour. Small, slightly angular marks appear only as an accent on the scales, with calmer, more blended passages on the cream throat and belly, the wings and the stone. Edges are a mix of crisp and soft, and small detail is sparse. There are no fine strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render.\n\nThe picture is dark and low-key, with near-black darks in the recesses and strong contrast against a few warm highlights reaching only pale cream, in moderately saturated colour that never greys out. The dragon carries warm copper, orange and rust-red with cream light planes. The background holds cool slate blue, dusky cyan and muted dark olive. The orb adds pale yellow and violet, and the brazier adds a touch of fiery orange, so no single cast covers the picture. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently at lower contrast and with less detail than the dragon, with soft visible brush texture and no blur, bokeh or fog.\n\nThe mood is quiet, arcane and dignified. No text, no frame, no border.",
+      "images": [
+        "20261207-221330-a6d9-1.png",
+        "20261207-221330-a6d9-2.png",
+        "20261207-221330-a6d9-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:40:53",
+      "action": "replaced",
+      "round": "20261207-221925-9161",
+      "option": 1,
+      "backup": "20261207-224052.webp",
+      "prev_prompt": "A slender bronze dragon stands upright on the rim of a round stone basin of dark green water, its long body in three-quarter profile facing right, head raised on a curving neck with swept-back horns and a calm, watchful eye. Its wings arch back in olive-gold membranes, its long tail curls down over the basin's edge, and both forelimbs cradle a glowing pale yellow orb from which a thin thread of light runs to a green-and-gold diamond amulet hanging on a cord from a dark stone pillar at the right. At the left, a ruined stone archway holds a small brazier fire. Behind, slate-blue cliffs, olive greenery and a distant ruined tower rise under a dusky cyan sky. The vertical 2:3 portrait composition continues above into more sky and ruins and below into the basin's carved stone base and dark ivy.\n\nHand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), in which the subject reads first as a solid, lit volume and the strokes second: strokes are visible and fairly large, a claw being five or six of them, but most blend into neighbours of similar value and colour, with small, slightly angular marks only as an accent on the scales, and calmer, more blended passages on the cream throat and belly, the wing membranes and the stone. Edges are a mix of crisp and soft, and small detail is sparse; there are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, with near-black darks in the recesses and strong contrast against a few warm highlights reaching only pale cream, in moderately saturated colour that never greys out. The dragon carries warm copper, orange and rust-red scales with cream light planes; the background holds cool slate blue, dusky cyan and muted dark olive; the orb adds glowing pale yellow and the brazier a touch of fiery orange, so no single cast covers the picture. The background is painted loosely with broad, soft-edged, rounded strokes that blend gently at lower contrast and with less detail, with soft visible brush texture and no blur, bokeh or fog. The mood is quiet, arcane and dignified. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T00:55:31",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "Hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), in which the subject reads first as a solid, lit volume and the strokes second: strokes are visible and fairly large, a hand being five or six of them, but most blend into neighbours of similar value and colour, with small, slightly angular marks only as an accent where a surface has texture, and calmer, more blended passages on smooth areas. Edges are a mix of crisp and soft, and small detail is sparse; there are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, with most of the image in deep shadow tones, near-black darks in the recesses, strong contrast against a few warm highlights that reach only a pale cream, and moderately saturated colour that never greys out. Colour stays distinct between parts and the overall balance is mostly warm with a clear cool counterpart: the subject carries warm copper, orange and rust-red with cream light planes, the background holds cool slate blue and dusky cyan with muted dark olive, and small accents add a glowing pale yellow and a touch of fiery orange, so the subject never matches what is behind it and no single cast covers the picture. The background and every large quiet area are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other at lower contrast and with less detail than the subject, any scenery in it rendered as a few large soft shapes, with soft visible brush texture and no blur, bokeh, fog or lens effects.",
+  "style_from": "186.webp",
+  "style_v": 9,
+  "prompt_v": 2
 }

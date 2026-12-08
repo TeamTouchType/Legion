@@ -78,6 +78,8 @@ func order_no(opt: int) -> int:
 ## Left click: answers my pending choice when the card/zone is one of its options; otherwise
 ## click-selects the card (F02-01) — details pinned, and for my own card while nothing is
 ## pending, its legal action buttons. Clicking the selected card again deselects it.
+## D4 (owner, 7 Dec 2026): a click on the field, left or right, never cancels or declines my pending
+## choice (an empty zone, the bare table, a card that answers nothing); only Esc and Cancel do.
 func on_widget_pressed(w: CardWidget) -> void:
 	if gs.game_ending():
 		return   # J9: the kill was made; no further action, selection or skip
@@ -110,14 +112,21 @@ func on_widget_pressed(w: CardWidget) -> void:
 	var uid: int = w.view["uid"]
 	if uid == gs.selected_uid and gs.row_open:
 		deselect()
-		Sfx.play("cancel")
+		if not _choice_pending():
+			Sfx.play("cancel")   # D4: with my choice up, the cancel cue would read as the choice cancelled
 		return
 	select(uid)
 
 
+## D4: true while a choice of mine is waiting for my answer.
+func _choice_pending() -> bool:
+	var pd := gs.pending()
+	return not pd.is_empty() and bool(pd.get("mine", false))
+
+
 ## Right click on a card opens the read-only inspection (F03-01); it never selects, targets,
 ## plays or cancels. A hidden/face-down card does nothing; an empty zone is empty space and
-## cancels like Esc.
+## closes / clears like Esc, but keeps my pending choice (D4).
 func on_widget_right(w: CardWidget) -> void:
 	if gs.game_ending():
 		return
@@ -125,7 +134,7 @@ func on_widget_right(w: CardWidget) -> void:
 		return
 	if w.view.get("hidden", false):
 		return
-	cancel()
+	cancel(false, true)
 
 
 ## Click-selects a visible card: details pinned; the action row opens for my own card.
@@ -312,12 +321,16 @@ static func skip_option(pd: Dictionary) -> int:
 
 ## Esc / right-click: close popups, cancel a cancellable prompt, otherwise unpin and clear the
 ## hover. Returns true when it closed or cancelled something. `skip` (F11, Esc): a choice that can be
-## declined (Skip, No, Pass) is answered with that, rather than cancelled.
-func cancel(skip: bool = false) -> bool:
+## declined (Skip, No, Pass) is answered with that, rather than cancelled. `keep_choice` (D4, a
+## right-click on the field): popups still close and the selection clears, but my pending choice stays.
+func cancel(skip: bool = false, keep_choice: bool = false) -> bool:
 	var menu := gs.menu
 	var details := gs.details
 	# F22: closing a screen-level panel (inspector, dialog, menu, pile, settings) is a "back".
 	if gs.inspect.close_top():
+		return _went_back()
+	# D3 (owner, 7 Dec 2026): the big list of the choice's cards closes; the choice itself stays.
+	if gs.prompt.close_options():
 		return _went_back()
 	if details.close_method_picker():   # F04 Fusion-method picker
 		return _went_back()
@@ -345,6 +358,8 @@ func cancel(skip: bool = false) -> bool:
 		return true
 	var did := false
 	var pd := gs.pending()
+	if keep_choice and _choice_pending():
+		pd = {}
 	var skip_i := skip_option(pd) if skip else -1
 	if skip_i != -1 and not answered() and int(pd.get("max", 1)) <= 1:
 		gs.multi = []

@@ -606,8 +606,8 @@ class DeckPanel extends GiltPanel:
 	## The description of saved deck `deck_name` was confirmed as `text`.
 	signal description_committed(deck_name: String, text: String)
 
-	## Size of a fanned card (the Gilt card's aspect).
-	const FAN_CARD := Vector2(140, 197.9)
+	## Size of a fanned card (the Gilt card's aspect). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (140 x 197.9 before).
+	const FAN_CARD := Vector2(140, 210)
 	## The fanned cards by slot (left, right, middle): offset from the centred card and turn, at rest and
 	## splayed (DL4: hovering spreads them a little and lifts the middle one).
 	const FAN_REST := [[Vector2(-73, 16), -7.0], [Vector2(73, 0), 7.0], [Vector2(0, 2), 0.0]]

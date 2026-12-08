@@ -1,11 +1,45 @@
 {
   "id": 119,
-  "prompt": "A small, thin goblin-like monster stands alone on rocky ground, facing the viewer with a wary, guarded look. It has a bald, rounded head, very large pointed ears with rust-orange insides, amber-orange eyes, and both hands clutched together at its chest. Its ragged dark tunic has a torn hem, a rust-orange sash is knotted at the waist, and its bare legs end in clawed feet. Behind it rise sloping cave walls and cliffs. The scene continues upward into more dim rock above the head and downward into more uneven ground below the feet, making a vertical 2:3 portrait composition. Dim amber light rakes across the creature from one side, and the mood is quiet and tense. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from broad, flat-ish strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. There are a few crisp silhouette edges and a lightly broken touch on the cloth. Detail is sparse: the face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key: deep charcoal and grey-brown with near-black darks, soft muted ochre-gold highlights and one rust-orange accent. The background and ground are painted loosely in broad, soft, rounded strokes of slate grey and dull ochre that blend gently, with lower contrast, never blurred. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "",
-  "status_at": "",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A small, thin goblin-like monster stands alone on rocky ground, facing the viewer with a wary, guarded look. It has a bald, rounded head, very large pointed ears with rust-orange insides, amber-orange eyes, and both hands clutched together at its chest. Its ragged dark tunic has a torn hem, a rust-orange sash is knotted at the waist, and its bare legs end in clawed feet. Behind it rise sloping cave walls and cliffs. The scene continues upward into more dim rock above the head and downward into more uneven ground below the feet, making a vertical 2:3 portrait composition. Dim amber light rakes across the creature from one side, and the mood is quiet and tense. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from broad, flat-ish strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. There are a few crisp silhouette edges and a lightly broken touch on the cloth. Detail is sparse: the face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key: deep charcoal and grey-brown with near-black darks, soft muted ochre-gold highlights and one rust-orange accent. The background and ground are painted loosely in broad, soft, rounded strokes of slate grey and dull ochre that blend gently, with lower contrast, never blurred. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T23:53:25"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T23:53:25",
   "rounds": [
+    {
+      "id": "20261207-235232-8ad4",
+      "created": "2026-12-07T23:52:51",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.85,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-235232-8ad4-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-235232-8ad4-1.png"
+      ],
+      "raw": [
+        "20261207-235232-8ad4-1-raw.png"
+      ],
+      "kept_diff": [
+        0.03
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-172356-8d19",
       "created": "2026-12-05T17:24:35",
@@ -29,7 +63,18 @@
       "size": "1000x1500"
     }
   ],
-  "history": [],
+  "history": [
+    {
+      "at": "2026-12-07T23:53:25",
+      "action": "replaced",
+      "round": "20261207-235232-8ad4",
+      "option": 1,
+      "backup": "20261207-235325.webp",
+      "prev_prompt": "A small, thin goblin-like monster stands alone on rocky ground, facing the viewer with a wary, guarded look. It has a bald, rounded head, very large pointed ears with rust-orange insides, amber-orange eyes, and both hands clutched together at its chest. Its ragged dark tunic has a torn hem, a rust-orange sash is knotted at the waist, and its bare legs end in clawed feet. Behind it rise sloping cave walls and cliffs. The scene continues upward into more dim rock above the head and downward into more uneven ground below the feet, making a vertical 2:3 portrait composition. Dim amber light rakes across the creature from one side, and the mood is quiet and tense. This is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector. The subject is built from broad, flat-ish strokes that mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. There are a few crisp silhouette edges and a lightly broken touch on the cloth. Detail is sparse: the face is about a dozen strokes and a hand five or six, with no fine strands, no cross-hatching, no photographic detail and no glossy render. The palette is dark and low-key: deep charcoal and grey-brown with near-black darks, soft muted ochre-gold highlights and one rust-orange accent. The background and ground are painted loosely in broad, soft, rounded strokes of slate grey and dull ochre that blend gently, with lower contrast, never blurred. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    }
+  ],
   "last_error": "",
   "style": "A hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D and not flat vector: the subject is built from broad, flat-ish brush strokes that mostly blend into neighbours of similar value and colour, so forms read first as solid, lit volumes and the strokes second, with only a few crisp edges at the silhouette and a slightly more broken, angular touch kept as a light accent where a surface has texture. Detail is sparse and the strokes are large against the whole picture: a face is about a dozen strokes, a hand five or six, with no fine individual strands, no cross-hatching, no photographic detail and no glossy 3D rendering. The picture is dark and low-key, mostly deep charcoal and warm grey-brown midtones with darks falling close to black, and the brightest passages reach only a soft mid-light in muted ochre-gold rather than white, giving moderate contrast. Colour is muted and earthy overall, with one small, more saturated warm rust-orange accent and dim amber-tinted light raking across the subject from one side. The background and open ground are painted loosely with broad, soft-edged, rounded strokes of slate grey and dull ochre that blend gently into each other, calmer, lower in contrast and less detailed than the subject, like the painted backdrop of a fantasy illustration, with the brush texture visible and soft and never blurred, photographic or misted.",
   "style_from": "119.webp",

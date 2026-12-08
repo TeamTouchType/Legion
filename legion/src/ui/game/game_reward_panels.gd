@@ -7,8 +7,8 @@ extends RefCounted
 ## rewards under BASIC UNITS, the picks left as gold gems at the foot); the open reward in the centre (the
 ## last game's result, the reward's gilded title, the series score, the reward's content and a footer of
 ## View deck, Skip / Finish and the reward's action); "THE SERIES" at the right (dial, both players' status,
-## the games played and the next one, the rewards chosen so far as small cards with a badge for each change,
-## O28).
+## the rewards chosen so far as cards two across with a badge for each change, O28; owner 8 Dec 2026: no games
+## list).
 ##
 ## Centre content per reward: Draft a card = the five category banners (a click drafts one), then (the offer
 ## pending) its three cards in the banners' place (RW1, owner 7 Dec 2026: no separate page); Add a card = the
@@ -30,11 +30,11 @@ const FOOTER_BUTTON_H := 48.0
 ## Add a card reward; the grid scrolls).
 const DECK_CARD := Vector2(CardBrowser.READABLE_W, CardBrowser.READABLE_W / GiltCardFace.ASPECT)
 const DECK_CARD_COMPACT := DECK_CARD
-## The upgrade roll: seal size and the width of one choice; the copy's card.
+## The upgrade roll: seal size and the width of one choice; the copy's card (E2 (owner, 7 Dec 2026): cards a bit taller, 2:3; 206.3 x 291.6 before).
 const STAMP_PX := 112.0
 const STAMP_PX_COMPACT := 90.0
 const STAMP_CHOICE_W := 148.0
-const ROLL_CARD := Vector2(206.3, 291.6)
+const ROLL_CARD := Vector2(206.3, 309.45)
 ## Seconds the other offered cards take to fade once one is claimed.
 const COLLAPSE_TIME := 0.24
 ## Draft a card (RW1, owner 7 Dec 2026): the banners' pane height (the room over them and the banner), so the
@@ -523,11 +523,21 @@ func _series_side(r: Dictionary) -> SeriesPanel:
 		sp.players[1].set_status("Done", "circle-check", Gilt.GOOD, "ReadyTick")
 	else:
 		sp.players[1].set_status("Picking rewards", "loader")
-	ov.fill_games(sp.add_section("Games"))
+	# Owner, 8 Dec 2026: no Games list here (the dial and the scores already show the series); the chosen rewards
+	# take the panel's free height, two cards across, scrolling when there are more.
 	var taken: Array = r.get("taken", [])
 	if not taken.is_empty():
-		var list := sp.add_section("Chosen")
-		list.add_child(chosen_cards(taken))
+		var sec := GiltSection.new("Chosen", 13)
+		sec.name = "SectionChosen"
+		sp.add_item(sec)
+		var sc := SmoothScroll.new()
+		sc.name = "ChosenScroll"
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.mouse_filter = Control.MOUSE_FILTER_PASS
+		sp.add_fill(sc)
+		var flow := chosen_cards(taken)
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(flow)
 	return sp
 
 
@@ -543,7 +553,7 @@ func chosen_cards(taken: Array) -> HFlowContainer:
 		_ledger_seen = 0
 	var fresh := 0
 	for i in taken.size():
-		var c := ChosenReward.new(String(taken[i]))
+		var c := ChosenReward.new(String(taken[i]), CHOSEN_CARD)
 		c.name = "Chosen%d" % i
 		if gs != null:
 			c.inspected.connect(gs.inspect.inspect_widget)
@@ -555,8 +565,11 @@ func chosen_cards(taken: Array) -> HFlowContainer:
 	return flow
 
 
-## The chosen rewards' small cards: the gaps between them (4 to a row in the series panel).
-const CHOSEN_GAP := Vector2i(5, 8)
+## The chosen rewards' cards: the gaps between them and the card's size, two to a row filling the series panel's
+## width (owner, 8 Dec 2026; each entry is its card plus the badge's overhang, ChosenReward).
+const CHOSEN_GAP := Vector2i(10, 12)
+## (SeriesPanel.INNER_W 284 - gap 10) / 2 - the badge's 7 px overhang = 130 wide, 2:3.
+const CHOSEN_CARD := Vector2(130, 195)
 
 
 ## Kept for older callers: the rewards chosen so far as chips (icon in the reward's colour and the card; the full
@@ -1070,7 +1083,7 @@ func _deck_cell(g: Dictionary, sz: Vector2, ok: bool) -> Control:
 	return cell
 
 
-## The picked copy's cell lights (its card's selected halo).
+## The picked copy's cell glows (DeckCell: the card list's selection glow, D5).
 func _mark_grid() -> void:
 	for k in _grid_cells:
 		var c: DeckCell = _grid_cells[k]
@@ -1078,19 +1091,26 @@ func _mark_grid() -> void:
 			c.selected = k == _sel
 
 
-## A deck grid cell: the card at the top, the copies' pips under it; the picked one is marked as a selected
-## card (owner, 6 Dec 2026: the CardWidget's thin bright halo, no wide glow of its own).
+## A deck grid cell: the card at the top, the copies' pips under it; the picked one glows. Owner D5 (7 Dec 2026,
+## third list: "the glow, not the pulsing corners"): the card list's selection glow (CardBrowser.SelGlow, the
+## Add a card pick's warm halo) behind the card, not the CardWidget's selected corner brackets.
 class DeckCell extends Control:
 	var card: CardWidget
 	var pips: GiltPips
+	## The selection glow (shown while `selected`), laid on the card's rect.
+	var glow: CardBrowser.SelGlow
 	var selected := false:
 		set(v):
 			selected = v
-			if card != null:
-				card.set_marks(false, v)
+			if glow != null:
+				glow.selected = v
+				glow.sync()
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_PASS
+		glow = CardBrowser.SelGlow.new()
+		glow.name = "SelectGlow"
+		add_child(glow)
 		resized.connect(_layout)
 
 	func _notification(what: int) -> void:
@@ -1101,6 +1121,9 @@ class DeckCell extends Control:
 		if card != null:
 			card.size = card.custom_minimum_size
 			card.position = Vector2((size.x - card.size.x) / 2.0, 0)
+			if glow != null:
+				glow.position = card.position
+				glow.size = card.size
 		if pips != null:
 			pips.size = pips.custom_minimum_size
 			pips.position = Vector2((size.x - pips.size.x) / 2.0, size.y - pips.size.y)

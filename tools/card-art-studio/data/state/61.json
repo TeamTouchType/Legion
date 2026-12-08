@@ -1,16 +1,82 @@
 {
   "id": 61,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "A towering paladin in golden plate armour stands on a windswept mountain summit at dawn, shown from a low angle so he fills the frame. A large war hammer rests over his right shoulder, its heavy head catching the light. He wears a closed great helm with a narrow visor and a short crest, a deep red tabard hangs below his breastplate, and a strip of white linen bandage is knotted around his left gauntlet. Heavenly light pours down through a break in storm clouds directly above him, gilding his helm and pauldrons, while the lower clouds stay deep cool blue. Behind him, far below, a distant mountain fortress and a lone tattered banner on its wall read as a few large soft shapes; the lower quarter is plain grey rock and grass. The mood is serene, overwhelming majesty. Vertical 2:3 portrait composition, with the figure centred in the middle third. A hand-painted 2D digital painting, not a 3D render and not flat vector, made with broad, flat-ish knife and square-brush strokes. Most strokes blend softly into neighbours of similar value, so the armour reads first as solid, lit volume, with mixed crisp and soft edges and only light broken accents on rough rock. Darks are near-black, highlights warm near-white, and colour is moderately saturated gold and ivory against blue and charcoal. The background is painted in loose, soft, rounded strokes at lower contrast, with no blur. There are no fine strands, no outlines and no glossy render. No text, no frame, no border.",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T21:31:58",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T21:52:37",
+  "rounds": [
+    {
+      "id": "20261207-215028-0943",
+      "created": "2026-12-07T21:50:52",
+      "mode": "new",
+      "notes": "a strong golden paladin wielding a large war hammer over his shoulder, heavenly light, helmet, no other subjects in frame",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        23,
+        190
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A towering paladin in golden plate armour stands on a windswept mountain summit at dawn, shown from a low angle so he fills the frame. A large war hammer rests over his right shoulder, its heavy head catching the light. He wears a closed great helm with a narrow visor and a short crest, a deep red tabard hangs below his breastplate, and a strip of white linen bandage is knotted around his left gauntlet. Heavenly light pours down through a break in storm clouds directly above him, gilding his helm and pauldrons, while the lower clouds stay deep cool blue. Behind him, far below, a distant mountain fortress and a lone tattered banner on its wall read as a few large soft shapes; the lower quarter is plain grey rock and grass. The mood is serene, overwhelming majesty. Vertical 2:3 portrait composition, with the figure centred in the middle third. A hand-painted 2D digital painting, not a 3D render and not flat vector, made with broad, flat-ish knife and square-brush strokes. Most strokes blend softly into neighbours of similar value, so the armour reads first as solid, lit volume, with mixed crisp and soft edges and only light broken accents on rough rock. Darks are near-black, highlights warm near-white, and colour is moderately saturated gold and ivory against blue and charcoal. The background is painted in loose, soft, rounded strokes at lower contrast, with no blur. There are no fine strands, no outlines and no glossy render. No text, no frame, no border.",
+      "images": [
+        "20261207-215028-0943-1.png",
+        "20261207-215028-0943-2.png",
+        "20261207-215028-0943-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 1
+    },
+    {
+      "id": "20261207-214908-f7fd",
+      "created": "2026-12-07T21:49:43",
+      "mode": "new",
+      "notes": "a strong golden paladin wielding a large war hammer over his shoulder, heavenly light, helmet",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": "series",
+      "style_cards": [
+        20,
+        12
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A towering golden paladin in full plate stands at the crest of a mountain pass, a huge war hammer resting across his right shoulder and his closed, crowned great helm lifted toward a single shaft of heavenly light breaking through storm clouds straight onto him. His broad armour glows warm gold and ivory, with a small strong red tabard at his waist. His left gauntlet rests gently on the shoulder of a weary, kneeling soldier, a faint warm light passing between them. The low angle makes him fill the frame, his helm and hammer head in the middle third, majestic and overwhelming. Behind him lie dark blue storm clouds, a distant fortress on a far crag and a few banners of an army along the ridge, each a few large soft shapes. The lower quarter is plain dark rock. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector, built from broad, flat-ish strokes with visible brush texture. Most strokes blend into neighbours of similar value, so forms read first as solid, lit volumes. Edges are a mix of crisp and soft, with calmer passages on the metal and sparse fine detail. It is mid-key with true near-black darks, highlights near white and moderately saturated colour. The background is painted loosely in broad, soft-edged, rounded strokes at lower contrast, never photographic. There are no fine strands, no cross-hatching, no outlines and no glossy 3D render. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261207-214908-f7fd-1.png",
+        "20261207-214908-f7fd-2.png",
+        "20261207-214908-f7fd-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T21:52:37",
+      "action": "replaced",
+      "round": "20261207-215028-0943",
+      "option": 2,
+      "backup": "20261207-215237.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T21:31:58",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting, not low-poly 3D and not flat vector, built from broad, flat-ish strokes of a palette knife or square brush that sit side by side across the subject, with visible brush texture inside each mark. Most strokes blend into neighbours of a similar value and colour, so the subject reads first as solid, lit volumes and only second as brushwork, with a mix of crisp and soft edges, angular broken marks kept as an accent where surfaces are rough, and calmer, more blended passages across large planes; a face is about a dozen strokes, a hand five or six, and fine detail is sparse. The image is mid-key with real contrast: true near-black darks in the deepest shadows, warm highlights that climb almost to white where the light is strongest, and moderately saturated colour, mostly warm golds and ivories against deep cool blues and charcoal, with one or two small notes of strong red. The background and every large quiet area is painted loosely in broad, soft-edged, rounded strokes that blend gently into one another, at lower contrast and with less detail than the subject, so recognisable scene elements read as a few large soft shapes with soft visible brush texture, never angular and never photographic, with no depth-of-field blur, bokeh or lens fog. There are no fine individual strands, no cross-hatching, no outlines, no smooth airbrushed gradients on the subject, no photographic texture and no glossy 3D render.",
+  "style_from": "61.webp",
+  "style_v": 8,
+  "prompt_v": 2
 }

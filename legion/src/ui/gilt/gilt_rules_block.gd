@@ -4,10 +4,14 @@ extends VBoxContainer
 ## icon and an italic uppercase header ("ON SUMMON", "ONCE PER TURN") and its text in EB Garamond.
 ## Built from CardText's rule sections ([{title, text}]); keeps the card's wording verbatim.
 ## `fs` is the body size (side panel 13.5, card details 15, flip back ~10.5).
+## Owner D8 (7 Dec 2026): the text's keywords (statuses, categories, AP costs, races, Types, stat and HP changes)
+## are in bold and their colours as on the card's rules back (CardKeywords.bbcode).
 
 var fs := 13.5
 ## Status words become hover links that show the status's effect (StatusHelp).
 var link_status := true
+## Keywords in bold and colour (CardKeywords); off: the plain text (status links still follow link_status).
+var keywords := true
 
 
 func _init(sections: Array = [], p_fs: float = 13.5, width: float = 0.0, p_link: bool = true) -> void:
@@ -71,14 +75,17 @@ func set_sections(sections: Array) -> void:
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.mouse_filter = Control.MOUSE_FILTER_PASS
 			b.add_theme_font_override("normal_font", Gilt.body_font())
-			b.add_theme_font_override("bold_font", Gilt.body_font(600))
+			b.add_theme_font_override("bold_font", Gilt.body_font(CardKeywords.BOLD))
 			b.add_theme_font_override("italics_font", Gilt.font("bi", 400))
 			b.add_theme_font_size_override("normal_font_size", int(round(fs)))
 			b.add_theme_font_size_override("bold_font_size", int(round(fs)))
 			b.add_theme_font_size_override("italics_font_size", int(round(fs)))
 			b.add_theme_color_override("default_color", Gilt.PARCH)
 			b.add_theme_constant_override("line_separation", int(round(fs * 0.18)))
-			b.text = StatusHelp.linkify(txt) if link_status else txt
+			if keywords:
+				b.text = CardKeywords.bbcode(txt, link_status)
+			else:
+				b.text = StatusHelp.linkify(txt) if link_status else txt
 			if link_status:
 				StatusHelp.watch_rich(b)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

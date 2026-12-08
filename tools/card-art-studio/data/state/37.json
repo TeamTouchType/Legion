@@ -10,8 +10,30 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-04T20:29:14",
+  "status_at": "2026-12-07T22:59:03",
   "rounds": [
+    {
+      "id": "20261207-225901-849c",
+      "created": "2026-12-07T22:59:01",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261204-202552-4cd0/2",
+      "zoom": 1.3,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Solomon, the Captain, a bearded warrior with long dark hair, seen from a low angle standing on dark broken rock, thrusting a sword to the upper right. He wears dark steel plate with a spiked pauldron, a gold-trimmed green tabard, a red sash and a tattered red cape; a torn green banner flies at left, and ranks of helmeted spearmen with green shields stand beyond, before mountains under a cloudy slate sky. In a vertical 2:3 portrait he sits slightly smaller and fully inside the frame, with clear space above his head, the whole sword and its tip within the right edge, and his boots fully on the rock. Broad cloudy sky extends above, and rocky ground and stakes extend below. Hand-painted 2D digital painting of short, angular, hard-edged palette-knife-like strokes, each a small flat plane with slight brush texture (not low-poly 3D, not flat vector), small and dense on the figure: a face about a dozen planes, a hand five or six. Small detail is sparse, with no fine hair strands, no cross-hatching, no smooth gradients and no glossy render. The sky and distant background use larger, calmer, broadly laid strokes. The image is low-key and contrasty, with near-black darks and near-white glints, and moderately saturated deep greens, blood reds and ochre gold against slate blue-grey. No text, no frame, no border.",
+      "images": [
+        "20261207-225901-849c-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261204-202552-4cd0",
       "created": "2026-12-04T20:26:38",
@@ -36,6 +58,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T22:59:03",
+      "action": "replaced",
+      "round": "20261207-225901-849c",
+      "option": 1,
+      "backup": "20261207-225903.webp",
+      "prev_prompt": "Solomon, the Captain, a bearded warrior with long dark hair, seen from a low angle standing on dark broken rock, thrusting a sword to the upper right. He wears dark steel plate with a spiked pauldron, a gold-trimmed green tabard, a red sash and a tattered red cape; a torn green banner flies at left, and ranks of helmeted spearmen with green shields stand beyond, before mountains under a cloudy slate sky. In a vertical 2:3 portrait he sits slightly smaller and fully inside the frame, with clear space above his head, the whole sword and its tip within the right edge, and his boots fully on the rock. Broad cloudy sky extends above, and rocky ground and stakes extend below. Hand-painted 2D digital painting of short, angular, hard-edged palette-knife-like strokes, each a small flat plane with slight brush texture (not low-poly 3D, not flat vector), small and dense on the figure: a face about a dozen planes, a hand five or six. Small detail is sparse, with no fine hair strands, no cross-hatching, no smooth gradients and no glossy render. The sky and distant background use larger, calmer, broadly laid strokes. The image is low-key and contrasty, with near-black darks and near-white glints, and moderately saturated deep greens, blood reds and ochre gold against slate blue-grey. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T20:29:14",
       "action": "replaced",

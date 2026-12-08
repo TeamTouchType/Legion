@@ -387,6 +387,15 @@ func _op_destroy(f: Dictionary, op: Dictionary) -> int:
 		targets += refs(f, op["and"]).filter(func(u): return not (u in targets))
 	if _dome_window(f, targets):
 		return R.STAY                     # the Trap window first; this op then runs again
+	# D13: a Warrior's controller first chooses whether its Man's Best Friend saves it (the op then runs again).
+	if ask_guards(f, targets.filter(func(u): return unit_on_field(u)), "effect") == R.WAIT:
+		return R.WAIT
+	var guards := take_guards(f)
+	if not guards.is_empty():
+		# All are destroyed at the same time, so a Man's Best Friend this effect also destroys can still save
+		# its Warrior: a Warrior it is saving goes first, before the dog itself leaves.
+		var saved := targets.filter(func(u): return int(guards.get(u, -1)) != -1)
+		targets = saved + targets.filter(func(u): return not (u in saved))
 	var shield: Array = f["vars"].get("_dome_shield", [])
 	for u in targets:
 		if on_field(u):
@@ -394,7 +403,7 @@ func _op_destroy(f: Dictionary, op: Dictionary) -> int:
 				var lab := public_label(u)
 				add_log("%s is not destroyed (Mithral Dome)." % (lab.substr(0, 1).to_upper() + lab.substr(1)))
 				continue
-			var done := destroy(u, "effect", f["src"], f["ctl"])
+			var done := destroy(u, "effect", f["src"], f["ctl"], {}, int(guards.get(u, -1)))
 			# "Destroy this Unit, ...": if the cost was prevented, nothing else happens. `keep_going`: the
 			# destruction comes last ("..., then Destroy this Unit", Seppuku), so the rest still runs.
 			if not done and op["target"] == "self" and not op.get("keep_going", false):

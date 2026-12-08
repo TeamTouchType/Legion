@@ -6,9 +6,9 @@ extends RefCounted
 ## type or a category by picture. Every texture is square, on a transparent background, and cached.
 ##   race(race)     the race glyph (ivory), no pennant: assets/art/card_parts/race/<race>.png (O23: the new God)
 ##   type(type)     the type glyph (in its own colours), no ring: assets/art/card_parts/type/<type>.png
-##   category(cat)  the category glyph in the category's colour (Gilt.CATEGORY_COLORS), no card border:
-##                  assets/art/card_parts/category/<cat>.png, baked from the Gilt SVG of CATEGORY_GLYPH by
-##                  src/dev/fb1207_card_category_icons.gd (falls back to the tinted Gilt icon at runtime).
+##   category(cat)  the category icon in its own colours: assets/art/card_parts/category/<cat>.png, the owner's
+##                  icons (8 Dec 2026, ~/Pictures/legion/card-elements/category-icons) baked to one size by
+##                  tools/bake_category_icons.py (falls back to the tinted Gilt glyph of CATEGORY_GLYPH at runtime).
 ## Names are matched case-insensitively ("Warrior" / "warrior"); an unknown or empty name returns null.
 
 ## The category glyphs (Gilt icons; the card filters use these too).

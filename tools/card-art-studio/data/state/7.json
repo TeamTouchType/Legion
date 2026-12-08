@@ -1,16 +1,134 @@
 {
   "id": 7,
-  "prompt": "A young water mage woman in a deep indigo hood and cloak over pale grey-white layered robes, with short dark hair and a blue wave-swirl painted across one cheek, gazes down at her outstretched hands as she conjures a translucent, softly glowing sheet of living water shaped like an unrolled scroll and patterned only with abstract spirals. A thin ribbon of water trails from it to a ceramic flask at her hip. She wears a cowrie-shell necklace and a red rope sash knotted with shells. Behind her, dark rocky cliffs give way to a calm sea and a ruined clifftop fortress under an overcast slate sky. Cool diffuse light leaves the glowing water as the only accent. The palette is slate blue, indigo, grey and muted umber, and the mood is quiet and focused. Painterly digital fantasy illustration with bold, angular palette-knife oil strokes. Vertical 2:3 portrait composition with her face centred in the middle third and a simple lower quarter. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T19:02:42",
-  "rounds": [],
+  "prompt": "Outpainting a finished card painting. Reference image 1 is the painting, shown smaller and centred on a taller canvas; the transparent border around it is empty and is the only part to paint. Leave the painting itself exactly as it is: same size and position, same subject, pose, colours and brushwork; nothing redrawn, moved or rescaled. Continue the scene outward from every edge so that no join shows: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Paint the border in the painting's own style: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), built from moderately sized, mostly straight-edged strokes that largely blend into neighbours of similar value and colour, so the subject reads first as solid, lit volumes and the strokes second: a face is about a dozen strokes and a hand five or six, with crisp edges on the light side, softer edges turning into shadow, and small detail kept sparse. Broken, more angular marks appear only as an accent where a surface has texture, while faces, skin and large planes of the subject stay calmer and more blended. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, with deep near-black shadows, most of the image in dark to mid tones, and strong contrast. Colour is strongly saturated and dominated by deep cobalt and ultramarine blues, set against a cool, luminous cyan glow that gives the brightest light-blue highlights (never pure white), with a few small warm notes of skin tone and muted red. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the subject. Any scene-setting elements there are each a few large, simple soft shapes in deep blues and grey-blues, with the brush texture still visible, never angular and never photographic, and with no blur, bokeh or lens effects.\n\nWhat the painting shows: A young female water mage in a deep cobalt hood and cloak over a pale grey-white robe with wide sleeves stands turned slightly left, looking down at a glowing, translucent scroll of water stretched between her spread hands, marked with cyan spirals and waves. She has short dark hair, blue wave marks on her cheek, a red cord with white shells at her neck and waist, and a small flask at her hip trailing a ribbon of water. Behind her, a dark cliff with a blue wave banner rises on the left; on the right, a ruined castle stands on a crag above a dark sea inlet under a stormy blue sky. Vertical 2:3 portrait: more hood and sky above, the robe and rocky shore continuing below. A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector). Moderately sized strokes blend into neighbours of similar value, so forms read as solid, lit volumes first. The face is about a dozen strokes, a hand five or six, with sparse small detail and calm, blended skin and cloth. There are no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key with strong contrast, in saturated cobalt and ultramarine lit by a luminous cyan glow, with small warm skin and muted red notes. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A young water mage woman in a deep indigo hood and cloak over pale grey-white layered robes, with short dark hair and a blue wave-swirl painted across one cheek, gazes down at her outstretched hands as she conjures a translucent, softly glowing sheet of living water shaped like an unrolled scroll and patterned only with abstract spirals. A thin ribbon of water trails from it to a ceramic flask at her hip. She wears a cowrie-shell necklace and a red rope sash knotted with shells. Behind her, dark rocky cliffs give way to a calm sea and a ruined clifftop fortress under an overcast slate sky. Cool diffuse light leaves the glowing water as the only accent. The palette is slate blue, indigo, grey and muted umber, and the mood is quiet and focused. Painterly digital fantasy illustration with bold, angular palette-knife oil strokes. Vertical 2:3 portrait composition with her face centred in the middle third and a simple lower quarter. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T20:51:12"
+    },
+    {
+      "prompt": "A young female water mage in a deep cobalt hood and cloak over a pale grey-white robe with wide sleeves stands turned slightly left, looking down at a glowing, translucent scroll of water stretched between her spread hands, marked with cyan spirals and waves. She has short dark hair, blue wave marks on her cheek, a red cord with white shells at her neck and waist, and a small flask at her hip trailing a ribbon of water. Behind her, a dark cliff with a blue wave banner rises on the left; on the right, a ruined castle stands on a crag above a dark sea inlet under a stormy blue sky. Vertical 2:3 portrait: more hood and sky above, the robe and rocky shore continuing below. A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector). Moderately sized strokes blend into neighbours of similar value, so forms read as solid, lit volumes first. The face is about a dozen strokes, a hand five or six, with sparse small detail and calm, blended skin and cloth. There are no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key with strong contrast, in saturated cobalt and ultramarine lit by a luminous cyan glow, with small warm skin and muted red notes. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T21:02:37"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T21:12:26",
+  "rounds": [
+    {
+      "id": "20261207-210215-0ff9",
+      "created": "2026-12-07T21:02:29",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.72,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-210215-0ff9-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "Outpainting a finished card painting. Reference image 1 is the painting, shown smaller and centred on a taller canvas; the transparent border around it is empty and is the only part to paint. Leave the painting itself exactly as it is: same size and position, same subject, pose, colours and brushwork; nothing redrawn, moved or rescaled. Continue the scene outward from every edge so that no join shows: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Paint the border in the painting's own style: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), built from moderately sized, mostly straight-edged strokes that largely blend into neighbours of similar value and colour, so the subject reads first as solid, lit volumes and the strokes second: a face is about a dozen strokes and a hand five or six, with crisp edges on the light side, softer edges turning into shadow, and small detail kept sparse. Broken, more angular marks appear only as an accent where a surface has texture, while faces, skin and large planes of the subject stay calmer and more blended. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, with deep near-black shadows, most of the image in dark to mid tones, and strong contrast. Colour is strongly saturated and dominated by deep cobalt and ultramarine blues, set against a cool, luminous cyan glow that gives the brightest light-blue highlights (never pure white), with a few small warm notes of skin tone and muted red. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the subject. Any scene-setting elements there are each a few large, simple soft shapes in deep blues and grey-blues, with the brush texture still visible, never angular and never photographic, and with no blur, bokeh or lens effects.\n\nWhat the painting shows: A young female water mage in a deep cobalt hood and cloak over a pale grey-white robe with wide sleeves stands turned slightly left, looking down at a glowing, translucent scroll of water stretched between her spread hands, marked with cyan spirals and waves. She has short dark hair, blue wave marks on her cheek, a red cord with white shells at her neck and waist, and a small flask at her hip trailing a ribbon of water. Behind her, a dark cliff with a blue wave banner rises on the left; on the right, a ruined castle stands on a crag above a dark sea inlet under a stormy blue sky. Vertical 2:3 portrait: more hood and sky above, the robe and rocky shore continuing below. A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector). Moderately sized strokes blend into neighbours of similar value, so forms read as solid, lit volumes first. The face is about a dozen strokes, a hand five or six, with sparse small detail and calm, blended skin and cloth. There are no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key with strong contrast, in saturated cobalt and ultramarine lit by a luminous cyan glow, with small warm skin and muted red notes. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261207-210215-0ff9-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261207-205431-d9bf",
+      "created": "2026-12-07T20:54:54",
+      "mode": "change",
+      "notes": "zoom out very slightly, the subject should take up the full width of the frame and be centred",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261207-205431-d9bf-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young female water mage, centred in the frame and seen from slightly further back, her figure spanning the full width: her wide pale grey-white sleeves and spread hands reach nearly to both edges. She wears a deep cobalt hood and cloak, stands turned slightly left and looks down at a glowing, translucent scroll of water between her hands, marked with cyan spirals and waves. She has short dark hair, blue wave marks on her cheek, a red cord with white shells at her neck and waist, and a small flask at her hip trailing water. Behind her, a dark cliff with a blue wave banner on the left; on the right, a ruined castle on a crag above a dark sea inlet under a stormy blue sky. Vertical 2:3 portrait: hood and sky continue above, robe and rocky shore below. A hand-painted 2D digital painting with visible brush texture (not low-poly 3D, not flat vector): moderately sized strokes blend into neighbours of similar value, so forms read as solid, lit volumes first. A face is about a dozen strokes and a hand five or six, with sparse small detail. There are no fine strands, no cross-hatching and no glossy render. The image is dark and low-key, with near-black shadows, strong contrast, saturated cobalt and ultramarine, a luminous cyan glow, and small warm skin and muted red notes. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261207-205431-d9bf-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-205301-95b6",
+      "created": "2026-12-07T20:53:27",
+      "mode": "change",
+      "notes": "reframe by zooming out very slightly, they should take up the full width of the frame",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261207-205301-95b6-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young female water mage in a deep cobalt hood and cloak over a pale grey-white wide-sleeved robe stands turned slightly left, looking down at a glowing, translucent scroll of water stretched between her spread hands, marked with cyan spirals and waves. She has short dark hair, blue wave marks on her cheek, a red cord with white shells at neck and waist, and a small flask at her hip trailing a ribbon of water. The view is pulled back very slightly, so her figure spans the full width of the frame, from left sleeve to right fingertips. Behind her a dark cliff with a blue wave banner rises on the left; on the right a ruined castle stands on a crag above a dark sea inlet under a stormy blue sky. Vertical 2:3 portrait: hood and sky above, robe and rocky shore below. A hand-painted 2D digital painting with visible brush texture in every shape (not low-poly 3D, not flat vector). Moderately sized strokes mostly blend into neighbours of similar value, so forms read first as solid, lit volumes. A face is about a dozen strokes and a hand five or six, with sparse small detail and calm, blended skin and cloth. It has no fine strands, cross-hatching, airbrushed gradients on the subject or glossy render. The image is dark and low-key, with near-black shadows and strong contrast, in saturated cobalt and ultramarine lit by a luminous cyan glow, with small warm skin and muted red notes. The background is painted loosely in broad, soft, rounded, gently blending strokes, with lower contrast and less detail. No text, no frame, no border.",
+      "images": [
+        "20261207-205301-95b6-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261207-205053-9949",
+      "created": "2026-12-07T20:51:36",
+      "mode": "change",
+      "notes": "reframe by zooming out slightly",
+      "reference": "current",
+      "card_refs": [],
+      "imagination": 1,
+      "sent_reference": "20261207-205053-9949-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A young female water mage in a deep cobalt hood and cloak over a pale grey-white robe with wide sleeves stands turned slightly left, looking down at a glowing, translucent scroll of water stretched between her spread hands, marked with cyan spirals and waves. She has short dark hair, blue wave marks on her cheek, a red cord with white shells at her neck and waist, and a small flask at her hip trailing a ribbon of water. The view is pulled back slightly, so she sits a little smaller in the frame, with a margin of air around her hood and hands and her robe falling to the rocky shore. On the left a dark cliff with a blue wave banner rises. On the right a ruined castle stands on a crag above a dark sea inlet under a stormy blue sky. Vertical 2:3 portrait. This is a hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector). Moderately sized strokes blend into neighbours of similar value, so she reads first as a solid, lit volume. Her face is about a dozen strokes and a hand five or six, with sparse small detail and calm, blended skin and cloth. There are no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key with strong contrast, in saturated cobalt and ultramarine lit by a luminous cyan glow, with small warm skin and muted red notes. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast. No text, no frame, no border.",
+      "images": [
+        "20261207-205053-9949-1.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T21:12:26",
+      "action": "replaced",
+      "round": "20261207-210215-0ff9",
+      "option": 1,
+      "backup": "20261207-211226.webp",
+      "prev_prompt": "Outpainting a finished card painting. Reference image 1 is the painting, shown smaller and centred on a taller canvas; the transparent border around it is empty and is the only part to paint. Leave the painting itself exactly as it is: same size and position, same subject, pose, colours and brushwork; nothing redrawn, moved or rescaled. Continue the scene outward from every edge so that no join shows: carry on the ground, sky, light and background shapes, and complete anything the edges cut off (a cloak, a weapon, a wing, a tail) in the same perspective and horizon. Paint the border in the painting's own style: the same palette, values, lighting and brushwork, at the calm, low-detail level the painting already gives its edges. Add no new figures or creatures, no text, frame, border line or vignette.\n\nThe painting's style: A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), built from moderately sized, mostly straight-edged strokes that largely blend into neighbours of similar value and colour, so the subject reads first as solid, lit volumes and the strokes second: a face is about a dozen strokes and a hand five or six, with crisp edges on the light side, softer edges turning into shadow, and small detail kept sparse. Broken, more angular marks appear only as an accent where a surface has texture, while faces, skin and large planes of the subject stay calmer and more blended. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, with deep near-black shadows, most of the image in dark to mid tones, and strong contrast. Colour is strongly saturated and dominated by deep cobalt and ultramarine blues, set against a cool, luminous cyan glow that gives the brightest light-blue highlights (never pure white), with a few small warm notes of skin tone and muted red. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the subject. Any scene-setting elements there are each a few large, simple soft shapes in deep blues and grey-blues, with the brush texture still visible, never angular and never photographic, and with no blur, bokeh or lens effects.\n\nWhat the painting shows: A young female water mage in a deep cobalt hood and cloak over a pale grey-white robe with wide sleeves stands turned slightly left, looking down at a glowing, translucent scroll of water stretched between her spread hands, marked with cyan spirals and waves. She has short dark hair, blue wave marks on her cheek, a red cord with white shells at her neck and waist, and a small flask at her hip trailing a ribbon of water. Behind her, a dark cliff with a blue wave banner rises on the left; on the right, a ruined castle stands on a crag above a dark sea inlet under a stormy blue sky. Vertical 2:3 portrait: more hood and sky above, the robe and rocky shore continuing below. A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector). Moderately sized strokes blend into neighbours of similar value, so forms read as solid, lit volumes first. The face is about a dozen strokes, a hand five or six, with sparse small detail and calm, blended skin and cloth. There are no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key with strong contrast, in saturated cobalt and ultramarine lit by a luminous cyan glow, with small warm skin and muted red notes. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
+    {
+      "at": "2026-12-07T21:02:37",
+      "action": "replaced",
+      "round": "20261207-210215-0ff9",
+      "option": 1,
+      "backup": "20261207-210236.webp",
+      "prev_prompt": "A young female water mage in a deep cobalt hood and cloak over a pale grey-white robe with wide sleeves stands turned slightly left, looking down at a glowing, translucent scroll of water stretched between her spread hands, marked with cyan spirals and waves. She has short dark hair, blue wave marks on her cheek, a red cord with white shells at her neck and waist, and a small flask at her hip trailing a ribbon of water. Behind her, a dark cliff with a blue wave banner rises on the left; on the right, a ruined castle stands on a crag above a dark sea inlet under a stormy blue sky. Vertical 2:3 portrait: more hood and sky above, the robe and rocky shore continuing below. A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector). Moderately sized strokes blend into neighbours of similar value, so forms read as solid, lit volumes first. The face is about a dozen strokes, a hand five or six, with sparse small detail and calm, blended skin and cloth. There are no fine strands, no cross-hatching and no glossy render. The palette is dark and low-key with strong contrast, in saturated cobalt and ultramarine lit by a luminous cyan glow, with small warm skin and muted red notes. The background is painted loosely in broad, soft, rounded, gently blending strokes with lower contrast. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-04T19:02:42",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "style": "A hand-painted 2D digital painting with visible brush texture inside every shape (not low-poly 3D, not flat vector), built from moderately sized, mostly straight-edged strokes that largely blend into neighbours of similar value and colour, so the subject reads first as solid, lit volumes and the strokes second: a face is about a dozen strokes and a hand five or six, with crisp edges on the light side, softer edges turning into shadow, and small detail kept sparse. Broken, more angular marks appear only as an accent where a surface has texture, while faces, skin and large planes of the subject stay calmer and more blended. There are no fine individual strands, no cross-hatching, no smooth airbrushed gradients on the subject, no photographic detail and no glossy 3D render. The picture is dark and low-key, with deep near-black shadows, most of the image in dark to mid tones, and strong contrast. Colour is strongly saturated and dominated by deep cobalt and ultramarine blues, set against a cool, luminous cyan glow that gives the brightest light-blue highlights (never pure white), with a few small warm notes of skin tone and muted red. The background and all large quiet areas are painted loosely with broad, soft-edged, rounded strokes that blend gently into each other, with lower contrast and far less detail than the subject. Any scene-setting elements there are each a few large, simple soft shapes in deep blues and grey-blues, with the brush texture still visible, never angular and never photographic, and with no blur, bokeh or lens effects.",
+  "style_from": "7.webp",
+  "style_v": 8,
+  "prompt_v": 2
 }

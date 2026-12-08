@@ -19,12 +19,26 @@ extends RefCounted
 ## Owner, 7 Dec 2026: the front's name sits a little higher and spans almost the full width (CA2); the cost,
 ## type, ATK and DEF icons are ICON_K larger (F9); a face-down Trap shows its owner its name (O13).
 ##
-## Geometry is authored on the design's 764 x 1080 master and scaled to the face (pt.ps.x / 764).
+## Geometry is authored on a 764 x 1146 master (2:3) and scaled to the face (pt.ps.x / 764).
 
 const W := 764.0
-const H := 1080.0
-## Width / height of every Gilt card face.
+## E2 (owner, 7 Dec 2026): cards a bit taller, 2:3. The face was the design's 764 x 1080 (0.707); it is now
+## 764 x 1146, the shape of the gilt border art (985 x 1479) and of the card art (1000 x 1500), so the border is
+## no longer squashed and the art shows uncropped. Every part anchored to the foot sits FOOT_DY lower than on
+## the 1080 master; the parts anchored to the top (cost gem, type ring, pennant) stay.
+const H := 1146.0
+## Width / height of every Gilt card face (E2: exactly 2 / 3).
 const ASPECT := W / H
+## E2: how much lower (master units) the foot-anchored parts sit than on the old 764 x 1080 master.
+const FOOT_DY := H - 1080.0
+## E2: the gilt border's rect (master units): an even 12-unit inset all round (it was 12 x 10 on the 1080
+## master, its art squashed 4.6% vertically; now within 1% of the art's own 985 x 1479).
+const BORDER := Rect2(12, 12, 740, 1122)
+## The foot gradient under the name and badges ([master y, alpha]; giltlib ART: clear, 70%, 92% at the
+## bottom). E2: anchored to the foot (the 1080 master's 58% / 76% stops moved down FOOT_DY) so the taller art
+## stays clear above it. The field token's starts higher and lighter (its 1080 stops were 50% / 66%).
+const FOOT_STOPS := [[692.0, 0.0], [887.0, 0.702], [H, 0.922]]
+const COMPACT_FOOT_STOPS := [[606.0, 0.0], [779.0, 0.55], [H, 0.86]]
 const UNIT_CATS := ["basic_unit", "unit", "fusion", "arcane", "spirit"]
 const COMPACT_K := 1.45
 ## F9 (owner, 7 Dec 2026: "card icons slightly larger"): the cost gem, type ring and ATK / DEF badges grow by
@@ -32,14 +46,16 @@ const COMPACT_K := 1.45
 const ICON_K := 1.1
 ## CA2 (owner, 7 Dec 2026): the front's name banner (master units), higher than the design's (96, 796, 570,
 ## 108) and almost the card's full width; the name runs up to NAME_MAX_W wide, from NAME_PX down to NAME_MIN_PX,
-## then condenses (never wraps, never ellipsises).
-const NAME_BANNER := Rect2(36, 760, 692, 116)
+## then condenses (never wraps, never ellipsises). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3: down
+## FOOT_DY with the foot (y 760 on the 1080 master).
+const NAME_BANNER := Rect2(36, 826, 692, 116)
 const NAME_MAX_W := 640.0
 const NAME_PX := 52.0
 const NAME_MIN_PX := 36.0
 ## The field token's name banner (master units): full width above the badges (raised with the F9 badges),
-## and its name sizes.
-const COMPACT_BANNER := Rect2(34, 634, 696, 122)
+## and its name sizes. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3: down FOOT_DY with the badges (y 634
+## on the 1080 master).
+const COMPACT_BANNER := Rect2(34, 700, 696, 122)
 const COMPACT_NAME_PX := 84.0
 const COMPACT_NAME_MIN := 64.0
 const NAME_COL := Color("efe5d2")
@@ -69,8 +85,9 @@ const BACK_SLACK_TOP := 0.0
 const BACK_NAME_MIN := 0.72
 ## CA3: the back's content boxes (master units: x, y, w, h), the first tried first; the second (wider, nearer
 ## the border) for a text that does not fit the first even at BACK_K_MIN. Smaller margins than the 6 Dec
-## boxes (74, 82, 616, 908) and (46, 70, 672, 950).
-const BACK_BOXES := [[54.0, 66.0, 656.0, 952.0], [40.0, 50.0, 684.0, 984.0]]
+## boxes (74, 82, 616, 908) and (46, 70, 672, 950). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3: the
+## boxes keep their margins and take the extra FOOT_DY of height for text (952 / 984 tall on the 1080 master).
+const BACK_BOXES := [[54.0, 66.0, 656.0, 952.0 + FOOT_DY], [40.0, 50.0, 684.0, 984.0 + FOOT_DY]]
 ## CA1: the share of the box's width the one-line name and race line may span (clear of the border).
 const BACK_HEAD_W := 0.93
 ## CA3: the body's line pitch (master units at scale 1; 6 Dec: 52); at or under 39 x 1.25 the font's own.
@@ -136,7 +153,7 @@ static func draw_front(pt: CardPainter, compact: bool = false) -> void:
 	var unit := is_unit(v)
 	_art(pt, face, rad, compact)
 	tex_rounded(pt.ci, Gilt.part("inner_shadow"), face, rad)
-	GiltDraw.tex(pt.ci, Gilt.part_for("border", cat), _rr(pt, 12, 10, 740, 1060))
+	GiltDraw.tex(pt.ci, Gilt.part_for("border", cat), _rr(pt, BORDER.position.x, BORDER.position.y, BORDER.size.x, BORDER.size.y))
 	if compact:
 		_compact_name(pt, cat)
 	else:
@@ -172,8 +189,10 @@ static func _art(pt: CardPainter, face: Rect2, rad: float, compact: bool) -> voi
 		var tc := Gilt.type_color(String(pt.view.get("type", "")))
 		pt.ci.draw_colored_polygon(pts, Color("0f0c0b"))
 		pt.ci.draw_circle(face.get_center() - Vector2(0, face.size.y * 0.1), face.size.x * 0.42, Color(tc, 0.12))
-	# Foot gradient (giltlib ART): clear to 58%, 70% at 76%, 92% at the bottom (compact: clear to 55%, 80%).
-	var stops := [[0.5, 0.0], [0.66, 0.55], [1.0, 0.86]] if compact else [[0.58, 0.0], [0.76, 0.702], [1.0, 0.922]]
+	# Foot gradient (FOOT_STOPS, anchored to the foot; the field token's COMPACT_FOOT_STOPS).
+	var stops := []
+	for st in (COMPACT_FOOT_STOPS if compact else FOOT_STOPS):
+		stops.append([float(st[0]) / H, float(st[1])])
 	_vgrad_in(pt, face, rad, stops, FOOT)
 
 
@@ -274,6 +293,9 @@ static func _compact_name(pt: CardPainter, cat: String) -> void:
 
 ## The category word's size in face px (owner, 7 Dec 2026: up from 27), its floor on small cards, and the
 ## clear space (face px) between the word and each of its lines.
+## CATEGORY_Y: the middle of the word and its lines (master units). E2 (owner, 7 Dec 2026): cards a bit
+## taller, 2:3: down FOOT_DY with the name banner and the badges (912 on the 1080 master).
+const CATEGORY_Y := 912.0 + FOOT_DY
 const CATEGORY_PX := 32.0
 const CATEGORY_MIN_PX := 9.0
 const CATEGORY_GAP := 14.0
@@ -317,10 +339,10 @@ static func _category_lines(pt: CardPainter, cat: String) -> void:
 		var ts := Vector2(t.get_size())
 		var half := Rect2(0, 0, ts.x / 2.0, ts.y)
 		var w := 381.0 - half_gap - 171.0
-		pt.ci.draw_texture_rect_region(t, _rr(pt, 171, 906, w, 12), half)
-		pt.ci.draw_texture_rect_region(t, _rr(pt, 381.0 + half_gap, 906, w, 12), Rect2(ts.x / 2.0, 0, ts.x / 2.0, ts.y))
+		pt.ci.draw_texture_rect_region(t, _rr(pt, 171, CATEGORY_Y - 6.0, w, 12), half)
+		pt.ci.draw_texture_rect_region(t, _rr(pt, 381.0 + half_gap, CATEGORY_Y - 6.0, w, 12), Rect2(ts.x / 2.0, 0, ts.x / 2.0, ts.y))
 	var asc := font.get_ascent(fs)
-	var y := 912.0 * m - (asc + font.get_descent(fs)) / 2.0 + asc
+	var y := CATEGORY_Y * m - (asc + font.get_descent(fs)) / 2.0 + asc
 	if pt.tracing:
 		pt.trace.append(["line", word, fs, Vector2(cx - tw / 2.0, y), tw, HORIZONTAL_ALIGNMENT_CENTER, 1.0, "category"])
 	pt.ci.draw_string(font, Vector2(cx - tw / 2.0 + 4.0 * m, y + maxf(0.6, 1.5 * m)), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
@@ -805,7 +827,7 @@ static func draw_rules_back(pt: CardPainter) -> void:
 		pt.ci.draw_colored_polygon(pts, Color(0.9, 0.84, 0.78, 0.46), uvs, t)
 	_vgrad_in(pt, face, rad, [[0.0, 0.651], [0.6, 0.922], [1.0, 0.922]], BACK_FILL)
 	var cat := String(v.get("category", "unit"))
-	GiltDraw.tex(pt.ci, Gilt.part_for("border", cat), _rr(pt, 12, 10, 740, 1060))
+	GiltDraw.tex(pt.ci, Gilt.part_for("border", cat), _rr(pt, BORDER.position.x, BORDER.position.y, BORDER.size.x, BORDER.size.y))
 	var plan := back_plan(v, pt.ps)
 	var content: Rect2 = plan["rect"]
 	var lay: Dictionary = plan["lay"]

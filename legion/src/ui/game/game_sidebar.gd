@@ -65,6 +65,13 @@ const RECOVERY_LABEL := "Go to Recovery"
 const TURN_PAD := 12.0
 const TURN_SEP := 9
 const TURN_TITLE_PX := 28
+## Gap between the turn titles and the timer box in the turn panel's title row (px).
+const TITLE_ROW_SEP := 10
+## D11 (owner, 7 Dec 2026, third list): the eyebrow's looks from its full size down to the smallest, as
+## [font px, tracking px]. fit_eyebrow takes the first one whose text fits beside the timer box, so "YOUR TURN"
+## keeps the first and "OPPONENT'S TURN" shrinks only as far as it must. Past the last one the label's
+## ellipsis takes over (a very long player name).
+const EYEBROW_STEPS := [[12, 4.0], [12, 3.0], [11, 3.0], [11, 2.0], [10, 2.0], [10, 1.5], [9, 1.5], [9, 1.0]]
 
 
 ## FB-11: the phase button's red rim (drawn over the button, never takes the mouse).
@@ -122,7 +129,7 @@ func build() -> void:
 	tv.add_theme_constant_override("separation", TURN_SEP)
 	tp.add_child(tv)
 	var title_row := HBoxContainer.new()
-	title_row.add_theme_constant_override("separation", 10)
+	title_row.add_theme_constant_override("separation", TITLE_ROW_SEP)
 	tv.add_child(title_row)
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 2)
@@ -265,10 +272,10 @@ func render_turnbar() -> void:
 	# the name ran into the clock.
 	turn_title.text = "Turn %d" % mv["turn"]
 	turn_eyebrow.text = turn_eyebrow_text(int(mv["active"]))
-	# A long name keeps the whole eyebrow: tighter tracking and a smaller size before it would clip.
-	var long_name := turn_eyebrow.text.length() > 16
-	turn_eyebrow.add_theme_font_override("font", Gilt.label_font(1.5 if long_name else 4.0))
-	turn_eyebrow.add_theme_font_size_override("font_size", 11 if long_name else 12)
+	# D11: the eyebrow is fitted to the room the timer box leaves it (tighter, then smaller, only as needed).
+	var look := fit_eyebrow(turn_eyebrow.text, eyebrow_room())
+	turn_eyebrow.add_theme_font_override("font", Gilt.label_font(float(look[1])))
+	turn_eyebrow.add_theme_font_size_override("font_size", int(look[0]))
 	pips.phase = mv["phase"]
 	pips.queue_redraw()
 	var pd := gs.pending()
@@ -341,6 +348,27 @@ func render_turnbar() -> void:
 	var note := ""
 	turn_note.text = note
 	turn_note.visible = note != ""
+
+
+## D11: the width (px, sidebar-local) the turn eyebrow has: the turn panel's content width less the timer box
+## and the row's gap when the clock shows. The sidebar is never scaled (GameScreen.side_k is 1), so this is
+## the same at every window size.
+func eyebrow_room() -> float:
+	var pad := (turn_panel as GiltPanel).padding
+	var w := GameScreen.SIDEBAR_W - FieldGeo.SIDE_RIGHT - pad.x - pad.z
+	if clock_view.visible:
+		w -= maxf(clock_view.custom_minimum_size.x, clock_view.size.x) + TITLE_ROW_SEP
+	return w
+
+
+## D11: the eyebrow's [font px, tracking px] for `text` in `room` px: the first of EYEBROW_STEPS whose text
+## fits, measured with the eyebrow's face; the last step when none does.
+static func fit_eyebrow(text: String, room: float) -> Array:
+	for st in EYEBROW_STEPS:
+		var f := Gilt.label_font(float(st[1]))
+		if f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(st[0])).x <= room:
+			return st
+	return EYEBROW_STEPS[EYEBROW_STEPS.size() - 1]
 
 
 ## #41 / B17: shows or stops the phase button's "do this next" cue (its lines breathe in glow).

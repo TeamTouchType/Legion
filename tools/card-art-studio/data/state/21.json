@@ -1,16 +1,62 @@
 {
   "id": 21,
-  "prompt": "Shen the World Dragon, a vast serpentine eastern dragon with dark navy scales edged in pale gold, its long body coiling in great spirals around a tall ruined gothic stone tower, head raised in the upper centre with a crown of swept golden horns, a fierce glowing blue eye, and a broken pale-gold halo ring behind it. Translucent cobalt fins like shattered crystal, flecked with faint starlight, fan from its spine, and thin gold constellation lines with abstract spiral markings trace its body. Small dark stones drift weightlessly around the tower. Behind, floating rock islands with crumbling spires and thin waterfalls sit in a swirling sky of slate storm clouds and cream-gold mist, simpler and darker toward the lower quarter. Cool moonlit lighting with soft gold rim highlights; palette of navy, slate, parchment and bronze with restrained electric blue. Majestic, ancient and calm. Painterly digital fantasy oil illustration, vertical 2:3 portrait composition. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-04T19:47:01",
-  "rounds": [],
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "Shen the World Dragon, a vast serpentine eastern dragon with dark navy scales edged in pale gold, its long body coiling in great spirals around a tall ruined gothic stone tower, head raised in the upper centre with a crown of swept golden horns, a fierce glowing blue eye, and a broken pale-gold halo ring behind it. Translucent cobalt fins like shattered crystal, flecked with faint starlight, fan from its spine, and thin gold constellation lines with abstract spiral markings trace its body. Small dark stones drift weightlessly around the tower. Behind, floating rock islands with crumbling spires and thin waterfalls sit in a swirling sky of slate storm clouds and cream-gold mist, simpler and darker toward the lower quarter. Cool moonlit lighting with soft gold rim highlights; palette of navy, slate, parchment and bronze with restrained electric blue. Majestic, ancient and calm. Painterly digital fantasy oil illustration, vertical 2:3 portrait composition. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T21:38:42"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T21:38:42",
+  "rounds": [
+    {
+      "id": "20261207-213809-e582",
+      "created": "2026-12-07T21:38:27",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.85,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-213809-e582-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-213809-e582-1.png"
+      ],
+      "raw": [
+        "20261207-213809-e582-1-raw.png"
+      ],
+      "kept_diff": [
+        0.08
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T21:38:42",
+      "action": "replaced",
+      "round": "20261207-213809-e582",
+      "option": 1,
+      "backup": "20261207-213841.webp",
+      "prev_prompt": "Shen the World Dragon, a vast serpentine eastern dragon with dark navy scales edged in pale gold, its long body coiling in great spirals around a tall ruined gothic stone tower, head raised in the upper centre with a crown of swept golden horns, a fierce glowing blue eye, and a broken pale-gold halo ring behind it. Translucent cobalt fins like shattered crystal, flecked with faint starlight, fan from its spine, and thin gold constellation lines with abstract spiral markings trace its body. Small dark stones drift weightlessly around the tower. Behind, floating rock islands with crumbling spires and thin waterfalls sit in a swirling sky of slate storm clouds and cream-gold mist, simpler and darker toward the lower quarter. Cool moonlit lighting with soft gold rim highlights; palette of navy, slate, parchment and bronze with restrained electric blue. Majestic, ancient and calm. Painterly digital fantasy oil illustration, vertical 2:3 portrait composition. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-04T19:47:01",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "prompt_v": 2
 }

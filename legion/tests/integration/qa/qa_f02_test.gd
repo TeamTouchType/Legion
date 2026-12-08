@@ -48,6 +48,9 @@ func _preview_then_battle(m: MatchEngine, a: int, t: int) -> Array:
 	assert_bool(pv.is_empty()).override_failure_message("no preview for target").is_false()
 	if t != -1:
 		TB.choose_uids(m, [t])
+	# D13 (owner feedback 2026-12-07c): Man's Best Friend is optional; the preview assumes it is used, so say Yes.
+	if m.pending.has("guard"):
+		assert_str(TB.choose(m, ["Yes"])).is_empty()
 	assert_str(TB.pend_kind(m)).is_empty()
 	var actual := {"dmg_opp": hp_q - m.players[q]["hp"], "dmg_you": hp_p - m.players[p]["hp"],
 		"a_dies": m.cards[a]["zone"] != "unit", "t_dies": t != -1 and m.cards[t]["zone"] != "unit"}

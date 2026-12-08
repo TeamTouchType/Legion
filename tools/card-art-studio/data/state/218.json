@@ -15,8 +15,30 @@
     }
   ],
   "status": "replaced",
-  "status_at": "2026-12-05T01:54:37",
+  "status_at": "2026-12-07T22:54:57",
   "rounds": [
+    {
+      "id": "20261207-225455-f49d",
+      "created": "2026-12-07T22:54:55",
+      "mode": "crop",
+      "notes": "",
+      "reference": "20261205-015332-db0e/1",
+      "zoom": 1.25,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A crime-lord warrior strides toward the viewer down a rain-wet night street, seen from a slightly low angle in a wider view that shows both bear-man guards whole, head to feet, standing close at his left and right. He is tall and broad-shouldered, with slicked-back black hair and a confident smirk. He wears a dark pinstripe suit with a red tie and gold watch chain under a long black coat with a soft, rounded fur collar and deep red lining; the coat hangs in smooth, flowing folds. His right forearm is in a dark armoured gauntlet with smooth, rounded plates, clenched into a fist, and his left hand is in his pocket. The bears wear leather harnesses and red bandanas, arms crossed, with a violet claw mark glowing on each chest. Behind rise a wooden hall with amber lanterns, steps and a red banner bearing three pale claw slashes, with lit gothic houses to the left. This is a vertical 2:3 portrait composition: night sky and rooftops continue above, and wet cobbles reflecting lamplight, with barrels and crates, continue below. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Strokes are readable but mostly blend into neighbours of similar value, so forms read as solid, lit, rounded volumes. Edges are mostly soft, with gentle livelier marks only on fur and calm, blended passages on the face, cloth and armour. Small detail is sparse, with no fine strands and no photographic detail. The picture is dark and low-key, with near-black shadows and small amber-orange glows against cool blue-grey, and rich deep reds and golds. The background is painted loosely in broad, soft, rounded, blended strokes with lower contrast. The mood is menacing and commanding. No text, no frame, no border.",
+      "images": [
+        "20261207-225455-f49d-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-015332-db0e",
       "created": "2026-12-05T01:54:17",
@@ -42,6 +64,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T22:54:57",
+      "action": "replaced",
+      "round": "20261207-225455-f49d",
+      "option": 1,
+      "backup": "20261207-225457.webp",
+      "prev_prompt": "A crime-lord warrior strides toward the viewer down a rain-wet night street, seen from a slightly low angle in a wider view that shows both bear-man guards whole, head to feet, standing close at his left and right. He is tall and broad-shouldered, with slicked-back black hair and a confident smirk. He wears a dark pinstripe suit with a red tie and gold watch chain under a long black coat with a soft, rounded fur collar and deep red lining; the coat hangs in smooth, flowing folds. His right forearm is in a dark armoured gauntlet with smooth, rounded plates, clenched into a fist, and his left hand is in his pocket. The bears wear leather harnesses and red bandanas, arms crossed, with a violet claw mark glowing on each chest. Behind rise a wooden hall with amber lanterns, steps and a red banner bearing three pale claw slashes, with lit gothic houses to the left. This is a vertical 2:3 portrait composition: night sky and rooftops continue above, and wet cobbles reflecting lamplight, with barrels and crates, continue below. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not low-poly 3D, not flat vector. Strokes are readable but mostly blend into neighbours of similar value, so forms read as solid, lit, rounded volumes. Edges are mostly soft, with gentle livelier marks only on fur and calm, blended passages on the face, cloth and armour. Small detail is sparse, with no fine strands and no photographic detail. The picture is dark and low-key, with near-black shadows and small amber-orange glows against cool blue-grey, and rich deep reds and golds. The background is painted loosely in broad, soft, rounded, blended strokes with lower contrast. The mood is menacing and commanding. No text, no frame, no border.",
+      "prev_source": "accepted option",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T01:54:37",
       "action": "replaced",

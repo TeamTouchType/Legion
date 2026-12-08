@@ -1,16 +1,50 @@
 {
   "id": 205,
-  "prompt": "",
-  "prompt_source": "",
+  "prompt": "(cropped from the art; no AI)",
+  "prompt_source": "accepted option",
   "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-05T01:34:14",
-  "rounds": [],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:42:08",
+  "rounds": [
+    {
+      "id": "20261207-224139-3bec",
+      "created": "2026-12-07T22:41:39",
+      "mode": "crop",
+      "notes": "",
+      "reference": "current",
+      "zoom": 1.0,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 1,
+      "prompt": "(cropped from the art; no AI)",
+      "images": [
+        "20261207-224139-3bec-1.png"
+      ],
+      "model": "crop",
+      "size": "1000x1500",
+      "accepted": 0
+    }
+  ],
   "history": [
+    {
+      "at": "2026-12-07T22:42:08",
+      "action": "replaced",
+      "round": "20261207-224139-3bec",
+      "option": 1,
+      "backup": "20261207-224208.webp",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    },
     {
       "at": "2026-12-05T01:34:14",
       "action": "accepted current"
     }
   ],
-  "last_error": ""
+  "last_error": "",
+  "prompt_v": 1
 }

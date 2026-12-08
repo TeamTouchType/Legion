@@ -39,11 +39,11 @@ const OPTION_H := 34
 ## F05: size of the card image in the input panel, and the most rules-text lines shown there
 ## (the full text is its tooltip and the right-click inspection).
 ## The source card's image beside the question (owner, 5 Dec 2026: the card itself, no name, no rules text):
-## the compact Gilt field token.
-const SUBJECT_CARD := Vector2(72, 101.8)
+## the compact Gilt field token. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (72 x 101.8 before).
+const SUBJECT_CARD := Vector2(72, 108)
 const SUBJECT_LINES := 6
 ## The card strip in a short side column (compact): a smaller card and fewer rules lines.
-const SUBJECT_CARD_COMPACT := Vector2(56, 79.2)
+const SUBJECT_CARD_COMPACT := Vector2(56, 84)
 const SUBJECT_LINES_COMPACT := 2
 ## Type-choice buttons (F03): the icon box's left inset and its largest side (the left content
 ## margin of 42 px holds it with a gap before the label).
@@ -90,11 +90,15 @@ const CONFIRM_PX := 15
 ## O19 (owner, 7 Dec 2026): long choices (a card list from a pile, a declared card name, many option
 ## buttons) sit in the prompt pane and scroll there; the scroll never gets shorter than this.
 const SCROLL_MIN_H := 150.0
-## O19: the card well's gap and the largest / smallest width of its cards. B22 (owner, 7 Dec 2026): the
-## list is one card wide, each card as wide as the pane allows (WELL_CARD_MAX caps it in a wide window).
+## O19: the card well's gap and the largest / smallest width of its cards. D3 (owner, 7 Dec 2026; was B22's
+## one card wide): the list is WELL_COLS cards wide, the cards sharing the pane's width (WELL_CARD_MAX caps
+## them in a wide window; the expand button shows them big in PromptOptionsModal).
 const WELL_GAP := 12.0
+const WELL_COLS := 2
 const WELL_CARD_MAX := 236.0
-const WELL_CARD_MIN := 84.0
+const WELL_CARD_MIN := 56.0
+## D3: the big modal of the list's cards (no class_name: preloaded).
+const OptionsModal := preload("res://src/ui/game/prompt_options_modal.gd")
 ## B21: room (px) kept clear on each side of a well card for its pulsing selection corners and the
 ## hover grow (the scroll clips anything wider).
 const WELL_EDGE := 12.0
@@ -213,6 +217,10 @@ var _scroll_avail: float = 100000.0
 var tray: PanelContainer
 ## Container of the well's cards (a lead spacer, then the card grid).
 var tray_box: VBoxContainer
+## D3: the big modal of the list's cards while it is open (null / freed when not), and the options the
+## list last showed ([{"i", "card"}]).
+var options_modal: OptionsModal = null
+var _well_opts: Array = []
 ## B22: what the card list was last built from (the choice and its offered cards); a re-render of the
 ## same list (a pick in a multi-choice) updates the marks in place, so hover and scroll stay put.
 var _tray_key: int = 0
@@ -349,6 +357,7 @@ func build() -> void:
 	tray_box.add_theme_constant_override("separation", 0)
 	tray_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tray.add_child(tray_box)
+	plate.expand_button.pressed.connect(open_options)   # D3: the list's cards in a big modal
 	banner_btns = VBoxContainer.new()
 	banner_btns.name = "AnswerColumn"
 	banner_btns.add_theme_constant_override("separation", 6)
@@ -931,7 +940,7 @@ func _fit_mentions(w: float, compact: bool = false) -> void:
 	if trap:
 		top_c = MENTION_CARD_TOP.x if _in_top_strip else (TRAP_CARD_COMPACT if compact else TRAP_CARD_MAX)
 	var cw := clampf(share - (6.0 if trap else 8.0), MENTION_CARD_MIN, top_c)
-	var sz := Vector2(cw, roundf(cw / GiltCardFace.ASPECT if trap else cw * 1.5))
+	var sz := Vector2(cw, roundf(cw / GiltCardFace.ASPECT))
 	for a in mention_row.get_children():
 		if a is MentionArrow:
 			(a as MentionArrow).card_h = sz.y
@@ -1921,12 +1930,13 @@ func update_banner_sub() -> void:
 			place_banner()
 
 
-## B22 (owner, 7 Dec 2026): the width of a card of the list (one card wide) in a pane body `content_w`
-## wide: the well's padding, the scroll bar's room and WELL_EDGE on each side (the selection corners and
-## the hover grow) kept clear, WELL_CARD_MIN to WELL_CARD_MAX, and no taller than `max_h`.
-static func well_card_w(content_w: float, max_h: float = INF) -> float:
+## B22 / D3 (owner, 7 Dec 2026): the width of a card of the list (`cols` cards wide, WELL_GAP apart) in a
+## pane body `content_w` wide: the well's padding, the scroll bar's room and WELL_EDGE on each side (the
+## selection corners and the hover grow) kept clear, WELL_CARD_MIN to WELL_CARD_MAX, and no taller than `max_h`.
+static func well_card_w(content_w: float, max_h: float = INF, cols: int = WELL_COLS) -> float:
 	var inner := content_w - 18.0 - (8.0 + UIStyle.SCROLL_CONTENT_GAP) - 2.0 * WELL_EDGE
-	var cw := clampf(floorf(inner), WELL_CARD_MIN, WELL_CARD_MAX)
+	var n := maxi(1, cols)
+	var cw := clampf(floorf((inner - WELL_GAP * float(n - 1)) / float(n)), WELL_CARD_MIN, WELL_CARD_MAX)
 	if cw / GiltCardFace.ASPECT > max_h:
 		cw = maxf(WELL_CARD_MIN, floorf(max_h * GiltCardFace.ASPECT))
 	return cw
@@ -1986,8 +1996,8 @@ func place_tray() -> void:
 		place_banner()
 
 
-## O19 / B22: sizes the list's cards for a pane body `content_w` wide: one column, each as wide as the
-## pane allows and never taller than the scrolling list's own height, so a whole card is always in view.
+## O19 / B22 / D3: sizes the list's cards for a pane body `content_w` wide: WELL_COLS columns sharing the
+## pane's width, never taller than the scrolling list's own height, so a whole card is always in view.
 func _fit_well(content_w: float) -> void:
 	if tray == null or not tray.visible:
 		return
@@ -2040,9 +2050,10 @@ func _settle_well() -> void:
 ## F02-10 / O19: the card well of a choice among cards that are on no board zone or Hand (Spent,
 ## Draw, Extra, an opponent's pile when the effect allows it; a declared card name): in the pane's
 ## scrolling choice area. Click a card to choose it; multi-choices keep their order and use the
-## pane's Confirm. B22 (owner, 7 Dec 2026): one card wide, a header per source when the effect picks from
-## several. B18: hovering a card grows it a little and shows it in the right pane's Card details. B21: a
-## picked card wears only the pulsing selection corners (no yellow frame); a card that would overpay dims.
+## pane's Confirm. B22 (owner, 7 Dec 2026): a header per source when the effect picks from several; D3: two
+## cards wide, and the header's expand button shows the same cards big (PromptOptionsModal). B18: hovering a
+## card grows it a little and shows it in the right pane's Card details. B21: a picked card wears only the
+## pulsing selection corners (no yellow frame); a card that would overpay dims.
 func _render_tray() -> void:
 	var pd := gs.pending()
 	var opts: Array = gs.selection.tray_options(pd) if gs.selection.board_targeting() else []
@@ -2053,7 +2064,10 @@ func _render_tray() -> void:
 				opts.append({"i": int(o["i"]), "card": dc[int(o["i"])], "declare": true})
 	var was_open := tray.visible
 	var show := not opts.is_empty() and not gs.overlays.overlay.visible and ctx_banner.visible
+	(ctx_banner as PromptPlate).expand_button.visible = show
 	if not show:
+		close_options()          # D3: the choice is over (or hidden): its big list goes with it
+		_well_opts = []
 		tray_cards.clear()
 		GameUi.clear(tray_box)
 		_tray_key = 0
@@ -2065,8 +2079,11 @@ func _render_tray() -> void:
 		# The same list (a pick of a multi-choice): only the marks change; hover and scroll stay put.
 		for w in _tray_widgets():
 			_mark_well_card(w, pd)
+		_mark_options_modal(pd)
 		_sync_choice_area()
 		return
+	close_options()              # D3: a new list
+	_well_opts = opts
 	_tray_key = key
 	tray_cards.clear()
 	GameUi.clear(tray_box)
@@ -2081,8 +2098,9 @@ func _render_tray() -> void:
 		var head := String(g[0])
 		if head != "":
 			tray_box.add_child(_source_head(head, tray_box.get_child_count() > 1))
-		var col := GridContainer.new()   # one column (B22); a grid, so callers find the cards as before
-		col.columns = 1
+		var col := GridContainer.new()   # D3: two cards wide (B22 had one)
+		col.columns = WELL_COLS
+		col.add_theme_constant_override("h_separation", int(WELL_GAP))
 		col.add_theme_constant_override("v_separation", int(WELL_GAP))
 		col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2119,6 +2137,64 @@ func _render_tray() -> void:
 		Sfx.play("panel_open")
 	_sync_choice_area()
 	place_banner()
+
+
+## D3 (owner, 7 Dec 2026): opens the list's cards at a big size in a modal (the header's expand button), over
+## the screen; picking a card there answers like picking it in the list. No-op while there is no list.
+func open_options() -> void:
+	if _well_opts.is_empty() or not tray.visible or options_open():
+		return
+	var pd := gs.pending()
+	gs.hover.clear()
+	var m := OptionsModal.open(gs, banner_title.text, _well_opts, int(pd.get("max", 1)) > 1) as OptionsModal
+	options_modal = m
+	m.picked.connect(_modal_pick)
+	m.confirmed.connect(_modal_confirm)
+	m.inspected.connect(func(w: CardWidget): gs.inspect.inspect_widget(w))
+	m.closed.connect(func(): if options_modal == m: options_modal = null)
+	_mark_options_modal(pd)
+
+
+## D3: true while the big modal of the list is open.
+func options_open() -> bool:
+	return options_modal != null and is_instance_valid(options_modal) and options_modal.is_open()
+
+
+## D3: closes the big modal of the list (the choice stays pending). True when it was open.
+func close_options() -> bool:
+	if not options_open():
+		options_modal = null
+		return false
+	options_modal.close()
+	options_modal = null
+	return true
+
+
+## D3: a card picked in the big modal answers like the list's own card; a single choice then closes the
+## modal, a multi-choice keeps it open with the pick marked (its Confirm answers).
+func _modal_pick(idx: int) -> void:
+	var single := int(gs.pending().get("max", 1)) <= 1
+	gs.selection.pick_option(idx)
+	if single:
+		close_options()
+
+
+## D3: the modal's Confirm of a multi-choice: the pane's Confirm, then the modal closes.
+func _modal_confirm() -> void:
+	gs.selection.confirm_multi()
+	close_options()
+
+
+## D3: the big modal's cards wear the list's marks (picked corners and order, overpay dimmed); its
+## Confirm is enabled as the pane's is.
+func _mark_options_modal(pd: Dictionary) -> void:
+	if not options_open():
+		return
+	for w in options_modal.card_widgets():
+		_mark_well_card(w, pd)
+	var c := options_modal.confirm_button()
+	if c != null:
+		c.disabled = MatchView.multi_pick_error(pd, gs.multi) != ""
 
 
 ## B22: a source header of the list: the Gilt section label ("SPENT ———"); a later one has air above it.

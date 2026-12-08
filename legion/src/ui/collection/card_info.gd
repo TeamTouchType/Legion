@@ -9,7 +9,14 @@ extends VBoxContainer
 ##   info.show_card(view)
 ##   info.all_text()   # tests
 
-## Section ids in build order (tests): "tags", "stats", "modifiers", "rules", "abilities", "statuses".
+## Owner D6 (7 Dec 2026): bigger Race / Type / Category tags (13 px label, 24 px pill before) and smaller ATK / DEF
+## boxes (the big 72 px box with a 32 px value before: now the regular 56 px one) with a Cost box beside them,
+## which takes the cost off the tag row. A Spell, Trap or Power shows its Cost box alone (a third of the row).
+const TAG_PX := 17
+const TAG_H := 32.0
+
+## Section ids in build order (tests): "tags", "stats" (a unit) or "cost" (anything else with a cost),
+## "modifiers", "rules", "abilities", "statuses".
 var sections: Array[String] = []
 ## Body text size of the rules (card details 17, the narrow side panel 14).
 var rules_px := 17.0
@@ -31,9 +38,12 @@ func show_card(c: Dictionary) -> void:
 		return
 	_name = String(c.get("name", ""))
 	sections.append("tags")
-	add_child(CollectionUi.tags(c, true))
+	var cost := CardDetailsPanel.cost_box_info(c)
+	add_child(_tags(c, not cost.is_empty()))
 	if CardDetailsPanel.is_unit_view(c):
 		_build_stats(c)
+	elif not cost.is_empty():
+		_build_cost_only(cost)
 	_build_rules(c)
 	if not c.get("abilities", []).is_empty():
 		_build_abilities(c)
@@ -49,15 +59,64 @@ func _reset() -> void:
 		ch.free()
 
 
-func _build_stats(c: Dictionary) -> void:
-	sections.append("stats")
+## The card's tag row (CollectionUi.tags) at TAG_PX / TAG_H; without its cost tag when `drop_cost` (the Cost
+## box shows the cost).
+static func _tags(c: Dictionary, drop_cost: bool) -> HFlowContainer:
+	var row := CollectionUi.tags(c, true)
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 8)
+	for t in row.get_children():
+		if drop_cost and (t as GiltTag).icon_name == "gem":
+			row.remove_child(t)
+			t.free()
+		else:
+			(t as GiltTag).set_size_px(TAG_PX, TAG_H)
+	return row
+
+
+## The Cost box (CardDetailsPanel.cost_box_info `info`): a CardStatBox reading "COST" with the cost gem of the
+## card's cost kind and the number in that kind's colour; a live cost off its printed one shows its base and
+## reads green when cheaper, red when dearer.
+static func cost_box(info: Dictionary) -> CardStatBox:
+	var box := CardStatBox.new("Cost")
+	box.name = "CostBox"
+	box.glyph = info["glyph"]
+	box.tint = info["color"]
+	box.lower_is_better = true
+	box.show_base = info["changed"]
+	box.set_values(info["value"], info["base"])
+	return box
+
+
+func _stats_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "Stats"
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
+	return row
+
+
+## A Spell, Trap or Power's Cost box alone, as wide as a unit's (a third of the row).
+func _build_cost_only(info: Dictionary) -> void:
+	sections.append("cost")
+	var row := _stats_row()
+	var box := cost_box(info)
+	row.add_child(box)
+	_stat_boxes.append(box)
+	for i in 2:
+		var gap := Control.new()
+		gap.custom_minimum_size.x = box.custom_minimum_size.x
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(gap)
+
+
+func _build_stats(c: Dictionary) -> void:
+	sections.append("stats")
+	var row := _stats_row()
 	for st in ["atk", "def"]:
-		var box := CardStatBox.new(st.to_upper(), true)
+		var box := CardStatBox.new(st.to_upper())
 		var printed = c.get("printed_" + st)
 		var set_base = c.get("base_" + st)
 		var base = set_base if set_base != null else printed
@@ -65,6 +124,11 @@ func _build_stats(c: Dictionary) -> void:
 		box.set_values(c.get(st), base)
 		row.add_child(box)
 		_stat_boxes.append(box)
+	var cost := CardDetailsPanel.cost_box_info(c)
+	if not cost.is_empty():
+		var cb := cost_box(cost)
+		row.add_child(cb)
+		_stat_boxes.append(cb)
 	var cu = c.get("controlled_until", -1)
 	if c.get("zone", "") == "unit" and cu != null and int(cu) != -1:
 		var t := GiltTag.new("Controlled until end of turn %d" % int(cu), "lock", Gilt.BAD)

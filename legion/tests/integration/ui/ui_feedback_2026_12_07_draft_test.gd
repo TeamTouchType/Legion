@@ -328,8 +328,10 @@ func test_o28_chosen_shows_each_reward_as_a_card_with_its_change_badge() -> void
 	assert_object(c0.find_child("Badge_added", true, false)).is_not_null()
 	assert_int(int(c1.card.view.get("id", -1))).is_equal(removed)
 	assert_object(c1.find_child("Badge_removed", true, false)).is_not_null()
-	# Small cards that fit four to a row of the panel
-	assert_float(c0.size.x * 4.0 + GameRewardPanels.CHOSEN_GAP.x * 3.0).is_less_equal(SeriesPanel.INNER_W)
+	# Owner, 8 Dec 2026: cards two to a row, filling the panel's width; no Games list in the panel
+	assert_float(c0.size.x * 2.0 + GameRewardPanels.CHOSEN_GAP.x).is_less_equal(SeriesPanel.INNER_W)
+	assert_float(c0.size.x * 3.0 + GameRewardPanels.CHOSEN_GAP.x * 2.0).is_greater(SeriesPanel.INNER_W)
+	assert_object(sp.find_child("SectionGames", true, false)).is_null()
 
 
 # ---------------------------------------------------------------- O24 / DR1

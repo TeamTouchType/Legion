@@ -103,3 +103,101 @@ func test_types_are_highlighted_in_their_type_colour() -> void:
 	])
 	for m in CardKeywords.spans("Dark"):
 		assert_object(m["col"]).is_equal(Gilt.TYPE_COLORS["Dark"])
+
+
+# Owner D9 (7 Dec 2026): signed ATK / DEF changes and HP heal / damage are highlighted too.
+
+func test_signed_stat_changes_are_marked_in_their_stat_colour() -> void:
+	# Arrange: real card wording.
+	var text := "If this Unit is in the Front Row: this Unit gains +16 DEF. You can make one of your opponent's Units lose -4 ATK."
+	# Act
+	var w := _words(text)
+	# Assert
+	assert_array(w).contains_exactly([
+		["Unit", "category", "unit"],
+		["Unit", "category", "unit"],
+		["+16 DEF", "stat", "def"],
+		["Units", "category", "unit"],
+		["-4 ATK", "stat", "atk"],
+	])
+	for m in CardKeywords.spans("gains +16 DEF and loses -4 ATK"):
+		assert_object(m["col"]).is_equal(CardDetailsPanel.STAT_EDGE[String(m["key"]).to_upper()])
+
+
+func test_atk_def_change_marks_each_stat_in_its_own_colour() -> void:
+	# Arrange
+	var text := "Adjacent Units gain +6 ATK/DEF; Shen gains +2 ATK and DEF."
+	# Act
+	var w := _words(text)
+	# Assert: "+6 ATK" and "DEF" (the slash and "and" stay plain).
+	assert_array(w).contains_exactly([
+		["Units", "category", "unit"],
+		["+6 ATK", "stat", "atk"],
+		["DEF", "stat", "def"],
+		["+2 ATK", "stat", "atk"],
+		["DEF", "stat", "def"],
+	])
+
+
+func test_heal_and_damage_are_marked_green_and_red() -> void:
+	# Arrange: real card wording.
+	var text := "On Summon: Your opponent takes -10 HP Damage, then Heal +10 HP."
+	# Act
+	var marks := CardKeywords.spans(text)
+	var w := _words(text)
+	# Assert
+	assert_array(w).contains_exactly([
+		["-10 HP Damage", "hp", "damage"],
+		["Heal +10 HP", "hp", "heal"],
+	])
+	assert_object(marks[0]["col"]).is_equal(CardKeywords.DAMAGE_COLOR)
+	assert_object(marks[1]["col"]).is_equal(CardKeywords.HEAL_COLOR)
+
+
+func test_ap_costs_stay_ap_beside_stat_and_hp_changes() -> void:
+	# Arrange: real card wording (an AP cost next to a heal, and an HP cost next to a lost AP).
+	var text := "Once Per Turn: You can lose -1 AP to Heal +10 HP. At the start of your next turn: you take -10 HP Damage, lose -2 AP."
+	# Act
+	var w := _words(text)
+	# Assert
+	assert_array(w).contains_exactly([
+		["-1 AP", "ap", "ap"],
+		["Heal +10 HP", "hp", "heal"],
+		["-10 HP Damage", "hp", "damage"],
+		["-2 AP", "ap", "ap"],
+	])
+
+
+func test_unsigned_thresholds_and_stat_names_are_not_changes() -> void:
+	# "20 ATK or less" is a threshold, "ATK/DEF" a stat name, "30 HP more" a comparison: none is a change.
+	var w := _words("Summon a Unit with 20 ATK or less; switch the ATK/DEF; if your opponent has at least 30 HP more than you.")
+	assert_array(w).contains_exactly([["Unit", "category", "unit"]])
+
+
+func test_every_signed_stat_or_hp_change_in_the_card_database_is_marked() -> void:
+	# Every "+N ATK", "-N DEF", "+N HP"... written on a card is covered by a stat or hp mark.
+	var re := RegEx.create_from_string("[+-]\\d+ ?(ATK|DEF|HP)")
+	var seen := 0
+	for c in CardDB.all():
+		for f in ["condition", "on_summon", "on_field", "start_turn", "once_per_turn", "ongoing", "on_destruction", "transform"]:
+			var text := String(c.get(f, ""))
+			var marks := CardKeywords.spans(text)
+			for m in re.search_all(text):
+				seen += 1
+				var hit := marks.any(func(mk): return int(mk["from"]) <= m.get_start() and int(mk["to"]) >= m.get_end() \
+					and mk["kind"] in [CardKeywords.KIND_STAT, CardKeywords.KIND_HP])
+				assert_bool(hit).override_failure_message("%s: %s" % [c["name"], text]).is_true()
+	assert_int(seen).is_greater(40)
+
+
+func test_bbcode_sets_marks_bold_in_their_colour_and_links_statuses() -> void:
+	# Arrange
+	var text := "Apply 1 Poison to a Unit; it gains +4 ATK [x]."
+	# Act
+	var bb := CardKeywords.bbcode(text)
+	# Assert
+	assert_str(bb).contains("[url=%spoison][b][color=#%s]Poison[/color][/b][/url]" % [StatusHelp.META, CardStatusIcons.accent("poison").to_html(false)])
+	assert_str(bb).contains("[b][color=#%s]Unit[/color][/b]" % Gilt.category_color("unit").to_html(false))
+	assert_str(bb).contains("[b][color=#%s]+4 ATK[/color][/b]" % CardDetailsPanel.STAT_EDGE["ATK"].to_html(false))
+	assert_str(bb).contains("[lb]x]")
+	assert_str(CardKeywords.bbcode(text, false)).not_contains("[url")

@@ -46,7 +46,7 @@ import uuid
 import webbrowser
 
 import anthropic
-from PIL import Image, ImageEnhance, ImageFilter, ImageStat
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageStat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -54,6 +54,16 @@ POWER_SCALE = os.path.join(HERE, "power_scale.json")
 CARDS_JSON = os.path.join(ROOT, "legion", "data", "cards.json")
 ART_DIR = os.path.join(ROOT, "legion", "assets", "art", "cards")
 STATIC = os.path.join(HERE, "static")
+# Owner, 2026-12-07: the page picks up changes on reload but this server does not, so a missed restart
+# looked like a bug. The page asks /api/status and says when either needs restarting or reloading.
+CODE_AT_START = os.path.getmtime(os.path.abspath(__file__))
+
+
+def code_status():
+    """Whether server.py changed since this server started, and when the page's files last changed."""
+    static = max((os.path.getmtime(os.path.join(STATIC, f)) for f in os.listdir(STATIC)), default=0)
+    return {"server_stale": os.path.getmtime(os.path.abspath(__file__)) != CODE_AT_START,
+            "static": round(static, 3)}
 DATA = os.path.join(HERE, "data")
 STATE_DIR = os.path.join(DATA, "state")
 GEN_DIR = os.path.join(DATA, "generations")
@@ -165,6 +175,17 @@ shattered, low-poly, jagged, hard-edged or geometric, and do not stack texture w
 the brushwork is enough."""
 
 # Owner rule for every prompt, over whatever the original art does: the facets belong on the subject.
+# Owner, 2026-12-07: a Free change of card 93 came back warm brown all over (orange and red 64-76% of the
+# coloured area against 41% in the original, blues down from 50% to 21-33%): the prompt listed one palette
+# for the whole picture, lit it with gold sunlight, and a mostly red series card set the colours.
+COLOUR_VARIETY = """Owner rule for every image (2026-12-07): keep colour variety between the parts of the
+picture. Each large part keeps its own colour (for example a blue sky, grey stone, green moss, a cream or
+gold subject, a red banner), so neighbouring areas differ in hue as well as in value, and the picture keeps
+at least the balance of warm and cool colours that the card's original art has. Light may warm or cool what it falls on, but
+it never washes the whole picture into one hue: no all-over golden, sepia, amber or monochrome cast, and
+the subject is never the same colour as what is behind it. When you describe a palette, say which part
+carries which colour; never give one list of colours for the whole picture."""
+
 QUIET_AREAS = """Owner rule for every image (2026-12-04): backgrounds must be calm and not distracting, but
 still painted. The background and every large quiet area (sky, clouds, distant buildings and landscape,
 walls, floors, open ground) is painted loosely with broad, soft-edged, rounded brush strokes that blend
@@ -178,11 +199,11 @@ touches. This holds even where the original art breaks every surface into stroke
 about the whole picture: that applies to the subject at most. Say plainly in the prompt how the
 background is painted, in these terms; never call it blurred or out of focus."""
 
-STYLE_VERSION = 8     # older styles (written before the current rules) are written again on next use
+STYLE_VERSION = 9     # older styles (written before the current rules) are written again on next use
 
 SERIES_NOTE = (" Reference images %s are other paintings from the same series, given for style only: match "
-               "their painting technique, brushwork, texture, edges, palette handling, contrast and lighting. "
-               "Never paint their subjects, characters, creatures, objects or settings; the content and the "
+               "their painting technique, brushwork, texture and edges. Do not take their colours, palette or "
+               "lighting: every colour and the light come only from this prompt. Never paint their subjects, characters, creatures, objects or settings; the content and the "
                "amount of detail come only from this prompt. Take their brushwork at the same strength or "
                "gentler, never harder, more angular or more broken up; use it on the subject only, "
                "and paint the background with broad, soft, blended brush strokes, still hand-painted and never "
@@ -380,6 +401,12 @@ def anthropic_key():
     return k or os.environ.get("ANTHROPIC_API_KEY", "").strip()
 
 
+def bfl_key():
+    """Black Forest Labs key, for Zoom out (FLUX 3.1 Image masked edits)."""
+    k = load_settings().get("bfl_key", "").strip()
+    return k or os.environ.get("BFL_API_KEY", "").strip()
+
+
 def _hint(k, saved):
     if not k:
         return ""
@@ -392,6 +419,10 @@ def key_hint():
 
 def anthropic_hint():
     return _hint(anthropic_key(), bool(load_settings().get("anthropic_key")))
+
+
+def bfl_hint():
+    return _hint(bfl_key(), bool(load_settings().get("bfl_key")))
 
 
 def _backup_order(name):
@@ -568,7 +599,7 @@ def chat(content, system):
     return text
 
 
-SYSTEM = "%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s" % (ROLE, STYLE_RULES, RESTRAINT, QUIET_AREAS, NOTES_RULES,
+SYSTEM = "%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s\n\n%s" % (ROLE, STYLE_RULES, RESTRAINT, COLOUR_VARIETY, QUIET_AREAS, NOTES_RULES,
                                           FORMAT_RULES)
 
 
@@ -585,15 +616,18 @@ def describe_style(image_path):
     content = [
         {"type": "text", "text": "Describe only the art style of this image, for use inside image-generation "
          "prompts: 3-5 sentences of plain prose, no preamble. Follow the style rules above, including what "
-         "the style does not have, the owner rule on restraint and the owner rule for quiet areas. This text goes into every prompt for "
+         "the style does not have, the owner rule on restraint, the owner rule on colour variety (in style "
+         "terms: how many distinct colours there are, and that the subject, the background and the accents "
+         "each keep their own) and the owner rule for quiet areas. This text goes into every prompt for "
          "the card, brand-new concepts included, so it must not carry the picture's content: never name "
          "its objects, creatures, body parts, materials, props or effects (no bark, moss, skull, antlers, "
          "armour, cloak, pods, drips, flames). Say \"the subject\", \"surfaces\", \"edges\", \"the light\", "
          "\"the background\" instead; a hand or a face may be used only as a measure of stroke size.\n\n" +
-         tone_facts(image_path) + texture_facts(image_path)},
+         tone_facts(image_path) + texture_facts(image_path) + colour_facts(image_path)},
         _image_block(image_path),
     ]
-    return chat(content, "%s\n\n%s\n\n%s\n\n%s" % (ROLE, STYLE_RULES, RESTRAINT, QUIET_AREAS))
+    return chat(content, "%s\n\n%s\n\n%s\n\n%s\n\n%s" % (ROLE, STYLE_RULES, RESTRAINT, COLOUR_VARIETY,
+                                                         QUIET_AREAS))
 
 
 def card_style(cid):
@@ -777,6 +811,9 @@ def change_prompt(card, base_prompt, notes, image_path, refs=(), image_sent=True
         text += "\n\n" + PADDED_NOTE
     if imagination >= 3:                      # Loose and Free: notes as a brief, epicness from the cost
         text += "\n\n" + CHANGE_BRIEF + power_text(card)
+    anchor = style_anchor_path(card.get("id")) if imagination == 4 else None
+    if anchor:                                # Free may redesign the palette, but not into one colour
+        text += "\n\nThe card's original art." + colour_facts(anchor)
     content = [{"type": "text", "text": text}]
     if image_path:
         content[0]["text"] += (" The attached image is the one being changed%s." %
@@ -792,6 +829,9 @@ def new_prompt(card, notes, refs=(), style_image=None, style=None):
             "\n\n" + NEW_ART_BRIEF + power_text(card))
     if notes:
         text += "\n\nThe owner's notes for the new image:\n" + notes
+    anchor = style_anchor_path(card.get("id"))
+    if anchor:
+        text += "\n\nThe card's original art." + colour_facts(anchor)
     content = [{"type": "text", "text": text + _anchor(style)}]
     if style_image:
         # Claude sees the current art so it can steer away from it (the image model never gets it).
@@ -846,6 +886,35 @@ def _tone_points(im):
 def _saturation(im):
     small = im.convert("RGB").resize((256, 256))
     return ImageStat.Stat(small.convert("HSV").getchannel("S")).mean[0]
+
+
+_HUES = ["red", "orange", "yellow", "yellow-green", "green", "teal", "cyan", "sky blue", "blue", "violet",
+         "magenta", "pink"]
+_HUE_GROUP = {"red": "warm", "orange": "warm", "yellow": "warm", "pink": "warm", "yellow-green": "green",
+              "green": "green", "teal": "cool", "cyan": "cool", "sky blue": "cool", "blue": "cool",
+              "violet": "purple", "magenta": "purple"}
+
+
+def colour_facts(path):
+    """The original's colour balance in words: how the coloured area splits between warm, green, cool and
+    purple hues, and its main hues. Image models drift to one warm cast unless told."""
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((256, 256))
+    bins = [0.0] * 12
+    for h, sat, v in im.convert("HSV").getdata():
+        if sat > 50 and v > 40:
+            bins[h * 12 // 256] += sat
+    tot = sum(bins)
+    if not tot:
+        return " Colour balance, measured: almost no saturated colour."
+    groups = {}
+    for b, n in zip(bins, _HUES):
+        groups[_HUE_GROUP[n]] = groups.get(_HUE_GROUP[n], 0) + b / tot
+    split = ", ".join("%s %d%%" % (g, round(100 * groups[g])) for g in ("warm", "green", "cool", "purple")
+                      if round(100 * groups.get(g, 0)) >= 1)
+    main = ", ".join(n for b, n in sorted(zip(bins, _HUES), reverse=True)[:3] if b / tot >= 0.05)
+    return (" Colour balance, measured over the coloured area: %s; main hues %s. Keep at least this "
+            "balance between warm and cool colours." % (split, main))
 
 
 def tone_facts(path):
@@ -1083,6 +1152,10 @@ def job_generate(cid, mode, notes, ref, imagination, again_round, card_refs):
         src = next((r for r in st.get("rounds", []) if r["id"] == again_round), None)
         if not src:
             raise ApiError("That round no longer exists.")
+        if src.get("mode") == "crop":
+            raise ApiError("A crop has nothing to regenerate.")
+        if src.get("mode") == "zoom":
+            return job_zoom(cid, src.get("reference", "current"), src.get("notes", ""), src.get("zoom", 0.9))
         prompt, ref, notes = src["prompt"], src.get("reference", ""), src.get("notes", "")
         card_refs = src.get("card_refs", [])
         imagination = src.get("imagination")
@@ -1205,6 +1278,184 @@ def job_generate(cid, mode, notes, ref, imagination, again_round, card_refs):
         if errors:
             st["last_error"] = "%d of %d options failed: %s" % (len(errors), n_opts, errors[0])
     update_state(cid, apply)
+
+
+# ---------------------------------------------------------------- zoom out (owner, 2026-12-07)
+# Pulls the camera back without repainting the art: Black Forest Labs' FLUX Outpainting gets the art
+# at the size it should sit and where it sits on the 2:3 canvas, and paints only the canvas around it.
+# Tried on card 15 (2026-12-07): OpenAI's edits repaint the whole image, art included, so their
+# borders never lined up; FLUX 3.1 Image masked edits kept the art but left a hard line at the seam;
+# FLUX Outpainting continued the scene across the seam and left the art unchanged.
+ZOOM_MIN, ZOOM_MAX = 0.4, 1.0
+ZOOM_CANVAS = (1024, 1536)    # the canvas FLUX paints; its answer is scaled to OUT_W x OUT_H for the option
+ZOOM_OPTIONS = 1
+ZOOM_POLL_SECONDS = 240
+BFL_BASE = (os.environ.get("CAS_BFL_BASE") or "https://api.bfl.ai").rstrip("/")
+BFL_OUTPAINT = "flux-tools/outpainting-v1"
+BFL_DONE_BAD = {"Request Moderated", "Content Moderated", "Error", "Failed", "Task not found"}
+
+
+def zoom_layout(w, h, zoom, cw, ch):
+    """Where an image of w x h sits on a cw x ch canvas at `zoom`: 1 fills the canvas the way the game
+    crops it (cover), smaller pulls back. Returns (iw, ih, x, y); x or y is negative when cropped."""
+    s = max(cw / w, ch / h) * zoom
+    iw, ih = max(1, round(w * s)), max(1, round(h * s))
+    return iw, ih, (cw - iw) // 2, (ch - ih) // 2
+
+
+def _zoom_placement(im, zoom):
+    """The art scaled for `zoom` and cropped to the part that lies on the canvas, and the top-left
+    corner where it sits there. The rest of the canvas is what gets painted."""
+    cw, ch = ZOOM_CANVAS
+    iw, ih, x, y = zoom_layout(im.width, im.height, zoom, cw, ch)
+    l, t, r, b = max(x, 0), max(y, 0), min(x + iw, cw), min(y + ih, ch)
+    if (l, t, r, b) == (0, 0, cw, ch):
+        raise ApiError("Nothing to fill at this zoom: pull back further.")
+    return im.resize((iw, ih), Image.LANCZOS).crop((l - x, t - y, r - x, b - y)), l, t
+
+
+def _bfl(method, url, payload=None, timeout=120):
+    key = bfl_key()
+    if not key:
+        raise ApiError("No Black Forest Labs API key. Add one in Settings.")
+    h = {"x-key": key, "accept": "application/json"}
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        h["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, method=method, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "replace")
+        try:
+            d = json.loads(raw)
+            msg = d.get("detail") or d.get("message") or raw
+            msg = msg if isinstance(msg, str) else json.dumps(msg)[:500]
+        except Exception:
+            msg = raw[:500]
+        raise ApiError("Black Forest Labs %d: %s" % (e.code, msg))
+    except urllib.error.URLError as e:
+        raise ApiError("Could not reach Black Forest Labs: %s" % e.reason)
+
+
+def _flux_outpaint(art, left, top, notes=""):
+    """One FLUX Outpainting request. Returns the PNG bytes exactly as Black Forest Labs sent them."""
+    buf = io.BytesIO()
+    art.save(buf, "PNG")
+    payload = {"input_image": base64.b64encode(buf.getvalue()).decode("ascii"),
+               "width": ZOOM_CANVAS[0], "height": ZOOM_CANVAS[1],
+               "reference_offset_x": left, "reference_offset_y": top, "output_format": "png"}
+    if notes:                       # optional: the tool needs no prompt; notes steer what the border holds
+        payload["prompt"] = notes
+    try:
+        job = _bfl("POST", "%s/v1/%s" % (BFL_BASE, BFL_OUTPAINT), payload)
+    except ApiError as e:
+        if "prompt" not in payload or "prompt" not in str(e):
+            raise
+        payload.pop("prompt")       # this version takes no prompt
+        job = _bfl("POST", "%s/v1/%s" % (BFL_BASE, BFL_OUTPAINT), payload)
+    poll = job.get("polling_url") or "%s/v1/get_result?id=%s" % (BFL_BASE, job.get("id", ""))
+    deadline = time.time() + ZOOM_POLL_SECONDS
+    while True:
+        time.sleep(1.5)
+        res = _bfl("GET", poll)
+        status = res.get("status", "")
+        if status == "Ready":
+            break
+        if status in BFL_DONE_BAD:
+            raise ApiError("Black Forest Labs: %s" % (res.get("details") or status))
+        if time.time() > deadline:
+            raise ApiError("Black Forest Labs took too long.")
+    url = (res.get("result") or {}).get("sample")
+    if not url:
+        raise ApiError("Black Forest Labs returned no image.")
+    with urllib.request.urlopen(url, timeout=120) as r:      # a signed URL; it needs no key
+        return r.read()
+
+
+def job_zoom(cid, ref, notes, zoom):
+    if not bfl_key():
+        raise ApiError("No Black Forest Labs API key. Add one in Settings.")
+    src = _resolve_reference(cid, ref)
+    if not src:
+        raise ApiError("There is no art to zoom out from.")
+    zoom = max(ZOOM_MIN, min(ZOOM_MAX, float(zoom)))
+    im = Image.open(src).convert("RGB")
+    art, left, top = _zoom_placement(im, zoom)
+    rid = _stamp() + "-" + uuid.uuid4().hex[:4]
+    gdir = os.path.join(GEN_DIR, str(cid))
+    os.makedirs(gdir, exist_ok=True)
+    sent_name = "%s-ref.png" % rid
+    art.save(os.path.join(gdir, sent_name), "PNG")
+    _set_stage(cid, "Painting the border")
+    futures = [_img_pool.submit(_flux_outpaint, art, left, top, notes) for _ in range(ZOOM_OPTIONS)]
+    images, raws, kept, errors = [], [], [], []
+    for i, fut in enumerate(futures):
+        try:
+            data = fut.result()
+            raw = "%s-%d-raw.png" % (rid, i + 1)            # Black Forest Labs' file, byte for byte
+            with open(os.path.join(gdir, raw), "wb") as fh:
+                fh.write(data)
+            out = Image.open(io.BytesIO(data)).convert("RGB")
+            if out.size != ZOOM_CANVAS:
+                out = out.resize(ZOOM_CANVAS, Image.LANCZOS)
+            box = (left, top, left + art.width, top + art.height)
+            kept.append(round(ImageStat.Stat(ImageChops.difference(out.crop(box), art).convert("L")).mean[0], 2))
+            name = "%s-%d.png" % (rid, i + 1)
+            out.resize((OUT_W, OUT_H), Image.LANCZOS).save(os.path.join(gdir, name), "PNG")
+            images.append(name)
+            raws.append(raw)
+        except Exception as e:
+            errors.append(str(e))
+    if not images:
+        raise ApiError(errors[0] if errors else "No images were made.")
+    rnd = {"id": rid, "created": _now(), "mode": "zoom", "notes": notes, "reference": ref, "zoom": zoom,
+           "card_refs": [], "imagination": None, "sent_reference": sent_name, "style_ref": False,
+           "style_cards": [], "softened": False, "prompt_v": PROMPT_VERSION,
+           "prompt": notes or "(FLUX Outpainting needs no prompt)", "images": images, "raw": raws,
+           "kept_diff": kept, "model": BFL_OUTPAINT, "size": "%dx%d" % (OUT_W, OUT_H)}
+
+    def apply(st):
+        st.setdefault("rounds", []).insert(0, rnd)
+        if errors:
+            st["last_error"] = "%d of %d options failed: %s" % (len(errors), ZOOM_OPTIONS, errors[0])
+    update_state(cid, apply)
+
+
+# ---------------------------------------------------------------- zoom in (owner, 2026-12-07)
+# The opposite of Zoom out, with no AI: the art is enlarged on the 2:3 card and cropped where the owner
+# dragged it in the preview (centred unless moved). It is
+# made at once as a round with one option, which Use puts in the game like any other.
+CROP_MIN, CROP_MAX = 1.0, 2.5
+
+
+def crop_round(cid, ref, zoom, pan=(0.5, 0.5)):
+    src = _resolve_reference(cid, ref)
+    if not src:
+        raise ApiError("There is no art to zoom in on.")
+    zoom = max(CROP_MIN, min(CROP_MAX, float(zoom)))
+    px, py = (max(0.0, min(1.0, float(v))) for v in pan)
+    im = Image.open(src).convert("RGB")
+    iw, ih, x, y = zoom_layout(im.width, im.height, zoom, OUT_W, OUT_H)
+    # pan: where the crop sits in the enlarged art, 0 = its left / top edge, 0.5 = centred, 1 = right / bottom
+    x, y = round((OUT_W - iw) * px), round((OUT_H - ih) * py)
+    out = Image.new("RGB", (OUT_W, OUT_H))
+    out.paste(im.resize((iw, ih), Image.LANCZOS), (x, y))
+    rid = _stamp() + "-" + uuid.uuid4().hex[:4]
+    gdir = os.path.join(GEN_DIR, str(cid))
+    os.makedirs(gdir, exist_ok=True)
+    name = "%s-1.png" % rid
+    out.save(os.path.join(gdir, name), "PNG")
+    base = _ref_prompt(cid, ref)
+    rnd = {"id": rid, "created": _now(), "mode": "crop", "notes": "", "reference": ref, "zoom": zoom,
+           "pan": [round(px, 4), round(py, 4)],
+           "card_refs": [], "imagination": None, "sent_reference": "", "style_ref": False, "style_cards": [],
+           "softened": False, "prompt_v": PROMPT_VERSION if base else 1,
+           "prompt": base or "(cropped from the art; no AI)", "images": [name], "model": "crop",
+           "size": "%dx%d" % (OUT_W, OUT_H)}
+    update_state(cid, lambda st: st.setdefault("rounds", []).insert(0, rnd))
 
 
 # ---------------------------------------------------------------- actions without OpenAI
@@ -1387,6 +1638,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             m = re.fullmatch(r"/static/([\w.-]+)", p)
             if m:
                 return self._file(os.path.join(STATIC, m.group(1)), cache=False)
+            if p == "/api/status":
+                return self._json(code_status())
             if p == "/api/cards":
                 cards = load_cards()
                 return self._json([card_summary(c) for c in sorted(cards.values(), key=lambda c: int(c["id"]))])
@@ -1400,6 +1653,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 s = load_settings()
                 return self._json({"has_key": bool(api_key()), "key_hint": key_hint(),
                                    "has_anthropic_key": bool(anthropic_key()), "anthropic_hint": anthropic_hint(),
+                                   "has_bfl_key": bool(bfl_key()), "bfl_hint": bfl_hint(),
                                    "prompt_model": s.get("prompt_model") or DEFAULT_PROMPT_MODEL,
                                    "image_model": s.get("image_model", ""),
                                    "image_size": s.get("image_size", ""), "image_quality": s.get("image_quality", ""),
@@ -1452,6 +1706,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         _models_cache["at"] = 0
                     if "anthropic_key" in body:
                         s["anthropic_key"] = str(body["anthropic_key"]).strip()
+                    if "bfl_key" in body:
+                        s["bfl_key"] = str(body["bfl_key"]).strip()
                     for k in ("prompt_model", "image_model", "image_size", "image_quality"):
                         if k in body:
                             s[k] = str(body[k]).strip()
@@ -1493,6 +1749,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if action == "dismiss-error":
                 update_state(cid, lambda st: st.__setitem__("last_error", ""))
                 return self._json(card_detail(cid))
+            if action == "crop":
+                with _jobs_guard:
+                    if cid in _jobs:
+                        return self._err("This card is already busy.", 409)
+                try:
+                    zoom = float(body.get("zoom", 1.1))
+                except (TypeError, ValueError):
+                    zoom = 1.1
+                try:
+                    pan = (float(body.get("pan_x", 0.5)), float(body.get("pan_y", 0.5)))
+                except (TypeError, ValueError):
+                    pan = (0.5, 0.5)
+                crop_round(cid, str(body.get("reference", "") or "current"), zoom, pan)
+                return self._json(card_detail(cid))
             if action == "generate":
                 if not api_key():
                     return self._err("No OpenAI API key. Add one in Settings.")
@@ -1506,6 +1776,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if imagination not in IMAGINATION:
                     imagination = DEFAULT_IMAGINATION
                 again = str(body.get("round", "") or "")
+                if mode == "zoom":
+                    try:
+                        zoom = float(body.get("zoom", 0.9))
+                    except (TypeError, ValueError):
+                        zoom = 0.9
+                    if not start_job(cid, "zoom", lambda: job_zoom(cid, ref or "current", notes, zoom)):
+                        return self._err("This card is already busy.", 409)
+                    return self._json(card_detail(cid))
                 if mode == "change" and not notes:
                     return self._err("Say what should change.")
                 if mode == "change" and not ref:

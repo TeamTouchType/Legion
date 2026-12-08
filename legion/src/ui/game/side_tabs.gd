@@ -12,13 +12,18 @@ extends RefCounted
 ## Which tab shows:
 ## - the viewer's own choice (`chosen`, a tab click; saved in the UI settings file, Card details by default);
 ## - Card details comes forward on its own whenever the panel gets something to show there: a card is
-##   hovered or selected, a pile list or the draft list opens, or a card is opened from the log; when that
-##   subject goes (and stays gone for RETURN_GRACE s, so sweeping across cards never flickers) the panel
-##   returns to the chosen tab. A tab click always wins over the current subject.
+##   selected (hovered: see D14), a pile list or the draft list opens, or a card is opened from the log;
+##   when that subject goes (and stays gone for RETURN_GRACE s, so sweeping across cards never flickers)
+##   the panel returns to the chosen tab. A tab click always wins over the current subject.
+## - D14 (owner, 7 Dec 2026, third list): a card that is only hovered (nothing selected) does not bring Card
+##   details forward over the Game log; reading the log, the pointer can cross the board without the panel
+##   switching. A click (selection), a pile, the draft or a card opened from the log still does.
 
 ## Tab ids.
 const LOG := "log"
 const DETAILS := "details"
+## D14: prefix of a hovered card's subject ("hover:<uid>", GameDetails.subject()).
+const HOVER := "hover:"
 ## Tab labels (CLAUDE.md: short labels).
 const LABELS := {LOG: "Game log", DETAILS: "Card details"}
 ## B15: the tabs from left to right, and the tab shown when the viewer never chose one.
@@ -126,7 +131,7 @@ func set_available(id: String, on: bool) -> void:
 		var other := DETAILS if id == LOG else LOG
 		current = other
 		_apply(false)
-	elif on and id == chosen and current != id and _subject == "":
+	elif on and id == chosen and current != id and not brings_forward(_subject):
 		current = id
 		_apply(false)
 	strip.slide_to(visible_index(current), false)
@@ -134,13 +139,14 @@ func set_available(id: String, on: bool) -> void:
 
 
 ## Called after the details render: `subject` is what the details show ("" for nothing). A new subject brings
-## Card details forward; a subject gone returns the panel to the chosen tab after RETURN_GRACE.
+## Card details forward (not a hovered card's, D14); a subject gone returns the panel to the chosen tab after
+## RETURN_GRACE.
 func sync(subject: String) -> void:
 	if subject == _subject:
 		return
 	_subject = subject
 	_return_gen += 1
-	if subject != "":
+	if brings_forward(subject):
 		if (tabs[DETAILS] as Control).visible:
 			show_tab(DETAILS)
 		return
@@ -151,13 +157,18 @@ func sync(subject: String) -> void:
 		show_tab(chosen)
 		return
 	panel.get_tree().create_timer(RETURN_GRACE).timeout.connect(func() -> void:
-		if gen == _return_gen and _subject == "" and is_instance_valid(panel):
+		if gen == _return_gen and not brings_forward(_subject) and is_instance_valid(panel):
 			show_tab(chosen))
 
 
 ## The details' current subject ("" for none).
 func subject() -> String:
 	return _subject
+
+
+## D14: whether details subject `s` brings Card details forward: any subject but none and a hovered card.
+static func brings_forward(s: String) -> bool:
+	return s != "" and not s.begins_with(HOVER)
 
 
 ## Position (0 = left) of tab `id` among the tabs on screen.

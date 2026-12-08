@@ -1,11 +1,45 @@
 {
   "id": 206,
-  "prompt": "A radiant spirit of pure light, a tall hooded and veiled warrior figure made of translucent glowing robes, faces the viewer with head slightly bowed and calm, simple features. Her right hand grips a long golden spear with a diamond-shaped point, raised diagonally toward the upper left. Her left hand hangs open at her side. A golden halo with sun-ray spikes blazes behind her head. Long veils and robes stream downward and dissolve into soft wisps. The composition is a vertical 2:3 portrait: dark sky continues above the halo and spear tip, and below, the trailing robes fade into dark navy haze. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figure is built from overlapping, semi-transparent strokes of moderate size that mostly blend into neighbours of similar warm value, so it reads first as softly lit, luminous volume. A few crisper marks accent the edges only. The face and hands stay calm and simple, a hand five or six strokes and a face about a dozen, with sparse small detail, no fine strands, no cross-hatching and no glossy or photographic rendering. The picture is low-key: near-black navy fills the corners, and the light gathers in the figure as warm gold and creamy near-white glowing softly outward, giving strong contrast. Colour is moderately saturated, deep blue against honey gold, never greyed. The background is painted loosely in broad, soft-edged, rounded navy and blue-grey strokes that blend gently, with lower contrast and far less detail, the soft brush texture visible and nothing blurred. The mood is holy, quiet and majestic. No text, no frame, no border.",
-  "prompt_source": "described",
-  "prompt_history": [],
-  "status": "accepted",
-  "status_at": "2026-12-05T01:39:18",
+  "prompt": "(FLUX Outpainting needs no prompt)",
+  "prompt_source": "accepted option",
+  "prompt_history": [
+    {
+      "prompt": "A radiant spirit of pure light, a tall hooded and veiled warrior figure made of translucent glowing robes, faces the viewer with head slightly bowed and calm, simple features. Her right hand grips a long golden spear with a diamond-shaped point, raised diagonally toward the upper left. Her left hand hangs open at her side. A golden halo with sun-ray spikes blazes behind her head. Long veils and robes stream downward and dissolve into soft wisps. The composition is a vertical 2:3 portrait: dark sky continues above the halo and spear tip, and below, the trailing robes fade into dark navy haze. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figure is built from overlapping, semi-transparent strokes of moderate size that mostly blend into neighbours of similar warm value, so it reads first as softly lit, luminous volume. A few crisper marks accent the edges only. The face and hands stay calm and simple, a hand five or six strokes and a face about a dozen, with sparse small detail, no fine strands, no cross-hatching and no glossy or photographic rendering. The picture is low-key: near-black navy fills the corners, and the light gathers in the figure as warm gold and creamy near-white glowing softly outward, giving strong contrast. Colour is moderately saturated, deep blue against honey gold, never greyed. The background is painted loosely in broad, soft-edged, rounded navy and blue-grey strokes that blend gently, with lower contrast and far less detail, the soft brush texture visible and nothing blurred. The mood is holy, quiet and majestic. No text, no frame, no border.",
+      "source": "described",
+      "replaced_at": "2026-12-07T22:39:20"
+    }
+  ],
+  "status": "replaced",
+  "status_at": "2026-12-07T22:39:20",
   "rounds": [
+    {
+      "id": "20261207-222056-5d27",
+      "created": "2026-12-07T22:21:16",
+      "mode": "zoom",
+      "notes": "",
+      "reference": "current",
+      "zoom": 0.85,
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "20261207-222056-5d27-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "(FLUX Outpainting needs no prompt)",
+      "images": [
+        "20261207-222056-5d27-1.png"
+      ],
+      "raw": [
+        "20261207-222056-5d27-1-raw.png"
+      ],
+      "kept_diff": [
+        0.02
+      ],
+      "model": "flux-tools/outpainting-v1",
+      "size": "1000x1500",
+      "accepted": 0
+    },
     {
       "id": "20261205-013530-e91f",
       "created": "2026-12-05T01:36:19",
@@ -32,6 +66,16 @@
     }
   ],
   "history": [
+    {
+      "at": "2026-12-07T22:39:20",
+      "action": "replaced",
+      "round": "20261207-222056-5d27",
+      "option": 1,
+      "backup": "20261207-223919.webp",
+      "prev_prompt": "A radiant spirit of pure light, a tall hooded and veiled warrior figure made of translucent glowing robes, faces the viewer with head slightly bowed and calm, simple features. Her right hand grips a long golden spear with a diamond-shaped point, raised diagonally toward the upper left. Her left hand hangs open at her side. A golden halo with sun-ray spikes blazes behind her head. Long veils and robes stream downward and dissolve into soft wisps. The composition is a vertical 2:3 portrait: dark sky continues above the halo and spear tip, and below, the trailing robes fade into dark navy haze. It is a hand-painted 2D digital painting with visible brush texture inside every shape, not a 3D render and not flat vector art. The figure is built from overlapping, semi-transparent strokes of moderate size that mostly blend into neighbours of similar warm value, so it reads first as softly lit, luminous volume. A few crisper marks accent the edges only. The face and hands stay calm and simple, a hand five or six strokes and a face about a dozen, with sparse small detail, no fine strands, no cross-hatching and no glossy or photographic rendering. The picture is low-key: near-black navy fills the corners, and the light gathers in the figure as warm gold and creamy near-white glowing softly outward, giving strong contrast. Colour is moderately saturated, deep blue against honey gold, never greyed. The background is painted loosely in broad, soft-edged, rounded navy and blue-grey strokes that blend gently, with lower contrast and far less detail, the soft brush texture visible and nothing blurred. The mood is holy, quiet and majestic. No text, no frame, no border.",
+      "prev_source": "described",
+      "prev_v": 2
+    },
     {
       "at": "2026-12-05T01:39:18",
       "action": "accepted current"

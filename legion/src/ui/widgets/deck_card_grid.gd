@@ -25,8 +25,8 @@ signal tile_right_pressed(tile: Tile)
 ## Columns of the grid and the gap between the small cards (px).
 const COLS := 4
 const GAP := 5
-## The floating rules back of a hovered tile, and its gap to the anchor's left edge.
-const PREVIEW := Vector2(240, 339.3)
+## The floating rules back of a hovered tile, and its gap to the anchor's left edge. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (240 x 339.3 before).
+const PREVIEW := Vector2(240, 360)
 const PREVIEW_GAP := 18.0
 ## Group keys in display order.
 const KEYS := ["main", "extra"]
@@ -40,7 +40,7 @@ var clickable := true
 var sections: Dictionary = {}
 ## card id -> its tiles, one per copy. Mutated in place by sync (never reassigned: callers may hold it).
 var tiles_by_id: Dictionary = {}
-var tile_size := Vector2(64, 90.5)
+var tile_size := Vector2(64, 96)
 ## Creates a tile (the builder makes its own subclass); default: a plain Tile.
 var tile_factory: Callable
 ## The floating rules back (null until attach_preview), the layer it floats on and the control it sits beside.
