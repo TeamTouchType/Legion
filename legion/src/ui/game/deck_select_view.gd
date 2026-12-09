@@ -34,6 +34,8 @@ const BOT_PICK_TEXT := "Choose deck"
 const PICK_SETTLE := 0.5
 ## Deck page: the tiles' gap (B33: as the Decks page).
 const TILE_GAP := DeckListScreen.TILE_GAP
+## The largest drafted-card gem of the left panel's DRAFTED wallet (px; owner, 9 Dec 2026: bigger, 11 before).
+const DRAFT_PIP_MAX := 24.0
 ## J30: card size of the basic unit / bonus card in the draft-complete view (O24, owner 7 Dec 2026: in the left
 ## panel, side by side under the categories). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (116 x 164 before).
 const CONFIRM_CARD := Vector2(116, 174)
@@ -375,13 +377,13 @@ func _set_deck_status(row: SeriesPlayerRow, seat: int, mine: bool) -> void:
 static func mode_rules() -> Array:
 	var cfg = Series.load_mode_config()
 	var hp := int(cfg.get("start_hp", GameCore.START_HP)) if cfg is Dictionary else GameCore.START_HP
-	var picks := int(cfg.get("rewards_per_game", 4)) if cfg is Dictionary else 4
+	var picks := int(cfg.get("rewards_per_game", 400)) if cfg is Dictionary else 400
 	return [
 		["heart", "Both players start at %d HP" % hp],
 		["gem", "%d AP each turn, unspent AP is lost" % GameCore.BASE_AP],
 		["layers", "Draw %d cards every turn" % GameCore.BASE_DRAW],
 		["crown", "The loser of a game picks who goes first"],
-		["gift", "%d reward picks after each game" % picks],
+		["gem", "%d gold for rewards after each game" % picks],   # gold shows as the gem (owner, 9 Dec 2026)
 	]
 
 
@@ -682,10 +684,26 @@ func complete_tools(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
 func basic_column(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
 	var b: Dictionary = dr.get("basic", {})
 	var copies := int(dr.get("basic_copies", 0))
-	if b.is_empty() or copies <= 0:
+	if copies <= 0:
 		return null
 	var gs: GameScreen = ov.gs if ov != null else null
 	var col := _tool_column("DraftBasic", "Basic unit", card.x)
+	if b.is_empty():
+		# Owner (8 Dec 2026): no basic unit is chosen for the player; an empty slot and Choose open the picker,
+		# and the deck cannot be confirmed until one is chosen.
+		var slot := BonusSlot.new()
+		slot.name = "BasicSlot"
+		slot.custom_minimum_size = card
+		slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		slot.pressed.connect(_open_basic)
+		col.add_child(slot)
+		_tool_gap(col)
+		var choose := GiltButton.new("Choose", "primary", "plus")
+		choose.name = "ChooseBasic"
+		_tool_button(choose)
+		choose.pressed.connect(_open_basic)
+		col.add_child(choose)
+		return col
 	var cw := CardWidget.new().setup(MatchView.summary_view(b), "big")
 	cw.name = "BasicCard"
 	GameUi.resize_card(cw, card)
@@ -749,6 +767,11 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	var p := gs.me()
 	var sp := ov.series_panel(false, 12, false)
 	sp.make_compact()   # owner, 8 Dec 2026: a smaller dial and player rows leave the draft's cards more room
+	if String(view.get("mode", "")) == "campaign":
+		# The campaign's draft is the player's alone: no series dial, no opponent (only Your draft).
+		for n in [sp.dial, sp.box.find_child("Caption", false, false)] + sp.players:
+			if n != null:
+				(n as Control).visible = false
 	ov.overlay_box.add_child(sp)
 	ov.place_right(sp, frame)
 	sp.players[0].set_status("Confirming…" if bool(dr.get("complete", false)) else "Drafting…", "loader")
@@ -970,18 +993,26 @@ func _back_button(nm: String) -> GiltButton:
 ## and the card; Back returns to Your Deck, Change sends draft_basic.
 func _draft_basic(centre: VBoxContainer, dr: Dictionary) -> void:
 	var gs := ov.gs
-	centre.add_child(ov.page_header("", "Change basic units", 34, false))
+	centre.add_child(ov.page_header("", "Choose a basic unit" if (dr.get("basic", {}) as Dictionary).is_empty() else "Change basic units", 34, false))
 	var cur: Dictionary = dr.get("basic", {})
 	var picker := BasicUnitPicker.new(dr.get("basic_types", []), dr.get("basic_races", []), dr.get("basic_options", []),
 		String(cur.get("type", "")), String(cur.get("race", "")))
 	picker.copies = int(dr.get("basic_copies", 0))
 	centre.add_child(picker)
+	if cur.is_empty():
+		# Owner, 9 Dec 2026: nothing chosen yet, so no before / after; an empty card slot that the card fills
+		# once a Type and a Race are picked.
+		picker.show_preview = false
+		var prev := picker.find_child("Preview", true, false) as Control
+		if prev != null and prev.get_parent() is MarginContainer:
+			(prev.get_parent() as Control).visible = false   # its top margin too: the slot sits where the cards do
+		centre.add_child(first_basic_slot(picker, ov.gs if ov != null else null))
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	foot.add_theme_constant_override("separation", 14)
 	centre.add_child(foot)
 	foot.add_child(_back_button("BasicBack"))
-	var ok := GiltButton.new("Change", "primary")
+	var ok := GiltButton.new("Choose" if cur.is_empty() else "Change", "primary")
 	ok.name = "BasicChange"
 	ok.height = 54.0
 	ok.pad_x = 110.0
@@ -994,6 +1025,49 @@ func _draft_basic(centre: VBoxContainer, dr: Dictionary) -> void:
 	ok.pressed.connect(func():
 		_draft_view = ""
 		gs.send({"t": "draft_basic", "basic_type": picker.type, "basic_race": picker.race}))
+
+
+## Owner, 9 Dec 2026: the picker's card place while no basic unit is chosen: an empty dashed card slot (the
+## picker's card size) that the chosen Type and Race's card fills (hover flips it, right-click inspects it).
+func first_basic_slot(picker: BasicUnitPicker, gs: GameScreen = null) -> Control:
+	var row := CenterContainer.new()
+	row.name = "FirstBasic"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 10)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pad)
+	var place := Control.new()
+	place.custom_minimum_size = BasicUnitPicker.CARD
+	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(place)
+	var slot := BonusSlot.new()
+	slot.name = "BasicEmptySlot"
+	slot.plus = false
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	place.add_child(slot)
+	var holder := BasicUnitPicker.GlowHolder.new()
+	holder.name = "BasicChosen"
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	place.add_child(holder)
+	var cw := CardWidget.new()
+	cw.name = "BasicChosenCard"
+	cw.flip_on_hover = true
+	cw.auto_hover = false
+	if gs != null:
+		cw.right_pressed.connect(gs.inspect.inspect_widget)
+	holder.add_child(cw)
+	var sync := func():
+		var c: Dictionary = picker.chosen()
+		holder.visible = not c.is_empty()
+		slot.visible = c.is_empty()
+		if not c.is_empty():
+			cw.setup(MatchView.summary_view(c), "big")
+			GameUi.resize_card(cw, BasicUnitPicker.CARD)
+	sync.call()
+	picker.changed.connect(func(_t, _r): sync.call())
+	return row
 
 
 ## J30: once every card is drafted, Your Deck: the drafted cards, one card per copy (as the deck builder; O12,
@@ -1035,6 +1109,7 @@ func confirm_pane(dr: Dictionary) -> Control:
 	var total := int(dr.get("total", 0)) + copies + (1 if int(dr.get("bonus", -1)) != -1 else 0)
 	var confirm := GiltButton.new("Confirm deck · %d" % total, "primary")
 	confirm.name = "ConfirmSelections"
+	confirm.disabled = copies > 0 and (dr.get("basic", {}) as Dictionary).is_empty()
 	confirm.custom_minimum_size.x = maxf(confirm.custom_minimum_size.x, CONFIRM_W)
 	confirm.set_meta(Sfx.BUTTON_META, "confirm")
 	confirm.pressed.connect(func():
@@ -1085,6 +1160,13 @@ func bonus_column(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
 	return col
 
 
+## Opens Change basic units (the basic unit's picker).
+func _open_basic() -> void:
+	_draft_view = "basic"
+	if ov != null:
+		ov.refresh()
+
+
 ## Opens the bonus card offer (P10: from Your Deck only).
 func _open_bonus() -> void:
 	_draft_view = "bonus"
@@ -1100,6 +1182,8 @@ func _close_picker() -> void:
 ## The empty bonus slot: a dashed gold card outline with a plus; clicking it opens the bonus offer.
 class BonusSlot extends Control:
 	signal pressed
+	## Draws the centre plus (false: a bare slot where a card will go).
+	var plus := true
 	var _hover := false
 
 	func _init() -> void:
@@ -1119,6 +1203,8 @@ class BonusSlot extends Control:
 		var rad := GiltCardFace.radius_for(minf(r.size.x, r.size.y))
 		GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.55 if not _hover else 0.4), Color.TRANSPARENT, rad)
 		_dashed(CardGeometry.closed(CardGeometry.round_rect_pts(r, rad, GiltCardFace.corner_seg(rad))), col, 6.0)
+		if not plus:
+			return
 		var c := size / 2.0
 		draw_circle(c, 20.0, Color(Gilt.GOLD, 0.1 if not _hover else 0.18), true, -1.0, true)
 		draw_arc(c, 20.0, 0.0, TAU, 40, col, 1.0, true)
@@ -1195,9 +1281,11 @@ class CategoryList extends GiltPanel:
 		return _rows.get(key, null)
 
 	## The drafted cards so far: `step` of `total` gems lit, spread across the wallet's width (P4).
+	## Owner, 9 Dec 2026: bigger gems; a short draft (the campaign's 4 picks) gets DRAFT_PIP_MAX, a long one
+	## shrinks them to keep clear gaps across the wallet.
 	func set_progress(step: int, total: int) -> void:
 		var w := 246.0
-		var px := clampf((w + 5.0) / maxf(1.0, float(total)) - 5.0, 5.0, 11.0)
+		var px := clampf(((w + 5.0) / maxf(1.0, float(total)) - 5.0) * 0.8, 5.0, DRAFT_PIP_MAX)
 		_pips = SpreadPips.new(total, step, px, 5.0)
 		_pips.name = "DraftPips"
 		_pips.size_flags_horizontal = Control.SIZE_EXPAND_FILL

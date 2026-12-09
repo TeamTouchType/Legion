@@ -68,15 +68,30 @@ func start_local(cfg: Dictionary) -> void:
 
 ## Series against the bot: you are seat 0, the BotPlayer drives seat 1 (a random Structure deck,
 ## or J24: the deck you choose for it after yours when "Choose the bot's deck" is on).
-## The screen never switches seats.
+## The screen never switches seats. Your seat carries your profile name (owner, 9 Dec 2026).
 func start_bot(cfg: Dictionary) -> void:
-	cfg["names"] = ["Player", "Bot"]
+	cfg["names"] = [PlayerProfile.display_name(), "Bot"]
 	cfg["mode"] = "bot"
 	cfg["bot_deck_pick"] = _options.bot_deck_pick(cfg)
 	_start_local_host(cfg)
 	var bot := BotPlayer.new()
 	local_host.add_child(bot)
 	bot.start(local_host, 1, screen)
+
+
+## Campaign (owner, 8 Dec 2026): one room of a run (CampaignRun.series_config): the run's draft, a fight or a
+## rest. The player is seat 0; in a fight the BotPlayer plays the encounter deck (seat 1). Returns the Series.
+## Your seat carries your profile name (owner, 9 Dec 2026).
+func start_campaign_room(cfg: Dictionary) -> Series:
+	var names: Array = (cfg.get("names", ["Player", "Bot"]) as Array).duplicate()
+	names[0] = PlayerProfile.display_name()
+	cfg["names"] = names
+	_start_local_host(cfg)
+	if String(cfg.get("campaign_room", {}).get("kind", "")) == "combat":
+		var bot := BotPlayer.new()
+		local_host.add_child(bot)
+		bot.start(local_host, 1, screen)
+	return local_host.series
 
 
 ## Guided tutorial (F03-15): a TutorialHost runs the scripted lesson; the game screen and its

@@ -23,7 +23,7 @@ const SUMMON_TRAPS := [TRAP_HOLE, OVEREXTEND, ALEXANDERS_ARROW, DEFCON_2, DEFCON
 # Captain (3 AP 20/20, On Summon 1 Pierce to itself; 20 ATK for Hero Appears) and The Legendary Swordsman (Arcane 4R,
 # On Summon 3 Cleanse and 3 Infiltrate to itself) take their places.
 const COSMIC_DRAGON := 37          # Solomon, the Captain (the constant keeps its old name for the B1 test)
-const CHIDORI_MONK := 24           # unit 1 AP 14 ATK (2026-11-10), On Summon: 1 Infiltrate to itself
+const CHIDORI_MONK := 27           # 2026-12-09: Hydra (20 ATK, On Summon 1 Infiltrate to itself) stands in for Chidori
 const SWORDSMAN := 97              # Arcane 4R 40/40, On Summon: 3 Cleanse and 3 Infiltrate to itself
 const THUNDERCLAP := 173           # Spirit 2, On Summon: the opponent takes 4 Damage per unit they control (Boom until 2026-11-17, an Arcane Unit now)
 const BASTION_WYRM := 93           # Fusion 20+ ATK-or-DEF unit + Physical unit, On Summon: 1 Eternal to itself

@@ -3,8 +3,8 @@ extends RefCounted
 ## The rewards between games (UI redesign "Gilt", owner 5 Dec 2026: a full-screen "Series Rewards" page,
 ## reward-screen.png; rules: design/quick-specs/rewards-v2-upgrades.md, unchanged).
 ##
-## Layout: "SPEND YOUR PICKS" at the left (the rewards as rows with their cost as diamonds, the basic-unit
-## rewards under BASIC UNITS, the picks left as gold gems at the foot); the open reward in the centre (the
+## Layout: "SPEND YOUR GOLD" at the left (the rewards as rows with their cost in gold, the basic-unit
+## rewards under BASIC UNITS, the gold left at the foot; owner 8 Dec 2026: reward points are gold); the open reward in the centre (the
 ## last game's result, the reward's gilded title, the series score, the reward's content and a footer of
 ## View deck, Skip / Finish and the reward's action); "THE SERIES" at the right (dial, both players' status,
 ## the rewards chosen so far as cards two across with a badge for each change, O28; owner 8 Dec 2026: no games
@@ -59,10 +59,11 @@ const REWARDS := [
 	["add", "Add a card", "plus"],
 	["basic", "Change basic units", "refresh-cw"],
 	["extra_basic", "Add a basic unit", "user-plus"],
+	["heal", "Heal", "heart"],
 ]
 const BASIC_REWARDS := ["basic", "extra_basic"]
 ## Costs used when the view carries none (an older host): the spec's defaults (FB-8: add 4, upgrade 2).
-const DEFAULT_COSTS := {"draft": 1, "add": 4, "duplicate": 2, "upgrade": 2, "remove": 1, "basic": 1, "extra_basic": 1}
+const DEFAULT_COSTS := Series.REWARD_COST_DEFAULTS
 ## Reward colours (owner, 24 Nov: Draft green, Add yellowish, Duplicate blue, Upgrade dark grey with light
 ## text, Remove red, Change basics and Add basic two greys): [fill top, fill bottom, rim, text]. The Gilt
 ## rows are dark and gold; the reward's colour lives on in its glyph (the rim) and its chosen-reward chip.
@@ -74,6 +75,7 @@ const PALETTE := {
 	"remove": [Color("8a2e2a"), Color("5f1d1b"), Color("e8605a"), Color("fff0ee")],
 	"basic": [Color("5f5f64"), Color("444448"), Color("b4b4ba"), Color("f4f4f6")],
 	"extra_basic": [Color("7f7c76"), Color("62605b"), Color("dcd8d0"), Color("fbfaf8")],
+	"heal": [Color("8a2e3e"), Color("5f1d2a"), Color("f07a8a"), Color("fff0f2")],
 }
 ## L2: seconds after a take is sent before a refused take's offer is shown again.
 const RECOVER_AFTER := 2.1
@@ -111,7 +113,7 @@ var _revealed_game: int = -99
 var _upick_sig: int = 0
 var _upick_at: int = 0
 ## The picks gems (a hovered reward previews what it would spend).
-var _pips: PickPips
+var _pips: GoldPurse
 ## Add a card's card list: built once per pool and kept between renders (parked on the screen, hidden,
 ## while another reward shows), so a re-render never rebuilds a few hundred cards.
 var _browser: CardBrowser
@@ -147,9 +149,19 @@ static func pending_kind(r: Dictionary) -> String:
 	return "draft" if bool(r.get("pending", false)) else ""
 
 
+## The rewards listed for view `r`, in list order: a campaign room's own (`kinds`: a fight Draft and Remove, a
+## rest Duplicate, Upgrade and Heal), else every reward but Heal (campaign only).
+static func rewards_shown(r: Dictionary) -> Array:
+	if r.has("kinds"):
+		var kinds: Array = r["kinds"]
+		return REWARDS.filter(func(rw): return String(rw[0]) in kinds)
+	return REWARDS.filter(func(rw): return String(rw[0]) != "heal")
+
+
 ## True when reward `key` has something to apply to in deck `deck` (card summaries) for view `r`.
 static func applicable(key: String, r: Dictionary, deck: Array) -> bool:
 	match key:
+		"heal": return int(r.get("hp", 0)) < int(r.get("max_hp", 0))
 		"draft": return not (r.get("types", []) as Array).is_empty()
 		"add": return v2(r) and not (r.get("choose_ids", []) as Array).is_empty()
 		"duplicate": return v2(r) and not deck.is_empty()
@@ -178,7 +190,7 @@ static func effective_mode(want: String, r: Dictionary, deck: Array) -> String:
 		return pk
 	if want != "" and available(want, r, deck):
 		return want
-	for rw in REWARDS:
+	for rw in rewards_shown(r):
 		if available(String(rw[0]), r, deck):
 			return String(rw[0])
 	return want
@@ -284,7 +296,7 @@ static func points_per_game(r: Dictionary) -> int:
 		return int(r["total"])
 	if _per_game < 0:
 		var cfg = Series.load_mode_config()
-		_per_game = int(cfg.get("rewards_per_game", 4)) if cfg is Dictionary else 4
+		_per_game = int(cfg.get("rewards_per_game", 400)) if cfg is Dictionary else 400
 	return _per_game
 
 
@@ -326,7 +338,7 @@ func render() -> bool:
 	var left := _list_panel(r, deck)
 	ov.overlay_box.add_child(left)
 	ov.place_left(left, frame)
-	var side := _series_side(r)
+	var side: Control = _campaign_side(r) if r.has("kinds") else _series_side(r)
 	ov.overlay_box.add_child(side)
 	ov.place_right(side, frame)
 	var c := ov.centre_rect(frame, 136.0)
@@ -338,7 +350,10 @@ func render() -> bool:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ov.overlay_box.add_child(centre)
 	var title := "Rewards chosen" if bool(r["done"]) else _centre_title(r)
-	centre.add_child(ov.page_header(ov.last_game_line(), title, 38, true))
+	# Campaign (owner, 8 Dec 2026): a room, not a series: "Victory" over the title (nothing after a rest), no score.
+	var campaign := String(gs.view.get("mode", "")) == "campaign"
+	var eyebrow := ("Victory" if not (gs.view.get("history", []) as Array).is_empty() else "") if campaign else ov.last_game_line()
+	centre.add_child(ov.page_header(eyebrow, title, 38, not campaign))
 	var pane := Control.new()
 	pane.name = "RewardPane"
 	pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -357,6 +372,7 @@ func render() -> bool:
 			"remove": content = _deck_pane("remove", deck, r)
 			"basic": content = _basic_pane(r, deck)
 			"extra_basic": content = _extra_basic_pane(deck)
+			"heal": content = _heal_pane(r)
 	if content != null:
 		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		pane.add_child(content)
@@ -382,6 +398,8 @@ func _centre_title(r: Dictionary) -> String:
 		return "Choose an upgrade"
 	if pending_kind(r) == "draft":
 		var cat := String(r.get("offer_type", ""))
+		if cat == "spoils":
+			return "Choose a card"            # campaign: a card of the beaten deck
 		return DeckSelectView.offer_title(String(UIStyle.CATEGORY_NAMES.get(cat, cat.capitalize()))) if cat != "" else "Choose a card"
 	return title_of(mode) if mode != "" else "Rewards"
 
@@ -399,9 +417,9 @@ func _reset_choices() -> void:
 ## in together and the gems are simply there. Returns the row tween (null when nothing animates).
 func reveal(picks: Control, tiles: Array) -> Tween:
 	Sfx.play("reward_reveal")
-	var pips := picks.find_children("*", "PickPips", true, false)
+	var pips := picks.find_children("*", "GoldPurse", true, false)
 	if not pips.is_empty():
-		(pips[0] as PickPips).pop_in(REVEAL_GEMS_AT)
+		(pips[0] as GoldPurse).pop_in(REVEAL_GEMS_AT)
 	if tiles.is_empty() or not (tiles[0] as Control).is_inside_tree():
 		return null
 	var tw := (tiles[0] as Control).create_tween()
@@ -464,13 +482,13 @@ func _list_panel(r: Dictionary, deck: Array) -> GiltPanel:
 	v.add_theme_constant_override("separation", ROW_GAP)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(v)
-	v.add_child(Gilt.eyebrow("SPEND YOUR PICKS", 12, Gilt.GOLD, 4.0))
+	v.add_child(Gilt.eyebrow("SPEND YOUR GOLD", 12, Gilt.GOLD, 4.0))
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 8
 	v.add_child(gap)
 	var pk := pending_kind(r)
 	var done := bool(r["done"])
-	for rw in REWARDS:
+	for rw in rewards_shown(r):
 		var key := String(rw[0])
 		if key == BASIC_REWARDS[0]:
 			var g2 := Control.new()
@@ -494,19 +512,20 @@ func _list_panel(r: Dictionary, deck: Array) -> GiltPanel:
 	return panel
 
 
-## The picks wallet (reward-screen.png "PICKS LEFT"): a dark well with its caption and the gold gems
-## (show, don't tell: the gems are the count, no number beside them).
+## The gold wallet (reward-screen.png's "PICKS LEFT" well; owner 8 Dec 2026: gold, in every mode): a dark well
+## with the coins and the gold left (show, don't tell: no caption, the coins say what it is).
 func _picks_plate(left: int, total: int) -> Control:
-	var w := DeckSelectView.Wallet.new("PICKS LEFT")
+	var w := DeckSelectView.Wallet.new("")
 	w.name = "Picks"
-	var cap := w.find_child("Caption", true, false) as Label
-	cap.name = "PicksTitle"
-	var pips := PickPips.new()
-	pips.left = left
-	pips.total = total
-	pips.custom_minimum_size = Vector2(PickPips.width_for(total), PickPips.GEM.y)
-	w.body.add_child(pips)
-	_pips = pips
+	var cap := w.find_child("Caption", true, false) as Control
+	if cap != null:
+		cap.get_parent().remove_child(cap)
+		cap.queue_free()
+	var purse := GoldPurse.new()
+	purse.left = left
+	purse.total = total
+	w.body.add_child(purse)
+	_pips = purse
 	return w
 
 
@@ -1406,6 +1425,80 @@ class CopyPips extends Control:
 				var c := r.get_center()
 				draw_line(c + Vector2(-6, 0), c + Vector2(6, 0), Gilt.GOLD_L, 1.6, true)
 				draw_line(c + Vector2(0, -6), c + Vector2(0, 6), Gilt.GOLD_L, 1.6, true)
+
+
+# ------------------------------------------------------------------ Heal (campaign rests)
+
+## Heal (campaign rests; owner, 8 Dec 2026): the HP now and after, as a heart with the figures (show, don't
+## tell), and the Heal action.
+func _heal_pane(r: Dictionary) -> Control:
+	var center := CenterContainer.new()
+	center.name = "Heal"
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 28)
+	center.add_child(h)
+	var hp := int(r.get("hp", 0))
+	var top := int(r.get("max_hp", 60))
+	var after := mini(top, hp + int(r.get("heal", top / 2)))
+	h.add_child(_hp_figure(hp, top, Gilt.IVORY, "Now"))
+	var arrow := Gilt.icon_rect("arrow-right", 30.0, Gilt.GOLD)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(arrow)
+	h.add_child(_hp_figure(after, top, Color("f07a8a"), "After"))
+	_confirm = _confirm_button("Heal %d HP" % (after - hp), "heal", r)
+	_confirm.disabled = after <= hp
+	_confirm.pressed.connect(func(): _take({"t": "reward_heal"}))
+	return center
+
+
+static func _hp_figure(hp: int, top: int, col: Color, nm: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.name = "Hp" + nm
+	v.add_theme_constant_override("separation", 10)
+	var heart := Gilt.icon_rect("heart", 56.0, col)
+	heart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(heart)
+	var l := Gilt.heading("%d / %d" % [hp, top], 30, col, 2.0, true)
+	l.name = "Figure"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	return v
+
+
+## The campaign's right panel (a run has no series score): the run's HP and floor as icons with figures, and the
+## rewards chosen in this room as cards.
+func _campaign_side(r: Dictionary) -> Control:
+	var panel := GiltPanel.new(Vector4(28, 28, 28, 28), true)
+	panel.name = "RunPanel"
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 16)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(v)
+	var c: Dictionary = gs.view.get("campaign", {})
+	var stats := HBoxContainer.new()
+	stats.name = "RunStats"
+	stats.alignment = BoxContainer.ALIGNMENT_CENTER
+	stats.add_theme_constant_override("separation", 26)
+	stats.add_child(MainMenu._run_stat("heart", "%d / %d" % [int(r.get("hp", 0)), int(r.get("max_hp", 60))]))
+	if int(c.get("floors", 0)) > 0:
+		stats.add_child(MainMenu._run_stat("crown", "%d / %d" % [int(c.get("floor", 0)), int(c.get("floors", 0))]))
+	v.add_child(stats)
+	var taken: Array = r.get("taken", [])
+	var cards := taken.filter(func(t): return not String(t).begins_with("Healed"))
+	if not cards.is_empty():
+		var sec := GiltSection.new("Chosen", 13)
+		sec.name = "SectionChosen"
+		v.add_child(sec)
+		var sc := SmoothScroll.new()
+		sc.name = "ChosenScroll"
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sc.mouse_filter = Control.MOUSE_FILTER_PASS
+		v.add_child(sc)
+		var flow := chosen_cards(cards)
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(flow)
+	return panel
 
 
 # ------------------------------------------------------------------ done (waiting)

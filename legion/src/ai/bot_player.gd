@@ -74,12 +74,17 @@ func _step() -> void:
 				_moves_this_turn = 0
 			await _wait(0.35)
 			await _wait_for_animations()
+			# Bot v2: what it remembers of the opponent's deck from earlier games of the series.
+			brain.memory = s.seen_cards[seat].duplicate()
+			var t0 := Time.get_ticks_msec()
 			cmd = await _think(m)
 			if cmd.is_empty():
 				break
 			if _moves_this_turn >= MAX_MOVES_PER_TURN and m.pending.is_empty():
 				cmd = {"t": "next_phase"}
-			delay = _delay_for(cmd, m)
+			# The time spent thinking counts towards the human-readable pause before the move.
+			var thought := float(Time.get_ticks_msec() - t0) / 1000.0
+			delay = maxf(0.0, _delay_for(cmd, m) - thought / (0.5 if UIStyle.fast_anim else 1.0))
 		else:
 			cmd = brain.series_command(s)
 			if cmd.is_empty():

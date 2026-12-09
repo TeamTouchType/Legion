@@ -54,7 +54,8 @@ func test_paralyse_wearing_off_allows_stance_change_again() -> void:
 	assert_str(m.validate(1, {"t": "stance", "uid": u})).is_empty()
 
 
-func test_forced_stance_change_from_a_card_still_flips_a_paralysed_unit() -> void:
+## 2026-12-09 (owner's status sheet): a Paralysed unit cannot change Stance even when an Effect forces it.
+func test_forced_stance_change_from_a_card_does_not_flip_a_paralysed_unit() -> void:
 	var m := TB.make()
 	var enemy := TB.unit(m, 1, TB.WATER, 0)
 	m.apply_status(enemy, "paralyse", 2)
@@ -63,12 +64,12 @@ func test_forced_stance_change_from_a_card_still_flips_a_paralysed_unit() -> voi
 	assert_str(m.submit(0, {"t": "cast", "uid": quake})).is_empty()
 	assert_str(TB.choose_uids(m, [enemy])).is_empty()          # 2026-12-07c: Earthquake changes one chosen unit
 	assert_bool(m.pending.is_empty()).is_true()
-	assert_str(String(m.cards[enemy]["stance"])).is_equal("def")
+	assert_str(String(m.cards[enemy]["stance"])).is_equal("atk")
 	assert_int(m.status_count(enemy, "paralyse")).is_equal(2)
 
 
 func test_paralyse_help_text_names_stance_changes() -> void:
 	var t := String(CardDB.STATUS_HELP["paralyse"])
-	assert_str(t).contains("attack")
-	assert_str(t).contains("move zones")
-	assert_str(t).contains("change stance")
+	assert_str(t).contains("declare an Attack")
+	assert_str(t).contains("move Zone")
+	assert_str(t).contains("change Stance")

@@ -80,7 +80,7 @@ static func coins(value: String = PlayerProfile.COINS_TEXT) -> HBoxContainer:
 	h.add_theme_constant_override("separation", 8)
 	h.name = "Coins"
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := Gilt.icon_rect("coins", 18.0, Gilt.GOLD)
+	var ic := Gilt.icon_rect("gem", 18.0, Gilt.GOLD)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
 	var l := Gilt.heading(value, 15, Gilt.IVORY, 2.0, false)

@@ -60,7 +60,7 @@ func test_a_card_without_art_keeps_the_placeholder() -> void:
 func test_entries_put_runes_first_then_the_status_order_with_names() -> void:
 	var e := CardStatusIcons.entries(_UNIT)
 	assert_array(e.map(func(x): return x["key"])).is_equal(["rune", "eternal", "poison"])
-	assert_array(e.map(func(x): return x["label"])).is_equal(["Rune ×3", "Eternal ×1", "Poison ×2"])
+	assert_array(e.map(func(x): return x["label"])).is_equal(["Rune ×3", "Shield ×1", "Poison ×2"])
 	assert_array(e.map(func(x): return x["k"])).is_equal([CardStatusIcons.KIND_RUNE, CardStatusIcons.KIND_BUFF, CardStatusIcons.KIND_DEBUFF])
 
 

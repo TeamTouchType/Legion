@@ -31,8 +31,8 @@ static func dir_for(args: PackedStringArray, user_args: PackedStringArray) -> St
 
 
 static func save(s: Series) -> void:
-	if not s.at_checkpoint():
-		return
+	if not s.at_checkpoint() or s.is_campaign():
+		return                    # a campaign room is saved as part of its run (CampaignRun), never as a series
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var f := FileAccess.open("%s/%s.json" % [DIR, s.save_id], FileAccess.WRITE)
 	if f == null:

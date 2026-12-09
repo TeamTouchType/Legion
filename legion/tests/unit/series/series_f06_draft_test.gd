@@ -41,7 +41,7 @@ func test_f06_04_reward_changes_every_basic_unit_and_spends_one_pick() -> void:
 	assert_int(n).is_greater(3)
 	var size_before: int = s.decks[0].size()
 	assert_str(s.submit(0, {"t": "reward_basic", "to_type": "Fire", "to_race": "Dragon"})).is_empty()
-	assert_int(s.rewards[0]["left"]).is_equal(3)
+	assert_int(s.rewards[0]["left"]).is_equal(300)   # 400 gold - 100 (owner, 8 Dec 2026: points are gold)
 	assert_int(s.decks[0].size()).is_equal(size_before)
 	assert_int(s.decks[0].count(FIRE_DRAGON)).is_equal(n)
 	assert_int(_basics(s.decks[0]).size()).is_equal(n)
@@ -54,9 +54,9 @@ func test_f06_04_no_op_change_is_refused_without_spending_a_pick() -> void:
 	var d := CardDB.get_def(b)
 	var err := s.submit(0, {"t": "reward_basic", "to_type": d["type"], "to_race": d["race"]})
 	assert_str(err).contains("already")
-	assert_int(s.rewards[0]["left"]).is_equal(4)
+	assert_int(s.rewards[0]["left"]).is_equal(400)
 	assert_str(s.submit(0, {"t": "reward_basic", "to_type": "Nope", "to_race": "Mage"})).contains("Type and a Race")
-	assert_int(s.rewards[0]["left"]).is_equal(4)
+	assert_int(s.rewards[0]["left"]).is_equal(400)
 
 
 func test_f06_04_mixed_basics_matching_one_id_still_change() -> void:
@@ -133,11 +133,40 @@ func test_f06_06_illegal_basic_choice_is_refused() -> void:
 
 
 func test_f06_06_default_basic_is_first_type_and_race() -> void:
+	# Series.default_basic() is still the first Type and Race (the basic the bot and old drafts used),
+	# but since the owner's 8 Dec 2026 change a draft no longer preselects it.
 	var d := CardDB.get_def(Series.default_basic())
 	assert_str(String(d["type"])).is_equal(CardDB.ELEMENTS[0])
 	assert_str(String(d["race"])).is_equal(Series.basic_races()[0])
 	var s := _draft_series()
+	assert_int(int(s.draft[0]["basic"])).is_equal(-1)
+	assert_dict(s.view_for(0)["draft"]["basic"]).is_empty()
+
+
+func test_f06_06_basic_starts_unchosen_and_confirm_is_refused_until_one_is_chosen() -> void:
+	# Arrange: owner, 8 Dec 2026 - the basic unit starts unchosen in every draft mode.
+	var s := _draft_series({"unit": 1})
+	assert_str(s.submit(0, {"t": "draft_pick", "index": 0})).is_empty()
+	assert_bool(s.draft_complete(0)).is_true()
+	# Act / Assert: every card drafted, but no basic unit yet.
+	assert_str(s.submit(0, {"t": "draft_confirm"})).is_equal("Choose your basic unit first.")
+	assert_bool(s.deck_ready[0]).is_false()
+	# Choosing the old default (Water Mage) lets the draft confirm with its copies.
+	assert_str(s.submit(0, {"t": "draft_basic", "basic_type": "Water", "basic_race": "Mage"})).is_empty()
 	assert_int(int(s.view_for(0)["draft"]["basic"]["id"])).is_equal(Series.default_basic())
+	assert_str(s.submit(0, {"t": "draft_confirm"})).is_empty()
+	assert_bool(s.deck_ready[0]).is_true()
+	assert_int(s.decks[0].count(Series.default_basic())).is_equal(int(s.cfg["draft"]["basic_copies"]))
+
+
+func test_f06_06_draft_without_basic_copies_confirms_without_a_basic() -> void:
+	# A draft that gives no basic units (basic_copies 0) needs no basic choice.
+	var s := Series.new()
+	s.setup({"seed": 5, "deck_mode": "draft", "draft_quota": {"unit": 1}, "draft": {"basic_copies": 0}})
+	assert_str(s.submit(0, {"t": "draft_pick", "index": 0})).is_empty()
+	assert_str(s.submit(0, {"t": "draft_confirm"})).is_empty()
+	assert_bool(s.deck_ready[0]).is_true()
+	assert_array(_basics(s.decks[0])).is_empty()
 
 
 # ---------------------------------------------------------------- any-order draft (2026-10-18)
@@ -247,7 +276,7 @@ func test_add_a_basic_unit_reward_copies_the_decks_basic_and_spends_a_pick() -> 
 	assert_str(s.submit(0, {"t": "reward_extra_basic"})).is_empty()
 	assert_int(s.decks[0].size()).is_equal(size_before + 1)
 	assert_int(s.decks[0].count(basic)).is_equal(n + 1)
-	assert_int(s.rewards[0]["left"]).is_equal(3)
+	assert_int(s.rewards[0]["left"]).is_equal(300)   # 400 gold - 100
 	assert_str(String(s.rewards[0]["taken"][-1])).is_equal("Added another %s" % Series.basic_label(basic))
 
 
@@ -260,4 +289,4 @@ func test_add_a_basic_unit_without_basics_is_refused_and_keeps_the_pick() -> voi
 	var s := _rewards_series()
 	s.decks[0] = s.decks[0].filter(func(id): return CardDB.get_def(id)["category"] != "basic_unit")
 	assert_str(s.submit(0, {"t": "reward_extra_basic"})).contains("no basic units")
-	assert_int(s.rewards[0]["left"]).is_equal(4)
+	assert_int(s.rewards[0]["left"]).is_equal(400)

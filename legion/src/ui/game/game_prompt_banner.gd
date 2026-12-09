@@ -150,7 +150,7 @@ const TOAST_FADE := 0.12
 const STATUS_ANCHOR_MS := 1500
 ## G03: caption under each card of the response strip, by role.
 const ROLE_CAPTIONS := {"attacker": "Attacker", "target": "Target", "summoned": "Summoned",
-	"activated": "Activated", "destroyed": "Destroyed", "direct": "Direct attack",
+	"activated": "Activated", "destroyed": "Destroyed", "revealed": "Revealed", "direct": "Direct attack",
 	"transform_from": "Now", "transform_to": "Transforms into",   # L23: the Transform prompt
 	"response": RESPONSE_ROLE}                                    # B23: my responding Trap
 
@@ -1698,22 +1698,25 @@ static func is_type_choice(pd: Dictionary) -> bool:
 
 
 static var _status_re: RegEx
+static var _status_by_name: Dictionary = {}
 
 
 ## P batch B2: the status an option label names on its own ("1 Burn", "2 Pierce", "Nimble"), or "".
+## 2026-12-09: by the status's player-facing name ("1 Shield" -> "eternal").
 static func status_key_of(label: String) -> String:
 	if _status_re == null:
 		var words := []
 		for k in CardDB.STATUS_ORDER:
-			words.append(String(k).capitalize())
+			_status_by_name[CardDB.status_name(k)] = k
+			words.append(CardDB.status_name(k))
 		_status_re = RegEx.new()
 		_status_re.compile("^(?:\\d+\\s+)?(%s)$" % "|".join(words))
 	var m := _status_re.search(label.strip_edges())
-	return String(m.get_string(1)).to_lower() if m != null else ""
+	return String(_status_by_name.get(m.get_string(1), "")) if m != null else ""
 
 
 ## P batch B2 (owner, 18 Nov): true when every option of a "mode" choice (declines aside) names a
-## status ("1 Eternal", "1 Burn"...): those render as status-coloured buttons with the status badge.
+## status ("1 Shield", "1 Burn"...): those render as status-coloured buttons with the status badge.
 static func is_status_choice(pd: Dictionary) -> bool:
 	if pd.is_empty() or String(pd.get("kind", "")) != "mode":
 		return false

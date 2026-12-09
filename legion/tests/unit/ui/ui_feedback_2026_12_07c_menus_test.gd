@@ -10,6 +10,7 @@ extends GdUnitTestSuite
 ## Story: design/ui-feedback-2026-12-07c.md D1 D2 D5.
 
 const DIR := "user://test_saves_fb1207c_menus"
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
 const BASIC := "basic_unit"
 
 
@@ -177,6 +178,7 @@ func test_draft_wait_shows_opponents_drafted_cards_expected_as_gems() -> void:
 		host.handle(0, {"t": "draft_pick", "index": 0})
 		guard += 1
 	# Act
+	host.handle(0, DraftHelper.default_basic_cmd())      # owner, 8 Dec 2026: the basic is chosen first
 	host.handle(0, {"t": "draft_confirm"})
 	for i in 4:
 		await await_idle_frame()

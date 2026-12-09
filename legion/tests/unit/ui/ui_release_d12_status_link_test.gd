@@ -37,6 +37,7 @@ func test_a_watched_label_with_a_status_draws_its_own_highlighted_text() -> void
 	assert_float(l.get_theme_color("font_color").a).is_equal(1.0)      # restored: no status, plain label
 
 
-func test_the_details_status_row_drops_the_help_prefix() -> void:
-	assert_str(CardDetailsPanel._strip_status_prefix(String(CardDB.STATUS_HELP["burn"]))).starts_with("When this unit attacks")
-	assert_str(CardDetailsPanel._strip_status_prefix(String(CardDB.STATUS_HELP["rune"]))).starts_with("A unit with enough Runes")
+## 2026-12-09: the status texts are the owner's sheet verbatim, with no "Name:" prefix to drop.
+func test_the_status_help_has_no_name_prefix() -> void:
+	assert_str(String(CardDB.STATUS_HELP["burn"])).starts_with("If this Unit declares an Attack")
+	assert_str(String(CardDB.STATUS_HELP["rune"])).starts_with("You can Arcane Summon")

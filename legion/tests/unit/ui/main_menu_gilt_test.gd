@@ -54,9 +54,9 @@ func _menu() -> MainMenu:
 # ---------------------------------------------------------------- tree (owner M2-M4, M8, M9)
 
 func test_root_items_are_continue_play_collection_quit() -> void:
-	# MM6 (owner, 7 Dec 2026): the Decks item reads Collection.
+	# MM6 (owner, 7 Dec 2026): the Decks item reads Collection. Owner (9 Dec 2026): "Continue", above Play.
 	var labels := MainMenu.ROOT_ITEMS.map(func(it): return String(it[0]))
-	assert_array(labels).is_equal(["Continue series", "Play", "Collection", "Quit"])
+	assert_array(labels).is_equal(["Continue", "Play", "Collection", "Quit"])
 
 
 func test_menus_offer_no_options_decks_hot_seat_or_lan() -> void:
@@ -72,11 +72,12 @@ func test_menus_offer_no_options_decks_hot_seat_or_lan() -> void:
 
 
 func test_every_destination_is_reachable() -> void:
-	# Pages: Play > (Tutorial, Versus Bot, Online > (Host Game, Join Game)); the cog's four sections.
-	for p in ["play", "online", "host", "join", "bot", "tutorial"]:
+	# Pages: Play > (Tutorial, Solo > (Versus Bot, Campaign), Online > (Host Game, Join Game)); the cog's four
+	# sections and Quit (owner, 8 Dec 2026).
+	for p in ["play", "online", "host", "join", "solo", "bot", "campaign", "tutorial"]:
 		assert_bool(MainMenu.PAGES.has(p)).override_failure_message(p).is_true()
 	var cog := MainMenu.COG_ITEMS.map(func(it): return String(it[1]))
-	assert_array(cog).is_equal(["settings", "customisation", "stats", "credits"])
+	assert_array(cog).is_equal(["settings", "customisation", "stats", "credits", "quit"])
 
 
 func test_items_have_no_sub_lines() -> void:
@@ -154,7 +155,7 @@ func test_play_opens_its_banner_page() -> void:
 	play.pressed.emit()
 	assert_str(mm.page).is_equal("play")
 	assert_bool(mm._root_view.visible).is_false()
-	assert_array(mm.banners.keys()).contains_exactly(["tutorial", "bot", "online"])
+	assert_array(mm.banners.keys()).contains_exactly(["tutorial", "solo", "online"])
 	assert_str(mm.page_view.crumb.text).is_equal("Main menu")
 	assert_str(mm.page_view.title.text).is_equal("PLAY")
 
@@ -168,14 +169,14 @@ func test_play_online_host_join_navigation_and_crumbs() -> void:
 	assert_str(mm.page_view.crumb.text).is_equal("Play")
 	_banner(mm, "host").pressed.emit()
 	assert_str(mm.page).is_equal("host")
-	assert_str(mm.page_view.crumb.text).is_equal("Online")
+	assert_str(mm.page_view.crumb.text).is_equal("Multiplayer")
 	assert_object(mm.page_view.find_child("Leaf_host_online", true, false)).is_not_null()
 	# The crumb goes up one page at a time: Host -> Online -> Play -> the top level.
 	mm.page_view.crumb.pressed.emit()
 	assert_str(mm.page).is_equal("online")
 	_banner(mm, "join").pressed.emit()
 	assert_str(mm.page).is_equal("join")
-	assert_str(mm.page_view.crumb.text).is_equal("Online")
+	assert_str(mm.page_view.crumb.text).is_equal("Multiplayer")
 	assert_object(mm.page_view.find_child("FriendsPanel", true, false)).is_not_null()
 	mm.step_back()
 	assert_str(mm.page).is_equal("online")
@@ -193,9 +194,13 @@ func test_tutorial_and_versus_bot_banners_open_their_pages() -> void:
 	assert_str(mm.page).is_equal("tutorial")
 	assert_object(mm.page_view.find_child("Lessons", true, false)).is_not_null()
 	mm.back_out()
+	# Owner (8 Dec 2026): Versus Bot is under Solo, beside the Campaign.
+	_banner(mm, "solo").pressed.emit()
+	assert_str(mm.page).is_equal("solo")
+	assert_array(mm.banners.keys()).contains_exactly(["campaign", "bot"])
 	_banner(mm, "bot").pressed.emit()
 	assert_str(mm.page).is_equal("bot")
-	assert_str(mm.page_view.crumb.text).is_equal("Play")
+	assert_str(mm.page_view.crumb.text).is_equal("Single player")
 	assert_object(mm.page_view.find_child("ChooseBotDeck", true, false)).is_not_null()
 
 
@@ -234,12 +239,12 @@ func test_banner_lifts_and_lights_while_hot() -> void:
 
 # ---------------------------------------------------------------- the cog menu (owner M5)
 
-func test_cog_opens_a_dropdown_with_four_sections() -> void:
+func test_cog_opens_a_dropdown_with_four_sections_and_quit() -> void:
 	var mm := _menu()
 	mm.cog.pressed.emit()
 	assert_bool(mm.cog_menu_open()).is_true()
 	var ids := mm.cog_menu.rows.map(func(r): return r.id)
-	assert_array(ids).is_equal(["settings", "customisation", "stats", "credits"])
+	assert_array(ids).is_equal(["settings", "customisation", "stats", "credits", "quit"])
 	# Esc closes the dropdown first; the menu stays where it was.
 	mm.step_back()
 	assert_bool(mm.cog_menu_open()).is_false()
@@ -734,3 +739,67 @@ func test_confirm_dialog_three_choices_stack() -> void:
 	assert_int(col.get_child_count()).is_equal(3)
 	assert_float((col.get_child(0) as Control).custom_minimum_size.x).is_equal(ConfirmDialog.STACK_W)
 	d.close(false)
+
+
+func test_campaign_panel_start_run_starts_a_random_run_without_options() -> void:
+	# Owner (9 Dec 2026): the panel reads "New campaign" with Options and Start run; no seed = random ("").
+	var mm := _menu()
+	mm.pick("@campaign")
+	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
+	assert_str(leaf.title_label.text).is_equal("New campaign")
+	var texts := leaf.footer.get_children().filter(func(c): return c is GiltButton).map(func(b): return (b as GiltButton).text)
+	assert_array(texts).is_equal(["Options", "Start run"])
+	assert_object(leaf.find_child("Seed", true, false)).is_null()
+	var got := []
+	mm.campaign_new_requested.connect(func(c): got.append(c))
+	(leaf.find_child("StartRun", true, false) as BaseButton).pressed.emit()
+	assert_array(got).is_equal([""])
+
+
+func test_campaign_panel_is_smaller_than_before() -> void:
+	var mm := _menu()
+	mm.pick("@campaign")
+	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
+	assert_float(leaf.rect.size.x).is_less(780.0)
+	assert_float(leaf.rect.size.y).is_less(460.0)
+
+
+func test_campaign_options_seed_is_used_by_start_run() -> void:
+	# Arrange
+	var mm := _menu()
+	mm.pick("@campaign")
+	var got := []
+	mm.campaign_new_requested.connect(func(c): got.append(c))
+	# Act: Options, a seed typed as a player would (lower case, the dash), Done, then Start run
+	(mm.page_view.find_child("Options", true, false) as BaseButton).pressed.emit()
+	assert_bool(mm.dialog_open()).is_true()
+	var opts := mm.find_child("CampaignOptions", true, false) as GiltModal
+	var seed := opts.find_child("Seed", true, false) as LineEdit
+	seed.text = "abcd-efgh"
+	seed.text_changed.emit(seed.text)
+	(opts.find_child("Done", true, false) as BaseButton).pressed.emit()
+	assert_bool(mm.dialog_open()).is_false()
+	# The panel shows the seed it will use
+	var chip := mm.page_view.find_child("SeedCode", true, false) as Control
+	assert_bool(chip.visible).is_true()
+	(mm.page_view.find_child("StartRun", true, false) as BaseButton).pressed.emit()
+	# Assert
+	assert_str(mm.campaign_seed).is_equal("ABCDEFGH")
+	assert_array(got).is_equal(["ABCDEFGH"])
+
+
+func test_campaign_options_empty_seed_is_random_and_esc_closes_the_dialog() -> void:
+	var mm := _menu()
+	mm.pick("@campaign")
+	var opts := mm.open_campaign_options()
+	var seed := opts.find_child("Seed", true, false) as LineEdit
+	seed.text = "ABCD"
+	seed.text_changed.emit(seed.text)
+	seed.text = ""
+	seed.text_changed.emit(seed.text)
+	mm.step_back()
+	# Esc closed the dialog only: the Campaign page stays.
+	assert_bool(mm.dialog_open()).is_false()
+	assert_str(mm.page).is_equal("campaign")
+	assert_str(mm.campaign_seed).is_equal("")
+	assert_bool((mm.page_view.find_child("SeedCode", true, false) as Control).visible).is_false()

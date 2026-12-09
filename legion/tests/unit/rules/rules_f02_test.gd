@@ -226,7 +226,7 @@ func test_f02_12_eternal_target_is_not_a_simple_win() -> void:
 	var pv := _opt_preview(m, t)
 	assert_bool(pv["t_dies"]).is_false()
 	assert_str(pv["verdict"]).is_equal("neutral")
-	assert_str(" ".join(pv["notes"])).contains("Eternal")
+	assert_str(" ".join(pv["notes"])).contains("Shield")      # 2026-12-09: Eternal is called Shield
 
 
 func test_f02_12_preview_flags_hidden_traps_and_matches_real_battle() -> void:

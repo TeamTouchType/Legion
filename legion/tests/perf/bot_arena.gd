@@ -9,7 +9,7 @@ extends SceneTree
 ## Options (all optional):
 ##   --pairs=N        deck pairings to play (each pairing is 4 games: both seats x both decks)
 ##   --seed=S         base seed (the whole run is deterministic for a seed)
-##   --a=new|old      brain A (default new)   --b=new|old   brain B (default old)
+##   --a=new|v1|old   brain A (default new)   --b=new|v1|old   brain B (default old; v1 = the bot of 8 Dec 2026)
 ##   --draft=F        share of decks that are random drafts instead of Structure decks (0..1)
 ##   --series=N       also play N full bot-vs-bot best-of-3 series (starter + draft) as a smoke run
 ##   --out=PATH       write the JSON report there
@@ -22,6 +22,8 @@ extends SceneTree
 ## is left as it was, so it is if anything stronger than a fair player.
 
 const OldBrain = preload("res://tests/perf/bot_baseline/old_bot_brain.gd")
+## Bot v1 (8 Dec 2026, before the look-ahead rework): the baseline the new bot must beat.
+const V1Brain = preload("res://tests/perf/bot_baseline_v1/v1_bot_brain.gd")
 
 const TURN_LIMIT := 150
 const STEP_LIMIT := 6000
@@ -45,7 +47,10 @@ func _initialize() -> void:
 
 
 func _brain(kind: String, seat: int, seed_value: int):
-	return BotBrain.new(seat, seed_value) if kind == "new" else OldBrain.new(seat, seed_value)
+	match kind:
+		"new": return BotBrain.new(seat, seed_value)
+		"v1": return V1Brain.new(seat, seed_value)
+	return OldBrain.new(seat, seed_value)
 
 
 func _run() -> void:

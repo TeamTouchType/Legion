@@ -268,7 +268,7 @@ func test_player_lobby_list_has_players_and_spectators_sections(timeout := 30000
 	var gs := await _screen(host.local_seat)
 	# Always present (in the in-game menu, L12), even before anyone watches.
 	assert_bool(gs.spectate.lobby_button.visible).is_false()   # L12: View lobby is in the menu only
-	assert_bool((gs.menu.items["spectators"] as Button).visible).is_true()
+	assert_bool(gs.menu.item("spectators").visible).is_true()
 	assert_bool(gs.spectate.badge.visible).is_false()
 	await _add_spectator()
 	assert_bool(await _wait(func(): return gs.spectate._chip.visible)).is_true()
@@ -287,7 +287,7 @@ func test_player_lobby_list_has_players_and_spectators_sections(timeout := 30000
 	(p.find_child("Mute_p1", true, false) as Button).pressed.emit()
 	assert_bool(gs.chat.is_muted("p1")).is_true()
 	assert_bool(bool((p.find_child("Mute_p1", true, false) as Button).get_meta("muted"))).is_true()
-	assert_str((gs.menu.items["spectators"] as Button).text).is_equal("View lobby (1 watching)")
+	assert_str(gs.menu.item("spectators").label).is_equal("View lobby (1 watching)")
 
 
 func test_spectator_lobby_list_offers_mute_but_no_permissions(timeout := 30000) -> void:
@@ -296,8 +296,8 @@ func test_spectator_lobby_list_offers_mute_but_no_permissions(timeout := 30000) 
 	var gs := await _screen(spec.local_seat)
 	assert_bool(gs.is_spectator()).is_true()
 	assert_bool(gs.spectate.lobby_button.visible).is_false()   # L12: View lobby is in the menu only
-	assert_bool((gs.menu.items["spectators"] as Button).visible).is_true()
-	assert_bool((gs.menu.items["spectators"] as Button).visible).is_true()
+	assert_bool(gs.menu.item("spectators").visible).is_true()
+	assert_bool(gs.menu.item("spectators").visible).is_true()
 	gs.spectate.toggle_list()
 	var p := gs.spectate.panel
 	assert_object(p.find_child("Mute_p0", true, false)).is_not_null()

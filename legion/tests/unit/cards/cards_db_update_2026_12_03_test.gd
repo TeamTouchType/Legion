@@ -62,7 +62,7 @@ const CRAB := 233
 const PIT := 234
 const PREMONITION := 235
 const FLEDGLING_DRAKE := 33        # cost 0; once per turn 4 Burn to a unit in this column
-const CHIDORI := 24                # 12/2 Warrior; On Summon: 1 Infiltrate to this unit
+const CHIDORI := 27                # 2026-12-09: Hydra (On Summon 1 Infiltrate to this unit) stands in for Chidori
 const TRAP_HOLE := 49              # a regular summon Trap: a Summon in this column
 const LOOKING_GLASS := 212
 const BASIC_MONSTER := 5
@@ -845,11 +845,11 @@ func test_c212_races_revert_when_the_power_leaves_the_field() -> void:
 	var m := TB.make()
 	var pw := TB.power(m, 0, LOOKING_GLASS)
 	var u := TB.unit(m, 1, CHIDORI, 0)
-	_declare(m, pw, "Dragon")
-	assert_str(m.unit_race(u)).is_equal("Dragon")
+	_declare(m, pw, "Monster")
+	assert_str(m.unit_race(u)).is_equal("Monster")
 	TB.kill(m, pw)
 	_answer_all(m)
-	assert_str(m.unit_race(u)).is_equal("Warrior")
+	assert_str(m.unit_race(u)).is_equal("Dragon")                # Hydra's own Race
 
 
 # @cards 212

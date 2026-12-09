@@ -120,10 +120,10 @@ static func status_row(key: String) -> HBoxContainer:
 	col.add_theme_constant_override("separation", 0)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(col)
-	var nm := UIStyle.label(key.capitalize(), 15, CardStatusIcons.accent(key))
+	var nm := UIStyle.label(CardDB.status_name(key), 15, CardStatusIcons.accent(key))
 	nm.add_theme_font_override("font", UIStyle.font_bold())
 	col.add_child(nm)
-	var body := UIStyle.label(CardDetailsPanel._strip_status_prefix(StatusHelp.describe(key)), 14, UIStyle.TEXT, true)
+	var body := UIStyle.label(StatusHelp.describe(key), 14, UIStyle.TEXT, true)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.custom_minimum_size.x = 40.0
 	col.add_child(body)

@@ -588,7 +588,7 @@ func page_title(stage: String) -> String:
 				return "Draft"   # P1 (owner, 6 Dec 2026): no "Series"
 			return "Series · Game %d" % maxi(1, int(gs.view.get("game_no", 0)) + 1)
 		"rewards":
-			return "Series rewards"
+			return "Rewards" if String(gs.view.get("mode", "")) == "campaign" else "Series rewards"
 	return ""
 
 

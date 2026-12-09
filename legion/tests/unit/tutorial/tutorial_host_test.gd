@@ -114,7 +114,7 @@ func test_extra_deck_lesson_outcome() -> void:
 	assert_str(wyrm["zone"]).is_equal("unit")
 	assert_str(m.cards[h.keys["p_beast"]]["zone"]).is_equal("spent")
 	assert_str(m.cards[h.keys["p_dragon"]]["zone"]).is_equal("spent")
-	assert_int(m.players[RIVAL]["hp"]).is_equal(30)                 # 2026-11-24: Bastion Wyrm 38 ATK against 8
+	assert_int(m.players[RIVAL]["hp"]).is_equal(34)                 # 2026-12-09: Bastion Wyrm 34 ATK against 8
 
 
 func test_off_script_command_is_refused_and_changes_nothing() -> void:

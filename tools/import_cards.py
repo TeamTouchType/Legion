@@ -231,6 +231,20 @@ def legacy_wording(text, names=()):
     return text
 
 
+# 2026-12-09 (owner's status sheet, design/card-database-update-2026-12-09.md): Eternal is renamed Shield. Every card
+# text and Statuses cell that still says "Eternal" reads "Shield" (the raw cell is kept in source.raw); the game keeps
+# the internal status key `eternal` (saves, the network protocol, art and sound keys). STATUS_KEYS maps a status
+# sheet id to that internal key.
+STATUS_RENAMES = {"Eternal": "Shield"}
+STATUS_KEYS = {"shield": "eternal"}
+_STATUS_RENAME_RE = re.compile(r"\b(%s)\b" % "|".join(STATUS_RENAMES))
+
+
+def status_wording(text):
+    """`text` with every renamed status word (STATUS_RENAMES) in its new name."""
+    return _STATUS_RENAME_RE.sub(lambda m: STATUS_RENAMES[m.group(1)], text) if text else text
+
+
 def is_legacy_sheet(rows):
     """True for a sheet that still uses the pre-2026-11-17 mechanic names."""
     return any(r.get("category", "").strip() == LEGACY_CATEGORY for r in rows)
@@ -494,6 +508,28 @@ def build(card_csv=None):
                 raw[col] = row[col]
                 c[field] = text
                 rebuild = True
+        # 2026-12-09: Eternal -> Shield in every text the player reads (STATUS_RENAMES).
+        if split:
+            rename_cols = [("condition", ("condition",)), ("material", ("Tribute Materials",)),
+                           ("on_destruction", ("On Leave",)), ("transform", ("transformation",) if new_layout else ("condition",)),
+                           ("on_summon", SPLIT_SUMMON_COLS)] + [(k, (col,)) for k, col in SPLIT_TIMINGS]
+        else:
+            rename_cols = [("condition", ("condition",)), ("on_summon", ("On Summon/Play",)), ("on_field", ("On Field",)),
+                           ("on_destruction", ("On Destruction",)), ("material", ("material" if "material" in row else "condition",)),
+                           ("transform", ("condition",)), ("description", ("description",))]
+        for field, cols in rename_cols:
+            worded = status_wording(c[field])
+            if worded != c[field]:
+                for col in cols:
+                    if col in row and status_wording(row[col]) != row[col]:
+                        raw.setdefault(col, row[col])
+                c[field] = worded     # the split layout rebuilds `description` below; an older one is re-worded here
+        if split:
+            c["on_field"] = " ".join(c[k] for k, _ in SPLIT_TIMINGS if c[k])
+        renamed = [status_wording(s) for s in c["statuses"]]
+        if renamed != c["statuses"]:
+            raw.setdefault("Statuses", row.get("Statuses", ""))
+            c["statuses"] = renamed
         if art_note:
             c["source"]["art_note"] = art_note
         if rebuild:
@@ -528,14 +564,19 @@ def build(card_csv=None):
 
 
 def build_statuses(legacy=True):
-    """The status sheet; `legacy` (the card sheet still uses the old mechanic names) re-words its texts."""
+    """The status sheet: each status's sheet id, internal game key (STATUS_KEYS; the id otherwise), name, class
+    and description. The game shows `name` and `source_text` verbatim (CardDB.STATUS_HELP).
+    `legacy` (the card sheet still uses the old mechanic names) re-words the texts of an old status sheet, one that
+    still says "Ritual" (2026-12-09: the owner's sheet uses the new words and is never re-worded)."""
     path = os.path.join(SRC, STATUS_SOURCE)
     if not os.path.exists(path):
         return None
     with open(path, encoding="utf-8-sig", newline="") as fh:
-        return [{"id": r["id"], "name": r["name"], "source_class": r["type"],
-                 "source_text": legacy_wording(r["description"]) if legacy else r["description"]}
-                for r in csv.DictReader(fh)]
+        rows = list(csv.DictReader(fh))
+    old_words = any(_LEGACY_RITUAL.search(r["description"]) for r in rows)
+    return [{"id": r["id"], "key": STATUS_KEYS.get(r["id"], r["id"]), "name": r["name"], "source_class": r["type"],
+             "source_text": legacy_wording(r["description"]) if legacy and old_words else r["description"]}
+            for r in rows]
 
 
 def serialise(data):

@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## conversion (retain, redraw, retrieval, special summons, repeated activations), completion
 ## reasons, duplicate completion signals, pauses, drafts, rewards and client corroboration.
 
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
+
 var items: Dictionary = {}
 var emitted: Array = []
 var clock: Array = [1_700_000_000_000]
@@ -290,7 +292,7 @@ func test_draft_picks_record_offers_with_counts_and_completion() -> void:
 	# J30: the record completes when the seat confirms its selections, not on the last pick.
 	assert_str(String(items["draft_%s_d0" % sid]["state"])).is_equal("open")
 	for p in 2:
-		s.submit(p, {"t": "draft_confirm"})
+		DraftHelper.confirm(s, p)
 	var d: Dictionary = items["draft_%s_d0" % sid]["body"]["draft"]
 	assert_str(String(items["draft_%s_d0" % sid]["state"])).is_equal("ready")
 	assert_str(String(d["status"])).is_equal("complete")

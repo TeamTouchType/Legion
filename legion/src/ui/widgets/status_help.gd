@@ -26,7 +26,7 @@ static func _regex() -> RegEx:
 	if _re == null:
 		var words := []
 		for k in CardDB.STATUS_ORDER + ["rune"]:
-			var w: String = String(k).capitalize()
+			var w: String = CardDB.status_name(k)     # 2026-12-09: "Shield" names the key "eternal"
 			_by_word[w] = k
 			words.append(w)
 		_re = RegEx.new()
@@ -59,18 +59,11 @@ static func key_at(text: String, idx: int) -> String:
 	return ""
 
 
-## The effect of status `key` ("Poison: at the end of its controller's turn ..."), or "". `mine` (owner,
-## 18 Nov): true when the viewer controls the card, false for the opponent's card: "its controller" then
-## reads "you" / "your opponent". null (a spectator, a pile card) keeps the general wording.
+## The effect of status `key`, or "": exactly the owner's status sheet text (CardDB.STATUS_HELP). 2026-12-09 (owner:
+## the in-game descriptions must match the sheet exactly): `mine` no longer re-words it for the viewer (the 18 Nov
+## "you" / "your opponent" wording); it is kept so callers need not change.
 static func describe(key: String, mine = null) -> String:
-	var t := String(CardDB.STATUS_HELP.get(key, ""))
-	if mine == null:
-		return t
-	if bool(mine):
-		return t.replace("its controller's turn they Heal", "your turn you Heal") \
-			.replace("its controller's turn they take", "your turn you take") \
-			.replace("its controller's turn", "your turn").replace("its controller takes", "you take")
-	return t.replace("its controller's turn", "your opponent's turn").replace("its controller takes", "your opponent takes")
+	return String(CardDB.STATUS_HELP.get(key, ""))
 
 
 ## `bbcode` with each status word outside existing tags and links wrapped in a status link.

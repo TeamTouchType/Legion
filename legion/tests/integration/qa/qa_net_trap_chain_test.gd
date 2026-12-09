@@ -6,7 +6,7 @@ const PLAN_B := 163
 const SHARED_FATE := 87
 const MAGIC_CYLINDER := 45
 const DAMAGE_CONVERSION := 47
-const CHIDORI_MONK := 24       # 14 ATK (2026-11-10); On Summon: 1 Infiltrate on itself
+const CHIDORI_MONK := 27       # 2026-12-09: Hydra (20 ATK; On Summon: 1 Infiltrate on itself) stands in for Chidori
 const ALEXANDERS_ARROW := 103
 
 
@@ -126,4 +126,4 @@ func test_on_summon_resolves_before_summon_trap_prompt_over_network() -> void:
 	assert_int(m.status_count(monk, "infiltrate")).is_equal(1)
 	_host_choose(["Alexander"])
 	assert_bool(await _await_idle(m)).is_true()
-	assert_int(m.atk_of(monk)).is_equal(12 - 8)                # Chidori, Monk of Stealth: 12 ATK since 2026-11-24
+	assert_int(m.atk_of(monk)).is_equal(20 - 8)                # Hydra: 20 ATK

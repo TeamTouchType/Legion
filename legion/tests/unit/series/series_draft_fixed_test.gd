@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## old, larger composition (and the old `draft_quota` menu key) still restore and play on.
 ## Story: design/owner-feedback-2026-10-22.md J26.
 
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
+
 const FIXED := {"unit": 4, "spell": 2, "trap": 2, "power": 1, "extra": 3}
 
 
@@ -39,7 +41,7 @@ func test_j26_drafted_deck_has_twelve_picks_and_the_basics() -> void:
 				if p == 0:
 					picked[cat] = int(picked.get(cat, 0)) + 1
 			else:
-				assert_str(s.submit(p, {"t": "draft_confirm"})).is_empty()
+				assert_str(DraftHelper.confirm(s, p)).is_empty()
 		guard += 1
 	assert_str(s.stage).is_equal(Series.STAGE_GAME)
 	assert_dict(picked).is_equal(FIXED)
@@ -61,7 +63,7 @@ func test_j26_old_save_with_old_composition_restores_and_plays_on() -> void:
 			if int(s.draft[p]["step"]) < int(s.draft[p]["total"]):
 				s.submit(p, {"t": "draft_pick", "index": 0})
 			else:
-				s.submit(p, {"t": "draft_confirm"})
+				DraftHelper.confirm(s, p)
 		guard += 1
 	s.submit(s.game.active, {"t": "concede"})
 	assert_str(s.stage).is_equal(Series.STAGE_REWARDS)

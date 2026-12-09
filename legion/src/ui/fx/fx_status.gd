@@ -259,7 +259,7 @@ func apply(at: Dictionary, s: String, n: int) -> void:
 	if rect.size == Vector2.ZERO:
 		return
 	var col := CardStatusIcons.accent(s)
-	var label := s.capitalize() + (" ×%d" % n if n > 1 else "")
+	var label := CardDB.status_name(s) + (" ×%d" % n if n > 1 else "")
 	_glow(at, col, 0.95)
 	_name(at, rect, label, col, NAME_FS, 1.0)
 	if UIStyle.reduce_motion:
@@ -291,7 +291,7 @@ func blocked(at: Dictionary, s: String, by: String) -> void:
 		return
 	var wc := WARD_CLEANSE if by == "cleanse" else WARD_CURSE
 	_glow(at, wc, 0.95)
-	_name(at, rect, "%s blocked" % s.capitalize(), wc, NAME_FS - 1, 1.1)
+	_name(at, rect, "%s blocked" % CardDB.status_name(s), wc, NAME_FS - 1, 1.1)
 	if UIStyle.reduce_motion:
 		_still_badge(rect, by, 1)
 		return
@@ -305,7 +305,7 @@ func expire(at: Dictionary, s: String) -> void:
 	if rect.size == Vector2.ZERO:
 		return
 	var col := CardStatusIcons.accent(s)
-	_name(at, rect, "%s fades" % s.capitalize(), Color(col, 0.9), NAME_FS - 3, 0.8)
+	_name(at, rect, "%s fades" % CardDB.status_name(s), Color(col, 0.9), NAME_FS - 3, 0.8)
 	if UIStyle.reduce_motion:
 		return
 	_look(at, rect, s, "expire", "", EXPIRE_LENGTH)

@@ -14,7 +14,7 @@ func test_fonts_resolve_with_tracking_and_weight() -> void:
 
 
 func test_every_design_icon_loads() -> void:
-	for n in ["x", "chevron-left", "chevron-down", "search", "coins", "settings", "layers", "sparkles", "skull",
+	for n in ["x", "chevron-left", "chevron-down", "search", "coins", "gem", "settings", "layers", "sparkles", "skull",
 			"infinity", "rotate-cw", "refresh-cw", "triangle-alert", "git-merge", "hourglass", "book-open", "menu",
 			"eye", "crown", "sword", "_check_on", "_check_off", "sunrise", "user", "trophy"]:
 		assert_object(Gilt.icon(n)).override_failure_message("icon %s" % n).is_not_null()

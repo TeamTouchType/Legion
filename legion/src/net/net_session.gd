@@ -412,7 +412,7 @@ func _publish_lobby_data() -> void:
 		return
 	var s := SteamBridge.steam()
 	s.setLobbyData(lobby_id, SteamBridge.LOBBY_GAME_KEY, SteamBridge.LOBBY_GAME_VALUE)
-	s.setLobbyData(lobby_id, "host_name", s.getPersonaName())
+	s.setLobbyData(lobby_id, "host_name", PlayerProfile.display_name())   # the chosen name (owner, 9 Dec 2026)
 	s.setLobbyData(lobby_id, LOBBY_BEST_OF_KEY, str(int(_cfg.get("best_of", 3))))
 	s.setLobbyData(lobby_id, LOBBY_DECKS_KEY, String(_cfg.get("deck_mode", "starter")))
 
@@ -439,7 +439,7 @@ func host_enet(port: int, cfg: Dictionary, hold: bool = false) -> String:
 func host_steam(cfg: Dictionary, hold: bool = false) -> void:
 	transport = "steam"
 	var s := SteamBridge.steam()
-	cfg["host_name"] = s.getPersonaName()
+	cfg["host_name"] = PlayerProfile.display_name()   # the chosen name, else the persona (owner, 9 Dec 2026)
 	_start_series(cfg, hold)
 	# Owner Q1 (6 Dec 2026): always friends-only. Such a lobby never appears in lobby searches; friends
 	# see it through the host's rich presence (SteamBridge.friends: lobby_id) and join it from the Join
@@ -655,7 +655,8 @@ func _on_connected() -> void:
 	_reconnect_attempts = 0
 	_awaiting_view = true
 	_status("Connected. Identifying…")
-	var player_name: String = SteamBridge.steam().getPersonaName() if transport == "steam" and SteamBridge.available() else "Guest"
+	# The guest's chosen name, else the Steam persona (owner, 9 Dec 2026).
+	var player_name: String = PlayerProfile.display_name() if transport == "steam" and SteamBridge.available() else "Guest"
 	_c2s_hello.rpc_id(1, _token, player_name, _client_log_seq())
 
 

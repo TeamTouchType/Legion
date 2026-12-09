@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 
 const PORT := 24811
 const SMALL := {"unit": 2, "spell": 1, "trap": 0, "power": 0, "extra": 0}
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
 
 var host: NetSession
 var client: NetSession
@@ -80,11 +81,11 @@ func test_client_uses_every_new_reward_over_the_network(timeout := 60000) -> voi
 	# Assert 1
 	assert_array(_cview()["deck"][4]["upgrades"]).is_equal([String(offer[2]["key"])])
 	assert_array(host.series.deck_upgrades[1][4]).is_equal([String(offer[2]["key"])])
-	# Act 2: remove the copy at index 0 by deck index (Upgrade costs 2 since FB-8, 3 Dec 2026: 2 points
-	# left), then finish with the last point unspent.
+	# Act 2: remove the copy at index 0 by deck index (Upgrade costs 200 gold since FB-8, 3 Dec 2026 and the
+	# gold of 8 Dec 2026: 200 left), then finish with the last 100 gold unspent.
 	var size: int = host.series.decks[1].size()
 	client.local_seat.send({"t": "reward_remove", "deck_index": 0})
-	assert_bool(await _wait(func(): return int(_cview()["rewards"]["left"]) == 1)).is_true()
+	assert_bool(await _wait(func(): return int(_cview()["rewards"]["left"]) == 100)).is_true()
 	client.local_seat.send({"t": "reward_finish"})
 	assert_bool(await _wait(func(): return bool(_cview()["rewards"].get("done", false)))).is_true()
 	# Assert 2
@@ -104,10 +105,10 @@ func test_client_add_and_duplicate_over_the_network(timeout := 60000) -> void:
 	client_errors.clear()
 	# Act
 	client.local_seat.send({"t": "reward_duplicate", "deck_index": 5})
-	assert_bool(await _wait(func(): return int(_cview()["rewards"]["left"]) == 2)).is_true()
+	assert_bool(await _wait(func(): return int(_cview()["rewards"]["left"]) == 200)).is_true()
 	client.local_seat.send({"t": "reward_choose", "card_id": 70})
 	await _wait(func(): return client_errors.has(Series.NOT_ENOUGH_POINTS), 120)
-	# Assert: Duplicate (2) worked; Add (4) with 2 points left is refused with the shared message.
+	# Assert: Duplicate (200 gold) worked; Add (400) with 200 gold left is refused with the shared message.
 	assert_int(host.series.decks[1].size()).is_equal(size + 1)
 	assert_bool(client_errors.has(Series.NOT_ENOUGH_POINTS)).is_true()
 	assert_int(_cview()["deck"].size()).is_equal(size + 1)
@@ -125,6 +126,9 @@ func test_client_draft_bonus_over_the_network(timeout := 60000) -> void:
 	# Act
 	client.local_seat.send({"t": "draft_bonus", "card_id": 83})
 	assert_bool(await _wait(func(): return int(_cview()["draft"]["bonus"]) == 83)).is_true()
+	# Owner, 8 Dec 2026: the basic unit starts unchosen and must be chosen before confirming.
+	client.local_seat.send(DraftHelper.default_basic_cmd())
+	assert_bool(await _wait(func(): return not (_cview()["draft"]["basic"] as Dictionary).is_empty())).is_true()
 	client.local_seat.send({"t": "draft_confirm"})
 	assert_bool(await _wait(func(): return host.series.deck_ready[1])).is_true()
 	# Assert

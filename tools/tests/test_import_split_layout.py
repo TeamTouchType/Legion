@@ -25,7 +25,7 @@ class SplitLayoutTest(unittest.TestCase):
 
     def test_on_field_timings_stay_apart_and_join_into_on_field(self):
         neva = self.by_id[161]
-        self.assertEqual(neva["start_turn"], "Apply 1 Eternal to this Unit.")
+        self.assertEqual(neva["start_turn"], "Apply 1 Shield to this Unit.")   # 2026-12-09: Eternal is called Shield
         self.assertTrue(neva["once_per_turn"].startswith("You can Exhaust this Unit"))
         self.assertEqual(neva["ongoing"], "This Unit cannot be Sacrificed or Tributed.")
         self.assertEqual(neva["on_field"], " ".join([neva["start_turn"], neva["once_per_turn"], neva["ongoing"]]))

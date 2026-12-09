@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## Stone (83) to the drafted Main Deck; card_id -1 removes only the bonus copy. The bonus copy joins
 ## the deck when it locks in. Draft view fields `bonus` and `bonus_options`.
 
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
+
 const SMALL := {"unit": 2, "spell": 1, "trap": 0, "power": 0, "extra": 0}
 const FUSION_CONFIGURATION := 82
 const RUNE_STONE := 83
@@ -47,7 +49,7 @@ func test_bonus_card_joins_the_main_deck_when_it_locks() -> void:
 	# Act
 	assert_str(s.submit(0, {"t": "draft_bonus", "card_id": RUNE_STONE})).is_empty()
 	assert_int(int(s.view_for(0)["draft"]["bonus"])).is_equal(RUNE_STONE)
-	assert_str(s.submit(0, {"t": "draft_confirm"})).is_empty()
+	assert_str(DraftHelper.confirm(s, 0)).is_empty()
 	# Assert
 	var drafted: Array = s.draft[0]["picked"]
 	assert_int(s.decks[0].size()).is_equal(drafted.size() + int(s.cfg["draft"]["basic_copies"]) + 1)
@@ -68,7 +70,7 @@ func test_bonus_can_be_switched_and_minus_one_removes_only_the_bonus() -> void:
 	# Assert
 	assert_int(int(s.draft[0]["bonus"])).is_equal(-1)
 	assert_array(s.draft[0]["picked"]).is_equal(picked_before)
-	s.submit(0, {"t": "draft_confirm"})
+	DraftHelper.confirm(s, 0)
 	assert_int(s.decks[0].size()).is_equal(picked_before.size() + int(s.cfg["draft"]["basic_copies"]))
 
 
@@ -85,7 +87,7 @@ func test_bonus_is_refused_after_the_draft_is_confirmed() -> void:
 	# Arrange
 	var s := _series()
 	_pick_all(s, 0)
-	s.submit(0, {"t": "draft_confirm"})
+	DraftHelper.confirm(s, 0)
 	# Act
 	var err := s.submit(0, {"t": "draft_bonus", "card_id": RUNE_STONE})
 	# Assert

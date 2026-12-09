@@ -236,7 +236,7 @@ func _build_statuses(c: Dictionary) -> void:
 	for s in CardDB.STATUS_ORDER:
 		var n: int = int(st.get(s, 0))
 		if n > 0:
-			rows.append([String(s).capitalize(), n, "buff" if CardDB.is_buff(s) else "debuff", CardDB.STATUS_HELP.get(s, ""), s])
+			rows.append([CardDB.status_name(s), n, "buff" if CardDB.is_buff(s) else "debuff", CardDB.STATUS_HELP.get(s, ""), s])
 	if rows.is_empty():
 		return
 	sections.append("statuses")
@@ -265,7 +265,7 @@ func _build_statuses(c: Dictionary) -> void:
 			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(tag)
 		sec.add_child(h)
-		var body := Gilt.body(CardDetailsPanel._strip_status_prefix(String(r[3])), int(rules_px) - 1, Gilt.PARCH, true)
+		var body := Gilt.body(String(r[3]), int(rules_px) - 1, Gilt.PARCH, true)
 		sec.add_child(body)
 		v.add_child(sec)
 	add_child(v)

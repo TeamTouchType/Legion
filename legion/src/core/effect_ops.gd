@@ -220,8 +220,11 @@ func _op_status(f: Dictionary, op: Dictionary) -> int:
 		if op.get("unit_only", false) and not unit_on_field(u):
 			continue                      # e.g. "the Unit that Destroyed it" when a Power/Trap did
 		if on_field(u) or cards[u]["zone"] == "hand":
+			var was_hidden: bool = op["s"] == "reveal" and cards[u]["zone"] == "backrow" and not is_face_up(u)
 			if apply_status(u, op["s"], n, status_batch(f)) > 0 and op["s"] == "rune":
 				runes = true
+			if was_hidden and is_face_up(u):
+				_queue_revealed(f, u)
 	# 2026-11-17 Energy Capture: applying a Rune opens a response window for the opponent.
 	if runes:
 		_splice(f, [{"op": "window", "event": {"name": "rune_applied", "player": f["ctl"],
@@ -229,12 +232,22 @@ func _op_status(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
+## 2026-12-09 sheet: Do Not Open Box (191, "If your opponent Reveals or Destroys this Trap") and Counter Transmutation
+## (184, "If your Spell or Trap is Revealed or Destroyed") answer a set Spell/Trap `u` that an effect of frame `f` just
+## turned face up with Reveal. The "st_revealed" response window mirrors "st_destroyed" (EffectEngine.destroy): one
+## window per card revealed, opened for the player whose turn it is not (as every Trap window); the card is public now.
+func _queue_revealed(f: Dictionary, u: int) -> void:
+	window_queue.append({"name": "st_revealed", "self": u, "ctl": int(cards[u]["ctl"]), "by": int(f["src"]),
+		"by_player": int(f["ctl"]), "player": active, "text": "%s revealed" % name_of(u),
+		"slot": int(cards[u]["slot"]), "column": int(cards[u]["slot"])})
+
+
 ## 2026-11-17 (Pickpocket of the Marked Claw): removes `n` of status `s` from the targets.
 func _op_unstatus(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
 		if on_field(u) and status_count(u, op["s"]) > 0:
 			decrement_status(u, op["s"], int(op.get("n", 1)))
-			card_log(u, "§ loses %d %s." % [int(op.get("n", 1)), String(op["s"]).capitalize()])   # 2026-12-02: a face-down card stays unnamed
+			card_log(u, "§ loses %d %s." % [int(op.get("n", 1)), CardDB.status_name(String(op["s"]))])   # 2026-12-02: a face-down card stays unnamed
 	return R.CONT
 
 
@@ -452,7 +465,12 @@ func _op_stance(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
+## 2026-12-09 status sheet, Paralyse: "This Unit cannot declare an Attack, change Stance or move Zone." Owner: a
+## Paralysed unit cannot change its Stance even when an Effect would force it (was: a forced change still happened).
 func _flip_stance(u: int) -> void:
+	if status_count(u, "paralyse") > 0:
+		add_log("%s is Paralysed and cannot change Stance." % name_of(u))
+		return
 	if has_flag(u, "no_defense") and cards[u]["stance"] == "atk":
 		add_log("%s cannot be in Defense stance." % name_of(u))
 		return

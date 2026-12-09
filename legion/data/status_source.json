@@ -1,92 +1,107 @@
 [
  {
   "id": "rune",
+  "key": "rune",
   "name": "Rune",
   "source_class": "buff",
-  "source_text": "You can summon a Ritual Unit from the Extra Deck by Tributing a Unit that has the required Runes"
+  "source_text": "You can Arcane Summon a Unit by Tributing a Unit with the required number of Rune."
  },
  {
   "id": "retain",
+  "key": "retain",
   "name": "Retain",
   "source_class": "buff",
-  "source_text": "This card is not discarded at the end of your turn. at the start of your turn reduce Retain by 1"
+  "source_text": "This card is not discarded at the end of your turn. At the start of your turn: reduce Retain by 1."
  },
  {
   "id": "reveal",
+  "key": "reveal",
   "name": "Reveal",
   "source_class": "debuff",
-  "source_text": "A card with Reveal is face up"
+  "source_text": "This card is face up."
  },
  {
-  "id": "eternal",
-  "name": "Eternal",
+  "id": "shield",
+  "key": "eternal",
+  "name": "Shield",
   "source_class": "buff",
-  "source_text": "The first time this Unit would be destroyed it is not, reduce Eternal by 1"
+  "source_text": "If this Unit would be Destroyed: reduce Shield by 1 instead."
  },
  {
   "id": "burn",
+  "key": "burn",
   "name": "Burn",
   "source_class": "debuff",
-  "source_text": "If this Unit attacks, you lose HP equal to the number of Burn on this Unit and remove all Burn"
+  "source_text": "If this Unit declares an Attack: take Damage equal to the number of Burn on this Unit, then remove all Burn."
  },
  {
   "id": "pierce",
+  "key": "pierce",
   "name": "Pierce",
   "source_class": "buff",
-  "source_text": "If this Unit attacks a Defense Stance Unit, excess ATK Damages your opponent, reduce Pierce by 1"
+  "source_text": "If this Unit declares an Attack on a Defence Stance Unit: your opponent takes Damage equal to the excess ATK, then reduce Pierce by 1."
  },
  {
   "id": "cleanse",
+  "key": "cleanse",
   "name": "Cleanse",
   "source_class": "buff",
-  "source_text": "Remove all Debuffs or prevent a Debuff being Applied, reduce curse by 1."
+  "source_text": "If this Unit has a Debuff or a Debuff is applied to it: remove all Debuffs, then reduce Cleanse by 1."
  },
  {
   "id": "paralyse",
+  "key": "paralyse",
   "name": "Paralyse",
   "source_class": "debuff",
-  "source_text": "This Unit cannot declare an attack or move Zone. At the end of your turn reduce Paralyse by 1"
+  "source_text": "This Unit cannot declare an Attack, change Stance or move Zone. At the end of your turn: reduce Paralyse by 1."
  },
  {
   "id": "medic",
+  "key": "medic",
   "name": "Medic",
   "source_class": "buff",
-  "source_text": "At the start of your turn gain HP equal to the number of Medic on this Unit, reduce Medic by 1"
+  "source_text": "At the start of your turn: Heal equal to the number of Medic on this Unit, then reduce Medic by 1."
  },
  {
   "id": "curse",
+  "key": "curse",
   "name": "Curse",
   "source_class": "debuff",
-  "source_text": "Remove all Buffs or prevent a Buff being Applied, reduce curse by 1."
+  "source_text": "If this Unit has a Buff or a Buff is applied to it: remove all Buffs, then reduce Curse by 1."
  },
  {
   "id": "poison",
+  "key": "poison",
   "name": "Poison",
   "source_class": "debuff",
-  "source_text": "At the end of your turn lose HP equal to the number of Poison on this Unit, reduce Poison by 1"
+  "source_text": "At the end of your turn: take Damage equal to the number of Poison on this Unit, then reduce Poison by 1."
  },
  {
   "id": "infiltrate",
+  "key": "infiltrate",
   "name": "Infiltrate",
   "source_class": "buff",
-  "source_text": "This Unit can attack Protected Units. If it attacks a Protected Unit reduce Infiltrate by 1"
+  "source_text": "This Unit can declare an Attack on Protected Units. If this Unit declares an Attack on a Protected Unit: reduce Infiltrate by 1."
  },
  {
   "id": "blind",
+  "key": "blind",
   "name": "Blind",
   "source_class": "debuff",
-  "source_text": "If this Unit attacks, the target is selected at random. If it attacks reduce Blind by 1"
+  "source_text": "If this Unit declares an Attack: its target is chosen at random, then reduce Blind by 1."
  },
  {
   "id": "nimble",
+  "key": "nimble",
   "name": "Nimble",
   "source_class": "buff",
-  "source_text": "Once per turn this Unit can move to an Adjacent Zone, reduce Nimble by 1"
+  "source_text": "Once per turn: this Unit can move to an Adjacent Zone, then reduce Nimble by 1."
  },
  {
   "id": "debilitate",
+  "key": "debilitate",
   "name": "Debilitate",
   "source_class": "debuff",
-  "source_text": "Unit cannot be Sacrificed, Tributed, or use its Effects. At the end of your turn reduce Debilitate by 1"
+  "source_text": "This Unit cannot be Sacrificed or use its Effects. At the end of your turn: reduce Debilitate by 1."
  }
 ]

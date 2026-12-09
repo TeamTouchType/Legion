@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 ## Story: design/ui-feedback-2026-12-06.md P1-P19.
 
 const DIR := "user://test_saves_draft_1206"
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
 
 
 func before_test() -> void:
@@ -142,8 +143,17 @@ func test_p5_your_draft_shows_a_small_card_per_copy() -> void:
 	host.handle(0, {"t": "draft_pick", "index": 0})
 	for i in 3:
 		await await_idle_frame()
-	# Assert: the drafted card and the basic unit's copies, as tiles
+	# Assert: owner, 8 Dec 2026 - no basic unit is chosen yet, so only the drafted card is a tile.
 	var grid := _find(gs, "YourDraft") as DeckCardGrid
+	assert_object(grid).is_not_null()
+	assert_int(grid.tiles().size()).is_equal(1)
+	# Act: choose the basic unit.
+	host.handle(0, DraftHelper.default_basic_cmd())
+	for i in 3:
+		await await_idle_frame()
+	gs.overlays.refresh()
+	# Assert: the drafted card and the basic unit's copies, as tiles
+	grid = _find(gs, "YourDraft") as DeckCardGrid
 	assert_object(grid).is_not_null()
 	var dr: Dictionary = gs.view["draft"]
 	assert_int(grid.tiles().size()).is_equal(1 + int(dr["basic_copies"]))
@@ -191,11 +201,32 @@ func test_p9_change_basic_units_only_from_your_deck() -> void:
 	assert_object(_find(gs, "BasicChange")).is_null()
 	await _complete(host, gs)
 	assert_object(_find(gs, "BasicChip")).is_null()
+	# Owner, 8 Dec 2026: no basic unit is chosen yet - an empty slot and Choose, no Change, and the deck
+	# cannot be confirmed.
+	assert_object(_find(gs, "BasicSlot")).is_not_null()
+	assert_object(_find(gs, "ChangeBasicComplete")).is_null()
+	assert_bool((_find(gs, "ConfirmSelections") as BaseButton).disabled).is_true()
+	# Act: Your Deck's Choose
+	(_find(gs, "ChooseBasic") as BaseButton).pressed.emit()
+	await await_idle_frame()
+	# Assert: Choose a basic unit, with Back to Your Deck
+	assert_object(_find(gs, "BasicChange")).is_not_null()
+	assert_str((_find(gs, "BasicChange") as GiltButton).text).is_equal("Choose")
+	(_find(gs, "BasicBack") as BaseButton).pressed.emit()
+	await await_idle_frame()
+	assert_object(_find(gs, "DraftComplete")).is_not_null()
+	# Arrange: a basic unit is chosen.
+	host.handle(0, DraftHelper.default_basic_cmd())
+	for i in 3:
+		await await_idle_frame()
+	gs.overlays.refresh()
+	assert_bool((_find(gs, "ConfirmSelections") as BaseButton).disabled).is_false()
 	# Act: Your Deck's Change
 	(_find(gs, "ChangeBasicComplete") as BaseButton).pressed.emit()
 	await await_idle_frame()
 	# Assert: Change basic units, with Back to Your Deck
 	assert_object(_find(gs, "BasicChange")).is_not_null()
+	assert_str((_find(gs, "BasicChange") as GiltButton).text).is_equal("Change")
 	(_find(gs, "BasicBack") as BaseButton).pressed.emit()
 	await await_idle_frame()
 	assert_object(_find(gs, "DraftComplete")).is_not_null()
@@ -268,6 +299,7 @@ func test_p18_locked_in_wait_shows_the_whole_deck_with_readable_cards() -> void:
 	var gs: GameScreen = r[1]
 	await _complete(host, gs)
 	# Act
+	host.handle(0, DraftHelper.default_basic_cmd())      # owner, 8 Dec 2026: the basic is chosen first
 	host.handle(0, {"t": "draft_confirm"})
 	for i in 4:
 		await await_idle_frame()

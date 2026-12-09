@@ -7,6 +7,8 @@ extends GdUnitTestSuite
 ## 190 Snow Tiger Paladin, 191 Do Not Open Box) are checked by name as well.
 ## Story: design/owner-feedback-2026-11-05.md L2.
 
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
+
 const NEW_CARDS := [189, 190, 191]
 
 
@@ -29,9 +31,9 @@ func _draft_one(id: int) -> Series:
 		i = 0
 	s.draft[0]["offer"] = offer
 	assert_str(s.submit(0, {"t": "draft_pick", "index": i})).is_empty()
-	assert_str(s.submit(0, {"t": "draft_confirm"})).is_empty()
+	assert_str(DraftHelper.confirm(s, 0)).is_empty()
 	assert_str(s.submit(1, {"t": "draft_pick", "index": 0})).is_empty()
-	assert_str(s.submit(1, {"t": "draft_confirm"})).is_empty()
+	assert_str(DraftHelper.confirm(s, 1)).is_empty()
 	return s
 
 
@@ -95,9 +97,9 @@ func test_l2_every_basic_unit_can_be_chosen_and_is_dealt_into_the_main_deck() ->
 		s.setup({"seed": 5, "deck_mode": "draft", "draft_quota": {"spell": 1}})
 		var err := s.submit(0, {"t": "draft_basic", "basic_type": d["type"], "basic_race": d["race"]})
 		s.submit(0, {"t": "draft_pick", "index": 0})
-		s.submit(0, {"t": "draft_confirm"})
+		DraftHelper.confirm(s, 0)
 		s.submit(1, {"t": "draft_pick", "index": 0})
-		s.submit(1, {"t": "draft_confirm"})
+		DraftHelper.confirm(s, 1)
 		if err != "" or s.game == null or _zone_of(s.game, 0, int(d["id"])) != "main":
 			wrong.append("%d %s (%s %s): %s" % [int(d["id"]), d["name"], d["type"], d["race"], err])
 	assert_array(wrong).is_empty()

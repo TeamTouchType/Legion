@@ -60,6 +60,14 @@ var _next_log_seq: int = 1
 var observer: Object = null
 ## Optional local statistics observer (StatsObserver), same contract; clone_for_sim() skips it too.
 var stats_observer: Object = null
+## Bot memory (owner, 8 Dec 2026): what each seat has seen of its opponent's cards, as a player at the
+## table would remember it. seen[p] maps the uid of each card of p's opponent whose identity p has seen
+## (on the Field, resolving, face up or revealed) to its card id; a card shuffled back into its Draw
+## leaves it (its place is lost). seen_ever[p] keeps every such card of this game. Rules never read
+## them; only the live match updates them (look-ahead copies have track_seen false).
+var seen: Array = [{}, {}]
+var seen_ever: Array = [{}, {}]
+var track_seen: bool = true
 
 
 ## Reports a committed rules event to the telemetry observer, if any. No effect on play.
@@ -289,6 +297,26 @@ func free_power_slots(p: int) -> Array:
 	return out
 
 
+# ---------------------------------------------------------------- what each seat has seen
+
+## Records every card now public in `seen` / `seen_ever` of its owner's opponent, and forgets the
+## place of a seen card shuffled back into a Draw (see `seen`). Called as effects show and after
+## every command, so a Spell seen only while it resolved is remembered too.
+func note_seen() -> void:
+	if not track_seen:
+		return
+	for uid in cards:
+		var inst: Dictionary = cards[uid]
+		var viewer := 1 - int(inst["owner"])
+		if viewer < 0 or viewer > 1:
+			continue
+		if inst["zone"] == "draw":
+			seen[viewer].erase(uid)
+		elif is_public_card(uid):
+			seen[viewer][uid] = int(inst["id"])
+			seen_ever[viewer][uid] = int(inst["id"])
+
+
 # ---------------------------------------------------------------- log
 
 ## Adds a log entry. `pub` is shown to both players; `priv` maps a player index to
@@ -329,6 +357,7 @@ func frame_source_hidden(f: Dictionary) -> bool:
 ## public information (players, board positions, amounts), never hidden identities,
 ## so clients may animate them; they never affect rules state.
 func add_fx(fx: Dictionary) -> void:
+	note_seen()
 	# Never attach a public effect to a private-only entry (that would reveal its timing).
 	if log_entries.is_empty() or log_entries[-1]["pub"] == "":
 		add_log(" ")
@@ -872,9 +901,9 @@ func apply_status(uid: int, s: String, n: int, batch: Dictionary = {}) -> int:
 			if not batch.has(by):
 				batch[by] = {}
 			batch[by][uid] = true
-			card_log(uid, "%s on § prevents %s (%s -1)." % [by.capitalize(), s.capitalize(), by.capitalize()])
+			card_log(uid, "%s on § prevents %s (%s -1)." % [CardDB.status_name(by), CardDB.status_name(s), CardDB.status_name(by)])
 		else:
-			card_log(uid, "%s on § also prevents %s (applied at the same time)." % [by.capitalize(), s.capitalize()])
+			card_log(uid, "%s on § also prevents %s (applied at the same time)." % [CardDB.status_name(by), CardDB.status_name(s)])
 		var bpos := fx_pos(uid)
 		if not bpos.is_empty():
 			add_fx({"k": "status_blocked", "at": bpos, "s": s, "n": n, "by": by, "used": used})
@@ -882,7 +911,7 @@ func apply_status(uid: int, s: String, n: int, batch: Dictionary = {}) -> int:
 				status_fx(uid, "status_expire", by)   # QA final: the ward's last stack is gone
 		return 0
 	_set_status(uid, s, status_count(uid, s) + n)
-	card_log(uid, "§ gains %d %s (now %d)." % [n, s.capitalize(), status_count(uid, s)])
+	card_log(uid, "§ gains %d %s (now %d)." % [n, CardDB.status_name(s), status_count(uid, s)])
 	var pos := fx_pos(uid)
 	if not pos.is_empty():
 		add_fx({"k": "status", "at": pos, "s": s, "n": n})
@@ -903,13 +932,13 @@ static func _batch_blocked(batch: Dictionary, by: String, uid: int) -> bool:
 func _after_status_gain(uid: int, s: String) -> void:
 	if s == "cleanse" and has_any_debuff(uid):
 		var removed := _clear_statuses_of_class(uid, false)
-		card_log(uid, "Cleanse removes %s from § (Cleanse -1)." % ", ".join(removed))
+		card_log(uid, "Cleanse removes %s from § (Cleanse -1)." % ", ".join(removed.map(func(r): return CardDB.status_name(r))))
 		for r in removed:
 			status_fx(uid, "status_expire", r)
 		decrement_status(uid, "cleanse")
 	elif s == "curse" and has_any_buff(uid):
 		var removed := _clear_statuses_of_class(uid, true)
-		card_log(uid, "Curse removes %s from § (Curse -1)." % ", ".join(removed))
+		card_log(uid, "Curse removes %s from § (Curse -1)." % ", ".join(removed.map(func(r): return CardDB.status_name(r))))
 		for r in removed:
 			status_fx(uid, "status_expire", r)
 		decrement_status(uid, "curse")

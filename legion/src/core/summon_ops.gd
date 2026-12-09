@@ -271,9 +271,9 @@ func _op_tribute_bonus(f: Dictionary, op: Dictionary) -> int:
 		if not unit_on_field(u):
 			continue
 		for b in bonuses:
-			var line := "%s was tributed: %s gains %d %s." % [b["from"], name_of(u), b["n"], String(b["s"]).capitalize()]
+			var line := "%s was tributed: %s gains %d %s." % [b["from"], name_of(u), b["n"], CardDB.status_name(String(b["s"]))]
 			if b.get("hidden", false):           # 2026-12-02: a Spirit material from Spent is named to its owner only
-				add_log("A hidden card was tributed: %s gains %d %s." % [name_of(u), b["n"], String(b["s"]).capitalize()], {int(b["p"]): line})
+				add_log("A hidden card was tributed: %s gains %d %s." % [name_of(u), b["n"], CardDB.status_name(String(b["s"]))], {int(b["p"]): line})
 			else:
 				add_log(line)
 			apply_status(u, b["s"], b["n"], status_batch(f))

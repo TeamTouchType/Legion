@@ -32,6 +32,8 @@ func handle_key(e: InputEventKey) -> bool:
 		if not gs.selection.cancel(true) and not overlays.pause_dim.visible:
 			gs.menu.toggle()   # nothing to close or cancel: Esc opens the game menu
 		return true
+	if gs.menu.nav_key(k):   # the open in-game menu: Up / Down / Enter (owner, 9 Dec 2026)
+		return true
 	var view := gs.view
 	var mv := gs.mv
 	if overlays.pile_popup.visible or gs.menu.settings_popup.visible or overlays.pause_dim.visible or view.is_empty():

@@ -74,7 +74,7 @@ const CATEGORY_NAMES := {
 ## Cost-kind colours (G9, 7 Dec 2026: Fusion purple; 8 Dec 2026: Arcane light blue).
 const COST_COLORS := {"ap": Color("f2b544"), "arcane": Color("7fd0f5"), "spirit": Color("b4b6bc"), "fusion": Color("a874e0")}
 const STATUS_SHORT := {
-	"retain": "RET", "reveal": "REV", "eternal": "ETR", "burn": "BRN", "pierce": "PRC", "cleanse": "CLN",
+	"retain": "RET", "reveal": "REV", "eternal": "SHD", "burn": "BRN", "pierce": "PRC", "cleanse": "CLN",
 	"paralyse": "PAR", "medic": "MED", "curse": "CRS", "poison": "PSN", "infiltrate": "INF", "blind": "BLD",
 	"nimble": "NIM", "debilitate": "DEB", "rune": "RUNE",
 }

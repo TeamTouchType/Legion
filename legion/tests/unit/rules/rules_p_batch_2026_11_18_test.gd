@@ -67,11 +67,10 @@ func test_c020_the_optional_any_buff_pick_can_be_skipped() -> void:
 	assert_bool(MatchView.card_view(m, mage, 0)["statuses"].is_empty()).is_true()
 
 
-func test_status_help_says_your_turn_or_your_opponents_turn() -> void:
-	assert_str(StatusHelp.describe("poison", true)).contains("at the end of your turn you take")
-	assert_str(StatusHelp.describe("poison", false)).contains("at the end of your opponent's turn")
-	assert_str(StatusHelp.describe("burn", true)).contains("you take Damage")
-	assert_str(StatusHelp.describe("paralyse")).contains("its controller's turn")
+## 2026-12-09 (owner): the status texts are the sheet's verbatim for every viewer (no "you" / "your opponent" re-wording).
+func test_status_help_is_the_same_for_every_viewer() -> void:
+	assert_str(StatusHelp.describe("poison", true)).is_equal(String(CardDB.STATUS_HELP["poison"]))
+	assert_str(StatusHelp.describe("poison", false)).is_equal(String(CardDB.STATUS_HELP["poison"]))
 
 
 func test_card_views_say_whose_card_it_is() -> void:

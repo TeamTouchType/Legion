@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## rewards), normalised when a deck is set, saved and loaded (old saves: all empty), and passed to
 ## the game as MatchEngine config `upgrades`.
 
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
+
 const SMALL := {"unit": 2, "spell": 1, "trap": 0, "power": 0, "extra": 1}
 
 
@@ -53,8 +55,8 @@ func test_draft_build_sets_upgrades_in_lockstep() -> void:
 		while not s.draft_complete(p):
 			assert_str(s.submit(p, {"t": "draft_pick", "index": 0})).is_empty()
 	# Act
-	s.submit(0, {"t": "draft_confirm"})
-	s.submit(1, {"t": "draft_confirm"})
+	DraftHelper.confirm(s, 0)
+	DraftHelper.confirm(s, 1)
 	# Assert
 	_assert_lockstep(s)
 	assert_str(s.stage).is_equal(Series.STAGE_GAME)

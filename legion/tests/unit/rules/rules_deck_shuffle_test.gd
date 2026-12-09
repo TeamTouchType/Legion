@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 ## Card instances are created in deck order (MatchEngine.cards keeps insertion order; the uids
 ## themselves are random), so an unshuffled pile would match that creation order.
 
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
+
 const DECK_SIZE := 20
 
 
@@ -90,7 +92,7 @@ func test_series_game_with_drafted_decks_is_shuffled() -> void:
 		while not bool(s.view_for(p)["draft"]["complete"]) and guard < 100:
 			assert_str(s.submit(p, {"t": "draft_pick", "index": 0})).is_empty()
 			guard += 1
-		assert_str(s.submit(p, {"t": "draft_confirm"})).is_empty()   # J30: Confirm selections
+		assert_str(DraftHelper.confirm(s, p)).is_empty()   # J30: Confirm selections
 	assert_str(s.stage).is_equal(Series.STAGE_GAME)
 	for p in 2:
 		assert_bool(_unshuffled(s.game, p)).is_false()

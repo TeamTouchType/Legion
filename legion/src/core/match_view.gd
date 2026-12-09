@@ -399,6 +399,8 @@ static func event_cards(m: MatchEngine, ev: Dictionary, viewer: int) -> Array:
 			elif cv.get("hidden", false):
 				cv = {"hidden": true, "zone": "backrow", "slot": int(ev.get("slot", -1)), "ctl": int(ev.get("ctl", -1))}
 			out.append({"role": "destroyed", "card": cv})
+	elif what == "st_revealed":
+		add.call(int(ev.get("self", -1)), "revealed")   # 2026-12-09: face up now, so public
 	elif what in ["summon", "activate"]:
 		add.call(int(ev.get("card", -1)), "summoned" if what == "summon" else "activated")
 	return out

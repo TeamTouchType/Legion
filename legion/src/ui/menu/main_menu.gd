@@ -6,14 +6,16 @@ extends Control
 ##
 ## - The top level: the top bar (the round avatar, the player's name and placeholder rank on the left;
 ##   the placeholder coins and the cog on the right, owner MM1), the LEGION title block with "RISE OF
-##   THE ORDER" under it and a symmetrical rule (MM3), the Continue Series banner (only while a series
-##   is saved: it resumes the newest), the items Play, Collection and Quit (no sub lines; MM4 larger,
-##   MM6 Collection), the identity foot, and on the right three fanned cards (they splay on hover, MM5)
+##   THE ORDER" under it and a symmetrical rule (MM3), the items Continue (only while a series or a
+##   campaign run is saved: it resumes the newest; owner, 9 Dec 2026: an item like Play, no longer a
+##   banner), Play, Collection and Quit (no sub lines; MM4 larger, MM6 Collection), the identity foot, and on the right three fanned cards (they splay on hover, MM5)
 ##   and, while a series is saved, the Current Series panel (clicking it lists every saved series). The
 ##   cog opens a small dropdown: Settings, Customisation, Statistics, Credits; each opens its panel
 ##   centred over the dimmed menu. Every page has the same coins and cog at the top right (MM2): a
-##   section chosen there opens over the page.
-## - A page (MenuPage): Play (banners Tutorial, Versus Bot, Online), Online (Host Game, Join Game),
+##   section chosen there opens over the page. Clicking the profile (avatar and name) opens the profile
+##   dialog (owner, 9 Dec 2026: the player's name and icon, ProfileDialog).
+## - A page (MenuPage): Play (banners Tutorial, Single player, Multiplayer), Single player (Campaign, Versus
+##   Bot), Multiplayer (Host Game, Join Game), Campaign (the new-campaign panel and its Options dialog),
 ##   Host Game and Versus Bot (the series set-up panel), Join Game (the friends list) and Tutorial (the
 ##   lessons). Each has the small wordmark, a crumb to the page above and the page title.
 ##
@@ -25,6 +27,10 @@ extends Control
 
 ## Emitted when a game against the bot is chosen.
 signal bot_requested
+## Campaign (owner, 8 Dec 2026): a new run from seed code `code` ("" = a random seed).
+signal campaign_new_requested(code: String)
+## Campaign: resume the saved run.
+signal campaign_resume_requested
 ## Emitted when a hot-seat game is chosen (dev drivers and tests only since M9).
 signal hotseat_requested
 ## Emitted to host a LAN game on a port (dev drivers and tests only since M9).
@@ -60,16 +66,20 @@ signal tutorial_requested(lesson: int)
 signal series_options_changed
 
 ## The top level's items [label, target] (owner M2-M4: no Options, Decks and Collection merged into
-## Decks). "resume" is the Continue Series banner, shown only while a series is saved.
+## Decks). "resume" is Continue, shown only while a series or a campaign run is saved.
 ## Owner MM6 (7 Dec 2026): the Decks item reads "Collection" (it still opens the deck list, whose tabs are
-## the cards and the decks).
-const ROOT_ITEMS := [["Continue series", "resume"], ["Play", "@play"], ["Collection", "decks"], ["Quit", "quit"]]
+## the cards and the decks). Owner (9 Dec 2026): Continue is an item like Play, just above it.
+const ROOT_ITEMS := [["Continue", "resume"], ["Play", "@play"], ["Collection", "decks"], ["Quit", "quit"]]
 ## The cog's dropdown (owner M5): [label, target, icon] (MenuCog's, shared with every menu screen's cog).
-const COG_ITEMS := MenuCog.ITEMS
+## Owner (8 Dec 2026): the main menu's cog also offers Quit (the other screens' cogs do not).
+const COG_ITEMS := MenuCog.ITEMS + [["Quit", "quit", "log-out"]]
 ## The pages: name -> [title, the page the crumb returns to ("" = the top level)].
 const PAGES := {
-	"play": ["Play", ""], "online": ["Online", "play"], "host": ["Host Game", "online"],
-	"join": ["Join Game", "online"], "bot": ["Versus Bot", "play"], "tutorial": ["Tutorial", "play"],
+	"play": ["Play", ""], "online": ["Multiplayer", "play"], "host": ["Host Game", "online"],
+	"join": ["Join Game", "online"], "bot": ["Versus Bot", "solo"], "tutorial": ["Tutorial", "play"],
+	# Owner (8 Dec 2026): the Play page's middle banner is Solo, which holds Versus Bot and the Campaign.
+	# Owner (9 Dec 2026): the pages are titled as their banners are ("Single player", "Multiplayer").
+	"solo": ["Single player", "play"], "campaign": ["Campaign", "solo"],
 }
 ## Top-level item offered first to a profile that has not played yet (F04-09); opens lesson 1.
 const PLAY_TUTORIAL_ITEM := ["Tutorial", "play_tutorial"]   # P batch (owner, 18 Nov): one word
@@ -83,10 +93,6 @@ const RULE_W := 0.0
 const MENU_POS := Vector2(120, 400)
 const MENU_W := 440.0
 const MENU_GAP := 6
-const CONTINUE_SIZE := Vector2(440, 80)
-## The Continue banner's label (MM4: in step with the larger items).
-const CONTINUE_PX := 25
-const CONTINUE_GAP := 14
 ## Owner MM4 (7 Dec 2026): larger item labels (were 22 px).
 const ITEM_PX := 30
 const FOOT_POS := Vector2(120, 948)
@@ -98,12 +104,17 @@ const SERIES_POS := Vector2(850, 740)
 
 ## The banners of the Play and Online pages (play.png, online.png): the card whose art each shows,
 ## its icon, eyebrow, description and tint. Art by card id (assets/art/cards/<id>.webp).
+## Owner (9 Dec 2026): Solo / Single player and Online / Multiplayer (no "Steam").
 const BANNERS := {
 	"tutorial": {"eyebrow": "Learn", "title": "Tutorial", "art": 16, "icon": "graduation-cap", "tint": Color("7bd08f"),
 		"desc": "Learn the field, AP and combat in a guided duel."},
-	"bot": {"eyebrow": "Solo", "title": "Versus Bot", "art": 40, "icon": "swords", "tint": Color("e8c25a"),
+	"solo": {"eyebrow": "Solo", "title": "Single player", "art": 40, "icon": "user", "tint": Color("e8c25a"),
+		"desc": "Play the bot in a series, or set out on a campaign."},
+	"bot": {"eyebrow": "Series", "title": "Versus Bot", "art": 40, "icon": "bot", "tint": Color("e8c25a"),
 		"desc": "Practise a full series against the AI, with your own deck or a draft."},
-	"online": {"eyebrow": "Steam", "title": "Online", "art": 97, "icon": "globe", "tint": Color("5aa8e6"),
+	"campaign": {"eyebrow": "Adventure", "title": "Campaign", "art": 223, "icon": "scroll", "tint": Color("c98a4e"),
+		"desc": "Draft a small deck and fight your way across the map to its boss."},
+	"online": {"eyebrow": "Online", "title": "Multiplayer", "art": 97, "icon": "globe", "tint": Color("5aa8e6"),
 		"desc": "Host a lobby or join a friend's game for a best-of series."},
 	"host": {"eyebrow": "Create a lobby", "title": "Host Game", "art": 181, "icon": "flag", "tint": Color("e8c25a"),
 		"desc": "Open a lobby, set the series rules and invite a friend."},
@@ -124,6 +135,8 @@ const LEAF_RECTS := {
 	"customisation": Rect2(620, 70, 920, 860), "stats": Rect2(620, 150, 920, 700),
 	"host_online": Rect2(410, 192, 780, 647), "bot": Rect2(410, 192, 780, 647), "hotseat": Rect2(700, 150, 780, 700),
 	"host_lan": Rect2(700, 150, 780, 700), "tutorial": Rect2(410, 192, 780, 675), "join_lan": Rect2(700, 300, 780, 400),
+	# Owner (9 Dec 2026): the new-campaign panel is small (its height fits its content).
+	"campaign": Rect2(520, 330, 560, 200), "campaign_saved": Rect2(470, 310, 660, 260),
 	"saves": Rect2(760, 150, 780, 700),
 }
 const OPTIONS_PANEL_W := 920.0
@@ -138,12 +151,12 @@ const LEAF_TAGS := {
 	"hotseat": ["Play", "This screen"], "host_lan": ["Play", "LAN"], "join_lan": ["Play", "LAN"],
 	"saves": ["Continue", "Saved series"], "settings": ["", "This device"],
 	"customisation": ["", "Table & cards"], "credits": ["", "Assets & licences"],
-	"host_online": ["", ""], "bot": ["", ""], "tutorial": ["", ""],
+	"host_online": ["", ""], "bot": ["", ""], "tutorial": ["", ""], "campaign": ["", ""],
 }
 const LEAF_TITLES := {
 	"bot": "Versus Bot", "hotseat": "Hot-seat", "host_lan": "Host LAN", "join_lan": "Join LAN",
 	"host_online": "Host Game", "tutorial": "Lessons", "saves": "Saved Series", "settings": "Settings",
-	"customisation": "Customisation", "credits": "Credits",
+	"customisation": "Customisation", "credits": "Credits", "campaign": "New campaign",
 }
 ## Third-party asset credits shown under Credits (data/credits.json).
 const CREDITS_PATH := "res://data/credits.json"
@@ -158,7 +171,7 @@ const CREDITS_HEAD_GAP := 20
 const HOST_START_TEXT := "Start battle"
 ## Page panels drawn without the rule under their title (owner HG1, 7 Dec 2026: the Host Game modal; the
 ## Versus Bot and Lessons panels share its look).
-const RULELESS_LEAVES := ["host_online", "bot", "tutorial"]
+const RULELESS_LEAVES := ["host_online", "bot", "tutorial", "campaign"]
 ## Primary start buttons (host-game.png "Host Lobby").
 const START_SIZE := Vector2(300, 57)
 ## View cross-fade and the per-item stagger of a view's items.
@@ -175,7 +188,8 @@ var cog: MenuCog
 var cog_menu: GiltDropdown
 var card_fan: MenuCardFan
 var series_panel: MenuSeriesPanel
-var continue_button: GiltButton
+## The Continue item (null while nothing is saved).
+var continue_button: MenuItem
 ## The shown page ("" = the top level) and its view (null at the top level).
 var page := ""
 var page_view: MenuPage
@@ -192,7 +206,7 @@ var lobby_state: Dictionary = {}
 
 var _options: SessionOptions
 var _menu_leaf: String = ""
-## The top level's items (the Continue banner and the MenuItems).
+## The top level's items (MenuItems).
 var _menu_list: VBoxContainer
 ## Holds the shown top-level content panel (a MenuLeaf) or nothing.
 var _menu_center: Control
@@ -205,6 +219,13 @@ var _scrim_tw: Tween
 ## The Best of and Decks pickers of the last series panel built (the lobby locks them for a guest).
 var _rows_best_of: GiltSegments
 var _rows_decks: DeckModePicker
+## The open dialog over the menu (the profile, the campaign's Options), else null.
+var _dialog: GiltModal
+## Campaign (owner, 9 Dec 2026): the seed code of the next new run, set in the Options dialog ("" = random).
+var campaign_seed := ""
+## The shown campaign panel and its seed figure (the seed set in Options, shown while set and no run is saved).
+var _campaign_leaf: MenuLeaf
+var _seed_stat: HBoxContainer
 
 
 func _init(options: SessionOptions) -> void:
@@ -297,8 +318,70 @@ func _top_bar() -> GiltTopBar:
 	tb.back_button.visible = false
 	cog = tb.cog
 	cog.handler = func(): toggle_cog_menu(cog)
-	tb.left_box.add_child(MainMenu.profile_block())
+	tb.left_box.add_child(_profile_button())
 	return tb
+
+
+## The top bar's profile block as a button (owner, 9 Dec 2026): hovered or focused, the name and the
+## avatar's ring light in pale gold; a click (or Enter) opens the profile dialog.
+func _profile_button() -> HBoxContainer:
+	var prof := MainMenu.profile_block()
+	prof.mouse_filter = Control.MOUSE_FILTER_STOP
+	prof.focus_mode = Control.FOCUS_ALL
+	prof.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var nm := prof.find_child("PlayerName", true, false) as Label
+	var av := prof.get_node("Avatar") as GiltAvatar
+	var light := func(on: bool) -> void:
+		nm.add_theme_color_override("font_color", Gilt.GOLD_L if on else Gilt.IVORY)
+		av.ring = Gilt.GOLD_L if on else Gilt.GOLD
+		av.queue_redraw()
+	prof.mouse_entered.connect(light.bind(true))
+	prof.mouse_exited.connect(func(): light.call(prof.has_focus()))
+	prof.focus_entered.connect(light.bind(true))
+	prof.focus_exited.connect(light.bind(false))
+	prof.gui_input.connect(func(e: InputEvent) -> void:
+		var mb := e as InputEventMouseButton
+		if (mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed) or e.is_action_pressed("ui_accept"):
+			prof.accept_event()
+			Sfx.play("click_primary")
+			open_profile())
+	return prof
+
+
+## Opens the profile dialog (the player's name and icon) over the dimmed menu.
+func open_profile() -> ProfileDialog:
+	var d := ProfileDialog.new()
+	d.saved.connect(refresh_profile)
+	_open_dialog(d)
+	return d
+
+
+## Rebuilds the top bar's profile block (after the profile dialog saved a new name or icon).
+func refresh_profile() -> void:
+	var old := top_bar.left_box.get_node_or_null("Profile")
+	var at := old.get_index() if old != null else -1
+	if old != null:
+		top_bar.left_box.remove_child(old)
+		old.queue_free()
+	var prof := _profile_button()
+	top_bar.left_box.add_child(prof)
+	if at >= 0:
+		top_bar.left_box.move_child(prof, at)
+
+
+## Opens dialog `d` over the whole menu (closing one already open); Esc and step_back close it.
+func _open_dialog(d: GiltModal) -> void:
+	_close_cog()
+	if dialog_open():
+		_dialog.close()
+	_dialog = d
+	d.open(self)
+	Sfx.play("panel_open")
+
+
+## True while a dialog (the profile, the campaign's Options) is open over the menu.
+func dialog_open() -> bool:
+	return _dialog != null and is_instance_valid(_dialog) and not _dialog._closing
 
 
 ## The player's profile of the main menu's top bar: the round avatar, then the name over the
@@ -353,7 +436,7 @@ static func identity_block() -> VBoxContainer:
 
 # ---------------------------------------------------------------- the top level
 
-## The top level: Continue (while a series is saved), the items, the showcase and the series panel.
+## The top level: the items (Continue while a series or a run is saved), the showcase and the series panel.
 func _build_root() -> void:
 	_free_children(_menu_list)
 	_free_children(_showcase)
@@ -362,25 +445,12 @@ func _build_root() -> void:
 	series_panel = null
 	for it in root_items(saves):
 		var target := String(it[1])
-		if target == "resume":
-			continue_button = GiltButton.new("Continue series", "primary", "", CONTINUE_PX)
-			continue_button.name = "Continue"
-			continue_button.track = 4.0
-			continue_button.custom_minimum_size = CONTINUE_SIZE
-			continue_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			continue_button.set_meta(Sfx.FAMILY_META, "primary")
-			continue_button.pressed.connect(func(): pick("resume"))
-			_menu_list.add_child(continue_button)
-			var gap := Control.new()
-			gap.name = "ContinueGap"
-			gap.custom_minimum_size = Vector2(10, CONTINUE_GAP)
-			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_menu_list.add_child(gap)
-			continue
 		var mi := MenuItem.new(String(it[0]), ITEM_PX, false)
 		mi.custom_minimum_size.x = MENU_W
 		mi.pressed.connect(func(): pick(target))
 		_menu_list.add_child(mi)
+		if target == "resume":
+			continue_button = mi
 	var newest := String(saves[0]["id"]) if not saves.is_empty() else ""
 	card_fan = MenuCardFan.new(MenuCardFan.showcase_ids(newest))
 	_showcase.add_child(card_fan)
@@ -392,17 +462,16 @@ func _build_root() -> void:
 	_showcase.visible = _menu_leaf == ""
 
 
-## The top level's items for `saves`: Continue while a series is saved, Tutorial first for a profile
-## that has not played (F04-09), then Play, Decks and Quit.
+## The top level's items for `saves`: Tutorial first for a profile that has not played (F04-09), then
+## Continue while a series or a campaign run is saved (just above Play), Play, Collection and Quit.
 func root_items(saves: Array) -> Array:
 	var items: Array = []
 	for it in ROOT_ITEMS:
-		if it[1] == "resume" and saves.is_empty():
+		if it[1] == "resume" and saves.is_empty() and not CampaignRun.has_saved():
 			continue
 		items.append(it)
 	if not PlayerProgress.has_played():
-		var at := 1 if (not items.is_empty() and items[0][1] == "resume") else 0
-		items.insert(at, PLAY_TUTORIAL_ITEM)
+		items.insert(0, PLAY_TUTORIAL_ITEM)
 	return items
 
 
@@ -411,7 +480,7 @@ static func best_of_text(n: int) -> String:
 	return "Single game" if n <= 1 else "Best of %d" % n
 
 
-## The top level's MenuItems in order (the Continue banner excluded).
+## The top level's MenuItems in order (Continue included while shown).
 func menu_items() -> Array[MenuItem]:
 	var out: Array[MenuItem] = []
 	for c in _menu_list.get_children():
@@ -484,6 +553,11 @@ func pick(target: String) -> void:
 			tutorial_requested.emit(0)
 		"resume":
 			var saves := SeriesStore.list()
+			# Continue resumes the newest save: a series or the campaign run (owner, 8 Dec 2026).
+			var run := CampaignRun.saved_summary()
+			if not run.is_empty() and (saves.is_empty() or String(run.get("saved_at", "")) >= String(saves[0].get("saved_at", ""))):
+				campaign_resume_requested.emit()
+				return
 			if not saves.is_empty():
 				resume_requested.emit(String(saves[0]["id"]), String(saves[0].get("mode", SavedSeriesList.DEFAULT_MODE)))
 		"invite":
@@ -492,7 +566,7 @@ func pick(target: String) -> void:
 			open_page("host")
 		"join_online":
 			open_page("join")
-		"bot", "tutorial":
+		"bot", "tutorial", "solo", "campaign":
 			open_page(target)
 		_:
 			var panel := _leaf_panel(target)
@@ -640,9 +714,12 @@ func back_out() -> void:
 	_mark_active()
 
 
-## Esc (and a panel's close): closes the cog menu, else the shown top-level panel, else goes up one
-## page (nothing at the top level).
+## Esc (and a panel's close): closes an open dialog, else the cog menu, else the shown top-level panel,
+## else goes up one page (nothing at the top level).
 func step_back() -> void:
+	if dialog_open():
+		_dialog.close()
+		return
 	if cog_menu_open():
 		cog_menu.close()
 		return
@@ -752,10 +829,13 @@ func _build_page(p: String) -> MenuPage:
 	banners.clear()
 	match p:
 		"play":
-			_banner_row(view, ["tutorial", "bot", "online"], PLAY_BANNERS_POS, PLAY_BANNER_GAP, 308.0, Vector2(224, 258))
+			_banner_row(view, ["tutorial", "solo", "online"], PLAY_BANNERS_POS, PLAY_BANNER_GAP, 308.0, Vector2(224, 258))
 		"online":
 			_banner_row(view, ["host", "join"], ONLINE_BANNERS_POS, ONLINE_BANNER_GAP, ONLINE_BANNER_W, ONLINE_ART)
-		"host", "bot", "tutorial":
+		"solo":
+			# Owner (9 Dec 2026): Campaign on the left, Versus Bot on the right.
+			_banner_row(view, ["campaign", "bot"], ONLINE_BANNERS_POS, ONLINE_BANNER_GAP, ONLINE_BANNER_W, ONLINE_ART)
+		"host", "bot", "tutorial", "campaign":
 			var leaf := _leaf_panel("host_online" if p == "host" else p) as MenuLeaf
 			leaf.close_requested.connect(step_back)
 			leaf.open(view.content)
@@ -802,8 +882,11 @@ func banner_footer(n: String) -> String:
 	match n:
 		"tutorial":
 			return tutorial_line()
-		"bot":
+		"bot", "solo":
 			return ""   # G1 (owner, 7 Dec 2026): no bot record anywhere; nothing else earns the line
+		"campaign":
+			var run := CampaignRun.saved_summary()
+			return "" if run.is_empty() else "Floor %d of %d" % [int(run["floor"]), int(run["floors"])]
 		"online", "host":
 			return friends_line(FriendsPanel.online_of(SteamBridge.friends()).size(), "online")
 		"join":
@@ -953,6 +1036,8 @@ func _leaf_panel(target: String) -> Control:
 			var r: Rect2 = LEAF_RECTS["tutorial"]
 			r.size.y = minf(r.size.y, 28.0 + 41.0 + 18.0 + n * GiltLessonList.ROW_H + (n - 1) * 8.0 + 28.0 + 6.0)
 			leaf.set_rect(r)
+		"campaign":
+			leaf = _campaign_panel(target)
 		"saves":
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 10)
@@ -1067,6 +1152,109 @@ func _footer_start(leaf: MenuLeaf, text: String, fn: Callable, cancel: bool = tr
 			fn.call())
 	leaf.footer.add_child(b)
 	return b
+
+
+## Campaign (owner, 8 Dec 2026; the owner's feedback of 9 Dec 2026): a small panel. No run saved: "New campaign"
+## with Options and Start run. A run saved: "Current run", its floor, HP, gold and seed, then Options, Start run
+## (a new run; Main asks before abandoning the saved one) and Continue. Options opens a small dialog with the
+## seed (optional: empty = a random seed; the same seed gives the same map, rooms and offers, so players can
+## share a run); a seed set there shows under the title of a new campaign.
+func _campaign_panel(target: String) -> MenuLeaf:
+	var leaf := _leaf(target)
+	_campaign_leaf = leaf
+	leaf.body.add_theme_constant_override("separation", 22)
+	var run := CampaignRun.saved_summary()
+	var saved := not run.is_empty()
+	if saved:
+		leaf.set_title("Current run")
+		var well := HBoxContainer.new()
+		well.name = "SavedRun"
+		well.add_theme_constant_override("separation", 26)
+		well.add_child(_run_stat("crown", "%d / %d" % [int(run["floor"]), int(run["floors"])]))
+		well.add_child(_run_stat("heart", "%d / %d" % [int(run["hp"]), int(run["max_hp"])]))
+		well.add_child(_run_stat("gem", str(int(run["gold"]))))
+		well.add_child(_run_stat("shuffle", CampaignRun.pretty_code(String(run["seed"]))))
+		leaf.body.add_child(well)
+	_seed_stat = _run_stat("shuffle", "")
+	_seed_stat.name = "SeedCode"
+	leaf.body.add_child(_seed_stat)
+	leaf.add_footer_spacer()
+	var opts := GiltButton.new("Options", "secondary")
+	opts.name = "Options"
+	opts.custom_minimum_size = Vector2(150, START_SIZE.y)
+	opts.pressed.connect(open_campaign_options)
+	leaf.footer.add_child(opts)
+	var fresh := GiltButton.new("Start run", "secondary" if saved else "primary")
+	fresh.name = "StartRun"
+	fresh.custom_minimum_size = Vector2(180 if saved else 240, START_SIZE.y)
+	fresh.pressed.connect(func(): campaign_new_requested.emit(campaign_seed))
+	leaf.footer.add_child(fresh)
+	if saved:
+		var go := GiltButton.new("Continue", "primary")
+		go.name = "Continue"
+		go.custom_minimum_size = Vector2(200, START_SIZE.y)
+		go.pressed.connect(campaign_resume_requested.emit)
+		leaf.footer.add_child(go)
+	for b in leaf.footer.get_children():
+		if b is GiltButton and (b as GiltButton).kind == "primary":
+			b.set_meta(Sfx.FAMILY_META, "primary")
+	_fit_campaign()
+	return leaf
+
+
+## Shows the Options seed on the campaign panel (while set and no run is saved) and fits the panel to it.
+func _fit_campaign() -> void:
+	if _campaign_leaf == null or not is_instance_valid(_campaign_leaf):
+		return
+	var saved := _campaign_leaf.body.get_node_or_null("SavedRun") != null
+	_seed_stat.visible = campaign_seed != "" and not saved
+	(_seed_stat.get_child(1) as Label).text = CampaignRun.pretty_code(campaign_seed)
+	var r: Rect2 = LEAF_RECTS["campaign_saved" if saved else "campaign"]
+	r.size.y = ceilf(_campaign_leaf.panel.get_combined_minimum_size().y)
+	_campaign_leaf.set_rect(r)
+
+
+## The campaign's Options dialog (owner, 9 Dec 2026): for now the seed of the next new run (empty = random),
+## kept as it is typed (Done, Enter, Esc and the close button all keep it).
+func open_campaign_options() -> GiltModal:
+	var m := GiltModal.new("", "Options", Vector2(460, 240), true)
+	m.name = "CampaignOptions"
+	m.scrim_closes = true
+	var seed := GiltField.new("Random", "shuffle", 300.0)
+	seed.name = "Seed"
+	seed.max_length = 12
+	seed.set_value(CampaignRun.pretty_code(campaign_seed))
+	seed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.body.add_child(_field("Seed", seed))
+	seed.text_changed.connect(func(t: String) -> void:
+		campaign_seed = CampaignRun.normalise_code(t)
+		_fit_campaign())
+	seed.text_submitted.connect(func(_t): m.close())
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.footer.add_child(spacer)
+	var done := GiltButton.new("Done", "primary")
+	done.name = "Done"
+	done.custom_minimum_size = Vector2(160, 48)
+	done.set_meta(Sfx.FAMILY_META, "primary")
+	done.pressed.connect(m.close)
+	m.footer.add_child(done)
+	m.panel_size.y = ceilf(m.panel.get_combined_minimum_size().y)
+	_open_dialog(m)
+	seed.grab_focus.call_deferred()
+	return m
+
+
+## One figure of the saved run: a gold icon and its value.
+static func _run_stat(icon: String, value: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.add_child(Gilt.icon_rect(icon, 18.0, Gilt.GOLD))
+	var l := Gilt.heading(value, 18, Gilt.IVORY, 2.0, false)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(l)
+	return h
 
 
 ## J24: the "Choose the bot's deck" toggle of Versus Bot, shown while Custom decks is chosen (a draft

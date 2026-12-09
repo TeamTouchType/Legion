@@ -241,7 +241,7 @@ func _op_spread_debuffs(f: Dictionary, op: Dictionary) -> int:
 	if have.is_empty():
 		add_log("%s has no Debuffs to spread." % name_of(me))
 		return R.CONT
-	add_log("%s doubles its Debuffs (%s)." % [name_of(me), ", ".join(have.keys().map(func(s): return "%d %s" % [have[s], String(s).capitalize()]))])
+	add_log("%s doubles its Debuffs (%s)." % [name_of(me), ", ".join(have.keys().map(func(s): return "%d %s" % [have[s], CardDB.status_name(String(s))]))])
 	for s in have:
 		_doubled_fx(me, s, int(have[s]) / 2)
 	for u in refs(f, op["target"]):
@@ -638,7 +638,7 @@ func _op_double_status(f: Dictionary, op: Dictionary) -> int:
 		if n <= 0:
 			continue
 		_set_status(u, s, n * 2)
-		card_log(u, "%s on § is doubled (now %d)." % [s.capitalize(), n * 2])
+		card_log(u, "%s on § is doubled (now %d)." % [CardDB.status_name(s), n * 2])
 		_doubled_fx(u, s, n)
 	return R.CONT
 

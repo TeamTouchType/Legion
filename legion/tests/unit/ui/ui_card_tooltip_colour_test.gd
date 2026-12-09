@@ -28,7 +28,7 @@ func test_card_tooltip_has_no_status_descriptions() -> void:
 	# Arrange: Ultimate Dragon names a status in its rules
 	var v := MatchView.def_view(151)
 	var key: String = StatusHelp.keys_in(CardText.card_text(v))[0]
-	var help := CardDetailsPanel._strip_status_prefix(StatusHelp.describe(key))
+	var help := StatusHelp.describe(key)
 	# Act
 	var t: Control = auto_free(StatusHelp.tooltip_for_card(v, CardText.tooltip_for(v) + "\n\nRight-click to inspect"))
 	# Assert

@@ -37,10 +37,14 @@ const EXTRA_CATEGORIES := ["fusion", "arcane", "spirit"]
 ## Draft a card (type, then 1 of 3; was "Add a card"), add = Add a card (any offerable card), duplicate,
 ## upgrade, remove, basic = Change basic units, extra_basic = Add a basic unit. Owner 3 Dec 2026
 ## (design/owner-feedback-2026-12-03.md FB-8): add 3 -> 4, upgrade 3 -> 2.
-const REWARD_COST_DEFAULTS := {"draft": 1, "add": 4, "duplicate": 2, "upgrade": 2, "remove": 1, "basic": 1, "extra_basic": 1}
+## Owner (8 Dec 2026): reward points are gold, 100 gold per former point.
+const REWARD_COST_DEFAULTS := {"draft": 100, "add": 400, "duplicate": 200, "upgrade": 200, "remove": 100, "basic": 100, "extra_basic": 100, "heal": 300}
+## A series saved before gold (rewards_per_game in points) is converted on load: points x GOLD_PER_POINT.
+const GOLD_PER_POINT := 100
 ## The reward kind (its `reward_costs` key) each spending command pays for.
 const REWARD_COST_KEYS := {"reward_type": "draft", "reward_choose": "add", "reward_duplicate": "duplicate",
-	"reward_upgrade": "upgrade", "reward_remove": "remove", "reward_basic": "basic", "reward_extra_basic": "extra_basic"}
+	"reward_upgrade": "upgrade", "reward_remove": "remove", "reward_basic": "basic", "reward_extra_basic": "extra_basic",
+	"reward_heal": "heal"}
 ## Refusal of a reward costing more than the points left.
 const NOT_ENOUGH_POINTS := "Not enough reward points."
 ## Draft bonus cards (Fusion Configuration, Rune Stone) when mode_config `draft_bonus_cards` is absent.
@@ -70,6 +74,16 @@ var duel_ready: Array = [false, false]
 var trap_prompts: Array = ["", ""]
 var rng := RandomNumberGenerator.new()
 var history: Array = []              # finished game summaries
+## Bot memory (owner, 8 Dec 2026): per seat, the opponent's cards it has seen in this series' games, as
+## card id -> most copies seen in one game (MatchEngine.seen_ever), as a player would remember a deck.
+var seen_cards: Array = [{}, {}]
+## Campaign (owner, 8 Dec 2026; design/campaign-mode.md): one room of a run is one Series with cfg "campaign_room":
+## {"kind": "draft" | "combat" | "rest", ...} (CampaignRun.series_config). Empty for every other series.
+var campaign: Dictionary = {}
+## The player's (seat 0's) HP and gold in a campaign room: HP after the fight (never above max_hp) or a heal,
+## and the gold left after the rewards (the reward points of the room are the gold).
+var campaign_hp: int = 0
+var campaign_gold: int = 0
 var deck_ready: Array = [false, false]
 var draft: Array = [{}, {}]          # per-player draft state
 var rewards: Array = [{}, {}]        # per-player reward state
@@ -237,6 +251,8 @@ func setup(overrides: Dictionary = {}) -> void:
 		for p in 2:
 			draft[p] = _new_draft()
 	_log("Series start: best of %d, %s decks." % [cfg["best_of"], cfg["deck_mode"]])
+	if overrides.get("campaign_room") is Dictionary:
+		_setup_campaign(overrides["campaign_room"])
 	if cfg["deck_mode"] == "draft":
 		if quota_error != "":
 			# Explained, never silent: the menu blocks this, but a bad config from elsewhere is reported.
@@ -246,6 +262,67 @@ func setup(overrides: Dictionary = {}) -> void:
 
 func _log(text: String) -> void:
 	series_log.append(text)
+
+
+# ---------------------------------------------------------------- campaign rooms
+
+## Sets up a campaign room (see `campaign`):
+##   "draft"  the run's opening draft; the bot seat takes no part (ready at once) and the series ends as soon as
+##            the player confirms the deck (no game);
+##   "combat" the player's deck ("decks"[0], "upgrades"[0]) at its HP ("hp") against an encounter deck ("decks"[1]),
+##            one game; a win opens the rewards with the room's gold ("gold" + "earn") and the card offer
+##            ("spoils"), a loss or the boss ends the series;
+##   "rest"   no game: the rewards at once, with the run's gold.
+func _setup_campaign(c: Dictionary) -> void:
+	campaign = c.duplicate(true)
+	campaign_hp = int(c.get("hp", int(c.get("max_hp", cfg.get("start_hp", 60)))))
+	campaign_gold = int(c.get("gold", 0))
+	match String(c.get("kind", "")):
+		"draft":
+			deck_ready[1] = true
+		"combat":
+			var dk: Array = c.get("decks", [[], []])
+			var ups: Array = c.get("upgrades", [[], []])
+			for p in 2:
+				_set_deck(p, (dk[p] as Array).map(func(i): return int(i)), ups[p] if p < ups.size() else [])
+				deck_ready[p] = true
+			deck_names = [String(c.get("deck_name", "")), String(c.get("enemy_name", ""))]
+			first_player = rng.randi_range(0, 1)
+			_start_game()
+			game.players[0]["hp"] = campaign_hp
+		"rest":
+			var dk2: Array = c.get("decks", [[], []])
+			var ups2: Array = c.get("upgrades", [[], []])
+			_set_deck(0, (dk2[0] as Array).map(func(i): return int(i)), ups2[0] if ups2.size() > 0 else [])
+			deck_ready = [true, true]
+			stage = STAGE_REWARDS
+			rewards[0] = _new_rewards(campaign_gold)
+			rewards[1] = _new_rewards(0)
+			rewards[1]["done"] = true
+
+
+## True in a campaign room (any kind).
+func is_campaign() -> bool:
+	return not campaign.is_empty()
+
+
+## A fresh reward state with `points` to spend.
+func _new_rewards(points: int) -> Dictionary:
+	# `pending`: an offer was rolled (its cost already spent) and one of it must be taken. Rewards v2:
+	# `pending_kind` says which: "draft" (Draft a card: one of `offer`) or "upgrade" (Upgrade a card:
+	# one of `upgrade_offer` for the copy at `upgrade_index`).
+	return {"left": points, "offer": [], "done": false, "taken": [], "pending": false, "offer_type": "",
+		"pending_kind": "", "upgrade_offer": [], "upgrade_index": -1}
+
+
+## The campaign rewards a reward command belongs to ("" for the commands every room allows: picking from an
+## offer, finishing).
+static func campaign_reward_of(t: String) -> String:
+	if t in ["reward_add", "reward_upgrade_pick", "reward_finish"]:
+		return ""
+	if t == "reward_type":
+		return "draft"
+	return String(REWARD_COST_KEYS.get(t, t))
 
 
 func wins_needed() -> int:
@@ -319,6 +396,7 @@ func to_save() -> Dictionary:
 		"decks": decks, "deck_upgrades": deck_upgrades, "deck_names": deck_names, "scores": scores, "game_no": game_no,
 		"last_loser": last_loser, "first_player": first_player, "history": history,
 		"rewards": rewards, "series_log": series_log, "forfeit_by": forfeit_by, "first_chosen": first_chosen,
+		"seen_cards": seen_cards.map(func(d): return _str_keys(d)),
 		"rng_state": str(rng.state), "seat_ids": seat_ids.map(func(x): return str(x)), "client_token": client_token,
 		"telemetry_series_id": String(telemetry_ids.get("series", "")),
 		"saved_at": Time.get_datetime_string_from_system()}
@@ -328,6 +406,14 @@ func to_save() -> Dictionary:
 ## at the deck stage instead of taking a random Structure deck; LocalHost locks the chosen deck in.
 func bot_deck_pick() -> bool:
 	return String(cfg.get("mode", "")) == "bot" and String(cfg.get("deck_mode", "")) == "starter" and bool(cfg.get("bot_deck_pick", false))
+
+
+## `d` with string keys (JSON object keys are strings).
+static func _str_keys(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		out[str(k)] = d[k]
+	return out
 
 
 ## True when the series sits at a between-game checkpoint that can be saved.
@@ -382,7 +468,24 @@ static func from_save(d: Dictionary) -> Series:
 		h["game"] = int(h["game"])
 		h["turns"] = int(h["turns"])
 		h["hp"] = h["hp"].map(func(x): return int(x))
+	var sc = d.get("seen_cards", [])
+	for p in 2:
+		s.seen_cards[p] = {}
+		if sc is Array and sc.size() == 2 and sc[p] is Dictionary:
+			for k in sc[p]:
+				s.seen_cards[p][int(k)] = int(sc[p][k])
 	s.rewards = d["rewards"]
+	if int(s.cfg.get("rewards_per_game", 400)) < GOLD_PER_POINT:
+		# Saved before gold (owner, 8 Dec 2026): its points become gold.
+		s.cfg["rewards_per_game"] = int(s.cfg.get("rewards_per_game", 4)) * GOLD_PER_POINT
+		var rc = s.cfg.get("reward_costs", {})
+		if rc is Dictionary:
+			for k in rc:
+				if rc[k] is int or rc[k] is float:
+					rc[k] = int(rc[k]) * GOLD_PER_POINT
+		for r in s.rewards:
+			if r is Dictionary and r.has("left"):
+				r["left"] = int(r["left"]) * GOLD_PER_POINT
 	for r in s.rewards:
 		if not r.is_empty():
 			r["left"] = int(r["left"])
@@ -418,6 +521,7 @@ func forfeit(p: int, reason: String) -> void:
 	if game != null and game.winner == -1:
 		game.end_game(1 - p, reason)
 		history.append({"game": game_no, "winner": 1 - p, "turns": game.turn, "hp": [game.players[0]["hp"], game.players[1]["hp"]], "forfeit": true})
+		remember_seen()
 	stage = STAGE_OVER
 	note("series_over", {})
 	_log("%s forfeits the series (%s)." % [names[p], reason])
@@ -482,6 +586,11 @@ func _deck_command(p: int, cmd: Dictionary) -> String:
 				return e
 		_:
 			return "Choose a deck first."
+	if String(campaign.get("kind", "")) == "draft":
+		if deck_ready[0]:
+			stage = STAGE_OVER          # the run's deck is drafted: the campaign takes it to the map
+			note("series_over", {})
+		return ""
 	if deck_ready[0] and deck_ready[1]:
 		first_player = rng.randi_range(0, 1)
 		_log("Coin flip: %s goes first in game 1 (proposal P-01)." % names[first_player])
@@ -500,7 +609,8 @@ func _new_draft() -> Dictionary:
 	for cat in cats:
 		left[cat] = int(quota[cat])
 		total += int(quota[cat])
-	return {"setup_done": true, "basic": default_basic(), "left": left, "current": cats[0] if not cats.is_empty() else "",
+	# Owner (8 Dec 2026): the basic unit starts unchosen; the deck cannot be confirmed until one is chosen.
+	return {"setup_done": true, "basic": -1, "left": left, "current": cats[0] if not cats.is_empty() else "",
 		"offers": {}, "offer": [], "picked": [], "step": 0, "total": total, "drafted_order": [], "bonus": -1}
 
 
@@ -537,6 +647,8 @@ func _draft_command(p: int, cmd: Dictionary) -> String:
 		"draft_confirm":
 			if not draft_complete(p):
 				return "Draft every card first (%d of %d drafted)." % [int(st["step"]), int(st["total"])]
+			if int(cfg["draft"]["basic_copies"]) > 0 and int(st["basic"]) == -1:
+				return "Choose your basic unit first."
 			_finish_draft(p)
 		"draft_bonus":
 			if not draft_complete(p):
@@ -721,6 +833,27 @@ func _start_game() -> void:
 	_log("Game %d begins. %s goes first." % [game_no, names[first_player]])
 
 
+## Folds the current game's seen cards into seen_cards (most copies of each card seen in one game).
+func remember_seen() -> void:
+	if game == null:
+		return
+	for p in 2:
+		seen_cards[p] = merged_seen(seen_cards[p], game.seen_ever[p])
+
+
+## `known` (card id -> copies) with the cards of `ever` (uid -> card id) counted in: each id keeps
+## the larger of its known copies and its copies in `ever`.
+static func merged_seen(known: Dictionary, ever: Dictionary) -> Dictionary:
+	var out := known.duplicate()
+	var counts := {}
+	for uid in ever:
+		var id := int(ever[uid])
+		counts[id] = int(counts.get(id, 0)) + 1
+	for id in counts:
+		out[id] = maxi(int(out.get(id, 0)), int(counts[id]))
+	return out
+
+
 func _on_game_over() -> void:
 	var w: int = game.winner
 	if w == -1:
@@ -729,7 +862,11 @@ func _on_game_over() -> void:
 	scores[w] += 1
 	last_loser = 1 - w
 	history.append({"game": game_no, "winner": w, "turns": game.turn, "hp": [game.players[0]["hp"], game.players[1]["hp"]]})
+	remember_seen()
 	_log("Game %d: %s wins. Score %d-%d." % [game_no, names[w], scores[0], scores[1]])
+	if is_campaign():
+		_campaign_game_over(w)
+		return
 	if scores[w] >= wins_needed():
 		stage = STAGE_OVER
 		_log("%s wins the series %d-%d." % [names[w], scores[0], scores[1]])
@@ -743,6 +880,29 @@ func _on_game_over() -> void:
 		# one of `upgrade_offer` for the copy at `upgrade_index`).
 		rewards[p] = {"left": int(cfg["rewards_per_game"]), "offer": [], "done": false, "taken": [], "pending": false, "offer_type": "",
 			"pending_kind": "", "upgrade_offer": [], "upgrade_index": -1}
+	checkpoint.emit()
+
+
+## A campaign fight ended: the player's HP carries on (never above max_hp); a loss or the boss ends the
+## series, a win opens the rewards with the room's gold and its card offer (one of the beaten deck's cards).
+func _campaign_game_over(w: int) -> void:
+	campaign_hp = clampi(int(game.players[0]["hp"]), 0, int(campaign.get("max_hp", 60)))
+	if w != 0 or bool(campaign.get("boss", false)):
+		stage = STAGE_OVER
+		note("series_over", {})
+		checkpoint.emit()
+		return
+	campaign_gold += int(campaign.get("earn", 0))
+	stage = STAGE_REWARDS
+	rewards[0] = _new_rewards(campaign_gold)
+	var spoils: Array = (campaign.get("spoils", []) as Array).map(func(i): return int(i))
+	if not spoils.is_empty():
+		rewards[0]["offer"] = spoils
+		rewards[0]["pending"] = true
+		rewards[0]["pending_kind"] = "draft"
+		rewards[0]["offer_type"] = "spoils"
+	rewards[1] = _new_rewards(0)
+	rewards[1]["done"] = true
 	checkpoint.emit()
 
 
@@ -783,6 +943,10 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 		return "Pick one of the offered cards first."
 	if kind == "upgrade" and t != "reward_upgrade_pick":
 		return "Pick one of the offered upgrades first."
+	if is_campaign():
+		var key := campaign_reward_of(t)
+		if key != "" and not (key in campaign.get("rewards", [])):
+			return "That reward is not offered here."
 	var cost := 0
 	if REWARD_COST_KEYS.has(t):
 		cost = int(reward_costs()[REWARD_COST_KEYS[t]])
@@ -878,20 +1042,38 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 				return "You have no basic units to add another of."
 			_append_card(p, bid)
 			r["taken"].append("Added another %s" % basic_label(bid))
+		"reward_heal":
+			var top := int(campaign.get("max_hp", 60))
+			if campaign_hp >= top:
+				return "You are at full HP."
+			var before := campaign_hp
+			campaign_hp = mini(top, campaign_hp + int(campaign.get("heal", top / 2)))
+			r["taken"].append("Healed %d" % (campaign_hp - before))
 		"reward_finish":
-			r["left"] = 0
+			if is_campaign():
+				r["done"] = true          # the gold left carries on to the next room
+			else:
+				r["left"] = 0
 		_:
 			return "Choose a reward."
 	r["left"] = int(r["left"]) - cost
 	r["pending"] = String(r["pending_kind"]) != ""
-	if r["left"] <= 0 and not r["pending"]:
+	if is_campaign():
+		campaign_gold = int(r["left"])
+		if r["done"]:
+			_log("%s leaves the rewards." % names[p])
+	elif r["left"] <= 0 and not r["pending"]:
 		r["done"] = true
 		_log("%s finishes choosing rewards." % names[p])
 	note("reward", {"p": p, "t": t, "cmd": noted, "offer": r["offer"].duplicate(), "deck": decks[p].duplicate(), "done": r["done"]})
 	if rewards[0]["done"] and rewards[1]["done"]:
-		stage = STAGE_FIRST
-		first_chosen = false
-		duel_ready = [false, false]
+		if is_campaign():
+			stage = STAGE_OVER            # the room is done: back to the map
+			note("series_over", {})
+		else:
+			stage = STAGE_FIRST
+			first_chosen = false
+			duel_ready = [false, false]
 	checkpoint.emit()
 	return ""
 
@@ -1054,6 +1236,12 @@ func view_for(p: int) -> Dictionary:
 		"deck_ready": deck_ready.duplicate(), "deck_name": deck_names[p], "forfeit_by": forfeit_by,
 		"save_id": save_id, "at_checkpoint": at_checkpoint(), "tel_ids": telemetry_ids.duplicate(),
 		"mode": String(cfg.get("mode", "")), "bot_deck_pick": bot_deck_pick()}
+	if is_campaign() and p == 0:
+		# The run's HP and gold for the rewards page and the in-game menu (the player's own seat only).
+		v["campaign"] = {"kind": String(campaign.get("kind", "")), "hp": campaign_hp, "max_hp": int(campaign.get("max_hp", 60)),
+			"gold": campaign_gold, "heal": int(campaign.get("heal", 30)), "room": String(campaign.get("room_kind", "")),
+			"floor": int(campaign.get("floor", 0)), "floors": int(campaign.get("floors", 0)),
+			"seed": String(campaign.get("seed", ""))}
 	if game != null:
 		v["match"] = MatchView.build(game, p)
 	match stage:
@@ -1079,6 +1267,11 @@ func view_for(p: int) -> Dictionary:
 				"costs": reward_costs(), "choose_ids": choose_pool(), "pending_kind": String(r.get("pending_kind", "")),
 				"upgrade_offer": r.get("upgrade_offer", []).map(func(k): return CardUpgrades.info(String(k))),
 				"upgrade_index": int(r.get("upgrade_index", -1))}
+			if is_campaign():
+				v["rewards"]["kinds"] = (campaign.get("rewards", []) as Array).duplicate()
+				v["rewards"]["hp"] = campaign_hp
+				v["rewards"]["max_hp"] = int(campaign.get("max_hp", 60))
+				v["rewards"]["heal"] = int(campaign.get("heal", 30))
 		STAGE_FIRST:
 			v["next"] = {"first_chosen": first_chosen, "first_player": first_player if first_chosen else -1,
 				"you_ready": duel_ready[p], "opponent_ready": duel_ready[1 - p]}

@@ -12,6 +12,8 @@ extends Control
 ##
 ## Owner O30 (7 Dec 2026): the anchor button keeps its hover look (its `held`, when it has one) and the
 ## pointing-hand cursor shows over it while the menu is open; clicking it again closes the menu.
+## An item's optional fourth entry "danger" draws its row in ember red (owner, 9 Dec 2026: the in-game menu's
+## Return to menu, Concede game and Quit to desktop). The in-game menu (GameMenu) builds its rows from Row too.
 
 ## Emitted with the item's id when a row is clicked (the menu closes itself first).
 signal chosen(id: String)
@@ -35,7 +37,8 @@ var anchor_local := Rect2()
 var _closing := false
 
 
-## `items`: [label, id, icon] per row.
+## `items`: [label, id, icon] per row, and an optional fourth flag: "danger" (ember red, see above) or "plain" (a
+## line shown, not a choice: no hover, no focus, no click; the campaign map's seed).
 func _init(items: Array) -> void:
 	name = "GiltDropdown"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -54,7 +57,9 @@ func _init(items: Array) -> void:
 	v.add_theme_constant_override("separation", 2)
 	panel.add_child(v)
 	for it in items:
-		var r := Row.new(String(it[0]), String(it[1]), String(it[2]) if it.size() > 2 else "")
+		var flag := String(it[3]) if it.size() > 3 else ""
+		var r := Row.new(String(it[0]), String(it[1]), String(it[2]) if it.size() > 2 else "", flag != "plain")
+		r.danger = flag == "danger"
 		r.pressed.connect(_pick.bind(r.id))
 		v.add_child(r)
 		rows.append(r)
@@ -155,30 +160,79 @@ func _input(e: InputEvent) -> void:
 				at = i
 		var step := 1 if e.is_action_pressed("ui_down") else -1
 		var nxt := 0 if at == -1 and step == 1 else posmod(at + step, rows.size())
-		rows[nxt].grab_focus()
+		# Plain lines take no focus: step past them.
+		for k in rows.size():
+			if rows[nxt].active:
+				break
+			nxt = posmod(nxt + step, rows.size())
+		if rows[nxt].active:
+			rows[nxt].grab_focus()
 		get_viewport().set_input_as_handled()
 
 
-## One row of the dropdown: icon and Cinzel label; gold wash and bar while hovered or focused.
+## One row of the dropdown: icon and Cinzel label; gold wash and bar while hovered or focused. A `danger` row
+## (a step that ends or forfeits something) is ember red, its wash and bar too.
 class Row extends BaseButton:
-	var label := ""
+	## Ember red of a danger row at rest and lit (FieldButton / GiltButton "danger").
+	const DANGER := Color("e8564a")
+	const DANGER_HI := Color("ff8a7a")
+	const WASH := Color(0.831, 0.686, 0.416)
+	const DANGER_WASH := Color(0.91, 0.34, 0.29)
+	## Left inset, icon size and the gap after it, and the right inset (px).
+	const INSET := 16.0
+	const ICON := 16.0
+	const ICON_GAP := 14.0
+	const LABEL_PX := 15
+
+	## The label as written (drawn in capitals); setting it redraws the row.
+	var label := "":
+		set(v):
+			label = v
+			queue_redraw()
 	var id := ""
 	var icon_name := ""
+	## Ember red instead of gold and parchment.
+	var danger := false:
+		set(v):
+			danger = v
+			queue_redraw()
+	## False for a plain line (not a choice).
+	var active := true
 	var _k := 0.0
 	var _tw: Tween
 
-	func _init(p_label: String, p_id: String, p_icon: String) -> void:
+	func _init(p_label: String, p_id: String, p_icon: String, p_active: bool = true) -> void:
 		label = p_label
 		id = p_id
 		icon_name = p_icon
+		active = p_active
 		name = "Row_" + p_id
 		custom_minimum_size = Vector2(GiltDropdown.WIDTH - GiltDropdown.PAD * 2.0, GiltDropdown.ROW_H)
+		if not active:
+			disabled = true
+			focus_mode = Control.FOCUS_NONE
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+			return
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mouse_entered.connect(func(): _anim(1.0))
 		mouse_exited.connect(func(): _anim(1.0 if has_focus() else 0.0))
 		focus_entered.connect(func(): _anim(1.0))
 		focus_exited.connect(func(): _anim(1.0 if is_hovered() else 0.0))
+
+	## The width the row needs for its icon and label (px).
+	func content_width() -> float:
+		var hf := Gilt.heading_font(2.0)
+		var w := hf.get_string_size(label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_PX).x + 0.5 * label.length()
+		var ic := (ICON + ICON_GAP) if Gilt.icon(icon_name) != null else 0.0
+		return ceilf(INSET + ic + w + INSET)
+
+	## Back to rest (no wash), for a menu shown again after a row was lit.
+	func reset() -> void:
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
+		_k = 1.0 if is_hovered() else 0.0
+		queue_redraw()
 
 	func _anim(to: float) -> void:
 		if _tw != null and _tw.is_valid():
@@ -188,18 +242,26 @@ class Row extends BaseButton:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
+		var wash := DANGER_WASH if danger else WASH
 		if _k > 0.0:
-			var c0 := Color(0.831, 0.686, 0.416, 0.15 * _k)
-			var c1 := Color(0.831, 0.686, 0.416, 0.0)
+			var c0 := Color(wash, 0.15 * _k)
+			var c1 := Color(wash, 0.0)
 			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)]),
 				PackedColorArray([c0, c1, c1, c0]))
-			GiltDraw.vline(self, Vector2(1, 4), Vector2(1, size.y - 4), Color(0.831, 0.686, 0.416, 0.67 * _k),
-				Color(0.831, 0.686, 0.416, 0.67 * _k), 2.0)
+			GiltDraw.vline(self, Vector2(1, 4), Vector2(1, size.y - 4), Color(wash, 0.67 * _k), Color(wash, 0.67 * _k), 2.0)
 		var ic := Gilt.icon(icon_name)
-		var x := 16.0
+		var x := INSET
 		if ic != null:
-			draw_texture_rect(ic, Rect2(Vector2(x, (size.y - 16.0) / 2.0), Vector2(16, 16)), false, Gilt.GOLD.lerp(Gilt.GOLD_L, _k))
-			x += 16.0 + 14.0
+			var icol := DANGER.lerp(DANGER_HI, _k) if danger else Gilt.GOLD.lerp(Gilt.GOLD_L, _k)
+			draw_texture_rect(ic, Rect2(Vector2(x, (size.y - ICON) / 2.0), Vector2(ICON, ICON)), false, icol)
+			x += ICON + ICON_GAP
 		var hf := Gilt.heading_font(2.0)
-		var y := (size.y - hf.get_height(15)) / 2.0 + hf.get_ascent(15)
-		GiltDraw.text(self, hf, Vector2(x, y), label.to_upper(), 15, Gilt.PARCH.lerp(Gilt.GOLD_L, _k), 0.5)
+		var y := (size.y - hf.get_height(LABEL_PX)) / 2.0 + hf.get_ascent(LABEL_PX)
+		var tcol := DANGER.lerp(DANGER_HI, _k) if danger else Gilt.PARCH.lerp(Gilt.GOLD_L, _k)
+		if not active:
+			tcol = Gilt.GOLD
+		GiltDraw.text(self, hf, Vector2(x, y), label.to_upper(), LABEL_PX, tcol, 0.5)
+		if not active:
+			# A plain line: a faint rule under it sets it apart from the choices.
+			var g := Color(WASH, 0.35)
+			GiltDraw.hline(self, Vector2(8, size.y), Vector2(size.x - 8, size.y), g, Color(g, 0.0))

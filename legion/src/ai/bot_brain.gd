@@ -20,6 +20,14 @@ extends RefCounted
 ## unit behind it, avoids losing trades, keeps guards in Defense, puts fragile or valuable units
 ## behind a front unit, and grows its ATK on the Field.
 ##
+## Bot v2 (owner, 8 Dec 2026: "plan moves ahead ... give it knowledge of opponent's cards it's seen ...
+## what their traps could be ... I want this bot to be hard to beat"): on its own turn the moves come
+## from BotPlanner (a whole-turn plan tested against the opponent's likely reply in possible worlds,
+## BotWorlds); Trap responses during the opponent's turn are tested the same way. It remembers the
+## opponent's cards it has seen (MatchEngine.seen, and Series.seen_cards across a series via `memory`).
+## The search above (best_action) is still the quick mode (`fast`, the opponent's stand-in in the
+## worlds) and the fallback when `deep` is off.
+##
 ## Fairness (the bot must never cheat): it thinks on belief(), a copy of the match holding only
 ## what its own seat may see (MatchView.can_see). Every card hidden from it (the opponent's Hand,
 ## Draw, Spent, Exhaust, Extra Deck and face-down cards) becomes an effectless placeholder; its own
@@ -72,6 +80,21 @@ var rng := RandomNumberGenerator.new()
 var last_debug := ""
 ## Look-ahead copies made by the current decision.
 var _sims := 0
+## Deck choice, draft, rewards and first player (outside a game).
+var drafter: BotDrafter
+## Whole-turn planning and deep Trap answers (bot v2). Off: the one-move search of best_action.
+var deep := DEEP
+## Default of `deep` for new brains (the arena can compare both).
+static var DEEP := true
+## Quick mode for the opponent's stand-in in the planner's worlds: one move deep, cheap choices.
+var fast := false
+## The opponent's cards remembered from earlier games of the series (Series.seen_cards[me]): card id
+## -> copies. Set by BotPlayer before each decision.
+var memory: Dictionary = {}
+## While an Array, resolve() records the bot's own answers into it (BotPlanner keeps them with a move).
+var recording = null
+## The planner (made on first use).
+var planner: BotPlanner
 
 
 func _init(seat: int = 1, seed_value: int = -1) -> void:
@@ -118,6 +141,17 @@ static func tune(d: Dictionary) -> Array:
 			"W_DEF": BotForecast.W_DEF = v
 			"W_STATUS": BotForecast.W_STATUS = v
 			"W_EFFECT": BotForecast.W_EFFECT = v
+			"DEEP": DEEP = v != 0.0
+			"BEAM": BotPlanner.BEAM = int(v)
+			"MAX_STEPS": BotPlanner.MAX_STEPS = int(v)
+			"PLANS": BotPlanner.PLANS = int(v)
+			"WORLDS": BotPlanner.WORLDS = int(v)
+			"RISK": BotPlanner.RISK = v
+			"BLEND": BotPlanner.BLEND = v
+			"TIME_CAP_MS": BotPlanner.TIME_CAP_MS = int(v)
+			"MOVE_COST": BotPlanner.MOVE_COST = v
+			"GREEDY": BotPlanner.GREEDY = v != 0.0
+			"PLAN_SIMS": BotPlanner.PLAN_SIMS = int(v)
 			_: unknown.append(k)
 	return unknown
 
@@ -131,10 +165,39 @@ func decide(m: MatchEngine) -> Dictionary:
 	if not m.pending.is_empty():
 		if int(m.pending["player"]) != me:
 			return {}
-		return choose(belief(m), 0)
+		var b := belief(m)
+		if deep:
+			var pl := _planner()
+			if b.active == me:
+				var planned := pl.planned_choice(b)
+				if not planned.is_empty():
+					return planned
+			else:
+				pl.choice_queue.clear()
+			if String(b.pending["kind"]) == "trap_response" and b.active != me:
+				var ans := pl.trap_answer(b, known_cards(m))
+				if not ans.is_empty():
+					return ans
+		return choose(b, 0)
 	if m.active != me or not m.stack.is_empty():
 		return {}
+	if deep:
+		var cmd := _planner().next_command(belief(m), known_cards(m))
+		last_debug = "%s :: %s" % [cmd.get("t", "?"), planner.last_debug]
+		return cmd
 	return best_action(belief(m))
+
+
+## The opponent's cards the bot knows of in match `m`: card id -> copies, from earlier games of the
+## series (memory) and this game (MatchEngine.seen_ever: every card of theirs it has seen).
+func known_cards(m: MatchEngine) -> Dictionary:
+	return Series.merged_seen(memory, m.seen_ever[me])
+
+
+func _planner() -> BotPlanner:
+	if planner == null:
+		planner = BotPlanner.new(self)
+	return planner
 
 
 # ---------------------------------------------------------------- fair information
@@ -144,11 +207,19 @@ func decide(m: MatchEngine) -> Dictionary:
 func belief(m: MatchEngine) -> MatchEngine:
 	var b := m.clone_for_sim()
 	var q := 1 - me
+	var known: Dictionary = m.seen[me]
 	for uid in b.cards:
 		if MatchView.can_see(m, uid, me):
 			continue
 		var inst: Dictionary = b.cards[uid]
-		inst["id"] = PLACEHOLDER_ID
+		# A card of the opponent's it saw and can still place (e.g. destroyed into their Spent, or
+		# returned to their Hand): it remembers what it is, as a player would. Anything else is a
+		# stand-in marked hidden (BotWorlds fills it in its possible worlds).
+		if known.has(uid):
+			inst["id"] = int(known[uid])
+		else:
+			inst["id"] = PLACEHOLDER_ID
+			inst["hidden"] = true
 		inst["st"] = {}
 		inst["mods"] = []
 		inst["runes"] = 0
@@ -158,6 +229,9 @@ func belief(m: MatchEngine) -> MatchEngine:
 		inst["base_def"] = null
 		inst["type_o"] = null
 		inst["race_o"] = null
+		inst["upgrades"] = []
+		inst["upgrades_used"] = []
+		inst["art_o"] = null
 	b.rng.seed = rng.randi()
 	b.shuffle_array(b.players[me]["draw"])
 	b.players[q]["trap_prompts"] = EffectEngine.TRAP_PROMPT_OFF
@@ -184,12 +258,12 @@ func best_action(m: MatchEngine) -> Dictionary:
 		var sim := _clone(m)
 		if sim.submit(me, c) != "":
 			continue
-		resolve(sim, 1)
+		resolve(sim, 2 if fast else 1)
 		var s := evaluate(sim) + rng.randf_range(0.0, JITTER)
 		scored.append([s, c, sim])
 	scored.sort_custom(func(x, y): return x[0] > y[0])
 	# Two-step plans in the Setup and Recovery Phases: the best first moves with their best follow-up.
-	if m.phase != MatchEngine.PHASE_BATTLE:
+	if m.phase != MatchEngine.PHASE_BATTLE and not fast:
 		for i in mini(TWO_STEP, scored.size()):
 			if _sims > MAX_SIMS:
 				break
@@ -214,6 +288,12 @@ func best_action(m: MatchEngine) -> Dictionary:
 			best_sim = e[2]
 	last_debug = _debug_text(best, best_sim, best_s - base)
 	return best
+
+
+## The quick stand-in's move in `m` (a full match it may read: a possible world), for the planner's
+## replies: best_action in fast mode.
+func quick_action(m: MatchEngine) -> Dictionary:
+	return best_action(m)
 
 
 ## Score of moving on now: the position after next_phase from the Setup or Battle Phase (so the
@@ -477,6 +557,8 @@ func resolve(sim: MatchEngine, depth: int) -> void:
 		var cmd: Dictionary
 		if who == me:
 			cmd = choose(sim, maxi(depth, 2) if _sims > MAX_SIMS else depth)
+			if recording is Array and depth == 1 and cmd.get("t", "") == "choose":
+				recording.append({"kind": String(pd["kind"]), "n": pd["options"].size(), "indices": cmd["indices"].duplicate()})
 		else:
 			var k: int = clampi(int(pd["min"]), 0, pd["options"].size())
 			if pd["kind"] == "trap_response":
@@ -573,99 +655,13 @@ func unit_value(m: MatchEngine, u: int, _realized: bool = false) -> float:
 
 # ---------------------------------------------------------------- series stages
 
-## Command for a non-game series stage (deck choice, draft, rewards, first player), or {}.
+## Command for a non-game series stage (deck choice, draft, rewards, first player), or {}: BotDrafter's.
 func series_command(s: Series) -> Dictionary:
-	match s.stage:
-		Series.STAGE_DECKS:
-			if s.deck_ready[me]:
-				return {}
-			if s.cfg["deck_mode"] == "draft":
-				# The bot keeps the default basic unit and drafts the open category each time; J30:
-				# once every card is drafted it confirms at once.
-				if s.draft_complete(me):
-					# Rewards v2: take a draft bonus card first (once), then confirm.
-					var opts: Array = s.draft_bonus_options()
-					if int(s.draft[me].get("bonus", -1)) == -1 and not opts.is_empty():
-						return {"t": "draft_bonus", "card_id": BotCards.draft_bonus(opts, s.draft[me]["picked"])}
-					return {"t": "draft_confirm"}
-				s._ensure_offer(me)
-				return {"t": "draft_pick", "index": BotCards.best_index(s.draft[me]["offer"], s.draft[me]["picked"], rng)}
-			if s.bot_deck_pick():
-				return {}   # J24: the player chooses this seat's deck (LocalHost "bot_deck")
-			return {"t": "pick_starter", "index": rng.randi_range(0, s.starters.size() - 1)}   # random deck
-		Series.STAGE_REWARDS:
-			var r: Dictionary = s.rewards[me]
-			if r["done"]:
-				return {}
-			return _reward_command(s, r)
-		Series.STAGE_FIRST:
-			# G05: choose (when the bot lost), then press Start next duel at once, so the bot
-			# never keeps the player waiting. It goes first itself (L27 arena: neither seat has a
-			# real edge between equal bots, and this bot does better going first).
-			if s.last_loser == me and not s.first_chosen:
-				return {"t": "first_player", "who": me}
-			if not s.duel_ready[me]:
-				return {"t": "start_duel"}
-	return {}
+	if drafter == null:
+		drafter = BotDrafter.new(me, rng)
+	return drafter.series_command(s)
 
 
-## Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): the bot's next reward.
-## It answers a pending offer; with enough points it Upgrades its best card, Adds a strong card or
-## Duplicates its best card (chosen with its own seeded rng); otherwise the older behaviour (thin a
-## weak card on even points, else Draft a card). It never asks for a reward it cannot afford.
-func _reward_command(s: Series, r: Dictionary) -> Dictionary:
-	var kind := String(r.get("pending_kind", "draft" if r.get("pending", false) else ""))
-	if kind == "draft":
-		return {"t": "reward_add", "index": BotCards.best_index(r["offer"], s.decks[me], rng)}
-	if kind == "upgrade":
-		return {"t": "reward_upgrade_pick", "index": BotCards.best_upgrade(r["upgrade_offer"])}
-	var costs: Dictionary = s.reward_costs()
-	var left := int(r["left"])
-	var deck: Array = s.decks[me]
-	var options := []
-	var up := upgrade_target(deck, s.deck_upgrades[me])
-	if up != -1 and left >= int(costs["upgrade"]):
-		options.append({"t": "reward_upgrade", "deck_index": up})
-	if left >= int(costs["add"]):
-		var pick := BotCards.choose_card(Series.choose_pool(), deck, rng)
-		if pick != -1:
-			options.append({"t": "reward_choose", "card_id": pick})
-	var dup := BotCards.best_copy(deck)
-	if dup != -1 and left >= int(costs["duplicate"]):
-		options.append({"t": "reward_duplicate", "deck_index": dup})
-	if not options.is_empty():
-		return options[rng.randi_range(0, options.size() - 1)]
-	var cut := BotCards.removal(deck)
-	if cut != -1 and left % 2 == 0 and left >= int(costs["remove"]):
-		return {"t": "reward_remove", "deck_index": _plain_index(deck, s.deck_upgrades[me], cut)}
-	if left >= int(costs["draft"]):
-		return {"t": "reward_type", "category": BotCards.reward_category(deck, rng)}
-	return {"t": "reward_finish"}
-
-
-## Rewards v2: the deck index of the best-rated card (BotCards.rating) that can still gain an upgrade,
-## preferring copies with fewer upgrades; -1 when none can. Basic units are only chosen when nothing
-## else can be upgraded.
+## The deck index a "upgrade a card" reward should take (BotDrafter.upgrade_target; kept for callers).
 static func upgrade_target(deck: Array, ups: Array) -> int:
-	var best := -1
-	var best_v := -INF
-	for i in deck.size():
-		var id := int(deck[i])
-		var have: Array = ups[i] if i < ups.size() else []
-		if CardUpgrades.available(id, have).is_empty():
-			continue
-		var v := BotCards.rating(id) - 4.0 * float(have.size())
-		if String(CardDB.get_def(id)["category"]) == "basic_unit":
-			v -= 100.0
-		if v > best_v:
-			best_v = v
-			best = i
-	return best
-
-
-## The index of a copy of `id` without upgrades (else the first copy).
-static func _plain_index(deck: Array, ups: Array, id: int) -> int:
-	for i in deck.size():
-		if int(deck[i]) == id and (i >= ups.size() or ups[i].is_empty()):
-			return i
-	return deck.find(id)
+	return BotDrafter.upgrade_target(deck, ups)

@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## Owner feedback 2026-10-18: Traps answering a summon resolve after the summoned unit's own On
 ## Summon effects, both the summon Traps (Trap Hole) and the effect-activation ones (Energy Dispel).
 
-const CHIDORI_MONK := 24           # On Summon: this unit gains 1 Infiltrate
+const CHIDORI_MONK := 27           # 2026-12-09: Hydra (On Summon: this unit gains 1 Infiltrate) stands in for Chidori
 const TRAP_HOLE := 49
 const ENERGY_DISPEL := 140
 
@@ -32,7 +32,7 @@ func test_energy_dispel_answers_once_before_the_on_summon_effect() -> void:
 	var r := _summon_into(ENERGY_DISPEL)
 	var m: MatchEngine = r["m"]
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
-	assert_str(String(m.pending["prompt"])).contains("Chidori, Monk of Stealth's effect")
+	assert_str(String(m.pending["prompt"])).contains("Hydra's effect")
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(0)
 	TB.choose(m, ["Skip"])
 	assert_int(m.status_count(r["u"], "infiltrate")).is_equal(1)

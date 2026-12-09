@@ -126,10 +126,13 @@ func attack_stance_locked(uid: int) -> bool:
 ## Puts every unit that cannot be in Attack stance right now (attack_stance_locked) in Defense stance.
 ## Checked before each resolution step, so a Dragon arriving in front of a Dragon Rider, or the Rider
 ## moving behind one, takes effect at once.
+## 2026-12-09 (Paralyse: "cannot ... change Stance", even when forced by an Effect): a Paralysed Rider keeps its
+## Attack stance; it changes to Defense as soon as its Paralyse is gone (this check runs again then). It still
+## cannot declare an Attack while Paralysed, nor while locked (BattleOps).
 func enforce_stance_locks() -> void:
 	for p in [0, 1]:
 		for u in field_units(p):
-			if cards[u]["stance"] == "atk" and attack_stance_locked(u):
+			if cards[u]["stance"] == "atk" and attack_stance_locked(u) and status_count(u, "paralyse") <= 0:
 				cards[u]["stance"] = "def"
 				add_log("%s is protected by %s, so it cannot be in Attack stance: it changes to Defense stance." % [name_of(u), name_of(protector_of(u))])
 				add_fx({"k": "stance", "at": fx_pos(u), "to": "def"})
@@ -1013,6 +1016,11 @@ func trap_window_plausible(p: int, ev: Dictionary, cols: Array) -> bool:
 				if tr.get("self_destroyed", false):
 					if ev["ctl"] != p or not ev.get("was_set", false) or not (int(ev.get("slot", -9)) in cols): continue
 					if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): continue
+			"st_revealed":
+				if tr.get("own_only", false) and int(ev.get("ctl", -1)) != p: continue
+				if tr.get("self_revealed", false):
+					if ev["ctl"] != p or not (int(ev.get("slot", -9)) in cols): continue
+					if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): continue
 			"st_would_destroy":
 				if int(ev.get("ctl", -1)) != p: continue
 		return true
@@ -1116,6 +1124,14 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 				if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): return false
 			elif int(ev.get("self", -1)) == uid:
 				return false
+		"st_revealed":
+			# 2026-12-09 sheet (EffectOps._queue_revealed): Counter Transmutation answers its controller's Spell/Trap turned
+			# face up by Reveal, itself included (it is still set, so it can answer its own Reveal). Do Not Open Box
+			# answers only its own Reveal, by the opponent (`self_revealed`).
+			if tr.get("own_only", false) and int(ev.get("ctl", -1)) != p: return false
+			if tr.get("self_revealed", false):
+				if int(ev.get("self", -1)) != uid: return false
+				if tr.get("by_opponent", false) and ev.get("by_player", -1) != opp(p): return false
 		"st_would_destroy":
 			# 2026-11-18 Mithral Dome: an opponent's effect is about to destroy this player's Spell/Trap/Power
 			# (another card than the Dome itself).
@@ -1260,7 +1276,7 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 		_guardian_replacement(uid, guard)
 		if status_count(uid, "eternal") > 0:
 			decrement_status(uid, "eternal")
-			add_log("Eternal prevents the destruction of %s (Eternal -1)." % name_of(uid))
+			add_log("Shield prevents the destruction of %s (Shield -1)." % name_of(uid))
 			return false
 	var p: int = inst["ctl"]
 	var label := public_label(uid)
@@ -1380,7 +1396,7 @@ func ask_guards(f: Dictionary, victims: Array, cause: String, vs: Dictionary = {
 			continue
 		f["vars"]["_guard"] = dec
 		f["vars"]["_guard_q"] = [v, g]
-		var r := ask(f, int(cards[v]["ctl"]), "confirm", "Exhaust %s to apply 1 Eternal to %s?" % [name_of(g), name_of(v)],
+		var r := ask(f, int(cards[v]["ctl"]), "confirm", "Exhaust %s to apply 1 Shield to %s?" % [name_of(g), name_of(v)],
 			[{"v": GUARD_YES, "label": "Yes"}, {"v": GUARD_NO, "label": "No"}], 1, 1, false, {"guard": g, "victim": v})
 		pending["source"] = g             # the prompt is Man's Best Friend's, not the destroying effect's
 		pending["label"] = name_of(g)

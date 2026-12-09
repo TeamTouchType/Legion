@@ -71,7 +71,7 @@ func test_save_and_leave_midway_through_rewards_keeps_the_picks_made() -> void:
 	var deck_before: int = host.series.decks[0].size()
 	var left_before := int(host.series.rewards[0]["left"])
 	var cid: int = Series.deck_basic(host.series.decks[0])
-	host.handle(0, {"t": "reward_extra_basic"})     # one point of four: still mid-rewards
+	host.handle(0, {"t": "reward_extra_basic"})     # 100 gold of 400: still mid-rewards
 	gs.menu.confirm_forfeit(false)
 	assert_bool(gs.menu.dialog().press("Save and leave")).is_true()
 	var back := SeriesStore.load_series(host.series.save_id)
@@ -79,7 +79,7 @@ func test_save_and_leave_midway_through_rewards_keeps_the_picks_made() -> void:
 	assert_str(back.stage).is_equal(Series.STAGE_REWARDS)
 	assert_int(back.decks[0].size()).is_equal(deck_before + 1)
 	assert_int(int(back.decks[0][-1])).is_equal(cid)
-	assert_int(int(back.rewards[0]["left"])).is_equal(left_before - 1)
+	assert_int(int(back.rewards[0]["left"])).is_equal(left_before - int(host.series.reward_costs()["extra_basic"]))
 	assert_bool(bool(back.rewards[0]["done"])).is_false()
 
 
@@ -144,16 +144,16 @@ func test_keep_playing_changes_nothing() -> void:
 	assert_int(host.series.forfeit_by).is_equal(-1)
 
 
-func test_mid_duel_asks_only_are_you_sure() -> void:
+func test_mid_duel_asks_only_whether_to_forfeit_the_series() -> void:
 	var r: Array = await _screen("game")
 	var gs: GameScreen = r[0]
 	gs.menu.confirm_forfeit(false)
 	var d := gs.menu.dialog()
 	assert_array(_texts(d)).is_equal(["Forfeit and leave", "Keep playing"])
-	# Owner (7 Dec 2026): just the question, no explanation (the buttons say what leaving does).
+	# Owner (7 Dec 2026): just the question, no explanation; 9 Dec 2026: the title names what is forfeited.
 	assert_str(d.find_child("Message", true, false).text).is_empty()
 	assert_bool((d.find_child("Message", true, false) as Control).visible).is_false()
-	assert_str(_body(d)).contains(GameMenu.FORFEIT_TITLE)
+	assert_str(_body(d)).contains("Forfeit the series?")
 	assert_str(_body(d)).not_contains("saved between duels")
 	gs.menu.close_dialog()
 

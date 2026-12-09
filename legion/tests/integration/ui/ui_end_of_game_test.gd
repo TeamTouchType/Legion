@@ -31,8 +31,8 @@ func after_test() -> void:
 ## Visible in-game menu buttons, top to bottom, by key.
 func _menu_order() -> Array:
 	var out := []
-	for c in (gs.menu.game_menu as HousePanel).body.get_children():
-		if c is Button and (c as Button).visible:
+	for c in gs.menu.menu_body.get_children():
+		if c is GiltDropdown.Row and (c as Control).visible:
 			out.append(String(c.name).trim_prefix("Menu_"))
 	return out
 

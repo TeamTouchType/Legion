@@ -17,23 +17,31 @@ const TYPE_ADVANTAGE := {
 const ELEMENTS := ["Water", "Fire", "Earth", "Lightning", "Light", "Dark", "Physical"]
 const RACES := ["Mage", "Dragon", "Warrior", "Beast", "Monster", "God"]
 
-const STATUS_HELP := {
-	"rune": "Rune: a unit with enough Runes can be tributed for an Arcane summon. Unaffected by Curse.",
-	"retain": "Retain: not discarded at end of turn. One stack is consumed each time it prevents a discard.",
-	"reveal": "Reveal: this card is face up. Permanent.",
-	"eternal": "Eternal: prevents the next destruction of this unit (one stack consumed). Battle HP damage still applies.",
-	"burn": "Burn: when this unit attacks, its controller takes Damage equal to Burn, then all Burn is removed.",
-	"pierce": "Pierce: attacking a Defense-stance unit, excess ATK damages the opponent. One stack consumed.",
-	"cleanse": "Cleanse: removes all existing debuffs or prevents an incoming debuff. One stack consumed per use.",
-	"paralyse": "Paralyse: cannot declare an attack, move zones or change stance (a stance change forced by a card still happens). -1 at the end of its controller's turn.",
-	"medic": "Medic: at the start of its controller's turn they Heal HP equal to Medic, then -1.",
-	"curse": "Curse: removes all buffs or prevents an incoming buff (not Runes). One stack consumed per use.",
-	"poison": "Poison: at the end of its controller's turn they take Damage equal to Poison, then -1.",
-	"infiltrate": "Infiltrate: may attack protected units. One stack consumed when it does.",
-	"blind": "Blind: attack target is chosen at random among legal targets. One stack consumed when it attacks.",
-	"nimble": "Nimble: once per turn move to an adjacent empty zone (diagonals count). One stack consumed per move.",
-	"debilitate": "Debilitate: cannot be sacrificed; all its effects are suppressed. -1 at the end of its controller's turn.",
-}
+## The owner's status sheet (rules/sources/RLDB Master - status.csv), imported verbatim by tools/import_cards.py.
+const STATUS_PATH := "res://data/status_source.json"
+
+## 2026-12-09 (owner: "make sure the in game status descriptions match what we have in that csv exactly"): every
+## status's description as the player reads it, keyed by internal status key: exactly the sheet's `description`
+## (no "Name:" prefix, no added notes). Read from STATUS_PATH, so a new status sheet needs no code change.
+static var STATUS_HELP: Dictionary = _status_table("source_text")
+## The status names the player reads, by internal status key. 2026-12-09: Eternal is called Shield; its internal key
+## stays "eternal" (saved games, the network protocol, the badge art and sound keys).
+static var STATUS_NAMES: Dictionary = _status_table("name")
+
+
+## `field` of every row of the status sheet (STATUS_PATH), by internal status key (`key`, else the sheet id).
+static func _status_table(field: String) -> Dictionary:
+	var out := {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(STATUS_PATH))
+	if data is Array:
+		for r in data:
+			out[String(r.get("key", r["id"]))] = String(r[field])
+	return out
+
+
+## The name the player reads for status `key` ("eternal" -> "Shield"); the capitalised key for an unknown one.
+static func status_name(key: String) -> String:
+	return String(STATUS_NAMES.get(key, key.capitalize()))
 
 static var _defs: Dictionary = {}
 static var _notes: Array = []

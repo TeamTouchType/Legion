@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 ## confirms on its own. Story: design/owner-feedback-2026-10-22.md J30.
 
 const SMALL := {"unit": 2, "spell": 1, "trap": 0, "power": 0, "extra": 0}
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
 
 
 func _series() -> Series:
@@ -60,19 +61,19 @@ func test_j30_both_seats_must_confirm_before_the_first_game() -> void:
 	var s := _series()
 	_pick_all(s, 0)
 	_pick_all(s, 1)
-	assert_str(s.submit(0, {"t": "draft_confirm"})).is_empty()
+	assert_str(DraftHelper.confirm(s, 0)).is_empty()
 	assert_str(s.stage).is_equal(Series.STAGE_DECKS)
 	# The other seat sees that this one is done; its own draft still waits on its confirm.
 	assert_bool(bool(s.view_for(1)["draft"]["opponent"]["complete"])).is_true()
 	assert_bool(s.deck_ready[1]).is_false()
-	assert_str(s.submit(1, {"t": "draft_confirm"})).is_empty()
+	assert_str(DraftHelper.confirm(s, 1)).is_empty()
 	assert_str(s.stage).is_equal(Series.STAGE_GAME)
 
 
 func test_j30_confirmed_draft_cannot_be_changed() -> void:
 	var s := _series()
 	_pick_all(s, 0)
-	s.submit(0, {"t": "draft_confirm"})
+	assert_str(DraftHelper.confirm(s, 0)).is_empty()
 	assert_str(s.submit(0, {"t": "draft_basic", "basic_type": "Fire", "basic_race": "Dragon"})).contains("locked")
 	assert_str(s.submit(0, {"t": "draft_confirm"})).contains("locked")
 

@@ -181,7 +181,7 @@ func test_p24_on_summon_trigger_can_be_negated_by_energy_dispel() -> void:
 	var m := TB.make()
 	TB.to_turn2(m)
 	TB.set_card(m, 0, 140, 0)                             # Energy Dispel
-	var u := TB.summon(m, 1, 24, 0)                       # Chidori Monk: On Summon Infiltrate
+	var u := TB.summon(m, 1, 27, 0)                       # Hydra: On Summon Infiltrate (2026-12-09; was Chidori)
 	assert_str(m.pending["kind"]).is_equal("trap_response")
 	TB.choose(m, ["Activate Energy Dispel"])               # 2026-12-03 (owner): a negate window opens before the
 	assert_int(m.status_count(u, "infiltrate")).is_equal(0)   # On Summon effect; Energy Dispel negates it there

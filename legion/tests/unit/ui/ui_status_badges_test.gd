@@ -81,7 +81,7 @@ func test_a_status_word_tip_names_the_status_next_to_its_badge() -> void:
 	var owner: Control = auto_free(Control.new())
 	add_child(owner)
 	StatusTip.show_for(owner, "", Rect2(100, 300, 8, 16), CardDB.STATUS_HELP["eternal"], "eternal")
-	assert_str(StatusTip.shown_text()).is_equal("Eternal")
+	assert_str(StatusTip.shown_text()).is_equal("Shield")   # 2026-12-09: Eternal is called Shield
 	assert_str(StatusTip.shown_key()).is_equal("eternal")
 	assert_str(StatusTip._tip._kind.text).is_equal("Buff")
 

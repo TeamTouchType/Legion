@@ -18,7 +18,7 @@ func test_series_resumes_from_save_with_same_client_and_refuses_other_token() ->
 	assert_bool(await _wait(func(): return cview().get("stage", "") == "rewards")).is_true()
 	client.local_seat.send({"t": "reward_type", "category": "unit"})
 	client.local_seat.send({"t": "reward_add", "index": 0})
-	assert_bool(await _wait(func(): return host.series.rewards[1]["left"] == 3 and not host.series.rewards[1]["pending"])).is_true()
+	assert_bool(await _wait(func(): return host.series.rewards[1]["left"] == 300 and not host.series.rewards[1]["pending"])).is_true()
 	host.local_seat.send({"t": "reward_finish"})
 	assert_bool(await _wait(func(): return host.series.rewards[0]["done"])).is_true()
 	var save_id := host.series.save_id
@@ -59,7 +59,7 @@ func test_series_resumes_from_save_with_same_client_and_refuses_other_token() ->
 	# Assert: score, decks and reward progress continue
 	assert_array(host.series.scores).is_equal([0, 1])
 	assert_array(host.series.decks).is_equal(decks)
-	assert_int(cview()["rewards"]["left"]).is_equal(3)
+	assert_int(cview()["rewards"]["left"]).is_equal(300)   # 400 gold - 100 for the drafted card
 	assert_bool(cview()["rewards"]["opponent_done"]).is_true()
 	client.local_seat.send({"t": "reward_finish"})
 	assert_bool(await _wait(func(): return host.series.stage == Series.STAGE_FIRST)).is_true()

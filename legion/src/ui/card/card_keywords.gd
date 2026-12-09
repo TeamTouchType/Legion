@@ -50,7 +50,7 @@ static func _regex() -> RegEx:
 	if _re == null:
 		var statuses := []
 		for k in CardDB.STATUS_ORDER + ["rune"]:
-			var w: String = String(k).capitalize()
+			var w: String = CardDB.status_name(k)     # 2026-12-09: "Shield" names the key "eternal"
 			_status_by_word[w] = k
 			statuses.append(w)
 		var compound := "(?:Basic|Spirit|Arcane|Fusion) Units?"

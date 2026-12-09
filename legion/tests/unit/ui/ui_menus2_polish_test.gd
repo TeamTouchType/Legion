@@ -194,11 +194,11 @@ func test_reward_captions_are_gilt_labels() -> void:
 	assert_bool(cap.get_theme_color("font_color").is_equal_approx(Gilt.GOLD)).is_true()
 
 
-func test_reward_picks_caption_is_a_gilt_label() -> void:
-	var picks: Control = auto_free(GameRewardPanels.new(null)._picks_plate(4, 4))
-	var t: Label = picks.find_child("PicksTitle", true, false)
-	assert_str(t.text).is_equal("PICKS LEFT")
-	assert_bool(t.get_theme_color("font_color").is_equal_approx(Gilt.GOLD)).is_true()
+func test_reward_gold_wallet_has_no_caption_only_the_coins_and_gold() -> void:
+	# Owner (8 Dec 2026): the PICKS LEFT caption went with the gems; the coins and the amount are the wallet.
+	var picks: Control = auto_free(GameRewardPanels.new(null)._picks_plate(400, 400))
+	assert_object(picks.find_child("PicksTitle", true, false)).is_null()
+	assert_object(picks.find_child("Coin", true, false)).is_not_null()
 
 
 # ---------------------------------------------------------------- main menu title block (main-menu.png)

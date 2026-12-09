@@ -254,7 +254,7 @@ func _battle_survives(uid: int, vs: Dictionary) -> String:
 				if not has_flag(uid, "no_buffs") and status_count(uid, "curse") == 0:
 					return "%s is protected by %s" % [name_of(uid), name_of(g)]
 	if status_count(uid, "eternal") > 0:
-		return "Eternal saves %s" % name_of(uid)
+		return "Shield saves %s" % name_of(uid)
 	return ""
 
 

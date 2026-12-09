@@ -2,6 +2,8 @@ extends GdUnitTestSuite
 ## Series flow: decks, score, rewards for both players, loser chooses first player,
 ## and full per-game reset.
 
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
+
 
 func _series(best_of: int = 3) -> Series:
 	var s := Series.new()
@@ -50,14 +52,15 @@ func _add(s: Series, p: int, cat: String, index: int) -> String:
 	return s.submit(p, {"t": "reward_add", "index": index})
 
 
-func test_win_moves_both_players_to_four_rewards() -> void:
+func test_win_moves_both_players_to_400_gold_of_rewards() -> void:
+	# Owner, 8 Dec 2026: reward points are gold, 100 gold per former point (4 points -> 400 gold).
 	var s := _series()
 	var loser: int = s.game.active
 	s.submit(loser, {"t": "concede"})
 	assert_str(s.stage).is_equal(Series.STAGE_REWARDS)
 	assert_int(s.scores[1 - loser]).is_equal(1)
-	assert_int(s.rewards[0]["left"]).is_equal(4)
-	assert_int(s.rewards[1]["left"]).is_equal(4)
+	assert_int(s.rewards[0]["left"]).is_equal(400)
+	assert_int(s.rewards[1]["left"]).is_equal(400)
 
 
 func test_rewards_accept_any_combination_and_persist_into_next_game() -> void:
@@ -143,7 +146,7 @@ func test_draft_builds_deck_from_category_quotas() -> void:
 		while not s.draft_complete(p) and guard < 50:
 			assert_str(s.submit(p, {"t": "draft_pick", "index": 0})).is_empty()
 			guard += 1
-		assert_str(s.submit(p, {"t": "draft_confirm"})).is_empty()   # J30
+		assert_str(DraftHelper.confirm(s, p)).is_empty()   # J30
 	assert_str(s.stage).is_equal(Series.STAGE_GAME)
 	assert_int(s.decks[0].size()).is_equal(15)   # J26: 3 basic copies + 9 main picks + 3 extra
 
@@ -154,7 +157,7 @@ func _draft_all(s: Series) -> void:
 		while not s.draft_complete(p) and guard < 100:
 			assert_str(s.submit(p, {"t": "draft_pick", "index": 0})).is_empty()
 			guard += 1
-		assert_str(s.submit(p, {"t": "draft_confirm"})).is_empty()   # J30
+		assert_str(DraftHelper.confirm(s, p)).is_empty()   # J30
 
 
 func test_f03_10_configured_draft_counts_are_used_and_shown() -> void:
@@ -255,7 +258,7 @@ func test_series_saves_and_resumes_between_games() -> void:
 	assert_str(r.stage).is_equal(Series.STAGE_REWARDS)
 	assert_array(r.scores).is_equal(s.scores)
 	assert_array(r.decks[0]).is_equal(s.decks[0])
-	assert_int(r.rewards[0]["left"]).is_equal(3)
+	assert_int(r.rewards[0]["left"]).is_equal(300)
 	for p in 2:
 		r.submit(p, {"t": "reward_finish"})
 	assert_str(r.submit(r.last_loser, {"t": "first_player", "who": 0})).is_empty()
@@ -296,7 +299,7 @@ func test_reward_type_spends_the_pick_and_offers_three_of_that_type() -> void:
 	s.submit(s.game.active, {"t": "concede"})
 	assert_str(s.submit(0, {"t": "reward_add", "index": 0})).is_equal("Choose a card type first.")
 	assert_str(s.submit(0, {"t": "reward_type", "category": "trap"})).is_empty()
-	assert_int(s.rewards[0]["left"]).is_equal(3)            # spent at once: no backing out
+	assert_int(s.rewards[0]["left"]).is_equal(300)          # 100 gold spent at once: no backing out
 	var offer: Array = s.view_for(0)["rewards"]["offer"]
 	assert_int(offer.size()).is_equal(3)
 	for c in offer:
@@ -308,7 +311,7 @@ func test_reward_type_spends_the_pick_and_offers_three_of_that_type() -> void:
 	var picked: int = s.rewards[0]["offer"][2]
 	assert_str(s.submit(0, {"t": "reward_add", "index": 2})).is_empty()
 	assert_int(s.decks[0].count(picked)).is_greater_equal(1)
-	assert_int(s.rewards[0]["left"]).is_equal(3)
+	assert_int(s.rewards[0]["left"]).is_equal(300)
 	assert_bool(s.rewards[0]["pending"]).is_false()
 
 
@@ -327,7 +330,7 @@ func test_unknown_reward_type_is_refused() -> void:
 	var s := _series()
 	s.submit(s.game.active, {"t": "concede"})
 	assert_str(s.submit(0, {"t": "reward_type", "category": "basic_unit"})).is_equal("Choose a card type.")
-	assert_int(s.rewards[0]["left"]).is_equal(4)
+	assert_int(s.rewards[0]["left"]).is_equal(400)
 
 
 func test_basic_change_can_change_race_and_type() -> void:

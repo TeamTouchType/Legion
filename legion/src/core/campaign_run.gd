@@ -1,0 +1,335 @@
+class_name CampaignRun
+extends RefCounted
+## One single-player campaign run (owner, 8 Dec 2026; design/campaign-mode.md): its seed, the player's deck,
+## HP and gold, the map and where the player stands on it. Saved after every room (`save`), so Continue resumes
+## it on the map.
+##
+## Every random choice of the run comes from its seed (owner, 8 Dec 2026: "two players can try the same run
+## multiple times"): the map and its rooms' encounters (CampaignMap), and the seed of each room's Series (the
+## draft's offers, the fight's shuffles, the reward and card offers), derived from the run's seed and the room.
+## The bot's play is its own thinking and is not part of the seed.
+##
+## Flow: "draft" (the opening draft, a Series with series_config("draft")) -> "map" (choose a room among
+## `reachable()`; a fight or a rest is a Series with series_config(room), applied with `finish_room`; a ? room
+## pays at once with `finish_unknown`) -> "won" (the boss is beaten) or "lost" (a fight is lost).
+
+## Where runs are saved (one at a time): a folder under the series saves (SeriesStore.DIR picks the test, dev
+## or player folder), never listed as a series.
+const FILE := "campaign/run.json"
+## Seed codes: 8 characters with no look-alikes (no 0 / O, 1 / I / L), shown as two groups of four.
+const SEED_ALPHABET := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+const SEED_LEN := 8
+## The run's title (the map's heading).
+const TITLE := "The Cartographer's Road"
+
+## The seed code (what players share) and the number every random choice is drawn from.
+var seed_code: String = ""
+var seed_value: int = 0
+## "draft", "map", "won" or "lost".
+var state: String = "draft"
+## The player's deck (card ids) and each copy's upgrades (parallel), HP and gold.
+var deck: Array = []
+var upgrades: Array = []
+var hp: int = 60
+var max_hp: int = 60
+var gold: int = 0
+## The map (CampaignMap.generate) and the room the player stands on (-1: before the first floor).
+var map: Dictionary = {}
+var position: int = -1
+## The rooms done, in order; the last one done (the map burns it once, then clears this).
+var visited: Array = []
+var just_done: int = -1
+## The room being played (a fight or a rest under way; -1: none). A room left unfinished is played again.
+var current: int = -1
+## The campaign settings (data/mode_config.json "campaign").
+var cfg: Dictionary = {}
+
+
+## A new run from seed code `code` (a random one when empty or unreadable).
+static func create(code: String = "") -> CampaignRun:
+	var run := CampaignRun.new()
+	run.cfg = settings()
+	run.seed_code = normalise_code(code)
+	if run.seed_code == "":
+		run.seed_code = random_code()
+	run.seed_value = code_value(run.seed_code)
+	run.max_hp = int(run.cfg.get("max_hp", 60))
+	run.hp = run.max_hp
+	run.gold = int(run.cfg.get("start_gold", 0))
+	CardDB.ensure_loaded()
+	run.map = CampaignMap.generate(run.derive("map"), run.cfg.get("map", {}), Series.load_starters())
+	return run
+
+
+## The campaign settings (data/mode_config.json "campaign").
+static func settings() -> Dictionary:
+	var c = Series.load_mode_config().get("campaign", {})
+	return c if c is Dictionary else {}
+
+
+## A random seed code.
+static func random_code() -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var out := ""
+	for i in SEED_LEN:
+		out += SEED_ALPHABET[rng.randi_range(0, SEED_ALPHABET.length() - 1)]
+	return out
+
+
+## `code` as a seed code (upper case, anything outside SEED_ALPHABET such as spaces and the dash dropped), or ""
+## when it holds no valid character.
+static func normalise_code(code: String) -> String:
+	var out := ""
+	for ch in code.to_upper():
+		if SEED_ALPHABET.contains(ch):
+			out += ch
+	return out.substr(0, SEED_LEN)
+
+
+## The seed code as shown: "ABCD-EFGH".
+static func pretty_code(code: String) -> String:
+	if code.length() <= 4:
+		return code
+	return code.substr(0, 4) + "-" + code.substr(4)
+
+
+## The number seed code `code` stands for.
+static func code_value(code: String) -> int:
+	return int(hash(code) & 0x7fffffff)
+
+
+## A seed for one use of the run (`what`: "map", "draft", "room:12", ...): the same run always gives the same.
+func derive(what: String) -> int:
+	return int(hash("%d|%s" % [seed_value, what]) & 0x7fffffff)
+
+
+# ---------------------------------------------------------------- the map
+
+## The room with id `id`.
+func room(id: int) -> Dictionary:
+	return map["rooms"][id]
+
+
+## The floor the player stands on (0 before the first; the boss's floor is `floors()` + 1).
+func floor_no() -> int:
+	return 0 if position == -1 else int(room(position)["tier"]) + 1
+
+
+## The floors before the boss.
+func floors() -> int:
+	return int(map.get("tiers", 12))
+
+
+## The rooms the player may enter next.
+func reachable() -> Array:
+	if state != "map":
+		return []
+	if position == -1:
+		return CampaignMap.floor_ids(map, 0)
+	return (room(position)["links"] as Array).map(func(i): return int(i))
+
+
+## True for a room left behind: on a floor already passed (or the player's own floor) and not visited.
+func is_passed(id: int) -> bool:
+	return position != -1 and int(room(id)["tier"]) <= int(room(position)["tier"]) and not (id in visited)
+
+
+## Starts room `id` (it must be reachable): a fight or a rest starts a Series (series_config); a ? room is
+## finished at once (finish_unknown). Returns false when the room cannot be entered.
+func enter(id: int) -> bool:
+	if not (id in reachable()):
+		return false
+	current = id
+	return true
+
+
+## The Series settings of the run's draft ("draft") or of room `room_id` (a fight or a rest).
+func series_config(kind: String, room_id: int = -1) -> Dictionary:
+	var starters := Series.load_starters()
+	var base := {"best_of": 1, "names": ["Player", "Bot"], "mode": "campaign", "draft_bonus_cards": [],
+		"reward_costs": cfg.get("reward_costs", {}).duplicate()}
+	# "seed": the run's seed code, shown in the game screen's top strip (owner, 9 Dec 2026).
+	var c := {"kind": kind, "max_hp": max_hp, "hp": hp, "gold": gold, "floor": floor_no(), "floors": floors(), "seed": seed_code}
+	match kind:
+		"draft":
+			base["seed"] = derive("draft")
+			base["deck_mode"] = "draft"
+			base["draft"] = (cfg.get("draft", {}) as Dictionary).duplicate(true)
+		"rest":
+			base["seed"] = derive("room:%d" % room_id)
+			base["deck_mode"] = "starter"
+			c["decks"] = [deck.duplicate(), []]
+			c["upgrades"] = [upgrades.duplicate(true), []]
+			c["rewards"] = (cfg.get("rest_rewards", ["duplicate", "upgrade", "heal"]) as Array).duplicate()
+			c["heal"] = int(round(float(max_hp) * float(cfg.get("heal_share", 0.5))))
+			c["room_kind"] = "rest"
+			if room_id >= 0:
+				c["floor"] = int(room(room_id)["tier"]) + 1
+		_:
+			var r := room(room_id)
+			c["floor"] = int(r["tier"]) + 1
+			var dk: Dictionary = starters[clampi(int(r["deck"]), 0, starters.size() - 1)]
+			var enemy: Array = (dk["main"] + dk["extra"]).map(func(i): return int(i))
+			base["seed"] = derive("room:%d" % room_id)
+			base["deck_mode"] = "starter"
+			base["names"] = ["Player", String(dk["name"])]
+			c["kind"] = "combat"
+			c["room_kind"] = String(r["kind"])
+			c["boss"] = String(r["kind"]) == "boss"
+			c["decks"] = [deck.duplicate(), enemy]
+			c["upgrades"] = [upgrades.duplicate(true), []]
+			c["enemy_name"] = String(dk["name"])
+			c["earn"] = int((cfg.get("gold", {}) as Dictionary).get(String(r["kind"]), 0))
+			c["rewards"] = (cfg.get("combat_rewards", ["draft", "remove"]) as Array).duplicate()
+			c["spoils"] = spoils(enemy, derive("spoils:%d" % room_id))
+	base["campaign_room"] = c
+	return base
+
+
+## The card offer after beating deck `enemy`: up to spoils_offer of its non-basic cards, distinct, drawn
+## from `seed`.
+func spoils(enemy: Array, seed: int) -> Array:
+	var pool := []
+	for id in enemy:
+		var d := CardDB.get_def(int(id))
+		if d.is_empty() or String(d["category"]) == "basic_unit" or not Series.is_offerable(int(id)):
+			continue
+		if not (int(id) in pool):
+			pool.append(int(id))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var out := []
+	while not pool.is_empty() and out.size() < int(cfg.get("spoils_offer", 3)):
+		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	return out
+
+
+## Takes the result of the run's draft or of the room being played from its finished Series `s`: the deck, HP
+## and gold carry on; a lost fight ends the run, the boss beaten wins it.
+func finish_series(s: Series) -> void:
+	var kind := String(s.campaign.get("kind", ""))
+	if kind == "draft":
+		deck = s.decks[0].duplicate()
+		upgrades = s.deck_upgrades[0].duplicate(true)
+		state = "map"
+		return
+	if current == -1:
+		return
+	hp = clampi(s.campaign_hp, 0, max_hp)
+	if kind == "combat" and (s.game == null or s.game.winner != 0):
+		state = "lost"
+		return
+	deck = s.decks[0].duplicate()
+	upgrades = s.deck_upgrades[0].duplicate(true)
+	gold = s.campaign_gold
+	_arrive(current)
+	if String(s.campaign.get("room_kind", "")) == "boss":
+		state = "won"
+
+
+## Finishes the ? room being played: it pays its gold (owner, 8 Dec 2026: for now "Reward unlocked" and 200
+## gold; more kinds of room later). Returns the gold paid.
+func finish_unknown() -> int:
+	if current == -1:
+		return 0
+	var paid := int((cfg.get("gold", {}) as Dictionary).get("unknown", 200))
+	gold += paid
+	_arrive(current)
+	return paid
+
+
+func _arrive(id: int) -> void:
+	position = id
+	visited.append(id)
+	just_done = id
+	current = -1
+
+
+# ---------------------------------------------------------------- saving
+
+## The save as a Dictionary.
+func to_save() -> Dictionary:
+	return {"version": 1, "seed_code": seed_code, "state": state, "deck": deck, "upgrades": upgrades, "hp": hp,
+		"max_hp": max_hp, "gold": gold, "map": map, "position": position, "visited": visited, "just_done": just_done,
+		"current": current, "saved_at": Time.get_datetime_string_from_system()}
+
+
+## A run from save `d`, or null when it is not one this version can read.
+static func from_save(d) -> CampaignRun:
+	if not (d is Dictionary) or not d.has("seed_code") or not d.has("map") or not (d["map"] is Dictionary):
+		return null
+	var run := CampaignRun.new()
+	run.cfg = settings()
+	run.seed_code = String(d["seed_code"])
+	run.seed_value = code_value(run.seed_code)
+	run.state = String(d.get("state", "map"))
+	run.deck = (d.get("deck", []) as Array).map(func(i): return int(i))
+	run.upgrades = d.get("upgrades", [])
+	run.hp = int(d.get("hp", 60))
+	run.max_hp = int(d.get("max_hp", 60))
+	run.gold = int(d.get("gold", 0))
+	run.map = _ints(d["map"])
+	run.position = int(d.get("position", -1))
+	run.visited = (d.get("visited", []) as Array).map(func(i): return int(i))
+	run.just_done = int(d.get("just_done", -1))
+	run.current = -1                 # a room left unfinished is played again from the map
+	return run
+
+
+## JSON numbers come back as floats: the map's ids, floors, rows, links and cards as ints again.
+static func _ints(m: Dictionary) -> Dictionary:
+	var out := m.duplicate(true)
+	out["boss"] = int(out.get("boss", 0))
+	out["tiers"] = int(out.get("tiers", 12))
+	for r in out["rooms"]:
+		for k in ["id", "tier", "lane", "deck", "art"]:
+			r[k] = int(r.get(k, -1))
+		r["links"] = (r.get("links", []) as Array).map(func(i): return int(i))
+	return out
+
+
+## The save file's path.
+static func path() -> String:
+	return "%s/%s" % [SeriesStore.DIR, FILE]
+
+
+## Writes the run (a finished run removes its save instead).
+func save() -> void:
+	if state in ["won", "lost"]:
+		delete_save()
+		return
+	DirAccess.make_dir_recursive_absolute(path().get_base_dir())
+	var f := FileAccess.open(path(), FileAccess.WRITE)
+	if f == null:
+		push_warning("CampaignRun: cannot write %s" % path())
+		return
+	f.store_string(JSON.stringify(to_save()))
+
+
+## The saved run, or null.
+static func load_saved() -> CampaignRun:
+	if not FileAccess.file_exists(path()):
+		return null
+	return from_save(JSON.parse_string(FileAccess.get_file_as_string(path())))
+
+
+## True while a run is saved.
+static func has_saved() -> bool:
+	return load_saved() != null
+
+
+## The saved run's summary for the menu ({} when none): {"floor", "floors", "hp", "max_hp", "gold", "seed",
+## "saved_at"}.
+static func saved_summary() -> Dictionary:
+	var run := load_saved()
+	if run == null:
+		return {}
+	return {"floor": run.floor_no(), "floors": run.floors(), "hp": run.hp, "max_hp": run.max_hp, "gold": run.gold,
+		"seed": run.seed_code, "saved_at": String(JSON.parse_string(FileAccess.get_file_as_string(path())).get("saved_at", ""))}
+
+
+## Removes the saved run.
+static func delete_save() -> void:
+	if FileAccess.file_exists(path()):
+		DirAccess.remove_absolute(path())

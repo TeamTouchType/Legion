@@ -158,7 +158,7 @@ func _show(owner: Control, text: String, anchor: Rect2, detail: String, key: Str
 	_owner_id = owner.get_instance_id()
 	var known := key != "" and CardStatusIcons.ACCENT.has(key)
 	if known and text == "":
-		text = key.capitalize()       # a status word in text: the header names it next to its badge
+		text = CardDB.status_name(key)       # a status word in text: the header names it next to its badge
 	_label.text = text
 	_label.visible = text != ""
 	_label.add_theme_color_override("font_color", CardStatusIcons.accent(key) if known else UIStyle.TEXT)

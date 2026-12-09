@@ -69,6 +69,9 @@ func _decide(p: int) -> Dictionary:
 					if not open.is_empty():
 						return {"t": "draft_category", "category": open[rng.randi_range(0, open.size() - 1)]}
 				if bool(dv.get("complete", false)):
+					if (dv.get("basic", {}) as Dictionary).is_empty():
+						# Owner, 8 Dec 2026: the basic unit starts unchosen; choose one before confirming.
+						return {"t": "draft_basic", "basic_type": dv["basic_types"][0], "basic_race": dv["basic_races"][0]}
 					return {"t": "draft_confirm"}   # J30: every card drafted, lock the deck in
 				return {"t": "draft_pick", "index": rng.randi_range(0, dv["offer"].size() - 1)}
 			return {"t": "pick_starter", "index": rng.randi_range(0, v["starters"].size() - 1)}

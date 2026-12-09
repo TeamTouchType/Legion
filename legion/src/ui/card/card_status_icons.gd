@@ -72,7 +72,7 @@ static func entries(view: Dictionary) -> Array:
 
 ## Tooltip text for `n` stacks of `key`: "Poison ×2", "Rune ×3".
 static func label_for(key: String, n: int) -> String:
-	return "%s ×%d" % [key.capitalize(), n]
+	return "%s ×%d" % [CardDB.status_name(key), n]
 
 
 ## The accent colour of status `key` (ACCENT; the buff / debuff colour for an unknown key).

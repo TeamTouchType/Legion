@@ -77,11 +77,11 @@ func test_offline_screen_has_no_chat_or_spectator_controls() -> void:
 	assert_bool(gs.chat.button.visible).is_false()
 	assert_bool(gs.spectate.badge.visible).is_false()
 	assert_bool(gs.spectate.lobby_button.visible).is_false()
-	assert_bool((gs.menu.items["spectators"] as Button).visible).is_false()
-	assert_bool((gs.menu.items["return"] as Button).visible).is_true()
+	assert_bool(gs.menu.item("spectators").visible).is_false()
+	assert_bool(gs.menu.item("return").visible).is_true()
 	# J13 follow-up: Concede game only shows during a game (this is the deck choice).
-	assert_bool((gs.menu.items["concede"] as Button).visible).is_false()
-	assert_bool((gs.menu.items["stop"] as Button).visible).is_false()
+	assert_bool(gs.menu.item("concede").visible).is_false()
+	assert_bool(gs.menu.item("stop").visible).is_false()
 
 
 func test_player_screen_chat_unread_badge_and_plain_text_history(timeout := 30000) -> void:
@@ -136,10 +136,10 @@ func test_spectators_list_toggle_tooltips_and_state(timeout := 30000) -> void:
 	var gs := await _screen(host.local_seat)
 	# J22 (22 Oct): the players' "n watching" badge became the always-present View lobby button.
 	assert_bool(gs.spectate.lobby_button.visible).is_false()   # L12: View lobby is in the menu only
-	assert_bool((gs.menu.items["spectators"] as Button).visible).is_true()
+	assert_bool(gs.menu.item("spectators").visible).is_true()
 	assert_bool(await _wait(func(): return gs.spectate._chip.visible)).is_true()
 	assert_object(gs.spectate._chip.get_parent()).is_same(gs.menu.menu_button)   # L12: the count rides on Menu
-	assert_str((gs.menu.items["spectators"] as Button).text).is_equal("View lobby (1 watching)")
+	assert_str(gs.menu.item("spectators").label).is_equal("View lobby (1 watching)")
 	gs.spectate.toggle_list()
 	var t: Button = gs.spectate.panel.find_child("EyeToggle*", true, false)
 	assert_object(t).is_not_null()
@@ -163,10 +163,10 @@ func test_spectator_screen_is_locked_and_leaving_sends_nothing(timeout := 30000)
 	assert_bool(gs.locked()).is_true()
 	assert_bool(gs.spectate.badge.visible).is_true()
 	assert_bool(gs.spectate.flip_button.visible).is_true()
-	assert_bool((gs.menu.items["stop"] as Button).visible).is_true()
-	assert_bool((gs.menu.items["concede"] as Button).visible).is_false()
+	assert_bool(gs.menu.item("stop").visible).is_true()
+	assert_bool(gs.menu.item("concede").visible).is_false()
 	# J22: a spectator also gets View lobby (Mute only, no permissions: ui_chat_lobby_test).
-	assert_bool((gs.menu.items["spectators"] as Button).visible).is_true()
+	assert_bool(gs.menu.item("spectators").visible).is_true()
 	assert_bool(gs.sidebar.phase_btn.visible).is_false()
 	# Redacted: the bottom player's hand is shown as card backs, never as cards.
 	assert_int(gs.hand.order.size()).is_equal(0)

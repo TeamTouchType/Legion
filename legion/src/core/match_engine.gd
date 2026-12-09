@@ -145,6 +145,12 @@ func _start_turn(p: int) -> void:
 			if change_hp(p, m, " (Medic on %s)" % name_of(u)):
 				return
 			decrement_status(u, "medic")
+	# 2026-12-09 status sheet, Retain: "At the start of your turn: reduce Retain by 1." (was: a stack consumed each
+	# time it prevented a discard). Every card in its owner's Hand with Retain loses one, after the turn's draw.
+	for u in players[p]["hand"]:
+		if status_count(u, "retain") > 0:
+			decrement_status(u, "retain")
+			add_log("", {p: "%s: Retain -1 (now %d)." % [name_of(u), status_count(u, "retain")]})
 	for item in players[p]["delayed"]:
 		var du: int = item["uid"]
 		if cards[du]["zone"] == "spent":
@@ -270,7 +276,7 @@ func _op_end_turn_statuses(f: Dictionary, op: Dictionary) -> int:
 		for s in ["paralyse", "debilitate"]:
 			if status_count(u, s) > 0:
 				decrement_status(u, s)
-				add_log("%s: %s -1 (now %d)." % [name_of(u), s.capitalize(), status_count(u, s)])
+				add_log("%s: %s -1 (now %d)." % [name_of(u), CardDB.status_name(s), status_count(u, s)])
 	return R.CONT
 
 
@@ -279,10 +285,11 @@ func _op_discard_hand(f: Dictionary, op: Dictionary) -> int:
 	var kept := 0
 	var discarded := 0
 	for u in players[p]["hand"].duplicate():
+		# 2026-12-09 status sheet: "This card is not discarded at the end of your turn." Retain is not reduced here
+		# any more; it decays at the start of its owner's turn (_start_turn).
 		if status_count(u, "retain") > 0:
-			decrement_status(u, "retain")
 			kept += 1
-			add_log("%s retains a card (Retain -1)." % pname(p), {p: "You retain %s (Retain -1)." % name_of(u)})
+			add_log("%s retains a card." % pname(p), {p: "You retain %s." % name_of(u)})
 		else:
 			move_to_pile(u, "spent")
 			cards[u]["st"] = {}
@@ -418,6 +425,7 @@ func submit(p: int, cmd: Dictionary) -> String:
 
 func _after_command() -> void:
 	command_count += 1
+	note_seen()
 	changed.emit()
 
 
@@ -1139,5 +1147,8 @@ func clone_for_sim() -> MatchEngine:
 	m.first_turn_player = first_turn_player
 	m.command_count = command_count
 	m.dome_seq = dome_seq
+	m.seen = [seen[0].duplicate(), seen[1].duplicate()]
+	m.seen_ever = [seen_ever[0].duplicate(), seen_ever[1].duplicate()]
+	m.track_seen = false
 
 	return m

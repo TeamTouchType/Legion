@@ -71,7 +71,7 @@ func test_hp_changes_are_logged_as_damage_and_healing() -> void:
 
 
 func test_status_help_speaks_of_damage_and_healing() -> void:
-	assert_str(CardDB.STATUS_HELP["burn"]).contains("takes Damage")
+	assert_str(CardDB.STATUS_HELP["burn"]).contains("take Damage")
 	assert_str(CardDB.STATUS_HELP["poison"]).contains("take Damage")
 	assert_str(CardDB.STATUS_HELP["medic"]).contains("Heal")
 

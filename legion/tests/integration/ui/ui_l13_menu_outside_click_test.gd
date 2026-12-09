@@ -104,7 +104,7 @@ func test_l13_menu_items_still_work_and_hide_the_catcher() -> void:
 	var m := gs.menu
 	m.toggle()
 	await await_idle_frame()
-	(m.items["settings"] as Button).pressed.emit()
+	(m.items["settings"] as BaseButton).pressed.emit()
 	await await_idle_frame()
 	assert_bool(m.game_menu.visible).is_false()
 	assert_bool(m.outside_catcher.visible).is_false()

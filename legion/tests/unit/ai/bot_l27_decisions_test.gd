@@ -8,6 +8,7 @@ const HUMAN := 0
 const SEEDS := [1, 2, 3, 4]
 const DAMAGE_CONVERSION := 47      # Trap, cost 1
 const LONE_WARRIOR := 38           # Unit, cost 2, 24/16
+const COUNTER_TRANSMUTATION := 184 # Trap, cost 1
 
 
 ## Plays the bot's turn until it ends (or the game does); the other seat takes first options.
@@ -222,11 +223,13 @@ func test_draft_pick_prefers_a_strong_unit_to_a_basic_unit() -> void:
 
 
 func test_removal_reward_thins_the_weakest_card_only_from_a_large_deck() -> void:
-	# Arrange
-	var big := [TB.WATER]
+	# Arrange. Bot deck building (8 Dec 2026): a card is removed when the deck scores better without it,
+	# so the weak card is one that is never worth its hand slot (Counter Transmutation: no effect of its
+	# own), not a cheap unit, which a deck of 2-cost units needs for its curve.
+	var big := [COUNTER_TRANSMUTATION]
 	for k in 13:
 		big.append(LONE_WARRIOR)
-	var small := [TB.WATER, LONE_WARRIOR, LONE_WARRIOR]
+	var small := [COUNTER_TRANSMUTATION, LONE_WARRIOR, LONE_WARRIOR]
 	# Act / Assert
-	assert_int(BotCards.removal(big)).is_equal(TB.WATER)
+	assert_int(BotCards.removal(big)).is_equal(COUNTER_TRANSMUTATION)
 	assert_int(BotCards.removal(small)).is_equal(-1)

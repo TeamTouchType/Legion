@@ -861,6 +861,14 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c024_chidori_back_row_nimble_then_infiltrate_and_no_on_summon",
+						"test_c024_chidori_front_row_nimble_then_reveal",
+						"test_changed_texts_are_the_sheet_verbatim"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
 						"test_c024_chidori_monk_gains_infiltrate"
@@ -956,6 +964,12 @@
 					"file": "res://tests/cards/unchanged_units_test.gd",
 					"tests": [
 						"test_c027_hydra_offers_only_one_cost_dragons_and_can_decline"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c027_hydra_infiltrates_itself_on_summon"
 					]
 				},
 				{
@@ -1851,6 +1865,13 @@
 			"status": "covered",
 			"tests": [
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c055_spy_choose_one_reveal_or_infiltrate",
+						"test_changed_texts_are_the_sheet_verbatim"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c055_spy_pays_two_hp_to_reveal_face_down_card"
@@ -1888,6 +1909,13 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_c056_razeon_reveal_is_mandatory_again"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c056_razeon_reveals_its_own_spells_and_traps_when_destroyed",
+						"test_changed_stats_and_name"
 					]
 				},
 				{
@@ -1942,7 +1970,7 @@
 			]
 		},
 		"58": {
-			"name": "Infernogate the Three-Fanged",
+			"name": "Underworld Cerberus",
 			"category": "fusion",
 			"csv_2026_10_17": "changed",
 			"csv_2026_10_18": "changed",
@@ -1965,6 +1993,12 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_12_03_test.gd",
 					"tests": [
 						"test_c058_infernogate_draws_first_then_discards"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_changed_stats_and_name"
 					]
 				},
 				{
@@ -2100,6 +2134,12 @@
 			"status": "covered",
 			"tests": [
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c062_naturewrath_curse_and_five_poison_on_summon"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c062_naturewrath_curses_itself_and_debilitates_column"
@@ -2214,6 +2254,13 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
 						"test_c065_null_has_no_on_summon_and_applies_a_rune_once_per_turn"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c065_null_applies_rune_and_paralyse",
+						"test_changed_stats_and_name"
 					]
 				},
 				{
@@ -3236,6 +3283,14 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
 						"test_c015_da_mage_tributed_for_a_fusion_can_pierce_the_fusion_unit"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c093_bastion_wyrm_gains_shield",
+						"test_changed_stats_and_name",
+						"test_changed_texts_are_the_sheet_verbatim"
 					]
 				}
 			]
@@ -4285,6 +4340,12 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c135_dragon_rider_gives_nimble_to_its_column"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
 						"test_c135_dragon_rider_boosts_protecting_dragon_and_cannot_attack"
@@ -4623,6 +4684,13 @@
 			"csv_2026_11_24": "changed",
 			"status": "covered",
 			"tests": [
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c145_trigonam_burns_only_your_units_and_burns_to_heal",
+						"test_changed_stats_and_name"
+					]
+				},
 				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
@@ -5731,6 +5799,13 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c173_thunderclap_both_players_take_4_per_own_unit",
+						"test_changed_stats_and_name"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_powers_extra_test.gd",
 					"tests": [
 						"test_c173_thunderclap_dragon_hits_per_opposing_unit"
@@ -6235,6 +6310,13 @@
 					"tests": [
 						"test_c184_counter_transmutation_ignores_the_opponents_destroyed_spell_or_trap"
 					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c184_counter_transmutation_answers_your_spell_or_trap_revealed",
+						"test_changed_texts_are_the_sheet_verbatim"
+					]
 				}
 			]
 		},
@@ -6449,6 +6531,14 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_17_test.gd",
 					"tests": [
 						"test_c191_do_not_open_box_can_summon_from_spent"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c191_do_not_open_box_answers_the_opponent_revealing_it",
+						"test_c191_do_not_open_box_ignores_its_owner_revealing_it",
+						"test_changed_texts_are_the_sheet_verbatim"
 					]
 				}
 			]
@@ -6671,6 +6761,12 @@
 						"test_c198_muscle_has_no_once_per_turn_ability",
 						"test_changed_cards_carry_the_new_sheet_text"
 					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c198_muscle_blind_and_infiltrate_on_summon_and_start_of_turn"
+					]
 				}
 			]
 		},
@@ -6860,6 +6956,13 @@
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_24_changed_test.gd",
 					"tests": [
 						"test_souls_bless_only_one_chosen_adjacent_unit_of_their_type"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c204_soul_of_just_balance_transform_costs_3_ap",
+						"test_changed_texts_are_the_sheet_verbatim"
 					]
 				}
 			]
@@ -7090,6 +7193,13 @@
 						"test_c211_prophecy_offers_reveal_instead_of_debilitate",
 						"test_changed_cards_carry_the_new_sheet_text"
 					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c211_prophecy_options_and_start_of_turn_power_search",
+						"test_changed_texts_are_the_sheet_verbatim"
+					]
 				}
 			]
 		},
@@ -7269,6 +7379,12 @@
 						"test_c218_needs_a_card_in_the_opponents_spent",
 						"test_new_cards_are_implemented_and_offerable"
 					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c218_kingpin_infiltrates_an_adjacent_unit_at_start_of_turn"
+					]
 				}
 			]
 		},
@@ -7349,6 +7465,13 @@
 						"test_c221_on_destruction_gain_one_ap_next_turn",
 						"test_c221_your_own_sacrifice_costs_nothing",
 						"test_new_cards_are_implemented_and_offerable"
+					]
+				},
+				{
+					"file": "res://tests/unit/cards/cards_db_update_2026_12_09_test.gd",
+					"tests": [
+						"test_c221_succubus_nimble_and_loses_ap_when_destroyed",
+						"test_changed_stats_and_name"
 					]
 				}
 			]

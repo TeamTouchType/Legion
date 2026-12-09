@@ -27,9 +27,9 @@ func test_retain_one_keeps_card_consumes_stack_and_draws_four_more() -> void:
 	var kept: int = m.players[0]["hand"][0]
 	m.apply_status(kept, "retain", 1)
 	TB.to_turn2(m)
-	# End of player 0's turn: kept card stays in hand, Retain removed.
+	# End of player 0's turn: kept card stays in hand; 2026-12-09 sheet: Retain decays at the start of its owner's turn.
 	assert_str(m.cards[kept]["zone"]).is_equal("hand")
-	assert_int(m.status_count(kept, "retain")).is_equal(0)
+	assert_int(m.status_count(kept, "retain")).is_equal(1)
 	assert_int(m.players[0]["hand"].size()).is_equal(1)
 	# Player 1 ends; player 0 draws four fresh cards in addition to the kept one.
 	m.submit(1, {"t": "next_phase"})
@@ -37,6 +37,7 @@ func test_retain_one_keeps_card_consumes_stack_and_draws_four_more() -> void:
 	m.submit(1, {"t": "next_phase"})
 	assert_int(m.players[0]["hand"].size()).is_equal(5)
 	assert_bool(kept in m.players[0]["hand"]).is_true()
+	assert_int(m.status_count(kept, "retain")).is_equal(0)
 
 
 func test_retain_two_protects_across_two_discard_steps() -> void:
@@ -44,14 +45,14 @@ func test_retain_two_protects_across_two_discard_steps() -> void:
 	var kept: int = m.players[0]["hand"][0]
 	m.apply_status(kept, "retain", 2)
 	TB.to_turn2(m)
-	assert_int(m.status_count(kept, "retain")).is_equal(1)
+	assert_int(m.status_count(kept, "retain")).is_equal(2)   # 2026-12-09: not reduced by keeping the card
 	for i in 3:
 		m.submit(1, {"t": "next_phase"})
 	m.submit(0, {"t": "next_phase"})
 	m.submit(0, {"t": "next_phase"})
 	m.submit(0, {"t": "next_phase"})
 	assert_str(m.cards[kept]["zone"]).is_equal("hand")
-	assert_int(m.status_count(kept, "retain")).is_equal(0)
+	assert_int(m.status_count(kept, "retain")).is_equal(1)   # reduced once, at the start of player 0's turn 3
 
 
 func test_first_turn_has_no_battle_phase_but_second_player_can_battle() -> void:

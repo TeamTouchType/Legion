@@ -3,6 +3,8 @@ extends GdUnitTestSuite
 ## mode_config `reward_costs`, refusals when a reward costs more than the points left, the new
 ## rewards (Add a card, Duplicate, Upgrade + pick, Remove by deck index), the generalised pending
 ## offer, the reward view's new fields, save/load of a pending upgrade offer, and spectators.
+## Owner, 8 Dec 2026: reward points are gold, 100 gold per former point (Series.GOLD_PER_POINT); a
+## series saved before gold is converted on load.
 
 const SABOTEURS := 166      # Saboteurs' Guild, a Power in starter deck 0 (index 3)
 const KRAKESHIN := 70       # a Unit in starter deck 0 (index 5)
@@ -28,20 +30,21 @@ func test_reward_costs_come_from_mode_config() -> void:
 	# Act
 	var costs: Dictionary = s.reward_costs()
 	# Assert
-	# Owner 3 Dec 2026 (FB-8): Add a card costs 4, Upgrade a card costs 2.
-	assert_dict(costs).is_equal({"draft": 1, "add": 4, "duplicate": 2, "upgrade": 2, "remove": 1, "basic": 1, "extra_basic": 1})
+	# Owner 3 Dec 2026 (FB-8): Add a card costs 4, Upgrade a card costs 2; owner 8 Dec 2026: x100 gold.
+	assert_dict(costs).is_equal({"draft": 100, "add": 400, "duplicate": 200, "upgrade": 200, "remove": 100, "basic": 100, "extra_basic": 100, "heal": 300})
+	assert_int(int(s.cfg["rewards_per_game"])).is_equal(400)
 
 
 func test_reward_costs_override_is_used() -> void:
 	# Arrange
-	var s := _rewards_series({"reward_costs": {"draft": 2, "add": 3, "duplicate": 2, "upgrade": 3, "remove": 1, "basic": 1, "extra_basic": 1}})
+	var s := _rewards_series({"reward_costs": {"draft": 250, "add": 300, "duplicate": 200, "upgrade": 300, "remove": 100, "basic": 100, "extra_basic": 100}})
 	# Act
 	assert_str(s.submit(0, {"t": "reward_type", "category": "unit"})).is_empty()
 	# Assert
-	assert_int(int(s.rewards[0]["left"])).is_equal(2)
+	assert_int(int(s.rewards[0]["left"])).is_equal(150)
 
 
-func test_add_a_card_spends_four_and_appends_the_chosen_card() -> void:
+func test_add_a_card_spends_400_gold_and_appends_the_chosen_card() -> void:
 	# Arrange
 	var s := _rewards_series()
 	var size: int = s.decks[0].size()
@@ -62,7 +65,7 @@ func test_add_a_card_refuses_a_basic_unit_or_unknown_card() -> void:
 	# Act / Assert
 	assert_str(s.submit(0, {"t": "reward_choose", "card_id": TB.WATER})).is_not_empty()
 	assert_str(s.submit(0, {"t": "reward_choose", "card_id": 99999})).is_not_empty()
-	assert_int(int(s.rewards[0]["left"])).is_equal(4)
+	assert_int(int(s.rewards[0]["left"])).is_equal(400)
 
 
 func test_add_a_card_accepts_an_extra_deck_card() -> void:
@@ -78,8 +81,8 @@ func test_add_a_card_accepts_an_extra_deck_card() -> void:
 	assert_str(s.submit(0, {"t": "reward_choose", "card_id": extra_id})).is_empty()
 
 
-func test_reward_costing_more_than_points_left_is_refused() -> void:
-	# Arrange: Duplicate (2) and Remove (1) leave 1 point.
+func test_reward_costing_more_than_gold_left_is_refused() -> void:
+	# Arrange: Duplicate (200) and Remove (100) leave 100 gold.
 	var s := _rewards_series()
 	s.submit(0, {"t": "reward_duplicate", "deck_index": 5})
 	s.submit(0, {"t": "reward_remove", "deck_index": 0})
@@ -94,13 +97,13 @@ func test_reward_costing_more_than_points_left_is_refused() -> void:
 	assert_str(e_up).is_equal(Series.NOT_ENOUGH_POINTS)
 	assert_str(Series.NOT_ENOUGH_POINTS).is_equal("Not enough reward points.")
 	assert_int(s.decks[0].size()).is_equal(size)
-	assert_int(int(s.rewards[0]["left"])).is_equal(1)
-	# A 1-point reward still works and finishes the rewards.
+	assert_int(int(s.rewards[0]["left"])).is_equal(100)
+	# A 100-gold reward still works and finishes the rewards.
 	assert_str(s.submit(0, {"t": "reward_remove", "deck_index": 0})).is_empty()
 	assert_bool(bool(s.rewards[0]["done"])).is_true()
 
 
-func test_duplicate_appends_a_copy_with_its_upgrades_for_two_points() -> void:
+func test_duplicate_appends_a_copy_with_its_upgrades_for_200_gold() -> void:
 	# Arrange: the copy at index 5 holds an upgrade; O29 (owner, 7 Dec 2026): the duplicate copies it.
 	var s := _rewards_series()
 	s.deck_upgrades[0][5] = ["economy"]
@@ -109,7 +112,7 @@ func test_duplicate_appends_a_copy_with_its_upgrades_for_two_points() -> void:
 	var err := s.submit(0, {"t": "reward_duplicate", "deck_index": 5})
 	# Assert
 	assert_str(err).is_empty()
-	assert_int(int(s.rewards[0]["left"])).is_equal(2)
+	assert_int(int(s.rewards[0]["left"])).is_equal(200)
 	assert_int(s.decks[0].size()).is_equal(size + 1)
 	assert_int(int(s.decks[0][-1])).is_equal(KRAKESHIN)
 	assert_array(s.deck_upgrades[0][-1]).is_equal(["economy"])
@@ -123,10 +126,10 @@ func test_duplicate_refuses_a_bad_deck_index() -> void:
 	# Act / Assert
 	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 999})).is_not_empty()
 	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": -1})).is_not_empty()
-	assert_int(int(s.rewards[0]["left"])).is_equal(4)
+	assert_int(int(s.rewards[0]["left"])).is_equal(400)
 
 
-func test_upgrade_spends_two_at_once_and_offers_three_upgrades() -> void:
+func test_upgrade_spends_200_gold_at_once_and_offers_three_upgrades() -> void:
 	# Arrange
 	var s := _rewards_series()
 	# Act
@@ -134,7 +137,7 @@ func test_upgrade_spends_two_at_once_and_offers_three_upgrades() -> void:
 	# Assert
 	assert_str(err).is_empty()
 	var r: Dictionary = s.rewards[0]
-	assert_int(int(r["left"])).is_equal(2)
+	assert_int(int(r["left"])).is_equal(200)
 	assert_str(String(r["pending_kind"])).is_equal("upgrade")
 	assert_bool(bool(r["pending"])).is_true()
 	assert_int(int(r["upgrade_index"])).is_equal(5)
@@ -203,7 +206,7 @@ func test_upgrade_is_refused_when_the_copy_has_every_upgrade() -> void:
 	var err := s.submit(0, {"t": "reward_upgrade", "deck_index": 5})
 	# Assert
 	assert_str(err).is_not_empty()
-	assert_int(int(s.rewards[0]["left"])).is_equal(4)
+	assert_int(int(s.rewards[0]["left"])).is_equal(400)
 	assert_str(String(s.rewards[0]["pending_kind"])).is_empty()
 
 
@@ -251,7 +254,7 @@ func test_remove_refuses_a_bad_deck_index() -> void:
 	var s := _rewards_series()
 	# Act / Assert
 	assert_str(s.submit(0, {"t": "reward_remove", "deck_index": 500})).is_not_empty()
-	assert_int(int(s.rewards[0]["left"])).is_equal(4)
+	assert_int(int(s.rewards[0]["left"])).is_equal(400)
 
 
 func test_reward_view_has_costs_choose_ids_and_pending_fields() -> void:
@@ -320,7 +323,7 @@ func test_pending_upgrade_offer_survives_save_and_load() -> void:
 	assert_bool(bool(r.rewards[0]["pending"])).is_true()
 	assert_int(int(r.rewards[0]["upgrade_index"])).is_equal(5)
 	assert_array(r.rewards[0]["upgrade_offer"]).is_equal(offer)
-	assert_int(int(r.rewards[0]["left"])).is_equal(2)
+	assert_int(int(r.rewards[0]["left"])).is_equal(200)
 	assert_str(r.submit(0, {"t": "reward_upgrade_pick", "index": 0})).is_empty()
 	assert_array(r.deck_upgrades[0][5]).is_equal([offer[0]])
 
@@ -343,7 +346,7 @@ func test_old_save_with_a_pending_card_offer_loads_as_a_draft_offer() -> void:
 	assert_str(r.submit(0, {"t": "reward_add", "index": 0})).is_empty()
 
 
-func test_finishing_with_points_left_is_still_allowed() -> void:
+func test_finishing_with_gold_left_is_still_allowed() -> void:
 	# Arrange
 	var s := _rewards_series()
 	s.submit(0, {"t": "reward_duplicate", "deck_index": 5})
@@ -352,3 +355,41 @@ func test_finishing_with_points_left_is_still_allowed() -> void:
 	# Assert
 	assert_str(err).is_empty()
 	assert_bool(bool(s.rewards[0]["done"])).is_true()
+
+
+func test_save_from_before_gold_converts_points_to_gold_on_load() -> void:
+	# Arrange: a save in points (rewards_per_game 4, costs 1-4), seat 0 with 3 points left after a remove.
+	var s := _rewards_series()
+	assert_str(s.submit(0, {"t": "reward_remove", "deck_index": 0})).is_empty()
+	var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	d["cfg"]["rewards_per_game"] = 4
+	d["cfg"]["reward_costs"] = {"draft": 1, "add": 4, "duplicate": 2, "upgrade": 2, "remove": 1, "basic": 1, "extra_basic": 1}
+	d["rewards"][0]["left"] = 3
+	d["rewards"][1]["left"] = 4
+	# Act
+	var r := Series.from_save(d)
+	# Assert: x Series.GOLD_PER_POINT (100).
+	assert_int(Series.GOLD_PER_POINT).is_equal(100)
+	assert_int(int(r.cfg["rewards_per_game"])).is_equal(400)
+	assert_int(int(r.reward_costs()["add"])).is_equal(400)
+	assert_int(int(r.reward_costs()["duplicate"])).is_equal(200)
+	assert_int(int(r.reward_costs()["remove"])).is_equal(100)
+	assert_int(int(r.rewards[0]["left"])).is_equal(300)
+	assert_int(int(r.rewards[1]["left"])).is_equal(400)
+	# The converted gold spends at the converted costs.
+	assert_str(r.submit(0, {"t": "reward_duplicate", "deck_index": 5})).is_empty()
+	assert_int(int(r.rewards[0]["left"])).is_equal(100)
+
+
+func test_save_in_gold_is_not_converted_again_on_load() -> void:
+	# Arrange
+	var s := _rewards_series()
+	assert_str(s.submit(0, {"t": "reward_remove", "deck_index": 0})).is_empty()
+	var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	# Act
+	var r := Series.from_save(d)
+	# Assert
+	assert_int(int(r.cfg["rewards_per_game"])).is_equal(400)
+	assert_int(int(r.reward_costs()["remove"])).is_equal(100)
+	assert_int(int(r.rewards[0]["left"])).is_equal(300)
+	assert_int(int(r.rewards[1]["left"])).is_equal(400)

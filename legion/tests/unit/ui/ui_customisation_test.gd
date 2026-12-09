@@ -132,11 +132,11 @@ func _menu() -> MainMenu:
 
 func test_cog_menu_holds_the_former_options_and_statistics() -> void:
 	# Owner M2 / M5 (6 Dec 2026): Options left the main list; the cog's dropdown holds Settings,
-	# Customisation, Statistics and Credits.
+	# Customisation, Statistics and Credits, and (owner, 8 Dec 2026) on the main menu Quit.
 	var labels := MainMenu.ROOT_ITEMS.map(func(e): return String(e[0]))
 	var sections := MainMenu.COG_ITEMS.map(func(e): return String(e[1]))
 	assert_array(labels).not_contains(["Options", "Settings", "Credits"])
-	assert_array(sections).contains_exactly(["settings", "customisation", "stats", "credits"])
+	assert_array(sections).contains_exactly(["settings", "customisation", "stats", "credits", "quit"])
 
 
 func test_m10_opening_the_cog_menu_selects_no_section() -> void:
@@ -149,7 +149,7 @@ func test_m10_opening_the_cog_menu_selects_no_section() -> void:
 	assert_object(mm.find_child("SettingsForm", true, false)).is_null()
 	assert_int(mm._menu_center.get_child_count()).is_equal(0)
 	var labels := mm.cog_menu.rows.map(func(r): return r.label)
-	assert_array(labels).contains_exactly(["Settings", "Customisation", "Statistics", "Credits"])
+	assert_array(labels).contains_exactly(["Settings", "Customisation", "Statistics", "Credits", "Quit"])
 
 
 func test_picking_a_section_shows_it() -> void:

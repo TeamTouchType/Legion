@@ -565,7 +565,7 @@ func _gilt_statuses(c: Dictionary) -> void:
 	for s0 in CardDB.STATUS_ORDER:
 		var n: int = int(st.get(s0, 0))
 		if n > 0:
-			rows.append([String(s0).capitalize(), n, "buff" if CardDB.is_buff(s0) else "debuff", CardDB.STATUS_HELP.get(s0, ""), s0])
+			rows.append([CardDB.status_name(s0), n, "buff" if CardDB.is_buff(s0) else "debuff", CardDB.STATUS_HELP.get(s0, ""), s0])
 	if rows.is_empty():
 		return
 	sections.append("statuses")
@@ -596,7 +596,7 @@ func _gilt_statuses(c: Dictionary) -> void:
 			var tg := Gilt.eyebrow("Buff" if kind == "buff" else "Debuff", 12, Gilt.DIM, 1.0)
 			tg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			hb.add_child(tg)
-		var help := Gilt.body(_strip_status_prefix(String(r[3])), 13, Gilt.PARCH, true)
+		var help := Gilt.body(String(r[3]), 13, Gilt.PARCH, true)
 		help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		help.custom_minimum_size.x = 40.0
 		StatusHelp.watch_label(help)
@@ -1045,7 +1045,7 @@ func _build_statuses(c: Dictionary) -> void:
 	for s in CardDB.STATUS_ORDER:
 		var n: int = int(st.get(s, 0))
 		if n > 0:
-			rows.append([String(s).capitalize(), n, "buff" if CardDB.is_buff(s) else "debuff", CardDB.STATUS_HELP.get(s, ""), s])
+			rows.append([CardDB.status_name(s), n, "buff" if CardDB.is_buff(s) else "debuff", CardDB.STATUS_HELP.get(s, ""), s])
 	if rows.is_empty():
 		return
 	sections.append("statuses")
@@ -1068,20 +1068,11 @@ func _build_statuses(c: Dictionary) -> void:
 		hb.add_child(_lbl("%s ×%d" % [r[0], r[1]], 15, col, true, false, false))
 		if kind != "counter":   # runes need no "Counter" tag (user feedback)
 			hb.add_child(_lbl(tag, SMALL, UIStyle.MUTED, false, false, false))
-		vb.add_child(_lbl(_strip_status_prefix(String(r[3])), NOTE, UIStyle.TEXT))
+		vb.add_child(_lbl(String(r[3]), NOTE, UIStyle.TEXT))
 		add_child(pc)
 
 
 # ---------------------------------------------------------------- helpers
-
-## "Burn: when this ..." -> "When this ..." (the name is already the row title).
-static func _strip_status_prefix(help: String) -> String:
-	var i := help.find(": ")
-	if i < 0:
-		return help
-	var body := help.substr(i + 2)
-	return body.substr(0, 1).to_upper() + body.substr(1)
-
 
 ## Caption colour of a rules timing ("On Summon", "Once per turn", ...). Public for the card tooltip
 ## (H8), which colours its sections the same way.

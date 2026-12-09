@@ -77,7 +77,8 @@ func test_rewards_list_is_every_reward_in_order_with_draft_open() -> void:
 	# Act
 	var rows := _rows(gs)
 	# Assert
-	assert_array(rows.map(func(r): return (r as RewardRow).key)).is_equal(GameRewardPanels.REWARDS.map(func(r): return r[0]))
+	# Every reward but Heal (a campaign rest's only; owner, 8 Dec 2026).
+	assert_array(rows.map(func(r): return (r as RewardRow).key)).is_equal(GameRewardPanels.REWARDS.map(func(r): return r[0]).filter(func(k): return k != "heal"))
 	assert_bool((rows[0] as RewardRow).selected).is_true()
 	assert_int(rows.filter(func(r): return (r as RewardRow).selected).size()).is_equal(1)
 	assert_object(gs.overlays.overlay_box.find_child("RewardPane", true, false)).is_not_null()
@@ -168,7 +169,7 @@ func test_add_a_card_lists_exactly_the_pool_and_adds_the_pick() -> void:
 	await _settle()
 	# Assert
 	assert_int(s.decks[0].count(id)).is_equal(before + 1)
-	assert_int(int(s.rewards[0]["left"])).is_equal(4 - GameRewardPanels.cost_of("add", gs.view["rewards"]))
+	assert_int(int(s.rewards[0]["left"])).is_equal(int(s.cfg["rewards_per_game"]) - GameRewardPanels.cost_of("add", gs.view["rewards"]))
 
 
 func test_add_a_card_list_survives_a_rebuild() -> void:
@@ -202,7 +203,7 @@ func test_duplicate_a_card_adds_a_plain_copy() -> void:
 	await _settle()
 	# Assert
 	assert_int(s.decks[0].count(id)).is_equal(before + 1)
-	assert_int(int(s.rewards[0]["left"])).is_equal(2)
+	assert_int(int(s.rewards[0]["left"])).is_equal(200)   # 400 gold - 200 (owner, 8 Dec 2026: points are gold)
 
 
 func test_upgrade_a_card_rolls_three_stamps_and_the_pick_reaches_the_copy() -> void:
@@ -246,8 +247,8 @@ func test_deck_popup_shows_upgraded_copies_apart_with_their_stamps() -> void:
 	assert_array((stamped[0] as CardWidget).view["upgrades"]).is_equal(["economy"])
 
 
-func test_out_of_reach_rewards_are_greyed_with_one_point_left() -> void:
-	# Arrange: Duplicate a card (2) and Remove a card (1) leave one point.
+func test_out_of_reach_rewards_are_greyed_with_100_gold_left() -> void:
+	# Arrange: Duplicate a card (200 gold) and Remove a card (100) leave 100 gold.
 	var s := _series_at_rewards()
 	s.submit(0, {"t": "reward_duplicate", "deck_index": 0})
 	s.submit(0, {"t": "reward_remove", "deck_index": 0})
@@ -257,7 +258,7 @@ func test_out_of_reach_rewards_are_greyed_with_one_point_left() -> void:
 	for r in _rows(gs):
 		rows[(r as RewardRow).key] = r
 	# Assert
-	assert_int(int(gs.view["rewards"]["left"])).is_equal(1)
+	assert_int(int(gs.view["rewards"]["left"])).is_equal(100)
 	for k in ["add", "duplicate", "upgrade"]:
 		assert_bool((rows[k] as RewardRow).disabled).override_failure_message(k).is_true()
 	for k in ["draft", "remove"]:

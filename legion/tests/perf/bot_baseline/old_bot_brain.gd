@@ -248,6 +248,10 @@ func series_command(s: Series) -> Dictionary:
 				# The bot keeps the default basic unit and drafts the open category each time; J30:
 				# once every card is drafted it confirms at once.
 				if s.draft_complete(me):
+					# Rule change of 8 Dec 2026 (not a change of the frozen bot): the basic unit starts unchosen; take the old default.
+					if int(s.draft[me]["basic"]) == -1:
+						var bd := CardDB.get_def(Series.default_basic())
+						return {"t": "draft_basic", "basic_type": String(bd["type"]), "basic_race": String(bd["race"])}
 					return {"t": "draft_confirm"}
 				s._ensure_offer(me)
 				return {"t": "draft_pick", "index": rng.randi_range(0, maxi(0, s.draft[me]["offer"].size() - 1))}

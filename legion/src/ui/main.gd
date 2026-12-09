@@ -296,6 +296,9 @@ func _close_confirm() -> void:
 ## Shows the main menu (no fade). `keep_net` keeps the lobby session (a lobby that could not start).
 func _show_menu(keep_net: bool = false) -> void:
 	_clear_screens(keep_net)
+	# Leaving to the menu drops the run being played (it is saved at its last checkpoint), so a fight's pending end
+	# (the Defeat page after its hold) cannot show later over the menu or a new run.
+	campaign = null
 	Music.set_mode("menu")
 	var m := MainMenu.new(options)
 	menu = m
@@ -322,6 +325,13 @@ func _show_menu(keep_net: bool = false) -> void:
 	m.deck_builder_requested.connect(func(): _go(_show_deck_builder))
 	m.card_list_requested.connect(func(): _go(_show_card_list))
 	m.tutorial_requested.connect(func(lesson: int): _go(func(): _start_tutorial(lesson)))
+	m.campaign_new_requested.connect(_new_campaign)
+	m.campaign_resume_requested.connect(func():
+		var run := CampaignRun.load_saved()
+		if run == null:
+			status_label.text = "That run could not be read."
+			return
+		_go(func(): _campaign_draft(run) if run.deck.is_empty() else _show_campaign_map(run)))
 
 
 ## The main menu's deck builder entry (Gilt redesign, owner 5 Dec 2026: Decks = the deck list page,
@@ -387,6 +397,108 @@ func _start_local(cfg: Dictionary) -> void:
 func _start_bot(cfg: Dictionary) -> void:
 	_clear_screens()
 	_sessions.start_bot(cfg)
+
+
+# ---------------------------------------------------------------- campaign (owner, 8 Dec 2026)
+
+## Seconds the end of a fight shows (the game's own end presentation) before the run moves on.
+const CAMPAIGN_END_HOLD := 3.2
+## The campaign run being played (null outside the campaign).
+var campaign: CampaignRun
+
+
+## A new run from seed code `code` ("" = random); a saved run is abandoned first, after asking.
+func _new_campaign(code: String) -> void:
+	var start := func(): _go(func(): _campaign_draft(CampaignRun.create(code)))
+	if CampaignRun.has_saved():
+		_confirm_leave("Abandon run?", "", func():
+			CampaignRun.delete_save()
+			start.call(), "Abandon", "Keep run")
+		return
+	start.call()
+
+
+## The run's opening draft (a Series that ends when the deck is confirmed); then the map.
+func _campaign_draft(run: CampaignRun) -> void:
+	_clear_screens()
+	campaign = run
+	# Saved before a card is picked (owner, 9 Dec 2026): leaving the draft keeps the run, and its seed gives the same
+	# offers again, so a draft cannot be re-rolled by leaving.
+	run.state = "draft"
+	run.save()
+	var s := _sessions.start_campaign_room(run.series_config("draft"))
+	_watch_room(run, s, 0.4)
+
+
+## The map of `run` (saved first: every visit to the map is a checkpoint).
+func _show_campaign_map(run: CampaignRun) -> void:
+	_clear_screens()
+	campaign = run
+	Music.set_mode("menu")
+	run.state = "map" if run.state == "draft" else run.state
+	run.current = -1
+	run.save()
+	var m := CampaignMapScreen.new(run)
+	menu = m
+	add_child(m)
+	m.room_chosen.connect(func(id: int): _enter_room(run, id))
+	m.leave_requested.connect(func(): _go(_show_menu))
+	m.abandon_requested.connect(func(): _confirm_leave("Abandon run?", "", func():
+		CampaignRun.delete_save()
+		campaign = null
+		_go(_show_menu), "Abandon", "Keep run"))
+
+
+## Enters room `id` from the map: a ? room pays at once (Reward unlocked), a fight or a rest starts its Series.
+func _enter_room(run: CampaignRun, id: int) -> void:
+	if not run.enter(id):
+		return
+	var kind := String(run.room(id)["kind"])
+	if kind == "unknown":
+		var paid := run.finish_unknown()
+		run.save()
+		_go(func(): _show_campaign_event(CampaignEventScreen.reward_unlocked(paid), func(): _go(func(): _show_campaign_map(run))))
+		return
+	_go(func(): _campaign_room(run, id, "rest" if kind == "rest" else "combat"))
+
+
+func _campaign_room(run: CampaignRun, id: int, kind: String) -> void:
+	_clear_screens()
+	var s := _sessions.start_campaign_room(run.series_config(kind, id))
+	_watch_room(run, s, CAMPAIGN_END_HOLD if kind == "combat" else 0.3)
+
+
+## Waits for room Series `s` to end, then takes its result into the run (saved) and goes on: to the map, or to the
+## end of the run. A fight that ends the run (lost, or the boss) holds `hold` seconds on its end first; a room done
+## from its rewards goes straight on.
+func _watch_room(run: CampaignRun, s: Series, hold: float) -> void:
+	var handled := [false]
+	var check := func():
+		if handled[0] or s.stage != Series.STAGE_OVER or campaign != run:
+			return
+		handled[0] = true
+		var straight: bool = bool(s.rewards[0].get("done", false)) or String(s.campaign.get("kind", "")) == "draft"
+		run.finish_series(s)
+		run.save()
+		await get_tree().create_timer(0.3 if straight else hold).timeout
+		if campaign != run:
+			return
+		if run.state in ["won", "lost"]:
+			_go(func(): _show_campaign_event(CampaignEventScreen.run_over(run), func():
+				campaign = null
+				_go(_show_menu)))
+		else:
+			_go(func(): _show_campaign_map(run))
+	s.changed.connect(check)
+	s.checkpoint.connect(check)
+
+
+## A campaign page (a ? room's reward, the end of the run); `next` runs on its button.
+func _show_campaign_event(page: CampaignEventScreen, next: Callable) -> void:
+	_clear_screens()
+	menu = page
+	add_child(page)
+	page.done.connect(func(): next.call())
 
 
 ## Guided tutorial (F03-15) at lesson `lesson`; no series is saved.

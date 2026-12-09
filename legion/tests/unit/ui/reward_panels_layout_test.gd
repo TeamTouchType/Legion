@@ -10,7 +10,8 @@ func _panels() -> GameRewardPanels:
 	return GameRewardPanels.new(null)
 
 
-## A rewards view as the authority sends it (rewards v2 fields), with `left` points.
+## A rewards view as the authority sends it (rewards v2 fields), with `left` gold (owner, 8 Dec 2026:
+## reward points are gold, 100 gold per former point).
 func _r(left: int, extra: Dictionary = {}) -> Dictionary:
 	var r := {"left": left, "done": false, "taken": [], "offer": [], "pending": false, "pending_kind": "",
 		"types": ["unit", "spell"], "costs": GameRewardPanels.DEFAULT_COSTS.duplicate(), "choose_ids": [1, 2, 3],
@@ -42,18 +43,27 @@ func _basic_id() -> int:
 	return Series.basic_for("Water", "Mage")
 
 
-func test_picks_wallet_holds_its_caption_and_only_the_gems() -> void:
-	# Gilt (5 Dec 2026, reward-screen.png "PICKS LEFT"): the caption and the gems; show, don't tell: no number.
-	var picks: Control = auto_free(_panels()._picks_plate(3, 4))
+func test_gold_wallet_holds_the_coins_and_the_gold_left_without_a_caption() -> void:
+	# Owner (8 Dec 2026): reward points are gold; the PICKS LEFT gems became the coins and the gold left (show,
+	# don't tell: no caption, the coins say what it is).
+	var picks: Control = auto_free(_panels()._picks_plate(300, 400))
 	assert_str(picks.name).is_equal("Picks")
-	var head := picks.find_child("PicksTitle", true, false) as Label
-	assert_str(head.text).is_equal("PICKS LEFT")
-	var labels := picks.find_children("*", "Label", true, false)
-	assert_int(labels.size()).is_equal(1)
-	var pips := picks.find_children("*", "PickPips", true, false)
-	assert_int(pips.size()).is_equal(1)
-	assert_int((pips[0] as PickPips).left).is_equal(3)
-	assert_int((pips[0] as PickPips).total).is_equal(4)
+	assert_object(picks.find_child("PicksTitle", true, false)).is_null()
+	var purse := picks.find_children("*", "GoldPurse", true, false)
+	assert_int(purse.size()).is_equal(1)
+	assert_int((purse[0] as GoldPurse).left).is_equal(300)
+	assert_str((purse[0].find_child("Amount", true, false) as Label).text).is_equal("300")
+	assert_int(picks.find_children("*", "PickPips", true, false).size()).is_equal(0)
+
+
+func test_hovering_a_reward_shows_the_gold_it_would_leave() -> void:
+	var purse: GoldPurse = auto_free(GoldPurse.new())
+	purse.left = 400
+	purse.spend = 100
+	assert_int(purse.shown()).is_equal(300)
+	assert_str((purse.find_child("Amount", true, false) as Label).text).is_equal("300")
+	purse.spend = 0
+	assert_str((purse.find_child("Amount", true, false) as Label).text).is_equal("400")
 
 
 func test_deck_pick_click_selects_and_a_second_click_deselects() -> void:
@@ -113,24 +123,24 @@ func test_upgrade_row_is_dark_grey_with_light_text() -> void:
 
 func test_costs_come_from_the_view_else_the_defaults() -> void:
 	assert_int(GameRewardPanels.cost_of("upgrade", {"costs": {"upgrade": 5}})).is_equal(5)
-	assert_int(GameRewardPanels.cost_of("duplicate", {})).is_equal(2)
-	assert_int(GameRewardPanels.cost_of("draft", {})).is_equal(1)
+	assert_int(GameRewardPanels.cost_of("duplicate", {})).is_equal(200)
+	assert_int(GameRewardPanels.cost_of("draft", {})).is_equal(100)
 
 
-func test_a_reward_costing_more_than_the_points_left_is_out_of_reach() -> void:
+func test_a_reward_costing_more_than_the_gold_left_is_out_of_reach() -> void:
 	var deck := _deck([_unit_id(), _unit_id(), _basic_id()])
-	# FB-8 (owner, 3 Dec 2026): Add a card costs 4, Upgrade a card 2.
-	assert_bool(GameRewardPanels.available("add", _r(4), deck)).is_true()
-	assert_bool(GameRewardPanels.available("add", _r(3), deck)).is_false()
-	assert_bool(GameRewardPanels.available("upgrade", _r(2), deck)).is_true()
-	assert_bool(GameRewardPanels.available("upgrade", _r(1), deck)).is_false()
-	assert_bool(GameRewardPanels.available("duplicate", _r(2), deck)).is_true()
-	assert_bool(GameRewardPanels.available("remove", _r(1), deck)).is_true()
+	# FB-8 (owner, 3 Dec 2026): Add a card costs 4, Upgrade a card 2; owner 8 Dec 2026: x100 gold.
+	assert_bool(GameRewardPanels.available("add", _r(400), deck)).is_true()
+	assert_bool(GameRewardPanels.available("add", _r(300), deck)).is_false()
+	assert_bool(GameRewardPanels.available("upgrade", _r(200), deck)).is_true()
+	assert_bool(GameRewardPanels.available("upgrade", _r(100), deck)).is_false()
+	assert_bool(GameRewardPanels.available("duplicate", _r(200), deck)).is_true()
+	assert_bool(GameRewardPanels.available("remove", _r(100), deck)).is_true()
 
 
 func test_a_pending_offer_locks_every_reward() -> void:
 	var deck := _deck([_unit_id(), _basic_id()])
-	var r := _r(3, {"pending": true, "pending_kind": "upgrade"})
+	var r := _r(300, {"pending": true, "pending_kind": "upgrade"})
 	for rw in GameRewardPanels.REWARDS:
 		assert_bool(GameRewardPanels.available(String(rw[0]), r, deck)).is_false()
 	assert_str(GameRewardPanels.effective_mode("remove", r, deck)).is_equal("upgrade")
@@ -143,14 +153,14 @@ func test_an_older_hosts_pending_offer_is_a_draft_offer() -> void:
 
 func test_basic_rewards_need_a_basic_unit_in_the_deck() -> void:
 	var no_basics := _deck([_unit_id(), _unit_id()])
-	assert_bool(GameRewardPanels.applicable("basic", _r(4), no_basics)).is_false()
-	assert_bool(GameRewardPanels.applicable("extra_basic", _r(4), no_basics)).is_false()
-	assert_bool(GameRewardPanels.applicable("basic", _r(4), _deck([_basic_id()]))).is_true()
+	assert_bool(GameRewardPanels.applicable("basic", _r(400), no_basics)).is_false()
+	assert_bool(GameRewardPanels.applicable("extra_basic", _r(400), no_basics)).is_false()
+	assert_bool(GameRewardPanels.applicable("basic", _r(400), _deck([_basic_id()]))).is_true()
 
 
 func test_v2_rewards_need_a_v2_host() -> void:
 	var deck := _deck([_unit_id(), _basic_id()])
-	var old := _r(4)
+	var old := _r(400)
 	old.erase("costs")
 	for k in ["add", "duplicate", "upgrade"]:
 		assert_bool(GameRewardPanels.applicable(k, old, deck)).override_failure_message(k).is_false()
@@ -160,17 +170,17 @@ func test_v2_rewards_need_a_v2_host() -> void:
 func test_upgrade_needs_a_copy_with_an_upgrade_left_to_gain() -> void:
 	var all_keys := CardStamps.keys()
 	var full := _deck([_unit_id()], {0: all_keys})
-	assert_bool(GameRewardPanels.applicable("upgrade", _r(4), full)).is_false()
+	assert_bool(GameRewardPanels.applicable("upgrade", _r(400), full)).is_false()
 	var one_short := _deck([_unit_id()], {0: all_keys.slice(1)})
-	assert_bool(GameRewardPanels.applicable("upgrade", _r(4), one_short)).is_true()
+	assert_bool(GameRewardPanels.applicable("upgrade", _r(400), one_short)).is_true()
 
 
 func test_the_open_reward_stays_open_while_it_can_be_taken() -> void:
 	var deck := _deck([_unit_id(), _unit_id(), _basic_id()])
-	assert_str(GameRewardPanels.effective_mode("remove", _r(4), deck)).is_equal("remove")
+	assert_str(GameRewardPanels.effective_mode("remove", _r(400), deck)).is_equal("remove")
 	# Out of reach: the first reward that can be taken opens instead (the pane is never empty).
-	assert_str(GameRewardPanels.effective_mode("add", _r(1), deck)).is_equal("draft")
-	assert_str(GameRewardPanels.effective_mode("", _r(4), deck)).is_equal("draft")
+	assert_str(GameRewardPanels.effective_mode("add", _r(100), deck)).is_equal("draft")
+	assert_str(GameRewardPanels.effective_mode("", _r(400), deck)).is_equal("draft")
 
 
 func test_deck_groups_stack_copies_and_keep_upgraded_copies_apart() -> void:
@@ -225,7 +235,8 @@ func test_upgrade_chip_shows_the_upgrades_stamp_and_the_card() -> void:
 
 func test_points_per_game_comes_from_the_mode_config() -> void:
 	assert_int(GameRewardPanels.points_per_game({})).is_equal(int(Series.load_mode_config()["rewards_per_game"]))
-	assert_int(GameRewardPanels.points_per_game({"total": 6})).is_equal(6)
+	assert_int(GameRewardPanels.points_per_game({})).is_equal(400)   # owner, 8 Dec 2026: 4 points -> 400 gold
+	assert_int(GameRewardPanels.points_per_game({"total": 600})).is_equal(600)
 
 
 func test_equal_size_is_the_widest_and_the_tallest() -> void:
@@ -251,12 +262,13 @@ func test_reward_row_out_of_reach_is_greyed_and_inert() -> void:
 	assert_int(fired[0]).is_equal(1)
 
 
-func test_reward_row_cost_is_that_many_gems() -> void:
-	var row: RewardRow = auto_free(RewardRow.new("duplicate", "Duplicate a card", "duplicate", 2, GameRewardPanels.PALETTE["duplicate"], 48.0))
-	var gems := row.find_child("Cost", true, false) as RewardRow.CostGems
-	assert_int(gems.n).is_equal(2)
-	assert_float(gems.custom_minimum_size.x).is_equal(RewardRow.CostGems.width_for(2))
-	assert_array(row.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)).is_equal(["Duplicate a card"])
+func test_reward_row_cost_is_its_gold() -> void:
+	# Owner (8 Dec 2026): a reward's cost is its gold (a coin and the amount), not one diamond per point.
+	var row: RewardRow = auto_free(RewardRow.new("duplicate", "Duplicate a card", "duplicate", 200, GameRewardPanels.PALETTE["duplicate"], 48.0))
+	var cost := row.find_child("Cost", true, false) as RewardRow.GoldCost
+	assert_object(cost).is_not_null()
+	assert_str((cost.find_child("Gold", true, false) as Label).text).is_equal("200")
+	assert_object(cost.find_child("Coin", true, false)).is_not_null()
 
 
 func test_hovering_a_reward_hollows_the_gems_it_would_spend() -> void:

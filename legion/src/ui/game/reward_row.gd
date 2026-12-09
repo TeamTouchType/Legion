@@ -2,7 +2,7 @@ class_name RewardRow
 extends Control
 ## One reward of the "SPEND YOUR PICKS" list (reward-screen.png): a 56 px row with the reward's round icon
 ## chip (the gold type ring; the glyph keeps the reward's colour, owner 24 Nov), its name in Cinzel and its
-## cost as small gold diamonds at the right. The open reward is lit (warm fill, pale gold line), a hovered
+## cost in gold at the right (owner, 8 Dec 2026: was small gold diamonds, one per point). The open reward is lit (warm fill, pale gold line), a hovered
 ## one warms, a reward out of reach (too few picks, nothing to apply it to, an offer pending) is faded and
 ## inert. Clicking opens the reward; `hovered` lets the picks wallet preview what it would spend.
 
@@ -15,7 +15,7 @@ const GLYPH := 17.0
 
 ## The reward key ("draft", "add", ...).
 var key: String = ""
-## Its cost in picks.
+## Its cost in gold.
 var cost: int = 1
 ## [fill top, fill bottom, rim, text] of the reward (GameRewardPanels.PALETTE): the glyph takes the rim.
 var palette: Array = []
@@ -35,7 +35,7 @@ var _hover := 0.0
 var _title: Label
 var _icon_px := GLYPH
 var _chip_px := CHIP
-var _gems: CostGems
+var _gems: GoldCost
 var _tw: Tween
 
 
@@ -54,7 +54,7 @@ func _init(k: String, title: String, icon_kind: String, points: int, pal: Array,
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title.clip_text = true
 	add_child(_title)
-	_gems = CostGems.new(points)
+	_gems = GoldCost.new(points)
 	_gems.name = "Cost"
 	_gems.visible = points > 0
 	add_child(_gems)
@@ -151,6 +151,26 @@ func _draw() -> void:
 func _wash(r: Rect2, a0: float, a1: float) -> void:
 	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 	draw_polygon(pts, PackedColorArray([Color(Gilt.GOLD, a0), Color(Gilt.GOLD, a1), Color(Gilt.GOLD, a1), Color(Gilt.GOLD, a0)]))
+
+
+## The cost in gold (owner, 8 Dec 2026): a small coins icon and the amount; dimmed with its row.
+class GoldCost extends HBoxContainer:
+	var dim := false:
+		set(v):
+			dim = v
+			modulate.a = 0.45 if dim else 1.0
+
+	func _init(gold: int) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_theme_constant_override("separation", 5)
+		var ic := Gilt.icon_rect("gem", 13.0, Gilt.GOLD)
+		ic.name = "Coin"
+		add_child(ic)
+		var l := Gilt.heading(str(maxi(gold, 0)), 14, Gilt.GOLD_L, 1.0, false)
+		l.name = "Gold"
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(l)
+		custom_minimum_size = get_combined_minimum_size()
 
 
 ## The cost: `n` small gold diamonds (8 px, 6 px apart).

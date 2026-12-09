@@ -9,6 +9,7 @@ const DIR := "user://test_saves_fb1208_draft"
 ## The series header before (the 132 px dial, 16 / 14 px row padding).
 const OLD_DIAL := 132.0
 const OLD_ROW_PAD_Y := 14.0
+const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
 
 
 func before_test() -> void:
@@ -32,8 +33,9 @@ func _find(gs: GameScreen, n: String) -> Node:
 	return gs.overlays.overlay_box.find_child(n, true, false)
 
 
-## A draft screen after `picks` picks (-1: every pick made). Returns [host, gs].
-func _draft(picks: int) -> Array:
+## A draft screen after `picks` picks (-1: every pick made), with the default basic unit chosen when
+## `choose_basic` (owner, 8 Dec 2026: the basic starts unchosen). Returns [host, gs].
+func _draft(picks: int, choose_basic: bool = false) -> Array:
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
 	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"], "mode": "local"})
@@ -46,6 +48,8 @@ func _draft(picks: int) -> Array:
 	while not host.series.draft_complete(0) and guard < 80 and (picks < 0 or guard < picks):
 		host.handle(0, {"t": "draft_pick", "index": 0})
 		guard += 1
+	if choose_basic:
+		host.handle(0, DraftHelper.default_basic_cmd())
 	await _settle()
 	gs.overlays.refresh()
 	await _settle()
@@ -54,7 +58,7 @@ func _draft(picks: int) -> Array:
 
 func test_finished_draft_shows_the_basic_unit_and_bonus_card_large_in_the_centre() -> void:
 	# Arrange / Act
-	var r := await _draft(-1)
+	var r := await _draft(-1, true)
 	var gs: GameScreen = r[1]
 	# Assert: both tools in the centre pane, large, inside the centre column; none left in the left panel
 	var pane := _find(gs, "DraftComplete") as Control
@@ -74,6 +78,23 @@ func test_finished_draft_shows_the_basic_unit_and_bonus_card_large_in_the_centre
 	assert_object(left.find_child("BasicCard", true, false)).is_null()
 	assert_object(pane.find_child("ConfirmSelections", true, false)).is_not_null()
 
+
+func test_finished_draft_without_a_basic_shows_an_empty_large_slot_and_choose_in_the_centre() -> void:
+	# Arrange / Act: owner, 8 Dec 2026 - every card drafted, no basic unit chosen yet.
+	var r := await _draft(-1)
+	var gs: GameScreen = r[1]
+	# Assert: the basic column holds an empty slot (the card's size) and Choose; the deck cannot be confirmed.
+	var pane := _find(gs, "DraftComplete") as Control
+	assert_object(pane).is_not_null()
+	var col := pane.find_child("DraftBasic", true, false) as Control
+	assert_object(col).is_not_null()
+	var slot := col.find_child("BasicSlot", true, false) as Control
+	assert_object(slot).is_not_null()
+	assert_vector(slot.size).is_equal(DeckSelectView.TOOLS_CARD)
+	assert_object(col.find_child("ChooseBasic", true, false)).is_not_null()
+	assert_object(col.find_child("BasicCard", true, false)).is_null()
+	assert_object(col.find_child("ChangeBasicComplete", true, false)).is_null()
+	assert_bool((pane.find_child("ConfirmSelections", true, false) as BaseButton).disabled).is_true()
 
 func test_finished_draft_keeps_your_draft_at_the_right_with_the_charts_behind_the_button() -> void:
 	# Arrange
