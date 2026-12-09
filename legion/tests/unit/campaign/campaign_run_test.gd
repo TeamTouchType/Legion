@@ -150,14 +150,15 @@ func test_a_won_fight_pays_its_gold_offers_a_card_of_the_beaten_deck_and_keeps_t
 	assert_str(s.stage).is_equal(Series.STAGE_REWARDS)
 	var r: Dictionary = s.rewards[0]
 	assert_int(int(r["left"])).is_equal(200)
-	assert_str(String(r["pending_kind"])).is_equal("draft")
+	# Owner, 9 Dec 2026, batch 4: nothing is forced; Claim reward (free) offers the beaten deck's cards.
+	assert_str(String(r["pending_kind"])).is_equal("")
 	var enemy: Array = cfg["campaign_room"]["decks"][1]
-	for c in r["offer"]:
+	for c in r["spoils"]:
 		assert_bool(int(c) in enemy).is_true()
-	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 0})).is_equal("Pick one of the offered cards first.")
-	var took: int = r["offer"][0]
-	assert_str(s.submit(0, {"t": "reward_add", "index": 0})).is_empty()
-	# Only Draft a card and Remove a card, 100 gold each.
+	var took: int = r["spoils"][0]
+	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_empty()
+	assert_int(int(s.rewards[0]["left"])).is_equal(200)
+	# Then only Draft a card and Remove a card, 100 gold each.
 	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 0})).is_equal("That reward is not offered here.")
 	assert_str(s.submit(0, {"t": "reward_remove", "deck_index": 0})).is_empty()
 	assert_int(int(s.rewards[0]["left"])).is_equal(100)
@@ -313,3 +314,41 @@ func test_a_normal_draft_starts_with_no_basic_unit_and_cannot_be_confirmed_witho
 	assert_str(s.submit(0, {"t": "draft_confirm"})).is_equal("Choose your basic unit first.")
 	s.submit(0, {"t": "draft_basic", "basic_type": "Water", "basic_race": "Mage"})
 	assert_str(s.submit(0, {"t": "draft_confirm"})).is_empty()
+
+
+## Owner, 9 Dec 2026, batch 4: elites start at 80 HP and bosses at 120; regular fights at 60.
+func test_elites_start_at_80_hp_and_bosses_at_120() -> void:
+	var run := CampaignRun.create("HPCHECKS")
+	var want := {"combat": 60, "elite": 80, "boss": 120}
+	var seen := {}
+	for rm in run.map["rooms"]:
+		var id := int(rm["id"])
+		var kind := String(rm["kind"])
+		if not want.has(kind) or seen.has(kind):
+			continue
+		seen[kind] = true
+		var cfg := run.series_config(kind, id)
+		assert_int(int(cfg["campaign_room"]["enemy_hp"])).is_equal(int(want[kind]))
+		var s := Series.new()
+		s.setup(cfg)
+		assert_int(int(s.game.players[1]["hp"])).override_failure_message(kind).is_equal(int(want[kind]))
+		assert_int(int(s.game.players[0]["hp"])).is_equal(run.hp)
+	assert_int(seen.size()).is_equal(3)
+
+
+## Owner, 9 Dec 2026, batch 4: every map has 3-5 rests, 4-6 ? rooms and 4-6 elites, and two elites or two rests
+## still never follow each other.
+func test_maps_hold_3_to_5_rests_and_4_to_6_unknowns_and_elites() -> void:
+	for i in 40:
+		var run := CampaignRun.create("CNT%05d" % i)
+		var c := {"rest": 0, "unknown": 0, "elite": 0}
+		for r in run.map["rooms"]:
+			var k := String(r["kind"])
+			if c.has(k):
+				c[k] += 1
+			if k in ["elite", "rest"]:
+				for to in r["links"]:
+					assert_str(String(run.room(int(to))["kind"])).is_not_equal(k)
+		assert_int(c["rest"]).is_between(3, 5)
+		assert_int(c["unknown"]).is_between(4, 6)
+		assert_int(c["elite"]).is_between(4, 6)

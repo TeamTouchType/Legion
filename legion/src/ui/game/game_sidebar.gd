@@ -156,7 +156,7 @@ func build() -> void:
 	phase_btn.name = "PhaseButton"
 	phase_btn.custom_minimum_size = Vector2(0, 52)
 	phase_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	phase_btn.pressed.connect(func(): gs.send({"t": "next_phase"}))
+	phase_btn.pressed.connect(func(): gs.request_next_phase())
 	brow.add_child(phase_btn)
 	blocked_rim = BlockedRim.new()
 	phase_btn.add_child(blocked_rim)
@@ -289,7 +289,7 @@ func render_turnbar() -> void:
 			tip = a["reason"]
 	var blocked := battle_blocked_now(mv, label)
 	pips.battle_blocked = blocked
-	blocked_rim.visible = blocked and String(mv["phase"]) == "main1"
+	blocked_rim.visible = blocked and String(mv["phase"]) == "main1" and int(mv["active"]) == gs.me() and not gs.is_spectator()
 	blocked_rim.queue_redraw()
 	var chip := ""
 	var chip_mine := false
@@ -390,8 +390,12 @@ func turn_eyebrow_text(active: int) -> String:
 ## FB-11: true while the local player's own turn skips its Battle Phase (Instant Gratification). Read
 ## from the view's `battle_blocked` when the authority sends it, else from the Setup Phase's next_phase
 ## label (`next_label`: "Go to Recovery" after turn 1 only when the Battle Phase is blocked), and kept
-## for the rest of that turn (its Recovery Phase). Never for a spectator or the opponent's turn.
+## for the rest of that turn (its Recovery Phase). Never for a spectator or the opponent's turn, except the game's
+## first turn (owner, 9 Dec 2026, batch 4): it never has a Battle Phase, so its Battle capsule is crossed out for
+## everyone watching.
 func battle_blocked_now(mv: Dictionary, next_label: String) -> bool:
+	if not mv.is_empty() and bool(mv.get("first_turn", false)):
+		return true
 	if gs.is_spectator() or mv.is_empty() or int(mv.get("active", -1)) != gs.me():
 		return false
 	var key := "%s:%d:%d" % [str(gs.view.get("game_no", "")), int(mv.get("turn", 0)), int(mv["active"])]

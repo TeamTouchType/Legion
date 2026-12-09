@@ -33,6 +33,12 @@ const CLIMAX := {"fusion": 1.45, "arcane": 1.95, "spirit": 1.4}
 ## charge_cue() starts it CLIMAX - CHARGE_PEAK into the build so the crest meets the impact, then it lets go
 ## under fusion_impact.
 const CHARGE_PEAK := {"fusion": 0.93}
+## Owner, 9 Dec 2026, batch 4 ("currently it takes too long to start making a sound ... a wobbly magical effect that
+## matches the buildup in length"): a Fusion's build also plays fusion_buildup.wav from its first moment: two ElevenLabs
+## "cartoon magic power-up riser" takes added together (the owner's pick, production/audio-staging/fusion_buildup p1 +
+## p4), BUILDUP_LEN s, so it ends on the climax under the charge cue's crest.
+const SOUND_BUILDUP := {"fusion": "fusion_buildup"}
+const BUILDUP_LEN := 1.41
 ## O8: spiral turns of a Fusion material per second of its spiral (never fewer than the old 1.15 turns): a
 ## little slower than the old 1.6 turns a second, so the longer build reads as heavier, not busier.
 const SPIRAL_TURNS_PER_S := 1.25
@@ -102,6 +108,14 @@ static func charge_delay(kind: String, scale: float = 1.0) -> float:
 
 ## The charge cue of `kind` at `scale` (FxPlayer.cue_start): (real seconds to wait, seconds into the cue
 ## to start from). Kinds without a timed charge cue start it at once from its beginning.
+## The build-up layer of `kind` at `scale` (FxPlayer.cue_start): its end on the climax, the file's start skipped when
+## the build is shorter than it (sped up). Vector2.ZERO for a kind without one.
+static func buildup_cue(kind: String, scale: float = 1.0) -> Vector2:
+	if not SOUND_BUILDUP.has(kind):
+		return Vector2.ZERO
+	return FxPlayer.cue_start(float(CLIMAX.get(kind, 0.8)), BUILDUP_LEN, scale)
+
+
 static func charge_cue(kind: String, scale: float = 1.0) -> Vector2:
 	if not CHARGE_PEAK.has(kind):
 		return Vector2.ZERO
@@ -178,6 +192,8 @@ func play(kind: String, p: int, slot: int, mats: Array, summon_e: Dictionary, pr
 		_fx.cue_at(String(SOUND_FULL[kind]), full_cue(kind, _fx.time_scale()), 0.0)
 	else:
 		_fx.cue_at(String(SOUND_CHARGE[kind]), charge_cue(kind, _fx.time_scale()), -2.0)
+		if SOUND_BUILDUP.has(kind):
+			_fx.cue_at(String(SOUND_BUILDUP[kind]), buildup_cue(kind, _fx.time_scale()), -1.0)
 	_fx.vignette(0.78, VIGNETTE_IN, climax + VIGNETTE_PAST, vignette_out(kind))
 	# The drawn magic: on the table, under the card in flight.
 	var art := FxSummonArt.new()

@@ -290,6 +290,8 @@ func _setup_campaign(c: Dictionary) -> void:
 			first_player = rng.randi_range(0, 1)
 			_start_game()
 			game.players[0]["hp"] = campaign_hp
+			if c.has("enemy_hp"):
+				game.players[1]["hp"] = int(c["enemy_hp"])   # elites 80, bosses 120 (owner, 9 Dec 2026, batch 4)
 		"rest":
 			var dk2: Array = c.get("decks", [[], []])
 			var ups2: Array = c.get("upgrades", [[], []])
@@ -345,6 +347,8 @@ static func campaign_reward_of(t: String) -> String:
 		return ""
 	if t == "reward_type":
 		return "draft"
+	if t == "reward_claim":
+		return "claim"
 	return String(REWARD_COST_KEYS.get(t, t))
 
 
@@ -924,12 +928,10 @@ func _campaign_game_over(w: int) -> void:
 	campaign_gold += int(campaign.get("earn", 0))
 	stage = STAGE_REWARDS
 	rewards[0] = _new_rewards(campaign_gold)
-	var spoils: Array = (campaign.get("spoils", []) as Array).map(func(i): return int(i))
-	if not spoils.is_empty():
-		rewards[0]["offer"] = spoils
-		rewards[0]["pending"] = true
-		rewards[0]["pending_kind"] = "draft"
-		rewards[0]["offer_type"] = "spoils"
+	# Claim reward (owner, 9 Dec 2026, batch 4): the beaten deck's cards (its main card in the middle) are a free
+	# reward of their own, listed first; the paid Draft a card and Remove a card sit beside it.
+	rewards[0]["spoils"] = (campaign.get("spoils", []) as Array).map(func(i): return int(i))
+	rewards[0]["spoils_taken"] = false
 	rewards[1] = _new_rewards(0)
 	rewards[1]["done"] = true
 	checkpoint.emit()
@@ -938,12 +940,19 @@ func _campaign_game_over(w: int) -> void:
 ## Implemented, non-basic cards of one reward type. "extra" (F03-11) is every Fusion, Arcane
 ## and Spirit card; the single categories still work for series saved before the change.
 static func reward_pool(cat: String) -> Array:
-	var cats: Array = EXTRA_CATEGORIES if cat == "extra" else [cat]
+	# "all" (campaign Draft a card, owner 9 Dec 2026, batch 4): the whole pool, every category.
+	var cats: Array = EXTRA_CATEGORIES if cat == "extra" else (["unit", "spell", "trap", "power"] + EXTRA_CATEGORIES if cat == "all" else [cat])
 	var pool := []
 	for d in CardDB.all():
 		if is_offerable(int(d["id"])) and d["category"] in cats:
 			pool.append(d["id"])
 	return pool
+
+
+## The Draft a card types offered here: a campaign drafts from the whole pool ("all"; owner, 9 Dec 2026, batch
+## 4), a series by category (REWARD_TYPES).
+func reward_types() -> Array:
+	return ["all"] if is_campaign() else REWARD_TYPES
 
 
 ## Draws the add-card offer for player p from the chosen type. L3: an Extra Deck offer is one
@@ -986,11 +995,22 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 		"reward_type":
 			# Draft a card: choosing the type spends the reward at once; one of the offered cards must be taken.
 			var cat: String = String(cmd.get("category", ""))
-			if not (cat in REWARD_TYPES) or reward_pool(cat).is_empty():
+			if not (cat in reward_types()) or reward_pool(cat).is_empty():
 				return "Choose a card type."
 			_new_add_offer(p, cat)
 			r["pending_kind"] = "draft"
 			r["offer_type"] = cat
+		"reward_claim":
+			# Claim reward: one of the beaten deck's cards, free, once.
+			var sp: Array = r.get("spoils", [])
+			if sp.is_empty() or bool(r.get("spoils_taken", false)):
+				return "There is no reward to claim."
+			var ci := int(cmd.get("index", -1))
+			if ci < 0 or ci >= sp.size():
+				return "Invalid card choice."
+			_append_card(p, int(sp[ci]))
+			r["taken"].append("Claimed %s" % CardDB.get_def(int(sp[ci]))["name"])
+			r["spoils_taken"] = true
 		"reward_add":
 			if kind != "draft":
 				return "Choose a card type first."
@@ -1283,7 +1303,7 @@ func view_for(p: int) -> Dictionary:
 		STAGE_REWARDS:
 			var r: Dictionary = rewards[p]
 			var types := []
-			for cat in REWARD_TYPES:
+			for cat in reward_types():
 				if not reward_pool(cat).is_empty():
 					types.append(cat)
 			var races := basic_races()
@@ -1298,6 +1318,8 @@ func view_for(p: int) -> Dictionary:
 				"upgrade_index": int(r.get("upgrade_index", -1))}
 			if is_campaign():
 				v["rewards"]["kinds"] = (campaign.get("rewards", []) as Array).duplicate()
+				v["rewards"]["spoils"] = (r.get("spoils", []) as Array).map(func(i): return card_summary(int(i)))
+				v["rewards"]["spoils_taken"] = bool(r.get("spoils_taken", false))
 				v["rewards"]["hp"] = campaign_hp
 				v["rewards"]["max_hp"] = int(campaign.get("max_hp", 60))
 				v["rewards"]["heal"] = int(campaign.get("heal", 30))

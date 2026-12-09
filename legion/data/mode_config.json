@@ -23,20 +23,22 @@
  "draft_bonus_note": "Owner 24 Nov 2026: once every card is drafted (before confirming) a player may add one of these cards (Fusion Configuration, Rune Stone) to the drafted Main Deck.",
  "fatigue_damage": 2,
  "fatigue_note": "CONFIRMED C-04: each draw that cannot be made (Draw and Spent empty) costs this much HP. Default value 2 is a proposal.",
- "gems": {"_note": "Gems (owner, 9 Dec 2026, batch 4): counted only for now (GemBank). Multiplayer pays per game, totalled at the end of the series; a campaign run pays per room, paid when the run ends (won or lost). Practice (versus bot) and the tutorial pay none.", "mp_win": 100, "mp_loss": 40, "combat": 50, "elite": 80, "boss": 250, "rest": 10, "unknown": 10},
+ "gems": {"_note": "Gems (owner, 9 Dec 2026, batch 4): counted only for now (GemBank). Multiplayer pays per game, totalled at the end of the series; a campaign run pays per room, paid when the run ends (won or lost), plus spare_gold_gems for each spare_gold_per gold left unspent then. Practice (versus bot) and the tutorial pay none.", "mp_win": 100, "mp_loss": 40, "combat": 50, "elite": 80, "boss": 250, "rest": 10, "unknown": 10, "spare_gold_per": 100, "spare_gold_gems": 10},
   "campaign": {
   "_note": "Single-player campaign (owner, 8 Dec 2026; design/campaign-mode.md). Gold is spent on rewards; HP carries between combats and never rises above max_hp. Every random choice of a run comes from its seed.",
   "max_hp": 60,
+  "enemy_hp": {"_note": "The enemy's starting HP by room (owner, 9 Dec 2026, batch 4: elites 80, bosses 120).", "combat": 60, "elite": 80, "boss": 120},
   "start_gold": 0,
   "draft": {"quota": {"unit": 1, "spell": 1, "trap": 1, "power": 1, "extra": 0}, "basic_copies": 4},
   "gold": {"combat": 200, "elite": 400, "unknown": 200},
-  "combat_rewards": ["draft", "remove"],
+  "combat_rewards": ["claim", "draft", "remove"],
   "rest_rewards": ["duplicate", "upgrade", "heal"],
   "reward_costs": {"draft": 100, "remove": 100, "duplicate": 200, "upgrade": 200, "heal": 300},
   "heal_share": 0.5,
   "spoils_offer": 3,
   "map": {"tiers": 12, "min_rooms": 2, "max_rooms": 4, "max_links": 3, "last_tier_max": 3,
    "weights": {"combat": 0.62, "unknown": 0.16, "elite": 0.11, "rest": 0.11},
-   "elite_from_tier": 3, "rest_from_tier": 3, "first_tier": "combat", "extra_link_chance": 0.35}
+   "elite_from_tier": 3, "rest_from_tier": 3,
+   "counts": {"_note": "Rooms of each kind on a map, [min, max] (owner, 9 Dec 2026, batch 4: rests 3-5, ? rooms and elites a little more).", "rest": [3, 5], "unknown": [4, 6], "elite": [4, 6]}, "first_tier": "combat", "extra_link_chance": 0.35}
  }
 }

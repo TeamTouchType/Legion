@@ -12,6 +12,9 @@ const DEF_BOTTOM := Color("1b3a5a")
 ## Value colour while previewing, and the "lowered" colour of values, markers and tags.
 const PREVIEW_TEXT := Color("eafcff")
 const LOWERED := Color("ff8a84")
+## A previewed value that type advantage raised (owner, 9 Dec 2026, batch 4: "a more obvious colour if it is
+## changed"): a vivid green, so the changed number stands out from the plain preview's near-white.
+const BOOSTED := Color("7dff9a")
 ## Depth (base units) of the gilded setting inside the badge outline (H17).
 const RIM := 2.1
 ## Dark outline (base units) around the rim, so the badge reads on light art.
@@ -68,7 +71,7 @@ static func draw(pt: CardPainter, slot_rect: Rect2, is_atk: bool, fs_max: float)
 	var shown_v = value
 	if previewing:
 		shown_v = pt.pv_value
-		tcol = PREVIEW_TEXT
+		tcol = PREVIEW_TEXT if pt.pv_bonus == 0 else (BOOSTED if pt.pv_bonus > 0 else LOWERED)
 	else:
 		mod = trend(view, is_atk)
 		if mod > 0:
@@ -131,18 +134,19 @@ static func _preview_decor(pt: CardPainter, rect: Rect2, is_atk: bool) -> void:
 		return
 	var up := pt.pv_bonus > 0
 	var font := UIStyle.font_bold()
-	var fs := maxi(11, pt.fs(11.5))
+	# Batch 4 (owner): the tag is larger (was 11.5 / 14 base units) and sits a little higher over the badge.
+	var fs := maxi(15, pt.fs(17.0))
 	var minus := "−" if font.has_char(0x2212) else "-"
 	var tag := "%s%d" % ["+" if up else minus, absi(pt.pv_bonus)]
 	var tw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var ph := maxf(15.0, 14.0 * s)
+	var ph := maxf(21.0, 21.0 * s)
 	var pw := tw + ph * 1.0
-	var pc := Vector2(c.x, rect.position.y - 2.0 * s)
+	var pc := Vector2(c.x, rect.position.y - 6.0 * s)
 	var pr := Rect2(pc - Vector2(pw / 2.0, ph / 2.0), Vector2(pw, ph))
 	pt.round_rect(pr, Color(0.03, 0.12, 0.16, 0.96), ph / 2.0, UIStyle.PREVIEW, maxf(1.0, s))
 	var m := Vector2(pr.position.x + ph * 0.55, pc.y)
 	var a := ph * 0.2
-	var tc := UIStyle.GOOD if up else LOWERED
+	var tc := BOOSTED if up else LOWERED
 	if up:
 		ci.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -a), m + Vector2(a, a), m + Vector2(-a, a)]), tc)
 	else:

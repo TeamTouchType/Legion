@@ -76,6 +76,8 @@ func _step() -> void:
 			await _wait_for_animations()
 			# Bot v2: what it remembers of the opponent's deck from earlier games of the series.
 			brain.memory = s.seen_cards[seat].duplicate()
+			# Campaign enemies prioritise their deck's main card (owner, 9 Dec 2026, batch 4).
+			brain.star_card = int(s.campaign.get("enemy_main", -1)) if s.is_campaign() and seat == 1 else -1
 			var t0 := Time.get_ticks_msec()
 			cmd = await _think(m)
 			if cmd.is_empty():

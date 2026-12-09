@@ -195,3 +195,23 @@ func test_pile_viewers_have_no_hint_line() -> void:
 	assert_bool(list_hint_visible).is_false()
 	assert_str(gs.inspect.browser._hint_label.text).is_equal("")
 	gs.inspect.close_all()
+
+
+## Owner, 9 Dec 2026, batch 4: the end of a draft series offers Save deck beside Main menu; a starter series does not.
+func test_batch4_draft_series_result_offers_save_deck() -> void:
+	var s := _series("draft")
+	s.decks[0] = [1, 1, 2, 3]
+	s.stage = Series.STAGE_OVER
+	s.scores = [1, 0]
+	var gs := await _screen(_host(s))
+	assert_str(String(gs.view["stage"])).is_equal("over")
+	var save := gs.overlays.overlay_box.find_child("SaveDeck", true, false) as SaveDeckButton
+	assert_object(save).is_not_null()
+	assert_array(save.cards).contains_exactly_in_any_order([1, 1, 2, 3])
+	assert_str(String(save.get_parent().get_child(save.get_index() + 1).name)).is_equal("BackToMenu")
+	var plain := _series()
+	plain.decks[0] = [1, 2]
+	plain.stage = Series.STAGE_OVER
+	plain.scores = [1, 0]
+	var gs2 := await _screen(_host(plain))
+	assert_object(gs2.overlays.overlay_box.find_child("SaveDeck", true, false)).is_null()

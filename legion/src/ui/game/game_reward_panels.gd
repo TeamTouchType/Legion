@@ -52,6 +52,7 @@ const COMPACT_H := 820.0
 ## The rewards in list order: [key, name, Lucide icon]. Owner 3 Dec 2026 (FB-12): Draft, Remove, Duplicate,
 ## Upgrade, Add; then the basic-unit rewards (BASIC_REWARDS) under their own section.
 const REWARDS := [
+	["claim", "Claim reward", "gift"],
 	["draft", "Draft a card", "layers"],
 	["remove", "Remove a card", "scissors"],
 	["duplicate", "Duplicate a card", "copy"],
@@ -62,12 +63,15 @@ const REWARDS := [
 	["heal", "Heal", "heart"],
 ]
 const BASIC_REWARDS := ["basic", "extra_basic"]
+## Rewards only a campaign room offers: Claim reward (a won fight) and Heal (a rest).
+const CAMPAIGN_ONLY := ["claim", "heal"]
 ## Costs used when the view carries none (an older host): the spec's defaults (FB-8: add 4, upgrade 2).
 const DEFAULT_COSTS := Series.REWARD_COST_DEFAULTS
 ## Reward colours (owner, 24 Nov: Draft green, Add yellowish, Duplicate blue, Upgrade dark grey with light
 ## text, Remove red, Change basics and Add basic two greys): [fill top, fill bottom, rim, text]. The Gilt
 ## rows are dark and gold; the reward's colour lives on in its glyph (the rim) and its chosen-reward chip.
 const PALETTE := {
+	"claim": [Color("8a6a2a"), Color("5f4718"), Color("e8c472"), Color("fff6e0")],
 	"draft": [Color("2e6b40"), Color("1f4a2c"), Color("6fd38a"), Color("eef7ee")],
 	"add": [Color("a07a1e"), Color("715412"), Color("f0cf7a"), Color("fff8e8")],
 	"duplicate": [Color("2d62ad"), Color("1f467f"), Color("7db4ff"), Color("eef4ff")],
@@ -124,6 +128,7 @@ var _browser_sig: int = 0
 var _confirm: GiltButton
 var _grid_cells: Dictionary = {}
 var _offer_shown_sig := 0
+var _claim_shown_sig := 0
 
 
 func _init(screen: GameScreen) -> void:
@@ -134,6 +139,8 @@ func _init(screen: GameScreen) -> void:
 
 ## Cost of reward `key` in rewards view `r` (its `costs`, else DEFAULT_COSTS).
 static func cost_of(key: String, r: Dictionary) -> int:
+	if key == "claim":
+		return 0                 # Claim reward is free (owner, 9 Dec 2026, batch 4): no cost shown
 	var costs: Dictionary = r.get("costs", {})
 	return int(costs.get(key, DEFAULT_COSTS.get(key, 1)))
 
@@ -151,19 +158,20 @@ static func pending_kind(r: Dictionary) -> String:
 	return "draft" if bool(r.get("pending", false)) else ""
 
 
-## The rewards listed for view `r`, in list order: a campaign room's own (`kinds`: a fight Draft and Remove, a
-## rest Duplicate, Upgrade and Heal), else every reward but Heal (campaign only).
+## The rewards listed for view `r`, in list order: a campaign room's own (`kinds`: a fight Claim reward, Draft and
+## Remove, a rest Duplicate, Upgrade and Heal), else every reward but the campaign's own (CAMPAIGN_ONLY).
 static func rewards_shown(r: Dictionary) -> Array:
 	if r.has("kinds"):
 		var kinds: Array = r["kinds"]
 		return REWARDS.filter(func(rw): return String(rw[0]) in kinds)
-	return REWARDS.filter(func(rw): return String(rw[0]) != "heal")
+	return REWARDS.filter(func(rw): return not (String(rw[0]) in CAMPAIGN_ONLY))
 
 
 ## True when reward `key` has something to apply to in deck `deck` (card summaries) for view `r`.
 static func applicable(key: String, r: Dictionary, deck: Array) -> bool:
 	match key:
 		"heal": return int(r.get("hp", 0)) < int(r.get("max_hp", 0))
+		"claim": return not (r.get("spoils", []) as Array).is_empty() and not bool(r.get("spoils_taken", false))
 		"draft": return not (r.get("types", []) as Array).is_empty()
 		"add": return v2(r) and not (r.get("choose_ids", []) as Array).is_empty()
 		"duplicate": return v2(r) and not deck.is_empty()
@@ -182,6 +190,17 @@ static func applicable(key: String, r: Dictionary, deck: Array) -> bool:
 ## True when reward `key` can be taken now: affordable, applicable and no offer pending.
 static func available(key: String, r: Dictionary, deck: Array) -> bool:
 	return pending_kind(r) == "" and cost_of(key, r) <= int(r.get("left", 0)) and applicable(key, r, deck)
+
+
+## True when a campaign room's rewards have nothing left to take (owner, 9 Dec 2026, batch 4: the last gold spent):
+## the screen then shows the finished rewards, as a series does once its points are spent, with Continue.
+static func nothing_left(r: Dictionary, deck: Array) -> bool:
+	if not r.has("kinds") or bool(r.get("done", false)) or pending_kind(r) != "":
+		return false
+	for rw in rewards_shown(r):
+		if available(String(rw[0]), r, deck):
+			return false
+	return true
 
 
 ## The reward the centre shows: the pending offer's, else `want` when it can be taken, else the first
@@ -248,7 +267,7 @@ static func card_view(c: Dictionary, ups: Array = []) -> Dictionary:
 ## What one entry of the view's `taken` list is: {kind, verb, detail, icon, color}.
 static func reward_kind(text: String) -> Dictionary:
 	var kinds := [["Added another ", "extra_basic"], ["Drafted ", "draft"], ["Added ", "add"], ["Duplicated ", "duplicate"],
-		["Upgraded ", "upgrade"], ["Removed ", "remove"], ["Changed ", "basic"]]
+		["Upgraded ", "upgrade"], ["Removed ", "remove"], ["Changed ", "basic"], ["Claimed ", "claim"]]
 	for k in kinds:
 		var pre := String(k[0])
 		if text.begins_with(pre):
@@ -332,7 +351,8 @@ func render() -> bool:
 	var intro: bool = game_no != _revealed_game and r["taken"].is_empty() and pending_kind(r) == "" and not bool(r["done"])
 	_revealed_game = game_no
 	var was := mode
-	mode = effective_mode(mode, r, deck) if not bool(r["done"]) else ""
+	var finished := bool(r["done"]) or nothing_left(r, deck)
+	mode = effective_mode(mode, r, deck) if not finished else ""
 	if mode != was:
 		_reset_choices()
 	ov.overlay.top_bar.visible = true
@@ -351,7 +371,7 @@ func render() -> bool:
 	centre.add_theme_constant_override("separation", 14)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ov.overlay_box.add_child(centre)
-	var title := "Rewards chosen" if bool(r["done"]) else _centre_title(r)
+	var title := "Rewards chosen" if finished else _centre_title(r)
 	# Campaign (owner, 8 Dec 2026): a room, not a series: "Victory" over the title (nothing after a rest), no score.
 	var campaign := String(gs.view.get("mode", "")) == "campaign"
 	var eyebrow := ("Victory" if not (gs.view.get("history", []) as Array).is_empty() else "") if campaign else ov.last_game_line()
@@ -365,8 +385,11 @@ func render() -> bool:
 	var pk := pending_kind(r)
 	if bool(r["done"]):
 		content = _done_pane(r)
+	elif finished:
+		content = _spent_pane()
 	else:
 		match mode:
+			"claim": content = _claim_pane(r)
 			"draft": content = _offer_pane(r) if pk == "draft" else _draft_banners(r)
 			"add": content = _add_pane(r)
 			"duplicate": content = _deck_pane("duplicate", deck, r)
@@ -380,7 +403,7 @@ func render() -> bool:
 		pane.add_child(content)
 		# The lists fill the centre; the other rewards keep their own height and the footer follows them
 		# (reward-screen.png: the footer sits just under the banners).
-		if not (mode in ["add", "duplicate", "remove"] or (mode == "upgrade" and pk != "upgrade")) and not bool(r["done"]):
+		if not (mode in ["add", "duplicate", "remove"] or (mode == "upgrade" and pk != "upgrade")) and not finished:
 			pane.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			pane.custom_minimum_size.y = content.get_combined_minimum_size().y
 		if _fresh_panel and not UIStyle.reduce_motion and gs.is_inside_tree() and pk != "draft":
@@ -407,9 +430,11 @@ func _centre_title(r: Dictionary) -> String:
 		return "Choose an upgrade"
 	if pending_kind(r) == "draft":
 		var cat := String(r.get("offer_type", ""))
-		if cat == "spoils":
-			return "Choose a card"            # campaign: a card of the beaten deck
+		if cat == "spoils" or cat == "all":
+			return "Choose a card"            # campaign: a card of the beaten deck, or of the whole pool
 		return DeckSelectView.offer_title(String(UIStyle.CATEGORY_NAMES.get(cat, cat.capitalize()))) if cat != "" else "Choose a card"
+	if mode == "claim":
+		return "Choose a card"
 	return title_of(mode) if mode != "" else "Rewards"
 
 
@@ -711,7 +736,21 @@ func _footer(r: Dictionary) -> Control:
 	h.add_theme_constant_override("separation", 14)
 	if gs.view.has("deck"):
 		h.add_child(view_deck_button())
-	if not bool(r["done"]):
+	if r.has("kinds") and not bool(r["done"]):
+		# Campaign (owner, 9 Dec 2026, batch 4): the run's map, read-only, with a button back to these rewards.
+		var mp := GiltButton.new("View map", "secondary", "map")
+		mp.name = "ViewMapButton"
+		mp.custom_minimum_size = Vector2(FOOTER_BUTTON_W, FOOTER_BUTTON_H)
+		mp.pressed.connect(func(): gs.view_map_requested.emit())
+		h.add_child(mp)
+	if not bool(r["done"]) and nothing_left(r, _deck()):
+		# Nothing left to take (a campaign room): Continue leaves for the map.
+		var go := GiltButton.new("Continue", "primary")
+		go.name = "FinishRewards"
+		go.custom_minimum_size = Vector2(FOOTER_BUTTON_W, FOOTER_BUTTON_H)
+		go.pressed.connect(func(): gs.send({"t": "reward_finish"}))
+		h.add_child(go)
+	elif not bool(r["done"]):
 		var fin := GiltButton.new("Finish" if not r["taken"].is_empty() else "Skip", "secondary", "skip-forward")
 		fin.name = "FinishRewards"
 		fin.custom_minimum_size.y = FOOTER_BUTTON_H
@@ -809,7 +848,7 @@ func _draft_banners(r: Dictionary) -> Control:
 	var can := available("draft", r, _deck())
 	for cat in types:
 		var key := String(cat)
-		var b := CategoryBanner.new(key, String(UIStyle.CATEGORY_NAMES.get(key, key.capitalize())), offers)
+		var b := CategoryBanner.new(key, "All cards" if key == "all" else String(UIStyle.CATEGORY_NAMES.get(key, key.capitalize())), offers)
 		b.name = "Type_" + key
 		b.picked.connect(func(): draft_category(key, banners))
 		b.activated.connect(func(): draft_category(key, banners))
@@ -892,6 +931,62 @@ func _offer_pane(r: Dictionary) -> Control:
 				if is_instance_valid(offer):
 					offer.reveal(0.0), CONNECT_ONE_SHOT)
 	return pad
+
+
+## Claim reward (campaign fights; owner, 9 Dec 2026, batch 4): the beaten deck's cards, its main card in the middle,
+## in the Draft a card offer's layout. A click claims one for free (the others fold away first).
+func _claim_pane(r: Dictionary) -> Control:
+	var pad := MarginContainer.new()
+	pad.name = "ClaimPane"
+	pad.add_theme_constant_override("margin_top", int(BANNER_TOP - SpoilsOffer.HALO_PAD))
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var views: Array = []
+	for c in r.get("spoils", []):
+		views.append(card_view(c))
+	var offer := SpoilsOffer.new(views)
+	offer.name = "ClaimOffer"
+	offer.v_align = 0.0
+	offer.custom_minimum_size.y = CategoryBanner.H + SpoilsOffer.HALO_PAD
+	pad.add_child(offer)
+	for i in offer.cards.size():
+		var cw: CardWidget = offer.cards[i]
+		cw.set_meta("reward_claim", i)
+		cw.right_pressed.connect(gs.inspect.inspect_widget)
+	offer.card_claimed.connect(func(i: int): claim_card(i, offer))
+	var sig := hash(r.get("spoils", []).map(func(c): return int(c.get("id", -1))))
+	if sig != _claim_shown_sig:
+		_claim_shown_sig = sig
+		for cw in offer.cards:
+			(cw as CardWidget).modulate.a = 0.0 if not UIStyle.reduce_motion else 1.0
+		if gs.is_inside_tree():
+			gs.get_tree().process_frame.connect(func():
+				if is_instance_valid(offer):
+					offer.reveal(0.0), CONNECT_ONE_SHOT)
+	return pad
+
+
+## Claims card `idx` of Claim reward (once): the gem-set sound, the other cards fold away, then reward_claim.
+## Returns true when the claim was started.
+func claim_card(idx: int, offer: SpoilsOffer = null) -> bool:
+	var r: Dictionary = gs.view.get("rewards", {})
+	if _taking or not available("claim", r, _deck()) or idx < 0 or idx >= (r.get("spoils", []) as Array).size():
+		return false
+	Sfx.play("reward_pick")
+	if UIStyle.reduce_motion or not gs.is_inside_tree() or offer == null or not is_instance_valid(offer):
+		gs.send({"t": "reward_claim", "index": idx})
+		return true
+	offer.fold_others(idx, UIStyle.dur(COLLAPSE_TIME))
+	_taking = true
+	_after(UIStyle.dur(COLLAPSE_TIME), func():
+		_taking = false
+		if not is_instance_valid(gs) or not gs.is_inside_tree():
+			return
+		var now: Dictionary = gs.view.get("rewards", {})
+		if String(gs.view.get("stage", "")) == Series.STAGE_REWARDS and available("claim", now, _deck()):
+			gs.send({"t": "reward_claim", "index": idx})
+		_fresh_panel = true
+		gs.overlays.render())
+	return true
 
 
 ## Card `idx` of offer `sig` was claimed: the other cards fade away and the take is sent once they have
@@ -1526,6 +1621,19 @@ func _done_pane(r: Dictionary) -> Control:
 	var wait := WaitingDots.new("Starting soon" if r["opponent_done"] else "Waiting for your opponent", 20)
 	wait.name = "WaitingLine"
 	v.add_child(wait)
+	return v
+
+
+## Rewards chosen in a campaign room with nothing left to take: the online series' finished screen (the turning
+## rune) without its waiting line; the chosen cards are in the right panel and Continue is in the footer.
+func _spent_pane() -> Control:
+	var v := VBoxContainer.new()
+	v.name = "RewardsSpent"
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 22)
+	var rune := WaitPlate.Rune.new()
+	rune.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(rune)
 	return v
 
 

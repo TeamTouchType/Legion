@@ -1,5 +1,7 @@
 class_name DeckCompositionCharts
 extends Control
+## The gap above and below the inline block's rule (inline_block).
+const INLINE_GAP := 12
 ## A deck's composition as four small bar charts (owner feedback 7 Dec 2026, DL2; replaces the 6 Dec
 ## DeckStats chips): COST (copies per AP cost, with the average AP cost at the right of its caption), TYPES,
 ## RACES and CATEGORIES (copies per Type, race and card category the deck holds; a Basic unit counts as a
@@ -309,3 +311,25 @@ func _icon(kind: String, key: String) -> Texture2D:
 			return CardIcons.race(key)
 		_:
 			return CardIcons.category(key)
+
+
+## The charts inline in a panel's content (owner, 9 Dec 2026, batch 4: "instead of it being a popup it should appear
+## inline with the content of the panel"): a VBoxContainer named `node_name` holding `charts` and a Gilt rule under
+## them, set above the panel's cards so the cards flow on below; hidden until the chart button shows it.
+static func inline_block(charts: DeckCompositionCharts, node_name: String = "StatsOverlay") -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.name = node_name
+	box.add_theme_constant_override("separation", INLINE_GAP)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.visible = false
+	charts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(charts)
+	var rule := GiltRule.new()
+	rule.name = "ChartsRule"
+	box.add_child(rule)
+	var after := Control.new()
+	after.custom_minimum_size.y = INLINE_GAP
+	after.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(after)
+	return box

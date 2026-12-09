@@ -169,6 +169,11 @@ func _op_put_power(f: Dictionary, op: Dictionary) -> int:
 	var t := refs(f, op["target"])
 	if t.is_empty() or on_field(t[0]):
 		return R.CONT
+	# 2026-12-09 batch 4, Domain Tesseract - Dragon (246): "Both players cannot Set or activate Powers."
+	var why_dp := domain_lock_reason(int(f["ctl"]), "powers")
+	if why_dp != "":
+		add_log("%s cannot be activated (%s)." % [name_of(t[0]), why_dp])
+		return R.CONT
 	# Rewards v2: a Power placed by an effect is "played" too, so its play-time upgrades fire.
 	_splice(f, [{"op": "pick_slot", "zone": "power", "as": "pslot", "for": t[0]},
 		{"op": "place_power", "slot": "$pslot", "target": t[0]},
@@ -203,9 +208,14 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 	f["committed"] = true
 	_release_resolving_source(f)          # L19: the Spell/Trap doing the summoning leaves first
 	var p: int = f["ctl"]
+	# 2026-12-09 batch 4, Domain Tesseract - Earth (239): "If you Tribute an Earth Unit: gain +1 AP". The materials
+	# of one Summon are Tributed together, so the versions in play as it starts count for each of them.
+	var earth_ap := domain_tribute_ap(p, "Earth")
 	for m in refs(f, op["target"]):
 		if cannot_be_tributed(m):
 			continue                      # 2026-11-18: never offered as a material; never tributed either
+		if earth_ap > 0 and unit_type(m) == "Earth":
+			change_ap(p, earth_ap, " (an Earth unit tributed: Domain Tesseract - Earth)")
 		var from: String = cards[m]["zone"]
 		note("material", {"uid": m, "from": from})
 

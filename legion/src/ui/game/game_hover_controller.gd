@@ -307,9 +307,10 @@ func clear(quick: bool = false) -> void:
 		_refresh_details()
 
 
-## B4: the details panel follows the hover while nothing is selected.
+## B4: the details panel follows the hover while nothing is selected, and while I pick an effect's target (owner,
+## 9 Dec 2026, batch 4).
 func _refresh_details() -> void:
-	if gs.details != null and gs.selected_uid == -1:
+	if gs.details != null and (gs.selected_uid == -1 or gs.selection.board_targeting()):
 		gs.details.render()
 
 

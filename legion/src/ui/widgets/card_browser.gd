@@ -105,7 +105,7 @@ const SORT_OPTIONS := [["Sort", "index"], ["Name", "name"], ["Cost", "cost"], ["
 
 ## Height reserved under each card for the owner's footer content (0 = none).
 var footer_h: int = 0
-## Offer the sort selector (the Collection; the deck builder keeps catalogue order).
+## Offer the sort selector (the Collection and, owner 9 Dec 2026 batch 4, the deck builder).
 var with_sort: bool = false
 ## P batch B8: the sort the selector starts on (a SORT_OPTIONS key; set before build()). Clear filters leaves the
 ## sort as the player set it (owner, 9 Dec 2026, batch 4: it clears the filters and the search).
@@ -916,9 +916,9 @@ func _build_filters() -> void:
 		f.visible = false
 		f.changed.connect(refresh)
 		add_child(f)
-	# The visible row (owner, 9 Dec 2026, batch 4): Sort at the left, the search field, the Filters button (its
-	# popup holds every filter, owner D4) and Clear filters where Sort was. A browser without Sort (the deck
-	# builder) starts at the search field.
+	# The visible row (owner, 9 Dec 2026, batch 4): the search field, the Filters button (its popup holds every
+	# filter, owner D4) and Clear filters at the left; Sort aligned to the right (owner, later the same day: "the sort
+	# ... should be aligned to the right, not on the left with the filters").
 	_search_row = HFlowContainer.new()
 	_search_row.name = "SearchRow"
 	_search_row.add_theme_constant_override("h_separation", 14)
@@ -928,7 +928,12 @@ func _build_filters() -> void:
 	indent.name = "FilterRow"
 	indent.add_theme_constant_override("margin_left", CELL_PAD)
 	indent.add_theme_constant_override("margin_right", CELL_PAD)
-	indent.add_child(_search_row)
+	var line := HBoxContainer.new()
+	line.name = "FilterLine"
+	line.add_theme_constant_override("separation", 14)
+	_search_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(_search_row)
+	indent.add_child(line)
 	add_child(indent)
 	if with_sort:
 		sort_opt = OptionButton.new()
@@ -941,7 +946,8 @@ func _build_filters() -> void:
 		sort_opt.custom_minimum_size = Vector2(124, FILTER_H)
 		CollectionUi.style_option(sort_opt)
 		_style_sort(sort_opt)
-		_search_row.add_child(sort_opt)
+		sort_opt.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line.add_child(sort_opt)
 	_search_row.add_child(search)
 	var by_key := {"type": type_filter, "race": race_filter, "category": cat_filter, "cost": cost_filter}
 	if special_filter != null:

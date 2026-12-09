@@ -73,7 +73,7 @@ func handle_key(e: InputEventKey) -> bool:
 	if is_enter and mv["active"] == gs.me():
 		for a in mv.get("actions", []):
 			if a["t"] == "next_phase" and a["ok"]:
-				gs.send({"t": "next_phase"})
+				gs.request_next_phase()
 				return true
 	return false
 

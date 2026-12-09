@@ -216,10 +216,22 @@ func show_card_def(id: int) -> void:
 ## selected card stays shown while other cards are hovered (J4).
 func details_uid() -> int:
 	if gs.selected_uid != -1:
+		# Owner, 9 Dec 2026, batch 4: while picking the target of an effect, a hovered card's details show even though
+		# the card that triggered it is selected; off a card, the selected one comes back.
+		if picking_hover() != -1:
+			return picking_hover()
 		return gs.selected_uid
 	if pile_zone == "" and log_card.is_empty() and gs.hover != null and not gs.hover.hv.is_empty():
 		return int(gs.hover.hv.get("uid", -1))
 	return -1
+
+
+## The hovered card while I pick the target of an effect on the board (-1 otherwise, or when it is the selected card).
+func picking_hover() -> int:
+	if gs.selection == null or gs.hover == null or gs.hover.hv.is_empty() or not gs.selection.board_targeting():
+		return -1
+	var uid := int(gs.hover.hv.get("uid", -1))
+	return uid if uid != gs.selected_uid and not find_card(uid).is_empty() else -1
 
 
 ## Shows the current card's details (with the reasons its actions are unavailable). An open pile
@@ -613,7 +625,7 @@ func _pile_row(c: Dictionary) -> Control:
 		for e in buttons:
 			# 7 Dec 2026 (F8 follow-up): the action row's Gilt box (GameActionRow.ActionButton: dark box, thin
 			# gold line, a Lucide icon, the Cinzel label), so Summon Attack / Summon Defense read the same here.
-			var b := GameActionRow.ActionButton.new(String(e["label"]), String(e["kind"]), String(e.get("stance", "")))
+			var b := GameActionRow.ActionButton.new(String(e["label"]), String(e.get("icon_kind", e["kind"])), String(e.get("stance", "")))
 			b.custom_minimum_size = Vector2(GameActionRow.label_fit_width([String(e["label"])]), ROW_BUTTON_H)   # #92: 32 px, 8 px apart
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			if String(e["kind"]) == "fusion":
@@ -623,7 +635,11 @@ func _pile_row(c: Dictionary) -> Control:
 				b.add_child(CanActRim.new())
 			b.tooltip_text = String(e["full"])
 			b.set_meta("summon_kind", String(e["kind"]))
-			b.pressed.connect(e["run"])
+			if bool(e.get("disabled", false)):
+				b.disabled = true                  # e.g. "No free zone" (batch 4): shown, not pressable
+				b.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN
+			else:
+				b.pressed.connect(e["run"])
 			af.add_child(b)
 	return row
 
@@ -806,7 +822,8 @@ func _row_actions(uid: int) -> Array:
 	var out := []
 	for a in gs.action_row.actions_for_card(uid):
 		var act: Dictionary = a
-		out.append({"label": a["label"], "full": a.get("full", a["label"]), "kind": a["t"], "stance": String(a.get("stance", "")), "run": func():
+		out.append({"label": a["label"], "full": a.get("full", a["label"]), "kind": a["t"], "stance": String(a.get("stance", "")),
+			"disabled": not bool(a["ok"]), "icon_kind": String(a.get("icon_kind", a["t"])), "run": func():
 			close_pile()
 			gs.row_open = true
 			gs.action_row.run_action(uid, act)})
@@ -824,7 +841,8 @@ func extra_summons(uid: int) -> Array:
 	for a in gs.action_row.actions_for_card(uid):
 		if String(a["t"]) in ["arcane", "spirit"]:
 			var act: Dictionary = a
-			out.append({"label": a["label"], "full": a.get("full", a["label"]), "kind": a["t"], "stance": String(a.get("stance", "")), "run": func():
+			out.append({"label": a["label"], "full": a.get("full", a["label"]), "kind": a["t"], "stance": String(a.get("stance", "")),
+				"disabled": not bool(a["ok"]), "icon_kind": String(a.get("icon_kind", a["t"])), "run": func():
 				close_pile()
 				gs.row_open = true
 				gs.action_row.run_action(uid, act)})

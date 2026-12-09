@@ -80,7 +80,9 @@ var _desc_edit: DeckInlineEdit
 var _desc: DeckDescription
 ## The composition (D10, DL2): hidden until the chart button shows it over the deck's cards.
 var _stats: DeckCompositionCharts
-var _stats_box: GiltPanel
+var _stats_box: VBoxContainer
+## The undo toast of the last removal (owner, 9 Dec 2026, batch 4).
+var undo_toast: DeckUndoToast
 var _stats_btn: ChartButton
 var _deck_scroll: SmoothScroll
 ## The deck's cards: the shared tight grid (DeckCardGrid), Main Deck and Extra Deck.
@@ -407,7 +409,7 @@ func stats() -> DeckCompositionCharts:
 	return _stats
 
 
-## True while the composition shows over the deck's cards.
+## True while the composition shows above the deck's cards.
 func stats_shown() -> bool:
 	return _stats_box.visible
 
@@ -415,6 +417,10 @@ func stats_shown() -> bool:
 ## Shows or hides the composition (the chart button).
 func set_stats_shown(on: bool) -> void:
 	_stats_box.visible = on
+	_empty_note.visible = not on and _main_n + _extra_n == 0
+	_deck_scroll.visible = on or _main_n + _extra_n > 0
+	if on:
+		_deck_scroll.scroll_vertical = 0
 	_stats_btn.set_pressed_no_signal(on)
 	_stats_btn.queue_redraw()
 
@@ -552,7 +558,21 @@ func ui_remove() -> bool:
 	remove_card(id)
 	Sfx.play("deck_remove", 0.0, 0.04)
 	_pop(_cell_tag(id))
+	if undo_toast != null:
+		undo_toast.show_removed(id, String(CardDB.get_def(id).get("name", "")))
 	return true
+
+
+## Undo (the toast's button, or Cmd/Ctrl+Z while it shows): puts back the `n` copies of card `id` the toast names.
+func undo_remove(id: int, n: int) -> void:
+	if id < 0 or n <= 0:
+		return
+	var back := add_card(id, n)
+	if undo_toast != null:
+		undo_toast.dismiss()
+	if back > 0:
+		Sfx.play("deck_add", 0.0, 0.04)
+		_select(id)
 
 
 # ------------------------------------------------------------ construction
@@ -623,7 +643,7 @@ func _build() -> void:
 
 
 func _build_catalogue(row: HBoxContainer) -> void:
-	browser = CardBrowser.new(false, CardBrowser.FOOT_H)
+	browser = CardBrowser.new(true, CardBrowser.FOOT_H)   # with Sort (owner, 9 Dec 2026, batch 4)
 	browser.name = "Browser"
 	# 2026-12-03 batch 2 (owner FB-5): the transformation-only forms are listed while Transformed is
 	# ticked (the default), marked, view and inspect only: never added.
@@ -734,27 +754,24 @@ func _build_deck(row: HBoxContainer) -> void:
 	_deck_box = _grid
 	_sections = _grid.sections
 	_deck_tiles = _grid.tiles_by_id
-	pad.add_child(_grid)
+	# The composition (D10; owner, 9 Dec 2026, batch 4: inline, not a popup): above the deck's cards in the same
+	# scroll, hidden by default; the cards flow on below it.
+	var content := VBoxContainer.new()
+	content.name = "DeckContent"
+	content.add_theme_constant_override("separation", 0)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(content)
+	_stats = DeckCompositionCharts.new()
+	_stats_box = DeckCompositionCharts.inline_block(_stats)
+	content.add_child(_stats_box)
+	content.add_child(_grid)
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(cc)
 	_empty_note = CollectionUi.empty_state("layers", "The deck is empty")
 	cc.add_child(_empty_note)
-	# The composition (D10): over the top of the deck's cards, hidden by default.
-	_stats_box = GiltPanel.new(Vector4(14, 14, 14, 12))
-	_stats_box.name = "StatsOverlay"
-	_stats_box.fill = Color(Gilt.MODAL_FILL, 1.0)   # opaque: the deck cards never show through
-	_stats_box.border = Color(Gilt.GOLD_HI, 0.55)
-	_stats_box.ornament_bottom = false
-	_stats_box.anchor_right = 1.0
-	_stats_box.offset_top = 2.0
-	_stats_box.mouse_filter = Control.MOUSE_FILTER_STOP
-	_stats_box.visible = false
-	_stats_box.z_index = 1
-	stack.add_child(_stats_box)
-	_stats = DeckCompositionCharts.new()
-	_stats_box.add_child(_stats)
 	# Save Deck.
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -766,6 +783,9 @@ func _build_deck(row: HBoxContainer) -> void:
 	_save_btn.height = 54.0
 	_save_btn.pressed.connect(_on_save_pressed)
 	foot.add_child(_save_btn)
+	undo_toast = DeckUndoToast.new()
+	undo_toast.undo_requested.connect(undo_remove)
+	add_child(undo_toast)
 
 
 # ------------------------------------------------------------ refresh
@@ -784,6 +804,8 @@ func _recount() -> void:
 
 ## After the whole deck was replaced (new / load / copy).
 func _after_replace() -> void:
+	if undo_toast != null:
+		undo_toast.dismiss()
 	_recount()
 	_refresh_deck()
 	for id in browser._cells:
@@ -846,8 +868,8 @@ func _refresh_deck() -> void:
 	var total: int = _grid.total("main") + _grid.total("extra")
 	_count_label.text = str(total)
 	_stats.set_cards(counts_to_cards(counts))
-	_empty_note.visible = total == 0
-	_deck_scroll.visible = total > 0
+	_empty_note.visible = total == 0 and not _stats_box.visible
+	_deck_scroll.visible = total > 0 or _stats_box.visible
 	_update_actions()
 
 
@@ -1045,6 +1067,11 @@ func _on_back() -> void:
 func _input(event: InputEvent) -> void:
 	var ke := event as InputEventKey
 	if ke == null or not ke.pressed or not is_visible_in_tree():
+		return
+	if ke.keycode == KEY_Z and ke.is_command_or_control_pressed() and not ke.echo and undo_toast != null \
+			and undo_toast.visible and not (get_viewport().gui_get_focus_owner() is LineEdit):
+		get_viewport().set_input_as_handled()
+		undo_remove(undo_toast.card_id, undo_toast.copies)
 		return
 	if ke.keycode == KEY_ESCAPE:
 		if ke.echo or CardInspector.open_count() > 0:

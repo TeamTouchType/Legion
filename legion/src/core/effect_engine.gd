@@ -93,6 +93,10 @@ func run() -> void:
 				_flush_triggers()
 			continue
 		if stack.is_empty():
+			# 2026-12-09 batch 4 (Domain Tesseract): once everything has resolved, a version whose condition no
+			# longer holds transforms back into its base (mandatory). Checked when the board settles, not between
+			# the steps of one effect (a Fusion's materials leave before its unit lands).
+			enforce_domains()
 			break
 		var f: Dictionary = stack.back()
 		if f["pc"] >= f["ops"].size():
@@ -623,6 +627,22 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 			"self_status_min":
 				# 2026-11-17 (Soul of Burning Revenge): at least v.n of status v.s on the frame's card.
 				if not cards.has(f["src"]) or status_count(f["src"], String(v["s"])) < int(v["n"]): return false
+			"domain_met":
+				# 2026-12-09 batch 4: the frame's card is a Domain Tesseract version on the Field whose condition holds.
+				if domain_met(int(f["src"])) != bool(v): return false
+			"domain_any":
+				# A Domain Tesseract base: at least one of its versions' conditions holds for its controller now.
+				if (cards.has(f["src"]) and not transform_choices(int(f["src"])).is_empty()) != bool(v): return false
+			"event_ability":
+				# The event is a card's ability being activated (MatchEngine._push_ability), not a card being played.
+				if bool(f["event"].get("ability", false)) != bool(v): return false
+			"event_card_category":
+				# The event's card is of this category ("power": a Power's ability activated, Lightning 240).
+				var ecc: int = int(f["event"].get("card", -1))
+				if not cards.has(ecc) or category(ecc) != String(v): return false
+			"event_by_opp":
+				# The event's player (who activated the Spell / Trap / Power) is the frame controller's opponent.
+				if (int(f["event"].get("player", -1)) == opp(int(f["ctl"]))) != bool(v): return false
 			"self_mark":
 				# 2026-11-17 (Komodos, The Sweeper): a mark set on the card in this game ("has destroyed a
 				# unit", "has had Eternal applied"); cleared when it transforms.
@@ -674,6 +694,10 @@ func emit(event_name: String, ev: Dictionary) -> void:
 				continue
 			var ctl: int = cards[uid]["ctl"] if on_field(uid) else ev.get("ctl", cards[uid]["owner"])
 			var item := {"uid": uid, "ctl": ctl, "ops": t["ops"], "label": "%s (%s)" % [name_of(uid), t.get("text", event_name)], "event": ev}
+			# Owner, 9 Dec 2026, batch 4: the order choice names what each trigger does ("Travelwarden (Add 1 Rune)"),
+			# not what set it off; the log keeps `label`.
+			var does := CardScripts.effect_summary(t["ops"])
+			item["choice"] = "%s (%s)" % [name_of(uid), does if does != "" else t.get("text", event_name)]
 			# 2026-12-02: the card's own effect while it is hidden from the opponent (a Spirit material
 			# exhausted from Spent, `hidden` on its event): its name stays private (GameCore.frame_source_hidden).
 			if ev.get("hidden", false) and uid == self_uid:
@@ -683,6 +707,10 @@ func emit(event_name: String, ev: Dictionary) -> void:
 
 func _listener_ok(uid: int, t: Dictionary, ev: Dictionary) -> bool:
 	var scope: String = t.get("scope", "self")
+	# 2026-12-09 batch 4, Domain Tesseract - Beast (248): "Both players cannot activate Unit Effects": no Unit's
+	# triggered effect is activated (On Summon, On Leave, start of turn...) while one is on the Field.
+	if is_unit(uid) and not domain_lockers("unit_effects").is_empty():
+		return false
 	var snap_debil: bool = ev.get("debilitated", false) if ev.get("self", -1) == uid else false
 	if scope == "self":
 		if ev.get("self", -1) != uid:
@@ -765,7 +793,7 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 		if ans == null:
 			var opts := []
 			for i in items.size():
-				opts.append({"v": i, "label": items[i]["label"], "uid": items[i]["uid"]})
+				opts.append({"v": i, "label": items[i].get("choice", items[i]["label"]), "uid": items[i]["uid"]})
 			return ask(f, f["ctl"], "order", "Choose which of your triggered effects resolves next.", opts)
 		pick = ans[0]
 	var t: Dictionary = items.pop_at(pick)
@@ -1068,6 +1096,9 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 	if current_cost(uid) < 0:
 		return false
 	if is_debilitated(uid):
+		return false
+	# 2026-12-09 batch 4, Domain Tesseract - Warrior (247): "Both players cannot Set or activate Traps."
+	if category(uid) == "trap" and not domain_lockers("traps").is_empty():
 		return false
 	var f := make_frame(uid, p, [], "")
 	f["event"] = ev

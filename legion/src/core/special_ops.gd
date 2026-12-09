@@ -304,7 +304,7 @@ func _op_summon(f: Dictionary, op: Dictionary) -> int:
 	if on_field(u):
 		return R.CONT
 	if _summon_blocked(f["ctl"], unit_type(u)):
-		card_log(u, "§ cannot be summoned (Bahatia).")   # 2026-12-02: a card still in a pile is named to its owner only
+		card_log(u, "§ cannot be summoned (%s)." % ("Domain Tesseract - Water" if domain_summon_locked(f["ctl"]) else "Bahatia"))   # 2026-12-02: a card still in a pile is named to its owner only
 		return R.CONT
 	var ops := [{"op": "pick_slot", "zone": op.get("place", "any") if op.get("place", "any") != "any" else "unit", "as": "sslot", "for": u},
 		{"op": "pick_stance", "as": "stance", "fixed": "atk" if op.get("stance", "choose") == "atk" else "", "for": u, "slot": "$sslot"},
@@ -314,7 +314,10 @@ func _op_summon(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
+## 2026-12-09 batch 4: also true for every Unit while a Domain Tesseract - Water (237) stops player p Summoning.
 func _summon_blocked(p: int, t: String) -> bool:
+	if domain_summon_locked(p):
+		return true
 	for u in field_units(opp(p)):
 		if has_flag(u, "type_summon_lock") and unit_type(u) == t and t != "":
 			return true
@@ -617,6 +620,9 @@ func _op_played(f: Dictionary, op: Dictionary) -> int:
 	var u: int = int(op["target"]) if op["target"] is int else (refs(f, op["target"]) + [-1])[0]
 	if cards.has(u) and on_field(u):
 		emit("played", {"self": u, "ctl": int(cards[u]["ctl"]), "player": int(cards[u]["ctl"])})
+		# 2026-12-09 batch 4 (Domain Tesseract - Lightning 240): "If your opponent activates a ... Power".
+		if category(u) == "power":
+			emit("power_played", {"player": int(cards[u]["ctl"]), "card": u})
 	return R.CONT
 
 
@@ -695,7 +701,8 @@ func _op_no_battle(f: Dictionary, op: Dictionary) -> int:
 ## controller's Powers to Hand first, so one is always free) the Spell simply finishes as a Spell.
 func _op_become_power(f: Dictionary, op: Dictionary) -> int:
 	var u: int = int(f["src"])
-	var to := CardDB.transforms_into(int(cards[u]["id"])) if cards.has(u) else -1
+	var tos: Array[int] = CardDB.transform_targets(int(cards[u]["id"])) if cards.has(u) else ([] as Array[int])
+	var to: int = tos[0] if not tos.is_empty() else -1
 	if to == -1 or not (cards[u]["zone"] in ["limbo", "backrow"]) or free_power_slots(int(f["ctl"])).is_empty():
 		return R.CONT
 	var from_name := name_of(u)

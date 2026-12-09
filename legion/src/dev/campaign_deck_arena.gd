@@ -13,7 +13,7 @@ extends SceneTree
 ##   pairs   ladder, elite and boss together.
 ## Options: --decks=res://... (default res://data/campaign_decks.json), --players=K (player decks per floor, default
 ## 4), --games=G (games per pairing, alternating who goes first, default 2), --seed=S, --part=i --parts=n (split the
-## jobs over n processes), --out=PATH (one JSON line per game; printed when absent), --deep (bot v2 planner on; off
+## jobs over n processes), --tiers=a-b (player and elite suites: only these floors), --out=PATH (one JSON line per game; printed when absent), --deep (bot v2 planner on; off
 ## by default: the one-move bot is about 100x faster and plays both seats alike).
 ##
 ## The player model: the campaign draft (4 copies of a random basic unit, then 1 of 3 Units, Spells, Traps and
@@ -28,7 +28,7 @@ const ROOM_W := {"combat": 0.62, "unknown": 0.16, "elite": 0.11, "rest": 0.11}
 const GOLD := {"combat": 200, "elite": 400, "unknown": 200}
 const DRAFT_W := {"unit": 0.35, "spell": 0.2, "trap": 0.15, "power": 0.1, "extra": 0.2}
 
-var opts := {"suite": "all", "decks": "res://data/campaign_decks.json", "players": 4, "games": 2, "seed": 1,
+var opts := {"tiers": "1-13", "suite": "all", "decks": "res://data/campaign_decks.json", "players": 4, "games": 2, "seed": 1,
 	"part": 0, "parts": 1, "out": "", "deep": false}
 var decks: Array = []
 var by_tier := {}        # tier -> {"combat": [deck], "elite": [deck], "boss": [deck]}
@@ -42,10 +42,12 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.trim_prefix("--").split("=", true, 1)
 		opts[kv[0]] = kv[1] if kv.size() == 2 else true
+	print("ARENA init")
 	_run.call_deferred()
 
 
 func _run() -> void:
+	print("ARENA run start")
 	CardDB.ensure_loaded()
 	if not opts["deep"]:
 		BotBrain.tune({"DEEP": 0})
@@ -69,6 +71,7 @@ func _run() -> void:
 		out_file = FileAccess.open(String(opts["out"]), FileAccess.WRITE)
 	var suite := String(opts["suite"])
 	var t0 := Time.get_ticks_msec()
+	print("ARENA loaded %d decks, suite %s" % [decks.size(), suite])
 	if suite in ["scores", "all"]:
 		_suite_scores()
 	if suite in ["player", "all"]:
@@ -118,12 +121,20 @@ func _suite_scores() -> void:
 				"size": pd.size(), "cards": pd})
 
 
+## True when tier `t` is inside --tiers=a-b (default 1-13; the player and elite suites only).
+func _in_tiers(t: int) -> bool:
+	var ab := String(opts["tiers"]).split("-")
+	return t >= int(ab[0]) and t <= int(ab[ab.size() - 1])
+
+
 func _player_seed(fl: int, k: int) -> int:
 	return int(opts["seed"]) * 7919 + fl * 101 + k
 
 
 func _suite_player() -> void:
 	for fl in range(1, 14):
+		if not _in_tiers(fl):
+			continue
 		var foes: Array = by_tier[fl]["combat"] + by_tier[fl]["elite"] + by_tier[fl]["boss"]
 		for k in int(opts["players"]):
 			var pd: Array = []
@@ -134,7 +145,7 @@ func _suite_player() -> void:
 					if pd.is_empty():
 						pd = player_deck(fl, _player_seed(fl, k))
 					var seed_value := _player_seed(fl, k) * 1000 + foes.find(foe) * 10 + g
-					var r := play(pd, _ids(foe), (g + k + foes.find(foe)) % 2, seed_value)
+					var r := play(pd, _ids(foe), (g + k + foes.find(foe)) % 2, seed_value, [-1, int(foe["main_card"])])
 					_emit({"suite": "player", "tier": fl, "player": k, "foe": foe["id"], "kind": foe["kind"], "game": g,
 						"player_won": r["winner"] == 0, "draw": r["winner"] == -1, "turns": r["turns"], "hp": r["hp"]})
 
@@ -147,7 +158,7 @@ func _pair_suite(name: String, pairs: Array) -> void:
 			var a: Dictionary = pr[0]
 			var b: Dictionary = pr[1]
 			var seed_value := int(opts["seed"]) * 100003 + job_index * 7 + g
-			var r := play(_ids(a), _ids(b), (g + job_index) % 2, seed_value)
+			var r := play(_ids(a), _ids(b), (g + job_index) % 2, seed_value, [int(a["main_card"]), int(b["main_card"])])
 			_emit({"suite": name, "a": a["id"], "b": b["id"], "tier_a": int(a["tier"]), "tier_b": int(b["tier"]), "game": g,
 				"a_won": r["winner"] == 0, "draw": r["winner"] == -1, "turns": r["turns"]})
 
@@ -164,6 +175,8 @@ func _suite_ladder() -> void:
 func _suite_elite() -> void:
 	var pairs := []
 	for t in range(1, 13):
+		if not _in_tiers(t):
+			continue
 		for a in by_tier[t]["elite"]:
 			for b in by_tier[t]["combat"]:
 				pairs.append([a, b])
@@ -264,11 +277,14 @@ func _best(deck: Array, offer: Array) -> int:
 # ---------------------------------------------------------------- one game
 
 ## Plays decks[0] (seat 0) against decks[1] (seat 1) with seat `first` to start. Returns {winner, turns, hp}.
-func play(deck0: Array, deck1: Array, first: int, seed_value: int) -> Dictionary:
+## `stars`: each seat's main card (BotBrain.star_card, as the campaign's enemy bot plays it); -1 for none.
+func play(deck0: Array, deck1: Array, first: int, seed_value: int, stars: Array = [-1, -1]) -> Dictionary:
 	var m := MatchEngine.new()
 	m.setup([deck0.duplicate(), deck1.duplicate()], first, seed_value, {"names": ["Player", "Enemy"], "start_hp": 60,
 		"hidden_response_windows": false, "fatigue_damage": 2})
 	var brains := [BotBrain.new(0, seed_value * 2 + 1), BotBrain.new(1, seed_value * 2 + 2)]
+	for p in 2:
+		brains[p].star_card = int(stars[p])
 	var steps := 0
 	var per_turn := 0
 	var last_turn := -1

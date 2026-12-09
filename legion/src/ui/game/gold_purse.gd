@@ -1,8 +1,8 @@
 class_name GoldPurse
 extends HBoxContainer
 ## The gold left to spend on rewards (owner, 8 Dec 2026: reward points became gold, in every mode; it replaces
-## the PICKS LEFT gems): a gold coins icon and the amount. A hovered reward previews its cost: the amount shows
-## what would be left, in the dimmer gold, while the pointer is on it. Same API as PickPips (left, spend,
+## the PICKS LEFT gems): a gold coins icon and the amount. A hovered reward previews its cost (owner, 9 Dec 2026,
+## batch 4): the gold now, an arrow, and what would be left in the dimmer gold, while the pointer is on it. Same API as PickPips (left, spend,
 ## pop_in) so the rewards page drives either.
 
 ## Icon and figure sizes.
@@ -24,6 +24,8 @@ var spend: int = 0:
 			_sync()
 
 var _amount: Label
+var _arrow: TextureRect
+var _after: Label
 
 
 func _init() -> void:
@@ -38,10 +40,19 @@ func _init() -> void:
 	_amount.name = "Amount"
 	_amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_amount)
+	_arrow = Gilt.icon_rect("arrow-right", ICON_PX * 0.8, Color(Gilt.GOLD, 0.7))
+	_arrow.name = "Arrow"
+	_arrow.visible = false
+	add_child(_arrow)
+	_after = Gilt.heading("0", FONT_PX, Color(Gilt.GOLD, 0.7), 2.0, true)
+	_after.name = "After"
+	_after.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_after.visible = false
+	add_child(_after)
 	_sync()
 
 
-## The figure shown: the gold left, or what a hovered reward would leave.
+## What a hovered reward would leave (the gold left when none is hovered).
 func shown() -> int:
 	return maxi(0, left - spend) if spend > 0 else left
 
@@ -49,8 +60,10 @@ func shown() -> int:
 func _sync() -> void:
 	if _amount == null:
 		return
-	_amount.text = GemBank.text(shown())
-	_amount.add_theme_color_override("font_color", Color(Gilt.GOLD, 0.7) if spend > 0 else Gilt.GOLD_L)
+	_amount.text = GemBank.text(left)
+	_after.text = GemBank.text(shown())
+	_arrow.visible = spend > 0
+	_after.visible = spend > 0
 
 
 ## The rewards opening (design review #63): the purse pops in (scale 0.8 -> 1, BACK OUT) after `delay`.

@@ -123,6 +123,36 @@ func run() -> void:
 		print("CAMPAIGN BATCH4 DONE: %d passed, %d failed" % [checks.size() - bad2, bad2])
 		quit()
 		return
+	if "--only=deck" in OS.get_cmdline_user_args():
+		# Owner, 9 Dec 2026, batch 4: the map's View deck modal takes up most of the screen.
+		var run := await _map_run("DECKVIEW")
+		run.deck = [1, 1, 1, 1, 38, 47, 82, 40, 71, 102, 143, 175, 176, 223, 219, 58, 99, 61]
+		run.upgrades = []
+		for i in run.deck.size():
+			run.upgrades.append([])
+		var md: GiltModal = (main.menu as CampaignMapScreen).show_deck()
+		await _wait(1.8)
+		await _shot("b12_view_deck_large.png")
+		var sb := md.find_child("StatsButton", true, false) as BaseButton
+		_check("the deck modal has the composition button", sb != null)
+		if sb != null:
+			sb.button_pressed = true
+			await _wait(0.8)
+			await _shot("b12b_view_deck_composition.png")
+			_check("the composition shows", (md.find_child("StatsOverlay", true, false) as Control).visible)
+		var r := md.find_child("Panel", true, false) as Control
+		_check("the deck modal is 1400 x 880", CampaignMapScreen.DECK_MODAL == Vector2(1400, 880))
+		var bad4 := checks.filter(func(c): return not c[1]).size()
+		print("CAMPAIGN BATCH4 DONE: %d passed, %d failed" % [checks.size() - bad4, bad4])
+		quit()
+		return
+	if "--only=rewards" in OS.get_cmdline_user_args():
+		print("STEP win offer")
+		await _win_offer()
+		var bad3 := checks.filter(func(c): return not c[1]).size()
+		print("CAMPAIGN BATCH4 DONE: %d passed, %d failed" % [checks.size() - bad3, bad3])
+		quit()
+		return
 	if "--only=victory" in OS.get_cmdline_user_args():
 		print("STEP victory page")
 		await _victory_page()
@@ -251,12 +281,63 @@ func _win_offer() -> void:
 	await _until(func(): return main.local_host.series.stage == Series.STAGE_REWARDS, 5.0)
 	await _wait(4.0)
 	await _shot("b04_win_card_offer.png")
-	var offer: Array = main.local_host.series.rewards[0]["offer"]
+	var offer: Array = main.local_host.series.rewards[0]["spoils"]
 	var main_card := int(run.room(id)["art"])
 	_check("the offer: 3 cards, the deck's main card in the middle", offer.size() == 3 and int(offer[1]) == main_card, [offer, main_card])
 	var foe: Array = main.local_host.series.campaign["decks"][1]
 	_check("the offer: cards of the beaten deck, no basics", offer.all(func(c): return int(c) in foe and String(CardDB.get_def(int(c))["category"]) != "basic_unit"))
 	_check("the enemy is named after its deck", String(main.local_host.series.names[1]) == run.enemy_name(id), main.local_host.series.names)
+	# Owner, 9 Dec 2026, batch 4: three separate options; Claim reward is free; spending the last gold shows the
+	# finished rewards.
+	var rp: GameRewardPanels = main.screen.overlays.rewards
+	var rows: Array = main.screen.overlays.overlay_box.find_children("Reward_*", "RewardRow", true, false)
+	_check("rewards: Claim reward, Draft a card, Remove a card", rows.map(func(r): return (r as RewardRow).key) == ["claim", "draft", "remove"], rows.map(func(r): return (r as RewardRow).key))
+	_check("Claim reward shows no cost", rows.size() > 0 and not ((rows[0] as RewardRow).find_child("Cost", true, false) as Control).visible)
+	rp.claim_card(1)
+	await _wait(1.6)
+	# Owner, 9 Dec 2026, batch 4: View map shows the run's map read-only, with a Rewards button back.
+	var vm := main.screen.overlays.overlay_box.find_child("ViewMapButton", true, false) as BaseButton
+	_check("rewards: a View map button", vm != null)
+	if vm != null:
+		vm.pressed.emit()
+		await _wait(1.2)
+		var peek := main.find_child("CampaignMapPeek", false, false) as CampaignMapScreen
+		_check("the map shows over the rewards, read-only", peek != null and peek.peek and not main.screen.visible)
+		await _shot("b13_view_map_from_rewards.png")
+		if peek != null:
+			var before: String = main.local_host.series.stage
+			var some: int = run.reachable()[0] if not run.reachable().is_empty() else -1
+			if some != -1:
+				peek._on_room_pressed(some)
+			_check("a room click does nothing while viewing", not peek.walking and main.local_host.series.stage == before)
+			var back := peek.find_child("RewardsButton", true, false) as BaseButton
+			back.pressed.emit()
+			await _wait(0.8)
+			_check("Rewards returns to the rewards", main.find_child("CampaignMapPeek", false, false) == null and main.screen.visible)
+	# Owner, 9 Dec 2026, batch 4: a hovered reward shows the gold now, an arrow and what it would leave.
+	rp._preview_spend(100)
+	await _wait(0.3)
+	var pimg := await _shot("b04e_gold_preview.png")
+	var purse: Array = main.screen.overlays.overlay_box.find_children("*", "GoldPurse", true, false)
+	if not purse.is_empty():
+		_zoom(pimg, (purse[0] as Control).get_global_rect().grow(24.0), 3, "b04f_gold_preview_zoom.png")
+	_check("gold preview: now -> after", not purse.is_empty() and (purse[0].find_child("After", true, false) as Control).visible)
+	rp._preview_spend(0)
+	rp.choose_mode("draft")
+	await _wait(1.0)
+	await _shot("b04b_draft_all_cards_banner.png")
+	main.local_host.handle(0, {"t": "reward_type", "category": "all"})
+	await _wait(1.8)
+	await _shot("b04c_draft_offer_all_cards.png")
+	main.local_host.handle(0, {"t": "reward_add", "index": 0})
+	await _wait(1.2)
+	var deck_ids: Array = main.local_host.series.decks[0]
+	main.local_host.handle(0, {"t": "reward_remove", "deck_index": deck_ids.size() - 1})
+	await _wait(1.6)
+	await _shot("b04d_rewards_spent.png")
+	var fin := main.screen.overlays.overlay_box.find_child("FinishRewards", true, false) as GiltButton
+	_check("gold spent: the finished rewards with Continue", main.screen.overlays.overlay_box.find_child("RewardsSpent", true, false) != null
+		and fin != null and fin.text == "Continue")
 	# Leave the rewards as they stand (Save and leave) to drop the fight.
 	main.local_host.handle(0, {"t": "leave_room"})
 	await _until(func(): return main.menu is MainMenu or main.menu is CampaignMapScreen, 6.0)
@@ -337,11 +418,12 @@ func _victory_page() -> void:
 	win.visited = [boss]
 	win.gold = 1350
 	win.state = "won"
+	win.deck = [1, 1, 2, 3, 26, 26, 71, 75]
 	main._go(func(): main._show_run_over(win))
 	await _idle()
 	await _wait(0.8)
 	await _shot("b09_victory_page.png")
-	_check("Victory page: Main menu alone", _find("TryAgain") == null and _find("Continue") != null)
+	_check("Victory page: Main menu and Try again", _find("TryAgain") != null and _find("Continue") != null)
 	var figs: Array = (main.menu as CampaignEventScreen)._figures
 	_check("Victory page: the last floor", String(figs[0][1]) == "%d / %d" % [win.floors(), win.floors()], figs[0][1])
 	main.campaign = null

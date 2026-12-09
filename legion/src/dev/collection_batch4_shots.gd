@@ -168,8 +168,10 @@ func run() -> void:
 	await _shot("t01_card_list_row_at_rest.png")
 	await _zoom("t01z_row_at_rest_zoom.png", Rect2(0, 80, 800, 80))
 	var names: Array = b._search_row.get_children().map(func(c): return String(c.name))
-	_check("row order Sort, Search, Filters, Clear", names == ["Sort", "Search", "FilterMenu", "ClearFilters"], names)
-	_check("Sort starts at the cards' left edge (x 48)", absf(b.sort_opt.get_global_rect().position.x - CollectionUi.LEFT) < 1.0, b.sort_opt.get_global_rect())
+	_check("row order Search, Filters, Clear (Sort apart, at the right)", names == ["Search", "FilterMenu", "ClearFilters"], names)
+	_check("Search starts at the cards' left edge (x 48)", absf(b.search.get_global_rect().position.x - CollectionUi.LEFT) < 1.0, b.search.get_global_rect())
+	var line_r := (b.find_child("FilterLine", true, false) as Control).get_global_rect()
+	_check("Sort ends at the row's right edge", absf(b.sort_opt.get_global_rect().end.x - line_r.end.x) < 1.0, [b.sort_opt.get_global_rect(), line_r])
 	_check("Clear dimmed at rest", b.clear_button.disabled, b.clear_button.live_t)
 	var heights := {}
 	for c in b._search_row.get_children():

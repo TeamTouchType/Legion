@@ -18,6 +18,8 @@ const RUN_OVER := "Run over"
 ## The buttons' least widths: one alone, or each of a pair; and the gap between a pair (ConfirmDialog's widths).
 const BUTTON_W := 260.0
 const BUTTON_W_PAIR := 220.0
+## The height the Save deck row adds to the panel (a button and the column's gap).
+const SAVE_ROW_H := 70.0
 const BUTTON_GAP := 20
 
 var _eyebrow := ""
@@ -26,6 +28,8 @@ var _figures: Array = []
 var _button := ""
 ## Try again beside the button (a Defeat page).
 var _can_retry := false
+## The run's deck, offered as a custom deck by a Save deck button (run_over; [] for other pages).
+var _save_cards: Array = []
 var _icon := ""
 var _icon_col := Gilt.GOLD_L
 var stage: Control
@@ -59,7 +63,8 @@ static func run_over(run: CampaignRun) -> CampaignEventScreen:
 	# The floor reached: on a defeat the floor of the fight lost (owner, 9 Dec 2026, batch 4).
 	s._figures = [["crown", "%d / %d" % [maxi(1, run.reached_floor()), run.floors()]], ["coins", GemBank.text(run.gold)]]
 	s._button = "Main menu"
-	s._can_retry = not won
+	s._can_retry = true
+	s._save_cards = run.deck.duplicate()   # Save deck (owner, 9 Dec 2026, batch 4)   # owner, 9 Dec 2026, batch 4: Main menu and Try again on both pages
 	return s
 
 
@@ -96,8 +101,10 @@ func _ready() -> void:
 	stage.add_child(dim)
 	var panel := GiltPanel.new(Vector4(40, 36, 40, 36), true)
 	panel.name = "EventPanel"
-	panel.position = (STAGE - PANEL) / 2.0
-	panel.size = PANEL
+	# Taller by the Save deck row on a run's end page.
+	var psz := PANEL + (Vector2(0, SAVE_ROW_H) if not _save_cards.is_empty() else Vector2.ZERO)
+	panel.position = ((STAGE - psz) / 2.0).floor()
+	panel.size = psz
 	stage.add_child(panel)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -127,7 +134,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", BUTTON_GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(row)
-	# A Defeat (owner, 9 Dec 2026, batch 4): Main menu (the Gilt secondary) and Try again (the primary), in the order
+	# The end of a run, won or lost (owner, 9 Dec 2026, batch 4): Main menu (the Gilt secondary) and Try again (the primary), in the order
 	# and styles of the game's two-button dialogs (ConfirmDialog: the way back first, the way on last).
 	var b := GiltButton.new(_button, "secondary" if _can_retry else "primary")
 	b.name = "Continue"
@@ -135,6 +142,17 @@ func _ready() -> void:
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(done.emit)
 	row.add_child(b)
+	if not _save_cards.is_empty():
+		# Under the two answers, centred (the panel holds two buttons a row).
+		var row2 := HBoxContainer.new()
+		row2.name = "SaveRow"
+		row2.alignment = BoxContainer.ALIGNMENT_CENTER
+		row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(row2)
+		var save := SaveDeckButton.new(_save_cards, "Campaign deck")
+		save.custom_minimum_size.x = maxf(save.custom_minimum_size.x, BUTTON_W_PAIR)
+		save.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row2.add_child(save)
 	if _can_retry:
 		var again := GiltButton.new("Try again", "primary")
 		again.name = "TryAgain"

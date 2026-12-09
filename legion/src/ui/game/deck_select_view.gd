@@ -749,13 +749,20 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	pad.add_theme_constant_override("margin_bottom", 4)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sc.add_child(pad)
+	# The composition inline above the draft's cards (set_draft_charts_shown), then the cards.
+	var content := VBoxContainer.new()
+	content.name = "DraftContent"
+	content.add_theme_constant_override("separation", 0)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(content)
 	var grid := DeckCardGrid.new()
 	grid.name = "YourDraft"
 	grid.clickable = false
 	# Tiles sized to the panel's inner width from the start (less the pad and the scroll bar), so a scroll
 	# bar never widens the panel.
 	grid.tile_size = DeckCardGrid.tile_size_for(SeriesPanel.INNER_W - 10.0 - 8.0, grid.columns, grid.gap)
-	pad.add_child(grid)
+	content.add_child(grid)
 	var pv := grid.attach_preview(ov.overlay_box, sp)
 	pv.z_index = PREVIEW_Z
 	grid.tile_right_pressed.connect(gs.inspect.inspect_widget)
@@ -797,34 +804,23 @@ static func basic_option(dr: Dictionary, t: String, r: String) -> Dictionary:
 ## Gilt panel at the top of the cards holding composition_charts(dr), as the deck builder's.
 func set_draft_charts_shown(on: bool, stack: Control, dr: Dictionary) -> void:
 	draft_charts_shown = on
-	var old := stack.get_node_or_null("DraftChartsOverlay")
+	# Owner, 9 Dec 2026, batch 4: inline above the draft's cards in the same scroll (no longer a panel over them).
+	var content := stack.find_child("DraftContent", true, false) as Control
+	if content == null:
+		return
+	var old := content.get_node_or_null("DraftChartsOverlay")
 	if old != null:
-		stack.remove_child(old)
+		content.remove_child(old)
 		old.queue_free()
 	if not on:
 		return
-	var box := GiltPanel.new(Vector4(14, 14, 14, 12))
-	box.name = "DraftChartsOverlay"
-	box.fill = Color(Gilt.MODAL_FILL, 1.0)   # opaque: the draft's cards never show through
-	box.border = Color(Gilt.GOLD_HI, 0.55)
-	box.ornament_bottom = false
-	# It fills Your draft's room and scrolls when the charts are taller than it.
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_top = 2.0
-	box.mouse_filter = Control.MOUSE_FILTER_STOP
-	box.z_index = 1
-	stack.add_child(box)
-	var sc := SmoothScroll.new()
-	sc.name = "DraftChartsScroll"
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	gilt_scrollbar(sc)
-	box.add_child(sc)
-	var pad := MarginContainer.new()
-	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad.add_theme_constant_override("margin_right", 10)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sc.add_child(pad)
-	pad.add_child(composition_charts(dr))
+	var box := DeckCompositionCharts.inline_block(composition_charts(dr), "DraftChartsOverlay")
+	box.visible = true
+	content.add_child(box)
+	content.move_child(box, 0)
+	var sc := stack.find_child("DraftScroll", true, false) as ScrollContainer
+	if sc != null:
+		sc.scroll_vertical = 0
 
 
 ## DR1 (owner, 7 Dec 2026): the drafted deck's composition (DeckCompositionCharts: cost, types, races,

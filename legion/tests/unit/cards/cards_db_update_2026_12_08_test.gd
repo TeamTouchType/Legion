@@ -87,7 +87,7 @@ func test_changed_cards_carry_the_new_sheet_text() -> void:
 		assert_str(String(CardDB.get_def(id)["on_summon"])).override_failure_message(str(id)).is_equal(summon[id])
 	assert_str(String(CardDB.get_def(MUSCLE)["ongoing"])).is_equal(
 		"If this Unit's Attack does not Destroy the Attacked Unit: this Unit gains +4 ATK.")
-	assert_str(String(CardDB.get_def(INVENTOR)["transform"])).is_equal("If you Fusion Summon: you can Transform this unit.")
+	assert_str(String(CardDB.get_def(INVENTOR)["transform"])).is_equal("If you Fusion Summon: you can Transform this Unit.")   # 9 Dec (b): "Unit"
 	assert_int(int(CardDB.get_def(SOLOMON_TYRANT)["atk"])).is_equal(26)
 
 
@@ -461,3 +461,21 @@ func test_c235_drawing_a_basic_of_the_declared_name_and_type_is_the_declared_car
 	_answer_all(m)
 	assert_str(TB.log_text(m)).contains("draws the declared card")
 	assert_int(CF.hp(m, 0)).is_equal(hp0)
+
+
+## Card sheet of 9 Dec 2026 (b): multi-target and reverse transforms in the data.
+func test_batch4_tesseract_and_alasdair_transform_data() -> void:
+	assert_array(CardDB.transform_targets(236)).is_equal([237, 238, 239, 240, 241, 242, 243])
+	assert_array(CardDB.transform_targets(244)).is_equal([245, 246, 247, 248, 249, 250])
+	assert_array(CardDB.transform_targets(237)).is_equal([236])
+	assert_int(CardDB.transforms_from(237)).is_equal(236)
+	assert_bool(CardDB.is_collectible(236)).is_true()
+	assert_bool(CardDB.is_collectible(237)).is_false()
+	assert_str(String(CardDB.get_def(236).get("condition", ""))).is_equal("")
+	assert_str(String(CardDB.get_def(244).get("condition", ""))).is_equal("")
+	assert_int(CardDB.transforms_into(15)).is_equal(40)
+	assert_int(CardDB.transforms_into(40)).is_equal(15)
+	assert_bool(CardDB.is_collectible(40)).is_true()
+	assert_bool(CardDB.is_collectible(15)).is_false()
+	assert_int(CardDB.transformation_base(15)).is_equal(40)
+	assert_int(CardDB.transformation_base(40)).is_equal(40)

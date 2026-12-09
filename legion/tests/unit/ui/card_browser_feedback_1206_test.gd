@@ -203,7 +203,9 @@ func test_deck_builder_details_keep_add_to_deck_alone_in_the_footer() -> void:
 	await _settle()
 	var ins := db.inspect_card(SPAWN)
 	assert_object(ins.add_button()).is_not_null()
-	assert_int(ins.modal().footer.get_child_count()).is_equal(1)
+	# No View Art button (C5). Owner, 9 Dec 2026: a chain card (Spawn) also has Transformations at the right.
+	var names: Array = ins.modal().footer.get_children().map(func(c): return String(c.name))
+	assert_array(names).is_equal(["AddToDeck", "Transformations"])
 
 
 ## Filtering the Collection down to a few cards hides the scroll bar: the cards keep their size (fitted to

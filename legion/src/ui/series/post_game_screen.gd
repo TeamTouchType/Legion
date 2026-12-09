@@ -14,7 +14,9 @@ extends Control
 ##
 ## Claim: the gems are added to GemBank at once (exactly once: on Claim, or when the screen is freed unclaimed, so
 ## a shown screen's gems are never lost), then they fly one by one from the gem to the count, a fixed
-## SPAWN_EVERY_S apart and FLIGHT_S each (50 gems: about 3 s; more gems take longer); each arrival adds one to the
+## each leaving sooner after the last than the one before (leave_time: owner, 9 Dec 2026, batch 4, "exponentially
+## increase in speed for every gem", so a campaign's few hundred never drag: 50 gems about 2.4 s, 300 about 3.6 s),
+## FLIGHT_S each; each arrival adds one to the
 ## count with a small pulse, and "+50" counts down as they leave. A click, Enter, Space or the gamepad's accept
 ## button lands the rest at once. Reduce motion: no flight, the count runs up in REDUCED_COUNT_S. A short beat after
 ## the last gem, `finished` is emitted; the screen then fades out and frees itself (callers need not free it; doing
@@ -105,9 +107,12 @@ const CLAIM_PX := 20
 const SMALL_ITALIC_WEIGHT := 700
 
 # ---- motion
-## Each gem's flight (s) and the time between two gems leaving: 50 gems take 49 x 0.048 + 0.6 = about 3 s.
+## Each gem's flight (s). The time between two gems leaving starts at SPAWN_FIRST_S and shrinks by SPAWN_DECAY per gem
+## down to SPAWN_MIN_S (leave_time).
 const FLIGHT_S := 0.6
-const SPAWN_EVERY_S := 0.048
+const SPAWN_FIRST_S := 0.07
+const SPAWN_DECAY := 0.97
+const SPAWN_MIN_S := 0.004
 ## The beat between the last gem landing and `finished`.
 const END_BEAT_S := 0.55
 ## Reduce motion: the count runs up in this long, whatever the amount.
@@ -653,9 +658,20 @@ func _count_to(k: float) -> void:
 	_show_count()
 
 
+## When gem `i` (0 first) leaves, in seconds after Claim: the gaps shrink geometrically (SPAWN_FIRST_S x SPAWN_DECAY^k)
+## until SPAWN_MIN_S, then stay there.
+static func leave_time(i: int) -> float:
+	if i <= 0:
+		return 0.0
+	var n0 := ceili(log(SPAWN_MIN_S / SPAWN_FIRST_S) / log(SPAWN_DECAY))
+	var k := mini(i, n0)
+	var t := SPAWN_FIRST_S * (1.0 - pow(SPAWN_DECAY, k)) / (1.0 - SPAWN_DECAY)
+	return t + float(maxi(0, i - n0)) * SPAWN_MIN_S
+
+
 func _fly(_delta: float) -> void:
-	while _spawned < _fly_n and _clock >= float(_spawned) * SPAWN_EVERY_S:
-		flights.add(_new_flight(float(_spawned) * SPAWN_EVERY_S))
+	while _spawned < _fly_n and _clock >= leave_time(_spawned):
+		flights.add(_new_flight(leave_time(_spawned)))
 		_spawned += 1
 		_gem_kick = 1.0
 		_set_left(_fly_n - _spawned)

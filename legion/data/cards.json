@@ -23,6 +23,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -31,7 +33,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 1
    }
@@ -59,6 +61,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -67,7 +71,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 2
    }
@@ -95,6 +99,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -103,7 +109,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 3
    }
@@ -131,6 +137,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -139,7 +147,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 4
    }
@@ -167,6 +175,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -175,7 +185,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 5
    }
@@ -203,6 +213,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -211,7 +223,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 6
    }
@@ -239,6 +251,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -247,7 +261,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 7
    }
@@ -275,6 +289,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -283,7 +299,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 8
    }
@@ -311,6 +327,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -319,7 +337,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 9
    }
@@ -347,6 +365,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -355,7 +375,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 10
    }
@@ -383,6 +403,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -391,7 +413,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 11
    }
@@ -419,6 +441,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -427,7 +451,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 12
    }
@@ -455,6 +479,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -463,7 +489,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 13
    }
@@ -491,6 +517,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -499,7 +527,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 14
    }
@@ -527,6 +555,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -535,7 +565,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 15
    }
@@ -563,6 +593,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -571,7 +603,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 16
    }
@@ -599,6 +631,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -607,7 +641,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 17
    }
@@ -635,6 +669,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -643,7 +679,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 18
    }
@@ -671,6 +707,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -679,7 +717,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 19
    }
@@ -707,6 +745,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -715,7 +755,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 20
    }
@@ -743,6 +783,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -751,7 +793,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 21
    }
@@ -779,6 +821,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -787,7 +831,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 22
    }
@@ -815,6 +859,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -823,7 +869,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 23
    }
@@ -851,6 +897,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -859,7 +907,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 24
    }
@@ -887,6 +935,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -895,7 +945,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 25
    }
@@ -923,6 +973,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -931,7 +983,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 26
    }
@@ -959,6 +1011,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -967,7 +1021,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 27
    }
@@ -995,6 +1049,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -1003,7 +1059,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 28
    }
@@ -1031,6 +1087,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -1039,7 +1097,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 29
    }
@@ -1067,6 +1125,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -1075,7 +1135,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 30
    }
@@ -1103,6 +1163,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -1111,7 +1173,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 31
    }
@@ -1139,6 +1201,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -1147,7 +1211,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 32
    }
@@ -1175,6 +1239,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -1183,7 +1249,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 33
    }
@@ -1211,6 +1277,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -1219,7 +1287,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 34
    }
@@ -1247,6 +1315,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -1255,7 +1325,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 35
    }
@@ -1287,6 +1357,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If you have another Unit in this Column: you can add a Spell from Draw to Hand, that Spell costs -1 AP until the end of this turn.",
    "art": {
@@ -1295,7 +1367,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 36
    }
@@ -1327,6 +1399,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If you have another Unit in this Column: you can add a Trap from Draw to Hand, that Trap costs -1 AP until the end of this turn.",
    "art": {
@@ -1335,7 +1409,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 37
    }
@@ -1367,6 +1441,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If you have another Unit in this Column: you can add a Power from Draw to Hand, that Power costs -1 AP until the end of this turn.",
    "art": {
@@ -1375,7 +1451,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 38
    }
@@ -1406,6 +1482,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If you have another Unit in this Column: you can add a 0 Cost card from Draw to Hand.",
    "art": {
@@ -1414,7 +1492,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 39
    }
@@ -1448,6 +1526,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If you have another Unit in this Column: you can add a Unit with the same Cost as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn. Once Per Turn: You can apply 1 Paralyse to a Unit in this Column.",
    "art": {
@@ -1456,7 +1536,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 40
    }
@@ -1490,6 +1570,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If you have another Unit in this Column: you can add a Unit with the same Type as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn. Once Per Turn: You can apply 1 Curse to a Unit in this Column.",
    "art": {
@@ -1498,7 +1580,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 41
    }
@@ -1532,6 +1614,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If you have another Unit in this Column: you can add a Unit with the same Race as that Unit from Draw to Hand, that Unit costs -1 AP until the end of this turn. Once Per Turn: You can apply 1 Debilitate to a Unit in this Column.",
    "art": {
@@ -1540,7 +1624,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 42
    }
@@ -1574,6 +1658,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If you have another Unit in this Column: you can draw a card and gain +1 AP. Once Per Turn: You can lose -1 AP to Summon a Unit with 20 ATK or less from Spent in this Column.",
    "art": {
@@ -1582,7 +1668,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 43
    }
@@ -1612,6 +1698,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Rune to a Unit.",
    "art": {
@@ -1620,7 +1708,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 44
    }
@@ -1652,6 +1740,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 1 Retain to a Unit in Hand. On Leave: If this Unit is Destroyed: you can move a Unit from Spent to Draw.",
    "art": {
@@ -1660,7 +1750,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 45
    }
@@ -1689,8 +1779,10 @@
     "Effect Price",
     "Fusion Enabler"
    ],
-   "transform": "If you Fusion Summon: you can Transform this unit.",
+   "transform": "If you Fusion Summon: you can Transform this Unit.",
    "transforms_into": 15,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can lose -1 AP to Fusion Summon using your Units as Tribute.",
    "art": {
@@ -1699,7 +1791,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 46
    }
@@ -1717,28 +1809,32 @@
    "keywords": [],
    "condition": "",
    "on_summon": "",
-   "on_field": "If a Trap is activated: apply 1 Rune to this Unit.",
+   "on_field": "You can lose -1 AP to apply 2 Rune to this Unit.",
    "start_turn": "",
-   "once_per_turn": "",
-   "ongoing": "If a Trap is activated: apply 1 Rune to this Unit.",
+   "once_per_turn": "You can lose -1 AP to apply 2 Rune to this Unit.",
+   "ongoing": "",
    "on_destruction": "If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit.",
    "material": "",
    "statuses": [
     "Rune",
     "Pierce"
    ],
-   "tags": [],
-   "transform": "",
-   "transforms_into": null,
+   "tags": [
+    "Effect Price"
+   ],
+   "transform": "If you Arcane Summon: you can Transform this Unit.",
+   "transforms_into": 40,
+   "transform_options": [],
+   "transforms_from": 40,
    "disabled": false,
-   "description": "If a Trap is activated: apply 1 Rune to this Unit. On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit.",
+   "description": "Once Per Turn: You can lose -1 AP to apply 2 Rune to this Unit. On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Pierce to a Unit.",
    "art": {
     "image": "15.png",
     "card_img": "044.png",
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 47
    }
@@ -1768,6 +1864,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can double the Burn on a Unit.",
    "art": {
@@ -1776,7 +1874,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 48
    }
@@ -1806,6 +1904,8 @@
    "tags": [],
    "transform": "If your 'Tyrant's Lantern' affects this Unit: you can Transform this Unit.",
    "transforms_into": 14,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If you Destroy one of your opponent's Units: apply 1 Rune to this Unit.",
    "art": {
@@ -1814,7 +1914,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 49
    }
@@ -1846,6 +1946,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 16,
    "disabled": false,
    "description": "If you Destroy one of your opponent's Units: apply 1 Rune to a Unit. On Leave: If this Unit is Destroyed: apply 10 Burn to the Unit that Destroyed this Unit. If this Unit is Sacrificed or Tributed: you can apply 1 Shield to a Unit.",
    "art": {
@@ -1854,13 +1956,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 50,
-    "raw": {
-     "On Leave": "If this Unit is Destroyed: apply 10 Burn to the Unit that Destroyed this Unit. If this Unit is Sacrificed or Tributed: you can apply 1 Eternal to a Unit.",
-     "Statuses": "Rune, Eternal, Burn"
-    }
+    "index": 50
    }
   },
   {
@@ -1889,6 +1987,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If a Spell is activated: apply 1 Rune to this Unit. On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Infiltrate to a Unit.",
    "art": {
@@ -1897,7 +1997,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 51
    }
@@ -1932,6 +2032,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Curse to one of your opponent's Unprotected Units in this Column, then this Unit's Base ATK/DEF become the ATK/DEF of that Unit. On Leave: If this Unit is Destroyed: you can apply 1 Shield to a Mage Unit in this Column.",
    "art": {
@@ -1940,13 +2042,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 52,
-    "raw": {
-     "On Leave": "If this Unit is Destroyed: you can apply 1 Eternal to a Mage Unit in this Column.",
-     "Statuses": "Eternal, Curse"
-    }
+    "index": 52
    }
   },
   {
@@ -1974,6 +2072,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can make this Unit become any Type, then make all Mage Units currently on the Field become this Unit's Type. On Leave: If this Unit is Destroyed: you can make one of your opponent's Units become any Type.",
    "art": {
@@ -1982,7 +2082,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 53
    }
@@ -2012,6 +2112,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can move a Unit from Spent to Draw.",
    "art": {
@@ -2020,7 +2122,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 54
    }
@@ -2050,6 +2152,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can Fusion Summon using your Units as Tribute, then Destroy this Unit.",
    "art": {
@@ -2058,7 +2162,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 55
    }
@@ -2083,11 +2187,17 @@
    "on_destruction": "",
    "material": "",
    "statuses": [
-    "Infiltrate"
+    "Reveal",
+    "Infiltrate",
+    "Nimble"
    ],
-   "tags": [],
+   "tags": [
+    "Row"
+   ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 Nimble to this Unit, then if this Unit is in the Front Row: apply Reveal to one of your opponent's Spells or Traps; if it is in the Back Row: apply 1 Infiltrate to this Unit.",
    "art": {
@@ -2096,7 +2206,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 56
    }
@@ -2124,6 +2234,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "This Unit cannot be Destroyed by Battle with a Unit with 22 ATK or more.",
    "art": {
@@ -2132,7 +2244,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 57
    }
@@ -2162,6 +2274,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Leave: If this Unit is Destroyed: you must Destroy your Adjacent Units and the Unit that Destroyed this Unit.",
    "art": {
@@ -2170,7 +2284,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 58
    }
@@ -2202,6 +2316,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can take -6 HP Damage to remove 1 Rune from a Unit, then apply 1 Rune to a Unit.",
    "art": {
@@ -2210,7 +2326,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 59
    }
@@ -2244,6 +2360,8 @@
    ],
    "transform": "If this Unit has had Shield applied: you can Transform this Unit.",
    "transforms_into": 38,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply Reveal to a Spell or Trap in this Column. Once Per Turn: You can lose -1 AP to Destroy a Spell or Trap with Reveal.",
    "art": {
@@ -2252,13 +2370,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 60,
-    "raw": {
-     "Statuses": "Reveal, Eternal",
-     "transformation": "If this Unit has had Eternal applied: you can Transform this Unit."
-    }
+    "index": 60
    }
   },
   {
@@ -2289,6 +2403,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 29,
    "disabled": false,
    "description": "On Summon: You can apply Reveal to a Spell or Trap. Once Per Turn: You can Destroy a card with Reveal. This Unit loses -4 ATK/DEF for each of your Adjacent Units. This Unit is Unaffected by Trap Effects.",
    "art": {
@@ -2297,7 +2413,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 61
    }
@@ -2328,6 +2444,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can take -10 HP Damage to add a card from Draw to Hand.",
    "art": {
@@ -2336,7 +2454,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 62
    }
@@ -2366,6 +2484,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply all Buffs on all Units to this Unit. This Unit gains +4 ATK/DEF for each of your opponent's Units. On Leave: If this Unit is Destroyed: you can apply 1 of any Buff to a Unit.",
    "art": {
@@ -2374,7 +2494,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 63
    }
@@ -2404,6 +2524,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 4 Medic to this Unit.",
    "art": {
@@ -2412,7 +2534,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 64
    }
@@ -2436,12 +2558,17 @@
    "ongoing": "If this Unit is Protected by a Dragon Unit: this Unit cannot be in Attack Stance and that Dragon Unit gains +10 ATK/DEF.",
    "on_destruction": "",
    "material": "",
-   "statuses": [],
+   "statuses": [
+    "Nimble"
+   ],
    "tags": [
+    "Column",
     "Protected"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 Nimble to your Units in this Column. If this Unit is Protected by a Dragon Unit: this Unit cannot be in Attack Stance and that Dragon Unit gains +10 ATK/DEF.",
    "art": {
@@ -2450,7 +2577,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 65
    }
@@ -2483,6 +2610,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can make this Unit become Water, Fire, Earth or Lightning Type. You can apply 1 Curse or 1 Debilitate to a Unit with the same Type as this Unit.",
    "art": {
@@ -2491,7 +2620,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 66
    }
@@ -2522,6 +2651,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: This Unit gains ATK/DEF equal to the combined ATK/DEF of Adjacent Water Units. Once Per Turn: You can add a Water Unit from Draw to Hand. Adjacent Units cannot declare an Attack.",
    "art": {
@@ -2530,7 +2661,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 67
    }
@@ -2563,6 +2694,8 @@
    ],
    "transform": "If your 'Tyrant's Lantern' affects this Unit: you can Transform this Unit.",
    "transforms_into": 181,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Pierce to this Unit. If this Unit is Protecting a Unit: this Unit gains +10 ATK. On Leave: If this Unit is Destroyed: you can add a Warrior Unit from Spent to Hand.",
    "art": {
@@ -2571,7 +2704,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 68
    }
@@ -2605,6 +2738,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 37,
    "disabled": false,
    "description": "On Summon: Gain +1 AP. Once Per Turn: You can Exhaust one of your Adjacent Units to make this Unit gain +4 ATK. On Leave: If this Unit is Destroyed: you must apply 12 Burn to your Units.",
    "art": {
@@ -2613,7 +2748,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 69
    }
@@ -2637,13 +2772,18 @@
    "ongoing": "",
    "on_destruction": "",
    "material": "",
-   "statuses": [],
+   "statuses": [
+    "Infiltrate"
+   ],
    "tags": [
+    "Adjacent",
     "Effect Price",
     "Exhaust Zone"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Start of Turn: You can apply 1 Infiltrate to an Adjacent Unit. Once Per Turn: You can take -10 HP Damage to Exhaust a card from your opponent's Spent.",
    "art": {
@@ -2652,7 +2792,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 70
    }
@@ -2684,6 +2824,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 4 Burn to a Unit in this Column.",
    "art": {
@@ -2692,7 +2834,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 71
    }
@@ -2722,6 +2864,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Leave: If this Unit is Sacrificed or Tributed: apply 1 Nimble to a Unit.",
    "art": {
@@ -2730,7 +2874,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 72
    }
@@ -2758,6 +2902,8 @@
    "tags": [],
    "transform": "If this Unit Destroys a Unit: you can Transform this Unit.",
    "transforms_into": 199,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "",
    "art": {
@@ -2766,7 +2912,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 73
    }
@@ -2796,6 +2942,8 @@
    "tags": [],
    "transform": "If this Unit Destroys a Unit: you can Transform this Unit.",
    "transforms_into": 200,
+   "transform_options": [],
+   "transforms_from": 35,
    "disabled": false,
    "description": "On Summon: Apply 1 Pierce to this Unit.",
    "art": {
@@ -2804,7 +2952,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 74
    }
@@ -2835,6 +2983,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 199,
    "disabled": false,
    "description": "On Summon: Apply 1 Pierce and 1 Infiltrate to this Unit.",
    "art": {
@@ -2843,7 +2993,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 75
    }
@@ -2876,6 +3026,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 1 Paralyse to a Unit in this Column. If this Unit Destroys one of your opponent's Units: apply Rune to this Unit equal to the Cost of the Destroyed Unit.",
    "art": {
@@ -2884,7 +3036,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 76
    }
@@ -2919,6 +3071,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 1 Debilitate to a Unit in this Column. Once Per Turn: You can Fusion Summon using your Units from the Field, Spent or both as Tribute, then Exhaust this Unit and the Units Tributed from Spent.",
    "art": {
@@ -2927,7 +3081,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 77
    }
@@ -2957,6 +3111,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If this Unit is Protecting a Unit: this Unit gains +10 DEF.",
    "art": {
@@ -2965,7 +3121,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 78
    }
@@ -2989,12 +3145,16 @@
    "ongoing": "",
    "on_destruction": "If this Unit is Destroyed: you can Summon a 1 Cost or lower Dragon Unit from Spent to the Zone this Unit was originally in.",
    "material": "",
-   "statuses": [],
+   "statuses": [
+    "Infiltrate"
+   ],
    "tags": [
     "Revive"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Infiltrate to this Unit. On Leave: If this Unit is Destroyed: you can Summon a 1 Cost or lower Dragon Unit from Spent to the Zone this Unit was originally in.",
    "art": {
@@ -3003,7 +3163,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 79
    }
@@ -3036,6 +3196,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can Destroy a Power. Once Per Turn: You can apply 1 Paralyse and 4 Burn to a Unit in this Column.",
    "art": {
@@ -3044,7 +3206,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 80
    }
@@ -3079,6 +3241,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 5 Medic to this Unit. Once Per Turn: You can apply 1 Debilitate and 4 Poison to a Unit in this Column. On Leave: If this Unit is Destroyed: you can add a Dragon Unit from Spent to Hand.",
    "art": {
@@ -3087,7 +3251,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 81
    }
@@ -3119,6 +3283,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can Fusion Summon using your Units as Tribute. On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Shield to a Unit.",
    "art": {
@@ -3127,13 +3293,9 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 82,
-    "raw": {
-     "On Leave": "If this Unit is Sacrificed or Tributed: you can apply 1 Eternal to a Unit.",
-     "Statuses": "Eternal"
-    }
+    "index": 82
    }
   },
   {
@@ -3161,6 +3323,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "This Unit can declare an Attack on your opponent directly. On Leave: If this Unit is Destroyed: apply 1 Blind to the Unit that Destroyed this Unit. If this Unit is Sacrificed: this Unit permanently costs +1 AP.",
    "art": {
@@ -3169,7 +3333,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 83
    }
@@ -3204,6 +3368,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply Reveal to a Spell or Trap in this Column. If your Warrior Unit in this Column would be Destroyed: you can Exhaust this Unit to apply 1 Shield to that Unit.",
    "art": {
@@ -3212,13 +3378,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 84,
-    "raw": {
-     "Statuses": "Reveal, Eternal",
-     "[On Field] Ongoing": "If your Warrior Unit in this Column would be Destroyed: you can Exhaust this Unit to apply 1 Eternal to that Unit."
-    }
+    "index": 84
    }
   },
   {
@@ -3249,6 +3411,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 Nimble to a Unit. If a Unit moves Zone: apply 4 Medic to this Unit.",
    "art": {
@@ -3257,7 +3421,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 85
    }
@@ -3285,6 +3449,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can make one of your opponent's Units lose -4 ATK.",
    "art": {
@@ -3293,7 +3459,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 86
    }
@@ -3323,6 +3489,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Adjacent Units gain +6 DEF.",
    "art": {
@@ -3331,7 +3499,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 87
    }
@@ -3363,6 +3531,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 Paralyse to a Unit in this Column.",
    "art": {
@@ -3371,7 +3541,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 88
    }
@@ -3396,11 +3566,14 @@
    "on_destruction": "",
    "material": "",
    "statuses": [
+    "Infiltrate",
     "Blind"
    ],
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Blind and 1 Infiltrate to this Unit. Start of Turn: Apply 1 Blind and 1 Infiltrate to this Unit. If this Unit's Attack does not Destroy the Attacked Unit: this Unit gains +4 ATK.",
    "art": {
@@ -3409,7 +3582,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 89
    }
@@ -3440,6 +3613,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can Summon a 1 Cost or lower Beast Unit from Spent in this Column.",
    "art": {
@@ -3448,7 +3623,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 90
    }
@@ -3481,6 +3656,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 1 Cleanse to an Adjacent Unit. Once Per Turn: You can Fusion Summon using your Units as Tribute. On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Cleanse to a Unit.",
    "art": {
@@ -3489,7 +3666,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 91
    }
@@ -3523,6 +3700,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Nimble to this Unit. Start of Turn: Apply 1 Nimble to a Unit. If this Unit is in the Front Row: this Unit gains +16 DEF. If this Unit is in the Back Row: this Unit gains +16 ATK. On Leave: If this Unit is Destroyed: you can move a Unit to an Adjacent Zone.",
    "art": {
@@ -3531,7 +3710,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 92
    }
@@ -3566,6 +3745,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 3 Nimble to this Unit. Once Per Turn: You can apply 1 Curse and 1 Blind to a Unit in this Column. If this Unit moves Zone: this Unit gains +6 ATK.",
    "art": {
@@ -3574,7 +3755,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 93
    }
@@ -3607,6 +3788,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 7 Poison to a Unit in this Column. If a Unit is Sacrificed: you can apply 1 Rune to a Unit.",
    "art": {
@@ -3615,7 +3798,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 94
    }
@@ -3645,6 +3828,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Leave: If this Unit is Destroyed: apply 2 Paralyse to the Unit that Destroyed this Unit.",
    "art": {
@@ -3653,7 +3838,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 95
    }
@@ -3684,6 +3869,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can move a card from Draw or Spent to the top of Draw. This Unit cannot be in Defence Stance. On Leave: If this Unit is Sacrificed or Tributed: gain +1 AP.",
    "art": {
@@ -3692,7 +3879,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 96
    }
@@ -3723,6 +3910,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If you Sacrifice an Adjacent Unit: you can add a Unit with the same Type or Race as that Unit from Draw to Hand.",
    "art": {
@@ -3731,7 +3920,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 97
    }
@@ -3761,6 +3950,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You must Destroy all Unprotected Basic Units.",
    "art": {
@@ -3769,7 +3960,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 98
    }
@@ -3801,6 +3992,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If a Unit moves Zone: apply 1 Rune to this Unit.",
    "art": {
@@ -3809,7 +4002,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 99
    }
@@ -3839,6 +4032,8 @@
    ],
    "transform": "At the start of your turn: you can Transform this Unit.",
    "transforms_into": 156,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If this Unit is Protected by a Unit: that Unit gains +6 ATK.",
    "art": {
@@ -3847,7 +4042,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 100
    }
@@ -3878,6 +4073,8 @@
    ],
    "transform": "At the start of your turn: you can Transform this Unit.",
    "transforms_into": 157,
+   "transform_options": [],
+   "transforms_from": 155,
    "disabled": false,
    "description": "Once Per Turn: You can draw a card, then discard a card. If this Unit is Protected by a Unit: that Unit gains +6 ATK.",
    "art": {
@@ -3886,7 +4083,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 101
    }
@@ -3918,6 +4115,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 156,
    "disabled": false,
    "description": "Once Per Turn: You can draw a card. If this Unit is Protected by a Unit: Adjacent Units gain +6 ATK/DEF.",
    "art": {
@@ -3926,7 +4125,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 102
    }
@@ -3957,6 +4156,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 1 Pierce to this Unit. If this Unit Destroys one of your opponent's Units: apply Medic to this Unit equal to the Damage taken by your opponent.",
    "art": {
@@ -3965,7 +4166,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 103
    }
@@ -3996,6 +4197,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Cleanse to this Unit. If your Unit is Sacrificed: apply 2 Medic to this Unit and this Unit gains +4 ATK/DEF.",
    "art": {
@@ -4004,7 +4207,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 104
    }
@@ -4037,6 +4240,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 1 Infiltrate to a Unit. Once Per Turn: You can add a Spell from Draw or Spent to Hand.",
    "art": {
@@ -4045,7 +4250,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 105
    }
@@ -4078,6 +4283,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 8 Burn to a Unit. Once Per Turn: You can add a Power from Draw or Spent to Hand.",
    "art": {
@@ -4086,7 +4293,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 106
    }
@@ -4116,6 +4323,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can make all Units currently on the Field become Earth Type. This Unit cannot be Destroyed by Battle with an Earth Unit.",
    "art": {
@@ -4124,7 +4333,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 107
    }
@@ -4154,6 +4363,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Apply 1 Nimble to all Units.",
    "art": {
@@ -4162,7 +4373,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 108
    }
@@ -4192,6 +4403,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Apply 1 Blind to all Units.",
    "art": {
@@ -4200,7 +4413,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 109
    }
@@ -4230,6 +4443,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Exhaust a card from your opponent's Spent. On Leave: If this Spell leaves the Field: Exhaust this Spell.",
    "art": {
@@ -4238,7 +4453,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 110
    }
@@ -4269,6 +4484,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Apply 1 Blind and 1 Infiltrate to a Unit, that Unit gains +10 ATK until the end of this turn. On Leave: If this Spell leaves the Field: this Spell permanently costs +1 AP.",
    "art": {
@@ -4277,7 +4494,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 111
    }
@@ -4307,6 +4524,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Gain +2 AP. At the start of your next turn: you take -10 HP Damage, lose -2 AP and cannot enter Battle Phase this turn.",
    "art": {
@@ -4315,7 +4534,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 112
    }
@@ -4345,6 +4564,8 @@
    ],
    "transform": "If this Spell is activated: Transform this Spell.",
    "transforms_into": 232,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Move one of your Powers from the Field to Hand, then your cards cost -1 AP until the end of this turn.",
    "art": {
@@ -4353,7 +4574,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 113
    }
@@ -4381,6 +4602,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 229,
    "disabled": false,
    "description": "Start of Turn: Lose -1 AP. This Power cannot be Destroyed.",
    "art": {
@@ -4389,7 +4612,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 114
    }
@@ -4421,6 +4644,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Apply 1 Retain to a card in Hand. At the start of your next turn: gain +1 AP.",
    "art": {
@@ -4429,7 +4654,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 115
    }
@@ -4459,6 +4684,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Fusion Summon using your Units as Tribute.",
    "art": {
@@ -4467,7 +4694,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 116
    }
@@ -4497,6 +4724,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Apply 1 Rune to a Unit.",
    "art": {
@@ -4505,7 +4734,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 117
    }
@@ -4537,6 +4766,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Apply 4 Burn to a Unit, that Unit gains +4 ATK and becomes Fire Type until the end of this turn.",
    "art": {
@@ -4545,7 +4776,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 118
    }
@@ -4575,6 +4806,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Switch the ATK/DEF of all Units currently on the Field until the end of this turn.",
    "art": {
@@ -4583,7 +4816,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 119
    }
@@ -4611,6 +4844,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "All new and ongoing ATK/DEF gains and losses are reversed until the end of this turn.",
    "art": {
@@ -4619,7 +4854,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 120
    }
@@ -4647,6 +4882,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Change one of your opponent's Units to Defence Stance.",
    "art": {
@@ -4655,7 +4892,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 121
    }
@@ -4685,6 +4922,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Choose one of your Defence Stance Units and one of your opponent's Attack Stance Units. If your Unit's DEF is higher than that Unit's ATK: your opponent takes Damage equal to the difference. If it is lower: Destroy your Unit.",
    "art": {
@@ -4693,7 +4932,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 122
    }
@@ -4723,6 +4962,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Destroy all Units with 20 ATK or more. On Leave: If this Spell leaves the Field: Exhaust this Spell.",
    "art": {
@@ -4731,7 +4972,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 123
    }
@@ -4762,6 +5003,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Apply 1 Cleanse to a Unit, then apply 1 Curse to a Unit.",
    "art": {
@@ -4770,7 +5013,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 124
    }
@@ -4798,6 +5041,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Destroy a Power.",
    "art": {
@@ -4806,7 +5051,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 125
    }
@@ -4834,6 +5079,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Destroy a Spell or Trap.",
    "art": {
@@ -4842,7 +5089,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 126
    }
@@ -4872,6 +5119,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Declare a card name, then draw a card. If it is the declared card: that card costs -2 AP until the end of this turn. If it is not: discard that card and take -10 HP Damage.",
    "art": {
@@ -4880,7 +5129,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 127
    }
@@ -4910,6 +5159,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "One of your opponent's Powers becomes yours until the end of this turn.",
    "art": {
@@ -4918,7 +5169,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 128
    }
@@ -4948,6 +5199,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "One of your opponent's Units with 16 ATK or less becomes yours until the end of this turn. That Unit cannot be Sacrificed.",
    "art": {
@@ -4956,7 +5209,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 129
    }
@@ -4984,6 +5237,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Destroy a Unit with 14 DEF or less.",
    "art": {
@@ -4992,7 +5247,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 130
    }
@@ -5022,6 +5277,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Summon as many Basic Units as possible from Hand and Draw.",
    "art": {
@@ -5030,7 +5287,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 131
    }
@@ -5060,6 +5317,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent applies Rune to a Unit or Arcane Summons a Unit: Apply 2 Rune to a Unit.",
    "art": {
@@ -5068,7 +5327,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 132
    }
@@ -5098,6 +5357,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Destroys one of your Units: Apply 6 Medic to a Unit.",
    "art": {
@@ -5106,7 +5367,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 133
    }
@@ -5136,6 +5397,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent declares an Attack on a Unit in this Column: Your Units in this Column gain +8 DEF until the end of this turn.",
    "art": {
@@ -5144,7 +5407,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 134
    }
@@ -5175,6 +5438,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent has 3 or more Units and your opponent's Unit in this Column declares an Attack: Heal equal to the Attacking Unit's ATK.",
    "art": {
@@ -5183,7 +5448,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 135
    }
@@ -5211,6 +5476,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Summons a Unit and now has 3 or more Units: One of your opponent's Units loses -4 ATK for each of your opponent's Units.",
    "art": {
@@ -5219,7 +5486,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 136
    }
@@ -5235,8 +5502,8 @@
    "atk": null,
    "def": null,
    "keywords": [],
-   "condition": "If your opponent declares an Attack on an Unprotected Unit in this Column:",
-   "on_summon": "Apply 1 Shield to the Attacked Unit.",
+   "condition": "If your opponent declares an Attack on a Unit in this Column:",
+   "on_summon": "Apply 1 Shield and 1 Paralyse to the Attacked Unit.",
    "on_field": "",
    "start_turn": "",
    "once_per_turn": "",
@@ -5244,29 +5511,27 @@
    "on_destruction": "",
    "material": "",
    "statuses": [
-    "Shield"
+    "Shield",
+    "Paralyse"
    ],
    "tags": [
-    "Column",
-    "Unprotected"
+    "Column"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
-   "description": "If your opponent declares an Attack on an Unprotected Unit in this Column: Apply 1 Shield to the Attacked Unit.",
+   "description": "If your opponent declares an Attack on a Unit in this Column: Apply 1 Shield and 1 Paralyse to the Attacked Unit.",
    "art": {
     "image": "50.png",
     "card_img": "120.png",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 137,
-    "raw": {
-     "On Activation": "Apply 1 Eternal to the Attacked Unit.",
-     "Statuses": "Eternal"
-    }
+    "index": 137
    }
   },
   {
@@ -5292,6 +5557,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Summons a Unit: That Unit loses ATK equal to the ATK of your Unit with the lowest ATK.",
    "art": {
@@ -5300,7 +5567,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 138
    }
@@ -5331,6 +5598,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent activates an Effect: Choose one: negate the activation; Destroy that card. On Leave: If this Trap leaves the Field: Exhaust this Trap.",
    "art": {
@@ -5339,7 +5608,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 139
    }
@@ -5369,6 +5638,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent activates a Power Effect: Destroy that Power, then your opponent takes -4 HP Damage.",
    "art": {
@@ -5377,7 +5648,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 140
    }
@@ -5407,6 +5678,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent activates an Effect or declares an Attack: Destroy any number of your cards, then Heal +10 HP for each card Destroyed.",
    "art": {
@@ -5415,7 +5688,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 141
    }
@@ -5448,6 +5721,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent declares an Attack on a Unit in this Column: Apply 1 Paralyse and 1 Debilitate to the Attacked Unit, then that Unit gains +8 ATK/DEF until the end of this turn.",
    "art": {
@@ -5456,7 +5731,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 142
    }
@@ -5480,10 +5755,14 @@
    "ongoing": "",
    "on_destruction": "",
    "material": "",
-   "statuses": [],
+   "statuses": [
+    "Reveal"
+   ],
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your Spell or Trap is Revealed or Destroyed: Activate a Power from Spent.",
    "art": {
@@ -5492,7 +5771,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 143
    }
@@ -5520,6 +5799,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent activates an Effect that would Destroy your Spell, Trap or Power: Destroy this Trap instead.",
    "art": {
@@ -5528,7 +5809,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 144
    }
@@ -5560,6 +5841,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Summons a Unit in this Column: Apply 2 Paralyse to your opponent's Units in this Column.",
    "art": {
@@ -5568,7 +5851,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 145
    }
@@ -5600,6 +5883,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Summons a Unit in this Column: Apply 1 Debilitate to your opponent's Units in this Column.",
    "art": {
@@ -5608,7 +5893,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 146
    }
@@ -5638,6 +5923,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Summons a Unit in this Column: Destroy your opponent's Units with 10 ATK or less in this Column.",
    "art": {
@@ -5646,7 +5933,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 147
    }
@@ -5676,6 +5963,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Summons a Spirit Unit: Destroy that Unit, then you can move a Spirit Unit from Exhaust to Extra Deck.",
    "art": {
@@ -5684,7 +5973,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 148
    }
@@ -5714,6 +6003,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent activates a Spell: Negate the activation.",
    "art": {
@@ -5722,7 +6013,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 149
    }
@@ -5753,6 +6044,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent's Unit in this Column declares an Attack: Change the Stance of a Unit in this Column.",
    "art": {
@@ -5761,7 +6054,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 150
    }
@@ -5792,6 +6085,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Summons a Unit with 20 ATK or more: Summon a 2 Cost or lower Unit from Spent in Attack Stance in this Column.",
    "art": {
@@ -5800,7 +6095,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 151
    }
@@ -5831,6 +6126,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Summons a Unit with 20 ATK or more: Summon a Unit with 20 ATK or less from Spent in Attack Stance in this Column.",
    "art": {
@@ -5839,7 +6136,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 152
    }
@@ -5867,6 +6164,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your card is Destroyed by an Effect: Destroy one of your opponent's cards.",
    "art": {
@@ -5875,7 +6174,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 153
    }
@@ -5906,6 +6205,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent has 3 or more Units and your opponent's Unit in this Column declares an Attack: Your opponent takes Damage equal to the Attacking Unit's ATK.",
    "art": {
@@ -5914,7 +6215,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 154
    }
@@ -5942,6 +6243,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent has 3 or more Units and declares an Attack: Destroy your opponent's Units in Attack Stance.",
    "art": {
@@ -5950,7 +6253,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 155
    }
@@ -5974,13 +6277,17 @@
    "ongoing": "",
    "on_destruction": "",
    "material": "",
-   "statuses": [],
+   "statuses": [
+    "Reveal"
+   ],
    "tags": [
     "Column",
     "Revive"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If your opponent Reveals or Destroys this Trap: Summon a Unit from Draw or Spent in this Column.",
    "art": {
@@ -5989,7 +6296,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 156
    }
@@ -6019,6 +6326,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "You can only activate this Power if your Extra Deck does not contain cards. Your 2 and 3 Cost Units cost -1 AP.",
    "art": {
@@ -6027,7 +6336,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 157
    }
@@ -6057,6 +6366,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can Fusion Summon using your Units as Tribute.",
    "art": {
@@ -6065,7 +6376,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 158
    }
@@ -6095,6 +6406,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Start of Turn: You can apply 1 Rune to a Unit.",
    "art": {
@@ -6103,7 +6416,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 159
    }
@@ -6131,6 +6444,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Your Type Advantage grants an additional +6 ATK/DEF.",
    "art": {
@@ -6139,7 +6454,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 160
    }
@@ -6164,13 +6479,16 @@
    "on_destruction": "",
    "material": "",
    "statuses": [
-    "Reveal"
+    "Reveal",
+    "Infiltrate"
    ],
    "tags": [
     "Effect Price"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can take -2 HP Damage to choose one: apply Reveal to a Spell or Trap; apply 1 Infiltrate to your Unit.",
    "art": {
@@ -6179,7 +6497,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 161
    }
@@ -6209,6 +6527,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 Retain to a card in Hand.",
    "art": {
@@ -6217,7 +6537,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 162
    }
@@ -6248,6 +6568,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can choose one: Heal +4 HP; your opponent takes -4 HP Damage.",
    "art": {
@@ -6256,7 +6578,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 163
    }
@@ -6286,6 +6608,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can draw a card, then you can discard a card.",
    "art": {
@@ -6294,7 +6618,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 164
    }
@@ -6319,16 +6643,19 @@
    "on_destruction": "",
    "material": "",
    "statuses": [
-    "Reveal",
     "Pierce",
     "Curse",
-    "Infiltrate"
+    "Infiltrate",
+    "Nimble"
    ],
    "tags": [
+    "Search",
     "Win Condition"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If you have 3 other 'Prophecy of FATE': you win the duel. Start of Turn: You can add a Power from Draw to Hand. Once Per Turn: You can apply 1 Nimble, 1 Pierce, 1 Infiltrate or 1 Curse to a Unit.",
    "art": {
@@ -6337,7 +6664,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 165
    }
@@ -6367,6 +6694,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can declare a Race. All Units on the Field become that Race.",
    "art": {
@@ -6375,7 +6704,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 166
    }
@@ -6406,6 +6735,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If you Summon from the Extra Deck: gain +1 AP and draw a card. If your opponent Summons from the Extra Deck: Destroy this Power and take -10 HP Damage.",
    "art": {
@@ -6414,7 +6745,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 167
    }
@@ -6446,6 +6777,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can take -2 HP Damage to apply 1 Paralyse to a Unit.",
    "art": {
@@ -6454,7 +6787,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 168
    }
@@ -6485,6 +6818,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Your Units in Hand can be used as Tribute for a Fusion Summon. Exhaust the Units Tributed from Hand.",
    "art": {
@@ -6493,7 +6828,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 169
    }
@@ -6524,6 +6859,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can Exhaust one of your Units to Destroy a Unit.",
    "art": {
@@ -6532,7 +6869,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 170
    }
@@ -6560,6 +6897,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "You can only activate this Power if your Deck does not contain a 0 Cost card. Your Base AP increases by +1 AP.",
    "art": {
@@ -6568,7 +6907,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 171
    }
@@ -6598,6 +6937,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Your Spells cost -1 AP.",
    "art": {
@@ -6606,7 +6947,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 172
    }
@@ -6636,6 +6977,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Your Traps cost -1 AP.",
    "art": {
@@ -6644,7 +6987,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 173
    }
@@ -6672,6 +7015,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Your Basic Units gain +8 ATK.",
    "art": {
@@ -6680,7 +7025,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 174
    }
@@ -6708,6 +7053,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Your Units gain +2 ATK for each unique Race among your Units.",
    "art": {
@@ -6716,7 +7063,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 175
    }
@@ -6746,6 +7093,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If you have no Units: your Units in Hand cost -1 AP.",
    "art": {
@@ -6754,9 +7103,624 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
     "index": 176
+   }
+  },
+  {
+   "id": 236,
+   "name": "Domain Tesseract - Type",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": 1,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "",
+   "on_summon": "",
+   "on_field": "",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "",
+   "on_destruction": "",
+   "material": "",
+   "statuses": [],
+   "tags": [],
+   "transform": "If the condition of one of this Power's versions is met: you can Transform this Power into that version.",
+   "transforms_into": null,
+   "transform_options": [
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243
+   ],
+   "transforms_from": null,
+   "disabled": false,
+   "description": "",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 177,
+    "raw": {
+     "condition": "You can only activate this Power if you do not have 'Domain Tesseract - Type' or one of its versions."
+    }
+   }
+  },
+  {
+   "id": 237,
+   "name": "Domain Tesseract - Water",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Water Units and only Water Units:",
+   "on_summon": "",
+   "on_field": "If your opponent has 3 or more Units: your opponent cannot Summon Units.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "If your opponent has 3 or more Units: your opponent cannot Summon Units.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "material": "",
+   "statuses": [],
+   "tags": [],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Type'.",
+   "transforms_into": 236,
+   "transform_options": [],
+   "transforms_from": 236,
+   "disabled": false,
+   "description": "If you have 2 or more Water Units and only Water Units: If your opponent has 3 or more Units: your opponent cannot Summon Units. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 178,
+    "raw": {
+     "T to": ""
+    }
+   }
+  },
+  {
+   "id": 238,
+   "name": "Domain Tesseract - Fire",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Fire Units and only Fire Units:",
+   "on_summon": "",
+   "on_field": "Your opponent takes -6 HP Damage, then Heal +6 HP.",
+   "start_turn": "",
+   "once_per_turn": "Your opponent takes -6 HP Damage, then Heal +6 HP.",
+   "ongoing": "",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "material": "",
+   "statuses": [],
+   "tags": [
+    "Heal",
+    "HP Damage"
+   ],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Type'.",
+   "transforms_into": 236,
+   "transform_options": [],
+   "transforms_from": 236,
+   "disabled": false,
+   "description": "If you have 2 or more Fire Units and only Fire Units: Once Per Turn: Your opponent takes -6 HP Damage, then Heal +6 HP. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 179,
+    "raw": {
+     "[On Field] Start of turn": "Your opponent takes -6 HP Damage, then Heal +6 HP."
+    }
+   }
+  },
+  {
+   "id": 239,
+   "name": "Domain Tesseract - Earth",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Earth Units and only Earth Units:",
+   "on_summon": "",
+   "on_field": "If you Tribute an Earth Unit: gain +1 AP.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "If you Tribute an Earth Unit: gain +1 AP.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "material": "",
+   "statuses": [],
+   "tags": [
+    "Gain AP"
+   ],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Type'.",
+   "transforms_into": 236,
+   "transform_options": [],
+   "transforms_from": 236,
+   "disabled": false,
+   "description": "If you have 2 or more Earth Units and only Earth Units: If you Tribute an Earth Unit: gain +1 AP. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 180
+   }
+  },
+  {
+   "id": 240,
+   "name": "Domain Tesseract - Lightning",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Lightning Units and only Lightning Units:",
+   "on_summon": "",
+   "on_field": "If your opponent activates a Spell, Trap or Power: your opponent takes -6 HP Damage.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "If your opponent activates a Spell, Trap or Power: your opponent takes -6 HP Damage.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "material": "",
+   "statuses": [],
+   "tags": [
+    "HP Damage"
+   ],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Type'.",
+   "transforms_into": 236,
+   "transform_options": [],
+   "transforms_from": 236,
+   "disabled": false,
+   "description": "If you have 2 or more Lightning Units and only Lightning Units: If your opponent activates a Spell, Trap or Power: your opponent takes -6 HP Damage. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 181
+   }
+  },
+  {
+   "id": 241,
+   "name": "Domain Tesseract - Physical",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Physical Units and only Physical Units:",
+   "on_summon": "",
+   "on_field": "You can move a card from Draw or Spent to the top of Draw.",
+   "start_turn": "",
+   "once_per_turn": "You can move a card from Draw or Spent to the top of Draw.",
+   "ongoing": "",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "material": "",
+   "statuses": [],
+   "tags": [
+    "Recursion"
+   ],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Type'.",
+   "transforms_into": 236,
+   "transform_options": [],
+   "transforms_from": 236,
+   "disabled": false,
+   "description": "If you have 2 or more Physical Units and only Physical Units: Once Per Turn: You can move a card from Draw or Spent to the top of Draw. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 182,
+    "raw": {
+     "[On Field] Start of turn": "You can move a card from Draw or Spent to the top of Draw."
+    }
+   }
+  },
+  {
+   "id": 242,
+   "name": "Domain Tesseract - Light",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Light Units and only Light Units:",
+   "on_summon": "",
+   "on_field": "You can apply Reveal to all Spells and Traps.",
+   "start_turn": "",
+   "once_per_turn": "You can apply Reveal to all Spells and Traps.",
+   "ongoing": "",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "material": "",
+   "statuses": [
+    "Reveal"
+   ],
+   "tags": [],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Type'.",
+   "transforms_into": 236,
+   "transform_options": [],
+   "transforms_from": 236,
+   "disabled": false,
+   "description": "If you have 2 or more Light Units and only Light Units: Once Per Turn: You can apply Reveal to all Spells and Traps. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 183
+   }
+  },
+  {
+   "id": 243,
+   "name": "Domain Tesseract - Dark",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Dark Units and only Dark Units:",
+   "on_summon": "",
+   "on_field": "If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves the Field: your opponent takes -3 HP Damage.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves the Field: your opponent takes -3 HP Damage.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "material": "",
+   "statuses": [],
+   "tags": [
+    "HP Damage"
+   ],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Type'.",
+   "transforms_into": 236,
+   "transform_options": [],
+   "transforms_from": 236,
+   "disabled": false,
+   "description": "If you have 2 or more Dark Units and only Dark Units: If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves the Field: your opponent takes -3 HP Damage. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Type'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 184
+   }
+  },
+  {
+   "id": 244,
+   "name": "Domain Tesseract - Race",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": 1,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "",
+   "on_summon": "",
+   "on_field": "",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "",
+   "on_destruction": "",
+   "material": "",
+   "statuses": [],
+   "tags": [],
+   "transform": "If the condition of one of this Power's versions is met: you can Transform this Power into that version.",
+   "transforms_into": null,
+   "transform_options": [
+    245,
+    246,
+    247,
+    248,
+    249,
+    250
+   ],
+   "transforms_from": null,
+   "disabled": false,
+   "description": "",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 185,
+    "raw": {
+     "condition": "You can only activate this Power if you do not have 'Domain Tesseract - Race' or one of its versions."
+    }
+   }
+  },
+  {
+   "id": 245,
+   "name": "Domain Tesseract - Mage",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Mage Units and only Mage Units:",
+   "on_summon": "",
+   "on_field": "Both players cannot Set or activate Spells.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "Both players cannot Set or activate Spells.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "material": "",
+   "statuses": [],
+   "tags": [],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Race'.",
+   "transforms_into": 244,
+   "transform_options": [],
+   "transforms_from": 244,
+   "disabled": false,
+   "description": "If you have 2 or more Mage Units and only Mage Units: Both players cannot Set or activate Spells. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 186
+   }
+  },
+  {
+   "id": 246,
+   "name": "Domain Tesseract - Dragon",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Dragon Units and only Dragon Units:",
+   "on_summon": "",
+   "on_field": "Both players cannot Set or activate Powers.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "Both players cannot Set or activate Powers.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "material": "",
+   "statuses": [],
+   "tags": [],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Race'.",
+   "transforms_into": 244,
+   "transform_options": [],
+   "transforms_from": 244,
+   "disabled": false,
+   "description": "If you have 2 or more Dragon Units and only Dragon Units: Both players cannot Set or activate Powers. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 187
+   }
+  },
+  {
+   "id": 247,
+   "name": "Domain Tesseract - Warrior",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Warrior Units and only Warrior Units:",
+   "on_summon": "",
+   "on_field": "Both players cannot Set or activate Traps.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "Both players cannot Set or activate Traps.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "material": "",
+   "statuses": [],
+   "tags": [],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Race'.",
+   "transforms_into": 244,
+   "transform_options": [],
+   "transforms_from": 244,
+   "disabled": false,
+   "description": "If you have 2 or more Warrior Units and only Warrior Units: Both players cannot Set or activate Traps. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 188
+   }
+  },
+  {
+   "id": 248,
+   "name": "Domain Tesseract - Beast",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Beast Units and only Beast Units:",
+   "on_summon": "",
+   "on_field": "Both players cannot activate Unit Effects.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "Both players cannot activate Unit Effects.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "material": "",
+   "statuses": [],
+   "tags": [],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Race'.",
+   "transforms_into": 244,
+   "transform_options": [],
+   "transforms_from": 244,
+   "disabled": false,
+   "description": "If you have 2 or more Beast Units and only Beast Units: Both players cannot activate Unit Effects. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 189
+   }
+  },
+  {
+   "id": 249,
+   "name": "Domain Tesseract - Monster",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more Monster Units and only Monster Units:",
+   "on_summon": "",
+   "on_field": "Both players cannot Tribute Units.",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "Both players cannot Tribute Units.",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "material": "",
+   "statuses": [],
+   "tags": [],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Race'.",
+   "transforms_into": 244,
+   "transform_options": [],
+   "transforms_from": 244,
+   "disabled": false,
+   "description": "If you have 2 or more Monster Units and only Monster Units: Both players cannot Tribute Units. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 190
+   }
+  },
+  {
+   "id": 250,
+   "name": "Domain Tesseract - God",
+   "category": "power",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": null,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "If you have 2 or more God Units and only God Units:",
+   "on_summon": "",
+   "on_field": "You can take -10 HP Damage to make a Unit gain +10 ATK.",
+   "start_turn": "",
+   "once_per_turn": "You can take -10 HP Damage to make a Unit gain +10 ATK.",
+   "ongoing": "",
+   "on_destruction": "If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "material": "",
+   "statuses": [],
+   "tags": [
+    "Effect Price"
+   ],
+   "transform": "If this Power's condition is not met: Transform this Power into 'Domain Tesseract - Race'.",
+   "transforms_into": 244,
+   "transform_options": [],
+   "transforms_from": 244,
+   "disabled": false,
+   "description": "If you have 2 or more God Units and only God Units: Once Per Turn: You can take -10 HP Damage to make a Unit gain +10 ATK. On Leave: If this Power leaves the Field: Transform this Power into 'Domain Tesseract - Race'.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "sheet": "main deck",
+    "index": 191
    }
   },
   {
@@ -6785,6 +7749,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can Destroy a Spell or Trap. Once Per Turn: You can apply 1 Paralyse to a Unit. You can apply 1 Infiltrate to a Unit.",
    "art": {
@@ -6793,9 +7759,9 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 177
+    "index": 192
    }
   },
   {
@@ -6821,11 +7787,12 @@
     "Burn"
    ],
    "tags": [
-    "Effect Price",
     "Heal"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You must apply 8 Burn to your Units. Once Per Turn: You can apply 6 Burn to your Units to Heal +10 HP.",
    "art": {
@@ -6834,9 +7801,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 178
+    "index": 193
    }
   },
   {
@@ -6870,6 +7837,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Heal +6 HP. Once Per Turn: You can apply 1 Cleanse or 8 Burn to a Unit. This Unit gains +2 ATK for each Burn on this Unit. On Leave: If this Unit is Destroyed: at the start of your next turn: you can lose -1 AP to Summon this Unit from Spent to the Zone this Unit was originally in.",
    "art": {
@@ -6878,9 +7847,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 179
+    "index": 194
    }
   },
   {
@@ -6892,13 +7861,13 @@
    "cost_kind": "fusion",
    "cost": null,
    "atk": 26,
-   "def": 30,
+   "def": 18,
    "keywords": [],
    "condition": "",
    "on_summon": "",
-   "on_field": "You can add an Earth Unit from Draw or Spent to Hand.",
+   "on_field": "You can add an Earth Unit from Draw to Hand.",
    "start_turn": "",
-   "once_per_turn": "You can add an Earth Unit from Draw or Spent to Hand.",
+   "once_per_turn": "You can add an Earth Unit from Draw to Hand.",
    "ongoing": "",
    "on_destruction": "If this Unit is Destroyed: you can apply 1 Cleanse to a Unit.",
    "material": "Warrior Unit + Earth Unit",
@@ -6906,22 +7875,23 @@
     "Cleanse"
    ],
    "tags": [
-    "Search",
-    "Recursion"
+    "Search"
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
-   "description": "Once Per Turn: You can add an Earth Unit from Draw or Spent to Hand. On Leave: If this Unit is Destroyed: you can apply 1 Cleanse to a Unit.",
+   "description": "Once Per Turn: You can add an Earth Unit from Draw to Hand. On Leave: If this Unit is Destroyed: you can apply 1 Cleanse to a Unit.",
    "art": {
     "image": "144.png",
     "card_img": "160.png",
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 180
+    "index": 195
    }
   },
   {
@@ -6949,6 +7919,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Pierce to this Unit. Start of Turn: This Unit gains +6 ATK and loses -6 DEF.",
    "art": {
@@ -6957,9 +7929,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 181
+    "index": 196
    }
   },
   {
@@ -6993,6 +7965,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can Summon a 2 Cost or lower Unit from Draw in this Column, then apply 1 Paralyse and 1 Debilitate to that Unit. If this Unit is Protecting a Unit: your Traps cost -1 AP. If this Unit is Protected by a Unit: your Traps cannot be Destroyed.",
    "art": {
@@ -7001,9 +7975,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 182
+    "index": 197
    }
   },
   {
@@ -7031,6 +8005,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can make this Unit become any Race, then make your Units currently on the Field become this Unit's Race. Your opponent's Units with the same Race as this Unit cannot declare an Attack.",
    "art": {
@@ -7039,9 +8015,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 183
+    "index": 198
    }
   },
   {
@@ -7067,6 +8043,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply all Debuffs on all Units to this Unit. Once Per Turn: You can double the Debuffs on this Unit, then apply those Debuffs to a Unit.",
    "art": {
@@ -7075,9 +8053,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 184
+    "index": 199
    }
   },
   {
@@ -7099,12 +8077,14 @@
    "ongoing": "If your opponent Sacrifices a Unit: your opponent loses -1 AP.",
    "on_destruction": "If this Unit is Destroyed: at the start of your next turn: lose -1 AP.",
    "material": "Monster Unit + Light Unit",
-   "statuses": [],
-   "tags": [
-    "Gain AP"
+   "statuses": [
+    "Nimble"
    ],
+   "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 Nimble to this Unit. If your opponent Sacrifices a Unit: your opponent loses -1 AP. On Leave: If this Unit is Destroyed: at the start of your next turn: lose -1 AP.",
    "art": {
@@ -7113,9 +8093,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 185
+    "index": 200
    }
   },
   {
@@ -7146,6 +8126,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 2 Blind to your opponent's Units. Once Per Turn: You can apply 1 Nimble to your Units. You can switch the ATK/DEF of your Units currently on the Field until the end of this turn.",
    "art": {
@@ -7154,9 +8136,9 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 186
+    "index": 201
    }
   },
   {
@@ -7184,6 +8166,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can Destroy a Power. Once Per Turn: You can draw a card, then discard a card.",
    "art": {
@@ -7192,9 +8176,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 187
+    "index": 202
    }
   },
   {
@@ -7222,6 +8206,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply Reveal to your opponent's Spells and Traps. On Leave: If this Unit is Destroyed: you must apply Reveal to your Spells and Traps.",
    "art": {
@@ -7230,9 +8216,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 188
+    "index": 203
    }
   },
   {
@@ -7264,6 +8250,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can change the Stance of your opponent's Unprotected Units. Once Per Turn: You can apply 1 Infiltrate and 1 Nimble to a Unit.",
    "art": {
@@ -7272,9 +8260,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 189
+    "index": 204
    }
   },
   {
@@ -7306,6 +8294,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 8 Medic to an Adjacent Unit. Once Per Turn: You can discard a Unit to gain +1 AP.",
    "art": {
@@ -7314,9 +8304,9 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 190
+    "index": 205
    }
   },
   {
@@ -7347,6 +8337,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 4 Poison and 1 Debilitate to your opponent's Units. Start of Turn: Your opponent's Units lose -8 DEF. If your opponent's Units can declare an Attack on this Unit: they cannot declare an Attack on other Units. On Leave: If this Unit is Destroyed: you can change the Stance of your opponent's Units.",
    "art": {
@@ -7355,9 +8347,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 191
+    "index": 206
    }
   },
   {
@@ -7379,10 +8371,14 @@
    "ongoing": "",
    "on_destruction": "",
    "material": "Unit with 20 or more ATK or DEF + Physical Unit",
-   "statuses": [],
+   "statuses": [
+    "Shield"
+   ],
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield to this Unit.",
    "art": {
@@ -7391,9 +8387,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 192
+    "index": 207
    }
   },
   {
@@ -7422,6 +8418,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: This Unit's Base ATK/DEF become the combined ATK/DEF of the Units Tributed. This Unit becomes the same Type as the Units Tributed.",
    "art": {
@@ -7430,9 +8428,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 193
+    "index": 208
    }
   },
   {
@@ -7462,6 +8460,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: This Unit becomes the same Type as the Units Tributed. Once Per Turn: You can Summon a Basic Unit from Draw to an Adjacent Zone. You can Destroy one of your Adjacent Basic Units to make this Unit gain +4 ATK/DEF. On Leave: If this Unit is Destroyed: you can Summon a Basic Unit from Draw or Spent to the Zone this Unit was originally in.",
    "art": {
@@ -7470,9 +8470,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 194
+    "index": 209
    }
   },
   {
@@ -7504,6 +8504,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: This Unit's Base ATK/DEF become the combined ATK/DEF of the Units Tributed. Once Per Turn: You can apply 10 Burn, 4 Poison or 1 Curse to a Unit. On Leave: If this Unit is Destroyed: you can double the Debuffs on all Units.",
    "art": {
@@ -7512,9 +8514,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 195
+    "index": 210
    }
   },
   {
@@ -7540,6 +8542,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 of any Buff to a Unit. You can apply 1 of any Debuff to a Unit.",
    "art": {
@@ -7548,9 +8552,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 196
+    "index": 211
    }
   },
   {
@@ -7578,6 +8582,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can make this Unit become Physical, Light or Dark Type. Your opponent cannot Summon Units with the same Type as this Unit. On Leave: If this Unit is Destroyed: you can make a Unit with the same Type as this Unit lose -12 ATK/DEF.",
    "art": {
@@ -7586,9 +8592,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 197
+    "index": 212
    }
   },
   {
@@ -7616,6 +8622,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can double the Rune on a Unit.",
    "art": {
@@ -7624,9 +8632,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 198,
+    "index": 213,
     "raw": {
      "Tribute Materials": "1",
      "cost": ""
@@ -7659,6 +8667,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You must apply 8 Burn to one of your Units. Once Per Turn: You can apply Reveal to a Spell or Trap. On Leave: If this Unit is Destroyed: apply 8 Burn to the Unit that Destroyed this Unit.",
    "art": {
@@ -7667,9 +8677,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 199,
+    "index": 214,
     "raw": {
      "Tribute Materials": "1",
      "cost": ""
@@ -7703,6 +8713,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can Fusion Summon using your Units as Tribute. On Leave: If this Unit is Sacrificed or Tributed: you can apply 1 Retain to a card in Hand.",
    "art": {
@@ -7711,9 +8723,9 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 200,
+    "index": 215,
     "raw": {
      "Tribute Materials": "1",
      "cost": ""
@@ -7747,6 +8759,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "This Unit gains +2 ATK/DEF for each card in both players' Exhaust. On Leave: If this Unit is Sacrificed or Tributed: you can move a card from Exhaust to Draw.",
    "art": {
@@ -7755,9 +8769,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 201,
+    "index": 216,
     "raw": {
      "Tribute Materials": "1",
      "cost": ""
@@ -7795,6 +8809,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 2 Paralyse to one of your opponent's Unprotected Units in this Column, then this Unit's Base ATK/DEF/Type/Race become the ATK/DEF/Type/Race of that Unit. On Leave: If this Unit is Destroyed: you can make a Unit become any Type and Race.",
    "art": {
@@ -7803,9 +8819,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 202,
+    "index": 217,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -7833,6 +8849,7 @@
    "material": "",
    "statuses": [
     "Curse",
+    "Poison",
     "Debilitate"
    ],
    "tags": [
@@ -7840,6 +8857,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Curse and 5 Poison to this Unit. Once Per Turn: You can apply 1 Debilitate to a Unit in this Column. On Leave: If this Unit is Destroyed: you can apply 1 Curse to a Unit.",
    "art": {
@@ -7848,9 +8867,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 203,
+    "index": 218,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -7885,6 +8904,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply 1 Shield to an Adjacent Unit. Once Per Turn: You can draw a card, then discard a card.",
    "art": {
@@ -7893,13 +8914,11 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 204,
+    "index": 219,
     "raw": {
-     "Statuses": "Eternal",
      "Tribute Materials": "2",
-     "[On Field] On Summon": "You can apply 1 Eternal to an Adjacent Unit.",
      "cost": ""
     }
    }
@@ -7930,6 +8949,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If this Unit is Protecting a Unit: your Powers cost -1 AP. If this Unit is Protected by a Unit: your Powers cannot be Destroyed.",
    "art": {
@@ -7938,9 +8959,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 205,
+    "index": 220,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -7972,6 +8993,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can make a card in Hand cost -1 AP until the end of this turn. Once Per Turn: You can Destroy a Spell or Trap.",
    "art": {
@@ -7980,9 +9003,9 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 206,
+    "index": 221,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -8018,6 +9041,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can apply Reveal to all Spells and Traps. Start of Turn: Apply 1 Shield to this Unit. Once Per Turn: You can switch the ATK/DEF of all Units currently on the Field until the end of this turn. On Leave: If this Unit is Destroyed: you must Exhaust a card from Spent.",
    "art": {
@@ -8026,13 +9051,11 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 207,
+    "index": 222,
     "raw": {
-     "Statuses": "Reveal, Eternal",
      "Tribute Materials": "3",
-     "[On Field] Start of turn": "Apply 1 Eternal to this Unit.",
      "cost": ""
     }
    }
@@ -8057,11 +9080,14 @@
    "on_destruction": "If this Unit is Destroyed: you must Destroy a Unit with a Rune.",
    "material": "",
    "statuses": [
-    "Rune"
+    "Rune",
+    "Paralyse"
    ],
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 Rune and 1 Paralyse to a Unit. On Leave: If this Unit is Destroyed: you must Destroy a Unit with a Rune.",
    "art": {
@@ -8070,9 +9096,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 208,
+    "index": 223,
     "raw": {
      "Tribute Materials": "3",
      "cost": ""
@@ -8107,6 +9133,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can add a Power from Draw or Spent to Hand, that Power costs -1 AP until the end of this turn. Once Per Turn: You can Destroy a Power. If it was your Power: gain +1 AP.",
    "art": {
@@ -8115,9 +9143,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 209,
+    "index": 224,
     "raw": {
      "Tribute Materials": "3",
      "cost": ""
@@ -8149,6 +9177,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: You can Destroy a Unit with a Rune. Once Per Turn: You can remove 1 Rune from a Unit, then apply 1 Rune to a Unit. On Leave: If this Unit is Destroyed: your Units gain +10 DEF.",
    "art": {
@@ -8157,9 +9187,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 210,
+    "index": 225,
     "raw": {
      "Tribute Materials": "3",
      "cost": ""
@@ -8193,6 +9223,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 3 Cleanse and 3 Infiltrate to this Unit. If your HP is lower than your opponent's: this Unit gains +20 ATK. On Leave: If this Unit is Destroyed: you can apply 2 Rune to a Unit.",
    "art": {
@@ -8201,9 +9233,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 211,
+    "index": 226,
     "raw": {
      "Tribute Materials": "4",
      "cost": ""
@@ -8238,6 +9270,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Pierce to this Unit. Once Per Turn: You can make a card in Hand permanently cost -1 AP.",
    "art": {
@@ -8246,13 +9280,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 212,
+    "index": 227,
     "raw": {
-     "Statuses": "Eternal, Pierce",
      "Tribute Materials": "4",
-     "[On Field] On Summon": "Apply 1 Eternal and 1 Pierce to this Unit.",
      "cost": ""
     }
    }
@@ -8286,6 +9318,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Once Per Turn: You can apply 1 Paralyse and 1 Rune to this Unit to Destroy a Unit with ATK lower than this Unit's ATK. This Unit gains +8 ATK/DEF for each Rune used for its Summon.",
    "art": {
@@ -8294,9 +9328,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 213,
+    "index": 228,
     "raw": {
      "Tribute Materials": "?",
      "cost": ""
@@ -8326,6 +9360,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "Start of Turn: This Unit gains +6 ATK. This Unit can declare an Attack on your opponent directly.",
    "art": {
@@ -8334,9 +9370,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 214,
+    "index": 229,
     "raw": {
      "Tribute Materials": "1",
      "condition": "",
@@ -8372,6 +9408,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: If your opponent has the same or more Units than you: you can discard a card to gain +1 AP. On Leave: If this Unit is Destroyed: you can take -6 HP Damage to add a card from Spent to Hand.",
    "art": {
@@ -8380,9 +9418,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 215,
+    "index": 230,
     "raw": {
      "Tribute Materials": "1",
      "condition": "",
@@ -8416,6 +9454,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Leave: If this Unit is Sacrificed or Tributed: gain +1 AP.",
    "art": {
@@ -8424,9 +9464,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 216,
+    "index": 231,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -8457,11 +9497,11 @@
    "statuses": [
     "Paralyse"
    ],
-   "tags": [
-    "HP Damage"
-   ],
+   "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Both players take -4 HP Damage for each of their Units. On Leave: If this Unit is Destroyed: apply 1 Paralyse to your opponent's Units.",
    "art": {
@@ -8470,9 +9510,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 217,
+    "index": 232,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -8507,6 +9547,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "If it is your turn: this Unit gains +30 ATK. This Unit's Attacks do not inflict Damage. On Leave: If this Unit is Destroyed: you can move a 1 Cost or lower card from Exhaust to Draw.",
    "art": {
@@ -8515,9 +9557,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 218,
+    "index": 233,
     "raw": {
      "Tribute Materials": "3",
      "condition": "",
@@ -8558,6 +9600,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 8 Shield and 8 Nimble to this Unit. Once Per Turn: You can apply 4 Poison to a Unit in this Column. On Leave: If this Unit is Destroyed: your opponent can add a card from Draw or Spent to Hand, that card costs 0 AP until the end of this turn.",
    "art": {
@@ -8566,13 +9610,11 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 219,
+    "index": 234,
     "raw": {
-     "Statuses": "Eternal, Poison, Nimble",
      "Tribute Materials": "3",
-     "[On Field] On Summon": "Apply 8 Eternal and 8 Nimble to this Unit.",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8608,6 +9650,8 @@
    ],
    "transform": "If you have 'Divine Serpent - Head', 'Divine Serpent - Body' and 'Divine Serpent - Tail': you can Exhaust those 3 Units to Transform this Unit.",
    "transforms_into": 197,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Cleanse to an Adjacent Water Unit.",
    "art": {
@@ -8616,13 +9660,11 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 220,
+    "index": 235,
     "raw": {
-     "Statuses": "Eternal, Cleanse",
      "Tribute Materials": "2",
-     "[On Field] On Summon": "Apply 1 Eternal and 1 Cleanse to an Adjacent Water Unit.",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8655,6 +9697,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 160,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Cleanse to this Unit, then Destroy all Spells, Traps and Powers. This Unit cannot be Sacrificed or Tributed. If your opponent has a Unit: this Unit can declare a second Attack.",
    "art": {
@@ -8663,13 +9707,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 221,
-    "raw": {
-     "Statuses": "Eternal, Cleanse",
-     "[On Field] On Summon": "Apply 1 Eternal and 1 Cleanse to this Unit, then Destroy all Spells, Traps and Powers."
-    }
+    "index": 236
    }
   },
   {
@@ -8701,6 +9741,8 @@
    ],
    "transform": "If this Unit has 16 or more Burn applied: you can Transform this Unit.",
    "transforms_into": 203,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Cleanse to an Adjacent Fire Unit.",
    "art": {
@@ -8709,13 +9751,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 222,
+    "index": 237,
     "raw": {
-     "Statuses": "Eternal, Burn, Cleanse",
      "Tribute Materials": "2",
-     "[On Field] On Summon": "Apply 1 Eternal and 1 Cleanse to an Adjacent Fire Unit.",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8750,6 +9790,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 202,
    "disabled": false,
    "description": "On Summon: Your opponent takes -10 HP Damage, then Heal +10 HP. Once Per Turn: You can apply 1 Cleanse to a Unit. This Unit cannot be Sacrificed or Tributed. On Leave: If this Unit is Destroyed: take -10 HP Damage.",
    "art": {
@@ -8758,9 +9800,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 223
+    "index": 238
    }
   },
   {
@@ -8792,6 +9834,8 @@
    ],
    "transform": "You can lose -3 AP to Transform this Unit.",
    "transforms_into": 201,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Cleanse to an Adjacent Physical Unit.",
    "art": {
@@ -8800,9 +9844,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 224,
+    "index": 239,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -8838,6 +9882,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 204,
    "disabled": false,
    "description": "Once Per Turn: You can take -8 HP Damage to choose one: Destroy a Power; apply 1 Retain to a card in Hand. This Unit cannot be Sacrificed or Tributed.",
    "art": {
@@ -8846,9 +9892,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 225
+    "index": 240
    }
   },
   {
@@ -8879,6 +9925,8 @@
    ],
    "transform": "If your opponent has at least 30 HP more than you: you can Transform this Unit.",
    "transforms_into": 22,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Cleanse to an Adjacent Dark Unit.",
    "art": {
@@ -8887,13 +9935,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 226,
+    "index": 241,
     "raw": {
-     "Statuses": "Eternal, Cleanse",
      "Tribute Materials": "2",
-     "[On Field] On Summon": "Apply 1 Eternal and 1 Cleanse to an Adjacent Dark Unit.",
      "condition": "",
      "cost": "",
      "material": ""
@@ -8926,6 +9972,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 205,
    "disabled": false,
    "description": "This Unit cannot be Sacrificed or Tributed. Adjacent Units cannot declare an Attack. On Leave: If this Unit is Destroyed: Heal +8 HP.",
    "art": {
@@ -8934,9 +9982,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 227
+    "index": 242
    }
   },
   {
@@ -8968,6 +10016,8 @@
    ],
    "transform": "If you have 'Auric's Disciple': you can take -8 HP Damage and Exhaust 'Auric's Disciple' to Transform this Unit.",
    "transforms_into": 23,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Cleanse to an Adjacent Light Unit.",
    "art": {
@@ -8976,13 +10026,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 228,
+    "index": 243,
     "raw": {
-     "Statuses": "Eternal, Cleanse",
      "Tribute Materials": "2",
-     "[On Field] On Summon": "Apply 1 Eternal and 1 Cleanse to an Adjacent Light Unit.",
      "condition": "",
      "cost": "",
      "material": ""
@@ -9014,6 +10062,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 206,
    "disabled": false,
    "description": "Once Per Turn: You can take -8 HP Damage to choose one: Destroy a Spell or Trap; a Unit gains +8 ATK. This Unit cannot be Sacrificed or Tributed.",
    "art": {
@@ -9022,9 +10072,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 229
+    "index": 244
    }
   },
   {
@@ -9055,6 +10105,8 @@
    ],
    "transform": "If your opponent has at least 3 more Units than you: you can Transform this Unit.",
    "transforms_into": 161,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Cleanse to an Adjacent Earth Unit.",
    "art": {
@@ -9063,13 +10115,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 230,
+    "index": 245,
     "raw": {
-     "Statuses": "Eternal, Cleanse",
      "Tribute Materials": "2",
-     "[On Field] On Summon": "Apply 1 Eternal and 1 Cleanse to an Adjacent Earth Unit.",
      "condition": "",
      "cost": "",
      "material": ""
@@ -9105,6 +10155,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 208,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield to this Unit. Start of Turn: Apply 1 Shield to this Unit. Once Per Turn: You can Exhaust this Unit to make your opponent take -10 HP Damage for each Shield on this Unit. This Unit cannot be Sacrificed or Tributed.",
    "art": {
@@ -9113,15 +10165,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 231,
-    "raw": {
-     "Statuses": "Eternal",
-     "[On Field] On Summon": "Apply 1 Eternal to this Unit.",
-     "[On Field] Once per turn": "You can Exhaust this Unit to make your opponent take -10 HP Damage for each Eternal on this Unit.",
-     "[On Field] Start of turn": "Apply 1 Eternal to this Unit."
-    }
+    "index": 246
    }
   },
   {
@@ -9153,6 +10199,8 @@
    ],
    "transform": "If there are 5 or more cards in both players' Exhaust combined: you can Transform this Unit.",
    "transforms_into": 21,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": false,
    "description": "On Summon: Apply 1 Shield and 1 Cleanse to an Adjacent Lightning Unit.",
    "art": {
@@ -9161,13 +10209,11 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "extra deck",
-    "index": 232,
+    "index": 247,
     "raw": {
-     "Statuses": "Eternal, Cleanse",
      "Tribute Materials": "2",
-     "[On Field] On Summon": "Apply 1 Eternal and 1 Cleanse to an Adjacent Lightning Unit.",
      "condition": "",
      "cost": "",
      "material": ""
@@ -9200,6 +10246,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": 209,
    "disabled": false,
    "description": "This Unit cannot be Sacrificed or Tributed. This Unit gains +4 ATK/DEF for each card in both players' Exhaust. If this Unit is in Defence Stance: Units your opponent Summons lose -8 ATK.",
    "art": {
@@ -9208,9 +10256,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 233
+    "index": 248
    }
   },
   {
@@ -9236,6 +10284,8 @@
    "tags": [],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": true,
    "description": "Your opponent cannot Set cards.",
    "art": {
@@ -9244,9 +10294,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 234
+    "index": 249
    }
   },
   {
@@ -9274,6 +10324,8 @@
    ],
    "transform": "",
    "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
    "disabled": true,
    "description": "Once Per Turn: You can draw a card, then discard a card.",
    "art": {
@@ -9282,9 +10334,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09).csv",
+    "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 235
+    "index": 250
    }
   }
  ],

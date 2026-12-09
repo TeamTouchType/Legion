@@ -407,8 +407,9 @@ func _start_bot(cfg: Dictionary) -> void:
 
 ## Seconds the field stays after the victory / defeat presentation of the fight that ends a run, before the run's end
 ## (owner, 9 Dec 2026, batch 4: "the campaign defeat page shows up too quickly after the defeat animation ... it should
-## wait for a few seconds"). The presentation itself (FxGameEnd) is waited for first.
-const CAMPAIGN_END_PAUSE := 2.75
+## wait for a few seconds"; later the same day: "appears a touch too late ... reduced by a second and a half or so,
+## basically as soon as the duel victory animation completes"). The presentation itself (FxGameEnd) is waited for first.
+const CAMPAIGN_END_PAUSE := 1.0
 ## The longest wait for that presentation (its own safety net releases it after 8 s and a little more).
 const CAMPAIGN_END_FX_MAX := 12.0
 ## The longest wait for that presentation to start once the fight's Series has ended.
@@ -482,6 +483,36 @@ func _campaign_room(run: CampaignRun, id: int, kind: String) -> void:
 	_clear_screens()
 	var s := _sessions.start_campaign_room(run.series_config(kind, id))
 	_watch_room(run, s)
+	if screen != null:
+		screen.view_map_requested.connect(func(): _peek_map(run, s))
+
+
+## The rewards' View map (owner, 9 Dec 2026, batch 4): the run's map over the room, read-only (CampaignMapScreen.peek)
+## with the fight's live HP and gold; its Rewards button (or Esc) closes it and shows the rewards again.
+func _peek_map(run: CampaignRun, s: Series) -> void:
+	if screen == null or find_child("CampaignMapPeek", false, false) != null:
+		return
+	# A copy of the run standing on the room being played (the next floor's rooms ahead), so the real run is never
+	# changed by the view.
+	var view := CampaignRun.from_save(run.to_save())
+	view.state = "map"
+	if run.current != -1:
+		view.position = run.current
+		if not (run.current in view.visited):
+			view.visited.append(run.current)
+	view.just_done = -1
+	var m := CampaignMapScreen.new(view)
+	m.name = "CampaignMapPeek"
+	m.peek = true
+	m.peek_hp = s.campaign_hp
+	m.peek_gold = s.campaign_gold
+	add_child(m)
+	var gs := screen
+	gs.visible = false
+	m.peek_closed.connect(func():
+		if is_instance_valid(gs):
+			gs.visible = true
+		m.queue_free())
 
 
 ## Waits for room Series `s` to end, then takes its result into the run (saved) and goes on: to the map, or to the
@@ -538,7 +569,7 @@ func _campaign_end_pause() -> void:
 ## before the Victory / Defeat page; a lost run keeps its gems), then the Victory / Defeat page.
 func _end_run(run: CampaignRun) -> void:
 	var page := func(): _go_when_free(run, func(): _show_run_over(run))
-	if run.gems > 0 and not run.gems_paid:
+	if run.final_gems() > 0 and not run.gems_paid:
 		_go_when_free(run, func(): _show_run_gems(run, page))
 	else:
 		_bank_run_gems(run)
@@ -552,7 +583,7 @@ func _show_run_gems(run: CampaignRun, next: Callable) -> void:
 	_clear_screens()
 	run.gems_paid = true
 	var foe_room := run.current if run.state == "lost" and run.current != -1 else run.position
-	var opts := {"won": run.state == "won", "gems": run.gems,
+	var opts := {"won": run.state == "won", "gems": run.final_gems(),
 		"kicker": "FLOOR %d OF %d" % [maxi(1, run.reached_floor()), run.floors()],
 		"left": "You", "score": "vs", "right": run.enemy_name(foe_room) if foe_room != -1 else ""}
 	var pg := PostGameScreen.open(self, opts)
@@ -564,11 +595,11 @@ func _show_run_gems(run: CampaignRun, next: Callable) -> void:
 func _bank_run_gems(run: CampaignRun) -> void:
 	if run.state in ["won", "lost"] and not run.gems_paid:
 		run.gems_paid = true
-		GemBank.add(run.gems)
+		GemBank.add(run.final_gems())
 
 
-## The Victory / Defeat page of run `run`: Main menu, and on a defeat Try again (owner, 9 Dec 2026, batch 4: a new
-## run with a new random seed, straight into its draft).
+## The Victory / Defeat page of run `run`: Main menu and Try again (owner, 9 Dec 2026, batch 4: a new run with a new
+## random seed, straight into its draft; offered after a win too).
 func _show_run_over(run: CampaignRun) -> void:
 	var page := CampaignEventScreen.run_over(run)
 	_show_campaign_event(page, func():

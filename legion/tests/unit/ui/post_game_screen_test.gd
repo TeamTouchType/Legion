@@ -95,7 +95,7 @@ func test_a_payout_key_pays_once_across_screens() -> void:
 	assert_int(b._fly_n).is_equal(0)   # nothing was paid, so nothing flies
 
 
-func test_fifty_gems_land_in_about_three_seconds_one_by_one() -> void:
+func test_fifty_gems_land_one_by_one_in_about_two_and_a_half_seconds() -> void:
 	var pg := _open(50)
 	pg.claim()
 	var seen := [pg.shown_total]
@@ -105,7 +105,9 @@ func test_fifty_gems_land_in_about_three_seconds_one_by_one() -> void:
 		t += STEP
 		if pg.shown_total != seen[-1]:
 			seen.append(pg.shown_total)
-	assert_float(t).is_between(2.9, 3.05)
+	# Batch 4: the gems speed up as they go (leave_time); 50 take about 2.4 s.
+	var want := PostGameScreen.leave_time(49) + PostGameScreen.FLIGHT_S
+	assert_float(t).is_between(want - 0.15, want + 0.15)
 	# Every gem added one to the count (at most a couple land in one frame at 60 fps).
 	for i in range(1, seen.size()):
 		assert_int(int(seen[i]) - int(seen[i - 1])).is_between(1, 2)
@@ -116,12 +118,16 @@ func test_fifty_gems_land_in_about_three_seconds_one_by_one() -> void:
 	assert_bool(pg._amount_gone).is_true()
 
 
-func test_more_gems_take_proportionally_longer() -> void:
+func test_more_gems_take_longer_but_each_leaves_sooner_than_the_last() -> void:
 	var pg := _open(120)
 	pg.claim()
 	var t := _fly_all(pg)
-	var want := 119.0 * PostGameScreen.SPAWN_EVERY_S + PostGameScreen.FLIGHT_S
+	var want := PostGameScreen.leave_time(119) + PostGameScreen.FLIGHT_S
 	assert_float(t).is_between(want - 0.05, want + 0.05)
+	# Batch 4 (owner): exponential speed-up, so a campaign's few hundred never drag.
+	assert_float(PostGameScreen.leave_time(49) + PostGameScreen.FLIGHT_S).is_between(2.0, 3.0)
+	assert_float(PostGameScreen.leave_time(299) + PostGameScreen.FLIGHT_S).is_less(4.5)
+	assert_float(PostGameScreen.leave_time(2) - PostGameScreen.leave_time(1)).is_less(PostGameScreen.leave_time(1) - PostGameScreen.leave_time(0))
 
 
 func test_the_amount_counts_down_as_the_gems_leave() -> void:

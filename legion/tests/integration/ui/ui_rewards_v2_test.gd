@@ -77,8 +77,8 @@ func test_rewards_list_is_every_reward_in_order_with_draft_open() -> void:
 	# Act
 	var rows := _rows(gs)
 	# Assert
-	# Every reward but Heal (a campaign rest's only; owner, 8 Dec 2026).
-	assert_array(rows.map(func(r): return (r as RewardRow).key)).is_equal(GameRewardPanels.REWARDS.map(func(r): return r[0]).filter(func(k): return k != "heal"))
+	# Every reward but the campaign's own: Heal (a rest's; owner, 8 Dec 2026) and Claim reward (a won fight's, batch 4).
+	assert_array(rows.map(func(r): return (r as RewardRow).key)).is_equal(GameRewardPanels.REWARDS.map(func(r): return r[0]).filter(func(k): return not (k in GameRewardPanels.CAMPAIGN_ONLY)))
 	assert_bool((rows[0] as RewardRow).selected).is_true()
 	assert_int(rows.filter(func(r): return (r as RewardRow).selected).size()).is_equal(1)
 	assert_object(gs.overlays.overlay_box.find_child("RewardPane", true, false)).is_not_null()

@@ -12,6 +12,8 @@ extends Control
 signal back_to_menu
 ## Leave without the main menu's own confirmation (the in-game menu already warned).
 signal leave_to_menu
+## A campaign room's rewards asked to view the run's map (owner, 9 Dec 2026, batch 4; Main shows it read-only).
+signal view_map_requested
 
 ## Width the sidebar takes from the window's right edge (owner 7 Dec F6: the panels start at x 1244 on the
 ## 1600 frame, a little wider than field.png's 1268).
@@ -116,6 +118,11 @@ var _multi_pid: int = -1           # pending choice the current multi-pick belon
 ## A view whose display is held back while a Spell/Trap spotlight plays: the board and log keep
 ## showing the state before it until the card has left, then the effects apply.
 var _held: Dictionary = {}
+## Go to next phase pressed (owner, 9 Dec 2026, batch 4): until when (ticks, ms) the answer that moves the phase on
+## is shown at once instead of waiting behind the animations still playing (they keep playing).
+var _phase_jump_until: int = 0
+## How long a pressed phase change waits for its answer before the normal queue applies again (ms).
+const PHASE_JUMP_MS := 4000
 var _held_gen: int = 0
 ## Series whose game-1 coin flip has been shown (static: hot-seat seats share it).
 static var _coin_shown: Dictionary = {}
@@ -303,6 +310,8 @@ func _on_view(v: Dictionary) -> void:
 	if FxPlayer.sequence_views and not mv.is_empty():
 		if int(v.get("game_no", -1)) != int(view.get("game_no", -1)):
 			_flush_views()
+		elif _phase_jump(v):
+			return
 		elif not fx.views.is_empty() or not _held.is_empty() or fx.gating():
 			fx.views.push(v)
 			if int(v.get("match", {}).get("winner", -1)) != -1 and int(mv.get("winner", -1)) == -1:
@@ -314,6 +323,34 @@ func _on_view(v: Dictionary) -> void:
 			_hold_seat()
 			return
 	_apply_view(v)
+
+
+## Goes to the next phase (the phase button, its key). Owner, 9 Dec 2026, batch 4: the phase moves on at once, so the
+## next phase's actions can start while the animations of what came before still play out.
+func request_next_phase() -> void:
+	_phase_jump_until = Time.get_ticks_msec() + PHASE_JUMP_MS
+	send({"t": "next_phase"})
+
+
+## The answer to a pressed phase change (`v` moves the phase or the turn on) is shown at once, with any views waiting
+## before it, instead of after the animations still running; those keep playing and the new ones start with them.
+## Returns true when `v` was shown here.
+func _phase_jump(v: Dictionary) -> bool:
+	if _phase_jump_until == 0 or Time.get_ticks_msec() > _phase_jump_until:
+		_phase_jump_until = 0
+		return false
+	var m: Dictionary = v.get("match", {})
+	if m.is_empty() or (String(m.get("phase", "")) == String(mv.get("phase", "")) and int(m.get("turn", -1)) == int(mv.get("turn", -1))):
+		return false
+	_phase_jump_until = 0
+	if not _held.is_empty():
+		_release_held()
+	while not fx.views.is_empty():
+		_apply_view(fx.views.pop())
+		if not _held.is_empty():
+			_release_held()
+	_apply_view(v)
+	return true
 
 
 ## L4: shows the waiting views in order while nothing holds them back (called every frame).

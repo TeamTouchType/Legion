@@ -99,12 +99,36 @@ static func _order_before(a: Dictionary, b: Dictionary) -> bool:
 	return int(a["id"]) < int(b["id"])
 
 
-## L23 Transform: the card id `id` transforms into, or -1 when it has no Transform section.
+## L23 Transform: the card id `id` transforms into, or -1 when it has no single target (no Transform section, or
+## several versions to choose from: transform_targets).
 static func transforms_into(id: int) -> int:
 	if not has(id):
 		return -1
 	var nxt = _defs[id].get("transforms_into")
 	return -1 if nxt == null else int(nxt)
+
+
+## Every card `id` may transform into (2026-12-09 batch 4: a Domain Tesseract base lists its versions in
+## `transform_options`): its single target, or its options, or [] for a card with no Transform.
+static func transform_targets(id: int) -> Array[int]:
+	var out: Array[int] = []
+	if not has(id):
+		return out
+	var nxt := transforms_into(id)
+	if nxt != -1:
+		out.append(nxt)
+	for o in _defs[id].get("transform_options", []):
+		out.append(int(o))
+	return out
+
+
+## The form card `id` is transformed from (the sheet's "T from"), or -1 for a collectible base. A card that
+## transforms back (Alasdair the Invoker -> the Inventor, a Tesseract version -> its base) keeps its own base.
+static func transforms_from(id: int) -> int:
+	if not has(id):
+		return -1
+	var f = _defs[id].get("transforms_from")
+	return -1 if f == null else int(f)
 
 
 ## Cards switched off for now (owner, 2026-11-10: "temporarily remove it from the game, keep the code").
@@ -225,10 +249,22 @@ static func _transformation_bases() -> Dictionary:
 	ensure_loaded()
 	if not _bases_built:
 		_bases_built = true
+		# The sheet's "T from" when the data carries it (2026-12-09: reverse transforms make "who points at whom"
+		# circular); else, older data, the card whose `transforms_into` is it.
+		var has_from := false
 		for id in _defs:
-			var nxt = _defs[id].get("transforms_into")
-			if nxt != null:
-				_bases_cache[int(nxt)] = int(id)
+			if _defs[id].has("transforms_from"):
+				has_from = true
+				break
+		for id in _defs:
+			if has_from:
+				var f = _defs[id].get("transforms_from")
+				if f != null:
+					_bases_cache[int(id)] = int(f)
+			else:
+				var nxt = _defs[id].get("transforms_into")
+				if nxt != null:
+					_bases_cache[int(nxt)] = int(id)
 	return _bases_cache
 
 

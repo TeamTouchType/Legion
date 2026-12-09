@@ -304,18 +304,20 @@ func test_leaving_a_campaign_duel_abandons_the_run() -> void:
 
 
 func test_leaving_campaign_rewards_ends_the_room_with_the_gold_kept() -> void:
-	# Arrange: a won fight on its rewards, the beaten deck's card still offered.
+	# Arrange: a won fight on its rewards, Claim reward (the beaten deck's cards) not yet taken (batch 4: a free
+	# option of its own, no longer a pending offer).
 	var gs := await _campaign_screen("won")
 	var host: LocalHost = gs.client.get("host")
 	var gold := host.series.campaign_gold
-	assert_bool(bool(host.series.rewards[0]["pending"])).is_true()
+	assert_bool((host.series.rewards[0]["spoils"] as Array).is_empty()).is_false()
+	assert_bool(bool(host.series.rewards[0]["spoils_taken"])).is_false()
 	# Act
 	gs.menu.item("return").pressed.emit()
 	var d := gs.menu.dialog()
 	assert_array(_texts(d)).is_equal(["Save and leave", "Keep playing"])
 	assert_array(_styles(d)).is_equal(["primary", ""])
 	d.press("Save and leave")
-	# Assert: the rewards are finished as they stood (the unpicked offer dropped) and the gold kept.
+	# Assert: the rewards are finished as they stood (the unclaimed reward dropped) and the gold kept.
 	assert_str(host.series.stage).is_equal(Series.STAGE_OVER)
 	assert_bool(bool(host.series.rewards[0]["done"])).is_true()
 	assert_int(host.series.campaign_gold).is_equal(gold)

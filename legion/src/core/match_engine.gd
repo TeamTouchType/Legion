@@ -19,6 +19,9 @@ const STANCE_PHASE_ONLY := "Stance can only be changed in the Setup Phase, or in
 ## J25 (owner feedback 2026-10-22): refusal of a manual stance change by a Paralysed unit. A stance
 ## change forced by a card effect (EffectOps._op_stance) is not prevented.
 const PARALYSED_STANCE := "Paralysed units cannot change stance."
+## A summon refused only because every unit zone is taken (owner, 9 Dec 2026, batch 4: the summon shows this instead
+## of failing silently; GameActionRow shows it as a disabled button).
+const NO_FREE_UNIT_ZONE := "No free unit zone."
 ## J11 (owner feedback 2026-10-22): the plate button's sacrifice confirmation: this answer goes on,
 ## Cancel (or Esc) keeps the unit. And the pick's prompt.
 const SACRIFICE_YES := "Sacrifice"
@@ -194,15 +197,26 @@ func _op_transform_offer(f: Dictionary, op: Dictionary) -> int:
 	var ans: Variant = take_answer(f)
 	var ok: bool = cards.has(uid) and can_transform(uid) and int(cards[uid]["ctl"]) == int(f["ctl"])
 	if ans != null:
-		if int(ans[0]) == 1 and ok:
-			transform_unit(uid)
+		var pick: int = int(ans[0])
+		if pick != 0 and ok:
+			transform_unit(uid, pick if pick != 1 else -1)
 			_splice(f, summon_tail(uid, int(f["ctl"])))
 		elif ok:
 			add_log("%s does not transform %s." % [pname(f["ctl"]), name_of(uid)])
 		return R.CONT
 	if not ok:
 		return R.CONT
-	var to := CardDB.transforms_into(int(cards[uid]["id"]))
+	var choices := transform_choices(uid)
+	if choices.is_empty():
+		return R.CONT
+	if choices.size() > 1:
+		# 2026-12-09 batch 4: several versions to choose from: one answer per version, then Skip.
+		var vopts := []
+		for t in choices:
+			vopts.append({"v": t, "label": "%s %s" % [TRANSFORM_YES, String(CardDB.get_def(t)["name"])]})
+		vopts.append({"v": 0, "label": TRANSFORM_SKIP})
+		return ask(f, f["ctl"], "transform", "Transform %s?" % name_of(uid), vopts, 1, 1, false)
+	var to: int = choices[0]
 	return ask(f, f["ctl"], "transform", "Transform %s into %s?" % [name_of(uid), String(CardDB.get_def(to)["name"])],
 		[{"v": 1, "label": TRANSFORM_YES}, {"v": 0, "label": TRANSFORM_SKIP}], 1, 1, false, {"transform_to": to})
 
@@ -213,13 +227,32 @@ func _op_transform_offer(f: Dictionary, op: Dictionary) -> int:
 ## Battle Phase or the opponent's turn). Free, not once per turn, no activation window. `then`: what
 ## the Transform text does after transforming (Divine Serpent - Soul exhausts the other three), before the
 ## new form's On Summon effects and the summon-response window.
+## 2026-12-09 batch 4 (Domain Tesseract bases): a card with several versions transforms into one whose condition
+## holds now (transform_choices): with one it is that one, with more the player picks (cancellable, nothing paid yet).
+## A Power's transformation is not a Summon: no On Summon effects and no summon-response window.
 func _op_transform(f: Dictionary, op: Dictionary) -> int:
-	f["committed"] = true
 	var uid: int = f["src"]
 	if not cards.has(uid) or not can_transform(uid) or int(cards[uid]["ctl"]) != int(f["ctl"]):
+		f["committed"] = true
 		return R.END
-	transform_unit(uid)
-	_splice(f, op.get("then", []) + summon_tail(uid, int(f["ctl"])))
+	var choices := transform_choices(uid)
+	var to := -1
+	var ans: Variant = take_answer(f)
+	if ans != null:
+		to = int(ans[0])
+	elif choices.size() > 1:
+		var opts := []
+		for t in choices:
+			opts.append({"v": t, "label": String(CardDB.get_def(t)["name"])})
+		return ask(f, f["ctl"], "mode", "Transform %s into which version?" % name_of(uid), opts, 1, 1, true, {"transform_versions": true})
+	elif choices.size() == 1:
+		to = choices[0]
+	f["committed"] = true
+	if not (to in choices):
+		return R.END
+	transform_unit(uid, to)
+	var tail: Array = summon_tail(uid, int(f["ctl"])) if is_unit(uid) else []
+	_splice(f, op.get("then", []) + tail)
 	return R.CONT
 
 
@@ -472,15 +505,20 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if inst["owner"] != p or inst["zone"] != "hand": return "Card is not in your Hand."
 			if not is_unit(uid) or is_extra(uid): return "Not a unit you can normal summon."
 			if not main: return "Units can only be summoned in the Setup or Recovery Phase."
+			if free_unit_slots(p).is_empty(): return NO_FREE_UNIT_ZONE
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
-			if free_unit_slots(p).is_empty(): return "No free unit zone."
 			if _summon_blocked_by_type(p, unit_type(uid)): return "Your opponent's Bahatia prevents summoning %s units." % unit_type(uid)
+			var why_dw := domain_lock_reason(p, "summon")      # Domain Tesseract - Water (237)
+			if why_dw != "": return why_dw
 			return _summon_stance_check(uid, cmd)
 		"set":
 			if inst["owner"] != p or inst["zone"] != "hand": return "Card is not in your Hand."
 			if not (df["category"] in ["spell", "trap"]): return "Only Spells and Traps can be set."
 			if not main: return "Cards can only be set in the Setup or Recovery Phase."
 			if player_has_flag(opp(p), "no_set"): return "Draw Virus: you cannot set cards."
+			# Domain Tesseract - Mage / Warrior (245, 247): "Both players cannot Set or activate Spells / Traps."
+			var why_ds := domain_lock_reason(p, "spells" if df["category"] == "spell" else "traps")
+			if why_ds != "": return why_ds
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			if free_backrow_slots(p).is_empty(): return "No free Trap/Spell zone."
 			return ""
@@ -491,12 +529,16 @@ func validate(p: int, cmd: Dictionary) -> String:
 			# already on the Field (set Spells, abilities, Traps) act there.
 			if not main: return "Spells in your Hand can only be cast in the Setup or Recovery Phase."
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
+			var why_dc := domain_lock_reason(p, "spells")      # Domain Tesseract - Mage (245)
+			if why_dc != "": return why_dc
 			return _spell_target_check(p, uid)
 		"activate_set":
 			if inst["ctl"] != p or inst["zone"] != "backrow": return "Not your set card."
 			if df["category"] != "spell": return "Only set Spells are activated manually; Traps respond to events."
 			# Owner, 18 Nov: no Spells in the Battle Phase, set ones included.
 			if not main: return "Spells can only be activated in the Setup or Recovery Phase."
+			var why_da := domain_lock_reason(p, "spells")      # Domain Tesseract - Mage (245)
+			if why_da != "": return why_da
 			return _spell_target_check(p, uid)
 		"power":
 			if inst["owner"] != p or inst["zone"] != "hand": return "Card is not in your Hand."
@@ -504,6 +546,8 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if not main: return "Powers are played in the Setup or Recovery Phase."
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			if free_power_slots(p).is_empty(): return "No free Power zone."
+			var why_dp := domain_lock_reason(p, "powers")      # Domain Tesseract - Dragon (246)
+			if why_dp != "": return why_dp
 			return power_play_blocked(uid, p)   # Mark of Desire (149), The Old Way (210)
 		"ability":
 			if inst["ctl"] != p or not (inst["zone"] in ["unit", "power"]): return "Not your card on the Field."
@@ -519,7 +563,11 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if phase == PHASE_BATTLE and not abs[idx].get("transform", false): return NO_ABILITY_IN_BATTLE
 			if abs[idx].get("transform", false):
 				if not main: return TRANSFORM_MAIN_ONLY
-				if not can_transform(uid): return "This unit cannot Transform."
+				if not can_transform(uid): return "This unit cannot Transform." if inst["zone"] == "unit" else "This card cannot Transform."
+			elif inst["zone"] == "unit":
+				# Domain Tesseract - Beast (248): "Both players cannot activate Unit Effects." (A Transform is a Summon.)
+				var why_db := domain_lock_reason(p, "unit_effects")
+				if why_db != "": return why_db
 			return _ability_check(p, uid, idx, abs[idx])
 		"stance":
 			if inst["ctl"] != p or inst["zone"] != "unit": return "Not your unit."
@@ -546,6 +594,8 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if df["category"] != t: return "Not a %s unit." % t.capitalize()
 			var why_x := _extra_timing_check(p, uid)
 			if why_x != "": return why_x
+			# A Spirit's materials come from Spent and free no zone (an Arcane's Rune unit leaves the Field and does).
+			if t == "spirit" and free_unit_slots(p).is_empty(): return NO_FREE_UNIT_ZONE
 			var why_s := _summon_stance_check(uid, cmd)
 			if why_s != "": return why_s
 			if t == "arcane" and _arcane_materials(p, uid).is_empty(): return "No unit with enough Runes."
@@ -578,6 +628,11 @@ func _extra_timing_check(p: int, uid: int) -> String:
 	if extra_summons_locked(): return NO_EXTRA_IN_BATTLE
 	if not (phase in [PHASE_MAIN1, PHASE_MAIN2]): return "Special summons from the Extra Deck follow normal summon timing (Setup or Recovery Phase)."
 	if _summon_blocked_by_type(p, unit_type(uid)): return "Your opponent's Bahatia prevents summoning %s units." % unit_type(uid)
+	# 2026-12-09 batch 4: Domain Tesseract - Water (237) stops Summons; - Monster (249) stops Tributes, and every
+	# Arcane and Spirit Summon Tributes.
+	for lock in ["summon", "tribute"]:
+		var why := domain_lock_reason(p, lock)
+		if why != "": return why
 	return ""
 
 
@@ -860,7 +915,9 @@ func _push_ability(p: int, uid: int, idx: int, ab: Dictionary) -> void:
 		ops.append({"op": "window", "event": {"name": "activate", "player": p, "card": uid, "text": "%s activates %s" % [pname(p), name_of(uid)]}})
 		ops.append({"op": "check_negated"})
 		ops += split[1]
-		push_frame(make_frame(uid, p, ops, "%s: %s" % [name_of(uid), ab.get("label", "ability")]))
+		var af := make_frame(uid, p, ops, "%s: %s" % [name_of(uid), ab.get("label", "ability")])
+		af["is_ability"] = true   # its "effect_activated" says so (Domain Tesseract - Lightning: a Power's ability)
+		push_frame(af)
 
 
 func _fusion_lead(ops: Array, lead: Array, ability: bool) -> Array:
@@ -1037,7 +1094,7 @@ func _op_check_negated(f: Dictionary, op: Dictionary) -> int:
 		if cards.has(uid) and (cards[uid]["zone"] == "limbo" or (cards[uid]["zone"] == "backrow" and category(uid) in ["spell", "trap"])):
 			_finish_used_card(uid, f)
 		return R.END
-	emit("effect_activated", {"player": f["ctl"], "card": f["src"]})
+	emit("effect_activated", {"player": f["ctl"], "card": f["src"], "ability": bool(f.get("is_ability", false))})
 	return R.CONT
 
 

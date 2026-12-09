@@ -199,10 +199,15 @@ static func summary_view(c: Dictionary) -> Dictionary:
 
 
 ## L23: `transforms_into` (the id of the card it transforms into) on a view of a card with a Transform section.
+## 2026-12-09 batch 4: a card with several versions (a Domain Tesseract base) has `transform_options` (their ids)
+## instead.
 static func _add_transform(v: Dictionary, df: Dictionary) -> void:
 	var nxt = df.get("transforms_into")
 	if nxt != null:
 		v["transforms_into"] = int(nxt)
+	var opts: Array = df.get("transform_options", [])
+	if nxt == null and not opts.is_empty():
+		v["transform_options"] = opts.map(func(o): return int(o))
 
 
 static func _rules_text(df: Dictionary) -> String:

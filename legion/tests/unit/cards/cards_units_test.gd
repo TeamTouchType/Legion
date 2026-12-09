@@ -525,17 +525,19 @@ func test_c076_soul_devourer_may_rune_any_unit_when_a_unit_is_sacrificed() -> vo
 	assert_int(m.status_count(sd, "rune")).is_equal(0)
 
 
-## 2026-11-24: Alasdair the Invoker gains a Rune when a Trap is activated (Radablast's old trigger).
-func test_c015_da_mage_gains_rune_when_trap_activates() -> void:
+## 2026-11-24: Alasdair the Invoker gained a Rune when a Trap was activated (Radablast's old trigger).
+## 2026-12-09 batch 4 sheet: that trigger is gone (its once-per-turn "lose -1 AP to apply 2 Rune" replaces it;
+## tests/unit/rules/rules_domain_tesseract_test.gd).
+func test_c015_da_mage_no_longer_gains_rune_when_trap_activates() -> void:
 	var m := TB.make()
 	TB.p1_battle(m)
 	var rb := TB.unit(m, 1, 15, 3)
 	TB.set_card(m, 0, 50, 0)                              # Emergency Evade (2026-11-17, was Perfect Dodge)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 5)
-	var foe := TB.unit(m, 0, TB.WATER, 0)                 # unprotected, in the Trap's column
+	var foe := TB.unit(m, 0, TB.WATER, 0)                 # in the Trap's column
 	TB.attack(m, a, foe)
 	TB.choose(m, ["Activate Emergency Evade"])
-	assert_int(m.status_count(rb, "rune")).is_equal(1)
+	assert_int(m.status_count(rb, "rune")).is_equal(0)
 
 
 ## 2026-11-24: On Summon 5 Medic on itself (was 1 Cleanse); the ability adds 1 Debilitate to the 4 Poison.

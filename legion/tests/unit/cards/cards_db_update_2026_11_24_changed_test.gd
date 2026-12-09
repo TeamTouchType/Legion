@@ -176,7 +176,7 @@ func test_c015_da_mage_tributed_for_a_fusion_can_pierce_the_fusion_unit() -> voi
 
 
 # @cards 15
-func test_c015_da_mage_gains_a_rune_when_a_trap_is_activated_not_a_spell() -> void:
+func test_c015_da_mage_gains_no_rune_from_a_spell_or_since_9_dec_a_trap() -> void:
 	var m := TB.make()
 	var da := TB.unit(m, 0, DA_MAGE, 0)
 	TB.cast(m, 0, WINGS)
@@ -184,7 +184,7 @@ func test_c015_da_mage_gains_a_rune_when_a_trap_is_activated_not_a_spell() -> vo
 	assert_int(m.status_count(da, "rune")).is_equal(0)
 	m.emit("trap_activated", {"player": 1, "card": -1})
 	m.run()
-	assert_int(m.status_count(da, "rune")).is_equal(1)
+	assert_int(m.status_count(da, "rune")).is_equal(0)          # 9 Dec batch 4 sheet: the Trap trigger is gone too
 
 
 # @cards 77

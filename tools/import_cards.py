@@ -186,6 +186,22 @@ TRANSFORM_CORRECTIONS = {
 }
 # A Transform's base may be a Unit or (2026-11-17, the two Souls) a Spirit Unit; its target is a Unit.
 TRANSFORM_BASE_CATEGORIES = {"basic_unit", "unit", "spirit"}
+# 2026-12-09 batch 4 (owner): a card may transform into one of several versions ("T to" lists ids:
+# Domain Tesseract - Type / Race) and back (Alasdair the Invoker -> the Inventor; each Tesseract version ->
+# its base). `transform_options` holds every target of a card with more than one; `transforms_into` stays
+# the single target (null with several); `transforms_from` is the sheet's "T from" (the form it came from;
+# null for a collectible base), which decides what is transformation-only.
+# A target the sheet leaves out but the card's own text names (raw kept):
+TRANSFORM_TARGET_CORRECTIONS = {
+    237: [236],   # Domain Tesseract - Water: "Transform this Power into 'Domain Tesseract - Type'" (T to empty)
+}
+# Conditions the owner removed (raw kept): 2026-12-09 batch 4, "remove the condition from 236, and 244, the
+# condition that stops you having more than one at a time".
+CONDITION_REMOVALS = {236, 244}
+# Owner ruling on the 9 Dec (b) sheet (raw kept): two Tesseract effects are once per turn, not at the start of the turn.
+TIMING_MOVES = {238: ("start_turn", "once_per_turn"), 241: ("start_turn", "once_per_turn")}
+# Cell rewordings the owner asked for ({(id, column): (sheet text, game text)}); none at present.
+CELL_CORRECTIONS = {}
 
 # legacy_wording: the old sheet's mechanic words. The Arcane family is re-worded through a
 # placeholder, so an old "Arcane" (now Spirit) never meets a new one (was Ritual).
@@ -364,6 +380,16 @@ def build(card_csv=None):
             cost_cell = COST_CORRECTIONS[cid]
         condition = row["condition"].strip()
         timings = {k: row[col].strip() if split else "" for k, col in SPLIT_TIMINGS}
+        for (fix_id, col), (was, now) in CELL_CORRECTIONS.items():
+            if fix_id == cid and split and row[col].strip() == was:
+                raw[col] = row[col]
+                key = next(k for k, c in SPLIT_TIMINGS if c == col)
+                timings[key] = now
+        if cid in TIMING_MOVES and split:
+            src, dst = TIMING_MOVES[cid]
+            if timings[src] and not timings[dst]:
+                raw[dict(SPLIT_TIMINGS)[src]] = timings[src]
+                timings[dst], timings[src] = timings[src], ""
         tribute_cost = None
         if split:
             summons = [row[col].strip() for col in SPLIT_SUMMON_COLS if row[col].strip()]
@@ -382,7 +408,10 @@ def build(card_csv=None):
             raw["cost"], raw["Tribute Materials"] = cost_cell, row["Tribute Materials"]
             cost_cell = tribute_cost.group(1) + ("A" if category == "arcane" else "S")
             material = ""
-        cost_kind, cost = parse_cost(category, cost_cell)
+        if not cost_cell.strip() and new_layout and row["T from"].strip() and category in ("spell", "trap", "power"):
+            cost_kind, cost = "ap", None   # 2026-12-09: a Tesseract version is only ever transformed into, never paid for
+        else:
+            cost_kind, cost = parse_cost(category, cost_cell)
         if cid in MATERIAL_CORRECTIONS and material != MATERIAL_CORRECTIONS[cid]:
             if split:
                 raw["Tribute Materials"] = row["Tribute Materials"]
@@ -392,12 +421,23 @@ def build(card_csv=None):
                 material = condition = MATERIAL_CORRECTIONS[cid]
         transform = ""
         transforms_into = TRANSFORMATIONS.get(cid)
+        transform_options = []
+        transforms_from = None
         if new_layout:
-            transforms_into = int(row["T to"]) if row["T to"].strip() else None
+            targets = [int(t) for t in row["T to"].replace(" ", "").split(",") if t]
+            if not targets and cid in TRANSFORM_TARGET_CORRECTIONS:
+                raw["T to"] = row["T to"]
+                targets = list(TRANSFORM_TARGET_CORRECTIONS[cid])
+            transforms_into = targets[0] if len(targets) == 1 else None
+            transform_options = targets if len(targets) > 1 else []
+            transforms_from = int(row["T from"]) if row["T from"].strip() else None
             transform = row["transformation"].strip()
             transform = transform[:1].upper() + transform[1:]
             if transforms_into is not None and not transform:
                 transform = TRANSFORM_TEXT
+        if cid in CONDITION_REMOVALS and condition:
+            raw["condition"] = row["condition"]
+            condition = ""
         # The Transform sentence may follow a Spirit Unit's summon requirement (2026-11-17, the Souls).
         prefix = "" if new_layout else next((x for x in TRANSFORM_PREFIXES if x in condition), "")
         if prefix:
@@ -409,7 +449,7 @@ def build(card_csv=None):
             transform = (TRANSFORM_CORRECTIONS.get(cid) if legacy else None) or transform[:1].upper() + transform[1:]
         elif cid in TRANSFORMATIONS and not new_layout:
             transform = TRANSFORM_TEXT
-        assert not transform or transforms_into is not None, ("Transform text without a declared target", cid)
+        assert not transform or transforms_into is not None or transform_options, ("Transform text without a declared target", cid)
         # 2026-11-10: two Spells carry their text in the On Field column; a Spell's text is its On Play.
         on_field = " ".join(v for v in timings.values() if v) if split else row["On Field"].strip()
         if category == "spell" and on_field and not on_summon and not split:
@@ -460,6 +500,8 @@ def build(card_csv=None):
             "tags": [x.strip() for x in row.get("Tags", "").split(",") if x.strip()],
             "transform": transform,
             "transforms_into": transforms_into,
+            "transform_options": transform_options,
+            "transforms_from": transforms_from,
             "disabled": row.get("disabled", "").strip().upper() in ("Y", "X"),
             "description": description,
             "art": {"image": art["image"], "card_img": art["card_img"], "type_icon": art["type_icon"]},
@@ -550,10 +592,15 @@ def build(card_csv=None):
         for row in rows:
             if row["name"].strip() and row["T from"].strip():
                 base = int(row["T from"])
-                assert chains.get(base) == int(row["id"]), ("T from does not match the base's T to", row["id"], base)
+                outs = [chains[base]] if base in chains else by_id.get(base, {}).get("transform_options", [])
+                assert int(row["id"]) in outs, ("T from does not match the base's T to", row["id"], base)
+        for c in cards:   # every option of a multi-target card, checked like a chain below
+            for o in c["transform_options"]:
+                assert o in by_id and o != c["id"] and by_id[o]["category"] == c["category"], ("transform option", c["id"], o)
     for base, nxt in chains.items():
         ok = base in by_id and nxt in by_id and nxt != base and             ((by_id[base]["category"] in TRANSFORM_BASE_CATEGORIES and by_id[nxt]["category"] in ("basic_unit", "unit"))
-                 or (by_id[base]["category"] == "spell" and by_id[nxt]["category"] == "power"))   # 2026-11-24: Obsessive Gratification -> Shameful Regret
+                 or (by_id[base]["category"] == "spell" and by_id[nxt]["category"] == "power")
+                 or (by_id[base]["category"] == "power" and by_id[nxt]["category"] == "power"))   # 2026-12-09: a Tesseract version -> its base   # 2026-11-24: Obsessive Gratification -> Shameful Regret
         if card_csv is None:
             assert ok, (base, nxt)        # the active source must carry every declared chain
         elif not ok and base in by_id:

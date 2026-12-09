@@ -679,3 +679,36 @@ func test_opening_the_builder_sets_deck_building_presence() -> void:
 	SteamBridge.set_presence("online")
 	_builder()
 	assert_str(String(SteamBridge.presence["state"])).is_equal("deck_building")
+
+
+## Owner, 9 Dec 2026, batch 4: removing a card shows a toast at the bottom with Undo; Undo puts the copies back.
+func test_batch4_removing_a_card_shows_an_undo_toast_that_puts_it_back() -> void:
+	var db := _builder()
+	db.size = Vector2(1600, 1000)
+	var id := int(CardDB.all().filter(func(d): return String(d["category"]) == "unit" and not CardDB.is_disabled(int(d["id"])))[0]["id"])
+	db.add_card(id, 2)
+	db._select(id)
+	assert_bool(db.undo_toast.visible).is_false()
+	assert_bool(db.ui_remove()).is_true()
+	assert_bool(db.ui_remove()).is_true()
+	assert_bool(db.undo_toast.visible).is_true()
+	assert_int(db.undo_toast.copies).is_equal(2)
+	assert_int(int(db.counts.get(id, 0))).is_equal(0)
+	await await_idle_frame()
+	# At the bottom centre.
+	var r := db.undo_toast.get_rect()
+	assert_float(absf(r.get_center().x - db.size.x / 2.0)).is_less(2.0)
+	assert_float(absf(r.end.y - (db.size.y - DeckUndoToast.BOTTOM))).is_less(2.0)
+	db.undo_toast.undo_button().pressed.emit()
+	assert_int(int(db.counts.get(id, 0))).is_equal(2)
+	assert_bool(db.undo_toast.visible).is_false()
+
+
+## Owner, 9 Dec 2026, batch 4: the composition shows inline above the deck's cards, not over them.
+func test_batch4_the_composition_is_inline_above_the_cards() -> void:
+	var db := _builder()
+	var box := db.find_child("StatsOverlay", true, false) as Control
+	assert_object(box).is_not_null()
+	assert_str(String(box.get_parent().name)).is_equal("DeckContent")
+	assert_int(box.get_index()).is_equal(0)
+	assert_bool(box is GiltPanel).is_false()

@@ -61,6 +61,14 @@ static var W_SET_COST := 0.0
 static var FOLLOW_W := 0.35
 ## Two-step look-ahead: how many of the best first moves get a follow-up search.
 static var TWO_STEP := 5
+## Campaign enemies (owner, 9 Dec 2026, batch 4: "if a deck's main card is Underworld King it should prioritise
+## bringing that card out"): the card id of the deck's main card (-1: none), worth W_STAR more on the bot's Field
+## than its usual value, and W_STAR_HAND in its Hand while that can still be played this turn (so it is not spent as
+## a material or discarded). Summoning it, from the Hand or the Extra Deck, searching for it and keeping it alive
+## all score higher.
+var star_card: int = -1
+static var W_STAR := 12.0
+static var W_STAR_HAND := 3.0
 ## Cap on look-ahead copies per decision (keeps every decision fast).
 const MAX_SIMS := 260
 ## Hard brake: past this many copies in one decision every further choice uses the quick rules
@@ -128,6 +136,8 @@ static func tune(d: Dictionary) -> Array:
 			"W_SET_COST": W_SET_COST = v
 			"FOLLOW_W": FOLLOW_W = v
 			"TWO_STEP": TWO_STEP = int(v)
+			"W_STAR": W_STAR = v
+			"W_STAR_HAND": W_STAR_HAND = v
 			"HPW": BotForecast.HPW = v
 			"EXPOSE_W": BotForecast.EXPOSE_W = v
 			"ECONOMY": BotForecast.ECONOMY = v
@@ -181,6 +191,12 @@ func decide(m: MatchEngine) -> Dictionary:
 		return choose(b, 0)
 	if m.active != me or not m.stack.is_empty():
 		return {}
+	var tess_move := domain_transform_command(m)
+	if not tess_move.is_empty():
+		return tess_move
+	var star_move := star_command(m)
+	if not star_move.is_empty():
+		return star_move
 	if deep:
 		var cmd := _planner().next_command(belief(m), known_cards(m))
 		last_debug = "%s :: %s" % [cmd.get("t", "?"), planner.last_debug]
@@ -365,6 +381,9 @@ func choose(m: MatchEngine, depth: int) -> Dictionary:
 		var label := String(opts[i].get("label", ""))
 		if (String(pd["kind"]) == "transform" and label == MatchEngine.TRANSFORM_YES) or label.strip_edges().to_lower().begins_with("transform"):
 			return {"t": "choose", "id": pd["id"], "indices": [i]}
+	# 2026-12-09 batch 4: which version a Domain Tesseract base becomes (MatchEngine._op_transform).
+	if pd.get("transform_versions", false):
+		return {"t": "choose", "id": pd["id"], "indices": [domain_version_index(m, opts)]}
 	# D13 (owner feedback 2026-12-07c): Man's Best Friend's Yes/No (EffectEngine.ask_guards). The bot uses it whenever
 	# the Eternal can save its Warrior, and keeps the dog when the Eternal would fail (Curse, no Buffs).
 	if pd.has("guard"):
@@ -623,6 +642,96 @@ func evaluate(m: MatchEngine) -> float:
 		for u in m.backrow_cards(me):
 			v += W_SET_COST * float(maxi(0, m.current_cost(u)))
 	v += _resources(m)
+	v += star_value(m)
+	return v
+
+
+## 2026-12-09 batch 4 (Domain Tesseract, 236-250): the order the bot prefers a base's versions in when more than one
+## condition holds. Damage first (Fire, Lightning, Dark), then the one-sided locks and gains, then the locks that bind
+## both players. A version is only ever offered while its condition holds, so this is a tie-break.
+const DOMAIN_VERSION_RANK := [238, 240, 243, 237, 250, 239, 241, 242, 249, 247, 245, 246, 248]
+
+
+## 2026-12-09 batch 4: the on-card Transform of one of the bot's Domain Tesseract bases whose version condition holds
+## now (in its Setup or Recovery Phase), or {}. A version is free and only exists while it holds, so the bot always
+## takes it as soon as it can.
+func domain_transform_command(m: MatchEngine) -> Dictionary:
+	if m.active != me or m.phase == MatchEngine.PHASE_BATTLE or not m.pending.is_empty():
+		return {}
+	for u in m.power_cards(me):
+		var abs: Array = m.script_of(u).get("abilities", [])
+		for i in abs.size():
+			if abs[i].get("transform", false) and abs[i].get("cond", {}).has("domain_any"):
+				var cmd := {"t": "ability", "uid": u, "idx": i}
+				if m.validate(me, cmd) == "":
+					return cmd
+	return {}
+
+
+## Index of the preferred version (DOMAIN_VERSION_RANK) among a Transform choice's options (each "v" a card id).
+static func domain_version_index(_m: MatchEngine, opts: Array) -> int:
+	var best := 0
+	var best_r := 999
+	for i in opts.size():
+		var r := DOMAIN_VERSION_RANK.find(int(opts[i]["v"]))
+		if r == -1:
+			r = 998
+		if r < best_r:
+			best_r = r
+			best = i
+	return best
+
+
+## Most units the bot sacrifices in one turn to afford its main card (star_command).
+const STAR_MAX_SACRIFICES := 2
+
+
+## The campaign rule (owner, 9 Dec 2026, batch 4: "prioritise bringing that card out"): in the bot's Setup or Recovery
+## Phase, with its main card (star_card) in Hand and none on its Field, the move that brings it out: summon it when
+## that is legal now; else, when only AP is short by at most STAR_MAX_SACRIFICES and the bot has that many units it may
+## sacrifice (each gives 1 AP), sacrifice the least valuable one first. {} otherwise (the usual search decides). The
+## summon's own choices (zone, stance) are then the usual search's. Uses only the bot's own Hand and Field.
+func star_command(m: MatchEngine) -> Dictionary:
+	if star_card < 0 or m.active != me or not m.pending.is_empty() or not (m.phase in [MatchEngine.PHASE_MAIN1, MatchEngine.PHASE_MAIN2]):
+		return {}
+	for u in m.field_units(me):
+		if int(m.cards[u]["id"]) == star_card:
+			return {}
+	var star := -1
+	for u in m.players[me]["hand"]:
+		if int(m.cards[u]["id"]) == star_card and m.is_unit(u) and not m.is_extra(u):
+			star = u
+			break
+	if star == -1:
+		return {}
+	for st in ["atk", "def"]:
+		var cmd := {"t": "summon", "uid": star, "stance": st}
+		if m.validate(me, cmd) == "":
+			return cmd
+	var short := m.current_cost(star) - int(m.players[me]["ap"])
+	if short <= 0 or short > STAR_MAX_SACRIFICES:
+		return {}
+	var can := m.field_units(me).filter(func(u): return m.sacrifice_check(me, u) == "")
+	if can.size() < short:
+		return {}
+	can.sort_custom(func(a, b): return BotForecast.worth(m, a) < BotForecast.worth(m, b))
+	var cmd := {"t": "sacrifice", "uid": int(can[0])}
+	return cmd if m.validate(me, cmd) == "" else {}
+
+
+## The bonus for the deck's main card (star_card): W_STAR for each copy on the bot's Field, W_STAR_HAND for each in its
+## Hand while that can still be played this turn.
+func star_value(m: MatchEngine) -> float:
+	if star_card < 0:
+		return 0.0
+	var v := 0.0
+	for u in m.field_units(me):
+		if int(m.cards[u]["id"]) == star_card:
+			v += W_STAR
+	if m.active == me and m.phase != MatchEngine.PHASE_MAIN2:
+		for u in m.players[me]["hand"]:
+			if int(m.cards[u]["id"]) == star_card:
+				v += W_STAR_HAND
 	return v
 
 

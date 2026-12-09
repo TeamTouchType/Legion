@@ -46,8 +46,8 @@ func test_fight_and_boss_rooms_show_the_real_card_face() -> void:
 			var cw := node.card as CardWidget
 			assert_int(int(cw.view.get("id", -1))).is_equal(int(room["art"]))
 			assert_bool(cw.view.is_empty()).is_false()
-			# Scaled to the room's card size on the map (the boss bigger).
-			var want := CampaignMapScreen.BOSS_CARD if kind == "boss" else CampaignMapScreen.CARD
+			# Scaled to the room's card size on the map (the boss bigger; an elite a bit bigger, batch 4).
+			var want := CampaignMapScreen.card_size(kind)
 			var shown: Vector2 = cw.size * (cw.get_parent() as Control).scale
 			assert_float(shown.x).is_equal_approx(want.x, 0.5)
 			assert_float(shown.y).is_equal_approx(want.y, 0.5)
@@ -65,9 +65,6 @@ func test_each_rooms_badge_is_a_child_of_its_tilted_card_on_its_bottom_edge() ->
 	for room in r.map["rooms"]:
 		var kind := String(room["kind"])
 		var node: CampaignMapScreen.MapRoom = s.rooms[int(room["id"])]
-		if kind == "rest":
-			assert_object(node.find_child("NodeBadge", true, false)).is_null()
-			continue
 		var badge := node.find_child("NodeBadge", true, false) as Control
 		assert_object(badge).is_not_null()
 		assert_object(badge.get_parent()).is_same(node.tilt)
@@ -243,24 +240,24 @@ func test_fight_rooms_show_their_campaign_decks_main_card_and_name() -> void:
 			assert_str((s.preview as CampaignMapScreen.EncounterPreview)._title.text).is_equal(String(dk["name"]))
 
 
-func test_the_unknown_rooms_mark_is_centred_by_its_ink_on_the_card_backs_medallion() -> void:
-	# Arrange
+## Owner, 9 Dec 2026, batch 4: the ? and rest rooms show their own card backs (the "?" and the campfire drawn in), at a
+## combat's card size, with no mark drawn over them.
+func test_unknown_and_rest_rooms_show_their_own_card_backs() -> void:
 	var r := _run()
 	var s := _screen(r)
-	var q: CampaignMapScreen.UnknownGlyph = null
+	var seen := {}
 	for room in r.map["rooms"]:
-		if String(room["kind"]) == "unknown":
-			q = (s.rooms[int(room["id"])] as CampaignMapScreen.MapRoom).card.get_node("UnknownGlyph")
-			break
-	assert_object(q).is_not_null()
-	# Act
-	var ink := CampaignMapScreen.UnknownGlyph.ink_rect(Gilt.heading_font(0.0), "?", q.glyph_px())
-	var drawn := Rect2(q.pen() + ink.position, ink.size)
-	# Assert: the ink's centre is the medallion's (within rounding), the glyph a real outline, not the line box.
-	assert_float(drawn.get_center().x).is_equal_approx(q.size.x * CampaignMapScreen.UnknownGlyph.MEDALLION.x, 0.6)
-	assert_float(drawn.get_center().y).is_equal_approx(q.size.y * CampaignMapScreen.UnknownGlyph.MEDALLION.y, 0.6)
-	assert_float(ink.size.y).is_less(Gilt.heading_font(0.0).get_height(q.glyph_px()))
-	assert_vector(q.size).is_equal(CampaignMapScreen.CARD)
+		var kind := String(room["kind"])
+		if not (kind in ["unknown", "rest"]):
+			continue
+		var node: CampaignMapScreen.MapRoom = s.rooms[int(room["id"])]
+		assert_object(node.card).is_instanceof(TextureRect)
+		assert_str((node.card as TextureRect).texture.resource_path).is_equal(String(CampaignMapScreen.BACK_ART[kind]))
+		assert_int(node.card.get_child_count()).is_equal(0)
+		assert_vector(node.card.size).is_equal(CampaignMapScreen.CARD)
+		assert_bool(node.token).is_false()
+		seen[kind] = true
+	assert_int(seen.size()).is_equal(2)
 
 
 func test_the_boss_is_marked_with_a_bigger_skull_and_crossbones() -> void:
@@ -299,3 +296,37 @@ func test_the_preview_stays_on_screen_for_every_room() -> void:
 		var pv := s.preview as Control
 		assert_bool(stage.encloses(Rect2(pv.position, pv.size))).override_failure_message("room %d: %s" % [room["id"], Rect2(pv.position, pv.size)]).is_true()
 		assert_float(pv.size.x).is_equal(CampaignMapScreen.EncounterPreview.WIDTH)
+
+
+## Owner, 9 Dec 2026, batch 4: elites a bit bigger than combats; elites and the boss outlined red on hover, ? rooms
+## purple, combats in the usual pale gold.
+func test_batch4_elite_cards_are_bigger_and_hover_colours_follow_the_kind() -> void:
+	assert_float(CampaignMapScreen.ELITE_CARD.x).is_greater(CampaignMapScreen.CARD.x)
+	assert_float(CampaignMapScreen.ELITE_CARD.x / CampaignMapScreen.ELITE_CARD.y).is_equal_approx(2.0 / 3.0, 0.01)
+	assert_object(CampaignMapScreen.hover_line("elite")).is_equal(CampaignMapScreen.HOVER_DANGER)
+	assert_object(CampaignMapScreen.hover_line("boss")).is_equal(CampaignMapScreen.HOVER_DANGER)
+	assert_object(CampaignMapScreen.hover_line("unknown")).is_equal(CampaignMapScreen.HOVER_UNKNOWN)
+	assert_object(CampaignMapScreen.hover_line("combat")).is_equal(CampaignMapScreen.HOVER_LINE)
+
+
+## Owner, 9 Dec 2026, batch 4: right-clicking a fight's card on the map opens its card details; a ? or rest room has
+## no card face and opens nothing.
+func test_right_clicking_a_fights_card_opens_its_details() -> void:
+	var r := _run()
+	var s := _screen(r)
+	var fight := -1
+	var other := -1
+	for room in r.map["rooms"]:
+		var k := String(room["kind"])
+		if fight == -1 and k in ["combat", "elite"]:
+			fight = int(room["id"])
+		elif other == -1 and k in ["unknown", "rest"]:
+			other = int(room["id"])
+	assert_object(s.inspect_room(other)).is_null()
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_RIGHT
+	ev.pressed = true
+	(s.rooms[fight] as CampaignMapScreen.MapRoom)._gui_input(ev)
+	assert_int(CardInspector.open_count()).is_equal(1)
+	assert_int(int(CardInspector.topmost()._card.get("id", -1))).is_equal(int(r.room(fight)["art"]))
+	CardInspector.close_all()

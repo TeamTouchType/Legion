@@ -60,6 +60,7 @@ static func generate(seed_value: int, cfg: Dictionary, decks: Array, enemy_decks
 	for id in floors[tiers - 1]:
 		rooms[id]["links"] = [boss["id"]]
 	_assign_kinds(rooms, floors, cfg, rng)
+	_balance_kinds(rooms, cfg, rng)
 	if enemy_decks.is_empty():
 		_assign_encounters(rooms, decks, rng)
 	else:
@@ -181,6 +182,49 @@ static func _assign_kinds(rooms: Array, floors: Array, cfg: Dictionary, rng: Ran
 				if pk in ["elite", "rest"]:
 					w.erase(pk)
 			room["kind"] = _pick(w, rng)
+
+
+## Brings each kind of room within its [min, max] of cfg "counts" (owner, 9 Dec 2026, batch 4: 3-5 rests, and a
+## few more ? rooms and elites): rooms over a maximum become combats, then combats become the kinds short of their
+## minimum where the rules allow (not the first floor; elites and rests from their floors on; never an elite after an
+## elite or a rest after a rest, either way along a link). Drawn from `rng`, so a seed keeps its map.
+static func _balance_kinds(rooms: Array, cfg: Dictionary, rng: RandomNumberGenerator) -> void:
+	var counts: Dictionary = cfg.get("counts", {})
+	if counts.is_empty():
+		return
+	var from := {"elite": int(cfg.get("elite_from_tier", 3)), "rest": int(cfg.get("rest_from_tier", 3)), "unknown": 1}
+	var parents := {}
+	for r in rooms:
+		for to in r["links"]:
+			if not parents.has(to):
+				parents[to] = []
+			parents[to].append(r["id"])
+	var of_kind := func(k: String) -> Array:
+		return rooms.filter(func(r): return String(r["kind"]) == k).map(func(r): return int(r["id"]))
+	for k in ["rest", "elite", "unknown"]:
+		if not counts.has(k):
+			continue
+		var hi := int(counts[k][1])
+		var have: Array = of_kind.call(k)
+		while have.size() > hi:
+			var id: int = have[rng.randi_range(0, have.size() - 1)]
+			rooms[id]["kind"] = "combat"
+			have.erase(id)
+	for k in ["rest", "elite", "unknown"]:
+		if not counts.has(k):
+			continue
+		var lo := int(counts[k][0])
+		var have: Array = of_kind.call(k)
+		var pool: Array = (of_kind.call("combat") as Array).filter(func(id): return int(rooms[id]["tier"]) >= int(from[k]))
+		while have.size() < lo and not pool.is_empty():
+			var id: int = pool[rng.randi_range(0, pool.size() - 1)]
+			pool.erase(id)
+			if k in ["elite", "rest"]:
+				var near: Array = (rooms[id]["links"] as Array) + (parents.get(id, []) as Array)
+				if near.any(func(n): return String(rooms[n]["kind"]) == k):
+					continue
+			rooms[id]["kind"] = k
+			have.append(id)
 
 
 static func _pick(w: Dictionary, rng: RandomNumberGenerator) -> String:

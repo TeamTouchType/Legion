@@ -24,7 +24,7 @@ const NAMES: PackedStringArray = [
 	"notice", "victory", "defeat", "exhaust", "fuse", "arcane", "spirit", "victory_big",
 	"boom", "charge", "click_primary", "click_secondary", "back", "deck_add", "deck_remove", "chat",
 	# D8 / B5 / D6 (2026-10-20): the summon set pieces, the Serpents' strike, sacrifice and AP changes.
-	"fusion_vortex", "fusion_impact", "arcane_choir", "arcane_impact", "spirit_shimmer", "spirit_impact",
+	"fusion_vortex", "fusion_buildup", "fusion_impact", "arcane_choir", "arcane_impact", "spirit_shimmer", "spirit_impact",
 	"card_slam", "serpent_coil", "serpent_strike", "sacrifice", "ap_gain", "ap_loss",
 	# H1 WP-1 / WP-3 (design review 1.4.6): UI feedback cues and the low-HP heartbeat. A missing file
 	# is silent (_stream_for returns null), so a name may be registered before its sound exists.

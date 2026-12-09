@@ -72,3 +72,18 @@ func test_text_groups_thousands() -> void:
 	assert_str(GemBank.text(316)).is_equal("316")
 	assert_str(GemBank.text(2480)).is_equal("2,480")
 	assert_str(GemBank.text(1234567)).is_equal("1,234,567")
+
+
+## Owner, 9 Dec 2026, batch 4: a campaign's gems grow by 10 for each 100 gold left unspent when it ends.
+func test_a_run_pays_10_gems_per_100_spare_gold() -> void:
+	var run := CampaignRun.new()
+	run.gems = 130
+	run.gold = 0
+	assert_int(run.final_gems()).is_equal(130)
+	run.gold = 99
+	assert_int(run.final_gems()).is_equal(130)
+	run.gold = 350
+	assert_int(run.final_gems()).is_equal(160)
+	run.gems = 0
+	run.gold = 200
+	assert_int(run.final_gems()).is_equal(20)

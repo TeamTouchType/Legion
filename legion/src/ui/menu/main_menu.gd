@@ -115,7 +115,7 @@ const SERIES_POS := Vector2(850, 740)
 ## the test pins the ids to the names), drawn from the top of the art (GiltBanner.art_focus), and the
 ## eyebrow over Versus Bot reads "Practice".
 const BANNERS := {
-	"tutorial": {"eyebrow": "Learn", "title": "Tutorial", "art": 40, "icon": "graduation-cap", "tint": Color("7bd08f"),
+	"tutorial": {"eyebrow": "Learn", "title": "Tutorial", "art": 215, "icon": "graduation-cap", "tint": Color("7bd08f"),
 		"desc": "Learn the field, AP and combat in a guided duel."},
 	"solo": {"eyebrow": "Solo", "title": "Single player", "art": 38, "icon": "user", "tint": Color("e8c25a"),
 		"desc": "Play the bot in a series, or set out on a campaign."},
@@ -132,7 +132,7 @@ const BANNERS := {
 }
 ## Batch 4: the card named for each pennant (the owner's list; BANNERS' "art" ids are these cards').
 const BANNER_CARDS := {
-	"tutorial": "Alasdair the Inventor", "solo": "The Lone Warrior", "online": "Kingpin of the Marked Claw",
+	"tutorial": "Fledgling Cosmic Dragon", "solo": "The Lone Warrior", "online": "Kingpin of the Marked Claw",
 	"bot": "Akiramari", "campaign": "Solomon, the Captain", "join": "Man's Best Friend", "host": "The Sweeper",
 }
 ## Play page banners: left edge, top, gap (play.png); Online page: the wider banners (online.png).

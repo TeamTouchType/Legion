@@ -202,12 +202,18 @@ func test_try_again_starts_a_new_run_with_a_new_seed_at_its_draft() -> void:
 	assert_bool(CampaignRun.has_saved()).is_true()
 
 
-func test_the_victory_page_has_no_try_again() -> void:
+## Owner, 9 Dec 2026, batch 4: "the run complete screen should have an option for main menu, and try again".
+func test_the_victory_page_offers_main_menu_and_try_again() -> void:
 	var run := CampaignRun.create("WONRUNXX")
 	run.state = "won"
 	main._show_run_over(run)
-	assert_object(main.find_child("TryAgain", true, false)).is_null()
 	assert_object(main.find_child("Continue", true, false)).is_not_null()
+	var again := main.find_child("TryAgain", true, false) as BaseButton
+	assert_object(again).is_not_null()
+	again.pressed.emit()
+	await await_millis(1500)
+	assert_str(main.campaign.state).is_equal("draft")
+	assert_str(main.campaign.seed_code).is_not_equal("WONRUNXX")
 
 
 # ---------------------------------------------------------------- design review 1 (9 Dec 2026)
@@ -247,3 +253,22 @@ func test_a_campaign_fights_sidebar_shows_the_floor_not_a_series() -> void:
 	assert_object(box.find_child("CampaignFloor", true, false)).is_not_null()
 	assert_object(box.find_child("SeriesMedallion", true, false)).is_null()
 	assert_array(_texts(box)).not_contains(["SERIES"])
+
+
+## Owner, 9 Dec 2026, batch 4: the end of a run offers Save deck, which keeps the run's deck as a custom deck once.
+func test_the_run_end_page_saves_the_deck_as_a_custom_deck() -> void:
+	var run := CampaignRun.create("SAVEDECK")
+	run.state = "lost"
+	run.deck = [1, 1, 2, 3]
+	main._show_run_over(run)
+	var save := main.find_child("SaveDeck", true, false) as SaveDeckButton
+	assert_object(save).is_not_null()
+	var before := DeckStore.list().size()
+	save.pressed.emit()
+	assert_int(DeckStore.list().size()).is_equal(before + 1)
+	var d: Dictionary = DeckStore.list().filter(func(e): return String(e["name"]) == save.saved_name)[0]
+	assert_bool(save.saved_name.begins_with("Campaign deck")).is_true()
+	assert_array(d["cards"]).contains_exactly_in_any_order([1, 1, 2, 3])
+	assert_bool(save.disabled).is_true()
+	save.pressed.emit()
+	assert_int(DeckStore.list().size()).is_equal(before + 1)

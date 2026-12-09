@@ -3,8 +3,9 @@ extends Control
 ## The Card Details modal (F03-01; Gilt redesign, owner 5 Dec 2026, card-details.png): a GiltModal 1140 x
 ## 740 with the eyebrow "CARD DETAILS · UNIT", the card's name and the round close button; the big card on
 ## the left with its pips line under it, and on the right the tags, ATK / DEF with their base, the RULES
-## sections, a live card's statuses and modifiers, and the TRANSFORMATION LINE; from the deck builder, Add
-## To Deck. Owner feedback 6 Dec 2026: the big card does not flip on hover (C4); clicking it opens the
+## sections, a live card's statuses and modifiers; from the deck builder, Add To Deck. A card in a
+## transformation chain has a Transformations button at the bottom right that opens its Transformation Graph
+## over the details (TransformGraphView; owner, 9 Dec 2026: it replaces the TRANSFORMATION LINE). Owner feedback 6 Dec 2026: the big card does not flip on hover (C4); clicking it opens the
 ## full illustration (ArtViewer; the View Art button is gone, C5): a pointing hand and
 ## the card's thin hover halo say it can be clicked.
 ## It only displays the redacted card view it is given; it never reads or changes game state, so opening
@@ -38,7 +39,9 @@ var _card_box: Control
 var _card_widget: CardWidget
 var _pips: CardPips
 var _details: CardInfo
-var _transform: TransformPreview
+var _graph_btn: GiltButton
+## The Transformation Graph opened over the details (null when none is open).
+var graph_view: TransformGraphView
 var _scroll: SmoothScroll
 var _add: GiltButton
 ## Owner, 9 Dec 2026: the card's ID ("ID: 234"), small, at the very bottom left of the modal.
@@ -153,9 +156,20 @@ func details() -> CardInfo:
 	return _details
 
 
-## L23: the transformation line (visible only for a card in a chain).
-func transform_preview() -> TransformPreview:
-	return _transform
+## The Transformations button (footer, bottom right; visible only for a card in a transformation chain).
+func transformations_button() -> GiltButton:
+	return _graph_btn
+
+
+## Opens the shown card's Transformation Graph over the details; null when the card is in no chain.
+func open_transformations() -> TransformGraphView:
+	if _closing or _card.is_empty():
+		return null
+	if graph_view != null and is_instance_valid(graph_view) and not graph_view.is_queued_for_deletion():
+		return graph_view
+	var id := int(_card.get("id", -1)) if _card.get("id") != null else -1
+	graph_view = TransformGraphView.open(self, id)
+	return graph_view
 
 
 ## The modal (eyebrow, title, close button, footer).
@@ -221,7 +235,6 @@ func show_card(c: Dictionary) -> void:
 	var keep := _scroll.scroll_vertical
 	_details.show_card(c)
 	_show_id(c)
-	_transform.show_for(c)
 	_refresh_context()
 	_scroll.set_deferred("scroll_vertical", keep if same_card else 0)
 
@@ -282,6 +295,11 @@ func _refresh_context() -> void:
 			_pips.set_owned(PlayerProfile.owned_count(id))
 			_pips.suffix = ""
 		_pips.queue_redraw()
+	var chain := id >= 0 and TransformGraph.in_chain(id)
+	_graph_btn.visible = chain
+	# The button sits at the bottom right (owner, 9 Dec 2026), so a lone footer button is not centred here.
+	_modal.center_single = not chain
+	_modal.footer.visible = chain or _add != null
 	if _add != null:
 		var can: bool = id >= 0 and not CardBrowser.is_transform_only(id)
 		if _opts.has("can_add"):
@@ -408,15 +426,6 @@ func _build() -> void:
 	_scroll.add_child(info)
 	_details = CardInfo.new(17.0)
 	info.add_child(_details)
-	# L23: the transformation line. E1 (owner, 7 Dec 2026): a stage replaces this card's details rather than
-	# opening another inspector on top, so one close closes it fully. The card no longer flies back on close:
-	# it is not the card it came out of.
-	_transform = TransformPreview.new()
-	_transform.open_requested.connect(func(v: Dictionary, _from_rect: Rect2) -> void:
-		if not _closing and is_inside_tree():
-			_from = Rect2()
-			show_card(v))
-	info.add_child(_transform)
 	if _opts.has("add"):
 		_add = GiltButton.new("Add to deck", "primary")
 		_add.name = "AddToDeck"
@@ -424,6 +433,12 @@ func _build() -> void:
 		_add.height = 54.0
 		_add.pressed.connect(_on_add)
 		_modal.footer.add_child(_add)
+	# Owner, 9 Dec 2026: the Transformation Graph's button, last in the footer (bottom right).
+	_graph_btn = GiltButton.new("Transformations", "secondary", "refresh-cw")
+	_graph_btn.name = "Transformations"
+	_graph_btn.visible = false
+	_graph_btn.pressed.connect(func(): open_transformations())
+	_modal.footer.add_child(_graph_btn)
 	resized.connect(_relayout)
 
 

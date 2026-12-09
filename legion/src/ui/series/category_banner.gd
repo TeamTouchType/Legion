@@ -17,10 +17,12 @@ const H := 400.0
 const POINT := 50.0
 ## Category wash colours (the design's per-banner gradient stop) and icon colours.
 const TINT := {"unit": Color("c9a25a"), "spell": Color("4fa36a"), "trap": Color("d0483c"), "power": Color("3f63d8"),
-	"extra": Color("7a8cf0")}
-const ICON := {"unit": "swords", "spell": "sparkles", "trap": "triangle-alert", "power": "crown", "extra": "git-merge"}
+	"extra": Color("7a8cf0"), "all": Color("c9a15e")}
+## "all": the campaign's Draft a card, from the whole pool (owner, 9 Dec 2026, batch 4).
+const ICON := {"unit": "swords", "spell": "sparkles", "trap": "triangle-alert", "power": "crown", "extra": "git-merge",
+	"all": "layers"}
 const ICON_COL := {"unit": Color("d9b26a"), "spell": Color("4fbf73"), "trap": Color("e0503f"), "power": Color("4f72ea"),
-	"extra": Color("8796f5")}
+	"extra": Color("8796f5"), "all": Color("e3c27a")}
 
 ## B31: the hover glow: its strength at full hover (the chosen banner's is stronger), its reach past the cloth (px)
 ## in GLOW_STEPS soft layers, and the ease in / out (s).

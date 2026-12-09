@@ -280,6 +280,11 @@ func _gilt_name(text: String) -> Label:
 	var l := Gilt.heading(text, 18, Gilt.IVORY, 1.0)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.custom_minimum_size.x = 40.0
+	# Owner, 9 Dec 2026, batch 4: a long name ("Boom, Councillor of The Order") must never ask for more than the
+	# pane's width, or the whole column (art, tags, stat boxes) overflows the panel. It starts wrapping and clips
+	# when unwrapped, so its minimum width stays small; the fit below then picks the size and the wrap.
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.clip_text = true
 	l.set_meta(&"full_name", text)
 	l.resized.connect(func() -> void:
 		if not is_instance_valid(l) or l.size.x < 41.0:
@@ -1171,6 +1176,9 @@ func _name_title(text: String) -> Label:
 	var l := _lbl(text, NAME_PX, UIStyle.GOLD_HI, false, true, false)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.custom_minimum_size.x = 40.0
+	# A long name never widens the pane (see _gilt_name): wrapping at first, clipped when unwrapped.
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.clip_text = true
 	l.set_meta(&"full_name", text)
 	TitleText.apply(l, TitleText.Tier.SCREEN, _fs(NAME_PX))
 	l.resized.connect(_fit_name.bind(l))

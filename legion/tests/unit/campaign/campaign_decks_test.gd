@@ -329,9 +329,71 @@ func test_a_won_campaign_fight_offers_the_rooms_main_card_in_the_middle() -> voi
 	var s := Series.new()
 	s.setup(run.series_config("combat", id))
 	s.submit(1, {"t": "concede"})
-	var offer: Array = s.rewards[0]["offer"]
+	var offer: Array = s.rewards[0]["spoils"]
 	assert_int(offer.size()).is_equal(3)
 	assert_int(int(offer[1])).is_equal(int(run.room(id)["art"]))
+
+
+## Owner, 9 Dec 2026, batch 4: a won fight's rewards are three separate options: Claim reward (the beaten deck's
+## cards, free, once), Draft a card (paid, three cards from the whole pool) and Remove a card (paid).
+func _won_fight(code: String) -> Series:
+	var run := _run_on_map(code)
+	var id: int = run.reachable()[0]
+	run.current = id
+	var s := Series.new()
+	var cfg := run.series_config("combat", id)
+	cfg["gold"] = 1000
+	s.setup(cfg)
+	s.submit(1, {"t": "concede"})
+	return s
+
+
+func test_a_won_fight_lists_claim_draft_and_remove_with_nothing_pending() -> void:
+	var s := _won_fight("CLAIMLIST")
+	var v: Dictionary = s.view_for(0)["rewards"]
+	assert_array(v["kinds"]).is_equal(["claim", "draft", "remove"])
+	assert_bool(GameRewardPanels.pending_kind(v) == "").is_true()
+	assert_int((v["spoils"] as Array).size()).is_equal(3)
+	assert_array(v["types"]).is_equal(["all"])
+	assert_int(GameRewardPanels.cost_of("claim", v)).is_equal(0)
+
+
+func test_claim_reward_is_free_and_taken_once() -> void:
+	var s := _won_fight("CLAIMONCE")
+	var gold := int(s.rewards[0]["left"])
+	var before: int = s.decks[0].size()
+	var want := int(s.rewards[0]["spoils"][1])
+	assert_str(s.submit(0, {"t": "reward_claim", "index": 1})).is_equal("")
+	assert_int(s.decks[0].size()).is_equal(before + 1)
+	assert_int(int(s.decks[0][-1])).is_equal(want)
+	assert_int(int(s.rewards[0]["left"])).is_equal(gold)
+	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_not_equal("")
+	assert_int(s.decks[0].size()).is_equal(before + 1)
+
+
+func test_campaign_draft_offers_cards_from_the_whole_pool_for_gold() -> void:
+	var s := _won_fight("DRAFTALL")
+	var gold := int(s.rewards[0]["left"])
+	assert_str(s.submit(0, {"t": "reward_type", "category": "unit"})).is_not_equal("")
+	assert_str(s.submit(0, {"t": "reward_type", "category": "all"})).is_equal("")
+	assert_int(int(s.rewards[0]["left"])).is_equal(gold - int(s.reward_costs()["draft"]))
+	var pool := Series.reward_pool("all")
+	var offer: Array = s.rewards[0]["offer"]
+	assert_int(offer.size()).is_equal(3)
+	for id in offer:
+		assert_bool(int(id) in pool).is_true()
+	# The free claim waits while the paid offer is open, and is still there after it.
+	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_not_equal("")
+	assert_str(s.submit(0, {"t": "reward_add", "index": 0})).is_equal("")
+	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_equal("")
+
+
+func test_the_all_pool_holds_every_draftable_category() -> void:
+	var cats := {}
+	for id in Series.reward_pool("all"):
+		cats[String(CardDB.get_def(int(id))["category"])] = true
+	for c in ["unit", "spell", "trap", "power", "fusion", "arcane", "spirit"]:
+		assert_bool(cats.has(c)).override_failure_message(c).is_true()
 
 
 func test_a_run_won_by_beating_the_boss_shows_the_last_floor_on_its_page() -> void:
@@ -344,3 +406,53 @@ func test_a_run_won_by_beating_the_boss_shows_the_last_floor_on_its_page() -> vo
 	# Assert: the crown reads the map's last floor ("12 / 12"), as the floor track's count.
 	assert_str(String(page._figures[0][1])).is_equal("%d / %d" % [run.floors(), run.floors()])
 	page.free()
+
+
+## Owner, 9 Dec 2026, batch 4: with the reward claimed and too little gold for the rest, the screen shows the finished
+## rewards (as a series does once its points are spent), not a disabled reward.
+func test_nothing_left_once_the_reward_is_claimed_and_the_gold_is_spent() -> void:
+	var run := _run_on_map("SPENTALL")
+	var id: int = run.reachable()[0]
+	run.current = id
+	var s := Series.new()
+	var cfg := run.series_config("combat", id)
+	cfg["gold"] = 0
+	s.setup(cfg)
+	s.submit(1, {"t": "concede"})
+	s.rewards[0]["left"] = int(s.reward_costs()["draft"])   # gold for one draft only
+	var deck: Array = s.decks[0].map(func(i): return Series.card_summary(int(i)))
+	var v: Dictionary = s.view_for(0)["rewards"]
+	assert_bool(GameRewardPanels.nothing_left(v, deck)).is_false()
+	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_equal("")
+	assert_str(s.submit(0, {"t": "reward_type", "category": "all"})).is_equal("")
+	v = s.view_for(0)["rewards"]
+	assert_bool(GameRewardPanels.nothing_left(v, deck)).is_false()      # the drafted offer waits for its pick
+	assert_str(s.submit(0, {"t": "reward_add", "index": 0})).is_equal("")
+	deck = s.decks[0].map(func(i): return Series.card_summary(int(i)))
+	v = s.view_for(0)["rewards"]
+	assert_int(int(v["left"])).is_equal(0)
+	assert_bool(GameRewardPanels.nothing_left(v, deck)).is_true()
+	assert_str(s.stage).is_equal(Series.STAGE_REWARDS)                 # Continue (reward_finish) leaves
+
+
+## Owner, 9 Dec 2026, batch 4: the early tiers lean on basics and simple 1-cost cards, not zero-cost ones (they
+## flood the Field and stall the game): at most 0 / 1 / 2 zero-cost cards in tiers 1-2 / 3-4 / 5-6 besides the
+## deck's own main card; and every deck keeps at least 3 different non-basic cards (Claim reward offers 3).
+func test_early_decks_cap_their_zero_cost_cards_and_keep_three_offerable_cards() -> void:
+	var cap := {1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2}
+	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign_decks.json"))
+	for dk in data["decks"]:
+		var t := int(dk["tier"])
+		var mc := int(dk["main_card"])
+		var nonbasic := {}
+		var zeros := 0
+		for i in (dk["main"] + dk["extra"]):
+			var c := CardDB.get_def(int(i))
+			if String(c["category"]) == "basic_unit":
+				continue
+			nonbasic[int(i)] = true
+			if int(i) != mc and String(c.get("cost_kind", "")) == "ap" and int(c.get("cost", 0) if c.get("cost") != null else 0) == 0:
+				zeros += 1
+		if cap.has(t):
+			assert_int(zeros).override_failure_message("%s: %d zero-cost cards" % [dk["id"], zeros]).is_less_equal(int(cap[t]))
+		assert_int(nonbasic.size()).override_failure_message("%s: %d non-basic cards" % [dk["id"], nonbasic.size()]).is_greater_equal(3)

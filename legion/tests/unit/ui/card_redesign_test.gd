@@ -32,13 +32,24 @@ func test_art_is_found_by_card_id() -> void:
 	assert_object(CardArt.texture_for({"id": 13})).is_not_null()
 
 
+## Cards released before their art (owner, 9 Dec 2026: "Release without art" for the Domain Tesseracts). Remove an id
+## once its art is imported; the test below then holds it to having art like every other card.
+const ART_PENDING := [236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250]
+
+
 func test_every_card_in_the_database_has_art() -> void:
 	CardDB.ensure_loaded()
 	var missing := []
 	for d in CardDB.all():
-		if not CardArt.has_art(int(d["id"])):
+		if not CardArt.has_art(int(d["id"])) and not (int(d["id"]) in ART_PENDING):
 			missing.append(int(d["id"]))
 	assert_array(missing).override_failure_message("cards without art (run tools/godot/import_card_art.gd): %s" % str(missing)).is_empty()
+
+
+## The art-pending list only holds cards that really have no art yet (an id whose art arrives must leave it).
+func test_art_pending_cards_still_lack_art() -> void:
+	for id in ART_PENDING:
+		assert_bool(CardArt.has_art(int(id))).override_failure_message("card %d has art now: remove it from ART_PENDING" % id).is_false()
 
 
 func test_every_art_file_belongs_to_a_card() -> void:

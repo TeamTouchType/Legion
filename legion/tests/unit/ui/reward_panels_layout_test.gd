@@ -61,9 +61,15 @@ func test_hovering_a_reward_shows_the_gold_it_would_leave() -> void:
 	purse.left = 400
 	purse.spend = 100
 	assert_int(purse.shown()).is_equal(300)
-	assert_str((purse.find_child("Amount", true, false) as Label).text).is_equal("300")
+	# Owner, 9 Dec 2026, batch 4: the gold now, an arrow, then what would be left.
+	assert_str((purse.find_child("Amount", true, false) as Label).text).is_equal("400")
+	assert_bool((purse.find_child("Arrow", true, false) as Control).visible).is_true()
+	assert_str((purse.find_child("After", true, false) as Label).text).is_equal("300")
+	assert_bool((purse.find_child("After", true, false) as Control).visible).is_true()
 	purse.spend = 0
 	assert_str((purse.find_child("Amount", true, false) as Label).text).is_equal("400")
+	assert_bool((purse.find_child("Arrow", true, false) as Control).visible).is_false()
+	assert_bool((purse.find_child("After", true, false) as Control).visible).is_false()
 
 
 func test_deck_pick_click_selects_and_a_second_click_deselects() -> void:

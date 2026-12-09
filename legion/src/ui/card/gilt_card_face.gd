@@ -64,6 +64,10 @@ const COST_INK := Color("2b1a04")
 ## cost: one pair, bright, on a dark outline (COST_OUTLINE) where it sits on a light gem.
 const STAT_UP := Color("9ff0ae")
 const STAT_DOWN := Color("ff9a8a")
+## The combat preview's value when type advantage changes it (owner, 9 Dec 2026, batch 4: "a more obvious colour if
+## it is changed"): vivid green raised, vivid red lowered; the bonus tag above wears the same colour, larger.
+const PREVIEW_UP := Color("5dff86")
+const PREVIEW_DOWN := Color("ff5d4d")
 ## Outline under a changed cost's number (its share of the font size, and its colour), so the bright ink reads on
 ## the gold and silver gems.
 const COST_OUTLINE_K := 0.16
@@ -170,7 +174,10 @@ static func draw_front(pt: CardPainter, compact: bool = false) -> void:
 		if unit:
 			_pennant(pt)
 	var k := COMPACT_K if compact else 1.0
-	_cost_gem(pt, k)
+	# A Spell, Trap or Power with no cost (2026-12-09: a Domain Tesseract version is only ever transformed into, never
+	# paid for) has no gem.
+	if not (cat in ["spell", "trap", "power"] and pt.view.has("cost") and pt.view.get("cost") == null):
+		_cost_gem(pt, k)
 	if unit:
 		_type_ring(pt, k)
 		_stat(pt, true, k)
@@ -554,7 +561,7 @@ static func stat_value(pt: CardPainter, atk: bool) -> Array:
 	var col := NAME_COL
 	if pt.pv_stat == key:
 		val = pt.pv_value
-		col = Color("ffe08a")
+		col = Color("ffe08a") if pt.pv_bonus == 0 else (PREVIEW_UP if pt.pv_bonus > 0 else PREVIEW_DOWN)
 	else:
 		var tr := CardStatBadge.trend(v, atk)
 		if tr > 0:
@@ -601,11 +608,16 @@ static func _stat(pt: CardPainter, atk: bool, k: float) -> void:
 	# Combat preview bonus tag ("+6" / "-4") above the badge.
 	if pt.pv_stat == ("atk" if atk else "def") and pt.pv_bonus != 0:
 		var tag := ("+%d" if pt.pv_bonus > 0 else "%d") % pt.pv_bonus
-		var tfs := maxi(6, roundi(30.0 * k * m))
+		var tfs := maxi(10, roundi(50.0 * k * m))   # batch 4: larger (was 30)
 		var tf := Gilt.heading_font(0.0, 700)
-		var tc := STAT_UP if pt.pv_bonus > 0 else STAT_DOWN
-		var tpos := Vector2(c.x - tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x / 2.0, r.position.y - 4.0 * m)
-		pt.ci.draw_string_outline(tf, tpos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, maxi(2, roundi(6.0 * m * k)), Color(0, 0, 0, 0.8))
+		var tc := PREVIEW_UP if pt.pv_bonus > 0 else PREVIEW_DOWN
+		# Beside the badge, towards the card's middle (above it the name bar would cover it): right of ATK, left of DEF,
+		# level with the number.
+		var ttw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x
+		var gap := 10.0 * k * m
+		var tx := (box.end.x + gap) if atk else (box.position.x - gap - ttw)
+		var tpos := Vector2(tx, y - (asc - font.get_ascent(tfs)) * 0.5)
+		pt.ci.draw_string_outline(tf, tpos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, maxi(3, roundi(9.0 * m * k)), Color(0, 0, 0, 0.85))
 		pt.ci.draw_string(tf, tpos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, tc)
 	pt.upright_end()
 

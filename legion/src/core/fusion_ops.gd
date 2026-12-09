@@ -99,8 +99,9 @@ func extra_summons_locked() -> bool:
 ## Fusion units player p could summon now from `sources`; none in the Battle Phase. `exclude` is never
 ## a material; `exclude_frees`: it leaves the Field before the summon, freeing its zone. `leaver`: a
 ## method unit that may be a material and leaves the Field either way (see _fusion_needs_field_mat).
+## 2026-12-09 batch 4: none while a Domain Tesseract - Monster (249) stops Tributes ("Both players cannot Tribute Units").
 func fusion_candidates(p: int, sources: Array, exclude: int = -1, exclude_frees: bool = true, leaver: int = -1) -> Array:
-	if extra_summons_locked():
+	if extra_summons_locked() or domain_lock_reason(p, "tribute") != "":
 		return []
 	var pool := _fusion_pool(p, sources).filter(func(u): return u != exclude)
 	var need_field := _fusion_needs_field_mat(p, exclude, exclude_frees, leaver)

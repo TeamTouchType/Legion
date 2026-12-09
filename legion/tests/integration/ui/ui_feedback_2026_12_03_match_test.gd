@@ -89,14 +89,25 @@ func test_fb11_normal_turn_has_no_blocked_style() -> void:
 	assert_bool(gs.sidebar.blocked_rim.visible).is_false()
 
 
-func test_fb11_first_turn_without_battle_is_not_struck_out() -> void:
-	# Arrange: turn 1 also goes straight to Recovery, but that is not Instant Gratification.
+func test_fb11_first_turn_strikes_out_battle_too() -> void:
+	# Owner, 9 Dec 2026, batch 4: turn 1 has no Battle Phase either, so its Battle capsule is crossed out as for
+	# Instant Gratification, and the phase button wears the same rim.
 	await _attach(m.active)
 	# Act
 	gs.sidebar.render_turnbar()
 	# Assert
-	assert_bool(gs.sidebar.pips.battle_blocked).is_false()
-	assert_bool(gs.sidebar.blocked_rim.visible).is_false()
+	assert_bool(bool(gs.mv["first_turn"])).is_true()
+	assert_bool(gs.sidebar.pips.battle_blocked).is_true()
+	assert_bool(gs.sidebar.pips.is_blocked(PhasePips.index_of("battle"))).is_true()
+	assert_bool(gs.sidebar.blocked_rim.visible).is_true()
+
+
+func test_fb11_the_opponents_first_turn_is_struck_out_for_me_too() -> void:
+	# The game's first turn is public: the other seat sees its Battle capsule crossed out as well.
+	await _attach(1 - m.active)
+	gs.sidebar.render_turnbar()
+	assert_bool(gs.sidebar.pips.battle_blocked).is_true()
+	assert_bool(gs.sidebar.blocked_rim.visible).is_false()   # not my button
 
 
 func test_fb11_recovery_phase_keeps_the_strike_but_not_the_rim() -> void:

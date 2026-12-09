@@ -103,5 +103,5 @@ func test_l2_every_basic_unit_can_be_chosen_and_is_dealt_into_the_main_deck() ->
 		if err != "" or s.game == null or _zone_of(s.game, 0, int(d["id"])) != "main":
 			wrong.append("%d %s (%s %s): %s" % [int(d["id"]), d["name"], d["type"], d["race"], err])
 	assert_array(wrong).is_empty()
-	assert_int(CardDB.all().size()).is_equal(235)            # 191 + six cards each of 2026-11-10, 2026-11-17 and 2026-11-18, 23 of 2026-11-24, 3 of 2026-12-03
+	assert_int(CardDB.all().size()).is_equal(250)            # 191 + six cards each of 2026-11-10, 2026-11-17 and 2026-11-18, 23 of 2026-11-24, 3 of 2026-12-03, 15 of 2026-12-09
 

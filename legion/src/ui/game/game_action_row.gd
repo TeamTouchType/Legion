@@ -55,10 +55,29 @@ func actions_for_card(uid: int) -> Array:
 	if gs.locked():
 		return []
 	var oks := []
+	var no_zone: Dictionary = {}
 	for a in gs.mv.get("actions", []):
-		if a.get("uid", -1) == uid and a["ok"] and not (String(a["t"]) in ROW_HIDDEN):
+		if a.get("uid", -1) != uid or String(a["t"]) in ROW_HIDDEN:
+			continue
+		if a["ok"]:
 			oks.append_array(stance_variants(a, gs.view.has("tutorial")))
+		elif String(a["t"]) in SUMMON_KINDS and String(a.get("reason", "")) == MatchEngine.NO_FREE_UNIT_ZONE and no_zone.is_empty():
+			no_zone = a
+	# Owner, 9 Dec 2026, batch 4: a summon refused only for want of a free zone shows that (one disabled button)
+	# instead of nothing, from the Hand and the Extra Deck alike.
+	if not no_zone.is_empty() and not oks.any(func(o): return String(o["t"]) in SUMMON_KINDS):
+		var v := no_zone.duplicate()
+		v.erase("stance")
+		v["label"] = NO_ZONE_LABEL
+		v["reason"] = NO_ZONE_LABEL
+		v["full"] = MatchEngine.NO_FREE_UNIT_ZONE
+		v["icon_kind"] = "no_zone"
+		oks.append(v)
 	return oks
+
+
+## The disabled button of a summon with no free zone (actions_for_card).
+const NO_ZONE_LABEL := "No free zone"
 
 
 ## F8 (owner, 7 Dec 2026): actions that summon a unit (from the Hand or the Extra Deck).
@@ -175,7 +194,7 @@ func rebuild() -> void:
 		var a: Dictionary = acts[i]
 		var txt: String = String(a["label"]) if a["ok"] else String(a["reason"])
 		var kbf: bool = uid == kb.kb_uid and i == kb.kb_idx
-		var b := ActionButton.new(txt, String(a["t"]), String(a.get("stance", "")), kbf)
+		var b := ActionButton.new(txt, String(a.get("icon_kind", a["t"])), String(a.get("stance", "")), kbf)
 		b.size = Vector2(bw, bh)
 		b.custom_minimum_size = Vector2(bw, bh)
 		b.position = Vector2(float(i % cols) * (bw + gap), float(int(i / cols)) * (bh + gap))
@@ -280,7 +299,7 @@ class ActionButton extends JuicyButton:
 	const FACE_HOVER := Color(0.11, 0.086, 0.055, 0.92)
 	const FACE_DOWN := Color(0.165, 0.122, 0.071, 0.95)
 	## Action kind -> its Lucide icon.
-	const ICONS := {"summon": "circle-arrow-up", "arcane": "wand-sparkles", "spirit": "sparkles", "arcane_tribute": "wand-sparkles",
+	const ICONS := {"no_zone": "ban", "summon": "circle-arrow-up", "arcane": "wand-sparkles", "spirit": "sparkles", "arcane_tribute": "wand-sparkles",
 		"set": "layers", "cast": "sparkles", "activate_set": "zap", "ability": "zap", "power": "gem", "attack": "sword",
 		"sacrifice": "flame", "sacrifice_pick": "flame", "prompts": "bell", "move": "move", "transform": "rotate-3d",
 		"fusion": "git-merge"}
@@ -413,7 +432,8 @@ class ActionButton extends JuicyButton:
 		var n := _box(LATCH_FACE if latch else FACE, LATCH_EMBER if latch else (Color(Gilt.GOLD_HI, 0.85) if kb_pick else line))
 		var h := _box(LATCH_FACE if latch else FACE_HOVER, Color("ffa070") if latch else Color(Gilt.GOLD_HI, 0.85))
 		var p := _box(FACE_DOWN, LATCH_EMBER if latch else Gilt.GOLD_HI)
-		var d := _box(Color(0.063, 0.051, 0.043, 0.6), Gilt.LINE_SOFT)
+		# Batch 4: a disabled box is opaque, so its label (e.g. "No free zone") stays legible over the cards.
+		var d := _box(Color(0.063, 0.051, 0.043, 1.0), Gilt.LINE_SOFT)
 		for sb in [n, h, p, d]:
 			sb.content_margin_left = GLYPH_W
 			sb.content_margin_right = PAD_X + (LAMP_W if lamp_room else 0.0)

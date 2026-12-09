@@ -547,10 +547,31 @@ func art_id(uid: int) -> int:
 ## L23 (owner feedback 2026-11-05): true when unit `uid` may Transform now: a face-up Unit on the Field
 ## whose card has a Transform section, its effects not suppressed (Debilitate suppresses all of its
 ## effects, Transform included).
+## 2026-12-09 batch 4 (Domain Tesseract): a Power on the Field may have a Transform too, and a card may have several
+## versions to transform into (CardDB.transform_targets; transform_choices says which are open now). A Unit's
+## transformation is a Summon, so a Domain Tesseract - Water that stops its controller Summoning stops it too.
 func can_transform(uid: int) -> bool:
-	if not unit_on_field(uid) or not is_face_up(uid) or is_debilitated(uid):
+	if not cards.has(uid) or not (cards[uid]["zone"] in ["unit", "power"]) or not is_face_up(uid) or is_debilitated(uid):
 		return false
-	return CardDB.transforms_into(int(cards[uid]["id"])) != -1
+	if CardDB.transform_targets(int(cards[uid]["id"])).is_empty():
+		return false
+	if cards[uid]["zone"] == "unit" and domain_summon_locked(int(cards[uid]["ctl"])):
+		return false
+	return true
+
+
+## 2026-12-09 batch 4: the cards field card `uid` may transform into now. A card with one target: that target. A
+## Domain Tesseract base ("If the condition of one of this Power's versions is met: you can Transform this Power into
+## that version"): only the versions whose condition holds for its controller now (domain_cond_met).
+func transform_choices(uid: int) -> Array[int]:
+	var out: Array[int] = []
+	if not cards.has(uid):
+		return out
+	for t in CardDB.transform_targets(int(cards[uid]["id"])):
+		var dom: Dictionary = CardScripts.get_entry(t).get("domain", {})
+		if dom.is_empty() or domain_cond_met(int(cards[uid]["ctl"]), dom):
+			out.append(t)
+	return out
 
 
 ## L23: replaces unit `uid`'s card with the card it transforms into, for the rest of THIS game (the
@@ -561,11 +582,14 @@ func can_transform(uid: int) -> bool:
 ## Runes, counters and every temporary or permanent stat and cost change. Base ATK/DEF and the
 ## printed cost become the new card's, so a copied base (base_atk/base_def) and a copied art go;
 ## once-per-turn uses belong to the old card's abilities and are cleared.
-func transform_unit(uid: int) -> void:
+## 2026-12-09 batch 4: `to_id` picks the version of a card with several (a Domain Tesseract base); -1 takes its one
+## target. The same replacement transforms a Power (no stats, so only the card, its once-per-turn uses and marks).
+func transform_unit(uid: int, to_id: int = -1) -> void:
 	var inst: Dictionary = cards[uid]
 	var from_id: int = int(inst["id"])
-	var to_id := CardDB.transforms_into(from_id)
 	if to_id == -1:
+		to_id = CardDB.transforms_into(from_id)
+	if to_id == -1 or not (to_id in CardDB.transform_targets(from_id)):
 		return
 	var from_name := name_of(uid)
 	inst["id"] = to_id
@@ -576,7 +600,8 @@ func transform_unit(uid: int) -> void:
 	inst["opt"] = {}
 	inst["marks"] = {}                   # 2026-11-17: its new form starts without the old one's marks
 	add_log("%s transforms %s into %s." % [pname(int(inst["ctl"])), from_name, name_of(uid)])
-	add_fx({"k": "transform", "at": fx_pos(uid), "from": from_id, "to": to_id})
+	if inst["zone"] == "unit":               # FxTransform draws over a unit zone; a Power's change is in the log
+		add_fx({"k": "transform", "at": fx_pos(uid), "from": from_id, "to": to_id})
 	note("transform", {"uid": uid, "p": int(inst["ctl"]), "from": from_id, "to": to_id})
 
 
@@ -980,8 +1005,12 @@ func change_cost_perm(uid: int, n: int, private_log: bool = false) -> void:
 ## Removes n stacks of status s from uid. L8: a status that wears off a card on the Field emits the
 ## presentation event {"k": "status_expire", "at": fx_pos, "s": s}.
 ## 2026-11-17: a game-long mark on card `uid` (cleared when it transforms), read by the "self_mark" condition.
+## 2026-12-09 (owner, every Transform: "if they leave the field they should need to meet the condition again, not
+## allow transform straight away on resummon"): a mark is a state of the card on the Field. It is only set on a card
+## that is on the Field (a Komodo destroyed in the same battle as its victim gets none) and _reset_field_state
+## clears it when the card leaves.
 func mark(uid: int, name: String) -> void:
-	if cards.has(uid):
+	if on_field(uid):
 		if not cards[uid].has("marks"):
 			cards[uid]["marks"] = {}
 		cards[uid]["marks"][name] = true
@@ -1097,6 +1126,7 @@ func _reset_field_state(uid: int) -> void:
 	inst.erase("glass_race")            # Mirror of Metamorphosis (212): its Race lasts while it is on the Field
 	inst.erase("glass_at")
 	inst.erase("lantern_t")             # FB-15: a Tyrant's Lantern's effect ends when the unit leaves the Field
+	inst["marks"] = {}                  # 2026-12-09 (owner): a met Transform condition is not kept off the Field (mark)
 	# Mirrorflesh / Ultimate Dragon read the Units Tributed for *this* Fusion Summon only.
 	inst.erase("fusion_mats")
 
@@ -1117,9 +1147,15 @@ func move_to_pile(uid: int, dest: String) -> void:
 		change_cost_perm(uid, 1, inst["zone"] == "backrow" and not is_face_up(uid))
 	if was_field and inst["zone"] == "unit":
 		inst["orig_slot"] = inst["slot"]
+	# 2026-12-09 batch 4, Domain Tesseract - Dark: read before the card leaves (it is the departure that counts).
+	var leaves := (was_field or from_zone == "limbo") and dest != "limbo"
+	var leave_dmg := domain_leave_damage(uid) if leaves else 0
+	var leaver_ctl: int = int(inst["ctl"])
+	var leaver_label := public_label(uid) if leave_dmg > 0 else ""
 	_remove_from_zone(uid)
 	if was_field:
 		_reset_field_state(uid)
+		_domain_revert_on_leave(uid)
 	var owner: int = inst["owner"]
 	if dest in ["hand", "draw", "draw_top"] and is_extra(uid):
 		dest = "extra"
@@ -1138,6 +1174,8 @@ func move_to_pile(uid: int, dest: String) -> void:
 		note("to_hand", {"uid": uid, "from": from_zone})
 	inst["face_up"] = false
 	inst["slot"] = -1
+	if leave_dmg > 0:
+		change_hp(leaver_ctl, -leave_dmg, " (%s left the Field: Domain Tesseract - Dark)" % leaver_label)
 
 
 ## Puts unit uid in slot for player p with the given stance.
@@ -1266,3 +1304,125 @@ func tiger_mage_active(p: int, how: String) -> bool:
 ## Instant Gratification (228): true when player p cannot enter the Battle Phase this turn.
 func battle_blocked(p: int) -> bool:
 	return int(players[p].get("no_battle_turn", -1)) == turn
+
+
+# ---------------------------------------------------------------- 2026-12-09 batch 4: Domain Tesseract (236-250)
+
+## Domain Tesseract versions (237-243 by Type, 245-250 by Race) carry `domain` in their script entry
+## (CardScripts.domain_version): {"type" or "race": X, "min": 2, "locks": [...], ...}. Their condition, "If you have 2
+## or more X Units and only X Units", is read here for the version's controller. A version only exists on the Field
+## while it holds: MatchEngine reverts it to its base the moment the board settles without it (EffectEngine.run,
+## enforce_domains) and whenever it leaves the Field (_domain_revert_on_leave), so a version on the Field
+## (domain_on) is an active one; its ongoing effects read domain_on.
+
+## True when player p meets condition `dom`: at least dom.min Units on their Field, every one of them of the Type (or
+## Race) dom names (current Type / Race, overrides included).
+func domain_cond_met(p: int, dom: Dictionary) -> bool:
+	var units := field_units(p)
+	if units.size() < int(dom.get("min", 2)):
+		return false
+	for u in units:
+		if dom.has("type") and unit_type(u) != String(dom["type"]):
+			return false
+		if dom.has("race") and unit_race(u) != String(dom["race"]):
+			return false
+	return true
+
+
+## True when field card `uid` is a face-up Domain Tesseract version in a Power zone (its effects apply).
+func domain_on(uid: int) -> bool:
+	return cards.has(uid) and cards[uid]["zone"] == "power" and is_face_up(uid) and not is_debilitated(uid) \
+		and not script_of(uid).get("domain", {}).is_empty()
+
+
+## True when version `uid` is on the Field and its condition holds for its controller now.
+func domain_met(uid: int) -> bool:
+	return domain_on(uid) and domain_cond_met(int(cards[uid]["ctl"]), script_of(uid)["domain"])
+
+
+## The Domain Tesseract versions on player p's Field (both players when p is -1) whose entry locks `lock`
+## ("spells", "powers", "traps", "unit_effects", "tribute", "summon").
+func domain_lockers(lock: String, p: int = -1) -> Array:
+	var out := []
+	for q in ([0, 1] if p == -1 else [p]):
+		for u in power_cards(q):
+			if domain_on(u) and String(lock) in script_of(u)["domain"].get("locks", []):
+				out.append(u)
+	return out
+
+
+## Why player p cannot do `lock` now because of a Domain Tesseract version ("" when nothing stops them). The
+## Race versions lock both players; Water ("summon") only its controller's opponent while that player has
+## `opp_units_min` (3) or more Units.
+func domain_lock_reason(p: int, lock: String) -> String:
+	for u in domain_lockers(lock):
+		var dom: Dictionary = script_of(u)["domain"]
+		if lock == "summon":
+			if int(cards[u]["ctl"]) == p or field_units(p).size() < int(dom.get("opp_units_min", 3)):
+				continue
+		return "%s: %s" % [name_of(u), String(d(u).get("ongoing", "")).trim_suffix(".")]
+	return ""
+
+
+## Domain Tesseract - Water (237): true while player p cannot Summon Units (a Transform of a Unit included).
+func domain_summon_locked(p: int) -> bool:
+	return domain_lock_reason(p, "summon") != ""
+
+
+## Domain Tesseract - Dark (243): the HP Damage the controller of card `uid` takes as it leaves the Field: 3 for
+## each Dark version on the Field ("If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves
+## the Field: your opponent takes -3 HP Damage": the leaving card's controller takes it either way). The leaving
+## card itself never counts.
+func domain_leave_damage(uid: int) -> int:
+	var n := 0
+	for q in [0, 1]:
+		for u in power_cards(q):
+			if u != uid and domain_on(u):
+				n += int(script_of(u)["domain"].get("leave_damage", 0))
+	return n
+
+
+## Domain Tesseract - Earth (239): AP player p gains for Tributing Earth Units now, one Tribute: +1 per Earth version
+## of theirs on the Field ("If you Tribute an Earth Unit: gain +1 AP").
+func domain_tribute_ap(p: int, tributed_type: String) -> int:
+	var n := 0
+	for u in power_cards(p):
+		if domain_on(u):
+			var dom: Dictionary = script_of(u)["domain"]
+			if String(dom.get("tribute_type", "")) != "" and String(dom["tribute_type"]) == tributed_type:
+				n += int(dom.get("tribute_ap", 0))
+	return n
+
+
+## "If this Power leaves the Field: Transform this Power into its base" (every version's On Leave): a version that
+## left the Field (card `uid`, just moved) is its base card again wherever it went. Called by move_to_pile.
+func _domain_revert_on_leave(uid: int) -> void:
+	var inst: Dictionary = cards[uid]
+	if CardScripts.get_entry(int(inst["id"])).get("domain", {}).is_empty():
+		return
+	var base := CardDB.transforms_into(int(inst["id"]))
+	if base == -1:
+		return
+	var from_name := name_of(uid)
+	inst["id"] = base
+	inst["opt"] = {}
+	inst["marks"] = {}
+	add_log("%s left the Field and transforms back into %s." % [from_name, name_of(uid)])
+	note("transform", {"uid": uid, "p": int(inst["owner"]), "from": -1, "to": base})
+
+
+## "If this Power's condition is not met: Transform this Power into its base" (every version, MANDATORY, owner 9 Dec
+## 2026): reverts each version on the Field whose condition no longer holds. Returns true when one reverted.
+func enforce_domains() -> bool:
+	var any := false
+	for q in [0, 1]:
+		for u in power_cards(q):
+			if domain_on(u) and not domain_met(u):
+				var base := CardDB.transforms_into(int(cards[u]["id"]))
+				if base == -1:
+					continue
+				add_log("%s: its condition is no longer met." % name_of(u))
+				transform_unit(u, base)
+				any = true
+	return any
+

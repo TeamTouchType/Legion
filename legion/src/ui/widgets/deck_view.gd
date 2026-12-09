@@ -36,11 +36,32 @@ static func open_modal(parent: Node, cards: Array, title: String, eyebrow: Strin
 			if CardInspector.is_inspectable(w.view):
 				CardInspector.open(m, w.view, Callable(), w.get_global_rect())
 	var is_extra := func(g): return DeckStore.is_extra(int(g.get("id", -1)))
+	# Owner, 9 Dec 2026, batch 4: the deck builder's chart button by the close button shows and hides the deck's
+	# composition (cost, types, races, categories) inline above the cards (not a popup: owner, later the same day).
+	var charts := charts_panel(cards.map(func(c): return int(c.get("id", -1))))
+	m.body.add_child(charts)
+	var btn := DeckBuilder.ChartButton.new()
+	btn.name = "StatsButton"
+	btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	btn.custom_minimum_size = m.close_button.get_combined_minimum_size()   # the same round button as the close
+	btn.toggled.connect(func(on: bool):
+		charts.visible = on
+		btn.queue_redraw())
+	m.head.add_child(btn)
+	m.head.move_child(btn, m.close_button.get_index())
 	m.body.add_child(sections(GameSeriesOverlay.copy_entries(cards), card_size(panel_size.x),
 		func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"]), is_extra, inspect, true, false))
 	m.open(parent)
 	CardReveal.play(m, m.find_children("*", "CardWidget", true, false))
 	return m
+
+
+## The deck's composition charts (DeckCompositionCharts of card ids `ids`) inline above the cards
+## (DeckCompositionCharts.inline_block), hidden until the chart button shows it.
+static func charts_panel(ids: Array) -> VBoxContainer:
+	var charts := DeckCompositionCharts.new()
+	charts.set_cards(ids)
+	return DeckCompositionCharts.inline_block(charts)
 
 
 ## The card size of a deck modal `panel_w` px wide (its list: the panel less GameSeriesOverlay.DECK_MODAL_CHROME).

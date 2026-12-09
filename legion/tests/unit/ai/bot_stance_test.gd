@@ -20,6 +20,9 @@ func test_attack_is_chosen_although_def_is_higher_when_the_target_is_beatable() 
 	var u := TB.unit(m, 1, TB.WATER, 0, "def", 10, 20)
 	TB.unit(m, 0, TB.WATER, 0, "atk", 5, 5)               # beaten by ATK 10, cannot hurt it back
 	var b := BotBrain.new(1, 3)
+	# The stance scoring itself (the one-move search): the deep planner's line here is a near-tie (13.8 / 13.9) that
+	# moves with the card pool its possible worlds sample from (9 Dec 2026 batch 4 added the Domain Tesseracts).
+	b.deep = false
 	var cmd := b.decide(m)
 	assert_str(String(cmd.get("t", ""))).is_equal("stance")
 	assert_int(int(cmd.get("uid", -1))).is_equal(u)

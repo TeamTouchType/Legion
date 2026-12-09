@@ -137,6 +137,8 @@ static func transform_abil(cond: Dictionary, then: Array = [], pre: Array = [], 
 
 
 const TRANSFORM_LABEL := "Transform this unit"
+## 2026-12-09 batch 4: the on-card Transform action of a Power (a Domain Tesseract base).
+const TRANSFORM_POWER_LABEL := "Transform this Power"
 
 
 static func tag_team(ops: Array) -> Array:
@@ -244,7 +246,80 @@ const SHORT_LABELS := {
 	"Apply 6 Burn to your units: Heal 10 HP": "Burn for Heal",
 	"Apply 1 Rune and 1 Paralyse to a unit": "Rune + Paralyse",
 	"Apply 1 Nimble, 1 Pierce, 1 Infiltrate or 1 Curse to a unit": "Apply a Status",
+	# 2026-12-09 batch 4 sheet.
+	"Transform this Power": "Transform",
+	"Lose 1 AP: apply 2 Rune to this unit": "Gain Rune (1 AP)",
+	"Add an Earth unit from Draw to Hand": "Find Earth Unit",
+	"Apply Reveal to all Spells and Traps": "Reveal All",
+	"Take 10 Damage: a unit gains +10 ATK": "Empower (10 HP)",
 }
+
+
+## A short summary of what effect steps `ops` do, for choices that list effects (owner, 9 Dec 2026, batch 4: the
+## trigger order buttons read "Travelwarden (Add 1 Rune)", not what set the trigger off): the first two effects
+## that say something ("Add 4 Medic", "Apply 2 Blind", "Draw 1", "Destroy", "Add to Hand", "Gain 1 AP", "+8 ATK",
+## "Summon"), joined by ", "; "" when none does (the caller falls back to the trigger's own text).
+static func effect_summary(ops: Array) -> String:
+	var parts: Array[String] = []
+	_summarise(ops, parts)
+	return ", ".join(parts.slice(0, 2))
+
+
+static func _summarise(ops: Array, parts: Array[String]) -> void:
+	for op in ops:
+		if parts.size() >= 2 or not (op is Dictionary):
+			return
+		var line := _op_summary(op)
+		if line != "" and not (line in parts):
+			parts.append(line)
+		for k in ["then", "ops", "yes", "no"]:
+			if op.get(k) is Array:
+				_summarise(op[k], parts)
+
+
+static func _op_summary(op: Dictionary) -> String:
+	match String(op.get("op", "")):
+		"status":
+			var n = op.get("n", 1)
+			var nm := CardDB.status_name(String(op.get("s", "")))
+			var count := ("%d " % int(n)) if (n is int or n is float) else ""
+			return ("Add %s%s" if String(op.get("target", "")) == "self" else "Apply %s%s") % [count, nm]
+		"draw":
+			return "Draw %d" % int(op.get("n", 1)) if (op.get("n", 1) is int or op.get("n", 1) is float) else "Draw"
+		"destroy":
+			return "Destroy"
+		"move":
+			match String(op.get("to", "")):
+				"hand": return "Add to Hand"
+				"spent": return "Send to Spent"
+				"exhaust": return "Exhaust"
+				"draw": return "Return to Draw"
+			return "Move"
+		"ap":
+			if not (op.get("n", 0) is int or op.get("n", 0) is float):
+				return "AP"
+			var a := int(op.get("n", 0))
+			return ("Gain %d AP" % a) if a > 0 else ("Lose %d AP" % -a)
+		"hp":
+			if not (op.get("n", 0) is int or op.get("n", 0) is float):
+				return "HP"
+			var h := int(op.get("n", 0))
+			return ("Heal %d" % h) if h > 0 else ("Deal %d damage" % -h)
+		"stat":
+			var bits: Array[String] = []
+			for k in ["atk", "def"]:
+				if op.get(k) is int or op.get(k) is float:
+					bits.append("%+d %s" % [int(op[k]), k.to_upper()])
+			return " / ".join(bits)
+		"summon", "fusion":
+			return "Summon"
+		"stance":
+			return "Change stance"
+		"negate":
+			return "Negate"
+		"take_control":
+			return "Take control"
+	return ""
 
 
 static func short_label(label: String) -> String:
@@ -381,7 +456,14 @@ static func _build() -> Dictionary:
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): a Spell activated (either side) gives it 1 Rune; tributed: 1 Pierce to the unit summoned.
 	# 2026-11-24: a Trap activated (either side) gives it 1 Rune (was a Spell); Sacrificed or Tributed: you can apply 1
 	# Pierce to a Unit (was automatic, on the unit summoned).
-	t[15] = {"on": [trig("trap_activated", [st("self", "rune")], "any", "a Trap was activated"), tributed_apply("pierce")]}
+	# 2026-12-09 batch 4 sheet: the Trap-activated Rune is gone; once per turn "You can lose -1 AP to apply 2 Rune to this
+	# Unit."; Transform "If you Arcane Summon: you can Transform this Unit." back into Alasdair the Inventor (40), as the
+	# Inventor's Fusion Summon mark (owner: "alaisdar transforms back into his base version when the condition is met").
+	var invoker_mark := trig("any_summoned", [{"op": "mark", "name": "arcane_summoned"}], "mine", "you Arcane Summoned")
+	invoker_mark["filter"] = {"event_category": "arcane"}
+	t[15] = {"on": [invoker_mark, tributed_apply("pierce")],
+		"abilities": [abil("Lose 1 AP: apply 2 Rune to this unit", [st("self", "rune", 2)], true, {"ap": 1}),
+			transform_abil({"self_mark": "arcane_summoned"})]}
 	# L11 (2026-11-05): Loak (19) and Mimic (95) also take the copied unit's art while on the Field ("art").
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Debilitate (was Eternal); it copies ATK/DEF only (not the Race); On Destruction an
 	# optional Eternal to a Mage unit in its column.
@@ -670,7 +752,9 @@ static func _build() -> Dictionary:
 	t[49] = {"trap": {"when": "summon", "summon_column": true, "ops": [all_({"kind": "unit", "side": "opp", "column": true}), st("$all", "paralyse", 2)]}}
 	# 2026-11-10: only an attack on a unit in this card's column (Emergency Evade, Defensive Rally).
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): Emergency Evade: an attack on an Unprotected unit in this column; Eternal to the attacked unit.
-	t[50] = {"trap": {"when": "attack", "target_column": true, "target_unprotected": true, "ops": [st("event.target", "eternal")]}}
+	# 2026-12-09 batch 4 sheet: an Attack on any Unit in this Column (no longer only an Unprotected one); 1 Shield and 1
+	# Paralyse to the Attacked Unit.
+	t[50] = {"trap": {"when": "attack", "target_column": true, "ops": [st("event.target", "eternal"), st("event.target", "paralyse")]}}
 	t[51] = {"trap": {"when": "attack", "target_column": true, "ops": [all_({"kind": "unit", "side": "self", "column": true}), {"op": "stat", "target": "$all", "def": 8, "until": "turn"}]}}
 	# Trap Hole of Suppression / of Spikes (new 2026-11-10): a Summon in this card's column.
 	t[194] = {"trap": {"when": "summon", "summon_column": true, "ops": [all_({"kind": "unit", "side": "opp", "column": true}), st("$all", "debilitate")]}}
@@ -878,8 +962,9 @@ static func _build() -> Dictionary:
 			abil("Switch ATK/DEF of your units until end of turn", [{"op": "swap_all", "side": "self"}])]}
 	# Stone Guardian (2026-11-24): once per turn add an Earth Unit from Spent or Draw to Hand; On Destruction you can apply
 	# 1 Cleanse to a Unit. The On Summon Cleanse and the Lightning battle immunity are gone.
+	# 2026-12-09 batch 4 sheet: DEF 18 (data); the search is "from Draw to Hand" only (was Draw or Spent).
 	t[144] = {"fusion": [{"race": "Warrior"}, {"type": "Earth"}],
-		"abilities": [abil("Add an Earth unit from Draw or Spent to Hand", [ch({"kind": "spent_or_draw", "side": "self", "type": "Earth", "unit_card": true}, "c", false, "Add an Earth unit from Draw or Spent to Hand."),
+		"abilities": [abil("Add an Earth unit from Draw to Hand", [ch({"kind": "draw", "side": "self", "type": "Earth", "unit_card": true}, "c", false, "Add an Earth unit from Draw to Hand."),
 			{"op": "move", "target": "$c", "to": "hand"}])],
 		"on": [trig("destroyed", [ch({"kind": "unit"}, "u", true, "Apply 1 Cleanse to a unit?"), st("$u", "cleanse")])]}
 	# 2026-12-09 sheet: On Summon "You must apply 8 Burn to your Units." (was 10 Burn to all Units); once per turn "You can
@@ -1074,6 +1159,7 @@ static func _build() -> Dictionary:
 
 	_build_2026_11_24_new(t)   # the 22 new cards of the 24 Nov 2026 sheet (ids 210-231)
 	_build_2026_12_03_new(t)   # the 3 new cards of the 3 Dec 2026 sheet (ids 233-235)
+	_build_2026_12_09_domain(t)   # the Domain Tesseract family of the 9 Dec 2026 batch 4 sheet (ids 236-250)
 	return t
 
 
@@ -1232,3 +1318,81 @@ static func _build_2026_12_03_new(t: Dictionary) -> void:
 	# bot declares the name it most likely draws), draw a card; the declared card costs 2 AP less until the end of this
 	# turn, any other card is discarded (Hand to Spent) and you take 10 Damage (SpecialOps._op_premonition).
 	t[235] = {"spell": [{"op": "declare_name", "as": "nm", "prompt": "Declare a card name."}, {"op": "premonition", "var": "nm", "n": -2, "hp": -10}]}
+
+
+## Domain Tesseract (9 Dec 2026 batch 4 sheet): every version's condition, "If you have 2 or more X Units and only X
+## Units" (GameCore.domain_cond_met).
+const DOMAIN_MIN_UNITS := 2
+
+
+## The `domain` entry of a Domain Tesseract version: its condition (`by` "type" or "race", value `x`, DOMAIN_MIN_UNITS)
+## plus what its effect needs (`extra`: "locks", "opp_units_min", "leave_damage", "tribute_type" / "tribute_ap").
+static func domain_of(by: String, x: String, extra: Dictionary = {}) -> Dictionary:
+	var dom := {by: x, "min": DOMAIN_MIN_UNITS}
+	dom.merge(extra)
+	return dom
+
+
+## The Domain Tesseract family (ids 236-250; texts in data/cards.json). Tests: tests/unit/rules/rules_domain_tesseract_test.gd.
+## Bases 236 (Type) and 244 (Race), 1 AP Powers: "If the condition of one of this Power's versions is met: you can
+## Transform this Power into that version." An on-card Transform action (Setup / Recovery Phase, as every Transform
+## action), usable while at least one version's condition holds; with several the player picks (MatchEngine._op_transform).
+## The old "only one Domain Tesseract" activation restriction is gone (owner): a player may have several.
+## Versions (no cost of their own): each has `domain` (its condition and parameters). A version exists only while its
+## condition holds: "If this Power's condition is not met: Transform this Power into" its base is MANDATORY (owner) and
+## happens as soon as the board settles without it (EffectEngine.run -> GameCore.enforce_domains); its On Leave makes it
+## its base again wherever it goes (GameCore._domain_revert_on_leave). So a version on the Field is an active one and
+## its effects only read that (GameCore.domain_on).
+static func _build_2026_12_09_domain(t: Dictionary) -> void:
+	var base_transform := {"label": TRANSFORM_POWER_LABEL, "ops": [{"op": "transform", "then": []}], "opt": false, "cost": {},
+		"transform": true, "cond": {"domain_any": true}}
+	t[236] = {"abilities": [base_transform.duplicate(true)]}
+	t[244] = {"abilities": [base_transform.duplicate(true)]}
+	# Water: "If your opponent has 3 or more Units: your opponent cannot Summon Units." Every Summon (normal, special,
+	# Fusion, Arcane, Spirit, and a Unit's Transform, which is a Summon); GameCore.domain_lock_reason "summon".
+	t[237] = {"domain": domain_of("type", "Water", {"locks": ["summon"], "opp_units_min": 3})}
+	# Fire, once per turn (owner, 9 Dec 2026: moved from the start of the turn): "Your opponent takes -6 HP Damage,
+	# then Heal +6 HP."
+	var fire := abil("Deal 6 Damage, heal 6", [hp("opp", -6), hp("self", 6)])
+	fire["cond"] = {"domain_met": true}
+	t[238] = {"domain": domain_of("type", "Fire"), "abilities": [fire]}
+	# Earth: "If you Tribute an Earth Unit: gain +1 AP." (SummonOps._op_tribute; a Tribute, not a Sacrifice).
+	t[239] = {"domain": domain_of("type", "Earth", {"tribute_type": "Earth", "tribute_ap": 1})}
+	# Lightning: "If your opponent activates a Spell, Trap or Power: your opponent takes -6 HP Damage." A Spell cast or
+	# activated from a set zone, a Trap activated, a Power played (activated) from Hand or by an effect, and (owner,
+	# 9 Dec 2026) a Power's ability activated (its "effect_activated", which only a Power counts here: a Spell's own
+	# activation already fires "spell_activated").
+	var lightning := []
+	for ev in ["spell_activated", "trap_activated", "power_played"]:
+		var lt := trig(ev, [hp("opp", -6)], "any", "your opponent activated a Spell, Trap or Power")
+		lt["filter"] = {"event_by_opp": true}
+		lightning.append(lt)
+	var lp := trig("effect_activated", [hp("opp", -6)], "any", "your opponent activated a Power's ability")
+	lp["filter"] = {"and": [{"event_by_opp": true}, {"event_card_category": "power"}, {"event_ability": true}]}
+	lightning.append(lp)
+	t[240] = {"domain": domain_of("type", "Lightning"), "on": lightning}
+	# Physical, once per turn (owner, 9 Dec 2026: moved from the start of the turn): "You can move a card from Draw or
+	# Spent to the top of Draw." Offered while the controller has a card in Draw or Spent.
+	var physical := abil("Move a card to the top of Draw", [ch({"kind": "spent_or_draw", "side": "self"}, "c", false,
+		"Choose a card to put on top of your Draw."), {"op": "move", "target": "$c", "to": "draw_top"}])
+	physical["cond"] = {"domain_met": true, "count": {"kind": "spent_or_draw", "side": "self"}, "min": 1}
+	t[241] = {"domain": domain_of("type", "Physical"), "abilities": [physical]}
+	# Light, once per turn: "You can apply Reveal to all Spells and Traps." (both sides; offered while one is unrevealed).
+	var light := abil("Apply Reveal to all Spells and Traps", [all_({"kind": "backrow", "spell_trap": true}), st("$all", "reveal")])
+	light["cond"] = {"domain_met": true, "count": {"kind": "backrow", "spell_trap": true, "revealed": false}, "min": 1}
+	t[242] = {"domain": domain_of("type", "Light"), "abilities": [light]}
+	# Dark: "If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves the Field: your opponent
+	# takes -3 HP Damage." (GameCore.move_to_pile / domain_leave_damage).
+	t[243] = {"domain": domain_of("type", "Dark", {"leave_damage": 3})}
+	# Race versions: both players are locked out (GameCore.domain_lock_reason).
+	t[245] = {"domain": domain_of("race", "Mage", {"locks": ["spells"]})}          # cannot Set or activate Spells
+	t[246] = {"domain": domain_of("race", "Dragon", {"locks": ["powers"]})}        # cannot Set or activate (play) Powers
+	t[247] = {"domain": domain_of("race", "Warrior", {"locks": ["traps"]})}        # cannot Set or activate Traps
+	t[248] = {"domain": domain_of("race", "Beast", {"locks": ["unit_effects"]})}   # cannot activate Unit Effects
+	t[249] = {"domain": domain_of("race", "Monster", {"locks": ["tribute"]})}      # cannot Tribute Units
+	# God, once per turn: "You can take -10 HP Damage to make a Unit gain +10 ATK." (no duration: while on the Field).
+	var god := abil("Take 10 Damage: a unit gains +10 ATK", [ch({"kind": "unit"}, "u", false, "Choose a unit to gain +10 ATK."),
+		{"op": "stat", "target": "$u", "atk": 10}], true, {"hp": 10})
+	god["cond"] = {"domain_met": true}
+	t[250] = {"domain": domain_of("race", "God"), "abilities": [god]}
+

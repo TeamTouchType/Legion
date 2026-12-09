@@ -103,7 +103,7 @@ func test_new_cards_are_implemented_and_offerable() -> void:
 		assert_bool(CardScripts.is_implemented(id)).override_failure_message(str(id)).is_true()
 		assert_str(CardScripts.support_status(id)).override_failure_message(str(id)).is_equal("full")
 		assert_bool(Series.is_offerable(id)).override_failure_message(str(id)).is_true()
-	assert_int(CardDB.all().size()).is_equal(235)                # 2026-12-03 sheet: 233-235 added
+	assert_int(CardDB.all().size()).is_equal(250)                # 2026-12-03 sheet: 233-235; 9 Dec batch 4: 236-250
 
 
 # ------------------------------------------------------------ 210 The Old Way

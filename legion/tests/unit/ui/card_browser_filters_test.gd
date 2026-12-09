@@ -517,11 +517,12 @@ func _tree_browser(with_transform_only: bool = false) -> CardBrowser:
 	return b
 
 
-func test_filter_row_is_sort_search_filters_button_and_clear() -> void:
-	# Owner, 9 Dec 2026, batch 4: Sort at the left, Clear filters where Sort was.
+func test_filter_row_is_search_filters_button_and_clear_then_sort_at_the_right() -> void:
+	# Owner, 9 Dec 2026, batch 4: search, Filters and Clear filters at the left; Sort aligned to the right (later).
 	var b := _browser(true)
 	var row: Array = b._search_row.get_children()
-	assert_array(row.map(func(c): return String(c.name))).is_equal(["Sort", "Search", "FilterMenu", "ClearFilters"])
+	assert_array(row.map(func(c): return String(c.name))).is_equal(["Search", "FilterMenu", "ClearFilters"])
+	assert_array(b._search_row.get_parent().get_children().map(func(c): return String(c.name))).is_equal(["SearchRow", "Sort"])
 	# Design review m24: Sort in the Filters face, after its sort glyph at the icons' place.
 	assert_object(b.sort_opt.get_theme_font("font")).is_same(Gilt.label_font(0.5))
 	assert_int(b.sort_opt.get_theme_font_size("font_size")).is_equal(16)
@@ -780,3 +781,23 @@ func test_chips_follow_filters_set_in_code_and_clear() -> void:
 	b.clear_filters()
 	assert_bool((b.type_chips["Fire"] as BaseButton).button_pressed).is_false()
 	assert_bool((b.cost_chips[1] as BaseButton).button_pressed).is_false()
+
+
+## Owner, 9 Dec 2026, batch 4: Sort sits at the right of the filter row, apart from the search and filters, and the
+## deck builder's card list has it too.
+func test_batch4_sort_is_right_aligned_and_in_the_deck_builder() -> void:
+	var b: CardBrowser = auto_free(CardBrowser.new(true))
+	b.size = Vector2(1200, 700)
+	add_child(b)
+	await await_idle_frame()
+	await await_idle_frame()
+	var row := b.find_child("SearchRow", true, false) as Control
+	assert_object(b.sort_opt).is_not_null()
+	assert_bool(row.is_ancestor_of(b.sort_opt)).is_false()
+	assert_float(b.sort_opt.get_global_rect().position.x).is_greater(b.search.get_global_rect().end.x)
+	var line := b.find_child("FilterLine", true, false) as Control
+	assert_float(absf(b.sort_opt.get_global_rect().end.x - line.get_global_rect().end.x)).is_less(1.0)
+	var db: DeckBuilder = auto_free(DeckBuilder.new())
+	add_child(db)
+	await await_idle_frame()
+	assert_object(db.browser.sort_opt).is_not_null()

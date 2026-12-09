@@ -47,6 +47,13 @@ var gems: int = 0
 ## True once the run's gems have been handed to GemBank (or to the post-game screen that pays them). Not saved: a run
 ## that has ended is no longer saved.
 var gems_paid := false
+
+
+## The gems the run pays when it ends: those earned, plus (owner, 9 Dec 2026, batch 4) GemBank.amount("spare_gold_gems")
+## for each full GemBank.amount("spare_gold_per") gold left unspent, won or lost (10 per 100).
+func final_gems() -> int:
+	var per := GemBank.amount("spare_gold_per", 100)
+	return gems + (int(gold / per) * GemBank.amount("spare_gold_gems", 10) if per > 0 else 0)
 ## The map (CampaignMap.generate) and the room the player stands on (-1: before the first floor).
 var map: Dictionary = {}
 var position: int = -1
@@ -234,8 +241,12 @@ func series_config(kind: String, room_id: int = -1) -> Dictionary:
 			c["decks"] = [deck.duplicate(), foe]
 			c["upgrades"] = [upgrades.duplicate(true), []]
 			c["enemy_name"] = String(dk["name"])
+			# Owner, 9 Dec 2026, batch 4: the enemy bot prioritises bringing out its deck's main card (BotBrain.star_card).
+			c["enemy_main"] = int(dk.get("main_card", -1))
+			# Owner, 9 Dec 2026, batch 4: elites start at 80 HP and bosses at 120 (cfg "enemy_hp"; regular fights 60).
+			c["enemy_hp"] = int((cfg.get("enemy_hp", {}) as Dictionary).get(String(r["kind"]), cfg.get("max_hp", 60)))
 			c["earn"] = int((cfg.get("gold", {}) as Dictionary).get(String(r["kind"]), 0))
-			c["rewards"] = (cfg.get("combat_rewards", ["draft", "remove"]) as Array).duplicate()
+			c["rewards"] = (cfg.get("combat_rewards", ["claim", "draft", "remove"]) as Array).duplicate()
 			c["spoils"] = spoils(foe, derive("spoils:%d" % room_id), int(dk["main_card"]))
 	base["campaign_room"] = c
 	return base

@@ -972,6 +972,12 @@ func _render_over() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	foot.add_theme_constant_override("separation", 14)
 	box.add_child(foot)
+	# A draft series (owner, 9 Dec 2026, batch 4): the drafted deck can be kept as a custom deck.
+	if not spec and String(view.get("deck_mode", "")) == "draft" and not GameMenu.is_campaign(view) \
+			and not (view.get("deck", []) as Array).is_empty():
+		var save := SaveDeckButton.new((view["deck"] as Array).map(func(e): return int(e["id"])), "Draft deck")
+		save.custom_minimum_size.x = maxf(save.custom_minimum_size.x, 220.0)
+		foot.add_child(save)
 	var b := GiltButton.new("Main menu", "primary")
 	b.name = "BackToMenu"
 	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 320.0)

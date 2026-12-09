@@ -6,7 +6,8 @@
 Hard checks (any failure exits 1): the file's shape (ids, tiers, kinds, 4 combat + 2 elite decks per floor 1-12, 3
 bosses), every card id known, collectible (not a transformation-only form) and not disabled, Main Deck ids are
 not Extra Deck cards and Extra Deck ids are, the deck caps of DeckStore (99 cards, 15 Extra Deck cards), the main
-card is a non-basic Unit in the deck. Observations (printed, never a verdict): repeated main cards or names, Extra
+card is a non-basic Unit in the deck, zero-cost cards besides the main card at most 0/0/1/1/2/2 in tiers 1-6, at least 3
+different non-basic cards, no basic units in a boss. Observations (printed, never a verdict): repeated main cards or names, Extra
 Deck routes with no enabler in the deck (Fusion without a Fusion effect, Arcane without a Rune source), Mark of
 Desire beside a 0 Cost card, The Old Way beside an Extra Deck.
 
@@ -34,6 +35,8 @@ MAX_EXTRA = 15          # DeckStore.MAX_EXTRA
 DISABLED = {44}         # CardDB.DISABLED (plus the sheet's disabled column)
 EXTRA_CATS = {"fusion", "arcane", "spirit"}
 UNIT_CATS = {"unit"} | EXTRA_CATS
+# Most zero-cost cards (copies) besides the main card, by tier (owner, 9 Dec 2026, batch 4); tier 7 and up: no cap.
+ZERO_CAP = {1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2}
 KIND_ORDER = ["basic_unit", "unit", "spell", "trap", "power", "fusion", "arcane", "spirit"]
 CAT_LABEL = {"basic_unit": "Basic unit", "unit": "Unit", "spell": "Spell", "trap": "Trap", "power": "Power",
              "fusion": "Fusion", "arcane": "Arcane", "spirit": "Spirit"}
@@ -97,15 +100,27 @@ def check(cards, data):
                     errors.append("%s: %s (%d) is transformation-only" % (where, c["name"], i))
                 if i in DISABLED or c.get("disabled"):
                     errors.append("%s: %s (%d) is disabled" % (where, c["name"], i))
+        mc = d.get("main_card")
         if len(ids) > MAX_CARDS:
             errors.append("%s: %d cards (cap %d)" % (where, len(ids), MAX_CARDS))
         if len(d["extra"]) > MAX_EXTRA:
             errors.append("%s: %d Extra Deck cards (cap %d)" % (where, len(d["extra"]), MAX_EXTRA))
-        mc = d.get("main_card")
         if mc not in ids:
             errors.append("%s: main_card %s is not in the deck" % (where, mc))
         elif cards[mc]["category"] not in UNIT_CATS:
             errors.append("%s: main_card %s is a %s, not a non-basic Unit" % (where, cards[mc]["name"], cards[mc]["category"]))
+        # Owner, 9 Dec 2026, batch 4 (also tests/unit/campaign/campaign_decks_test.gd): zero-cost cards besides the main
+        # card capped in tiers 1-6, at least 3 different non-basic cards, bosses play no basic units.
+        cap = ZERO_CAP.get(tier) if isinstance(tier, int) else None
+        zeros = sum(1 for i in ids if i != mc and cards[i]["cost_kind"] == "ap" and (cards[i]["cost"] or 0) == 0)
+        if cap is not None and zeros > cap:
+            errors.append("%s: %d zero-cost cards besides the main card (tier %d allows %d)" % (where, zeros, tier, cap))
+        if len({i for i in ids if cards[i]["category"] != "basic_unit"}) < 3:
+            errors.append("%s: fewer than 3 different non-basic cards" % where)
+        if kind == "boss" and any(cards[i]["category"] == "basic_unit" for i in ids):
+            errors.append("%s: a boss plays no basic units" % where)
+        if kind == "boss" and len(d["extra"]) < 10:
+            notes.append("%s: only %d Extra Deck cards (owner: about 10-15)" % (where, len(d["extra"])))
         # Observations.
         cats = collections.Counter(cards[i]["category"] for i in ids)
         if cats["fusion"] and not FUSION_ENABLERS & set(ids):

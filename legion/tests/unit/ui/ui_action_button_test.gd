@@ -17,7 +17,10 @@ func test_action_button_states_differ_by_face_and_rim() -> void:
 	assert_bool(p.bg_color.v > n.bg_color.v).is_true()
 	assert_bool(h.shadow_color.r > h.shadow_color.b).is_true()
 	assert_bool(h.border_color.a > n.border_color.a).is_true()
-	assert_bool(d.bg_color.a < n.bg_color.a).is_true()
+	# Disabled fades by its softer line (and dim label); batch 4: its face is opaque so a refusal such as
+	# "No free zone" stays legible over the board.
+	assert_bool(d.border_color.a < n.border_color.a or d.border_color.v < n.border_color.v).is_true()
+	assert_float(d.bg_color.a).is_equal(1.0)
 
 
 func test_action_button_reports_its_plate_state() -> void:

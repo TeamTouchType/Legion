@@ -87,6 +87,9 @@ const PASS_TURN_PX := 15
 ## O16 (owner, 7 Dec 2026): a multi-pick's Confirm (materials, costs) is a full-width gold banner.
 const CONFIRM_H := 42.0
 const CONFIRM_PX := 15
+## A Trap prompt's Activate (owner, 9 Dec 2026, batch 4: "too short ... feels cramped"): taller than the other
+## confirm buttons, so its ornament lines and label breathe.
+const ACTIVATE_H := 52.0
 ## O19 (owner, 7 Dec 2026): long choices (a card list from a pile, a declared card name, many option
 ## buttons) sit in the prompt pane and scroll there; the scroll never gets shorter than this.
 const SCROLL_MIN_H := 150.0
@@ -1366,7 +1369,7 @@ static func decline_button(label: String) -> Button:
 ## B24: a Trap prompt's Activate: the full-width gold banner (the Confirm's size), heading the answers.
 static func activate_button(label: String) -> Button:
 	var b := FieldButton.primary(label, CONFIRM_PX)
-	b.custom_minimum_size = Vector2(0, CONFIRM_H)
+	b.custom_minimum_size = Vector2(0, ACTIVATE_H)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return b
