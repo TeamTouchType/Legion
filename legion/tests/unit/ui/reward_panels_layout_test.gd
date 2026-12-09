@@ -279,3 +279,23 @@ func test_hovering_a_reward_hollows_the_gems_it_would_spend() -> void:
 	assert_int(pips.spend).is_equal(3)
 	pips.spend = 0
 	assert_int(pips.spend).is_equal(0)
+
+
+func test_every_reward_name_fits_its_row_without_being_cut_off() -> void:
+	# Owner (9 Dec 2026): "Duplicate a card" and "Change basic units" were cut off ("DUPLICATE A CA..."); every
+	# reward name is a little smaller so all fit. Row width as on the rewards screen (the left panel's list).
+	for rw in GameRewardPanels.REWARDS:
+		# Arrange: a row at the list's width with the largest cost.
+		var row: RewardRow = auto_free(RewardRow.new(String(rw[0]), String(rw[1]), String(rw[2]), 400,
+			GameRewardPanels.PALETTE[String(rw[0])], GameRewardPanels.ROW_H))
+		add_child(row)
+		row.size = Vector2(286, GameRewardPanels.ROW_H)
+		await get_tree().process_frame
+		var title := row.find_child("Title", false, false) as Label
+		# Act: the width the name needs when nothing clips it.
+		title.clip_text = false
+		title.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		var need := title.get_minimum_size().x
+		# Assert
+		assert_float(need).override_failure_message("%s needs %.0f px, has %.0f" % [rw[1], need, title.size.x]) \
+			.is_less_equal(title.size.x)

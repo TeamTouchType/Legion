@@ -241,7 +241,10 @@ test('review: the rules file has no unconditional allow', () => {
   const allows = src.match(/allow [^:]+:/g);
   assert.deepEqual(allows, ['allow create:', 'allow get:', 'allow list, update, delete:',
     'allow get:', 'allow create, update:', 'allow list, delete:',
-    'allow get:', 'allow create:', 'allow update:', 'allow list, delete:', 'allow read, write:']);
+    'allow get:', 'allow create:', 'allow update:', 'allow list, delete:',
+    'allow get:', 'allow create, update:', 'allow list, delete:',
+    'allow get:', 'allow create, update:', 'allow list, delete:',
+    'allow get:', 'allow create, update:', 'allow list, delete:', 'allow read, write:']);
 });
 
 
@@ -405,4 +408,102 @@ test('REST: the Godot sync protocol (link, read, create, precondition update, lo
   const b = await signUp();
   assert.equal((await fetch(url, { headers: { Authorization: `Bearer ${b.idToken}` } })).status, 403);
   assert.equal((await commit(b.idToken, write(3, { updateTime: second.json.writeResults[0].updateTime }))).status, 403);
+});
+
+
+// ------------------------------------------------------------------ cloud profiles (9 Dec 2026)
+// {player_profiles | dev_player_profiles | test_player_profiles}/{uid}: the player's chosen name, icon
+// and decks. Only the owner uid may get, create or update; the environment must match the collection.
+
+function profile(uid, over = {}) {
+  return Object.assign({
+    schema: 1, uid, env: 'playtest', build: '0.8.13', display_name: 'Ava', icon: 'card:20', has_profile: true,
+    steam_hash: '', steam_link: 'none', has_decks: true, deck_count: 1, decks_enc: 'json',
+    decks: '[{"name":"D","cards":[1,2],"description":"","created":1}]', saved_at: Date.now(), updated_at: serverTimestamp(),
+  }, over);
+}
+
+test('profiles: the owner creates, reads back and replaces its own profile in each environment', async () => {
+  await assertSucceeds(setDoc(doc(alice(), 'player_profiles/alice'), profile('alice')));
+  await assertSucceeds(setDoc(doc(alice(), 'player_profiles/alice'), profile('alice', { env: 'production', display_name: '' })));
+  await assertSucceeds(getDoc(doc(alice(), 'player_profiles/alice')));
+  await assertSucceeds(setDoc(doc(alice(), 'dev_player_profiles/alice'), profile('alice', { env: 'dev' })));
+  await assertSucceeds(setDoc(doc(alice(), 'test_player_profiles/alice'), profile('alice', { env: 'test' })));
+  await assertSucceeds(setDoc(doc(alice(), 'player_profiles/alice'), profile('alice', { steam_hash: H1, steam_link: 'unverified', icon: 'steam' })));
+  await assertSucceeds(setDoc(doc(alice(), 'player_profiles/alice'), profile('alice', { has_profile: false, display_name: '', icon: '', has_decks: false, deck_count: 0, decks: '[]' })));
+});
+
+test('profiles: other uids and unauthenticated callers can neither read nor write', async () => {
+  await seed('player_profiles/alice', profile('alice', { updated_at: new Date() }));
+  await assertFails(getDoc(doc(bob(), 'player_profiles/alice')));
+  await assertFails(getDoc(doc(anon(), 'player_profiles/alice')));
+  await assertFails(setDoc(doc(bob(), 'player_profiles/alice'), profile('alice')));
+  await assertFails(setDoc(doc(bob(), 'player_profiles/alice'), profile('bob')));
+  await assertFails(setDoc(doc(anon(), 'player_profiles/alice'), profile('alice')));
+  await assertFails(setDoc(doc(alice(), 'player_profiles/bob'), profile('alice')));
+});
+
+test('profiles: the environment must match the collection (dev never writes players\' copies)', async () => {
+  await assertFails(setDoc(doc(alice(), 'player_profiles/alice'), profile('alice', { env: 'dev' })));
+  await assertFails(setDoc(doc(alice(), 'player_profiles/alice'), profile('alice', { env: 'test' })));
+  await assertFails(setDoc(doc(alice(), 'dev_player_profiles/alice'), profile('alice', { env: 'playtest' })));
+  await assertFails(setDoc(doc(alice(), 'test_player_profiles/alice'), profile('alice', { env: 'dev' })));
+  await assertFails(setDoc(doc(alice(), 'prod_player_profiles/alice'), profile('alice')));
+});
+
+test('profiles: fields, types and sizes are enforced', async () => {
+  const p = doc(alice(), 'player_profiles/alice');
+  const missing = profile('alice');
+  delete missing.icon;
+  await assertFails(setDoc(p, missing));
+  await assertFails(setDoc(p, profile('alice', { email: 'a@b.c' })));
+  await assertFails(setDoc(p, profile('alice', { schema: 2 })));
+  await assertFails(setDoc(p, profile('alice', { display_name: 'x'.repeat(33) })));
+  await assertFails(setDoc(p, profile('alice', { display_name: ['Ava'] })));
+  await assertFails(setDoc(p, profile('alice', { icon: 'http://x' })));
+  await assertFails(setDoc(p, profile('alice', { steam_hash: '76561198000000000' })));
+  await assertFails(setDoc(p, profile('alice', { steam_hash: H1, steam_link: 'verified' })));
+  await assertFails(setDoc(p, profile('alice', { steam_hash: H1, steam_link: 'none' })));
+  await assertFails(setDoc(p, profile('alice', { steam_link: 'unverified' })));
+  await assertFails(setDoc(p, profile('alice', { has_decks: 'yes' })));
+  await assertFails(setDoc(p, profile('alice', { deck_count: 1001 })));
+  await assertFails(setDoc(p, profile('alice', { decks_enc: 'zip' })));
+  await assertFails(setDoc(p, profile('alice', { decks: [{ name: 'D' }] })));
+  await assertFails(setDoc(p, profile('alice', { decks: 'x'.repeat(200001) })));
+  await assertFails(setDoc(p, profile('alice', { saved_at: 5 })));
+  await assertFails(setDoc(p, profile('alice', { updated_at: new Date(Date.now() + 3600e3) })));
+  await assertFails(setDoc(p, profile('alice', { build: '' })));
+  await assertSucceeds(setDoc(p, profile('alice', { decks: 'x'.repeat(200000), decks_enc: 'gzip64', display_name: 'x'.repeat(32) })));
+});
+
+test('profiles: never listed, queried or deleted by any client', async () => {
+  await assertSucceeds(setDoc(doc(alice(), 'player_profiles/alice'), profile('alice')));
+  await assertFails(getDocs(collection(alice(), 'player_profiles')));
+  await assertFails(getDocs(collectionGroup(alice(), 'player_profiles')));
+  await assertFails(deleteDoc(doc(alice(), 'player_profiles/alice')));
+  await assertFails(updateDoc(doc(alice(), 'player_profiles/alice'), { display_name: 'Eve' }));
+});
+
+test('REST: the Godot cloud-profile protocol (404, full-replacement commit, read back, spoofed uid refused)', async () => {
+  const a = await signUp();
+  const root = `projects/${PROJECT}/databases/(default)/documents`;
+  const url = `http://${FS_HOST}/v1/${root}/dev_player_profiles/${a.localId}`;
+  const hdr = (t) => ({ headers: { Authorization: `Bearer ${t}` } });
+  assert.equal((await fetch(url, hdr(a.idToken))).status, 404);
+  const fields = (uid) => ({ schema: { integerValue: '1' }, uid: { stringValue: uid }, env: { stringValue: 'dev' },
+    build: { stringValue: '0.8.13-editor' }, display_name: { stringValue: 'Ava' }, icon: { stringValue: 'card:20' },
+    has_profile: { booleanValue: true }, steam_hash: { stringValue: '' }, steam_link: { stringValue: 'none' },
+    has_decks: { booleanValue: true }, deck_count: { integerValue: '0' }, decks_enc: { stringValue: 'json' },
+    decks: { stringValue: '[]' }, saved_at: { integerValue: String(Date.now()) } });
+  const write = (uid) => ({ writes: [{ update: { name: `${root}/dev_player_profiles/${uid}`, fields: fields(uid) },
+    updateTransforms: [{ fieldPath: 'updated_at', setToServerValue: 'REQUEST_TIME' }] }] });
+  const first = await commit(a.idToken, write(a.localId));
+  assert.equal(first.status, 200, JSON.stringify(first.json));
+  assert.equal((await commit(a.idToken, write(a.localId))).status, 200);
+  const got = await fetch(url, hdr(a.idToken));
+  assert.equal(got.status, 200);
+  assert.equal((await got.json()).fields.display_name.stringValue, 'Ava');
+  const b = await signUp();
+  assert.equal((await fetch(url, hdr(b.idToken))).status, 403);
+  assert.equal((await commit(b.idToken, write(a.localId))).status, 403);
 });

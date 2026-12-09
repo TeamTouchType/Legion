@@ -11,8 +11,12 @@ extends FxPart
 ## The sound is scheduled by FxPlayer with the event (Sfx "status_<name>", "status_blocked",
 ## "poison_tick" / "burn_tick", "status_expire").
 ##
-## Events: "status" (applied), "status_blocked" (a Cleanse / Curse stack stopped it: a ward flash),
-## "status_tick" (Poison / Burn / Medic paying out), "status_expire" (it wore off).
+## Events: "status" (applied), "status_blocked" (a Cleanse / Curse stack stopped it: a ward flash; "by" Shield: a
+## Shield stack stopped a destruction), "status_tick" (Poison / Burn / Medic paying out), "status_expire" (it wore off).
+##
+## Shield (owner, 9 Dec 2026; key "eternal"): applied, a shield forms over the unit and settles before its badge lands
+## in the status row; when it stops a destruction the shield takes the hit, flashes and cracks, then fades (stacks
+## left) or shatters (its last stack; the expiry that follows then only lifts the badge away).
 ##
 ## Several statuses landing on one card in one batch are staggered by FxPlayer (STAGGER) and a new look
 ## fades the one still playing on that card, so they never pile into mush. Under reduce_motion each is a
@@ -63,6 +67,8 @@ const NAME_CLEAR := 0.07
 ## Ward colours: Cleanse white-gold, Curse violet.
 const WARD_CLEANSE := Color("ffe9a8")
 const WARD_CURSE := Color("b98aff")
+## Seconds of the Shield block look (the hit, the cracks, then the fade or the shatter).
+const SHIELD_BLOCK_LENGTH := 1.0
 
 ## The sound of status event `e` (FxPlayer schedules it with the look): "status_<name>" when applied,
 ## "status_blocked", "poison_tick" / "burn_tick" (Medic paying out: "status_medic"), "status_expire".
@@ -163,6 +169,8 @@ static func view_before(final: Dictionary, evs: Array) -> Dictionary:
 var _live := {}
 ## The name label rising over each card slot; a new one sends the old one up and out at once.
 var _names := {}
+## Card slots whose Shield just shattered (shield_block with no stack left), until its expiry plays.
+var _broken := {}
 ## M5: the status rows held for the batch now playing, by card slot key: {"w": WeakRef to the card
 ## widget, "final": its real view, "shown": the view it draws now, "left": status events still to play}.
 var _held := {}
@@ -284,8 +292,12 @@ func tick(at: Dictionary, s: String, n: int) -> void:
 
 
 ## A Cleanse (`by` "cleanse") or Curse ("curse") stack stopped `s` on the card at `at`: a ward dome
-## flashes and the stopped badge bounces off it, with "<Status> blocked" in the ward's colour.
-func blocked(at: Dictionary, s: String, by: String) -> void:
+## flashes and the stopped badge bounces off it, with "<Status> blocked" in the ward's colour. A Shield
+## stack ("eternal") that stopped a destruction plays shield_block; `left` is its stacks left (-1 unknown).
+func blocked(at: Dictionary, s: String, by: String, left: int = -1) -> void:
+	if by == "eternal":
+		shield_block(at, left)
+		return
 	var rect := _rect(at)
 	if rect.size == Vector2.ZERO:
 		return
@@ -299,10 +311,35 @@ func blocked(at: Dictionary, s: String, by: String) -> void:
 	_bounce(rect, s, BLOCKED_LENGTH)
 
 
-## Status `s` wore off the card at `at`: a ring and motes in its colour, the badge fading up.
+## Owner, 9 Dec 2026: a Shield stack stopped a destruction on the card at `at` (`left` stacks remain; 0: it was
+## the last). The shield appears over the unit and takes the hit: it jolts, flashes and cracks, then fades (stacks
+## left) or shatters into falling shards (the last). Under reduce motion: the glow and the badge shown in place.
+func shield_block(at: Dictionary, left: int = -1) -> void:
+	var rect := _rect(at)
+	if rect.size == Vector2.ZERO:
+		return
+	var col := CardStatusIcons.accent("eternal")
+	_glow(at, col, 0.95)
+	_name(at, rect, CardDB.status_name("eternal"), col, NAME_FS, 1.0)
+	if UIStyle.reduce_motion:
+		_still_badge(rect, "eternal", 1)
+		return
+	var shatter := left == 0
+	if shatter:
+		_broken[_slot_key(at)] = true
+	_look(at, rect, "eternal", "shield_break" if shatter else "shield_block", "eternal", SHIELD_BLOCK_LENGTH)
+
+
+## Status `s` wore off the card at `at`: a ring and motes in its colour, the badge fading up. A Shield that just
+## shattered there (shield_block) is not faded again: only its badge lifts out of the status row.
 func expire(at: Dictionary, s: String) -> void:
 	var rect := _rect(at)
 	if rect.size == Vector2.ZERO:
+		return
+	if s == "eternal" and _broken.has(_slot_key(at)):
+		_broken.erase(_slot_key(at))
+		if not UIStyle.reduce_motion:
+			(_live.get(_slot_key(at), []) as Array).append(_fade_up(rect, s, EXPIRE_LENGTH))
 		return
 	var col := CardStatusIcons.accent(s)
 	_name(at, rect, "%s fades" % CardDB.status_name(s), Color(col, 0.9), NAME_FS - 3, 0.8)

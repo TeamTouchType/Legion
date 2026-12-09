@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Legion"
-config/version="0.8.13"
+config/version="0.8.14"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -49,3 +49,7 @@ textures/vram_compression/import_etc2_astc=true
 
 initialization/app_data/app_id=480
 initialization/processes/initialize_on_startup=true
+
+[debug]
+
+file_logging/max_log_files=30

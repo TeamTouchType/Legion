@@ -1,36 +1,83 @@
 class_name GameAppendix
 extends RefCounted
 ## P batch B6 (owner, 18 Nov): the in-match appendix, a rules reference opened from an icon button
-## (a drawn open book, BookGlyph) in the top strip beside Chat and Menu. Its popover shows the game's
-## reference content graphically, from the rules data: the Type advantage cycle (Type icons and
-## arrows, CardDB.TYPE_ADVANTAGE) and every status with its badge, its name in its own colour and
-## its effect (CardDB.STATUS_HELP), grouped as Buffs, Debuffs and Runes. Read-only: it never sends
-## anything. Esc, the close button or the button again closes it.
+## (a drawn open book, BookGlyph) in the top strip beside Chat and Menu. Read-only: it never sends anything.
+##
+## Owner, 9 Dec 2026 (screens/png/appendix.png): a Gilt modal plate centred over the board on a light veil. It
+## carries the italic APPENDIX title, then TYPE ADVANTAGE (the two Type cycles drawn as wheels of gold medallions,
+## each Type's icon on a dark disc with a glow in its colour, joined clockwise by curved arrows in the colour of the
+## Type that is strong against the next), then BUFFS, DEBUFFS and RUNES as cards in two columns (each status's
+## badge, its name in its accent colour and its effect, the status sheet's text word for word: StatusHelp.describe).
+## Every name, icon and text comes from the rules data (CardDB.ELEMENTS, CardDB.TYPE_ADVANTAGE, CardDB.BUFFS /
+## DEBUFFS, the status sheet). It has no close button: a click anywhere off it (on the veil) closes it, as the in-game
+## menu, and so do Esc (GameScreen._input), gamepad B and the book button (under the veil, so its click closes too).
+## Up / Down and Page Up / Page Down scroll it.
 
-## Popover size (px), as the chat box.
-const W := 430.0
-const H := 560.0
-## Side of the status badges and Type icons in the list.
-const ICON := 26.0
-const TYPE_ICON := 22.0
+## Plate width and the content's side inset (px; the design's 840 and 40).
+const W := 840.0
+const PAD_X := 40.0
+## Plate insets above the title and under the list.
+const PAD_TOP := 44.0
+const PAD_BOTTOM := 36.0
+## Least room left between the plate and the window's top and bottom edges.
+const EDGE := 24.0
+## Title: Cormorant italic, gold, widely tracked.
+const TITLE_FS := 20
+const TITLE_TRACK := 6.0
+## Gap between the title and the scrolling list, and the list's own lead-in above TYPE ADVANTAGE.
+const TITLE_GAP := 12.0
+const LIST_LEAD := 22.0
+## Section labels (TYPE ADVANTAGE, BUFFS...): row height, label size, and the gap between a label and its cards
+## (and between the cards and the next label).
+const SECTION_H := 20.0
+const SECTION_FS := 13
+const SECTION_GAP := 20.0
+## Height of the Type advantage area under its label.
+const TYPES_H := 380.0
+## Status cards: two columns of COL_W with COL_GAP between them, ROW_GAP between rows.
+const COL_W := 374.0
+const COL_GAP := 12.0
+const ROW_GAP := 12.0
+## Inside a status card: padding (left, top, right, bottom), badge side, gap after the badge, gap under the name.
+const CARD_PAD := Vector4(16, 15, 12, 14)
+const BADGE := 38.0
+const BADGE_GAP := 12.0
+const NAME_GAP := 4.0
+## Status name (Cinzel bold: its lower case is small caps) and effect text (EB Garamond) sizes.
+const NAME_FS := 15
+const BODY_FS := 15
+## Extra px between the effect text's lines (the design's 21 px lines).
+const BODY_LINE_GAP := 0
+## The veil under the open plate (the standard in-game modal veil); a click on it closes the appendix.
+const VEIL := Color(0.027, 0.024, 0.02, 0.55)
+## The Type cycles' titles, by the first Type of each cycle (in CardDB.ELEMENTS order).
+const CYCLE_NAMES := {"Water": "Elemental", "Light": "Special"}
+## Keyboard / gamepad scroll step (px).
+const KEY_STEP := 60
 
 ## The host screen this component works on.
 var gs: GameScreen
 ## The icon button in the top strip.
 var button: Button
-## The popover (hidden until opened).
+## The plate (hidden until opened).
 var panel: HousePanel
-## Its round close button.
-var close_button: RoundCloseButton
+## The full-window veil under it: a click on it closes the appendix.
+var veil: ColorRect
+## The title label.
+var title: Label
 ## The list's scroll area.
 var scroll: ScrollContainer
+## The scrolling column (sections, the Type wheels, the status cards).
+var list: VBoxContainer
+## The Type advantage area (TypeWheel children).
+var types: Control
 
 
 func _init(screen: GameScreen) -> void:
 	gs = screen
 
 
-## Builds the icon button (into the top strip `row`, just before `before`) and the hidden popover.
+## Builds the icon button (into the top strip `row`, just before `before`), the hidden veil and the hidden plate.
 func build(row: HBoxContainer, before: Control) -> void:
 	button = FieldButton.tool("book-open")
 	button.name = "AppendixButton"
@@ -40,127 +87,204 @@ func build(row: HBoxContainer, before: Control) -> void:
 	button.pressed.connect(toggle)
 	row.add_child(button)
 	row.move_child(button, before.get_index())
-	panel = HousePanel.new("Appendix", "", Vector2(UIStyle.sp("lg"), UIStyle.sp("lg")), UIStyle.sp("sm"))
+	veil = ColorRect.new()
+	veil.name = "AppendixVeil"
+	veil.color = VEIL
+	veil.visible = false
+	veil.z_index = UiLayers.GAME_MENU - 1
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.gui_input.connect(_on_veil_input)
+	gs.add_child(veil)
+	panel = HousePanel.new("", "", Vector2(PAD_X, 0.0), 0, false)
 	panel.name = "AppendixPanel"
 	panel.visible = false
 	panel.z_index = UiLayers.GAME_MENU
-	panel.custom_minimum_size = Vector2(W, H)
+	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	panel.box().content_margin_top = PAD_TOP
+	panel.box().content_margin_bottom = PAD_BOTTOM
 	gs.add_child(panel)
-	# O30: whatever hides the popover (close_popups hides it directly) lets the button go.
+	# O30: whatever hides the plate (close_popups hides it directly) takes the veil with it and lets the button go.
 	panel.visibility_changed.connect(func() -> void:
 		if not panel.visible:
+			veil.visible = false
 			GameMenu.hold_lit(button, false))
-	close_button = GameChat.add_close(panel, close_box)
+	title = Gilt.eyebrow("APPENDIX", TITLE_FS, Gilt.GOLD, TITLE_TRACK)
+	title.name = "AppendixTitle"
+	panel.body.add_child(title)
+	panel.body.add_child(_gap(TITLE_GAP))
 	scroll = ScrollContainer.new()
 	scroll.name = "AppendixScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.theme = Ornate.scroll_theme()
+	scroll.theme = CollectionUi.scroll_theme()
 	panel.body.add_child(scroll)
-	var list := VBoxContainer.new()
+	# The scroll bar sits in the plate's right inset, so the cards keep the design's width whether it shows or not.
+	var bar := scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	var gutter := bar + float(scroll.get_theme_constant("scrollbar_v_separation"))
+	panel.box().content_margin_right = maxf(8.0, PAD_X - gutter)
+	list = VBoxContainer.new()
 	list.name = "AppendixList"
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", UIStyle.sp("sm"))
+	list.custom_minimum_size.x = content_w()
+	list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	list.add_theme_constant_override("separation", 0)
 	scroll.add_child(list)
-	_build_content(list)
+	_build_content()
+	var keys := KeyScroll.new()
+	keys.name = "AppendixKeys"
+	keys.appendix = self
+	panel.add_child(keys)
 
 
-## The reference content: the Type cycle, then the statuses by kind.
-func _build_content(list: VBoxContainer) -> void:
-	list.add_child(_heading("Type advantage"))
+## Width of the content column (the cards' two columns).
+static func content_w() -> float:
+	return COL_W * 2.0 + COL_GAP
+
+
+## The reference content: TYPE ADVANTAGE (the wheels), then BUFFS, DEBUFFS and RUNES (status cards).
+func _build_content() -> void:
+	list.add_child(_gap(LIST_LEAD))
+	list.add_child(_section("Type advantage"))
+	types = Control.new()
+	types.name = "TypeCycles"
+	types.custom_minimum_size = Vector2(content_w(), TYPES_H)
+	types.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	list.add_child(types)
+	var cyc := cycles()
+	for i in cyc.size():
+		var wheel := TypeWheel.new(cyc[i], String(CYCLE_NAMES.get(String(cyc[i][0]), "")))
+		wheel.name = "TypeCycle_%s" % String(cyc[i][0])
+		types.add_child(wheel)
+		# Two cycles: each in its half of the area (the design's centres); a third would need a new layout.
+		var half := content_w() / float(maxi(1, cyc.size()))
+		wheel.position = Vector2(half * float(i), 0.0)
+		wheel.size = Vector2(half, TYPES_H)
+	_add_statuses("Buffs", CardDB.BUFFS)
+	list.add_child(_gap(SECTION_GAP))
+	_add_statuses("Debuffs", CardDB.DEBUFFS)
+	list.add_child(_gap(SECTION_GAP))
+	_add_statuses("Runes", ["rune"])
+
+
+## A section label and its status cards, two to a row (a lone status, as Rune, spans both columns).
+func _add_statuses(label: String, keys: Array) -> void:
+	list.add_child(_section(label))
+	list.add_child(_gap(SECTION_GAP))
+	if keys.size() == 1:
+		list.add_child(status_card(String(keys[0]), content_w()))
+		return
 	var grid := GridContainer.new()
-	grid.name = "TypeCycle"
+	grid.name = "Grid_%s" % label
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", UIStyle.sp("lg"))
-	grid.add_theme_constant_override("v_separation", 6)
-	for t in CardDB.ELEMENTS:
-		var beats := String(CardDB.TYPE_ADVANTAGE.get(t, ""))
-		if beats != "":
-			grid.add_child(type_pair(String(t), beats))
+	grid.add_theme_constant_override("h_separation", int(COL_GAP))
+	grid.add_theme_constant_override("v_separation", int(ROW_GAP))
+	for k in keys:
+		grid.add_child(status_card(String(k), COL_W))
 	list.add_child(grid)
-	list.add_child(_heading("Buffs"))
-	for k in CardDB.BUFFS:
-		list.add_child(status_row(String(k)))
-	list.add_child(_heading("Debuffs"))
-	for k in CardDB.DEBUFFS:
-		list.add_child(status_row(String(k)))
-	list.add_child(_heading("Runes"))
-	list.add_child(status_row("rune"))
 
 
-## One link of the Type cycle: `a`'s icon and name, an arrow, `b`'s icon and name (a beats b).
-static func type_pair(a: String, b: String) -> HBoxContainer:
+## The Type cycles of the rules data: each Type followed by the one it is strong against, until the cycle closes,
+## in CardDB.ELEMENTS order ([[Water, Fire, Earth, Lightning], [Light, Dark, Physical]]).
+static func cycles() -> Array:
+	var seen := {}
+	var out := []
+	for t in CardDB.ELEMENTS:
+		if seen.has(t):
+			continue
+		var cyc := []
+		var x := String(t)
+		while x != "" and not seen.has(x):
+			seen[x] = true
+			cyc.append(x)
+			x = String(CardDB.TYPE_ADVANTAGE.get(x, ""))
+		out.append(cyc)
+	return out
+
+
+## One status as a card, `w` wide: its badge, its name in its accent colour and its effect underneath (the status
+## sheet's text, word for word).
+static func status_card(key: String, w: float) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = "Status_%s" % key
+	card.set_meta(&"status", key)
+	card.custom_minimum_size.x = w
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Gilt.INK
+	sb.border_color = Gilt.LINE_SOFT
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.anti_aliasing = true
+	sb.content_margin_left = CARD_PAD.x
+	sb.content_margin_top = CARD_PAD.y
+	sb.content_margin_right = CARD_PAD.z
+	sb.content_margin_bottom = CARD_PAD.w
+	card.add_theme_stylebox_override("panel", sb)
 	var hb := HBoxContainer.new()
-	hb.name = "Beats_%s_%s" % [a, b]
-	hb.add_theme_constant_override("separation", 5)
+	hb.add_theme_constant_override("separation", int(BADGE_GAP))
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for t in [a, b]:
-		if t == b:
-			var arrow := UIStyle.label("→", 16, UIStyle.GOLD)
-			arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			hb.add_child(arrow)
-		hb.add_child(TypeIcons.TypeBadge.new(t, TYPE_ICON))
-		var l := UIStyle.label(t, 14, UIStyle.type_color(t).lightened(0.2))
-		l.add_theme_font_override("font", UIStyle.font_bold())
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hb.add_child(l)
-	return hb
-
-
-## One status: its badge, its name in its accent colour and its effect underneath.
-static func status_row(key: String) -> HBoxContainer:
-	var hb := HBoxContainer.new()
-	hb.name = "Status_%s" % key
-	hb.set_meta(&"status", key)
-	hb.add_theme_constant_override("separation", UIStyle.sp("sm"))
-	var tok := CardStatusIcons.Token.new(key, CardStatusIcons.kind_of(key), ICON)
+	card.add_child(hb)
+	var tok := CardStatusIcons.Token.new(key, CardStatusIcons.kind_of(key), BADGE)
+	tok.name = "Badge"
 	tok.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	hb.add_child(tok)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	col.add_theme_constant_override("separation", int(NAME_GAP))
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(col)
-	var nm := UIStyle.label(CardDB.status_name(key), 15, CardStatusIcons.accent(key))
-	nm.add_theme_font_override("font", UIStyle.font_bold())
+	var nm := Gilt.heading(CardDB.status_name(key), NAME_FS, CardStatusIcons.accent(key), 1.5, false, 700)
+	nm.name = "Name"
 	col.add_child(nm)
-	var body := UIStyle.label(StatusHelp.describe(key), 14, UIStyle.TEXT, true)
+	var body := Gilt.body(StatusHelp.describe(key), BODY_FS, Gilt.PARCH, true)
+	body.name = "Effect"
+	body.add_theme_constant_override("line_spacing", BODY_LINE_GAP)
+	body.custom_minimum_size.x = w - CARD_PAD.x - CARD_PAD.z - BADGE - BADGE_GAP
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.custom_minimum_size.x = 40.0
 	col.add_child(body)
-	return hb
+	return card
 
 
-func _heading(text: String) -> Control:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	var l := UIStyle.label(text.to_upper(), 12, UIStyle.GOLD, false, true)
-	hb.add_child(l)
-	var line := HSeparator.new()
-	var sl := StyleBoxLine.new()
-	sl.color = Color(UIStyle.BRONZE, 0.9)
-	sl.thickness = 1
-	line.add_theme_stylebox_override("separator", sl)
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hb.add_child(line)
-	return hb
+## A section label with its fading gold line (GiltSection), in a SECTION_H row.
+func _section(text: String) -> Control:
+	var s := GiltSection.new(text, SECTION_FS)
+	s.name = "Section_%s" % text.replace(" ", "")
+	s.custom_minimum_size.y = SECTION_H
+	return s
 
 
-## Places the popover under the top-right button row, right edge level with the row's end (as Chat).
+static func _gap(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+## Height the plate needs to show everything without scrolling.
+func full_height() -> float:
+	return PAD_TOP + title.get_combined_minimum_size().y + TITLE_GAP + list.get_combined_minimum_size().y + PAD_BOTTOM
+
+
+## Centres the plate over the board (left of the sidebar), as tall as its content up to the window's height less
+## EDGE above and below (the list scrolls).
 func layout(w: float) -> void:
 	if panel == null:
 		return
-	panel.size = Vector2(W, H)
-	var right: float = gs.menu.menu_anchor_right() if gs.menu != null and gs.board != null else w - gs.sidebar_w - 10.0
-	panel.position = Vector2(roundf(maxf(float(UIStyle.SAFE_HUD), right - W)), GameMenu.popup_top())
+	var board_w := w - gs.sidebar_w
+	var h := gs.size.y
+	var pw := minf(W, maxf(320.0, board_w - 2.0 * EDGE))
+	var ph := minf(full_height(), maxf(200.0, h - 2.0 * EDGE))
+	panel.size = Vector2(pw, ph)
+	panel.position = Vector2(floorf(maxf(0.0, (board_w - pw) / 2.0)), floorf(maxf(0.0, (h - ph) / 2.0)))
+	panel.pivot_offset = panel.size / 2.0
 
 
-## True while the popover is open (not while it plays its closing motion).
+## True while the plate is open (not while it plays its closing motion).
 func is_open() -> bool:
 	return panel != null and panel.is_open()
 
 
-## Opens or closes the popover.
+## Opens or closes the appendix.
 func toggle() -> void:
 	if is_open():
 		close_box()
@@ -168,11 +292,14 @@ func toggle() -> void:
 		open_box()
 
 
-## Opens the popover (every other top-strip popover closes first).
+## Opens the appendix (every other top-strip popover closes first) over its veil.
 func open_box() -> void:
 	gs.menu.close_popups()
 	Sfx.play("select")
+	layout(gs.size.x)
+	veil.visible = true
 	panel.visible = true
+	GameChat.raise_for_input(veil)
 	GameChat.raise_for_input(panel)
 	panel.appear()
 	scroll.scroll_vertical = 0
@@ -180,12 +307,188 @@ func open_box() -> void:
 	GameMenu.hold_lit(button, true)   # O30 (owner, 7 Dec 2026): the button stays lit while its popover is open
 
 
-## Closes the popover with the house closing motion.
+## Closes the appendix with the house closing motion; the veil goes at once (clicks reach the board again).
 func close_box() -> void:
 	if not is_open():
 		return
+	veil.visible = false
 	GameMenu.hold_lit(button, false)
 	panel.dismiss()
+
+
+## A press anywhere off the plate (on the veil, the top strip's buttons included) closes it and goes no further.
+func _on_veil_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+		veil.accept_event()
+		if (ev as InputEventMouseButton).button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			close_box()
+
+
+## Keyboard / gamepad while the appendix is open: Up / Down and Page Up / Page Down scroll it, gamepad B (ui_cancel)
+## closes it (Esc is taken first by GameScreen._input). Under the plate, so it hears keys before the screen does.
+class KeyScroll extends Node:
+	var appendix: GameAppendix
+
+	func _unhandled_input(e: InputEvent) -> void:
+		if appendix == null or not appendix.is_open():
+			return
+		var sc := appendix.scroll
+		var step := 0
+		if e.is_action_pressed("ui_down", true):
+			step = GameAppendix.KEY_STEP
+		elif e.is_action_pressed("ui_up", true):
+			step = -GameAppendix.KEY_STEP
+		elif e.is_action_pressed("ui_page_down", true):
+			step = int(sc.size.y * 0.85)
+		elif e.is_action_pressed("ui_page_up", true):
+			step = -int(sc.size.y * 0.85)
+		elif e.is_action_pressed("ui_cancel"):
+			appendix.close_box()
+			get_viewport().set_input_as_handled()
+			return
+		if step != 0:
+			sc.scroll_vertical += step
+			get_viewport().set_input_as_handled()
+
+
+## One Type cycle (`types`, each strong against the next, the last against the first) as a wheel: a gold-ringed
+## medallion per Type with its icon and a glow in its colour, evenly round a circle clockwise (two at the top for an
+## even count, one for an odd one), joined by curved arrows in the colour of the Type that is strong; each Type's
+## name above or below its medallion, and the cycle's title with "strong against" in the middle. Click-through.
+class TypeWheel extends Control:
+	## Medallion radius and icon side (px).
+	const MEDALLION_R := 39.0
+	const ICON := 44.0
+	## Wheel radius by Type count (the design's 4-cycle and 3-cycle), else DEFAULT_R.
+	const RADIUS := {4: 117.7, 3: 112.0}
+	const DEFAULT_R := 115.0
+	## Wheel centre in this control, by Type count: the design's two halves (the 3-cycle sits lower).
+	const CENTRE := {4: Vector2(183.0, 190.0), 3: Vector2(196.0, 216.0)}
+	## Names: px between the medallion's edge and the name's middle; size and tracking.
+	const NAME_OFF := 18.5
+	const NAME_FS := 15
+	const NAME_TRACK := 2.0
+	## Middle: the title (Cinzel), "strong against" under it (Cormorant italic), offsets from the centre.
+	const TITLE_FS := 14
+	const TITLE_TRACK := 4.0
+	const TITLE_DY := -17.0
+	const SUB_FS := 11
+	const SUB_DY := 5.0
+	const SUB := "strong against"
+	## Arrows: room left at each medallion, line widths, head length and half-width.
+	const ARROW_GAP := 3.0
+	const ARROW_W := 2.6
+	const ARROW_GLOW_W := 8.0
+	const HEAD_L := 11.0
+	const HEAD_HW := 6.0
+
+	## The Types, in cycle order.
+	var types: Array = []
+	## The cycle's title ("Elemental").
+	var title := ""
+
+	func _init(p_types: Array, p_title: String) -> void:
+		types = p_types
+		title = p_title
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	## Centre of the wheel in this control.
+	func centre() -> Vector2:
+		return CENTRE.get(types.size(), size / 2.0)
+
+	## Radius of the wheel.
+	func radius() -> float:
+		return float(RADIUS.get(types.size(), DEFAULT_R))
+
+	## Angle (radians, clockwise from +x) of Type `i`'s medallion.
+	func angle_of(i: int) -> float:
+		var n := maxi(1, types.size())
+		var start := -PI / 2.0 - (PI / float(n) if n % 2 == 0 else 0.0)
+		return start + TAU * float(i) / float(n)
+
+	## Centre of Type `i`'s medallion.
+	func medallion_at(i: int) -> Vector2:
+		var a := angle_of(i)
+		return centre() + Vector2(cos(a), sin(a)) * radius()
+
+	func _draw() -> void:
+		var n := types.size()
+		if n == 0:
+			return
+		var c := centre()
+		var soft := FxStatusArt.soft_texture()
+		for i in n:
+			var p := medallion_at(i)
+			var g := MEDALLION_R * 1.9
+			draw_texture_rect(soft, Rect2(p - Vector2(g, g), Vector2(g, g) * 2.0), false, Color(Gilt.type_color(String(types[i])), 0.34))
+		for i in n:
+			_arrow(i, (i + 1) % n)
+		for i in n:
+			_medallion(String(types[i]), medallion_at(i))
+		var hf := Gilt.heading_font(NAME_TRACK, 700)
+		for i in n:
+			var t := String(types[i])
+			var p := medallion_at(i)
+			var up := p.y < c.y - 1.0
+			var y := p.y + (-1.0 if up else 1.0) * (MEDALLION_R + NAME_OFF)
+			_text(hf, t.to_upper(), Vector2(p.x, y), NAME_FS, Gilt.type_color(t), 0.85)
+		if title != "":
+			_text(Gilt.heading_font(TITLE_TRACK, 600), title.to_upper(), c + Vector2(0, TITLE_DY), TITLE_FS, Gilt.IVORY, 0.85)
+		_text(Gilt.label_font(1.5, 500), SUB, c + Vector2(0, SUB_DY), SUB_FS, Gilt.DIM, 0.0)
+
+	## `s` centred on `at` (its middle), with the design's soft drop shadow when `shadow_a` > 0.
+	func _text(f: Font, s: String, at: Vector2, fs: int, col: Color, shadow_a: float) -> void:
+		var sz := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var base := Vector2(at.x - sz.x / 2.0, at.y + (f.get_ascent(fs) - f.get_descent(fs)) / 2.0)
+		if shadow_a > 0.0:
+			draw_string(f, base + Vector2(0, 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, shadow_a))
+		draw_string(f, base, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+	## A medallion: a dark disc with a soft lift in the middle, a gold ring with a lit top, the Type's icon.
+	func _medallion(t: String, p: Vector2) -> void:
+		var r := MEDALLION_R
+		draw_circle(p + Vector2(0, 3), r + 1.5, Color(0, 0, 0, 0.45), true, -1.0, true)
+		draw_circle(p, r, Color("120f0c"), true, -1.0, true)
+		draw_texture_rect(FxStatusArt.soft_texture(), Rect2(p - Vector2(r, r) * 0.9, Vector2(r, r) * 1.8), false, Color(1, 0.92, 0.8, 0.07))
+		draw_arc(p, r - 1.5, 0.0, TAU, 72, Gilt.GOLD_D, 3.4, true)
+		draw_arc(p, r - 1.5, PI * 1.05, PI * 1.95, 40, Gilt.GOLD_HI, 2.0, true)
+		draw_arc(p, r - 1.5, PI * 0.15, PI * 0.85, 40, Color(Gilt.GOLD, 0.8), 1.6, true)
+		draw_arc(p, r - 3.8, 0.0, TAU, 72, Color(0, 0, 0, 0.55), 1.0, true)
+		draw_arc(p, r + 0.4, 0.0, TAU, 72, Color("2a1c0c"), 1.0, true)
+		var tex := Gilt.type_icon(t)
+		if tex != null:
+			draw_texture_rect(tex, Rect2(p - Vector2(ICON, ICON) / 2.0, Vector2(ICON, ICON)), false)
+
+	## The curved arrow from Type `a`'s medallion to Type `b`'s along the wheel, in `a`'s colour, with a glow.
+	func _arrow(a: int, b: int) -> void:
+		var c := centre()
+		var r := radius()
+		var a0 := angle_of(a)
+		var a1 := angle_of(b)
+		if a1 <= a0:
+			a1 += TAU
+		var trim := 2.0 * asin(clampf((MEDALLION_R + ARROW_GAP) / (2.0 * r), 0.0, 1.0))
+		var s0 := a0 + trim
+		var tip := a1 - trim
+		var base := tip - HEAD_L / r
+		if base <= s0:
+			return
+		var col := Gilt.type_color(String(types[a]))
+		var pts := PackedVector2Array()
+		var steps := 28
+		for j in steps + 1:
+			var q := lerpf(s0, base + 0.6 / r, float(j) / float(steps))
+			pts.append(c + Vector2(cos(q), sin(q)) * r)
+		draw_polyline(pts, Color(col, 0.16), ARROW_GLOW_W, true)
+		draw_polyline(pts, Color(col, 0.95), ARROW_W, true)
+		var tp := c + Vector2(cos(tip), sin(tip)) * r
+		var bp := c + Vector2(cos(base), sin(base)) * r
+		var dir := (tp - bp).normalized()
+		var nrm := dir.orthogonal()
+		var head := PackedVector2Array([tp + dir * 1.0, bp + nrm * HEAD_HW, bp - nrm * HEAD_HW])
+		draw_colored_polygon(PackedVector2Array([tp + dir * 3.0, bp + nrm * (HEAD_HW + 2.5) - dir * 2.0, bp - nrm * (HEAD_HW + 2.5) - dir * 2.0]), Color(col, 0.16))
+		draw_colored_polygon(head, Color(col, 0.95))
 
 
 ## The Appendix button's icon: an open book in gold (two pages on a spine with ruled lines), with a

@@ -184,8 +184,8 @@ func test_p10_centre_view_opens_basic_and_bonus_only_once_complete() -> void:
 	var taken := _dr(true)
 	taken["bonus"] = 82
 	assert_str(v.centre_view(taken)).is_equal("deck")   # a bonus already taken: nothing to offer
-	v._draft_view = "basic"
-	assert_str(v.centre_view(_dr(true))).is_equal("basic")
+	v._draft_view = "basic"   # owner, 9 Dec 2026: the basic unit picker is the complete view itself
+	assert_str(v.centre_view(_dr(true))).is_equal("deck")
 
 
 # ---------------------------------------------------------------- P18: the wait's fit

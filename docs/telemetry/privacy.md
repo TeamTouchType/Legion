@@ -10,10 +10,11 @@ listed at the end.
 
 > Sends anonymous match statistics (draft picks, decks, cards played, game times and results) to
 > help balance Legion, and keeps your own statistics with a one-way code made from your Steam account
-> so they follow you to other computers. No names, chat or Steam profile details are sent. Turning
-> this off stops collection and syncing and deletes statistics not yet sent.
+> so they follow you to other computers. It also backs up the name, icon and decks you save. No Steam
+> name, chat or Steam profile details are sent. Turning this off stops collection and syncing and
+> deletes statistics not yet sent.
 
-(`Telemetry.PRIVACY_NOTE`, updated 20 Oct 2026 for C1 and C2.)
+(`Telemetry.PRIVACY_NOTE`, updated 20 Oct 2026 for C1 and C2, and 9 Dec 2026 for cloud profiles.)
 
 ## What is collected
 
@@ -27,7 +28,11 @@ listed at the end.
 - Technical: game build, card-data version, operating system family (for example "Windows"),
   timestamps.
 
-Not collected: names, Steam persona names, raw Steam IDs, chat, email, friends or contacts, device
+- The player's cloud profile (9 Dec 2026, [../cloud-profiles.md](../cloud-profiles.md)): the name
+  and icon they chose (the default name is never sent) and their saved decks, including the deck names
+  and descriptions they typed. One document per anonymous uid, readable and writable only by that uid.
+
+Not collected: real names, Steam persona names, raw Steam IDs, chat, email, friends or contacts, device
 fingerprints, IP addresses (Firebase may still see them as part of any HTTPS request), pointer
 movement or anything outside Legion matches.
 
@@ -73,3 +78,6 @@ multiplayer game log.
    anyone who claims the player's hash (unverified link). Decide whether the privacy policy should
    name this, or whether custom deck names should be left out of the cloud copy.
 7. A player-facing way to delete the cloud statistics does not exist yet (owner tool only).
+8. Cloud profiles store the player's chosen name and free-text deck names and descriptions under the
+   "Share anonymous gameplay statistics" setting, whose label says "anonymous". Decide whether to reword
+   the label or give the backup its own setting (docs/cloud-profiles.md, open questions).

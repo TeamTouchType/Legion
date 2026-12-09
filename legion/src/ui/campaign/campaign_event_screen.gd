@@ -27,7 +27,7 @@ static func reward_unlocked(gold: int) -> CampaignEventScreen:
 	s._title = "Reward unlocked"
 	s._icon = "sparkles"
 	s._icon_col = Color("c9a6f5")
-	s._figures = [["gem", "+%d" % gold]]
+	s._figures = [["coins", "+%d" % gold]]
 	s._button = "Continue"
 	return s
 
@@ -41,7 +41,7 @@ static func run_over(run: CampaignRun) -> CampaignEventScreen:
 	s._title = "Victory" if won else "Defeat"
 	s._icon = "trophy" if won else "skull"
 	s._icon_col = Gilt.GOLD_L if won else Color("e0605a")
-	s._figures = [["crown", "%d / %d" % [mini(run.floor_no(), run.floors()), run.floors()]], ["gem", str(run.gold)],
+	s._figures = [["crown", "%d / %d" % [mini(run.floor_no(), run.floors()), run.floors()]], ["coins", str(run.gold)],
 		["shuffle", CampaignRun.pretty_code(run.seed_code)]]
 	s._button = "Main menu"
 	return s

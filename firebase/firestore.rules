@@ -13,6 +13,12 @@ rules_version = '2';
 //   player_stats/{hash}               the player's own statistics, readable and writable only by a
 //                                     uid whose link names `hash`; strict fields, bounded body,
 //                                     revision +1 on every update; never listed or deleted.
+//   player_profiles/{uid}             cloud profiles (9 Dec 2026, docs/cloud-profiles.md): the
+//   dev_player_profiles/{uid}         player's chosen name, icon and saved decks, one document per
+//   test_player_profiles/{uid}        anonymous uid; get / create / update only by that uid, strict
+//                                     fields and sizes; never listed, queried or deleted by a client.
+//                                     playtest and production share player_profiles; dev and test
+//                                     builds have their own collections.
 //
 // Everything else is denied to every client, including canonical_games, aggregates and admin
 // state. The owner's admin tool (firebase/tools/) uses Google IAM credentials through the Admin
@@ -127,6 +133,60 @@ service cloud.firestore {
         && validStats(hash) && request.resource.data.rev == 1;
       allow update: if anonymous() && steamHash(hash) && linkedAfter(hash)
         && validStats(hash) && request.resource.data.rev == resource.data.rev + 1;
+      allow list, delete: if false;
+    }
+
+    // ---- cloud profiles (9 Dec 2026, docs/cloud-profiles.md)
+    // The whole document is replaced on every write (no partial updates), so create and update
+    // validate the same complete shape. display_name is the player's chosen name ('' = the default;
+    // the Steam persona is never stored); decks is the deck list as JSON or base64 gzip JSON.
+
+    function profileFields() {
+      return ['schema', 'uid', 'env', 'build', 'display_name', 'icon', 'has_profile', 'steam_hash',
+        'steam_link', 'has_decks', 'deck_count', 'decks_enc', 'decks', 'saved_at', 'updated_at'];
+    }
+
+    function ownProfile(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validProfile(uid, envList) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(profileFields())
+        && d.keys().hasAll(profileFields())
+        && d.schema is int && d.schema == 1
+        && d.uid is string && d.uid == uid
+        && d.env is string && d.env in envList
+        && d.build is string && d.build.size() > 0 && d.build.size() <= 48
+        && d.display_name is string && d.display_name.size() <= 32
+        && d.icon is string && d.icon.matches('(steam|card:[0-9]{1,5})?')
+        && d.has_profile is bool
+        && d.steam_hash is string && d.steam_hash.matches('([0-9a-f]{32})?')
+        && d.steam_link is string
+        && ((d.steam_hash == '' && d.steam_link == 'none') || (d.steam_hash != '' && d.steam_link == 'unverified'))
+        && d.has_decks is bool
+        && d.deck_count is int && d.deck_count >= 0 && d.deck_count <= 1000
+        && d.decks_enc is string && d.decks_enc in ['json', 'gzip64']
+        && d.decks is string && d.decks.size() >= 2 && d.decks.size() <= 200000
+        && d.saved_at is int && d.saved_at > 1600000000000 && d.saved_at < 4102444800000
+        && d.updated_at == request.time;
+    }
+
+    match /player_profiles/{uid} {
+      allow get: if ownProfile(uid);
+      allow create, update: if ownProfile(uid) && validProfile(uid, ['playtest', 'production']);
+      allow list, delete: if false;
+    }
+
+    match /dev_player_profiles/{uid} {
+      allow get: if ownProfile(uid);
+      allow create, update: if ownProfile(uid) && validProfile(uid, ['dev']);
+      allow list, delete: if false;
+    }
+
+    match /test_player_profiles/{uid} {
+      allow get: if ownProfile(uid);
+      allow create, update: if ownProfile(uid) && validProfile(uid, ['test']);
       allow list, delete: if false;
     }
 

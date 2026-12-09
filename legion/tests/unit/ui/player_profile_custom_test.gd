@@ -122,9 +122,10 @@ func test_dialog_offers_every_icon_and_marks_the_current_one() -> void:
 	var marked := d.choices.filter(func(c): return c.chosen)
 	assert_int(marked.size()).is_equal(1)
 	assert_str(marked[0].icon_id).is_equal(PlayerProfile.icon_id())
-	# The name field shows the default as its placeholder and starts empty (no custom name yet).
+	# Owner (9 Dec 2026): the default name is pre-filled as the field's text (no custom name yet), and stays
+	# its placeholder (a cleared field is the default again).
 	assert_str(d.name_field.placeholder_text).is_equal("Player")
-	assert_str(d.name_field.text).is_equal("")
+	assert_str(d.name_field.text).is_equal("Player")
 
 
 func test_dialog_save_writes_the_picked_icon_and_name() -> void:
@@ -176,3 +177,71 @@ func test_lobby_you_seat_shows_the_chosen_name_and_icon() -> void:
 	var seat: GiltSeat = auto_free(MainMenu._you_seat("Host"))
 	assert_str(seat.title).is_equal("Mira")
 	assert_object(seat.avatar.texture).is_equal(PlayerProfile.icon_texture(icon))
+
+
+# ---------------------------------------------------------------- owner's notes, 9 Dec 2026 (second pass)
+
+func test_initial_name_prefills_the_steam_name_until_the_player_picks_their_own() -> void:
+	# Never renamed: the Steam persona is the field's text; a saved name shows that name.
+	assert_str(ProfileDialog.initial_name("", "Fergus")).is_equal("Fergus")
+	assert_str(ProfileDialog.initial_name("Ser Wyn", "Fergus")).is_equal("Ser Wyn")
+
+
+func test_dialog_shows_a_saved_custom_name_as_its_text() -> void:
+	# Arrange
+	PlayerProfile.save("Ser Wyn", "")
+	# Act
+	var d: ProfileDialog = auto_free(ProfileDialog.new())
+	# Assert
+	assert_str(d.name_field.text).is_equal("Ser Wyn")
+
+
+func test_dialog_does_not_focus_the_name_field_when_it_opens() -> void:
+	# Arrange
+	var mm := _menu()
+	# Act
+	var d := mm.open_profile()
+	await await_idle_frame()
+	await await_idle_frame()
+	# Assert: the name field is not focused (the chosen icon holds the keyboard focus)
+	assert_bool(d.name_field.has_focus()).is_false()
+	assert_bool(d.choice_for(d.chosen_icon).has_focus()).is_true()
+
+
+func test_profile_dialog_scrim_stops_the_pointer_over_the_whole_menu() -> void:
+	# Arrange
+	var mm := _menu()
+	# Act
+	var d := mm.open_profile()
+	await await_idle_frame()
+	# Assert: a full-rect scrim that stops the pointer, so the menu behind gets no hover
+	assert_int(d.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
+	assert_vector(d.size).is_equal(mm.size)
+	assert_bool(d.get_global_rect().encloses(mm.card_fan.holders[2].get_global_rect())).is_true()
+
+
+func test_card_fan_gets_no_pointer_while_the_profile_dialog_covers_it() -> void:
+	# Arrange: a point on the centre showcase card, the profile dialog open over it
+	var mm := _menu()
+	var fan := mm.card_fan
+	var centre: MenuCardFan.FanCard = fan.holders[2]
+	var p: Vector2 = centre.get_global_transform() * (MenuCardFan.CARD / 2.0)
+	var d := mm.open_profile()
+	var icon := d.choices[0]
+	# Act: the GUI puts the pointer on the dialog (its scrim or one of its icons)
+	fan.update_pointer(fan.pointer_for(p, icon), 10.0)
+	fan.update_pointer(fan.pointer_for(p, d), 11.0)
+	# Assert: the fan neither splays nor lifts a card above the dialog
+	assert_bool(fan.splayed).is_false()
+	assert_object(fan.hovered).is_null()
+	# The menu itself (nothing over the fan) still hands the pointer on
+	assert_vector(fan.pointer_for(p, mm)).is_equal(p)
+	assert_vector(fan.pointer_for(p, null)).is_equal(p)
+
+
+func test_card_fan_gets_no_pointer_under_the_cog_dropdown() -> void:
+	var mm := _menu()
+	mm.toggle_cog_menu()
+	var p := Vector2(1300, 300)
+	assert_vector(mm.card_fan.pointer_for(p, mm.cog_menu)).is_not_equal(p)
+	mm.cog_menu.close()

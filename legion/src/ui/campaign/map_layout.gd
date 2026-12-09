@@ -9,17 +9,19 @@ extends RefCounted
 ##   var at := MapLayout.compute(run.map, run.derive("layout"))   # room id -> its card's centre; -1: the start
 
 ## The first floor's x, the step between floors, the start spot left of the first floor, the boss right of the
-## last floor and the map's tail right of the boss.
-const COL0 := 560.0
-const COL_STEP := 230.0
-const START_GAP := 190.0
-const BOSS_GAP := 300.0
-const TAIL := 280.0
+## last floor and the map's tail right of the boss (to the map's end). Owner, 9 Dec 2026 (second round): the map
+## art is smaller than the screen's height and every room sits on it, so the floors are a little closer than
+## before (230) and the art is widened a little past its own shape to hold them (art_rect).
+const COL0 := 460.0
+const COL_STEP := 200.0
+const START_GAP := 170.0
+const BOSS_GAP := 260.0
+const TAIL := 260.0
 ## The rows: the middle (the start and the boss), the band the rooms' centres stay inside, the least distance
 ## between two rooms of a floor, and the spacing a floor starts from (its rooms evenly about the middle).
 const MID_Y := 540.0
 const Y_MIN := 225.0
-const Y_MAX := 830.0
+const Y_MAX := 815.0
 const GAP := 185.0
 const SPREAD := 200.0
 ## How strongly a room keeps to its even start spot (against each linked room's pull of 1): enough to keep the
@@ -29,6 +31,12 @@ const ANCHOR_W := 0.5
 const SWEEPS := 16
 ## The random nudge: up to this far either way.
 const JITTER := Vector2(16, 10)
+## The map art (owner, 9 Dec 2026, second round: "a bit smaller", its torn transparent edges showing on the dark
+## behind it): its height (centred on the screen's height), its own width : height, and the dark left beyond it
+## at each end of the map.
+const ART_H := 900.0
+const ART_ASPECT := 3.0
+const ART_END := 70.0
 
 
 ## The boss's centre x for a map of `tiers` floors.
@@ -36,9 +44,15 @@ static func boss_x(tiers: int) -> float:
 	return COL0 + COL_STEP * float(tiers - 1) + BOSS_GAP
 
 
-## The map's width for a map of `tiers` floors.
+## The map's width for a map of `tiers` floors (never narrower than the art at its own shape).
 static func width(tiers: int) -> float:
-	return boss_x(tiers) + TAIL
+	return maxf(boss_x(tiers) + TAIL, ART_H * ART_ASPECT + ART_END * 2.0)
+
+
+## Where the map art sits on a map of `tiers` floors, `stage_h` high: ART_H high, centred on the height, from
+## ART_END to ART_END short of the map's end (widened past ART_ASPECT when the floors need the room).
+static func art_rect(tiers: int, stage_h: float) -> Rect2:
+	return Rect2(ART_END, (stage_h - ART_H) / 2.0, width(tiers) - ART_END * 2.0, ART_H)
 
 
 ## Room id -> the centre of its card on the map (the boss: its card's centre), and -1 -> the start spot.

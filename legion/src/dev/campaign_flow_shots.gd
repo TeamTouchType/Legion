@@ -98,7 +98,8 @@ func run() -> void:
 		host.handle(0, {"t": "draft_pick", "index": 0})
 	await _wait(1.0)
 	var confirm := _find("ConfirmSelections") as BaseButton
-	_check("draft: basic unit unchosen, Confirm held", confirm != null and confirm.disabled and _find("BasicSlot") != null)
+	_check("draft: basic picker inline, unchosen, Confirm held", confirm != null and confirm.disabled
+		and _find("BasicUnitPicker") != null and _find("BasicEmptySlot") != null)
 	await _shot("f04_draft_done_basic_unchosen.png")
 	host.handle(0, {"t": "draft_basic", "basic_type": "Fire", "basic_race": "Mage"})
 	await _wait(0.6)

@@ -1,8 +1,10 @@
 extends SceneTree
 ## Dev-only windowed evidence of the draft screen feedback (owner, 9 Dec 2026) through the real Main scene: the
-## campaign's opening draft (the bigger DRAFTED gems), the basic picker before a basic is chosen (an empty slot, no
-## before / after), after a Type and a Race are picked (the card in the slot), and changing a chosen basic (before /
-## after kept); then a normal series draft's gems and the rules' gem icon. Run NOT headless:
+## campaign's opening draft (the bigger DRAFTED gems); once the picks are done the basic unit picker inline (third
+## list: no Choose step, no Back or Choose), before a basic is chosen (an empty slot, Confirm deck held), with a
+## Type only, and with a basic chosen (the card in the slot with its subtle shadow, Confirm deck free, no count on
+## it); then a normal series draft's gems and its finished draft (the picker beside the bonus card slot), unchosen
+## and chosen. Run NOT headless:
 ##   godot --path legion -s res://src/dev/fb1209_draft_shots.gd -- <absolute output dir>
 ## Prints CHECK lines; development save folder only.
 
@@ -96,31 +98,27 @@ func run() -> void:
 		host.handle(0, {"t": "draft_category", "category": cat})
 		host.handle(0, {"t": "draft_pick", "index": 0})
 	await _wait(1.0)
-	await _shot("d02_campaign_draft_done_gems.png")
-	(_find("ChooseBasic") as BaseButton).pressed.emit()
-	await _wait(0.6)
-	_check("picker unchosen: empty slot, no before / after", _shown("BasicEmptySlot") and not _shown("Preview"))
-	await _shot("d03_basic_picker_unchosen.png")
+	await _shot("d02_campaign_draft_done_inline_picker.png")
+	var confirm := _find("ConfirmSelections") as GiltButton
+	_check("campaign done: picker inline, empty slot, no Back / Choose", _shown("BasicUnitPicker") and _shown("BasicEmptySlot")
+		and _find("ChooseBasic") == null and _find("BasicBack") == null and _find("BasicChange") == null)
+	_check("campaign done: Confirm deck held, no count", confirm != null and confirm.disabled and confirm.text == "Confirm deck",
+		confirm.text if confirm != null else "")
 	var picker := _find("BasicUnitPicker") as BasicUnitPicker
 	picker.choose("Fire", "")
 	await _wait(0.3)
-	_check("picker: a Type alone leaves the slot empty", _shown("BasicEmptySlot") and not _shown("BasicChosen"))
-	await _shot("d04_basic_picker_type_only.png")
+	_check("picker: a Type alone leaves the slot empty", _shown("BasicEmptySlot") and not _shown("BasicChosen") and confirm.disabled)
+	await _shot("d03_campaign_type_only.png")
 	picker.choose("Fire", "Mage")
 	await _wait(0.5)
-	_check("picker: Type and Race show the card", _shown("BasicChosenCard") and not _shown("BasicEmptySlot") and not _shown("Preview"))
-	await _shot("d05_basic_picker_chosen.png")
-	(_find("BasicChange") as BaseButton).pressed.emit()
-	await _wait(0.8)
-	await _shot("d06_draft_done_basic_chosen.png")
-	(_find("ChangeBasicComplete") as BaseButton).pressed.emit()
-	await _wait(0.6)
-	picker = _find("BasicUnitPicker") as BasicUnitPicker
+	_check("picker: Type and Race show the card, Confirm deck free", _shown("BasicChosenCard") and not _shown("BasicEmptySlot")
+		and not confirm.disabled)
+	_check("slot shadow subtle", _find("BasicChosen") is DeckSelectView.SlotHolder)
+	await _shot("d04_campaign_basic_chosen.png")
 	picker.choose("Water", "Mage")
 	await _wait(0.5)
-	_check("picker when changing: before / after kept", _shown("Preview") and _find("FirstBasic") == null)
-	await _shot("d07_basic_picker_changing.png")
-	# A normal series draft (12 picks): the shared gems still fit; the rules' gold line has the gem icon.
+	_check("another Type changes the basic", int((_find("BasicChosenCard") as CardWidget).view.get("id", -1)) == Series.basic_for("Water", "Mage"))
+	# A normal series draft (12 picks): the shared gems still fit; finished, the picker beside the bonus card slot.
 	main.queue_free()
 	await _frames(4)
 	var h: LocalHost = LocalHost.new()
@@ -137,6 +135,23 @@ func run() -> void:
 	await _wait(1.2)
 	pips = _find("DraftPips") as DeckSelectView.SpreadPips
 	_check("series draft gems bigger than before (11 px)", pips != null and pips.pip_px > 11.0, pips.pip_px if pips != null else -1)
-	await _shot("d08_series_draft_gems.png")
-	_check("rules: gold with the gem icon", DeckSelectView.mode_rules().any(func(r): return r[0] == "gem" and String(r[1]).contains("gold")))
+	await _shot("d05_series_draft_gems.png")
+	var guard := 0
+	while not h.series.draft_complete(0) and guard < 80:
+		h.handle(0, {"t": "draft_pick", "index": 0})
+		guard += 1
+	await _wait(0.6)
+	gs.overlays.refresh()
+	await _wait(1.0)
+	confirm = _find("ConfirmSelections") as GiltButton
+	_check("series done: picker inline beside the bonus slot, Confirm deck held, no count", _shown("BasicUnitPicker")
+		and _shown("BonusSlot") and confirm.disabled and confirm.text == "Confirm deck", confirm.text)
+	await _shot("d06_series_draft_done_inline_picker.png")
+	picker = _find("BasicUnitPicker") as BasicUnitPicker
+	picker.choose("Fire", "Mage")
+	await _wait(0.5)
+	_check("series: basic chosen, Confirm deck free", _shown("BasicChosenCard") and not confirm.disabled)
+	await _shot("d07_series_basic_chosen.png")
+	_check("rules: gold with the coin icon", DeckSelectView.mode_rules().any(func(r): return r[0] == "coins" and String(r[1]).contains("gold")))
+	_check("rules: no gem for gold", not DeckSelectView.mode_rules().any(func(r): return r[0] == "gem" and String(r[1]).contains("gold")))
 	quit()

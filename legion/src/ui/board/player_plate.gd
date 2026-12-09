@@ -26,6 +26,11 @@ const PLATE_W := FieldGeo.PLATE_W
 const PAD_X := 16.0
 const PAD_Y := 14.0
 const ROW_GAP := 10.0
+## The name (Cinzel capitals): its size and letter spacing at full size, and the smallest size a long name shrinks
+## to (owner, 9 Dec 2026: shrink to fit, no ellipsis); the spacing shrinks with the size.
+const NAME_PX := 15
+const NAME_TRACK := 3.0
+const NAME_MIN_PX := 8
 ## Line of an idle plate (the Gilt line) and of the active one, the active glow at its peak.
 const RIM_IDLE := Gilt.LINE
 const RIM_ACTIVE := Color(0.902, 0.784, 0.525, 0.9)
@@ -150,11 +155,16 @@ func _init() -> void:
 	turn_mark = TurnGem.new()
 	turn_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_head.add_child(turn_mark)
-	name_label = Gilt.heading("", 15, Gilt.IVORY, 3.0, false)
+	name_label = Gilt.heading("", NAME_PX, Gilt.IVORY, NAME_TRACK, false)
+	# Owner, 9 Dec 2026: a long name shrinks to fit the box (fit_name), never an ellipsis. clip_text keeps the
+	# label from widening the plate; past NAME_MIN_PX the end is clipped.
 	name_label.clip_text = true
-	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.custom_minimum_size.y = ceilf(Gilt.heading_font(NAME_TRACK).get_height(NAME_PX))   # the row keeps its height
+	name_label.resized.connect(fit_name)
 	_head.add_child(name_label)
 	next_label = Gilt.eyebrow("", 13, Gilt.MUTED, 1.0)
 	next_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -184,6 +194,35 @@ func _on_resized() -> void:
 	_edge.queue_redraw()
 
 
+## The largest font size (NAME_PX down to NAME_MIN_PX) at which `text` fits `width` px in the name's face, with the
+## letter spacing scaled with the size (name_track). NAME_MIN_PX when even that is too wide.
+static func name_fit_px(text: String, width: float) -> int:
+	for px in range(NAME_PX, NAME_MIN_PX - 1, -1):
+		if name_width(text, px) <= width:
+			return px
+	return NAME_MIN_PX
+
+
+## The name's letter spacing at `px`: NAME_TRACK at full size, less as the name shrinks (half-pixel steps).
+static func name_track(px: int) -> float:
+	return roundf(NAME_TRACK * float(px) / float(NAME_PX) * 2.0) / 2.0
+
+
+## Width (px) of `text` in the name's face at `px`.
+static func name_width(text: String, px: int) -> float:
+	return Gilt.heading_font(name_track(px)).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+## Sizes the name to fit its label's width (name_fit_px): on a new name and whenever the label resizes.
+func fit_name() -> void:
+	if name_label == null or name_label.size.x < 1.0:
+		return
+	var px := name_fit_px(name_label.text, name_label.size.x)
+	if name_label.get_theme_font_size("font_size") != px:
+		name_label.add_theme_font_size_override("font_size", px)
+		name_label.add_theme_font_override("font", Gilt.heading_font(name_track(px)))
+
+
 ## The seat tag at the right of the name row ("Bot", or "" for none). D10: an empty tag is hidden, so the
 ## row's gap goes with it and the name has the whole row.
 func set_tag(t: String) -> void:
@@ -202,7 +241,10 @@ func _draw() -> void:
 ## Refreshes the plate from a player view. `mine` is the local player (pile inspection, the low-HP
 ## heartbeat); `active` is whose turn it is.
 func update_from(pv: Dictionary, active: bool, mine: bool, label_suffix: String, next_text: String) -> void:
-	name_label.text = (String(pv["name"]) + label_suffix).to_upper()
+	var nm := (String(pv["name"]) + label_suffix).to_upper()
+	if nm != name_label.text:
+		name_label.text = nm
+		fit_name()
 	turn_mark.on = active
 	# HP and AP animate from the previous values (HpVial.set_hp / ApGemRow.set_values); a different
 	# player on this plate (hot-seat seat switch, new match) snaps instead.

@@ -143,11 +143,43 @@ class PressDriver extends Node:
 		name = "CursorPress"
 		process_mode = Node.PROCESS_MODE_ALWAYS
 
+	var _last_y := -1.0
+
 	func _process(delta: float) -> void:
 		CursorSkin.set_pressed(Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 		CursorSkin.tick(delta)
 		if not CursorSkin.is_pressed():
 			CursorSkin.warm_one()
+		var vp := get_viewport()
+		if vp != null:
+			var y := vp.get_mouse_position().y
+			if y != _last_y and CursorSkin.reassert_wanted(y, OS.get_name(), DisplayServer.window_get_mode()):
+				CursorSkin.reassert()
+			_last_y = y
+
+
+# ---------------------------------------------------------------- macOS full screen (owner, 9 Dec 2026)
+
+## Height (viewport units, from the top) where the cursor is set again as the mouse moves: the top bar.
+const TOP_REASSERT_H := 80.0
+
+
+## True when the cursor should be set again at viewport height `y`. In macOS full screen the system keeps a strip at
+## the top of the screen (the hidden title and menu bar) and shows its own arrow there; moving down out of it over a
+## control that wants the same shape, Godot does not set the shape again, so the system arrow stayed (owner, 9 Dec
+## 2026: the top half of the profile block, moving from the top to the bottom).
+static func reassert_wanted(y: float, os_name: String, window_mode: int) -> bool:
+	return os_name == "macOS" and y >= 0.0 and y < TOP_REASSERT_H \
+		and window_mode in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+
+## Sets the shown shape again (through another shape, as the display server ignores setting the same one), so the
+## game's art replaces a cursor the system put up.
+static func reassert() -> void:
+	var shape := DisplayServer.cursor_get_shape()
+	var other := DisplayServer.CURSOR_ARROW if shape != DisplayServer.CURSOR_ARROW else DisplayServer.CURSOR_POINTING_HAND
+	DisplayServer.cursor_set_shape(other)
+	DisplayServer.cursor_set_shape(shape)
 
 
 # ---------------------------------------------------------------- setup

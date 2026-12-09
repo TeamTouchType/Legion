@@ -15,7 +15,7 @@ var text: String = ""
 var target: String = ""
 ## "good", "bad", "neutral" or "".
 var verdict: String = ""
-## O26: the previewed defender has Eternal (the arrow's even verdict then shows the Eternal symbol).
+## O26: the previewed defender has Shield (key "eternal"; the arrow's even verdict then shows the Shield badge).
 var eternal: bool = false
 var _opt: int = -2   # option whose preview is shown
 

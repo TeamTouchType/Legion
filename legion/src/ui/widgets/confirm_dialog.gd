@@ -146,6 +146,8 @@ func _build(tag: String, title: String, text: String, list: Array) -> void:
 
 
 func _message_h() -> float:
+	if _message.text == "":
+		return 0.0   # a dialog that is its title alone keeps no blank line above its choices
 	var f := Gilt.body_font()
 	var w := PANEL_W - 72.0
 	var lines := 0

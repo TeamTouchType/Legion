@@ -32,5 +32,11 @@
 	"stats_sync": {
 		"enabled": true,
 		"debounce_s": 4
+	},
+	"cloud_profile": {
+		"_doc": "Backup of the player's chosen name, icon and decks (docs/cloud-profiles.md). Collection for playtest and production; dev and test builds use dev_<collection> and test_<collection>.",
+		"enabled": true,
+		"debounce_s": 5,
+		"collection": "player_profiles"
 	}
 }

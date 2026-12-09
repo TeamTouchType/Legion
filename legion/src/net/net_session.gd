@@ -472,6 +472,7 @@ func _on_lobby_created(connect: int, id: int) -> void:
 		_status("Could not open the Steam host socket (error %d)." % err)
 		_broadcast()
 		return
+	_drop_peer()
 	api.multiplayer_peer = peer
 	# Owner feedback 2026-10-18: hosting only opens the lobby; the deck choice screen's
 	# "Invite a Steam friend" button opens the invite dialog.
@@ -673,7 +674,7 @@ func _on_server_disconnected() -> void:
 		in_lobby = false
 		_reconnect_timer.stop()
 		_watchdog.stop()
-		api.multiplayer_peer = null
+		_drop_peer()
 		_status(LOBBY_CLOSED_MESSAGE)
 		lobby_changed.emit()
 		return
@@ -683,7 +684,7 @@ func _on_server_disconnected() -> void:
 		host_gone = true
 		_reconnect_timer.stop()
 		_watchdog.stop()
-		api.multiplayer_peer = null
+		_drop_peer()
 		_status("Your opponent left.")
 		return
 	if host_suspended:
@@ -702,8 +703,20 @@ func _on_server_disconnected() -> void:
 	if not v.is_empty():
 		v["net"] = {"paused": true, "message": "Connection to the host was lost. Reconnecting…", "opponent_connected": false}
 		local_seat.deliver(v)
-	api.multiplayer_peer = null
+	_drop_peer()
 	_reconnect_timer.start()
+
+
+## Closes the current connection before letting go of it. Dropping a SteamMultiplayerPeer without close() can
+## leave its Steam connection to the other player open, and a later join between the same two players can then
+## hang on "Connecting" (owner, 9 Dec 2026: three games worked, then neither could join the other).
+func _drop_peer() -> void:
+	if api == null or api.multiplayer_peer == null:
+		return
+	var old := api.multiplayer_peer
+	api.multiplayer_peer = null
+	# Deferred: this often runs inside the peer's own disconnect signal.
+	old.close.call_deferred()
 
 
 ## A connection attempt that neither succeeds nor fails is abandoned and retried.
@@ -712,6 +725,7 @@ func _on_watchdog() -> void:
 		return
 	var peer := api.multiplayer_peer
 	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		print("[net %s] No connection after %d s; retrying." % [Time.get_time_string_from_system(), int(STEAM_CONNECT_WATCHDOG)])
 		if peer != null:
 			peer.close()
 		api.multiplayer_peer = null
@@ -1425,6 +1439,8 @@ func send_raw(seq: int, cmd: Dictionary) -> void:
 
 
 func _status(text: String) -> void:
+	# Every connection step goes to the log too (owner, 9 Dec 2026: joins that hang on "Connecting" left no trace).
+	print("[net %s] %s" % [Time.get_time_string_from_system(), text])
 	session_status.emit(text)
 	if text.begins_with("Could not") or text.begins_with("Lost"):
 		local_seat.status_changed.emit(text)

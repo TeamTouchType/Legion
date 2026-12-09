@@ -4,10 +4,13 @@ extends Control
 ## rooms pinned to a parchment map on a candle-lit table, joined by thread, the player's marker on the room they
 ## stand on. Drawn on a 1600 x 1000 stage scaled to fit the window (the design's frame).
 ##
-## Rooms: a fight is its encounter deck's unit card pinned at a tilt with its badge (swords: combat, skull: elite);
-## a ? room is the card back with a glowing "?"; a rest is a round ember token; the boss is its full card. The
-## rooms the player can enter glow; the threads ahead are red, the road taken is gold. Hovering a room shows its
-## preview (bottom right). Clicking a room the player can enter walks the marker there, then `room_chosen`.
+## Rooms: a fight is its encounter deck's unit card (the real card face, CardWidget) pinned at a tilt with its
+## badge on the card's bottom edge, tilting with it (swords: combat, skull: elite); a ? room is the card back with a
+## glowing "?"; a rest is a round ember token; the boss is its full card. The rooms the player can enter pulse in the
+## game's "can act" blue (CardOverlays.ready_glow, UIStyle.READY); the threads ahead are red, the road taken is
+## gold. Hovering a room shows its preview (bottom right). Clicking a room the player can enter walks the marker
+## there, then `room_chosen`. The map art sits a little smaller than the screen on a dark warm gradient
+## (MapLayout.art_rect; owner, 9 Dec 2026, second round).
 ##
 ## Returning from a room: the room just done catches fire for a moment and is left a dark grey card (owner: "the
 ## card image of room you just completed should animate set on fire for a second or two and turn dark grey"); the
@@ -31,8 +34,9 @@ const DRAG_PX := 6.0
 const WHEEL_PX := 90.0
 ## Where the player's room sits across the screen when the map opens (a share of the screen's width).
 const FOCUS_AT := 0.32
-## The pinned card (2:3), its badge (overlapping the card's foot), the rest token, the boss card, and the margin
-## of a room's node around its card (room for the glow, the badge and the hover outline). Owner, 9 Dec 2026: bigger.
+## The pinned card (2:3), its badge (centred on the card's bottom edge), the rest token, the boss card, and the
+## margin of a room's node around its card (room for the glow, the badge and the hover outline). Owner, 9 Dec 2026:
+## bigger.
 const CARD := Vector2(84, 126)
 const BADGE := 34.0
 const TOKEN := 84.0
@@ -45,14 +49,20 @@ const HOVER_LINE := Color("fff1c8")
 const HOVER_LIFT := 4.0
 const HOVER_GROW := 0.07
 const HOVER_S := 0.14
-## Colours of the design.
-const THREAD_FUTURE := Color("8e2a26d9")
+## The reachable rooms' blue glow (the game's "can act" glow, CardOverlays.ready_glow) is drawn this much bolder
+## than at the cards' small map size, so it reads on the light parchment.
+const REACH_GLOW_K := 1.8
+## The width of the map's menu (the cog's dropdown).
+const MENU_W := 270.0
+## Colours of the design. The threads ahead: a slightly brighter red (owner, 9 Dec 2026, second round).
+const THREAD_FUTURE := Color("b8342cea")
 const THREAD_TAKEN := Color("e6c886")
 const THREAD_GLOW := Color("f0c06a88")
-## The dark edge under every thread and the reachable rooms' halo, so they read on the light parchment.
+## The dark edge under every thread, so it reads on the light parchment.
 const THREAD_INK := Color(0.12, 0.06, 0.03, 0.55)
-const REACH_HALO := Color(0.22, 0.1, 0.02)
-const REACH_RIM := Color("ffd56a")
+## The screen behind the map art (owner, 9 Dec 2026, second round): a dark warm radial gradient.
+const BACK_MID := Color("2e2017")
+const BACK_EDGE := Color("0b0806")
 const CARD_LINE := Color("d4af6acc")
 const ELITE_LINE := Color("e0605a")
 const UNKNOWN_LINE := Color("b98af0")
@@ -98,11 +108,7 @@ func _init(p_run: CampaignRun) -> void:
 
 func _ready() -> void:
 	_burn_shader = load("res://src/ui/campaign/burn.gdshader")
-	var bg := ColorRect.new()
-	bg.color = Color("140f0b")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	add_child(_backdrop())
 	stage = Control.new()
 	stage.name = "Stage"
 	stage.size = STAGE
@@ -115,7 +121,29 @@ func _ready() -> void:
 	_after_room.call_deferred()
 
 
-## Scales the stage to fit the window, centred (letterboxed in the table's dark).
+## The dark warm gradient filling the whole screen, behind the map art and its transparent torn edges.
+func _backdrop() -> TextureRect:
+	var bg := TextureRect.new()
+	bg.name = "Backdrop"
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 1.0])
+	g.colors = PackedColorArray([BACK_MID, BACK_EDGE])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.1, 0.5)
+	t.width = 256
+	t.height = 160
+	bg.texture = t
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return bg
+
+
+## Scales the stage to fit the window, centred (letterboxed in the backdrop's dark).
 func _fit() -> void:
 	if stage == null:
 		return
@@ -136,12 +164,14 @@ func _build() -> void:
 	stage.add_child(layer)
 	var table := TextureRect.new()
 	table.name = "MapArt"
-	table.texture = load("res://assets/art/campaign/map_background.jpg")
+	table.texture = load("res://assets/art/campaign/map_background.webp")
 	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	# Owner, 9 Dec 2026: the wide parchment map. It fills the map's height and, when the map is wider than the
-	# art at that height, is scaled up to cover the whole panned width (its top and bottom then cropped evenly).
-	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	table.size = layer.size
+	# Owner, 9 Dec 2026 (second round): the parchment map, with transparent torn edges, a little smaller than the
+	# screen and centred on its height, over the dark backdrop; every room sits on it (MapLayout.art_rect).
+	table.stretch_mode = TextureRect.STRETCH_SCALE
+	var art := MapLayout.art_rect(run.floors(), STAGE.y)
+	table.position = art.position
+	table.size = art.size
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(table)
 	threads = MapThreads.new(self)
@@ -231,65 +261,81 @@ func _room_node(r: Dictionary) -> Control:
 			node.token = true
 		"boss":
 			node = MapRoom.new(int(r["id"]), kind, BOSS_CARD + Vector2(PAD, PAD) * 2.0)
-			var cw := CardWidget.new().setup(MatchView.summary_view(Series.card_summary(int(r["art"]))), "big")
-			cw.name = "BossCard"
-			cw.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			# The widget keeps its own "big" size (it re-applies it and its pivot): a holder scales it down to the
-			# boss's size on the map.
-			var holder := Control.new()
-			holder.name = "BossHolder"
-			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			holder.position = Vector2(PAD, PAD)
-			holder.scale = Vector2.ONE * (BOSS_CARD.x / CardWidget.SIZES["big"].x)
-			holder.add_child(cw)
-			node.add_child(holder)
-			node.card = cw
-			var bframe := CardFrame.new(BOSS_CARD, kind)
-			bframe.name = "CardFrame"
-			bframe.position = holder.position
-			bframe.outline = false
-			node.add_child(bframe)
-			node.frame = bframe
+			_pin_card(node, r, BOSS_CARD)
 		_:
 			node = MapRoom.new(int(r["id"]), kind, CARD + Vector2(PAD, PAD) * 2.0)
-			var art := TextureRect.new()
-			art.name = "Art"
-			art.texture = load("res://assets/art/campaign/unknown_back.webp") if kind == "unknown" else MainMenu.card_art(int(r["art"]))
-			art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			art.size = CARD
-			art.position = Vector2(PAD, PAD)
-			art.pivot_offset = CARD / 2.0
-			art.rotation_degrees = float(r.get("rot", 0.0))
-			art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var mat := ShaderMaterial.new()
-			mat.shader = _burn_shader
-			art.material = mat
-			node.add_child(art)
-			node.card = art
-			var frame := CardFrame.new(CARD, kind)
-			frame.name = "CardFrame"
-			frame.position = art.position
-			frame.pivot_offset = art.pivot_offset
-			frame.rotation_degrees = art.rotation_degrees
-			node.add_child(frame)
-			node.frame = frame
-			if kind == "unknown":
-				var q := Gilt.heading("?", 54, Color("f3dda4"), 0.0, false)
-				q.name = "UnknownGlyph"
-				q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				q.size = Vector2(CARD.x, 70)
-				q.position = Vector2(0, (CARD.y - 70.0) / 2.0)
-				q.add_theme_color_override("font_shadow_color", Color("b98af0"))
-				q.add_theme_constant_override("shadow_outline_size", 10)
-				art.add_child(q)
+			_pin_card(node, r, CARD)
 	node.home = room_centre(int(r["id"])) - node.size / 2.0
 	node.position = node.home
 	node.pivot_offset = node.size / 2.0
 	node.pressed.connect(_on_room_pressed)
 	node.hovered.connect(_on_room_hovered)
 	return node
+
+
+## The room's pinned card, `sz` on the map (owner, 9 Dec 2026, second round): one tilted node "Card" holding the
+## real card face (the CardWidget the game draws everywhere, its "big" layout scaled down to `sz`; the ? room: the
+## card back art with its "?"), the pin and tick (CardFrame) and the room's badge on the card's bottom edge, so all
+## of it tilts together. The card face takes the burn material (the room just done burns, then stays charred).
+func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
+	var kind := String(r["kind"])
+	var tilt := Control.new()
+	tilt.name = "Card"
+	tilt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tilt.size = sz
+	tilt.position = Vector2(PAD, PAD)
+	tilt.pivot_offset = sz / 2.0
+	tilt.rotation_degrees = 0.0 if kind == "boss" else float(r.get("rot", 0.0))
+	node.add_child(tilt)
+	node.tilt = tilt
+	var mat := ShaderMaterial.new()
+	mat.shader = _burn_shader
+	if kind == "unknown":
+		var art := TextureRect.new()
+		art.name = "Art"
+		art.texture = load("res://assets/art/campaign/unknown_back.webp")
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.size = sz
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mat.set_shader_parameter("size", sz)
+		art.material = mat
+		tilt.add_child(art)
+		node.card = art
+		var q := Gilt.heading("?", 54, Color("f3dda4"), 0.0, false)
+		q.name = "UnknownGlyph"
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		q.size = Vector2(sz.x, 70)
+		q.position = Vector2(0, (sz.y - 70.0) / 2.0)
+		q.add_theme_color_override("font_shadow_color", Color("b98af0"))
+		q.add_theme_constant_override("shadow_outline_size", 10)
+		art.add_child(q)
+	else:
+		var big: Vector2 = CardWidget.SIZES["big"]
+		var cw := CardWidget.new().setup(MatchView.summary_view(Series.card_summary(int(r["art"]))), "big")
+		cw.name = "BossCard" if kind == "boss" else "RoomCard"
+		cw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mat.set_shader_parameter("size", big)
+		cw.material = mat
+		# The widget keeps its own "big" size (it re-applies it and its pivot): a holder scales it to `sz`.
+		var fit := Control.new()
+		fit.name = "Fit"
+		fit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fit.scale = Vector2.ONE * (sz.x / big.x)
+		fit.add_child(cw)
+		tilt.add_child(fit)
+		node.card = cw
+	var frame := CardFrame.new(sz, kind)
+	frame.name = "CardFrame"
+	# The card face has its own border: only the ? room's art keeps the drawn outline.
+	frame.outline = kind == "unknown"
+	tilt.add_child(frame)
+	node.frame = frame
+	var b := Badge.new(String(KIND_ICON[kind]), KIND_COL[kind], BADGE)
+	b.name = "NodeBadge"
+	b.position = Vector2(sz.x / 2.0 - BADGE / 2.0, sz.y - BADGE / 2.0)
+	tilt.add_child(b)
 
 
 # ---------------------------------------------------------------- the HUD
@@ -323,13 +369,21 @@ func _hud() -> void:
 	stats.position = Vector2(1000, 30)
 	stats.size = Vector2(552, 44)
 	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats.add_child(StatPill.new("heart", "%d/%d" % [run.hp, run.max_hp], "HP", Color("e0605a")))
-	stats.add_child(StatPill.new("gem", str(run.gold), "Gold", Gilt.GOLD_L))
+	# Owner, 9 Dec 2026 (second round): the health is the current number alone, gold has the coin, and the cog
+	# sits in the same pill, so the three make one row.
+	stats.add_child(StatPill.new("heart", str(run.hp), "HP", Color("e0605a")))
+	stats.add_child(StatPill.new("coins", str(run.gold), "Gold", Gilt.GOLD_L))
 	# The main menu's top-right cog (owner, 9 Dec 2026), opening this map's own menu.
+	var cog_pill := PanelContainer.new()
+	cog_pill.name = "CogPill"
+	cog_pill.add_theme_stylebox_override("panel", StatPill.pill_style())
+	cog_pill.custom_minimum_size = Vector2(StatPill.HEIGHT, StatPill.HEIGHT)
+	cog_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cog := MenuCog.new()
 	cog.name = "MenuButton"
 	cog.handler = func(): _open_menu(cog)
-	stats.add_child(cog)
+	cog_pill.add_child(cog)
+	stats.add_child(cog_pill)
 	stage.add_child(stats)
 	var track := FloorTrack.new(run.floors(), run.floor_no())
 	track.name = "FloorTrack"
@@ -371,16 +425,20 @@ func _legend() -> Control:
 	return p
 
 
-## The map's menu (the cog's dropdown): the run's seed (a line, not a choice), Main menu and Abandon run. A second
-## press of the cog closes it.
+## The map's menu (the cog's dropdown): the run's seed (a line, not a choice), Main menu and Abandon campaign. A
+## second press of the cog closes it.
 func _open_menu(from: Control) -> GiltDropdown:
 	for c in get_children():
 		if c is GiltDropdown and (c as GiltDropdown).is_open():
 			(c as GiltDropdown).close()
 			return null
 	var dd := GiltDropdown.new([[CampaignRun.pretty_code(run.seed_code), "seed", "shuffle", "plain"],
-		["Main menu", "leave", "log-out"], ["Abandon run", "abandon", "flag"]])
+		["Main menu", "leave", "log-out"], ["Abandon campaign", "abandon", "flag"]])
 	dd.name = "MapMenu"
+	# "Abandon campaign" is longer than the dropdown's usual width: this menu is a little wider.
+	dd.panel.size.x = MENU_W
+	for row in dd.rows:
+		(row as Control).custom_minimum_size.x = MENU_W - GiltDropdown.PAD * 2.0
 	dd.chosen.connect(func(id: String):
 		if id == "leave":
 			leave_requested.emit()
@@ -536,15 +594,20 @@ func _on_room_pressed(id: int) -> void:
 
 # ---------------------------------------------------------------- parts
 
-## One room on the map. A card (art, burn shader) or a token, with its badge (over the card's foot) and brass pin;
-## it glows while it can be entered, is faded once passed, dark grey and ticked once entered. Hovering any room
-## outlines it and lifts it a little (owner, 9 Dec 2026); only a room that can be entered shows the pointing hand.
+## One room on the map. A card (the tilted "Card" node: the card face with the burn shader, the brass pin and the
+## badge on its bottom edge) or a token; while it can be entered it pulses in the game's "can act" blue (owner,
+## 9 Dec 2026, second round: CardOverlays.ready_glow, one clean glow), it is faded once passed, dark grey and ticked
+## once entered. Hovering any room lifts it a little and outlines it (owner, 9 Dec 2026; a room that can be entered
+## keeps its blue glow instead of the outline); only a room that can be entered shows the pointing hand.
 class MapRoom extends Control:
 	signal pressed(id: int)
 	signal hovered(id: int, on: bool)
 	var id := -1
 	var kind := ""
 	var token := false
+	## The tilted card node (null for a token): the card face, its frame and its badge are its children.
+	var tilt: Control
+	## The card face taking the burn material (a CardWidget, or the ? room's art).
 	var card: Control
 	var frame: CardFrame
 	var reachable := false
@@ -556,8 +619,6 @@ class MapRoom extends Control:
 	## 0..1: how far the hover look (outline, lift, grow) has eased in.
 	var _hover_k := 0.0
 	var _hover_tw: Tween
-	var _glow := 0.0
-	var _glow_tw: Tween
 
 	func _init(p_id: int, p_kind: String, sz: Vector2) -> void:
 		id = p_id
@@ -570,14 +631,12 @@ class MapRoom extends Control:
 		mouse_exited.connect(set_hover.bind(false))
 
 	func _ready() -> void:
-		var c := CampaignMapScreen
-		var b := Badge.new(String(c.KIND_ICON[kind]), c.KIND_COL[kind], c.BADGE)
-		b.name = "NodeBadge"
-		# Over the card's foot (owner, 9 Dec 2026: "overlap the bottom of the card, not sit below it").
-		var foot := c.PAD + (c.BOSS_CARD.y if kind == "boss" else c.CARD.y)
-		b.position = Vector2(size.x / 2.0 - c.BADGE / 2.0, foot - c.BADGE / 2.0 - 4.0)
-		b.visible = not token
-		add_child(b)
+		set_process(reachable)
+
+	## The blue glow breathes (CardOverlays.ready_pulse, steady under reduced motion): redrawn each frame while
+	## the room can be entered.
+	func _process(_d: float) -> void:
+		queue_redraw()
 
 	## True while the pointer is over the room.
 	func hovering() -> bool:
@@ -618,17 +677,7 @@ class MapRoom extends Control:
 		if frame != null:
 			frame.ticked = visited
 			frame.queue_redraw()
-		if kind == "boss" and card != null:
-			card.modulate = Color(0.45, 0.45, 0.45) if visited else Color.WHITE
-		if _glow_tw != null:
-			_glow_tw.kill()
-		_glow = 0.0
-		if reachable and is_inside_tree() and not UIStyle.reduce_motion:
-			_glow_tw = create_tween().set_loops()
-			_glow_tw.tween_method(func(v): _glow = v; queue_redraw(), 0.35, 1.0, 0.9).set_trans(Tween.TRANS_SINE)
-			_glow_tw.tween_method(func(v): _glow = v; queue_redraw(), 1.0, 0.35, 0.9).set_trans(Tween.TRANS_SINE)
-		elif reachable:
-			_glow = 0.8
+		set_process(reachable and not UIStyle.reduce_motion)
 		queue_redraw()
 
 	## The room just done catches fire and is left charred grey (`secs`), with a few embers.
@@ -667,6 +716,14 @@ class MapRoom extends Control:
 		tw.tween_interval(1.0)
 		tw.tween_callback(embers.queue_free)
 
+	## The game's "can act" glow (UIStyle.READY, breathing with CardOverlays.ready_pulse) round a card `sz` (corner
+	## `rad`) centred at `at`, tilted `rot`: drawn REACH_GLOW_K bolder. Leaves the draw transform as it found it.
+	func _reach_glow(at: Vector2, rot: float, sz: Vector2, rad: float) -> void:
+		var k := CampaignMapScreen.REACH_GLOW_K
+		draw_set_transform(at, rot, Vector2(k, k))
+		CardOverlays.ready_glow(self, Rect2(-sz / (2.0 * k), sz / k), rad / k, 1.0, CardOverlays.ready_pulse())
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 	func _gui_input(e: InputEvent) -> void:
 		# On release, so a press that turns into a drag of the map enters no room (the screen knows it dragged).
 		if reachable and e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -678,12 +735,9 @@ class MapRoom extends Control:
 		if token:
 			var cc := size / 2.0
 			var r := c.TOKEN / 2.0
-			if _glow > 0.0:
-				for k in 4:
-					draw_circle(cc, r + 6.0 + k * 3.0, Color(c.REACH_HALO, 0.12 * _glow), true, -1.0, true)
-				draw_arc(cc, r + 9.0, 0.0, TAU, 64, Color(c.REACH_RIM, 0.45 * _glow), 2.0, true)
-				draw_arc(cc, r + 4.0, 0.0, TAU, 64, Color(c.REACH_RIM, _glow), 4.0, true)
-			if _hover_k > 0.0:
+			if reachable:
+				_reach_glow(cc, 0.0, Vector2(r, r) * 2.0, r)
+			if _hover_k > 0.0 and not reachable:
 				draw_arc(cc, r + 8.5, 0.0, TAU, 64, Color(0.1, 0.06, 0.03, 0.7 * _hover_k), 2.0, true)
 				draw_arc(cc, r + 6.0, 0.0, TAU, 64, Color(c.HOVER_LINE, _hover_k), 3.0, true)
 			draw_circle(cc + Vector2(2, 6), r, Color(0, 0, 0, 0.55), true, -1.0, true)
@@ -699,20 +753,18 @@ class MapRoom extends Control:
 				draw_texture_rect(ic, Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false, Color("fff1dc") if not visited else Color("bdb5ae"))
 			return
 		var sz: Vector2 = c.BOSS_CARD if kind == "boss" else c.CARD
-		var rot := 0.0
-		if kind != "boss" and card != null:
-			rot = deg_to_rad((card as Control).rotation_degrees)
+		var rot := deg_to_rad(tilt.rotation_degrees) if tilt != null else 0.0
 		# Drawn about the card's centre, tilted like it.
 		draw_set_transform(Vector2(c.PAD, c.PAD) + sz / 2.0, rot, Vector2.ONE)
 		var local := Rect2(-sz / 2.0, sz)
-		if _glow > 0.0:
-			# The reachable rooms: a soft dark halo and a pulsing gold rim (it reads on the light parchment).
-			for k in 4:
-				GiltDraw.box(self, local.grow(6.0 + k * 3.0), Color(c.REACH_HALO, 0.12 * _glow), Color.TRANSPARENT, 6.0 + k * 3.0)
-			GiltDraw.box(self, local.grow(9.0), Color.TRANSPARENT, Color(c.REACH_RIM, 0.45 * _glow), 10.0, 2.0)
-			GiltDraw.box(self, local.grow(4.0), Color.TRANSPARENT, Color(c.REACH_RIM, _glow), 7.0, 4.0)
-		GiltDraw.box(self, Rect2(local.position + Vector2(3, 8), local.size), Color(0, 0, 0, 0.6), Color.TRANSPARENT, 4.0)
-		if _hover_k > 0.0:
+		var rad := GiltCardFace.radius_for(sz.x) if kind != "unknown" else 4.0
+		GiltDraw.box(self, Rect2(local.position + Vector2(3, 8), local.size), Color(0, 0, 0, 0.6), Color.TRANSPARENT, rad)
+		if reachable:
+			_reach_glow(Vector2(c.PAD, c.PAD) + sz / 2.0, rot, sz, rad)
+			draw_set_transform(Vector2(c.PAD, c.PAD) + sz / 2.0, rot, Vector2.ONE)
+		# A room that can be entered keeps its blue glow alone under the pointer (the lift and grow are the cue),
+		# so the two never stack into a double border.
+		if _hover_k > 0.0 and not reachable:
 			GiltDraw.box(self, local.grow(8.0), Color.TRANSPARENT, Color(0.1, 0.06, 0.03, 0.7 * _hover_k), 10.0, 2.0)
 			GiltDraw.box(self, local.grow(5.5), Color.TRANSPARENT, Color(c.HOVER_LINE, _hover_k), 8.0, 3.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -878,19 +930,27 @@ class MapMarker extends Control:
 				draw_texture_rect(ic, Rect2(c - Vector2(13, 13), Vector2(26, 26)), false, Gilt.GOLD_L)
 
 
-## A HUD pill (design "Stat HP" / "Stat Gold"): icon, figure and a small italic unit.
+## A HUD pill (design "Stat HP" / "Stat Gold"): icon and figure. Owner, 9 Dec 2026 (second round): the cog sits
+## in the same pill (pill_style). The units ("HP", "Gold") are not shown: the heart and the coin say it (UI text
+## rule); `unit` names the pill (StatHP, StatGold).
 class StatPill extends PanelContainer:
-	func _init(icon: String, value: String, unit: String, col: Color) -> void:
-		name = "Stat" + unit
+	const HEIGHT := 44.0
+
+	## The pill's look: dark fill, a thin gold line, round ends.
+	static func pill_style() -> StyleBoxFlat:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color("100d0bee")
 		sb.border_color = Color("c9a15e66")
 		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(22)
+		sb.set_corner_radius_all(int(HEIGHT / 2.0))
 		sb.content_margin_left = 14
 		sb.content_margin_right = 14
-		add_theme_stylebox_override("panel", sb)
-		custom_minimum_size = Vector2(0, 44)
+		return sb
+
+	func _init(icon: String, value: String, unit: String, col: Color) -> void:
+		name = "Stat" + unit
+		add_theme_stylebox_override("panel", pill_style())
+		custom_minimum_size = Vector2(0, HEIGHT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 9)
@@ -903,9 +963,6 @@ class StatPill extends PanelContainer:
 		v.name = "Value"
 		v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(v)
-		var u := Gilt.body(unit, 12, Color("6e6353"))
-		u.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		h.add_child(u)
 
 
 ## The floor track under the title (design "Floor Track"): a diamond per floor, the current one larger, the floors
@@ -1002,7 +1059,7 @@ class EncounterPreview extends PanelContainer:
 			c.queue_free()
 		var gold := int((run.cfg.get("gold", {}) as Dictionary).get(kind, 0))
 		if gold > 0:
-			_chips.add_child(_chip("gem", str(gold)))
+			_chips.add_child(_chip("coins", str(gold)))
 		match kind:
 			"combat", "elite":
 				_chips.add_child(_chip("layers", "A card"))

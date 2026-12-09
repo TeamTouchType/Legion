@@ -113,7 +113,9 @@ const FIELD_HAND_MARGIN := 8.0
 ## E2 (owner, 7 Dec 2026): cards a bit taller, 2:3: both keep their widths (152.8 x 216 and 110 x 155.5 before).
 const HAND_CARD := Vector2(152.8, 229.2)
 const HAND_REST := Vector2(110, 165)
-const HAND_SPREAD := 92.0
+## Owner, 9 Dec 2026: the resting cards overlap only slightly (6 px of the 110 px card; 92 before, which hid the
+## DEF shield under the next card); a hand too big to fit is squeezed (GameHandView.rest_step).
+const HAND_SPREAD := 104.0
 const HAND_ROT := 2.0
 const HAND_ARC := 5.0
 const HAND_BOTTOM := 8.0

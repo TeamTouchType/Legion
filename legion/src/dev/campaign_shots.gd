@@ -63,7 +63,7 @@ func run() -> void:
 	await _shot("c01b_map_hover.png")
 	near.mouse_exited.emit()
 	far.mouse_exited.emit()
-	# The map's menu (the cog): the seed, Main menu, Abandon run.
+	# The map's menu (the cog, in its pill): the seed, Main menu, Abandon campaign.
 	m1._open_menu(m1.find_child("MenuButton", true, false))
 	await _wait(0.4)
 	await _shot("c01c_map_menu.png")

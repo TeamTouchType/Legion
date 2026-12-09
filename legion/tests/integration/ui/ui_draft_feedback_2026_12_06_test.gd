@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Owner feedback of 6 Dec 2026 on the pre-series draft (design/ui-feedback-2026-12-06.md P1-P19) through a
 ## real local draft series on the match screen: the "Draft" title and the cog (P1, P16), no eyebrows (P2), a
-## click claims (P8), Change basic units only from Your Deck (P9), the bonus offer only from Your Deck with
+## click claims (P8), the basic unit picker inline once the draft is done (P9; owner, 9 Dec 2026), the bonus offer only from Your Deck with
 ## Back (P10), Your draft as small cards (P5), no scores before the first game but on the rewards (P6), Your
 ## Deck's groups (P17), and the locked-in wait's whole deck (P18).
 ## Story: design/ui-feedback-2026-12-06.md P1-P19.
@@ -192,44 +192,31 @@ func test_p6_no_score_on_the_draft_but_scores_on_the_rewards() -> void:
 
 # ---------------------------------------------------------------- P9 / P10 / P17
 
-func test_p9_change_basic_units_only_from_your_deck() -> void:
+func test_p9_basic_unit_picker_shows_inline_once_the_draft_is_done() -> void:
 	# Arrange
 	var r := await _screen()
 	var host: LocalHost = r[0]
 	var gs: GameScreen = r[1]
 	assert_object(_find(gs, "BasicChip")).is_null()
-	assert_object(_find(gs, "BasicChange")).is_null()
+	assert_object(_find(gs, "BasicUnitPicker")).is_null()
+	# Act
 	await _complete(host, gs)
+	# Assert: owner, 9 Dec 2026 - the picker straight away, no basic unit chosen yet, Confirm deck held; no Choose,
+	# Change or Back step.
 	assert_object(_find(gs, "BasicChip")).is_null()
-	# Owner, 8 Dec 2026: no basic unit is chosen yet - an empty slot and Choose, no Change, and the deck
-	# cannot be confirmed.
-	assert_object(_find(gs, "BasicSlot")).is_not_null()
-	assert_object(_find(gs, "ChangeBasicComplete")).is_null()
+	assert_object(_find(gs, "BasicUnitPicker")).is_not_null()
+	for n in ["ChooseBasic", "ChangeBasicComplete", "BasicChange", "BasicBack"]:
+		assert_object(_find(gs, n)).is_null()
 	assert_bool((_find(gs, "ConfirmSelections") as BaseButton).disabled).is_true()
-	# Act: Your Deck's Choose
-	(_find(gs, "ChooseBasic") as BaseButton).pressed.emit()
-	await await_idle_frame()
-	# Assert: Choose a basic unit, with Back to Your Deck
-	assert_object(_find(gs, "BasicChange")).is_not_null()
-	assert_str((_find(gs, "BasicChange") as GiltButton).text).is_equal("Choose")
-	(_find(gs, "BasicBack") as BaseButton).pressed.emit()
-	await await_idle_frame()
-	assert_object(_find(gs, "DraftComplete")).is_not_null()
-	# Arrange: a basic unit is chosen.
+	# Arrange: a basic unit is chosen at the host (as before a reload).
 	host.handle(0, DraftHelper.default_basic_cmd())
 	for i in 3:
 		await await_idle_frame()
 	gs.overlays.refresh()
+	# Assert: the picker shows it, Confirm deck is free
+	var picker := _find(gs, "BasicUnitPicker") as BasicUnitPicker
+	assert_int(int(picker.chosen().get("id", -1))).is_equal(Series.default_basic())
 	assert_bool((_find(gs, "ConfirmSelections") as BaseButton).disabled).is_false()
-	# Act: Your Deck's Change
-	(_find(gs, "ChangeBasicComplete") as BaseButton).pressed.emit()
-	await await_idle_frame()
-	# Assert: Change basic units, with Back to Your Deck
-	assert_object(_find(gs, "BasicChange")).is_not_null()
-	assert_str((_find(gs, "BasicChange") as GiltButton).text).is_equal("Change")
-	(_find(gs, "BasicBack") as BaseButton).pressed.emit()
-	await await_idle_frame()
-	assert_object(_find(gs, "DraftComplete")).is_not_null()
 
 
 func test_p10_bonus_offer_opens_from_your_deck_and_back_returns() -> void:
@@ -246,7 +233,7 @@ func test_p10_bonus_offer_opens_from_your_deck_and_back_returns() -> void:
 	# Act: Add bonus card
 	(_find(gs, "AddBonus") as BaseButton).pressed.emit()
 	await await_idle_frame()
-	# Assert: the offer, with Back (no Skip) styled as Change basic units' Back
+	# Assert: the offer, with Back (no Skip)
 	assert_object(_find(gs, "BonusOffer")).is_not_null()
 	assert_object(_find(gs, "SkipBonus")).is_null()
 	var back := _find(gs, "BonusBack") as GiltButton

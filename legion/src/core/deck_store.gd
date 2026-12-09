@@ -26,6 +26,9 @@ extends RefCounted
 ## TEST_PATH instead, so a test can never overwrite or delete the player's real decks. Parallel
 ## test runs used to back up and restore the real file and could lose it.
 static var PATH := _default_path()
+## Bumped by every write of the decks file; CloudProfile (src/net) watches it to back the decks up
+## (docs/cloud-profiles.md).
+static var revision: int = 0
 const PLAYER_PATH := "user://decks.json"
 const TEST_PATH := "user://test_decks.json"
 
@@ -210,6 +213,7 @@ static func _write(decks: Array) -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(decks, " "))
+	revision += 1
 
 
 ## Counts for display: {main, extra} given a deck's card ids.

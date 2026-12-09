@@ -1,10 +1,14 @@
 class_name GameMenu
 extends RefCounted
-## Top strip of the match screen (connection state, a campaign run's seed, Chat and the icon Menu button beside
-## the opponent's plate), the in-game menu (the series score, Settings, View lobby / Stop watching, then the red
-## group: Return to menu, Concede game or Quit campaign, Quit to desktop), the interface settings popup and the
-## confirmation dialogs for leaving, conceding or abandoning a run (`leave_plan`; the table of every situation is
-## design/ui-feedback-2026-12-09-menus.md).
+## Top strip of the match screen (connection state, Chat and the cog Menu button beside the opponent's plate), the
+## in-game menu (the series score, a campaign run's seed, Settings, View lobby / Stop watching, Return to menu and
+## Quit to desktop, then the red group under a divider: whatever forfeits, Abandon campaign last), the interface
+## settings popup and the confirmation dialogs for leaving, conceding or abandoning a campaign (`leave_plan`; the
+## table of every situation is design/ui-feedback-2026-12-09-menus.md).
+##
+## Owner, 9 Dec 2026 (second pass): colour by consequence. Return to menu and Quit to desktop are plain rows at the
+## top when leaving loses nothing or saves (`leave_is_safe`), and join the red group only when leaving forfeits a
+## duel or abandons a series or a campaign.
 ##
 ## Owner, 9 Dec 2026: the menu wears the look of the main menu's cog dropdown and the campaign map's menu
 ## (GiltDropdown: the dark grained panel, the gold notch under its button, Lucide icon + Cinzel rows lit by the
@@ -12,7 +16,8 @@ extends RefCounted
 
 const SETTINGS_W := 400.0
 ## Gilt field (owner 5 Dec 2026; field.png "Top Tools"): the Menu button is a 38 px square Gilt tool with the
-## Lucide menu icon, the rules book (appendix) left of it, 8 px apart, ending just left of the sidebar.
+## Lucide settings cog (owner, 9 Dec 2026: was the three-line menu icon), the rules book (appendix) left of it, 8 px
+## apart, ending just left of the sidebar.
 const MENU_BUTTON := Vector2(FieldGeo.TOOL, FieldGeo.TOOL)
 ## P batch B6 (owner, 18 Nov): Chat beside it is an icon button of the same size (was a 96 px text button).
 const CHAT_BUTTON := MENU_BUTTON
@@ -28,13 +33,16 @@ const SETTINGS_VEIL := Color(0, 0, 0, 0.55)
 ## In-game menu opening (design review #14): it grows out of the Menu button corner.
 const MENU_OPEN_SCALE := 0.94
 const MENU_OPEN_DROP := 8.0
-## The in-game menu's rows in order: [key, label, icon]. The keys from "return" on are the red group (owner,
-## 9 Dec 2026: in a duel each of them forfeits; they sit together at the bottom, under a divider).
+## The Menu button's icon (Lucide "settings", the cog of the main menu and the campaign map).
+const MENU_ICON := "settings"
+## The in-game menu's rows: [key, label, icon]. Their order on screen is `row_order` (it depends on the situation).
 const MENU_ITEMS := [["settings", "Settings", "settings"], ["spectators", "View lobby", "users"],
 	["stop", "Stop watching", "eye-off"], ["return", "Return to menu", "log-out"], ["concede", "Concede game", "flag"],
-	["abandon", "Quit campaign", "flag"], ["quit", "Quit to desktop", "x"]]
-## In-game menu items in the Danger family (ember red), the bottom group.
-const DANGER_ITEMS := ["return", "concede", "abandon", "quit"]
+	["quit", "Quit to desktop", "x"], ["abandon", "Abandon campaign", "flag"]]
+## Rows that are always red (each forfeits or ends something); Return to menu and Quit to desktop are red only when
+## leaving does (LEAVE_ITEMS, `leave_is_safe`).
+const DANGER_ITEMS := ["concede", "abandon"]
+const LEAVE_ITEMS := ["return", "quit"]
 ## Inset of the menu panel around its rows (GiltDropdown.PAD).
 const MENU_PAD := GiltDropdown.PAD
 ## Gap between the Menu button strip and the popups under it.
@@ -52,9 +60,11 @@ var game_menu: GiltPanel
 var menu_body: VBoxContainer
 ## The gold diamond on the menu's top edge, under the button it hangs from.
 var notch: GiltDiamond
-## Campaign (owner, 9 Dec 2026): the run's seed in the top strip (the seed icon and the code); hidden elsewhere.
-var seed_chip: HBoxContainer
-var seed_label: Label
+## Campaign (owner, 9 Dec 2026): the run's seed as the menu's first line (the seed icon and the code, not a choice,
+## as in the campaign map's cog menu); hidden elsewhere.
+var seed_row: GiltDropdown.Row
+## The divider above the red group (hidden when nothing is red).
+var danger_divider: GiltRule
 ## The settings popup.
 var settings_popup: PanelContainer
 ## The in-game menu's rows (GiltDropdown.Row) by key (MENU_ITEMS: settings, spectators, stop, return, concede,
@@ -113,12 +123,11 @@ func build_top_strip() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gap)
-	_build_seed(row)
 	conn_label = Gilt.eyebrow("", 14, Gilt.BAD, 1.0)
 	conn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(conn_label)
-	# M9 (owner, 9 Nov): an icon button, no "Menu" text (the tooltip names it).
-	var menu_b := FieldButton.tool("menu")
+	# M9 (owner, 9 Nov): an icon button, no "Menu" text (the tooltip names it); a cog (owner, 9 Dec 2026).
+	var menu_b := FieldButton.tool(MENU_ICON)
 	menu_b.name = "MenuButton"
 	menu_b.custom_minimum_size = MENU_BUTTON
 	menu_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -135,49 +144,19 @@ func build_top_strip() -> void:
 	gs.spectate.build(row, gs.chat.button)
 
 
-## Campaign (owner, 9 Dec 2026): the run's seed, top right beside the tools: the seed icon (shuffle, as on the run's
-## end page) and the code as the map shows it ("ABCD-EFGH"). Hidden outside a campaign.
-func _build_seed(row: HBoxContainer) -> void:
-	seed_chip = HBoxContainer.new()
-	seed_chip.name = "RunSeed"
-	seed_chip.visible = false
-	seed_chip.add_theme_constant_override("separation", 7)
-	seed_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	seed_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := TextureRect.new()
-	ic.name = "SeedIcon"
-	ic.texture = Gilt.icon("shuffle")
-	ic.custom_minimum_size = Vector2(15, 15)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ic.modulate = Gilt.GOLD
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seed_chip.add_child(ic)
-	seed_label = Gilt.eyebrow("", 14, Gilt.GOLD, 3.0)
-	seed_label.name = "SeedCode"
-	seed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	seed_chip.add_child(seed_label)
-	var pad := Control.new()   # a little more air before the tool buttons than between them
-	pad.custom_minimum_size = Vector2(10, 0)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seed_chip.add_child(pad)
-	row.add_child(seed_chip)
-
-
 ## The seed code of the campaign run this screen plays ("" outside a campaign).
 static func run_seed(view: Dictionary) -> String:
 	var c = view.get("campaign", {})
 	return String((c as Dictionary).get("seed", "")) if c is Dictionary else ""
 
 
-## Shows the run's seed in the top strip in a campaign room.
+## Shows the run's seed as the menu's first line in a campaign room.
 func _refresh_seed() -> void:
-	if seed_chip == null:
+	if seed_row == null:
 		return
 	var code := run_seed(gs.view)
-	seed_label.text = CampaignRun.pretty_code(code)
-	seed_chip.visible = code != ""
+	seed_row.label = CampaignRun.pretty_code(code)
+	seed_row.visible = code != ""
 
 
 ## J15 (owner, 22 Oct): while the series modal is up the top strip (Menu, Chat, spectator badge) draws
@@ -199,10 +178,9 @@ func over_top_button(at: Vector2) -> bool:
 
 ## Builds the in-game menu and the settings popup (hidden).
 func build_popups() -> void:
-	# In-game menu (Menu button / Esc): Settings (View lobby, Stop watching), then the red group under a divider.
-	# Owner, 9 Dec 2026: the cog dropdown's look (GiltDropdown) and, in every mode, Return to menu, Concede game
-	# (Quit campaign in a campaign) and Quit to desktop together in the Danger family. J13 (owner, 22 Oct):
-	# Concede game comes below Return to menu.
+	# In-game menu (Menu button / Esc): the seed (campaign), Settings (View lobby, Stop watching), then the red group
+	# under a divider. Owner, 9 Dec 2026: the cog dropdown's look (GiltDropdown); a row is red only when using it
+	# forfeits or abandons something (row_order). J13 (owner, 22 Oct): Concede game comes below Return to menu.
 	# L13 (owner, 5 Nov): a click anywhere off the open menu closes it (with its close cue and
 	# motion). A transparent catcher under the menu takes that click, so it never reaches the board.
 	# M1 (owner, 9 Nov): GUI input picks controls by tree order, not z_index, so the catcher must come
@@ -240,8 +218,15 @@ func build_popups() -> void:
 	notch.name = "Notch"
 	panel.add_child(notch, false, Node.INTERNAL_MODE_FRONT)   # outside the panel's layout
 	_build_series(menu_body)
-	# A2: "View lobby" for online players, "Stop watching" instead of returning for a spectator; "Quit campaign"
-	# instead of "Concede game" in a campaign (refresh_items shows the right set for the current view).
+	seed_row = GiltDropdown.Row.new("", "seed", "shuffle", false)   # a line, not a choice (the map's cog menu)
+	seed_row.name = "Menu_seed"
+	seed_row.visible = false
+	menu_body.add_child(seed_row)
+	danger_divider = GiltRule.new(true, true, 7.0)
+	danger_divider.name = "DangerDivider"
+	menu_body.add_child(danger_divider)
+	# A2: "View lobby" for online players, "Stop watching" instead of returning for a spectator; "Abandon campaign"
+	# instead of "Concede game" in a campaign (refresh_items shows the right set for the current view, in order).
 	var acts := {"settings": func(): game_menu.visible = false; _show_popup(settings_popup),
 		"spectators": func(): game_menu.visible = false; gs.spectate.toggle_list(),
 		"stop": func(): confirm_forfeit(false),
@@ -251,10 +236,6 @@ func build_popups() -> void:
 		"quit": func(): confirm_forfeit(true)}
 	for it in MENU_ITEMS:
 		var key := String(it[0])
-		if key == DANGER_ITEMS[0]:
-			var rule := GiltRule.new(true, true, 7.0)
-			rule.name = "DangerDivider"
-			menu_body.add_child(rule)
 		var row := GiltDropdown.Row.new(String(it[1]), key, String(it[2]))
 		row.name = "Menu_" + key
 		row.danger = key in DANGER_ITEMS
@@ -419,10 +400,11 @@ func update_conn() -> void:
 	refresh_items()
 
 
-## Shows the in-game menu rows that fit this screen: a spectator gets Settings, Stop watching and Quit;
-## everyone online also gets View lobby (J22, with the spectator count). Concede game shows only while a game is
+## Shows the in-game menu rows that fit this screen, in `row_order`: a spectator gets Settings, Stop watching and
+## Quit; everyone online also gets View lobby (J22, with the spectator count). Concede game shows only while a game is
 ## being played (between duels there is nothing to concede; the host would refuse it), never in the tutorial (it
-## refuses it) nor in a campaign, where Quit campaign (abandon the run) takes its place at every stage.
+## refuses it) nor in a campaign, where Abandon campaign takes its place at every stage, always the last row.
+## Return to menu and Quit to desktop are red, below the divider, only when leaving forfeits (`leave_is_safe`).
 func refresh_items() -> void:
 	_refresh_seed()
 	if items.is_empty():
@@ -437,12 +419,45 @@ func refresh_items() -> void:
 	item("abandon").visible = camp and not spec
 	item("return").visible = not spec
 	item("stop").visible = spec
-	# One width for every row: the widest label (View lobby with its count), at least the dropdown's.
+	var safe := leave_is_safe(gs.view, spec)
+	for k in LEAVE_ITEMS:
+		item(k).danger = not safe
+	var order := row_order(safe)
+	var at := series_box.get_index() + 1
+	for node in [seed_row] + (order[0] as Array).map(func(k): return item(k)) + [danger_divider] \
+			+ (order[1] as Array).map(func(k): return item(k)):
+		if (node as Node).get_index() != at:
+			menu_body.move_child(node, at)
+		at += 1
+	danger_divider.visible = (order[1] as Array).any(func(k): return item(k).visible)
+	# One width for every row: the widest label (View lobby with its count, the seed), at least the dropdown's.
 	var w := GiltDropdown.WIDTH - 2.0 * MENU_PAD
-	for k in items:
-		w = maxf(w, item(k).content_width())
-	for k in items:
-		item(k).custom_minimum_size.x = w
+	for r in [seed_row] + items.values():
+		w = maxf(w, (r as GiltDropdown.Row).content_width())
+	for r in [seed_row] + items.values():
+		(r as GiltDropdown.Row).custom_minimum_size.x = w
+
+
+## The menu's rows top to bottom as [plain keys, red keys] (owner, 9 Dec 2026: colour by consequence). `safe` (see
+## `leave_is_safe`): Return to menu and Quit to desktop sit with Settings; otherwise they lead the red group, around
+## Concede game (J13). Abandon campaign is always last.
+static func row_order(safe: bool) -> Array:
+	var top := ["settings", "spectators", "stop"]
+	if safe:
+		return [top + LEAVE_ITEMS, ["concede", "abandon"]]
+	return [top, ["return", "concede", "quit", "abandon"]]
+
+
+## True when Return to menu / Quit to desktop lose nothing here: they leave at once or offer a save (leave_plan has
+## no choice, or one that keeps the series or the run). False when every way out forfeits or abandons.
+static func leave_is_safe(view: Dictionary, spectator: bool = false) -> bool:
+	var plan := leave_plan(view, false, spectator)
+	if plan.is_empty():
+		return true
+	for c in plan["choices"]:
+		if String(c[1]) in SAFE_ACTIONS:
+			return true
+	return false
 
 
 ## The menu row `key` (MENU_ITEMS).
@@ -509,7 +524,8 @@ func toggle() -> void:
 func nav_key(k: int) -> bool:
 	if not game_menu.visible or _closing:
 		return false
-	var shown: Array = MENU_ITEMS.map(func(it): return item(String(it[0]))).filter(func(r): return r.visible)
+	var shown: Array = menu_body.get_children().filter(func(c):
+		return c is GiltDropdown.Row and (c as GiltDropdown.Row).visible and (c as GiltDropdown.Row).active)
 	if shown.is_empty():
 		return false
 	var at := shown.find(gs.get_viewport().gui_get_focus_owner())
@@ -719,16 +735,17 @@ func _grow_from_button() -> void:
 ## when the screen is left at once (nothing is lost: a spectator, the tutorial, a finished series, a host that is
 ## gone), else {"title", "text", "tag", "choices": [[label, action, style], ...]}, the cancel last. Actions:
 ## "suspend" (save the series and leave), "forfeit" (forfeit the series and leave), "leave" (leave, nothing sent),
+## "save_room" (a campaign room's rewards end as they stand, the run takes the room and is saved, then leave),
 ## "abandon_run" (delete the campaign run's save and leave), "" (close the dialog). Styles: "danger" for a forfeit
-## or anything that loses progress, "primary" for the safe save, "" for Keep playing.
+## or anything that loses progress, "primary" for a save, "" for Keep playing.
 ##   - A duel: leaving forfeits the series (the game in a single game). No save point mid-duel.
 ##   - The deck choice or draft: no game played yet, leaving abandons the series.
 ##   - Between duels (rewards, who goes first): Save (resumable from Saved Series; online the host keeps the save)
 ##     or Forfeit.
-##   - Campaign: the run is saved on the map before each room and a room is never saved (SeriesStore skips
-##     campaign series), so leaving a fight, its rewards or a rest returns the run to the map, before that room
-##     (the room is played again, the fight's win and rewards are not kept). The run is also saved before its
-##     opening draft (owner, 9 Dec 2026), so leaving the draft resumes it there, with the same offers.
+##   - Campaign (owner, 9 Dec 2026): leaving a duel forfeits it, and so the run (its save is deleted, as Abandon
+##     campaign): no retrying a fight from the map. The opening draft is saved before it starts (the run resumes
+##     there, same offers). A won fight's rewards and a rest end with what was bought: the room counts as done,
+##     the gold left is kept and the run is saved on the map after it.
 static func leave_plan(view: Dictionary, quit: bool, spectator: bool = false) -> Dictionary:
 	var verb := "quit" if quit else "leave"
 	var stage := String(view.get("stage", ""))
@@ -737,10 +754,13 @@ static func leave_plan(view: Dictionary, quit: bool, spectator: bool = false) ->
 		return {}
 	var keep := ["Keep playing", "", ""]
 	if is_campaign(view):
+		if stage == Series.STAGE_GAME:
+			return {"title": ABANDON_RUN_TITLE, "text": "", "tag": "Campaign",
+				"choices": [["Abandon and %s" % verb, "abandon_run", "danger"], keep]}
 		var kind := String((view.get("campaign", {}) as Dictionary).get("kind", ""))
-		var text := RUN_RESUMES_DRAFT if kind == "draft" else RUN_RESUMES % ("rest" if kind == "rest" else "fight")
-		return {"title": "Quit to desktop?" if quit else "Return to menu?", "text": text, "tag": "Campaign",
-			"choices": [[verb.capitalize(), "leave", "danger"], keep]}
+		var draft := kind == "draft" or stage == Series.STAGE_DECKS
+		return {"title": "Quit to desktop?" if quit else "Return to menu?", "text": DRAFT_RESTARTS if draft else "",
+			"tag": "Campaign", "choices": [["Save and %s" % verb, "leave" if draft else "save_room", "primary"], keep]}
 	var what := "series" if int(view.get("best_of", 1)) > 1 else "game"
 	if stage == Series.STAGE_DECKS:   # no game played yet (deck choice / draft)
 		return {"title": "Abandon the %s?" % what, "text": "", "tag": "Leave game",
@@ -754,12 +774,13 @@ static func leave_plan(view: Dictionary, quit: bool, spectator: bool = false) ->
 		"choices": [["Forfeit and %s" % verb, "forfeit", "danger"], keep]}
 
 
-## Title of every dialog that ends a campaign run (as the map's Abandon run).
-const ABANDON_RUN_TITLE := "Abandon run?"
-## The one line of a campaign room's leave dialog: what leaving keeps and loses (%s: "fight" or "rest").
-const RUN_RESUMES := "The run resumes on the map, before this %s."
-## The line of the opening draft's leave dialog (the run is saved before the draft; its seed gives the same offers).
-const RUN_RESUMES_DRAFT := "The run resumes at its opening draft."
+## Title of every dialog that ends a campaign run (as the map's Abandon campaign; owner, 9 Dec 2026).
+const ABANDON_RUN_TITLE := "Abandon campaign?"
+## The one line of the opening draft's leave dialog: the run is saved before the draft, so the picks made are not
+## kept (its seed gives the same offers again).
+const DRAFT_RESTARTS := "The draft starts over."
+## leave_plan actions that keep the series or the run (leave_is_safe).
+const SAFE_ACTIONS := ["suspend", "leave", "save_room"]
 
 
 ## Asks before leaving (leave_plan), then leaves the way the choice says.
@@ -785,11 +806,13 @@ func _action(act: String, quit: bool) -> Callable:
 		return func(): _leave(quit, "")
 	if act == "abandon_run":
 		return func(): _abandon_run(quit)
+	if act == "save_room":
+		return func(): _leave(quit, "leave_room")
 	return Callable()
 
 
-## Campaign: Quit campaign asks first (red), then ends the run: its save is deleted (as the map's Abandon run)
-## and the game goes back to the main menu.
+## Campaign: Abandon campaign asks first (red), then ends the run: its save is deleted (as the map's Abandon) and
+## the game goes back to the main menu.
 func confirm_abandon_run() -> void:
 	game_menu.visible = false
 	_choices(ABANDON_RUN_TITLE, "", [ConfirmDialog.choice("Abandon", func(): _abandon_run(false), "danger"),
@@ -812,7 +835,8 @@ func _save_and_leave(quit: bool) -> void:
 		confirm_forfeit(quit)
 
 
-## Leaves the screen after sending `cmd` ("suspend": saved, "forfeit_series", or "" for nothing).
+## Leaves the screen after sending `cmd` ("suspend": saved, "forfeit_series", "leave_room": a campaign room's
+## rewards end and the run is saved with the room done (main.gd _watch_room, at once), or "" for nothing).
 func _leave(quit: bool, cmd: String) -> void:
 	if cmd != "":
 		gs.send({"t": cmd})
@@ -878,34 +902,6 @@ static func concede_text(view: Dictionary) -> String:
 	var scores: Array = view.get("scores", [0, 0])
 	var opp := 1 - int(view.get("you", 0))
 	return "The series goes on." if int(scores[opp]) + 1 < floori(best / 2.0) + 1 else ""
-
-
-## M9 (owner, 9 Nov): the Menu button's icon: three rounded gold bars in the house style, with a soft
-## dark under-stroke; brighter while the button is hovered. Click-through.
-class MenuGlyph extends Control:
-	## Bar length and thickness, and the step between bars, as shares of the glyph's size.
-	const BAR_W := 0.46
-	const BAR_H := 0.072
-	const BAR_STEP := 0.17
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	func _draw() -> void:
-		var b := get_parent() as BaseButton
-		var lit := b != null and b.is_hovered()
-		var col := UIStyle.GOLD_HI if lit else UIStyle.GOLD
-		var s := minf(size.x, size.y)
-		var c := size / 2.0
-		var half := s * BAR_W / 2.0
-		var th := maxf(2.0, s * BAR_H)
-		for i in 3:
-			var y := c.y + (float(i) - 1.0) * s * BAR_STEP
-			draw_line(Vector2(c.x - half, y + 1.0), Vector2(c.x + half, y + 1.0), Color(0, 0, 0, 0.55), th + 1.0, true)
-			draw_line(Vector2(c.x - half, y), Vector2(c.x + half, y), col, th, true)
-			draw_circle(Vector2(c.x - half, y), th / 2.0, col, true, -1.0, true)
-			draw_circle(Vector2(c.x + half, y), th / 2.0, col, true, -1.0, true)
 
 
 ## Music and sound-effect volume sliders with mute boxes (game settings and main menu).

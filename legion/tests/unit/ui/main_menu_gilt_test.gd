@@ -29,6 +29,7 @@ func _wipe() -> void:
 	DirAccess.make_dir_recursive_absolute(SAVES)
 	for fn in DirAccess.get_files_at(SAVES):
 		DirAccess.remove_absolute("%s/%s" % [SAVES, fn])
+	CampaignRun.delete_save()   # in a sub folder of SAVES (campaign/run.json)
 
 
 func _save_series() -> String:
@@ -803,3 +804,111 @@ func test_campaign_options_empty_seed_is_random_and_esc_closes_the_dialog() -> v
 	assert_str(mm.page).is_equal("campaign")
 	assert_str(mm.campaign_seed).is_equal("")
 	assert_bool((mm.page_view.find_child("SeedCode", true, false) as Control).visible).is_false()
+
+
+# ---------------------------------------------------------------- owner's notes, 9 Dec 2026 (second pass)
+
+func _save_run() -> void:
+	var cr := CampaignRun.create("WYRMHAWK")
+	cr.gold = 145
+	cr.hp = 41
+	cr.save()
+
+
+func _texts(box: Node) -> Array:
+	return box.get_children().filter(func(c): return c is GiltButton).map(func(b): return (b as GiltButton).text)
+
+
+func test_campaign_panel_with_a_saved_run_offers_continue_and_abandon_only() -> void:
+	# Arrange
+	_save_run()
+	var mm := _menu()
+	var resumed := [0]
+	mm.campaign_resume_requested.connect(func(): resumed[0] += 1)
+	# Act
+	mm.pick("@campaign")
+	# Assert: the run's floor, HP, gold and seed, centred; Abandon (danger) and Continue (primary), centred
+	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
+	assert_str(leaf.title_label.text).is_equal(MainMenu.CAMPAIGN_SAVED_TITLE)
+	var well := leaf.find_child("SavedRun", true, false) as HBoxContainer
+	assert_int(well.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
+	for n in ["Floor", "HP", "Gold", "Seed"]:
+		assert_object(well.get_node_or_null(n)).override_failure_message(n).is_not_null()
+	assert_array(_texts(leaf.footer)).is_equal(["Abandon", "Continue"])
+	assert_int(leaf.footer.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
+	assert_str((leaf.find_child("Abandon", true, false) as GiltButton).kind).is_equal("danger")
+	assert_str((leaf.find_child("Continue", true, false) as GiltButton).kind).is_equal("primary")
+	assert_object(leaf.find_child("StartRun", true, false)).is_null()
+	assert_object(leaf.find_child("Options", true, false)).is_null()
+	(leaf.find_child("Continue", true, false) as BaseButton).pressed.emit()
+	assert_int(resumed[0]).is_equal(1)
+
+
+func test_campaign_saved_run_gold_shows_a_coin_not_a_gem() -> void:
+	_save_run()
+	var mm := _menu()
+	mm.pick("@campaign")
+	var gold := mm.page_view.find_child("Gold", true, false) as HBoxContainer
+	assert_object((gold.get_child(0) as TextureRect).texture).is_equal(Gilt.icon("coins"))
+	assert_str((gold.get_child(1) as Label).text).is_equal("145")
+
+
+func test_campaign_abandon_asks_then_deletes_the_save_and_shows_the_new_run_panel() -> void:
+	# Arrange
+	_save_run()
+	var mm := _menu()
+	mm.pick("@campaign")
+	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
+	# Act 1: Abandon asks first; nothing is deleted yet
+	(leaf.find_child("Abandon", true, false) as BaseButton).pressed.emit()
+	var confirm := mm.find_child("ConfirmDialog", true, false) as ConfirmDialog
+	assert_object(confirm).is_not_null()
+	assert_str(confirm.modal.title_label.text).is_equal("Abandon campaign?")
+	assert_bool(CampaignRun.has_saved()).is_true()
+	# Act 2: confirmed
+	assert_bool(confirm.press("Abandon")).is_true()
+	# Assert: the save is gone, the new-run panel shows, the top level's Continue is gone
+	assert_bool(CampaignRun.has_saved()).is_false()
+	assert_str(mm.page).is_equal("campaign")
+	var fresh := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
+	assert_object(fresh).is_not_same(leaf)
+	assert_str(fresh.title_label.text).is_equal("New campaign")
+	assert_array(_texts(fresh.footer)).is_equal(["Options", "Start run"])
+	assert_object(mm.continue_button).is_null()
+
+
+func test_campaign_abandon_cancelled_keeps_the_run() -> void:
+	_save_run()
+	var mm := _menu()
+	mm.pick("@campaign")
+	var confirm := mm.confirm_abandon_campaign()
+	assert_bool(confirm.press("Cancel")).is_true()
+	assert_bool(CampaignRun.has_saved()).is_true()
+	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
+	assert_str(leaf.title_label.text).is_equal(MainMenu.CAMPAIGN_SAVED_TITLE)
+
+
+func test_host_lobby_start_battle_is_centred() -> void:
+	# Arrange / Act
+	var mm := _menu()
+	mm.pick("@host")
+	await await_idle_frame()
+	await await_idle_frame()
+	# Assert: no spacer pushes it right; its centre is the panel's
+	var leaf := mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf
+	var start := leaf.find_child("Start", true, false) as GiltButton
+	assert_str(start.text).is_equal("Start battle")
+	assert_int(leaf.footer.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
+	assert_object(leaf.footer.get_node_or_null("Spacer")).is_null()
+	assert_float(start.get_global_rect().get_center().x).is_equal_approx(leaf.panel.get_global_rect().get_center().x, 1.0)
+
+
+func test_guest_lobby_ready_up_is_centred() -> void:
+	var mm := _menu()
+	mm.open_guest_lobby()
+	await await_idle_frame()
+	await await_idle_frame()
+	var leaf := mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf
+	var ready_btn := leaf.find_child("ReadyUp", true, false) as GiltButton
+	assert_int(leaf.footer.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
+	assert_float(ready_btn.get_global_rect().get_center().x).is_equal_approx(leaf.panel.get_global_rect().get_center().x, 1.0)

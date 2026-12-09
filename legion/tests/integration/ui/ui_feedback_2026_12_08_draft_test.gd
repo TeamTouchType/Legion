@@ -56,45 +56,46 @@ func _draft(picks: int, choose_basic: bool = false) -> Array:
 	return [host, gs]
 
 
-func test_finished_draft_shows_the_basic_unit_and_bonus_card_large_in_the_centre() -> void:
+func test_finished_draft_shows_the_basic_unit_and_bonus_card_in_the_centre() -> void:
 	# Arrange / Act
 	var r := await _draft(-1, true)
 	var gs: GameScreen = r[1]
-	# Assert: both tools in the centre pane, large, inside the centre column; none left in the left panel
+	# Assert: both in the centre pane (owner, 9 Dec 2026: the basic unit in the inline picker's card slot, at the
+	# picker's card size), inside the centre column; none left in the left panel
 	var pane := _find(gs, "DraftComplete") as Control
 	assert_object(pane).is_not_null()
-	var basic := pane.find_child("BasicCard", true, false) as Control
+	var basic := pane.find_child("BasicChosenCard", true, false) as Control
 	assert_object(basic).is_not_null()
-	assert_vector(basic.size).is_equal(DeckSelectView.TOOLS_CARD)
-	assert_object(pane.find_child("ChangeBasicComplete", true, false)).is_not_null()
+	assert_bool(basic.is_visible_in_tree()).is_true()
+	assert_vector(basic.size).is_equal(BasicUnitPicker.CARD)
 	if not (gs.view["draft"].get("bonus_options", []) as Array).is_empty():
 		assert_object(pane.find_child("AddBonus", true, false)).is_not_null()
-		assert_vector((pane.find_child("BonusSlot", true, false) as Control).size).is_equal(DeckSelectView.TOOLS_CARD)
+		# Within the containers' whole-pixel rounding.
+		assert_vector((pane.find_child("BonusSlot", true, false) as Control).size).is_equal_approx(BasicUnitPicker.CARD, Vector2.ONE)
 	var centre := gs.overlays.centre_rect(gs.overlays.overlay.frame_size(), 112.0)
 	var br := basic.get_global_rect()
 	assert_bool(br.position.x >= centre.position.x - 1.0 and br.end.x <= centre.end.x + 1.0).is_true()
 	var left := _find(gs, "DraftCategories") as Control
-	assert_object(left.find_child("ChangeBasicComplete", true, false)).is_null()
-	assert_object(left.find_child("BasicCard", true, false)).is_null()
+	assert_object(left.find_child("BasicUnitPicker", true, false)).is_null()
+	assert_object(left.find_child("BasicChosenCard", true, false)).is_null()
 	assert_object(pane.find_child("ConfirmSelections", true, false)).is_not_null()
 
 
-func test_finished_draft_without_a_basic_shows_an_empty_large_slot_and_choose_in_the_centre() -> void:
+func test_finished_draft_without_a_basic_shows_an_empty_slot_in_the_centre() -> void:
 	# Arrange / Act: owner, 8 Dec 2026 - every card drafted, no basic unit chosen yet.
 	var r := await _draft(-1)
 	var gs: GameScreen = r[1]
-	# Assert: the basic column holds an empty slot (the card's size) and Choose; the deck cannot be confirmed.
+	# Assert: the basic column holds an empty slot (the picker's card size); the deck cannot be confirmed.
 	var pane := _find(gs, "DraftComplete") as Control
 	assert_object(pane).is_not_null()
 	var col := pane.find_child("DraftBasic", true, false) as Control
 	assert_object(col).is_not_null()
-	var slot := col.find_child("BasicSlot", true, false) as Control
+	var slot := col.find_child("BasicEmptySlot", true, false) as Control
 	assert_object(slot).is_not_null()
-	assert_vector(slot.size).is_equal(DeckSelectView.TOOLS_CARD)
-	assert_object(col.find_child("ChooseBasic", true, false)).is_not_null()
-	assert_object(col.find_child("BasicCard", true, false)).is_null()
-	assert_object(col.find_child("ChangeBasicComplete", true, false)).is_null()
+	assert_vector(slot.size).is_equal(BasicUnitPicker.CARD)
+	assert_bool((col.find_child("BasicChosen", true, false) as Control).visible).is_false()
 	assert_bool((pane.find_child("ConfirmSelections", true, false) as BaseButton).disabled).is_true()
+
 
 func test_finished_draft_keeps_your_draft_at_the_right_with_the_charts_behind_the_button() -> void:
 	# Arrange

@@ -281,3 +281,24 @@ func test_l22_game_cursor_shows_no_mode_without_a_game() -> void:
 	var gs := auto_free(GameScreen.new()) as GameScreen
 	var gc := GameCursor.new(gs)
 	assert_str(String(gc.want_mode())).is_equal("")
+
+
+# Owner (9 Dec 2026): in macOS full screen the system arrow stayed over the top half of the profile block after the
+# mouse moved down from the top of the screen; the cursor is set again while the mouse moves over the top bar.
+func test_macos_full_screen_reasserts_the_cursor_over_the_top_bar_only() -> void:
+	var fs := DisplayServer.WINDOW_MODE_FULLSCREEN
+	assert_bool(CursorSkin.reassert_wanted(20.0, "macOS", fs)).is_true()
+	assert_bool(CursorSkin.reassert_wanted(20.0, "macOS", DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)).is_true()
+	assert_bool(CursorSkin.reassert_wanted(CursorSkin.TOP_REASSERT_H + 1.0, "macOS", fs)).is_false()
+	assert_bool(CursorSkin.reassert_wanted(20.0, "macOS", DisplayServer.WINDOW_MODE_WINDOWED)).is_false()
+	assert_bool(CursorSkin.reassert_wanted(20.0, "Windows", fs)).is_false()
+	assert_bool(CursorSkin.reassert_wanted(-5.0, "macOS", fs)).is_false()
+
+
+func test_reassert_keeps_the_shape_that_was_shown() -> void:
+	if DisplayServer.get_name() == "headless":
+		return   # the headless display server has no cursor; checked in a windowed run
+	DisplayServer.cursor_set_shape(DisplayServer.CURSOR_POINTING_HAND)
+	CursorSkin.reassert()
+	assert_int(DisplayServer.cursor_get_shape()).is_equal(DisplayServer.CURSOR_POINTING_HAND)
+	DisplayServer.cursor_set_shape(DisplayServer.CURSOR_ARROW)

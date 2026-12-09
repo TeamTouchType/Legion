@@ -23,6 +23,11 @@ var lower_is_better := false
 ## Owner, 8 Dec 2026: the value is drawn inside the glyph (the cost number in its gem, as on the card), in `tint`
 ## (the card's ink, which already marks a cheaper or dearer cost), instead of beside it.
 var value_in_glyph := false
+## A changed value drawn inside the glyph sits on a dark outline (GiltCardFace.COST_OUTLINE; off on Arcane's stone).
+var outline_changed := true
+## Size (px) of the Base line (owner, 9 Dec 2026: a bit bigger; 12 / 13 before).
+const NOTE_PX := 14
+const NOTE_PX_BIG := 15
 
 
 func _init(p_label: String = "ATK", p_big: bool = false) -> void:
@@ -63,7 +68,7 @@ func _draw() -> void:
 	var lf := Gilt.label_font(3.0)
 	var lpx := 14 if big else 13
 	var nf := Gilt.label_font(0.5)
-	var npx := 13 if big else 12
+	var npx := NOTE_PX_BIG if big else NOTE_PX
 	var gap := 2.0 if big else 1.0
 	var lh := lf.get_height(lpx) + ((gap + nf.get_height(npx)) if show_base else 0.0)
 	var y0 := (size.y - lh) / 2.0
@@ -109,4 +114,13 @@ func _draw_value_in_glyph(lf: Font, lpx: int, nf: Font, npx: int, gap: float, _l
 	var w := hf.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx).x
 	var c := gr.get_center() - Vector2(0, 1.0)
 	var y := c.y - (hf.get_ascent(vpx) + hf.get_descent(vpx)) / 2.0 + hf.get_ascent(vpx)
-	draw_string(hf, Vector2(c.x - w / 2.0, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx, tint if tint.a > 0.0 else GiltCardFace.COST_INK)
+	var p := Vector2(c.x - w / 2.0, y)
+	if changed() and outline_changed:   # a changed cost's bright green / red on a dark outline, as on the card (9 Dec 2026)
+		draw_string_outline(hf, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx, maxi(2, roundi(vpx * GiltCardFace.COST_OUTLINE_K)),
+			GiltCardFace.COST_OUTLINE)
+	draw_string(hf, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, vpx, tint if tint.a > 0.0 else GiltCardFace.COST_INK)
+
+
+## True when the value differs from its base (a buffed stat, a changed cost).
+func changed() -> bool:
+	return value != null and base != null and float(value) != float(base)

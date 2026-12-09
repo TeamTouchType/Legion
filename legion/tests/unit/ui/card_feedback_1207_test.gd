@@ -313,7 +313,12 @@ func test_arcane_cost_number_has_no_outline() -> void:
 	# Owner (7 Dec 2026): the blue Arcane number is drawn without its navy outline and glow.
 	var consts := (load("res://src/ui/card/gilt_card_face.gd") as Script).get_script_constant_map()
 	assert_bool(consts.has("ARCANE_EDGE")).is_false()
-	var src := FileAccess.get_file_as_string("res://src/ui/card/gilt_card_face.gd")
-	var body := src.substr(src.find("static func _cost_gem("), 3000)
-	body = body.substr(0, body.find("\nstatic func ", 10))
-	assert_bool(body.contains("draw_string_outline")).is_false()
+	# Owner, 9 Dec 2026: a changed cost's bright green / red is outlined on the gold gem, never on Arcane's stone.
+	var arc := _view("Noble Arthur")
+	arc["uid"] = 9
+	arc["cost"] = int(arc.get("printed_cost", 1)) + 1
+	assert_bool(GiltCardFace.cost_changed(arc)).is_true()
+	assert_bool(GiltCardFace.cost_outlined(arc)).is_false()
+	var ap := _view("Courageous Soldier", {"uid": 9})
+	ap["cost"] = int(ap["printed_cost"]) + 1
+	assert_bool(GiltCardFace.cost_outlined(ap)).is_true()

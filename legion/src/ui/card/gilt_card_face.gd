@@ -60,6 +60,14 @@ const COMPACT_NAME_PX := 84.0
 const COMPACT_NAME_MIN := 64.0
 const NAME_COL := Color("efe5d2")
 const COST_INK := Color("2b1a04")
+## A raised (green) and lowered (red) ATK / DEF number, and (owner, 9 Dec 2026) a cheaper (green) and dearer (red)
+## cost: one pair, bright, on a dark outline (COST_OUTLINE) where it sits on a light gem.
+const STAT_UP := Color("9ff0ae")
+const STAT_DOWN := Color("ff9a8a")
+## Outline under a changed cost's number (its share of the font size, and its colour), so the bright ink reads on
+## the gold and silver gems.
+const COST_OUTLINE_K := 0.16
+const COST_OUTLINE := Color(0, 0, 0, 0.85)
 ## O20: the Arcane rune's number: bright rune blue on the grey stone (owner, 7 Dec 2026: no outline).
 const ARCANE_INK := Color("8fd0ff")
 ## G3: an unpayable cost gem is drawn in grey, its number in UNPAID_INK. B25 (owner, 7 Dec 2026, second list): a
@@ -439,7 +447,12 @@ static func _cost_gem(pt: CardPainter, k: float) -> void:
 	if pt.tracing:
 		pt.trace.append(["centred", label, fs, Vector2(c.x - tw / 2.0, y), "cost"])
 	var ink := cost_ink(v)
-	# Owner (7 Dec 2026): the Arcane rune's blue number has no outline or glow, the bright blue alone.
+	# Owner (7 Dec 2026): the Arcane rune's blue number has no outline or glow, the bright blue alone. A changed cost's
+	# bright green / red sits on a dark outline (9 Dec 2026).
+	if cost_outlined(v) and not pt.unaffordable:
+		pt.ci.draw_string_outline(font, Vector2(c.x - tw / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			maxi(2, roundi(fs * COST_OUTLINE_K)), COST_OUTLINE, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO,
+			TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
 	pt.ci.draw_string(font, Vector2(c.x - tw / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink if not pt.unaffordable else UNPAID_INK,
 		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
 	pt.upright_end()
@@ -484,16 +497,28 @@ static func cost_label(v: Dictionary) -> String:
 	return CardFaceParts.cost_text(v)
 
 
-## Ink of the cost number: dark on the gems (rune blue on Arcane's stone), deep green when the cost is below
-## the printed cost and deep red above it (the game's cheaper / dearer cue; light on the dark stone).
+## Ink of the cost number: dark on the gems (rune blue on Arcane's stone); owner, 9 Dec 2026: a cost below the
+## printed cost reads in the bright green of a raised ATK / DEF and one above it in their bright red (STAT_UP /
+## STAT_DOWN; deep green / red before), on a dark outline (cost_changed).
 static func cost_ink(v: Dictionary) -> Color:
 	var c := CardFaceParts.cost_color(v)
-	var arcane := gem_kind(v) == "arcane"
 	if c == CardFaceParts.COST_CHEAP:
-		return Color("9ff0ae") if arcane else Color("0f5a1c")
+		return STAT_UP
 	if c == CardFaceParts.COST_DEAR:
-		return Color("ff9a8a") if arcane else Color("8a1010")
-	return ARCANE_INK if arcane else COST_INK
+		return STAT_DOWN
+	return ARCANE_INK if gem_kind(v) == "arcane" else COST_INK
+
+
+## True when the live cost differs from the printed one (cost_ink is then STAT_UP or STAT_DOWN).
+static func cost_changed(v: Dictionary) -> bool:
+	var c := CardFaceParts.cost_color(v)
+	return c == CardFaceParts.COST_CHEAP or c == CardFaceParts.COST_DEAR
+
+
+## True when the cost number is drawn on a dark outline (COST_OUTLINE): a changed cost on the light gold or silver
+## gem. Never on Arcane's dark stone (owner, 7 Dec 2026: its number has no outline; the bright ink reads there).
+static func cost_outlined(v: Dictionary) -> bool:
+	return cost_changed(v) and gem_kind(v) != "arcane"
 
 
 static func _type_ring(pt: CardPainter, k: float) -> void:
@@ -524,9 +549,9 @@ static func stat_value(pt: CardPainter, atk: bool) -> Array:
 	else:
 		var tr := CardStatBadge.trend(v, atk)
 		if tr > 0:
-			col = Color("9ff0ae")
+			col = STAT_UP
 		elif tr < 0:
-			col = Color("ff9a8a")
+			col = STAT_DOWN
 	return [val, col]
 
 
@@ -569,7 +594,7 @@ static func _stat(pt: CardPainter, atk: bool, k: float) -> void:
 		var tag := ("+%d" if pt.pv_bonus > 0 else "%d") % pt.pv_bonus
 		var tfs := maxi(6, roundi(30.0 * k * m))
 		var tf := Gilt.heading_font(0.0, 700)
-		var tc := Color("9ff0ae") if pt.pv_bonus > 0 else Color("ff9a8a")
+		var tc := STAT_UP if pt.pv_bonus > 0 else STAT_DOWN
 		var tpos := Vector2(c.x - tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x / 2.0, r.position.y - 4.0 * m)
 		pt.ci.draw_string_outline(tf, tpos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, maxi(2, roundi(6.0 * m * k)), Color(0, 0, 0, 0.8))
 		pt.ci.draw_string(tf, tpos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, tc)

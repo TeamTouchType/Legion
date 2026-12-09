@@ -17,8 +17,9 @@
 //        aggregates/{env}__default; canonical docs whose submissions disappeared are deleted.
 //   node tools/legion-admin.js health [--env=production]
 //   node tools/legion-admin.js delete-uid <uid> [--confirm]   list (or, with --confirm, erase) one uid:
-//        submissions, its anonymous Auth account, filtered aggregates naming it, then a rebuild of
-//        every environment's canonical games and default aggregate.
+//        submissions, its cloud profile (player_profiles, dev_ and test_), its anonymous Auth account,
+//        filtered aggregates naming it, then a rebuild of every environment's canonical games and
+//        default aggregate.
 //   node tools/legion-admin.js --from-file=dump.json reconcile ...   offline run on exported raw docs.
 //   node tools/legion-admin.js player-stats [<steam hash>] [--json]   players' own cloud statistics
 //        (C1; self-reported under an unverified Steam link): one summary line per player (bot games
@@ -32,6 +33,8 @@ const { computeMetrics, DEFAULT_FILTER } = require('./lib/metrics');
 const { decodeStats, summarize, HASH_RE } = require('./lib/player_stats');
 
 const PROJECT = 'rldb-b5593';
+/** Cloud profile collections (docs/cloud-profiles.md), one document per uid. */
+const PROFILE_COLLECTIONS = ['player_profiles', 'dev_player_profiles', 'test_player_profiles'];
 const CARDS = path.join(__dirname, '..', '..', 'legion', 'data', 'cards.json');
 
 function catalog() {
@@ -162,7 +165,12 @@ async function deleteStats(firestore, hash) {
 async function purgeUid(firestore, uid, { auth = null, cat = catalog() } = {}) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error('not a Firebase uid');
   const out = { submissions: await deleteUid(firestore, uid, true), auth_deleted: false, aggregates_deleted: 0, rebuilt: [],
-    stats_deleted: false, links_deleted: 0 };
+    stats_deleted: false, links_deleted: 0, profiles_deleted: 0 };
+  // Cloud profiles (chosen name, icon and decks), in every environment's collection.
+  for (const c of PROFILE_COLLECTIONS) {
+    const ref = firestore.collection(c).doc(uid);
+    if ((await ref.get()).exists) { await ref.delete(); out.profiles_deleted++; }
+  }
   // Cloud statistics (C1): the player record this uid's link names, and every link to it.
   const link = await firestore.collection('stats_links').doc(uid).get();
   if (link.exists && HASH_RE.test(String(link.data().steam_hash))) {
@@ -257,4 +265,4 @@ async function main() {
 
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exitCode = 1; });
 
-module.exports = { runReconcile, deleteUid, purgeUid, loadSubmissions, catalog, playerStats, deleteStats };
+module.exports = { runReconcile, deleteUid, purgeUid, loadSubmissions, catalog, playerStats, deleteStats, PROFILE_COLLECTIONS };

@@ -28,13 +28,14 @@ gold-bezelled badges by `tools/gen_status_badges.py`, which writes `badge_<key>.
 `CardStatusIcons` draws the badges. The badge frames, enamels and motifs are Legion's own. The
 Paralyse badge uses Legion's own lightning bolt; `paralyse.svg` (crossed-chains) stays as the
 plain-token fallback only. Since the final review (2026-11-05) the Cleanse badge uses Legion's own
-bold sparkle too (`cleanse.svg` stays as the plain-token fallback).
+bold sparkle too (`cleanse.svg` stays as the plain-token fallback). Since 9 Dec 2026 the Shield status (key
+`eternal`) uses Legion's own heater shield, drawn by the generator, which also writes it to `eternal.svg`.
 
 | File | Icon | Author |
 |---|---|---|
 | rune.svg | rune-stone | Lorc |
 | retain.svg | anchor | Lorc |
-| eternal.svg | ankh | Lorc |
+| eternal.svg | shield (Legion's own, drawn by `tools/gen_status_badges.py`; was Lorc's ankh) | Legion |
 | pierce.svg | broadhead-arrow | Lorc |
 | cleanse.svg | sparkles (fallback only; the badge uses Legion's own sparkle) | Delapouite |
 | medic.svg | heart-plus | Zeromancer |

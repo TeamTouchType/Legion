@@ -3,9 +3,12 @@ extends GiltModal
 ## The player's profile (owner, 9 Dec 2026): clicking the main menu's profile block (avatar and name) opens
 ## this Gilt modal over the dimmed menu. The chosen icon large at the left beside the name field, then the
 ## icons to pick from (PlayerProfile.icon_choices(): the Steam avatar while Steam is up, then the card
-## portraits), the chosen one ringed in pale gold. The name field shows the default name (the Steam persona
-## or "Player") as its placeholder: left empty, the name is the default. Save writes both
-## (PlayerProfile.save) and emits `saved`; the close button, Esc and the scrim keep the old choice.
+## portraits), the chosen one ringed in pale gold. The name field holds the name in use (owner, 9 Dec 2026:
+## the Steam persona pre-filled as its text until the player picks a name of their own; a saved name shows
+## that name); the default stays its placeholder, so a field cleared is the default again. It opens without
+## focusing the name field (the chosen icon holds the keyboard focus). Save writes both (PlayerProfile.save)
+## and emits `saved`; the close button, Esc and the scrim keep the old choice. Its full-rect scrim stops
+## the pointer (GiltModal), so the menu behind gets no hover.
 ##
 ##   var d := ProfileDialog.new()
 ##   d.saved.connect(refresh_profile)
@@ -48,7 +51,7 @@ func _init() -> void:
 	name_field = GiltField.new(PlayerProfile.default_name(), "pencil", 300.0)
 	name_field.name = "Name"
 	name_field.max_length = PlayerProfile.NAME_MAX
-	name_field.set_value(PlayerProfile.custom_name())
+	name_field.set_value(ProfileDialog.initial_name(PlayerProfile.custom_name(), PlayerProfile.default_name()))
 	name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_field.text_submitted.connect(func(_t): save())
@@ -78,6 +81,12 @@ func _init() -> void:
 	footer.add_child(save_button)
 	# The panel fits its content (the icon rows differ with and without Steam).
 	panel_size.y = panel.get_combined_minimum_size().y
+
+
+## The name field's text as the dialog opens: the player's own name `custom`, else the default name
+## `default_name` (the Steam persona, or "Player" without Steam), pre-filled.
+static func initial_name(custom: String, default_name: String) -> String:
+	return custom if custom != "" else default_name
 
 
 ## Picks icon `id` (shown in the preview; saved by Save).
@@ -110,7 +119,10 @@ func _mark() -> void:
 
 func open(parent: Node) -> GiltModal:
 	super(parent)
-	name_field.grab_focus.call_deferred()
+	# No focus on the name field (owner, 9 Dec 2026): the chosen icon takes it, for the keys and the pad.
+	var c := choice_for(chosen_icon)
+	if c != null:
+		c.grab_focus.call_deferred()
 	return self
 
 

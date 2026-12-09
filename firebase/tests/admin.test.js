@@ -133,3 +133,16 @@ test('delete-stats erases the record and every link to it; purge-uid includes th
   assert.equal((await db.collection('stats_links').doc('uC').get()).exists, false);
   assert.equal((await db.collection('player_stats').doc(SH).get()).exists, false);
 });
+
+test('purge-uid erases the uid\'s cloud profile in every environment and nobody else\'s', async () => {
+  const p = { schema: 1, uid: 'uC', env: 'playtest', display_name: 'Ava', decks: '[]' };
+  await db.collection('player_profiles').doc('uC').set(p);
+  await db.collection('dev_player_profiles').doc('uC').set({ ...p, env: 'dev' });
+  await db.collection('player_profiles').doc('uA').set({ ...p, uid: 'uA' });
+  await seed(fx.submissions);
+  const r = await purgeUid(db, 'uC', { cat: fx.catalog });
+  assert.equal(r.profiles_deleted, 2);
+  assert.equal((await db.collection('player_profiles').doc('uC').get()).exists, false);
+  assert.equal((await db.collection('dev_player_profiles').doc('uC').get()).exists, false);
+  assert.equal((await db.collection('player_profiles').doc('uA').get()).exists, true);
+});

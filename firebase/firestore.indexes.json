@@ -10,6 +10,21 @@
       "collectionGroup": "aggregates",
       "fieldPath": "body",
       "indexes": []
+    },
+    {
+      "collectionGroup": "player_profiles",
+      "fieldPath": "decks",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "dev_player_profiles",
+      "fieldPath": "decks",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "test_player_profiles",
+      "fieldPath": "decks",
+      "indexes": []
     }
   ]
 }

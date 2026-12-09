@@ -448,8 +448,24 @@ func _gilt_cost(info: Dictionary) -> Control:
 	num.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	num.offset_top = -1.0
 	num.offset_bottom = -1.0
+	if info["changed"] and info["kind"] != "arcane":   # bright green / red on a dark outline, as on the card (9 Dec 2026)
+		num.add_theme_color_override("font_outline_color", GiltCardFace.COST_OUTLINE)
+		num.add_theme_constant_override("outline_size", 4)
 	gem.add_child(num)
 	return pc
+
+
+## Size (px) of a Gilt stat or Cost box's Base line (owner, 9 Dec 2026: a bit bigger; 10 before).
+const GILT_BASE_PX := 12
+
+
+## True when a stat's current value `cur` differs from its base: `set_base` (a base an effect set) when there is
+## one, else the `printed` stat. The Base line of the stat boxes (pane and modal) shows only then (owner, 9 Dec 2026).
+static func stat_changed(cur: Variant, printed: Variant, set_base: Variant = null) -> bool:
+	var ref: Variant = set_base if set_base != null else printed
+	if cur == null or ref == null:
+		return cur != ref
+	return float(cur) != float(ref)
 
 
 ## A stat box's well: [the PanelContainer (ink, thin line, GILT_STAT_PAD), the row inside it]; the row holds the
@@ -478,7 +494,8 @@ func _gilt_well(cap: String, base_txt: String) -> Array:
 	hb.add_child(left)
 	left.add_child(Gilt.eyebrow(cap, 11, Gilt.GOLD, 2.0))
 	if base_txt != "":
-		var bl := Gilt.eyebrow(base_txt, 10, Gilt.DIM, 0.5)
+		var bl := Gilt.eyebrow(base_txt, GILT_BASE_PX, Gilt.DIM, 0.5)
+		bl.name = "Base"
 		bl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # three boxes share the narrow pane
 		left.add_child(bl)
 	return [pc, hb]
@@ -486,12 +503,16 @@ func _gilt_well(cap: String, base_txt: String) -> Array:
 
 ## One Gilt stat box (fieldlib sideDetails): an ink well with a thin line, "ATK" in gold italic capitals
 ## over "Base 24" in dim italic at the left, the value in Cinzel GILT_STAT_PX at the right (green above its
-## base, red below; a base an effect set reads "Base 8 → 20").
+## base, red below; a base an effect set reads "Base 8 → 20"). Owner, 9 Dec 2026: the Base line only shows while
+## the value differs from its base (stat_changed), as in the Card Details modal (CardInfo.shows_base), and reads a
+## little bigger (GILT_BASE_PX).
 func _gilt_stat(cap: String, cur: Variant, printed: Variant, set_base: Variant = null) -> Control:
-	var bp := base_parts(printed, set_base)
-	var base_txt := String(bp[0]).replace("Base: ", "Base ").replace("Base:", "Base")
-	if String(bp[1]) != "":
-		base_txt += " " + String(bp[1])
+	var base_txt := ""
+	if stat_changed(cur, printed, set_base):
+		var bp := base_parts(printed, set_base)
+		base_txt = String(bp[0]).replace("Base: ", "Base ").replace("Base:", "Base")
+		if String(bp[1]) != "":
+			base_txt += " " + String(bp[1])
 	var w := _gilt_well(cap, base_txt)
 	var pc: PanelContainer = w[0]
 	var hb: HBoxContainer = w[1]

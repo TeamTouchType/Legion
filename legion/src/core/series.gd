@@ -306,6 +306,29 @@ func is_campaign() -> bool:
 	return not campaign.is_empty()
 
 
+## {"t": "leave_room"} (owner, 9 Dec 2026: the in-game menu's Save and leave on a campaign room's rewards, after a
+## won fight or at a rest): the player's rewards end here as if Finish was pressed, with what was bought so far and
+## the gold left. An offer rolled but not picked is dropped (its gold was spent when it was rolled, as always). The
+## series is then over, so the campaign takes the room as done (CampaignRun.finish_series) and saves the run.
+func _leave_campaign_room(p: int) -> String:
+	if not is_campaign() or p != 0 or stage != STAGE_REWARDS:
+		return "Only a campaign room's rewards can be left this way."
+	var r: Dictionary = rewards[0]
+	r["offer"] = []
+	r["upgrade_offer"] = []
+	r["upgrade_index"] = -1
+	r["pending_kind"] = ""
+	r["offer_type"] = ""
+	r["pending"] = false
+	r["done"] = true
+	campaign_gold = int(r["left"])
+	_log("%s leaves the rewards." % names[0])
+	note("reward", {"p": 0, "t": "leave_room", "cmd": {"t": "leave_room"}, "offer": [], "deck": decks[0].duplicate(), "done": true})
+	stage = STAGE_OVER
+	note("series_over", {})
+	return ""
+
+
 ## A fresh reward state with `points` to spend.
 func _new_rewards(points: int) -> Dictionary:
 	# `pending`: an offer was rolled (its cost already spent) and one of it must be taken. Rewards v2:
@@ -343,6 +366,12 @@ func submit(p: int, cmd: Dictionary) -> String:
 		forfeit(p, "%s left the series" % names[p])
 		checkpoint.emit()
 		return ""
+	if t == "leave_room":
+		err = _leave_campaign_room(p)
+		if err == "":
+			checkpoint.emit()
+			changed.emit()
+		return err
 	if t == "trap_prompts":
 		# J6: a seat's Trap response prompt setting, kept for the whole series (every new game
 		# starts with it) and applied to the current game at once.

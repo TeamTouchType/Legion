@@ -31,7 +31,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 10)
 	alignment = BoxContainer.ALIGNMENT_CENTER
-	var ic := Gilt.icon_rect("gem", ICON_PX, Gilt.GOLD_L)
+	var ic := Gilt.icon_rect("coins", ICON_PX, Gilt.GOLD_L)
 	ic.name = "Coin"
 	add_child(ic)
 	_amount = Gilt.heading("0", FONT_PX, Gilt.GOLD_L, 2.0, true)

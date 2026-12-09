@@ -60,11 +60,16 @@ func _reset() -> void:
 
 
 ## The card's tag row (CollectionUi.tags) at TAG_PX / TAG_H; without its cost tag when `drop_cost` (the Cost
-## box shows the cost).
+## box shows the cost). Owner, 9 Dec 2026: the category tag (the first) carries the category's own icon
+## (CardIcons.category), as the Race and Type tags carry theirs.
 static func _tags(c: Dictionary, drop_cost: bool) -> HFlowContainer:
 	var row := CollectionUi.tags(c, true)
 	row.add_theme_constant_override("h_separation", 8)
 	row.add_theme_constant_override("v_separation", 8)
+	if row.get_child_count() > 0:
+		var cat_tag := row.get_child(0) as GiltTag
+		cat_tag.name = "CategoryTag"
+		cat_tag.icon_texture = CardIcons.category(String(c.get("category", "")) if c.get("category") != null else "")
 	for t in row.get_children():
 		if drop_cost and (t as GiltTag).icon_name == "gem":
 			row.remove_child(t)
@@ -83,6 +88,7 @@ static func cost_box(info: Dictionary) -> CardStatBox:
 	box.glyph = info["glyph"]
 	box.tint = info["ink"]
 	box.value_in_glyph = true
+	box.outline_changed = info["kind"] != "arcane"   # as on the card: no outline on Arcane's stone
 	box.lower_is_better = true
 	box.show_base = info["changed"]
 	box.set_values(info["value"], info["base"])
@@ -161,13 +167,7 @@ func _build_stats(c: Dictionary) -> void:
 static func shows_base(c: Dictionary, stat: String) -> bool:
 	if int(c.get("uid", -1)) < 0:
 		return false
-	var printed = c.get("printed_" + stat)
-	var set_base = c.get("base_" + stat)
-	var base = set_base if set_base != null else printed
-	var cur = c.get(stat)
-	if cur == null or base == null:
-		return cur != base
-	return float(cur) != float(base)
+	return CardDetailsPanel.stat_changed(c.get(stat), c.get("printed_" + stat), c.get("base_" + stat))
 
 
 func _build_rules(c: Dictionary) -> void:

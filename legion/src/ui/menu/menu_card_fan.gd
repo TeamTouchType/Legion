@@ -10,7 +10,8 @@ extends Control
 ## hovered hand card (lifts by HOVER_LIFT, grows to HOVER_K, comes to the front; LIFT_DELAY after the
 ## splay starts, so it is the card under the pointer once the cards have moved) with the paper-slide
 ## cue, and the glow behind warms. Leaving the fan for CLOSE_DELAY folds it back. Reduce motion: the
-## splayed pose is taken at once, without the lift.
+## splayed pose is taken at once, without the lift. A dialog, dropdown or panel over the fan takes the
+## pointer from it (pointer_for).
 ##
 ## Which cards (owner, 7 Dec 2026): three random cards from the showcase pool (showcase_pool: 3-cost units,
 ## Arcane units costing 2+, 3-cost Spirit units), drawn again each time the menu is built.
@@ -105,7 +106,26 @@ func _process(_delta: float) -> void:
 		if splayed:
 			set_splayed(false, true)
 		return
-	update_pointer(_pointer, Time.get_ticks_msec() / 1000.0)
+	update_pointer(pointer_for(_pointer, get_viewport().gui_get_hovered_control()), Time.get_ticks_msec() / 1000.0)
+
+
+## The pointer the fan follows: `p`, unless `hovered` (the GUI control under the pointer) is drawn over the
+## fan (a dialog's scrim, the cog's dropdown, a panel over the menu): then far away, so the menu behind a
+## modal gets no hover (owner, 9 Dec 2026: the profile dialog's icons lifted the cards above it). The fan
+## reads the pointer in _input, before the GUI, so it must ask the GUI who has it.
+func pointer_for(p: Vector2, hovered: Control) -> Vector2:
+	return Vector2(-1e6, -1e6) if MenuCardFan.covers(self, hovered) else p
+
+
+## True when GUI control `h` is over `fan`: later than it in the tree (drawn above it) and neither one of
+## its ancestors nor a sibling of the showcase (the Current Series panel lets the fan splay, as before).
+static func covers(fan: Control, h: Control) -> bool:
+	if h == null or h == fan or h.is_ancestor_of(fan) or fan.is_ancestor_of(h):
+		return false
+	var par := fan.get_parent()
+	if par != null and par.is_ancestor_of(h):
+		return false
+	return h.is_greater_than(fan)
 
 
 func _input(e: InputEvent) -> void:

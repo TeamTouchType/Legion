@@ -3,7 +3,7 @@ extends RefCounted
 ## My hand along the bottom of the field (Gilt field, owner 5 Dec 2026; field.png, fieldlib `hand`). Owner
 ## 7 Dec (O32): the cards rest small (FieldGeo.HAND_REST, the "mini" card, 110 x 165 since E2) so the board gets the
 ## room, and a hovered card grows to the old hand size (FieldGeo.HAND_CARD, GameHoverController). They fan
-## about the board's centre line, FieldGeo.HAND_SPREAD apart, each turned 2 degrees per step from the middle
+## about the board's centre line, FieldGeo.HAND_SPREAD apart (rest_step), each turned 2 degrees per step from the middle
 ## and set HAND_ARC px lower per step (an arc), with a soft drop shadow; one widget per card (kept across
 ## renders so hover state and tweens survive) and the deal-in animation for cards drawn since the last view.
 ## A large hand squeezes its spacing to stay between the plates and the sidebar.
@@ -184,6 +184,16 @@ static func spread_x(xs: Array, h: int, cw: float, lo: float, hi: float, shift: 
 	return out
 
 
+## Spacing (px between resting card left edges) of an `n` card hand in a room `room` px wide with cards `cw` wide.
+## Owner, 9 Dec 2026: a normal hand spreads FieldGeo.HAND_SPREAD apart, overlapping only slightly so each card's
+## DEF shield shows; a hand too big for the room (or SPAN_MAX) is squeezed to fit, never under HAND_SPREAD_MIN.
+static func rest_step(n: int, room: float, cw: float = FieldGeo.HAND_REST.x) -> float:
+	if n < 2:
+		return FieldGeo.HAND_SPREAD
+	var free := minf(SPAN_MAX, room) - cw
+	return clampf(free / float(n - 1), FieldGeo.HAND_SPREAD_MIN, FieldGeo.HAND_SPREAD)
+
+
 ## Places the hand cards; `new_ids` are dealt in from the draw pile unless `instant`. Cards that move slide over
 ## `dur` s with `trans_type` / `ease_type` (B16: the spread's own timings, see respread).
 func layout(new_ids: Array, instant: bool, dur: float = MOVE, trans_type: Tween.TransitionType = Tween.TRANS_QUART,
@@ -206,10 +216,7 @@ func layout(new_ids: Array, instant: bool, dur: float = MOVE, trans_type: Tween.
 	var rx := room_x()
 	var left := rx.x + ROT_PAD
 	var right := area.end.x - CARD_GAP - ROT_PAD
-	var step := FieldGeo.HAND_SPREAD
-	if n > 1:
-		var room := minf(SPAN_MAX, right - left) - cw
-		step = clampf(room / float(n - 1), FieldGeo.HAND_SPREAD_MIN, FieldGeo.HAND_SPREAD)
+	var step := rest_step(n, right - left, cw)
 	var span := step * float(n - 1) + cw
 	# Centred on the field's line, kept inside the room.
 	var x0 := clampf(mid - span / 2.0, left, maxf(left, right - span))

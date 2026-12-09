@@ -33,6 +33,8 @@ const KEY_ICON := "icon"
 
 ## Tests may point the store at a file of their own ("" = Customisation's file).
 static var path_override: String = ""
+## Bumped by every save; CloudProfile (src/net) watches it to back the profile up (docs/cloud-profiles.md).
+static var revision: int = 0
 
 static var _name: String = ""
 static var _icon: String = ""
@@ -147,6 +149,7 @@ static func save(n: String, icon: String) -> void:
 	cf.set_value(SECTION, KEY_NAME, _name)
 	cf.set_value(SECTION, KEY_ICON, _icon)
 	cf.save(settings_path())
+	revision += 1
 
 
 ## Placeholder "x owned" count for a card in the collection views (until a collection exists every

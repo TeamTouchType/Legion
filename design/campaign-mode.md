@@ -31,7 +31,7 @@ Later requests the same evening:
 ## Owner's answers (8 Dec 2026)
 
 - Losing a fight ends the run (Defeat page, the save removed).
-- A run is saved after every room; Continue (main menu) and the Campaign page resume it on the map. A room left before it is finished is played again.
+- A run is saved after every room; Continue (main menu) and the Campaign page resume it on the map. (A room left before it was finished was played again; replaced on 9 Dec 2026, see Leaving a room.)
 - Each fight offers 1 of 3 cards of the beaten deck.
 - Points 1-14 are the whole brief.
 
@@ -46,7 +46,7 @@ Later requests the same evening:
 - The map pans rather than fits one screen (owner's later request); floors 230 px apart (owner, 9 Dec 2026).
 - The ? room's preview names it "A Strange Altar" (the design's) and a rest "A Quiet Camp"; a fight shows its encounter deck's name. One short line each.
 - The Defeat / Victory page shows the floor reached, the gold and the seed, and a Main menu button.
-- Leaving mid-room (in-game menu): "Leave the run?" with Save and leave (the run stays as it was on the map) and Keep playing.
+- Leaving mid-room: replaced by the owner's leave rules of 9 Dec 2026 (Leaving a room, below).
 - Seed codes use the letters and digits that cannot be mistaken (no 0/O, 1/I/L); anything else typed is ignored.
 
 ## Files
@@ -71,3 +71,21 @@ Tests: `tests/unit/campaign/campaign_run_test.gd`; menu, rewards and draft tests
 - Hovering any room outlines it and lifts it a little; only the rooms that can be entered show the pointing hand.
 - The seed left the title for the map's menu, which is the main menu's cog and dropdown (the seed as a plain line,
   Main menu, Abandon run). Gold shows with the gem icon.
+
+## Leaving a room (owner, 9 Dec 2026)
+
+The in-game menu's Return to menu, Quit to desktop and the window's close button, per stage of a run (table:
+`design/ui-feedback-2026-12-09-menus.md`; code: `GameMenu.leave_plan`):
+
+- **A duel:** leaving forfeits the duel, and so the run. The rows are red, the confirm is "Abandon campaign?" with
+  *Abandon and leave* / *Abandon and quit*, and confirming deletes the run's save, as Abandon campaign. This ends the
+  free retry (leave a losing fight, replay it from the map at the pre-fight HP).
+- **The opening draft:** the run is saved before the draft (`_campaign_draft`); leaving keeps it and it resumes at
+  the draft with the same offers. Plain rows; the confirm is *Save and leave*, with "The draft starts over."
+- **The rewards after a won fight, and a rest:** leaving keeps the room. The rewards end as they stand (Series
+  command `leave_room`: what was bought is kept, an offer rolled but not picked is dropped, the gold left is kept),
+  the run takes the room (`CampaignRun.finish_series`) and is saved, so Continue lands on the map with the room
+  burned. Plain rows; the confirm is *Save and leave*.
+- **Abandon campaign** is always the menu's last row (red), in every room. Its dialog and the map's are titled
+  "Abandon campaign?".
+- The seed is a line in the in-game menu (as in the map's cog menu), no longer on the field.

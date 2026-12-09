@@ -6,8 +6,9 @@ extends Control
 ## and tweens their `t` together. Pure drawing, click-through, deterministic for a given `seed`.
 ##
 ## Modes: "apply" (the status lands: about one second), "tick" (Poison / Burn / Medic paying out: a
-## smaller, quicker version), "blocked" (a Cleanse or Curse ward stops it: `ward` names which) and
-## "expire" (it wears off: a short puff).
+## smaller, quicker version), "blocked" (a Cleanse or Curse ward stops it: `ward` names which),
+## "expire" (it wears off: a short puff), and Shield's "shield_block" (a Shield stack stops a destruction:
+## the shield takes the hit, cracks and fades) and "shield_break" (its last stack: it shatters).
 ##
 ## Every look is sized from the card width (`u` = width / 85, the field card's base width) so it reads
 ## the same at 1080p and 4K, and reaches a little past the card so it is noticed at board scale.
@@ -16,7 +17,7 @@ extends Control
 var glow := false
 ## Status key ("poison", "burn", ...).
 var key := ""
-## "apply", "tick", "blocked" or "expire".
+## "apply", "tick", "blocked", "expire", "shield_block" or "shield_break".
 var mode := "apply"
 ## For "blocked": the ward that stopped it ("cleanse" or "curse").
 var ward := ""
@@ -26,6 +27,20 @@ var seed_value := 0
 var t: float = 0.0: set = _set_t
 
 static var _soft_tex: GradientTexture2D
+## Shield (owner, 9 Dec 2026): the right half of the heater shield's outline in unit space (1 wide; the top centre
+## at y -0.65, the point at y 0.65), top centre first: the badge glyph's outline (tools/gen_status_badges.py).
+static var _shield_half := PackedVector2Array()
+## The Shield look's timeline (fractions of its length): the outline traced by FORM_END, the field lit from
+## FILL_AT, settled by SETTLE_END; the block's hit at HIT_AT, the cracks run to CRACK_END, the shatter from BREAK_AT.
+const SHIELD_FORM_END := 0.4
+const SHIELD_FILL_AT := 0.3
+const SHIELD_SETTLE_END := 0.62
+const SHIELD_HIT_AT := 0.18
+const SHIELD_CRACK_END := 0.38
+const SHIELD_BREAK_AT := 0.4
+## Shield width as a fraction of the card width, and its centre's height on the card (fraction of the height).
+const SHIELD_W := 0.78
+const SHIELD_Y := 0.42
 
 
 func _init() -> void:
@@ -85,6 +100,12 @@ func _draw() -> void:
 	match mode:
 		"blocked":
 			_blocked()
+			return
+		"shield_block":
+			_shield_block(false)
+			return
+		"shield_break":
+			_shield_block(true)
 			return
 		"expire":
 			_expire()
@@ -233,39 +254,41 @@ func _paralyse(k: float) -> void:
 		_soft(c, u * 9.0 * k * flick, Color(1.0, 0.95, 0.5, 0.7 * env))
 
 
-## A golden halo settles over the card with turning rays and motes.
+## Shield (owner, 9 Dec 2026; key "eternal"): a gold shield forms over the unit. Its rim is traced from the top
+## down both sides to the point, its field fills with light and a gleam crosses it, then it settles onto the card
+## (a little smaller, a bright pulse) and fades as its badge lands in the status row (FxStatus._stamp).
 func _eternal(k: float) -> void:
 	var u := _u()
 	var s := size
-	var env := _env(0.15, 0.75)
+	var form := _ss(0.0, SHIELD_FORM_END, t)
+	var settle := _ss(SHIELD_FORM_END, SHIELD_SETTLE_END, t)
+	var fade := 1.0 - _ss(0.68, 1.0, t)
+	var w := s.x * SHIELD_W * k * lerpf(1.12, 1.0, settle)
+	var c := Vector2(s.x / 2.0, s.y * SHIELD_Y - (1.0 - form) * s.y * 0.05)
+	var poly := shield_outline(c, w)
+	var lit := _ss(SHIELD_FILL_AT, SHIELD_FORM_END + 0.08, t) * fade
 	if not glow:
+		# A dark bronze body, so the gold reads over bright art.
+		draw_colored_polygon(poly, Color(0.2, 0.12, 0.02, 0.4 * lit))
 		return
-	var c := s / 2.0
-	_soft(c, s.x * 1.1 * k, Color(1.0, 0.8, 0.35, 0.4 * env))
-	# Rays.
-	for i in 12:
-		var ang := float(i) * TAU / 12.0 + t * 0.9
-		var d := Vector2(cos(ang), sin(ang))
-		var ln := s.x * (0.75 + 0.15 * _rnd(i, 31)) * _ss(0.0, 0.4, t) * k
-		if ln < 1.0:
-			continue   # the first frame: a zero-length ray is a degenerate polygon (triangulation error)
-		var w := d.orthogonal() * u * 3.2
-		draw_colored_polygon(PackedVector2Array([c + w * 0.2, c + d * ln + w, c + d * ln - w, c - w * 0.2]), Color(1.0, 0.9, 0.55, 0.32 * env))
-	# The halo ring, dropping onto the card's top.
-	var hy := lerpf(-s.y * 0.35, s.y * 0.04, 1.0 - pow(1.0 - _ss(0.0, 0.45, t), 3.0))
-	var hc := Vector2(c.x, hy)
-	var rx := s.x * 0.42 * k
-	var ry := rx * 0.28
-	var ring := PackedVector2Array()
-	for j in 41:
-		var a := TAU * float(j) / 40.0
-		ring.append(hc + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_polyline(ring, Color(1.0, 0.82, 0.3, 0.55 * env), u * 5.0, true)
-	draw_polyline(ring, Color(1.0, 0.97, 0.8, env), maxf(1.0, u * 1.8), true)
-	for i in 10:
-		var mt := fposmod(t * 0.9 + _rnd(i, 32), 1.0)
-		var p := Vector2(s.x * _rnd(i, 33), s.y * (1.0 - mt))
-		_soft(p, u * 2.4, Color(1.0, 0.9, 0.5, env * (1.0 - mt)))
+	var pulse := settle * (1.0 - _ss(SHIELD_SETTLE_END, 0.8, t))   # the settle's bright beat
+	_soft(c, w * 1.05, Color(1.0, 0.8, 0.35, (0.3 * form + 0.25 * pulse) * fade))
+	draw_colored_polygon(poly, Color(1.0, 0.8, 0.38, (0.2 + 0.15 * pulse) * lit))
+	_shield_gleam(poly, c, w, _ss(0.34, 0.72, t), Color(1.0, 0.98, 0.85, 0.4 * lit))
+	var inner := shield_outline(c, w * 0.8)
+	inner.append(inner[0])
+	draw_polyline(inner, Color(1.0, 0.9, 0.6, 0.55 * lit), maxf(1.0, u * 1.1), true)
+	_shield_trace(c, w, form, Color(1.0, 0.82, 0.3, (0.55 + 0.3 * pulse) * fade), u * (5.0 + 2.0 * pulse))
+	_shield_trace(c, w, form, Color(1.0, 0.97, 0.82, fade), maxf(1.0, u * 1.8))
+	# Sparks run down with the two tracing ends, then motes drift up off the rim.
+	if form < 1.0 and form > 0.0:
+		for side in [-1.0, 1.0]:
+			_soft(_shield_at(c, w, form, side), u * 6.0, Color(1.0, 0.95, 0.7, 0.9 * fade))
+	var half := shield_half()
+	for i in 8:
+		var mt := fposmod(t * 1.1 + _rnd(i, 32), 1.0)
+		var p := c + Vector2(half[(i * 5) % half.size()].x * (1.0 if i % 2 == 0 else -1.0), half[(i * 5) % half.size()].y) * w
+		_soft(p + Vector2(0, -mt * s.y * 0.2), u * 2.2, Color(1.0, 0.9, 0.5, settle * fade * (1.0 - mt)))
 
 
 ## A white-blue purifying wash sweeps down the card, leaving sparkles.
@@ -692,6 +715,190 @@ func _blocked() -> void:
 			var a := PI + float(i) * PI / 9.0
 			var d := Vector2(cos(a), sin(a))
 			draw_line(ip + d * u * 3.0, ip + d * u * (6.0 + 16.0 * (1.0 - flash)), Color(1, 1, 1, flash), maxf(1.0, u * 1.2), true)
+
+
+## Shield (owner, 9 Dec 2026): a Shield stack stops a destruction. The shield appears over the unit and takes the
+## hit at SHIELD_HIT_AT: it jolts, flashes white and cracks from the point of impact. With stacks left
+## (`shatter` false) it then dims and fades, cracked; its last stack shatters into shards that fall away.
+func _shield_block(shatter: bool) -> void:
+	var u := _u()
+	var s := size
+	var appear_k := _ss(0.0, 0.12, t)
+	var hit := _ss(SHIELD_HIT_AT, SHIELD_HIT_AT + 0.03, t)
+	var flash := hit * (1.0 - _ss(SHIELD_HIT_AT + 0.03, 0.5, t))
+	var jolt := sin(clampf((t - SHIELD_HIT_AT) / 0.16, 0.0, 1.0) * PI) * hit
+	var w := s.x * (SHIELD_W + 0.02) * lerpf(1.1, 1.0, appear_k) * (1.0 - 0.05 * jolt)
+	var c := Vector2(s.x / 2.0, s.y * SHIELD_Y + jolt * u * 4.0)
+	var crack := _ss(SHIELD_HIT_AT + 0.01, SHIELD_CRACK_END, t)
+	var col := Color(1.0, 0.85, 0.42)
+	if shatter and t >= SHIELD_BREAK_AT:
+		_shield_shards(c, w, (t - SHIELD_BREAK_AT) / (1.0 - SHIELD_BREAK_AT))
+		return
+	var fade := appear_k * (1.0 - _ss(0.5, 1.0, t))
+	var poly := shield_outline(c, w)
+	var rim := PackedVector2Array(poly)
+	rim.append(poly[0])
+	if not glow:
+		draw_colored_polygon(poly, Color(0.2, 0.12, 0.02, 0.45 * fade))
+		_shield_cracks(c, w, crack, Color(0.06, 0.03, 0.0, 0.9 * fade), maxf(1.2, u * 1.8))
+		return
+	_soft(c, w * 1.05, Color(col, 0.32 * fade + 0.5 * flash))
+	draw_colored_polygon(poly, Color(col, (0.18 + 0.4 * flash) * fade))
+	draw_polyline(rim, Color(col, 0.6 * fade), u * 4.5, true)
+	draw_polyline(rim, Color(1.0, 0.97, 0.85, (0.8 + 0.2 * flash) * fade), maxf(1.0, u * 1.6), true)
+	_shield_cracks(c, w, crack, Color(1.0, 1.0, 0.92, (0.55 + 0.45 * flash) * fade), maxf(1.0, u * 1.1))
+	# Sparks fly off the point of impact (the shield's upper middle).
+	if flash > 0.0:
+		var ip := c + Vector2(0.0, -0.3) * w
+		_soft(ip, u * 14.0 * flash, Color(1, 1, 0.9, flash))
+		for i in 12:
+			var a := -PI + float(i) * PI / 11.0 + (_rnd(i, 140) - 0.5) * 0.3
+			var d := Vector2(cos(a), sin(a))
+			var reach := u * (6.0 + 22.0 * (1.0 - flash) * (0.6 + 0.4 * _rnd(i, 141)))
+			draw_line(ip + d * u * 3.0, ip + d * reach, Color(1, 0.95, 0.7, flash), maxf(1.0, u * 1.2), true)
+
+
+## The heater shield's right half in unit space, top centre first (built once; see _shield_half).
+static func shield_half() -> PackedVector2Array:
+	if _shield_half.is_empty():
+		var pts := PackedVector2Array()
+		_bez(pts, Vector2(0.0, -0.649), Vector2(0.19, -0.56), Vector2(0.339, -0.542), Vector2(0.5, -0.542), 10, true)
+		for i in range(1, 7):
+			pts.append(Vector2(0.5, lerpf(-0.542, -0.107, float(i) / 6.0)))
+		_bez(pts, Vector2(0.5, -0.107), Vector2(0.5, 0.244), Vector2(0.28, 0.482), Vector2(0.0, 0.649), 14, false)
+		_shield_half = pts
+	return _shield_half
+
+
+## Cubic Bezier p0..p3 sampled into `out` in `n` steps (p0 included when `first`).
+static func _bez(out: PackedVector2Array, p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, n: int, first: bool) -> void:
+	for i in range(0 if first else 1, n + 1):
+		var q := float(i) / float(n)
+		var r := 1.0 - q
+		out.append(p0 * r * r * r + p1 * 3.0 * r * r * q + p2 * 3.0 * r * q * q + p3 * q * q * q)
+
+
+## The shield's closed outline (clockwise, no repeated point) centred on `c`, `w` wide.
+static func shield_outline(c: Vector2, w: float) -> PackedVector2Array:
+	var half := shield_half()
+	var out := PackedVector2Array()
+	for p in half:
+		out.append(c + p * w)
+	for i in range(half.size() - 2, 0, -1):
+		out.append(c + Vector2(-half[i].x, half[i].y) * w)
+	return out
+
+
+## The point `f` (0..1) of the way along one side of the rim (`side` 1 right, -1 left), from the top to the point.
+func _shield_at(c: Vector2, w: float, f: float, side: float) -> Vector2:
+	var half := shield_half()
+	var x := clampf(f, 0.0, 1.0) * float(half.size() - 1)
+	var i := mini(int(x), half.size() - 2)
+	var p := half[i].lerp(half[i + 1], x - float(i))
+	return c + Vector2(p.x * side, p.y) * w
+
+
+## The rim traced `f` (0..1) of the way down both sides from the top centre.
+func _shield_trace(c: Vector2, w: float, f: float, col: Color, width: float) -> void:
+	if f <= 0.0 or col.a <= 0.003:
+		return
+	var half := shield_half()
+	var x := clampf(f, 0.0, 1.0) * float(half.size() - 1)
+	var n := mini(int(x), half.size() - 2)
+	for side in [-1.0, 1.0]:
+		var pts := PackedVector2Array()
+		for i in n + 1:
+			pts.append(c + Vector2(half[i].x * side, half[i].y) * w)
+		pts.append(_shield_at(c, w, f, side))
+		if pts.size() >= 2 and pts[0].distance_to(pts[pts.size() - 1]) > 0.5:
+			draw_polyline(pts, col, width, true)
+
+
+## A diagonal gleam `f` (0..1) of the way across the shield `poly`, clipped to it.
+func _shield_gleam(poly: PackedVector2Array, c: Vector2, w: float, f: float, col: Color) -> void:
+	if f <= 0.0 or f >= 1.0 or col.a <= 0.003:
+		return
+	var x := c.x + lerpf(-1.1, 1.1, f) * w
+	var bw := w * 0.16
+	var band := PackedVector2Array([Vector2(x - bw - w * 0.5, c.y - w), Vector2(x + bw - w * 0.5, c.y - w),
+		Vector2(x + bw + w * 0.5, c.y + w), Vector2(x - bw + w * 0.5, c.y + w)])
+	for piece in Geometry2D.intersect_polygons(poly, band):
+		if (piece as PackedVector2Array).size() >= 3:
+			draw_colored_polygon(piece, col)
+
+
+## The cracks spreading `f` (0..1) from the point of impact: a jagged main crack down the shield and branches
+## (the same for a given seed).
+func _shield_cracks(c: Vector2, w: float, f: float, col: Color, width: float) -> void:
+	if f <= 0.0 or col.a <= 0.003:
+		return
+	var start := Vector2(0.0, -0.3)
+	var lines: Array = []
+	var main := PackedVector2Array([start])
+	for j in range(1, 7):
+		main.append(Vector2((_rnd(j, 150) - 0.5) * 0.16 + 0.03 * (j % 2 * 2 - 1), -0.3 + 0.13 * float(j)))
+	lines.append(main)
+	for b in 4:
+		var from: Vector2 = main[1 + b]
+		var side := -1.0 if b % 2 == 0 else 1.0
+		var br := PackedVector2Array([from])
+		var p := from
+		for j in 3:
+			p += Vector2(side * (0.07 + 0.05 * _rnd(b * 7 + j, 151)), (_rnd(b * 7 + j, 152) - 0.3) * 0.09)
+			br.append(p)
+		lines.append(br)
+	for ln in lines:
+		var seg: PackedVector2Array = ln
+		var total := 0.0
+		for i in seg.size() - 1:
+			total += seg[i].distance_to(seg[i + 1])
+		var want := total * f
+		var pts := PackedVector2Array([c + seg[0] * w])
+		for i in seg.size() - 1:
+			var d := seg[i].distance_to(seg[i + 1])
+			if want <= 0.0:
+				break
+			var k := minf(1.0, want / d)
+			pts.append(c + seg[i].lerp(seg[i + 1], k) * w)
+			want -= d
+		if pts.size() >= 2 and pts[0].distance_to(pts[pts.size() - 1]) > 0.5:
+			draw_polyline(pts, col, width, true)
+
+
+## The last stack: the shield in seven shards, `p` (0..1) of the way through falling away from its centre, turning
+## and fading.
+func _shield_shards(c: Vector2, w: float, p: float) -> void:
+	var u := _u()
+	var outline := shield_outline(c, w)
+	var n := 7
+	var per := int(floor(float(outline.size()) / float(n)))
+	var fade := 1.0 - _ss(0.35, 1.0, p)
+	if fade <= 0.003:
+		return
+	var hub := c + Vector2(0.0, -0.05) * w
+	for i in n:
+		var piece := PackedVector2Array([hub])
+		var a := i * per
+		var b := outline.size() if i == n - 1 else (i + 1) * per
+		for j in range(a, b + 1):
+			piece.append(outline[j % outline.size()])
+		var mid := Vector2.ZERO
+		for q in piece:
+			mid += q
+		mid /= float(piece.size())
+		var dir := (mid - hub).normalized()
+		var off := dir * w * (0.25 + 0.2 * _rnd(i, 160)) * p + Vector2(0.0, size.y * 0.45 * p * p)
+		var rot := (_rnd(i, 161) - 0.5) * 2.4 * p
+		var moved := PackedVector2Array()
+		for q in piece:
+			moved.append(mid + (q - mid).rotated(rot) + off)
+		if glow:
+			moved.append(moved[0])
+			draw_polyline(moved, Color(1.0, 0.95, 0.75, 0.9 * fade), maxf(1.0, u * 1.3), true)
+		else:
+			draw_colored_polygon(moved, Color(0.66, 0.47, 0.15, 0.62 * fade))
+	if glow:
+		_soft(hub, w * 0.7 * (1.0 - p), Color(1.0, 0.9, 0.6, 0.5 * fade))
 
 
 ## Wearing off: a ring of the status colour expands and fades with a few motes drifting up.

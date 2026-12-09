@@ -39,7 +39,8 @@ var position: int = -1
 ## The rooms done, in order; the last one done (the map burns it once, then clears this).
 var visited: Array = []
 var just_done: int = -1
-## The room being played (a fight or a rest under way; -1: none). A room left unfinished is played again.
+## The room being played (a fight or a rest under way; -1: none). Never saved: a duel left midway ends the run, its
+## rewards or a rest left midway are finished first (owner, 9 Dec 2026; design/campaign-mode.md "Leaving a room").
 var current: int = -1
 ## The campaign settings (data/mode_config.json "campaign").
 var cfg: Dictionary = {}
@@ -149,7 +150,7 @@ func series_config(kind: String, room_id: int = -1) -> Dictionary:
 	var starters := Series.load_starters()
 	var base := {"best_of": 1, "names": ["Player", "Bot"], "mode": "campaign", "draft_bonus_cards": [],
 		"reward_costs": cfg.get("reward_costs", {}).duplicate()}
-	# "seed": the run's seed code, shown in the game screen's top strip (owner, 9 Dec 2026).
+	# "seed": the run's seed code, shown as a line in the in-game menu (owner, 9 Dec 2026).
 	var c := {"kind": kind, "max_hp": max_hp, "hp": hp, "gold": gold, "floor": floor_no(), "floors": floors(), "seed": seed_code}
 	match kind:
 		"draft":

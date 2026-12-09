@@ -136,7 +136,7 @@ const LEAF_RECTS := {
 	"host_online": Rect2(410, 192, 780, 647), "bot": Rect2(410, 192, 780, 647), "hotseat": Rect2(700, 150, 780, 700),
 	"host_lan": Rect2(700, 150, 780, 700), "tutorial": Rect2(410, 192, 780, 675), "join_lan": Rect2(700, 300, 780, 400),
 	# Owner (9 Dec 2026): the new-campaign panel is small (its height fits its content).
-	"campaign": Rect2(520, 330, 560, 200), "campaign_saved": Rect2(470, 310, 660, 260),
+	"campaign": Rect2(520, 330, 560, 200), "campaign_saved": Rect2(500, 330, 600, 220),
 	"saves": Rect2(760, 150, 780, 700),
 }
 const OPTIONS_PANEL_W := 920.0
@@ -172,6 +172,10 @@ const HOST_START_TEXT := "Start battle"
 ## Page panels drawn without the rule under their title (owner HG1, 7 Dec 2026: the Host Game modal; the
 ## Versus Bot and Lessons panels share its look).
 const RULELESS_LEAVES := ["host_online", "bot", "tutorial", "campaign"]
+## The campaign panel's title while a run is saved, and the question before abandoning it (owner, 9 Dec
+## 2026: always "Abandon campaign", never "Abandon run").
+const CAMPAIGN_SAVED_TITLE := "Current campaign"
+const ABANDON_TITLE := "Abandon campaign?"
 ## Primary start buttons (host-game.png "Host Lobby").
 const START_SIZE := Vector2(300, 57)
 ## View cross-fade and the per-item stagger of a view's items.
@@ -226,6 +230,8 @@ var campaign_seed := ""
 ## The shown campaign panel and its seed figure (the seed set in Options, shown while set and no run is saved).
 var _campaign_leaf: MenuLeaf
 var _seed_stat: HBoxContainer
+## The open "Abandon campaign?" confirmation, else null.
+var _abandon_confirm: ConfirmDialog
 
 
 func _init(options: SessionOptions) -> void:
@@ -1009,7 +1015,7 @@ func _leaf_panel(target: String) -> Control:
 				lobby_seat = _you_seat("Guest")
 				leaf.body.add_child(_seats(lobby_host_seat, lobby_seat))
 				lobby_button = _footer_start(leaf, "Ready up", func():
-					lobby_ready_toggled.emit(not bool(lobby_state.get("guest_ready", false))), false)
+					lobby_ready_toggled.emit(not bool(lobby_state.get("guest_ready", false))), false, true)
 				lobby_button.name = "ReadyUp"
 				lock_series_rows(0, "", false)
 			else:
@@ -1019,7 +1025,7 @@ func _leaf_panel(target: String) -> Control:
 				lobby_seat.clickable = true
 				lobby_seat.pressed.connect(pick.bind("invite"))
 				leaf.body.add_child(_seats(lobby_host_seat, lobby_seat))
-				lobby_button = _footer_start(leaf, HOST_START_TEXT, steam_host_requested.emit, false)
+				lobby_button = _footer_start(leaf, HOST_START_TEXT, steam_host_requested.emit, false, true)
 			lobby_button.disabled = true
 		"tutorial":
 			leaf = _leaf(target)
@@ -1138,9 +1144,13 @@ static func _check(text: String, on: bool, toggled: Callable) -> GiltCheck:
 
 
 ## The footer's primary start banner (300 x 57) running `fn`, after a Cancel when `cancel` (the page
-## panels have none: their close button is enough, owner M7).
-func _footer_start(leaf: MenuLeaf, text: String, fn: Callable, cancel: bool = true) -> GiltButton:
-	leaf.add_footer_spacer()
+## panels have none: their close button is enough, owner M7). At the footer's right, or centred under the
+## panel when `centred` (owner, 9 Dec 2026: the lobby's Start battle and Ready up).
+func _footer_start(leaf: MenuLeaf, text: String, fn: Callable, cancel: bool = true, centred: bool = false) -> GiltButton:
+	if centred:
+		leaf.footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	else:
+		leaf.add_footer_spacer()
 	if cancel:
 		leaf.add_close("Cancel")
 	var b := GiltButton.new(text, "primary")
@@ -1155,28 +1165,58 @@ func _footer_start(leaf: MenuLeaf, text: String, fn: Callable, cancel: bool = tr
 
 
 ## Campaign (owner, 8 Dec 2026; the owner's feedback of 9 Dec 2026): a small panel. No run saved: "New campaign"
-## with Options and Start run. A run saved: "Current run", its floor, HP, gold and seed, then Options, Start run
-## (a new run; Main asks before abandoning the saved one) and Continue. Options opens a small dialog with the
-## seed (optional: empty = a random seed; the same seed gives the same map, rooms and offers, so players can
-## share a run); a seed set there shows under the title of a new campaign.
+## with Options and Start run. Options opens a small dialog with the seed (optional: empty = a random seed; the
+## same seed gives the same map, rooms and offers, so players can share a run); a seed set there shows under the
+## title. A run saved (owner, 9 Dec 2026, second notes): "Current campaign", the run's floor, HP, gold (coins)
+## and seed as icons and figures, centred, and two centred buttons: Abandon (ember; asks "Abandon campaign?",
+## then deletes the save and shows the new-campaign panel) and Continue (gold).
 func _campaign_panel(target: String) -> MenuLeaf:
 	var leaf := _leaf(target)
 	_campaign_leaf = leaf
 	leaf.body.add_theme_constant_override("separation", 22)
 	var run := CampaignRun.saved_summary()
-	var saved := not run.is_empty()
-	if saved:
-		leaf.set_title("Current run")
-		var well := HBoxContainer.new()
-		well.name = "SavedRun"
-		well.add_theme_constant_override("separation", 26)
-		well.add_child(_run_stat("crown", "%d / %d" % [int(run["floor"]), int(run["floors"])]))
-		well.add_child(_run_stat("heart", "%d / %d" % [int(run["hp"]), int(run["max_hp"])]))
-		well.add_child(_run_stat("gem", str(int(run["gold"]))))
-		well.add_child(_run_stat("shuffle", CampaignRun.pretty_code(String(run["seed"]))))
-		leaf.body.add_child(well)
 	_seed_stat = _run_stat("shuffle", "")
 	_seed_stat.name = "SeedCode"
+	if not run.is_empty():
+		leaf.set_title(CAMPAIGN_SAVED_TITLE)
+		var well := HBoxContainer.new()
+		well.name = "SavedRun"
+		well.alignment = BoxContainer.ALIGNMENT_CENTER
+		well.add_theme_constant_override("separation", 30)
+		var floor_stat := _run_stat("crown", "%d / %d" % [int(run["floor"]), int(run["floors"])])
+		floor_stat.name = "Floor"
+		well.add_child(floor_stat)
+		var hp_stat := _run_stat("heart", "%d / %d" % [int(run["hp"]), int(run["max_hp"])])
+		hp_stat.name = "HP"
+		well.add_child(hp_stat)
+		var gold_stat := _run_stat("coins", str(int(run["gold"])))
+		gold_stat.name = "Gold"
+		well.add_child(gold_stat)
+		var seed_stat := _run_stat("shuffle", CampaignRun.pretty_code(String(run["seed"])))
+		seed_stat.name = "Seed"
+		well.add_child(seed_stat)
+		leaf.body.add_child(well)
+		leaf.body.add_child(_seed_stat)
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(0, 2)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		leaf.body.add_child(gap)
+		leaf.footer.alignment = BoxContainer.ALIGNMENT_CENTER
+		var ab := GiltButton.new("Abandon", "danger")
+		ab.name = "Abandon"
+		ab.custom_minimum_size = Vector2(170, 48)
+		ab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ab.set_meta(Sfx.FAMILY_META, "danger")
+		ab.pressed.connect(confirm_abandon_campaign)
+		leaf.footer.add_child(ab)
+		var go := GiltButton.new("Continue", "primary")
+		go.name = "Continue"
+		go.custom_minimum_size = Vector2(220, START_SIZE.y)
+		go.set_meta(Sfx.FAMILY_META, "primary")
+		go.pressed.connect(campaign_resume_requested.emit)
+		leaf.footer.add_child(go)
+		_fit_campaign()
+		return leaf
 	leaf.body.add_child(_seed_stat)
 	leaf.add_footer_spacer()
 	var opts := GiltButton.new("Options", "secondary")
@@ -1184,22 +1224,42 @@ func _campaign_panel(target: String) -> MenuLeaf:
 	opts.custom_minimum_size = Vector2(150, START_SIZE.y)
 	opts.pressed.connect(open_campaign_options)
 	leaf.footer.add_child(opts)
-	var fresh := GiltButton.new("Start run", "secondary" if saved else "primary")
+	var fresh := GiltButton.new("Start run", "primary")
 	fresh.name = "StartRun"
-	fresh.custom_minimum_size = Vector2(180 if saved else 240, START_SIZE.y)
+	fresh.custom_minimum_size = Vector2(240, START_SIZE.y)
+	fresh.set_meta(Sfx.FAMILY_META, "primary")
 	fresh.pressed.connect(func(): campaign_new_requested.emit(campaign_seed))
 	leaf.footer.add_child(fresh)
-	if saved:
-		var go := GiltButton.new("Continue", "primary")
-		go.name = "Continue"
-		go.custom_minimum_size = Vector2(200, START_SIZE.y)
-		go.pressed.connect(campaign_resume_requested.emit)
-		leaf.footer.add_child(go)
-	for b in leaf.footer.get_children():
-		if b is GiltButton and (b as GiltButton).kind == "primary":
-			b.set_meta(Sfx.FAMILY_META, "primary")
 	_fit_campaign()
 	return leaf
+
+
+## Asks "Abandon campaign?" (the shared ConfirmDialog, the cancel holding the focus); Abandon runs
+## abandon_campaign.
+func confirm_abandon_campaign() -> ConfirmDialog:
+	if _abandon_confirm != null and is_instance_valid(_abandon_confirm):
+		_abandon_confirm.close(false)
+	_abandon_confirm = ConfirmDialog.open(self, ABANDON_TITLE, "", "Abandon", abandon_campaign, "Cancel", "Campaign", "danger")
+	return _abandon_confirm
+
+
+## Abandons the saved campaign run: deletes its save, rebuilds the top level (Continue follows the saves)
+## and, on the Campaign page, puts the new-campaign panel in place of the run's.
+func abandon_campaign() -> void:
+	CampaignRun.delete_save()
+	_build_root()
+	if page != "campaign" or _campaign_leaf == null or not is_instance_valid(_campaign_leaf):
+		return
+	var old := _campaign_leaf
+	var holder := old.get_parent()
+	var leaf := _campaign_panel("campaign")
+	leaf.close_requested.connect(step_back)
+	if holder == null:
+		old.queue_free()
+		return
+	holder.remove_child(old)
+	old.queue_free()
+	leaf.open(holder)
 
 
 ## Shows the Options seed on the campaign panel (while set and no run is saved) and fits the panel to it.
@@ -1246,7 +1306,7 @@ func open_campaign_options() -> GiltModal:
 	return m
 
 
-## One figure of the saved run: a gold icon and its value.
+## One figure of the saved run: a gold icon and its value (gold is "coins", owner 9 Dec 2026).
 static func _run_stat(icon: String, value: String) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)

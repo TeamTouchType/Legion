@@ -510,7 +510,8 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 				sched.append([st_status, _status.apply.bind(e["at"], String(e["s"]), int(e.get("n", 1))), "status:" + String(e["s"])])
 				t += 0.06
 			"status_blocked":
-				sched.append([st_status, _status.blocked.bind(e["at"], String(e.get("s", "")), String(e.get("by", "cleanse"))), "status_blocked"])
+				sched.append([st_status, _status.blocked.bind(e["at"], String(e.get("s", "")), String(e.get("by", "cleanse")), int(e.get("left", -1))),
+					"status_blocked:" + String(e.get("by", "cleanse"))])
 				t += 0.06
 			"status_tick":
 				sched.append([st_status, _status.tick.bind(e["at"], String(e.get("s", "")), int(e.get("n", 1))), "status_tick"])

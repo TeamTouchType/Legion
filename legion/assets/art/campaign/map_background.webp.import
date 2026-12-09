@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bc617co1yq18i"
-path="res://.godot/imported/map_background.jpg-e55ccffed06907d99bcac1cd77130e7c.ctex"
+path="res://.godot/imported/map_background.webp-8f8b5fb752a5f338e3d66ae5aa00dbde.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/campaign/map_background.jpg"
-dest_files=["res://.godot/imported/map_background.jpg-e55ccffed06907d99bcac1cd77130e7c.ctex"]
+source_file="res://assets/art/campaign/map_background.webp"
+dest_files=["res://.godot/imported/map_background.webp-8f8b5fb752a5f338e3d66ae5aa00dbde.ctex"]
 
 [params]
 

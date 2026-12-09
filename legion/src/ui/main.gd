@@ -176,6 +176,9 @@ func _parse_cmdline() -> void:
 		if a.begins_with("--dec02-shots="):   # owner playtest 2 Dec: transform-only cards, rewards modal
 			_run_driver("res://src/dev/dec02_shots.gd", a.split("=", true, 1)[1])
 			return
+		if a.begins_with("--appendix-shots="):   # owner feedback 9 Dec 2026: appendix design, Shield badge and FX
+			_run_driver("res://src/dev/appendix_shield_shots.gd", a.split("=", true, 1)[1])
+			return
 		if a.begins_with("--pbatchb-shots="):   # owner feedback 18 Nov, items B1-B9
 			_run_driver("res://src/dev/p_batch_b_shots.gd", a.split("=", true, 1)[1])
 			return
@@ -411,7 +414,7 @@ var campaign: CampaignRun
 func _new_campaign(code: String) -> void:
 	var start := func(): _go(func(): _campaign_draft(CampaignRun.create(code)))
 	if CampaignRun.has_saved():
-		_confirm_leave("Abandon run?", "", func():
+		_confirm_leave("Abandon campaign?", "", func():
 			CampaignRun.delete_save()
 			start.call(), "Abandon", "Keep run")
 		return
@@ -443,7 +446,7 @@ func _show_campaign_map(run: CampaignRun) -> void:
 	add_child(m)
 	m.room_chosen.connect(func(id: int): _enter_room(run, id))
 	m.leave_requested.connect(func(): _go(_show_menu))
-	m.abandon_requested.connect(func(): _confirm_leave("Abandon run?", "", func():
+	m.abandon_requested.connect(func(): _confirm_leave("Abandon campaign?", "", func():
 		CampaignRun.delete_save()
 		campaign = null
 		_go(_show_menu), "Abandon", "Keep run"))

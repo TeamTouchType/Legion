@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
 ## Owner, 9 Dec 2026 (draft screen): bigger DRAFTED gems; no before / after in the basic picker while no basic
-## unit is chosen (an empty card slot the chosen card fills); the rules' gold line shows the gem icon.
+## unit is chosen (an empty card slot the chosen card fills); the rules' gold line shows the coin icon (the gem
+## before the third list of 9 Dec 2026). The picker is inline once the draft is done (third list).
 
 const DIR := "user://test_saves_fb1209_draft"
 const DraftHelper := preload("res://tests/helpers/draft_helper.gd")
@@ -29,7 +30,7 @@ func _find(gs: GameScreen, n: String) -> Node:
 	return gs.overlays.overlay_box.find_child(n, true, false)
 
 
-## A finished draft, the default basic unit chosen when `choose_basic`, with the basic picker open.
+## A finished draft, the default basic unit chosen when `choose_basic` (the basic picker is inline).
 ## Returns [host, gs].
 func _basic_picker(choose_basic: bool) -> Array:
 	var host: LocalHost = auto_free(LocalHost.new())
@@ -48,10 +49,6 @@ func _basic_picker(choose_basic: bool) -> Array:
 		host.handle(0, DraftHelper.default_basic_cmd())
 	await _settle()
 	gs.overlays.refresh()
-	await _settle()
-	var btn := _find(gs, "ChangeBasicComplete" if choose_basic else "ChooseBasic") as BaseButton
-	btn.pressed.emit()
-	await _settle()
 	return [host, gs]
 
 
@@ -89,17 +86,19 @@ func test_basic_picker_without_a_basic_shows_the_card_once_type_and_race_are_pic
 	assert_int(int(card.view.get("id", -1))).is_equal(Series.default_basic())
 	assert_bool((_find(gs, "BasicEmptySlot") as Control).is_visible_in_tree()).is_false()
 	assert_bool((picker.find_child("Preview", true, false) as Control).is_visible_in_tree()).is_false()
-	assert_bool((_find(gs, "BasicChange") as BaseButton).disabled).is_false()
+	assert_bool((_find(gs, "ConfirmSelections") as BaseButton).disabled).is_false()
 
 
-func test_basic_picker_with_a_basic_keeps_the_before_after_comparison() -> void:
-	# Arrange / Act
+func test_basic_picker_with_a_basic_shows_it_in_the_slot_without_before_after() -> void:
+	# Arrange / Act: third list of 9 Dec 2026 - no separate Change step, so no before / after either
 	var r := await _basic_picker(true)
 	var gs: GameScreen = r[1]
 	# Assert
 	var picker := _find(gs, "BasicUnitPicker") as BasicUnitPicker
-	assert_bool((picker.find_child("Preview", true, false) as Control).is_visible_in_tree()).is_true()
-	assert_object(_find(gs, "FirstBasic")).is_null()
+	assert_bool((picker.find_child("Preview", true, false) as Control).is_visible_in_tree()).is_false()
+	var card := _find(gs, "BasicChosenCard") as CardWidget
+	assert_bool(card.is_visible_in_tree()).is_true()
+	assert_int(int(card.view.get("id", -1))).is_equal(Series.default_basic())
 
 
 func test_drafted_gems_are_bigger_for_a_short_draft_and_fit_a_long_one() -> void:
@@ -121,10 +120,10 @@ func test_drafted_gems_are_bigger_for_a_short_draft_and_fit_a_long_one() -> void
 		assert_float(p.step() * (total - 1) + p.pip_px).is_less_equal(p.size.x + 0.5)
 
 
-func test_rules_show_reward_gold_with_the_gem_icon() -> void:
+func test_rules_show_reward_gold_with_the_coin_icon() -> void:
 	# Arrange / Act
 	var rules := DeckSelectView.mode_rules()
 	# Assert
 	var gold: Array = rules.filter(func(r): return String(r[1]).contains("gold"))
 	assert_int(gold.size()).is_equal(1)
-	assert_str(String(gold[0][0])).is_equal("gem")
+	assert_str(String(gold[0][0])).is_equal("coins")

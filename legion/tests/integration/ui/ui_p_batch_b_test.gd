@@ -128,12 +128,15 @@ func test_b6_appendix_icon_button_sits_before_menu_and_opens_the_reference() -> 
 	# Act
 	b.pressed.emit()
 	await await_idle_frame()
-	# Assert: open, one row per status and Runes, and the Type cycle
+	# Assert: open, one card per status and Runes, and every Type on the Type cycles (owner, 9 Dec 2026: the wheels)
 	assert_bool(gs.appendix.is_open()).is_true()
-	var rows := gs.appendix.panel.find_children("Status_*", "HBoxContainer", true, false)
+	var rows := gs.appendix.panel.find_children("Status_*", "PanelContainer", true, false)
 	assert_int(rows.size()).is_equal(CardDB.STATUS_ORDER.size() + 1)
-	assert_int(gs.appendix.panel.find_child("TypeCycle", true, false).get_child_count()).is_equal(CardDB.TYPE_ADVANTAGE.size())
-	# Act: the button again closes it
+	var shown := 0
+	for wheel in gs.appendix.types.get_children():
+		shown += (wheel as GameAppendix.TypeWheel).types.size()
+	assert_int(shown).is_equal(CardDB.TYPE_ADVANTAGE.size())
+	# Act: the button again closes it (owner, 9 Dec 2026: it sits under the veil, so a click there closes it)
 	b.pressed.emit()
 	await await_millis(400)
 	assert_bool(gs.appendix.is_open()).is_false()

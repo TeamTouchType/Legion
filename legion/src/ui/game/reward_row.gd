@@ -39,7 +39,13 @@ var _gems: GoldCost
 var _tw: Tween
 
 
-func _init(k: String, title: String, icon_kind: String, points: int, pal: Array, h: float, font_px: int = 14) -> void:
+## The reward name's size and letter spacing (owner, 9 Dec 2026: "Duplicate a card" and "Change basic units" were cut
+## off; every reward name is a little smaller so all of them fit).
+const TITLE_PX := 12
+const TITLE_TRACK := 1.0
+
+
+func _init(k: String, title: String, icon_kind: String, points: int, pal: Array, h: float, font_px: int = TITLE_PX) -> void:
 	key = k
 	cost = points
 	palette = pal
@@ -48,7 +54,7 @@ func _init(k: String, title: String, icon_kind: String, points: int, pal: Array,
 	custom_minimum_size = Vector2(0, h)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	focus_mode = Control.FOCUS_ALL
-	_title = Gilt.heading(title, font_px, Gilt.IVORY, 2.0, false)
+	_title = Gilt.heading(title, font_px, Gilt.IVORY, TITLE_TRACK, false)
 	_title.name = "Title"
 	_title.uppercase = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -163,7 +169,7 @@ class GoldCost extends HBoxContainer:
 	func _init(gold: int) -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_theme_constant_override("separation", 5)
-		var ic := Gilt.icon_rect("gem", 13.0, Gilt.GOLD)
+		var ic := Gilt.icon_rect("coins", 13.0, Gilt.GOLD)
 		ic.name = "Coin"
 		add_child(ic)
 		var l := Gilt.heading(str(maxi(gold, 0)), 14, Gilt.GOLD_L, 1.0, false)

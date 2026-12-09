@@ -1275,8 +1275,14 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 			return false
 		_guardian_replacement(uid, guard)
 		if status_count(uid, "eternal") > 0:
-			decrement_status(uid, "eternal")
 			add_log("Shield prevents the destruction of %s (Shield -1)." % name_of(uid))
+			# 2026-12-09 (owner): the Shield takes the hit on screen. Presentation only: a ward event (as a Cleanse /
+			# Curse prevention) "by" Shield on its log line, sent before the decrement so its last stack's expiry follows.
+			var spos := fx_pos(uid)
+			if not spos.is_empty():
+				add_fx({"k": "status_blocked", "at": spos, "s": "destroy", "n": 1, "by": "eternal", "used": true,
+					"left": status_count(uid, "eternal") - 1})
+			decrement_status(uid, "eternal")
 			return false
 	var p: int = inst["ctl"]
 	var label := public_label(uid)

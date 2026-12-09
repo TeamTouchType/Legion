@@ -35,6 +35,9 @@ var upload: Dictionary = {"backoff_base_s": 5, "backoff_cap_s": 900, "idle_poll_
 var collect: Dictionary = {"max_events_per_game": 3000}
 ## Cloud copy of the player's own statistics (StatsSync): on/off and the write debounce.
 var stats_sync: Dictionary = {"enabled": true, "debounce_s": 4}
+## Cloud copy of the player's profile and decks (CloudProfile, docs/cloud-profiles.md): on/off, the write
+## debounce and the base collection (playtest and production share it; other environments get a prefix).
+var cloud_profile: Dictionary = {"enabled": true, "debounce_s": 5, "collection": "player_profiles"}
 ## Why telemetry is off ("" when active), for the developer tool only.
 var off_reason: String = ""
 
@@ -121,11 +124,22 @@ func apply_dict(d: Dictionary) -> void:
 	upload.merge(d.get("upload", {}), true)
 	collect.merge(d.get("collect", {}), true)
 	stats_sync.merge(d.get("stats_sync", {}), true)
+	cloud_profile.merge(d.get("cloud_profile", {}), true)
 
 
 ## Build label stamped on every record ("-editor" for editor runs).
 func build_label() -> String:
 	return (build + ("-editor" if OS.has_feature("editor") else "")).substr(0, 48)
+
+
+## The Firestore collection of players' cloud profiles for this environment: the base name for playtest and
+## production (players' real copies), "dev_<base>" and "test_<base>" otherwise, so a dev or test build can
+## never overwrite a player's profile or decks. Only these three names are writable (firebase/firestore.rules).
+func profile_collection() -> String:
+	var base := String(cloud_profile.get("collection", "player_profiles"))
+	if RegEx.create_from_string("^[a-z][a-z_]{0,40}$").search(base) == null:
+		base = "player_profiles"
+	return base if environment in ["playtest", "production"] else "%s_%s" % [environment, base]
 
 
 ## Firestore REST base ".../documents" for the current target.

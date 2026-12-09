@@ -13,11 +13,10 @@ extends RefCounted
 ##   left (each with "N remaining", a finished one ticked; the drafted cards as gems spread across the
 ##   DRAFTED wallet), each offer in the "Choose your spoils" layout in the centre (a click on a card claims
 ##   it), your draft as small cards (DeckCardGrid, as the deck builder) and both players' progress at the
-##   right. Once every card is drafted: Your Deck (Main / Extra deck groups, one card per copy, and Confirm
-##   deck) in the centre, the basic unit with Change and the bonus card slot in the left panel (O24, owner
-##   7 Dec 2026) and the deck's composition charts at the right (DR1); Change basic units and the bonus card
-##   offer open from the left panel and Back returns to Your Deck. Locked in, the whole deck fills the page
-##   while the opponent finishes.
+##   right. Once every card is drafted (owner, 9 Dec 2026): the basic unit picker inline in the centre (the Type
+##   and Race rows and the card slot the chosen card fills), the bonus card slot beside it when the mode offers
+##   one, and Confirm deck, which locks the deck in with the basic unit chosen there; the bonus card offer opens
+##   from its slot and Back returns. Locked in, the whole deck fills the page while the opponent finishes.
 ## Renders into the overlay's content layer; sends commands through the host screen.
 
 ## Which tab is open: "structured" (Structure decks) or "custom" (saved decks); "" until the deck
@@ -36,14 +35,15 @@ const PICK_SETTLE := 0.5
 const TILE_GAP := DeckListScreen.TILE_GAP
 ## The largest drafted-card gem of the left panel's DRAFTED wallet (px; owner, 9 Dec 2026: bigger, 11 before).
 const DRAFT_PIP_MAX := 24.0
-## J30: card size of the basic unit / bonus card in the draft-complete view (O24, owner 7 Dec 2026: in the left
-## panel, side by side under the categories). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (116 x 164 before).
+## J30: the default card size of a bonus column (O24). E2 (owner, 7 Dec 2026): cards a bit taller, 2:3.
 const CONFIRM_CARD := Vector2(116, 174)
-## Owner, 8 Dec 2026: once every card is drafted the basic unit and the bonus card stand large in the centre (they
-## were small at the left panel's foot, O24), the drafted deck back in the right panel as while drafting.
-const TOOLS_CARD := Vector2(260, 390)
-## The gap between the two large columns.
+## The gap between the basic unit's slot and the bonus card's column once every card is drafted.
 const TOOLS_GAP := 64
+## Owner, 9 Dec 2026: the chosen basic unit's drop shadow in its slot, subtle (the picker's GlowHolder draws
+## 0.7 alpha, 22 px blur, 10 px drop).
+const SLOT_SHADOW := Color(0, 0, 0, 0.3)
+const SLOT_SHADOW_BLUR := 10.0
+const SLOT_SHADOW_DY := 3.0
 ## O24: the left panel's tool buttons (Change, Add, Remove): compact enough for two columns of the 330 px panel.
 const TOOL_BUTTON_H := 38.0
 const TOOL_BUTTON_PAD := 14.0
@@ -74,9 +74,15 @@ var _tiles: Dictionary = {}
 var _ready_button: GiltButton
 ## Signature of the draft offer last shown (a new one plays the reveal).
 var _offer_sig: int = 0
-## The draft's centre: "" (the offer, or Your Deck once complete), "basic" (Change basic units) or "bonus"
-## (the bonus card offer); the last two open from Your Deck only (P9, P10).
+## The draft's centre: "" (the offer, or the basic unit picker once complete) or "bonus" (the bonus card offer,
+## opened from its slot; P10).
 var _draft_view := ""
+## Owner, 9 Dec 2026: the Type and Race picked on the inline basic unit picker ({"type", "race"}; {} until one is
+## clicked, then the host's basic unit shows). Kept across re-renders; Confirm deck sends it (draft_basic).
+var _basic_pick: Dictionary = {}
+## Your draft's grid and its stack in the right panel (updated in place when the picked basic unit changes).
+var _draft_grid: DeckCardGrid
+var _draft_stack: Control
 var _saved_scroll: int = 0
 ## The composition charts show over Your draft (the chart button by its title; owner, 7 Dec 2026). Kept while
 ## the draft re-renders after each pick.
@@ -383,7 +389,7 @@ static func mode_rules() -> Array:
 		["gem", "%d AP each turn, unspent AP is lost" % GameCore.BASE_AP],
 		["layers", "Draw %d cards every turn" % GameCore.BASE_DRAW],
 		["crown", "The loser of a game picks who goes first"],
-		["gem", "%d gold for rewards after each game" % picks],   # gold shows as the gem (owner, 9 Dec 2026)
+		["coins", "%d gold for rewards after each game" % picks],   # gold is the coin symbol (owner, 9 Dec 2026)
 	]
 
 
@@ -589,29 +595,28 @@ func _draft() -> void:
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(centre)
 	if not bool(dr.get("complete", false)):
+		_basic_pick = {}
 		_draft_offer(centre, dr)
 		return
 	_offer_sig = 0
 	match centre_view(dr):
-		"basic":
-			_draft_basic(centre, dr)
 		"bonus":
 			_bonus_offer(centre, dr.get("bonus_options", []))
 		_:
-			centre.add_child(ov.page_header("", "Your deck", 34, false))
+			# Owner, 9 Dec 2026: the basic unit picker straight away (no Choose step).
+			centre.add_child(ov.page_header("", "Choose a basic unit" if int(dr.get("basic_copies", 0)) > 0 else "Your deck",
+				34, false))
 			var pane := confirm_pane(dr)
 			pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			centre.add_child(pane)
 
 
 ## What the draft's centre shows for draft view `dr`: "offer" while cards are left to draft; once complete
-## "deck" (Your Deck), or "basic" / "bonus" when opened from it (the bonus offer only while a bonus is
+## "deck" (the basic unit picker and Confirm deck), or "bonus" when opened from its slot (only while a bonus is
 ## offered and none is taken).
 func centre_view(dr: Dictionary) -> String:
 	if not bool(dr.get("complete", false)):
 		return "offer"
-	if _draft_view == "basic" and int(dr.get("basic_copies", 0)) > 0:
-		return "basic"
 	if _draft_view == "bonus" and not (dr.get("bonus_options", []) as Array).is_empty() and int(dr.get("bonus", -1)) == -1:
 		return "bonus"
 	return "deck"
@@ -655,77 +660,6 @@ func category_tabs(dr: Dictionary) -> CategoryList:
 	panel.set_progress(int(dr.get("step", 0)), int(dr.get("total", 0)))
 	# Owner, 8 Dec 2026: the basic unit and the bonus card moved from this foot (O24) to the centre (confirm_pane).
 	return panel
-
-
-## O24 (owner, 7 Dec 2026): the left panel's foot once every card is drafted: a dark well with the basic unit
-## (its card, its copies as pips and Change) and the bonus card (bonus_column) side by side, so Your Deck's cards
-## get the whole centre.
-func complete_tools(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
-	var well := Wallet.new("")
-	well.name = "DraftTools"
-	well.padding = Vector4(8, 14, 8, 14)
-	var cap := well.find_child("Caption", true, false) as Control
-	if cap != null:
-		cap.get_parent().remove_child(cap)
-		cap.queue_free()
-	well.body.add_theme_constant_override("separation", 8)
-	well.body.alignment = BoxContainer.ALIGNMENT_CENTER
-	var basic := basic_column(dr, card)
-	if basic != null:
-		well.body.add_child(basic)
-	var bonus := bonus_column(dr, card)
-	if bonus != null:
-		well.body.add_child(bonus)
-	return well
-
-
-## O24: the drafted deck's basic unit in the left panel: its caption, card (hover flips it, right-click inspects
-## it), its copies as pips and Change (opens Change basic units). Null without a basic unit.
-func basic_column(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
-	var b: Dictionary = dr.get("basic", {})
-	var copies := int(dr.get("basic_copies", 0))
-	if copies <= 0:
-		return null
-	var gs: GameScreen = ov.gs if ov != null else null
-	var col := _tool_column("DraftBasic", "Basic unit", card.x)
-	if b.is_empty():
-		# Owner (8 Dec 2026): no basic unit is chosen for the player; an empty slot and Choose open the picker,
-		# and the deck cannot be confirmed until one is chosen.
-		var slot := BonusSlot.new()
-		slot.name = "BasicSlot"
-		slot.custom_minimum_size = card
-		slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		slot.pressed.connect(_open_basic)
-		col.add_child(slot)
-		_tool_gap(col)
-		var choose := GiltButton.new("Choose", "primary", "plus")
-		choose.name = "ChooseBasic"
-		_tool_button(choose)
-		choose.pressed.connect(_open_basic)
-		col.add_child(choose)
-		return col
-	var cw := CardWidget.new().setup(MatchView.summary_view(b), "big")
-	cw.name = "BasicCard"
-	GameUi.resize_card(cw, card)
-	cw.flip_on_hover = true
-	cw.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if gs != null:
-		cw.right_pressed.connect(gs.inspect.inspect_widget)
-	col.add_child(cw)
-	var cp := GiltPips.new(copies, copies, 8.0 if card.x <= CONFIRM_CARD.x else 11.0, 5.0 if card.x <= CONFIRM_CARD.x else 7.0)
-	cp.name = "BasicCopies"
-	cp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(cp)
-	_tool_gap(col)
-	var change := GiltButton.new("Change", "secondary", "refresh-cw")
-	change.name = "ChangeBasicComplete"
-	_tool_button(change)
-	change.pressed.connect(func():
-		_draft_view = "basic"
-		if ov != null:
-			ov.refresh())
-	col.add_child(change)
-	return col
 
 
 ## A column of the left panel's draft tools: its small caps caption over what it holds (O24).
@@ -799,7 +733,7 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	chart_btn.name = "DraftChartsButton"
 	chart_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	chart_btn.set_pressed_no_signal(draft_charts_shown)
-	chart_btn.toggled.connect(func(on: bool): set_draft_charts_shown(on, stack, dr))
+	chart_btn.toggled.connect(func(on: bool): set_draft_charts_shown(on, stack, with_pick(dr)))
 	sec.add_child(chart_btn)
 	sp.add_fill(stack)
 	var sc := SmoothScroll.new()
@@ -825,9 +759,38 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	var pv := grid.attach_preview(ov.overlay_box, sp)
 	pv.z_index = PREVIEW_Z
 	grid.tile_right_pressed.connect(gs.inspect.inspect_widget)
-	grid.sync(draft_counts(dr))
+	grid.sync(draft_counts(with_pick(dr)))
+	_draft_grid = grid
+	_draft_stack = stack
 	if draft_charts_shown:
-		set_draft_charts_shown(true, stack, dr)
+		set_draft_charts_shown(true, stack, with_pick(dr))
+
+
+## Owner, 9 Dec 2026: Your draft (and its charts when shown) with the basic unit picked on the inline picker.
+func _sync_draft_side(dr: Dictionary) -> void:
+	var shown := with_pick(dr)
+	if _draft_grid != null and is_instance_valid(_draft_grid):
+		_draft_grid.sync(draft_counts(shown))
+	if draft_charts_shown and _draft_stack != null and is_instance_valid(_draft_stack):
+		set_draft_charts_shown(true, _draft_stack, shown)
+
+
+## Draft view `dr` with the basic unit picked on the inline picker (not sent yet: Confirm deck sends it) in place
+## of the host's ({} while the picked Type and Race make no basic unit). `dr` itself until something is picked.
+func with_pick(dr: Dictionary) -> Dictionary:
+	if _basic_pick.is_empty() or int(dr.get("basic_copies", 0)) <= 0:
+		return dr
+	var out := dr.duplicate()
+	out["basic"] = basic_option(dr, String(_basic_pick.get("type", "")), String(_basic_pick.get("race", "")))
+	return out
+
+
+## The basic unit of Type `t` and Race `r` among draft view `dr`'s basic_options ({} when none).
+static func basic_option(dr: Dictionary, t: String, r: String) -> Dictionary:
+	for c in dr.get("basic_options", []):
+		if String(c.get("type", "")) == t and String(c.get("race", "")) == r:
+			return c
+	return {}
 
 
 ## Shows (or hides) the composition of draft view `dr` over Your draft in `stack` (the chart button): an opaque
@@ -978,7 +941,7 @@ func _bonus_offer(centre: VBoxContainer, opts: Array) -> void:
 	foot.add_child(_back_button("BonusBack"))
 
 
-## Back to Your Deck (Change basic units, the bonus card offer): the secondary chevron button.
+## Back from the bonus card offer to the basic unit picker: the secondary chevron button.
 func _back_button(nm: String) -> GiltButton:
 	var back := GiltButton.new("Back", "secondary", "chevron-left")
 	back.name = nm
@@ -989,65 +952,24 @@ func _back_button(nm: String) -> GiltButton:
 	return back
 
 
-## Change basic units of the drafted deck (free; P9: opened from Your Deck's Change): the Type x Race tiles
-## and the card; Back returns to Your Deck, Change sends draft_basic.
-func _draft_basic(centre: VBoxContainer, dr: Dictionary) -> void:
-	var gs := ov.gs
-	centre.add_child(ov.page_header("", "Choose a basic unit" if (dr.get("basic", {}) as Dictionary).is_empty() else "Change basic units", 34, false))
-	var cur: Dictionary = dr.get("basic", {})
-	var picker := BasicUnitPicker.new(dr.get("basic_types", []), dr.get("basic_races", []), dr.get("basic_options", []),
-		String(cur.get("type", "")), String(cur.get("race", "")))
-	picker.copies = int(dr.get("basic_copies", 0))
-	centre.add_child(picker)
-	if cur.is_empty():
-		# Owner, 9 Dec 2026: nothing chosen yet, so no before / after; an empty card slot that the card fills
-		# once a Type and a Race are picked.
-		picker.show_preview = false
-		var prev := picker.find_child("Preview", true, false) as Control
-		if prev != null and prev.get_parent() is MarginContainer:
-			(prev.get_parent() as Control).visible = false   # its top margin too: the slot sits where the cards do
-		centre.add_child(first_basic_slot(picker, ov.gs if ov != null else null))
-	var foot := HBoxContainer.new()
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot.add_theme_constant_override("separation", 14)
-	centre.add_child(foot)
-	foot.add_child(_back_button("BasicBack"))
-	var ok := GiltButton.new("Choose" if cur.is_empty() else "Change", "primary")
-	ok.name = "BasicChange"
-	ok.height = 54.0
-	ok.pad_x = 110.0
-	foot.add_child(ok)
-	var sync := func():
-		var c: Dictionary = picker.chosen()
-		ok.disabled = c.is_empty() or (picker.type == String(cur.get("type", "")) and picker.race == String(cur.get("race", "")))
-	sync.call()
-	picker.changed.connect(func(_t, _r): sync.call())
-	ok.pressed.connect(func():
-		_draft_view = ""
-		gs.send({"t": "draft_basic", "basic_type": picker.type, "basic_race": picker.race}))
-
-
-## Owner, 9 Dec 2026: the picker's card place while no basic unit is chosen: an empty dashed card slot (the
-## picker's card size) that the chosen Type and Race's card fills (hover flips it, right-click inspects it).
+## Owner, 9 Dec 2026: the basic unit's card place under the inline picker: an empty dashed card slot (the picker's
+## card size) that the chosen Type and Race's card fills (hover flips it, right-click inspects it), its drop
+## shadow subtle (SlotHolder).
 func first_basic_slot(picker: BasicUnitPicker, gs: GameScreen = null) -> Control:
 	var row := CenterContainer.new()
 	row.name = "FirstBasic"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_top", 10)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(pad)
 	var place := Control.new()
 	place.custom_minimum_size = BasicUnitPicker.CARD
 	place.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_child(place)
+	row.add_child(place)
 	var slot := BonusSlot.new()
 	slot.name = "BasicEmptySlot"
 	slot.plus = false
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	place.add_child(slot)
-	var holder := BasicUnitPicker.GlowHolder.new()
+	var holder := SlotHolder.new()
 	holder.name = "BasicChosen"
 	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	place.add_child(holder)
@@ -1070,57 +992,101 @@ func first_basic_slot(picker: BasicUnitPicker, gs: GameScreen = null) -> Control
 	return row
 
 
-## J30: once every card is drafted, Your Deck: the drafted cards, one card per copy (as the deck builder; O12,
-## owner 7 Dec 2026), as the Main deck and Extra deck groups under small headers (P17), as large as the whole
-## centre allows (O24: the basic unit and the bonus card are in the left panel), and Confirm deck
-## (draft_confirm), which locks the deck in. P19: no per-category tags.
+## The chosen basic unit's holder in its slot: the picker's GlowHolder with a subtle drop shadow (owner, 9 Dec
+## 2026: SLOT_SHADOW*, the picker's was too heavy there).
+class SlotHolder extends BasicUnitPicker.GlowHolder:
+	func _draw() -> void:
+		var r := card_rect()
+		var rad := GiltCardFace.radius_for(minf(r.size.x, r.size.y))
+		GiltDraw.shadow(self, r, DeckSelectView.SLOT_SHADOW, DeckSelectView.SLOT_SHADOW_BLUR, DeckSelectView.SLOT_SHADOW_DY, rad)
+
+
+## Once every card is drafted (owner, 9 Dec 2026): the basic unit picker inline (the Type and Race rows; no
+## before / after, no Back or Choose), the card slot the chosen basic unit fills, the bonus card's column beside
+## it when the mode offers one, and Confirm deck, held until a Type and a Race make a basic unit; it sends that
+## basic unit (draft_basic) and locks the deck in (draft_confirm). Clicking another Type or Race changes it.
 func confirm_pane(dr: Dictionary) -> Control:
 	var gs: GameScreen = ov.gs if ov != null else null
 	var root := VBoxContainer.new()
 	root.name = "DraftComplete"
 	root.add_theme_constant_override("separation", 14)
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Owner, 8 Dec 2026: the basic unit (Change) and the bonus card (Add / Remove) stand large in the centre; the
-	# drafted deck is in the right panel (Your draft), as while drafting.
-	var top := Control.new()
-	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(top)
+	var picker: BasicUnitPicker = null
+	if int(dr.get("basic_copies", 0)) > 0:
+		var cur: Dictionary = dr.get("basic", {})
+		var pick: Dictionary = _basic_pick if not _basic_pick.is_empty() else cur
+		picker = BasicUnitPicker.new(dr.get("basic_types", []), dr.get("basic_races", []), dr.get("basic_options", []),
+			String(pick.get("type", "")), String(pick.get("race", "")))
+		picker.show_preview = false
+		var prev := picker.find_child("Preview", true, false) as Control
+		if prev != null and prev.get_parent() is MarginContainer:
+			(prev.get_parent() as Control).visible = false   # its top margin too
+		root.add_child(picker)
 	var tools := HBoxContainer.new()
 	tools.name = "DraftTools"
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
 	tools.add_theme_constant_override("separation", TOOLS_GAP)
 	tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(tools)
-	var basic := basic_column(dr, TOOLS_CARD)
-	if basic != null:
-		tools.add_child(basic)
-	var bonus := bonus_column(dr, TOOLS_CARD)
+	var bonus := bonus_column(dr, BasicUnitPicker.CARD)
+	if picker != null:
+		# A caption only beside the bonus card's (the title already says what the lone slot is for).
+		var col: VBoxContainer
+		if bonus != null:
+			col = _tool_column("DraftBasic", "Basic unit", BasicUnitPicker.CARD.x)
+		else:
+			col = VBoxContainer.new()
+			col.name = "DraftBasic"
+			col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(first_basic_slot(picker, gs))
+		tools.add_child(col)
 	if bonus != null:
 		tools.add_child(bonus)
+	if tools.get_child_count() > 0:
+		root.add_child(tools)
+	else:
+		tools.free()
 	var low := Control.new()
 	low.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(low)
-	var copies := int(dr.get("basic_copies", 0))
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(foot)
-	var total := int(dr.get("total", 0)) + copies + (1 if int(dr.get("bonus", -1)) != -1 else 0)
-	var confirm := GiltButton.new("Confirm deck · %d" % total, "primary")
+	# Owner, 9 Dec 2026: no card count on the button.
+	var confirm := GiltButton.new("Confirm deck", "primary")
 	confirm.name = "ConfirmSelections"
-	confirm.disabled = copies > 0 and (dr.get("basic", {}) as Dictionary).is_empty()
 	confirm.custom_minimum_size.x = maxf(confirm.custom_minimum_size.x, CONFIRM_W)
 	confirm.set_meta(Sfx.BUTTON_META, "confirm")
-	confirm.pressed.connect(func():
-		if gs != null:
-			gs.send({"t": "draft_confirm"}))
+	confirm.disabled = picker != null and picker.chosen().is_empty()
+	if picker != null:
+		picker.changed.connect(func(t: String, r: String):
+			_basic_pick = {"type": t, "race": r}
+			confirm.disabled = picker.chosen().is_empty()
+			_sync_draft_side(dr))
+	confirm.pressed.connect(func(): confirm_draft(dr, picker))
 	foot.add_child(confirm)
 	return root
 
 
-## Draft bonus card (owner, 24 Nov 2026): an optional Fusion Configuration or Rune Stone, in the left panel once
-## the draft is done (O24). Not taken: an empty card slot with a plus and Add (both open the bonus offer, P10);
+## Confirm deck: sends the basic unit picked on `picker` when it is not draft view `dr`'s (draft_basic), then
+## locks the deck in (draft_confirm). Nothing while the picked Type and Race make no basic unit.
+func confirm_draft(dr: Dictionary, picker: BasicUnitPicker) -> void:
+	if picker != null and picker.chosen().is_empty():
+		return
+	if ov == null:
+		return
+	var gs := ov.gs
+	if picker != null:
+		var cur: Dictionary = dr.get("basic", {})
+		var t := picker.type
+		var r := picker.race
+		if cur.is_empty() or String(cur.get("type", "")) != t or String(cur.get("race", "")) != r:
+			gs.send({"t": "draft_basic", "basic_type": t, "basic_race": r})
+	gs.send({"t": "draft_confirm"})
+
+
+## Draft bonus card (owner, 24 Nov 2026): an optional Fusion Configuration or Rune Stone, beside the basic unit
+## once the draft is done. Not taken: an empty card slot with a plus and Add (both open the bonus offer, P10);
 ## taken: the card and Remove (only the bonus copy goes; a drafted copy stays). Null when the host offers none.
 func bonus_column(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
 	var opts: Array = dr.get("bonus_options", [])
@@ -1158,13 +1124,6 @@ func bonus_column(dr: Dictionary, card: Vector2 = CONFIRM_CARD) -> Control:
 	_tool_button(btn)
 	col.add_child(btn)
 	return col
-
-
-## Opens Change basic units (the basic unit's picker).
-func _open_basic() -> void:
-	_draft_view = "basic"
-	if ov != null:
-		ov.refresh()
 
 
 ## Opens the bonus card offer (P10: from Your Deck only).

@@ -487,13 +487,14 @@ func _maybe_game_start() -> void:
 
 
 ## K3 (owner, 23 Oct): the coin flip covers the whole window (its dim fills every edge, like the
-## series modal's, J15) and centres the coin on the play field.
+## series modal's, J15). Owner, 9 Dec 2026: the coin and its title are centred on the screen, not the field
+## (an empty focus_rect: the whole control, i.e. the window).
 func _place_coin() -> void:
 	if _coin == null or not is_instance_valid(_coin):
 		return
 	_coin.position = Vector2.ZERO
 	_coin.size = size
-	_coin.focus_rect = play_area
+	_coin.focus_rect = Rect2()
 
 
 ## True while the game-1 coin flip plays (the top strip stays raised above its dim).

@@ -41,6 +41,8 @@ var _details: CardInfo
 var _transform: TransformPreview
 var _scroll: SmoothScroll
 var _add: GiltButton
+## Owner, 9 Dec 2026: the card's ID ("ID: 234"), small, at the very bottom left of the modal.
+var _id_label: Label
 ## The pointer is over the big card (its hover halo shows: it opens the art).
 var _card_hover := false
 ## The art viewer the card's click opened (null when none is open).
@@ -218,9 +220,38 @@ func show_card(c: Dictionary) -> void:
 	_modal.set_title(String(c.get("name", "")))
 	var keep := _scroll.scroll_vertical
 	_details.show_card(c)
+	_show_id(c)
 	_transform.show_for(c)
 	_refresh_context()
 	_scroll.set_deferred("scroll_vertical", keep if same_card else 0)
+
+
+## The ID label (null before the modal is built).
+func id_label() -> Label:
+	return _id_label
+
+
+## "ID: 234" for card view `c` ("" and hidden when it has no card id).
+static func id_text(c: Dictionary) -> String:
+	var id := int(c.get("id", -1)) if c.get("id") != null else -1
+	return "ID: %d" % id if id >= 0 else ""
+
+
+func _show_id(c: Dictionary) -> void:
+	_id_label.text = id_text(c)
+	_id_label.visible = _id_label.text != ""
+	_place_id()
+
+
+## Pins the ID label to the panel's bottom left corner, inside its inner trim (ID_INSET from the edges).
+const ID_INSET := Vector2(16, 10)
+const ID_PX := 11
+func _place_id() -> void:
+	if _id_label == null:
+		return
+	var sz := _id_label.get_combined_minimum_size()
+	_id_label.size = sz
+	_id_label.position = Vector2(ID_INSET.x, _modal.panel.size.y - ID_INSET.y - sz.y)
 
 
 ## The pips line and Add To Deck for the current context (after an add, too).
@@ -311,6 +342,12 @@ func _build() -> void:
 	_modal.gui_input.connect(_on_scrim_input)
 	add_child(_modal)
 	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The ID sits on the panel outside its layout (an internal child, placed by _place_id).
+	_id_label = Gilt.eyebrow("", ID_PX, Gilt.DIM, 1.0)
+	_id_label.name = "CardId"
+	_id_label.visible = false
+	_modal.panel.add_child(_id_label, false, Node.INTERNAL_MODE_FRONT)
+	_modal.panel.resized.connect(_place_id)
 	var row := HBoxContainer.new()
 	row.name = "Row"
 	row.add_theme_constant_override("separation", 44)

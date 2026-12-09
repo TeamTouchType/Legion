@@ -44,7 +44,7 @@ HALO_W = 15.0
 HALO_OPACITY = 0.42
 # Per-glyph overrides: diagonal glyphs would cross the bezel at GLYPH_K; thin-lined glyphs get a
 # stroke in their own fill colour (badge units) so the lines survive at field size.
-GLYPH_K_FOR = {"pierce": 0.66, "nimble": 0.68, "retain": 0.70}
+GLYPH_K_FOR = {"pierce": 0.66, "nimble": 0.68, "retain": 0.70, "eternal": 0.80}
 FATTEN = {"curse": 2.0, "reveal": 1.4}
 
 # Hand-drawn lightning bolt for Paralyse, in the glyphs' 512 space.
@@ -59,6 +59,44 @@ def _sparkle(cx: float, cy: float, r: float, w: float) -> str:
 
 
 SPARKLE = _sparkle(236, 276, 214, 40) + _sparkle(410, 104, 84, 16) + _sparkle(420, 400, 58, 11)
+
+
+# Shield's glyph (owner, 9 Dec 2026: Eternal is called Shield; its badge is a shield, drawn here): a heater shield
+# with a raised rim and a field split down the middle (per pale), so it still reads as a shield at field size.
+# Each part is wound opposite to the one around it, so the holes stay open under either fill rule. The plain
+# glyph is written to `eternal.svg` too (the key stays "eternal"; CardStatusIcons.texture falls back to it).
+def _heater(inset: float, sign: int = 1) -> str:
+    """A heater shield outline `inset` units inside the outer one (512 glyph space); sign -1 winds it the other way."""
+    top, cy = 40.0 + inset * 1.3, 76.0 + inset
+    l, r = 88.0 + inset, 424.0 - inset
+    sh, pt = 222.0, 476.0 - inset * 1.45
+    dip = 36.0 * (1.0 - inset / 160.0)
+    if sign > 0:
+        return (f"M256 {top:.1f} C{256 + 64:.1f} {top + dip * 0.83:.1f} {r - 54:.1f} {cy:.1f} {r:.1f} {cy:.1f} "
+                f"L{r:.1f} {sh:.1f} C{r:.1f} {sh + 118:.1f} {r - 74 + inset * 0.3:.1f} {pt - 56:.1f} 256 {pt:.1f} "
+                f"C{l + 74 - inset * 0.3:.1f} {pt - 56:.1f} {l:.1f} {sh + 118:.1f} {l:.1f} {sh:.1f} "
+                f"L{l:.1f} {cy:.1f} C{l + 54:.1f} {cy:.1f} {256 - 64:.1f} {top + dip * 0.83:.1f} 256 {top:.1f} Z ")
+    return (f"M256 {top:.1f} C{256 - 64:.1f} {top + dip * 0.83:.1f} {l + 54:.1f} {cy:.1f} {l:.1f} {cy:.1f} "
+            f"L{l:.1f} {sh:.1f} C{l:.1f} {sh + 118:.1f} {l + 74 - inset * 0.3:.1f} {pt - 56:.1f} 256 {pt:.1f} "
+            f"C{r - 74 + inset * 0.3:.1f} {pt - 56:.1f} {r:.1f} {sh + 118:.1f} {r:.1f} {sh:.1f} "
+            f"L{r:.1f} {cy:.1f} C{r - 54:.1f} {cy:.1f} {256 + 64:.1f} {top + dip * 0.83:.1f} 256 {top:.1f} Z ")
+
+
+def _half(inset: float, side: int, gap: float) -> str:
+    """One half of the shield's inner field (`side` -1 left, 1 right), `gap` units off the centre line, clockwise."""
+    top, cy = 40.0 + inset * 1.3, 76.0 + inset
+    l, r = 88.0 + inset, 424.0 - inset
+    sh, pt = 222.0, 476.0 - inset * 1.45
+    dip = 36.0 * (1.0 - inset / 160.0)
+    x = 256.0 + side * gap
+    if side > 0:
+        return (f"M{x:.1f} {top + gap * 0.9:.1f} C{256 + 64:.1f} {top + dip * 0.83 + gap * 0.3:.1f} {r - 54:.1f} {cy:.1f} {r:.1f} {cy:.1f} "
+                f"L{r:.1f} {sh:.1f} C{r:.1f} {sh + 112:.1f} {r - 70:.1f} {pt - 70:.1f} {x:.1f} {pt - gap * 2.2:.1f} Z ")
+    return (f"M{x:.1f} {top + gap * 0.9:.1f} L{x:.1f} {pt - gap * 2.2:.1f} C{l + 70:.1f} {pt - 70:.1f} {l:.1f} {sh + 112:.1f} {l:.1f} {sh:.1f} "
+            f"L{l:.1f} {cy:.1f} C{l + 54:.1f} {cy:.1f} {256 - 64:.1f} {top + dip * 0.83 + gap * 0.3:.1f} {x:.1f} {top + gap * 0.9:.1f} Z ")
+
+
+SHIELD = _heater(0.0) + _heater(40.0, -1) + _half(64.0, -1, 13.0) + _half(64.0, 1, 13.0)
 
 # Enamel colours (centre highlight, mid, deep, rim) and the glyph outline colour.
 PALETTE = {
@@ -273,6 +311,8 @@ def glyph_path(key: str) -> str:
         return BOLT
     if key == "cleanse":
         return SPARKLE
+    if key == "eternal":
+        return SHIELD
     with open(os.path.join(ICON_DIR, key + ".svg"), encoding="utf-8") as f:
         src = f.read()
     paths = re.findall(r'<path[^>]*\sd="([^"]+)"', src)
@@ -340,6 +380,10 @@ def badge(key: str) -> str:
 
 
 def main() -> int:
+    # The plain Shield glyph (the key stays "eternal"), for the places that draw a status's glyph without its badge.
+    with open(os.path.join(ICON_DIR, "eternal.svg"), "w", encoding="utf-8", newline="\n") as f:
+        f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- Shield; drawn by '
+                f'tools/gen_status_badges.py --><path fill="#fff" d="{SHIELD.strip()}"/></svg>\n')
     for key in KEYS:
         out = os.path.join(ICON_DIR, f"badge_{key}.svg")
         with open(out, "w", encoding="utf-8", newline="\n") as f:

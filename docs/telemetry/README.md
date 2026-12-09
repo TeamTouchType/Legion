@@ -149,6 +149,9 @@ godot --headless --path . -s res://src/dev/telemetry_tool.gd -- --purge
   share one commit), with exactly the 8 fields of [schema-v1.md §2b](schema-v1.md), `steam_hash` equal to the path,
   `uid` equal to the caller, `updated_at == request.time` and a body of 2 to 200,000 characters; **list, delete**
   denied.
+- `player_profiles/{uid}`, `dev_player_profiles/{uid}`, `test_player_profiles/{uid}` (cloud profiles, 9 Dec 2026):
+  get / create / update only by that uid with a strict 15-field shape; list and delete denied. See
+  [../cloud-profiles.md](../cloud-profiles.md). Not yet deployed as of 9 Dec 2026.
 - Every other path, including `canonical_games`, `aggregates` and `admin`, is denied to every client. The Admin
   SDK bypasses rules, so the admin tool is tested separately (`firebase/tests/admin.test.js`).
 - `firestore.indexes.json` exempts the large `body` strings from single-field indexing, which saves storage.

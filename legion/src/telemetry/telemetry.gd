@@ -14,7 +14,7 @@ extends Node
 ## Storage roots; tests point these at a scratch folder so they never touch real player files.
 static var DIR := "user://telemetry"
 static var SETTINGS_PATH := "user://ui_settings.cfg"
-const PRIVACY_NOTE := "Sends anonymous match statistics (draft picks, decks, cards played, game times and results) to help balance Legion, and keeps your own statistics with a one-way code made from your Steam account so they follow you to other computers. No names, chat or Steam profile details are sent. Turning this off stops collection and syncing and deletes statistics not yet sent."
+const PRIVACY_NOTE := "Sends anonymous match statistics (draft picks, decks, cards played, game times and results) to help balance Legion, and keeps your own statistics with a one-way code made from your Steam account so they follow you to other computers. It also backs up the name, icon and decks you save. No Steam name, chat or Steam profile details are sent. Turning this off stops collection and syncing and deletes statistics not yet sent."
 
 ## The running service, or null.
 static var instance: Telemetry = null
@@ -31,6 +31,8 @@ var uploader: TelemetryUploader
 var collector: TelemetryCollector
 ## Cloud copy of the player's own statistics (null without Steam or when inactive).
 var stats_sync: StatsSync
+## Cloud copy of the player's profile and decks (null when inactive, sharing is off, or in automated runs).
+var cloud_profile: CloudProfile
 var http: TelemetryHttp
 var _transport
 var content_hash: String = ""
@@ -41,6 +43,10 @@ var _seq: int = 0
 var _tick_accum := 0.0
 ## Bounded developer diagnostics (never shown to players; printed only by the dev tool).
 var diagnostics: Array = []
+
+## The cloud copy restored a missing local profile and/or decks (["profile"], ["decks"]): screens showing
+## them may refresh.
+signal cloud_profile_restored(parts: Array)
 
 
 # ------------------------------------------------------------------ static entry points
@@ -182,6 +188,27 @@ func setup(cfg: TelemetryConfig, transport = null) -> void:
 					"steam_hash": steam_hash, "steam_link": "unverified" if steam_hash != "" else "none"}})
 			_mark_profile_sent()
 	_maybe_start_sync()
+	_maybe_start_cloud_profile()
+
+
+## Starts the cloud copy of the player's profile and decks (docs/cloud-profiles.md). Off with sharing off,
+## the kill switch, or in any automated run (whose deck and settings files are the test ones).
+func _maybe_start_cloud_profile() -> void:
+	if cloud_profile != null or config == null or not config.active() or not bool(config.cloud_profile.get("enabled", true)):
+		return
+	if DeckStore.PATH == DeckStore.TEST_PATH or not share_enabled():
+		return
+	var cp := CloudProfile.new(_transport, auth, config.firestore_base(), config.profile_collection(),
+		config.environment, config.build_label())
+	cp.timeout_s = float(config.upload["http_timeout_s"])
+	cp.backoff_base_s = float(config.upload["backoff_base_s"])
+	cp.backoff_cap_s = float(config.upload["backoff_cap_s"])
+	cp.debounce_ms = int(float(config.cloud_profile.get("debounce_s", 5)) * 1000.0)
+	cp.steam_hash_provider = func() -> String: return steam_hash
+	cp.restored_cb = func(parts: Array) -> void: cloud_profile_restored.emit(parts)
+	cp.diag = _diag
+	cp.rng.randomize()
+	cloud_profile = cp
 
 
 ## Starts the cloud statistics copy once Steam is known (C1). Without Steam, with sharing off or
@@ -229,6 +256,8 @@ func _process(delta: float) -> void:
 	if _tick_accum >= 1.0:
 		_tick_accum = 0.0
 		uploader.tick()
+		if cloud_profile != null:
+			cloud_profile.tick()
 		if stats_sync != null:
 			stats_sync.tick()
 		elif collecting() and steam_hash == "":
@@ -243,6 +272,12 @@ func _apply_share() -> void:
 		stats_sync.enabled = on
 		if on:
 			stats_sync.reset()
+	if cloud_profile != null:
+		cloud_profile.enabled = on
+		if on:
+			cloud_profile.reset()
+	elif on and outbox != null:
+		_maybe_start_cloud_profile()
 	if not on and config != null and config.active():
 		StatsSync.set_status("local", "statistics sharing is off")
 	elif on and stats_sync == null and outbox != null:

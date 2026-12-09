@@ -27,7 +27,7 @@ func test_p9_left_panel_has_no_basic_unit_row() -> void:
 
 
 func test_j30_complete_draft_opens_no_category_and_confirms_from_the_pane() -> void:
-	# The basic unit stays changeable from Your Deck (its Change) until Confirm deck.
+	# Owner, 9 Dec 2026: the basic unit picker is inline in the pane (no Change step) until Confirm deck.
 	var v: DeckSelectView = View.new(null)
 	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(true)))
 	add_child(ft)
@@ -35,7 +35,8 @@ func test_j30_complete_draft_opens_no_category_and_confirms_from_the_pane() -> v
 	var pane: Control = auto_free(v.confirm_pane(_dr(true)))
 	add_child(pane)
 	assert_object(pane.find_child("ConfirmSelections", true, false)).is_not_null()
-	assert_object(pane.find_child("ChangeBasicComplete", true, false)).is_not_null()   # owner, 8 Dec 2026: in the centre
+	assert_object(pane.find_child("BasicUnitPicker", true, false)).is_not_null()
+	assert_object(pane.find_child("ChangeBasicComplete", true, false)).is_null()
 
 
 func test_j30_drafted_counts_group_the_extra_deck_kinds() -> void:
