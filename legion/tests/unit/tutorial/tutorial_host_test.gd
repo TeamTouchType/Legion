@@ -274,7 +274,8 @@ func test_arcane_lesson_runes_tribute_and_payoff() -> void:
 	assert_int(null_u["slot"]).is_equal(1)
 	assert_int(m.players[ME]["ap"]).is_equal(1)                     # the Arcane summon paid no AP
 	assert_str(m.cards[h.keys["o_warrior"]]["zone"]).is_equal("spent")
-	assert_int(m.players[RIVAL]["hp"]).is_equal(34)                 # 34 against 8 in Attack stance (2026-11-24 Null 34/12)
+	# Superseded by 9 Dec sheet: Null is 32/12, so 32 against 8 in Attack stance deals 24 (was 34/12 and 26).
+	assert_int(m.players[RIVAL]["hp"]).is_equal(GameCore.START_HP - 24)
 	assert_int(int(null_u["runes"])).is_equal(0)                    # 2026-11-24: no On Summon Rune any more
 
 

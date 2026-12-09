@@ -543,7 +543,8 @@ func test_renamed_and_recosted_powers_and_spells() -> void:
 # 2026-11-17: Tyde (172) and Boom (175) became Arcane units with new stats; Tritu (176) a plain Unit.
 # @cards 170,172,173,174,175,176
 func test_spirit_and_councillor_units_carry_their_current_stats() -> void:
-	var want := {170: [4, 10], 172: [22, 20], 173: [18, 4], 174: [8, 20], 175: [30, 16]}   # 2026-11-03 / 2026-11-17 / 2026-11-24 / 2026-12-03 stats
+	# Superseded by 9 Dec sheet: Thunderclap Dragon (173) is 16/4 (was 18/4).
+	var want := {170: [4, 10], 172: [22, 20], 173: [16, 4], 174: [8, 20], 175: [30, 16]}   # 2026-11-03 / 2026-11-17 / 2026-11-24 / 2026-12-03 / 2026-12-09 stats
 	for id in want:
 		var d := CardDB.get_def(id)
 		assert_array([d["atk"], d["def"]]).override_failure_message(str(id)).is_equal(want[id])

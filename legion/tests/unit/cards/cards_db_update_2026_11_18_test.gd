@@ -284,12 +284,13 @@ func test_c209_storm_soul_transforms_at_5_cards_in_both_exhaust_piles() -> void:
 
 
 # @cards 204,201
+# Superseded by 9 Dec sheet: the Transform costs 3 AP (was 2).
 func test_c204_balance_soul_pays_2_ap_to_transform() -> void:
 	var m := TB.make()
 	var soul := TB.unit(m, 0, BALANCE_SOUL, 0)
-	m.players[0]["ap"] = 1
-	assert_str(_transform(m, soul)).is_not_empty()               # needs 2 AP
-	m.players[0]["ap"] = 3
+	m.players[0]["ap"] = 2
+	assert_str(_transform(m, soul)).is_not_empty()               # needs 3 AP
+	m.players[0]["ap"] = 4
 	assert_str(_transform(m, soul)).is_equal("")
 	_answer_all(m)
 	assert_int(int(m.cards[soul]["id"])).is_equal(HERETIC)

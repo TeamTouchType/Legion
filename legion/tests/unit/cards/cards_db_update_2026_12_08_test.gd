@@ -70,7 +70,8 @@ func test_changed_cards_carry_the_new_sheet_text() -> void:
 		SOLOMON_TYRANT: "You can Exhaust one of your Adjacent Units to make this Unit gain +4 ATK.",
 		MUSCLE: "",
 		HERETIC: "You can take -8 HP Damage to choose one: Destroy a Power; apply 1 Retain to a card in Hand.",
-		PROPHECY: "You can apply 1 Curse, Reveal, 1 Infiltrate or 1 Pierce to a Unit.",
+		# Superseded by 9 Dec sheet: Nimble replaces Reveal (cards_db_update_2026_12_09_test.gd).
+		PROPHECY: "You can apply 1 Nimble, 1 Pierce, 1 Infiltrate or 1 Curse to a Unit.",
 	}
 	for id in opt:
 		assert_str(String(CardDB.get_def(id)["once_per_turn"])).override_failure_message(str(id)).is_equal(opt[id])
@@ -396,16 +397,19 @@ func test_c201_heretic_retain_no_longer_reduces_the_cost() -> void:
 # ------------------------------------------------------------ 211 Prophecy of FATE
 
 # @cards 211
+# Superseded by 9 Dec sheet: the options are 1 Nimble, 1 Pierce, 1 Infiltrate or 1 Curse (Reveal gone, Debilitate
+# still gone); the Curse is the debuff left on the list.
 func test_c211_prophecy_offers_reveal_instead_of_debilitate() -> void:
 	var m := TB.make()
 	var pw := TB.power(m, 0, PROPHECY)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	assert_str(TB.ability(m, pw)).is_equal("")
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	assert_array(CF.labels(m)).contains_exactly(["1 Curse", "Reveal", "1 Infiltrate", "1 Pierce"])
-	assert_str(TB.choose(m, ["Reveal"])).is_equal("")
+	assert_array(CF.labels(m)).contains_exactly(["1 Nimble", "1 Pierce", "1 Infiltrate", "1 Curse"])
+	assert_str(TB.choose(m, ["1 Curse"])).is_equal("")
 	_answer_all(m)
-	assert_int(m.status_count(foe, "reveal")).is_equal(1)
+	assert_int(m.status_count(foe, "curse")).is_equal(1)
+	assert_int(m.status_count(foe, "reveal")).is_equal(0)
 	assert_bool(m.has_any_debuff(foe)).is_true()
 
 

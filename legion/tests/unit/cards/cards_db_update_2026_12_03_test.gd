@@ -524,7 +524,8 @@ func test_c197_leviathan_applies_eternal_and_cleanse_before_destroying() -> void
 	_answer_all(m)
 	assert_bool(m.on_field(pw)).is_false()
 	assert_int(m.status_count(lev, "eternal")).is_equal(1)
-	var eternal := TB.log_index(m, "Deity of the End gains 1 Eternal")
+	# Superseded by 9 Dec sheet: Eternal is shown as Shield (internal key still "eternal").
+	var eternal := TB.log_index(m, "Deity of the End gains 1 Shield")
 	var destroyed := TB.log_index(m, "Chains of Binding is destroyed")
 	assert_int(eternal).is_greater_equal(0)
 	assert_int(eternal).is_less(destroyed)
@@ -778,8 +779,9 @@ func test_c140_a_unit_whose_on_summon_is_negated_keeps_its_printed_stats() -> vo
 	var m: MatchEngine = r["m"]
 	TB.choose(m, ["Activate Energy Dispel"])
 	_answer_all(m)
-	assert_int(m.atk_of(r["u"])).is_equal(12)
-	assert_int(m.def_of(r["u"])).is_equal(2)
+	# Superseded by 9 Dec sheet: Hydra (20/0) stands in for Chidori (12/2), which lost its On Summon.
+	assert_int(m.atk_of(r["u"])).is_equal(20)
+	assert_int(m.def_of(r["u"])).is_equal(0)
 	assert_bool(m.cards[r["u"]]["st"].is_empty()).is_true()
 	assert_str(TB.log_text(m)).contains("was negated")
 

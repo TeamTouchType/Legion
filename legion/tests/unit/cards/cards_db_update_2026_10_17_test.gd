@@ -647,8 +647,8 @@ func test_c095_c065_c183_arcane_costs_and_stats_follow_the_new_source() -> void:
 	assert_str(mimic["cost_kind"]).is_equal("arcane")
 	assert_int(mimic["cost"]).is_equal(2)
 	assert_that(mimic["atk"]).is_null()
-	var null_u := CardDB.get_def(65)                             # 2026-11-24 stats
-	assert_int(null_u["atk"]).is_equal(34)
+	var null_u := CardDB.get_def(65)                             # 2026-11-24 stats; superseded by 9 Dec sheet: ATK 32
+	assert_int(null_u["atk"]).is_equal(32)
 	assert_int(null_u["def"]).is_equal(12)
 	var yam := CardDB.get_def(183)
 	assert_int(yam["cost"]).is_equal(3)

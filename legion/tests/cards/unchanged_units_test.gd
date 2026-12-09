@@ -51,13 +51,17 @@ func test_c014_avatar_destroyed_by_an_effect_costs_no_hp() -> void:
 
 # ---------------------------------------------------------------- 24 Chidori Monk
 
+# Superseded by 9 Dec sheet: Chidori lost its On Summon; its Infiltrate now comes from the once-per-turn ability
+# in the Back Row, never from the summon.
 func test_c024_chidori_monk_infiltrate_comes_from_summon_only() -> void:
 	var m := CF.make()
 	var placed := TB.unit(m, 0, 24, 1)                  # put on the Field without a summon
-	var summoned := TB.summon(m, 0, 24, 0)
+	var summoned := TB.summon(m, 0, 24, 3)
 	assert_int(m.status_count(placed, "infiltrate")).is_equal(0)
-	assert_int(m.status_count(summoned, "infiltrate")).is_equal(1)
+	assert_int(m.status_count(summoned, "infiltrate")).is_equal(0)
 	assert_int(CF.ap(m, 0)).is_equal(19)
+	assert_str(TB.ability(m, summoned)).is_equal("")
+	assert_int(m.status_count(summoned, "infiltrate")).is_equal(1)
 
 
 # ---------------------------------------------------------------- 26 Brinekeeper Summoner

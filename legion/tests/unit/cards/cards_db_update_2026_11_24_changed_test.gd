@@ -706,16 +706,19 @@ func test_c056_razeon_reveals_only_the_opponents() -> void:
 
 
 # @cards 56
+# Superseded by 9 Dec sheet: On Leave no longer destroys a Power; it must apply Reveal to your own Spells and Traps
+# (cards_db_update_2026_12_09_test.gd). Still no Paralyse.
 func test_c056_razeon_destroyed_can_destroy_a_power() -> void:
 	var m := TB.make()
 	var rz := TB.unit(m, 0, RAZEON, 0)
 	var foe := TB.unit(m, 1, MAGE, 0)
 	var pw := TB.power(m, 1, JAR)
+	var mine := TB.set_card(m, 0, EMERGENCY_EVADE, 1)
 	TB.kill(m, rz)
-	assert_bool(CF.labels(m).has("Skip")).is_true()
-	TB.choose_uids(m, [pw])
+	assert_bool(CF.labels(m).has("Skip")).is_false()             # mandatory now
 	_answer_all(m)
-	assert_bool(m.on_field(pw)).is_false()
+	assert_bool(m.on_field(pw)).is_true()                          # no Power destroyed any more
+	assert_bool(m.is_face_up(mine)).is_true()
 	assert_int(m.status_count(foe, "paralyse")).is_equal(0)
 
 

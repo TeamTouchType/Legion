@@ -196,8 +196,8 @@ func test_c211_once_per_turn_applies_one_of_four_statuses() -> void:
 	var foe := TB.unit(m, 1, MAGE, 0)
 	assert_str(TB.ability(m, pw)).is_equal("")
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	# 2026-12-08 sheet: Reveal replaces Debilitate.
-	assert_array(CF.labels(m)).contains(["1 Curse", "Reveal", "1 Infiltrate", "1 Pierce"])
+	# 2026-12-08 sheet: Reveal replaces Debilitate. Superseded by 9 Dec sheet: Nimble replaces Reveal.
+	assert_array(CF.labels(m)).contains(["1 Nimble", "1 Pierce", "1 Infiltrate", "1 Curse"])
 	assert_str(TB.choose(m, ["1 Pierce"])).is_equal("")
 	_answer_all(m)
 	assert_int(m.status_count(foe, "pierce")).is_equal(1)
@@ -572,13 +572,14 @@ func test_c221_your_own_sacrifice_costs_nothing() -> void:
 
 
 # @cards 221
+# Superseded by 9 Dec sheet: On Leave now loses 1 AP at the start of your next turn (was: gain 1 AP).
 func test_c221_on_destruction_gain_one_ap_next_turn() -> void:
 	var m := TB.make()
 	var h := TB.unit(m, 0, HARPIE, 0)
 	TB.kill(m, h)
 	_answer_all(m)
 	_to_turn3(m)
-	assert_int(CF.ap(m, 0)).is_equal(GameCore.BASE_AP + 1)
+	assert_int(CF.ap(m, 0)).is_equal(GameCore.BASE_AP - 1)
 
 
 # ------------------------------------------------------------ 222 Noble Arthur

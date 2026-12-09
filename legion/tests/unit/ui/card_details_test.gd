@@ -58,7 +58,9 @@ func test_unit_with_statuses_modifiers_and_abilities() -> void:
 	assert_bool(p.all_text().contains("Attack stance")).is_false()   # owner 21 Oct: no stance tag
 	assert_int(p.count_text("Cannot attack")).is_equal(0)
 	# The burn explanation appears once, without repeating the status name prefix.
-	assert_int(p.count_text("its controller takes Damage equal to Burn")).is_equal(1)
+	# Superseded by 9 Dec sheet: the description is the status CSV's text verbatim.
+	assert_int(p.count_text("take Damage equal to the number of Burn on this Unit")).is_equal(1)
+	assert_bool(p.all_text().contains("Burn: ")).is_false()
 
 
 func test_unit_modifiers_listed_once() -> void:

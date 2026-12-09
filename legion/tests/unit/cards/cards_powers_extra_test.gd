@@ -186,17 +186,23 @@ func test_c044_draw_virus_stops_opponent_setting() -> void:
 # ---------------------------------------------------------------- Fusion
 
 ## 2026-11-24: the Reveal (the opponent's Spells/Traps) is optional; On Destruction you can destroy a Power (no Paralyse).
+## Superseded by 9 Dec sheet: the On Summon Reveal of the opponent's Spells/Traps is mandatory (since 2026-12-03) and
+## On Destruction it must Reveal your own Spells and Traps instead of destroying a Power.
 func test_c056_razeon_storm_can_reveal_the_opponents_cards_and_destroy_a_power_on_death() -> void:
 	var m := TB.make()
 	var fd := TB.set_card(m, 1, 45, 0)
 	var rz := TB.special(m, 0, 56, 0)
-	TB.choose(m, ["Yes"])
 	assert_bool(m.is_face_up(fd)).is_true()
 	var foe := TB.unit(m, 1, TB.WATER, 0)
 	var pw := TB.power(m, 1, 92)
+	var mine := TB.set_card(m, 0, 45, 1)
 	TB.kill(m, rz)
-	TB.choose_uids(m, [pw])
-	assert_bool(m.on_field(pw)).is_false()
+	for i in 12:
+		if m.pending.is_empty():
+			break
+		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
+	assert_bool(m.on_field(pw)).is_true()
+	assert_bool(m.is_face_up(mine)).is_true()
 	assert_int(m.status_count(foe, "paralyse")).is_equal(0)
 
 
@@ -301,13 +307,15 @@ func test_c144_stone_guardian_can_be_destroyed_by_lightning_in_battle() -> void:
 	assert_str(m.cards[sg]["zone"]).is_equal("spent")
 
 
+# Superseded by 9 Dec sheet: On Summon 8 Burn to your own Units only; once per turn 6 Burn to your Units to Heal 10.
 func test_c145_trigonam_burns_all_and_buys_hp() -> void:
 	var m := TB.make()
 	var foe := TB.unit(m, 1, TB.WATER, 0)
 	var tg := TB.special(m, 0, 145, 0)
-	assert_int(m.status_count(foe, "burn")).is_equal(10)
+	assert_int(m.status_count(foe, "burn")).is_equal(0)
+	assert_int(m.status_count(tg, "burn")).is_equal(8)
 	TB.ability(m, tg)
-	assert_int(m.players[0]["hp"]).is_equal(70)
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP + 10)
 
 
 # 2026-11-03: the 5 Medic On Summon is gone. 2026-12-03: the search is gone too (no prompt on Summon).

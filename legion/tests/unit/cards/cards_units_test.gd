@@ -189,9 +189,13 @@ func test_c161_neva_gains_eternal_at_start_of_turn() -> void:
 	assert_int(m.status_count(neva, "eternal")).is_equal(1)
 
 
+# Superseded by 9 Dec sheet: no On Summon any more; in the Back Row its once-per-turn Nimble is followed by
+# 1 Infiltrate to itself.
 func test_c024_chidori_monk_gains_infiltrate() -> void:
 	var m := TB.make()
-	var c := TB.summon(m, 0, 24, 0)
+	var c := TB.summon(m, 0, 24, 3)
+	assert_int(m.status_count(c, "infiltrate")).is_equal(0)
+	assert_str(TB.ability(m, c)).is_equal("")
 	assert_int(m.status_count(c, "infiltrate")).is_equal(1)
 
 
