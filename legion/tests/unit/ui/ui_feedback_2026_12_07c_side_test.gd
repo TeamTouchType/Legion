@@ -33,6 +33,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	UIStyle.reduce_motion = _rm   # put back (a later suite in the same process saw reduced motion)
 	CardInspector.close_all()
 	if gs != null and is_instance_valid(gs) and gs.inspect.browser != null and is_instance_valid(gs.inspect.browser):
 		gs.inspect.browser.queue_free()

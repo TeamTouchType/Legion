@@ -608,3 +608,14 @@ func test_lightning_damages_the_opponent_who_activates_a_powers_ability() -> voi
 	# Fire: player 0 takes 6 (54); Lightning: player 1 takes 6, then Fire heals them 6 (60).
 	assert_int(CF.hp(m, 0)).is_equal(54)
 	assert_int(CF.hp(m, 1)).is_equal(60)
+
+
+# @cards 237
+# Owner, 9 Dec 2026: every version costs 1, like its base (the sheet leaves it blank).
+func test_a_version_costs_one() -> void:
+	var m := TB.make()
+	_units(m, 0, [MAGE_WATER, DRAGON_WATER])
+	var pw := TB.power(m, 0, WATER_V)
+	assert_int(int(CardDB.get_def(WATER_V)["cost"])).is_equal(1)
+	assert_int(m.current_cost(pw)).is_equal(1)
+	assert_object(MatchView.build(m, 0)).is_not_null()

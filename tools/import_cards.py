@@ -198,6 +198,8 @@ TRANSFORM_TARGET_CORRECTIONS = {
 # Conditions the owner removed (raw kept): 2026-12-09 batch 4, "remove the condition from 236, and 244, the
 # condition that stops you having more than one at a time".
 CONDITION_REMOVALS = {236, 244}
+# The cost of a transformation-only Spell, Trap or Power whose sheet cost is blank (owner, 9 Dec 2026).
+TRANSFORMED_BLANK_COST = 1
 # Owner ruling on the 9 Dec (b) sheet (raw kept): two Tesseract effects are once per turn, not at the start of the turn.
 TIMING_MOVES = {238: ("start_turn", "once_per_turn"), 241: ("start_turn", "once_per_turn")}
 # Cell rewordings the owner asked for ({(id, column): (sheet text, game text)}); none at present.
@@ -409,7 +411,10 @@ def build(card_csv=None):
             cost_cell = tribute_cost.group(1) + ("A" if category == "arcane" else "S")
             material = ""
         if not cost_cell.strip() and new_layout and row["T from"].strip() and category in ("spell", "trap", "power"):
-            cost_kind, cost = "ap", None   # 2026-12-09: a Tesseract version is only ever transformed into, never paid for
+            # 2026-12-09 (owner): "the transformed powers should all have 1 cost as well" (the sheet leaves a
+            # Domain Tesseract version's cost blank).
+            raw["cost"] = cost_cell
+            cost_kind, cost = "ap", TRANSFORMED_BLANK_COST
         else:
             cost_kind, cost = parse_cost(category, cost_cell)
         if cid in MATERIAL_CORRECTIONS and material != MATERIAL_CORRECTIONS[cid]:

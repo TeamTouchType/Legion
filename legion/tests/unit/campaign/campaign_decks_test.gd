@@ -5,7 +5,8 @@ extends GdUnitTestSuite
 ##     fight plays the deck under its name; a floor without a deck of that kind falls back to the nearest lower floor;
 ##   - a run saved before these decks (version 1: rooms name a Structure deck by index) still loads and plays;
 ##   - the run counts gems behind the scenes (GemBank.amount per fight won, rest and ? room); saved, 0 for old saves;
-##   - the card offer after a won fight: the deck's main card in the middle, two other non-basic cards around it.
+##   - the card offer after a won fight: the deck's main card in the middle, two other cards of the deck (basics
+##     included) around it.
 
 const FIXTURE := "res://tests/unit/campaign/fixtures/campaign_decks_fixture.json"
 
@@ -307,7 +308,7 @@ func test_the_offer_puts_the_main_card_in_the_middle_of_two_others_of_the_deck()
 		assert_int(int(offer[1])).is_equal(33)
 		assert_int(int(offer[0])).is_not_equal(int(offer[2]))
 		for c in offer:
-			assert_array([33, 214, 179, 51]).contains([int(c)])
+			assert_array([111, 33, 214, 179, 51]).contains([int(c)])   # basics too (batch 4, later)
 
 
 func test_the_offer_is_seeded() -> void:
@@ -318,8 +319,23 @@ func test_the_offer_is_seeded() -> void:
 
 func test_a_deck_with_few_non_basic_cards_offers_what_it_has_main_first() -> void:
 	var run := _run_on_map("SPOILS22")
-	assert_array(run.spoils([111, 111, 33, 33], 1, 33)).is_equal([33])
-	assert_array(run.spoils([111, 33, 214], 1, 33)).is_equal([33, 214])
+	assert_array(run.spoils([111, 111, 33, 33], 1, 33)).is_equal([33, 111])
+	assert_array(run.spoils([33, 33], 1, 33)).is_equal([33])
+
+
+## Owner, 9 Dec 2026, batch 4 (later): the two other cards are drawn from every card of the deck, basics included,
+## and both may be basics.
+func test_the_other_offered_cards_may_both_be_basics() -> void:
+	var run := _run_on_map("SPOILS22")
+	var foe := [111, 111, 111, 111, 1, 1, 1, 1, 33, 214]
+	var both_basic := 0
+	for sd in 60:
+		var offer := run.spoils(foe, sd, 33)
+		assert_int(int(offer[1])).is_equal(33)
+		assert_int(int(offer[0])).is_not_equal(int(offer[2]))
+		if CardDB.get_def(int(offer[0]))["category"] == "basic_unit" and CardDB.get_def(int(offer[2]))["category"] == "basic_unit":
+			both_basic += 1
+	assert_int(both_basic).is_greater(0)
 
 
 func test_a_won_campaign_fight_offers_the_rooms_main_card_in_the_middle() -> void:

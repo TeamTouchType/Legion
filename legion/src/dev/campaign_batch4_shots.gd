@@ -285,7 +285,7 @@ func _win_offer() -> void:
 	var main_card := int(run.room(id)["art"])
 	_check("the offer: 3 cards, the deck's main card in the middle", offer.size() == 3 and int(offer[1]) == main_card, [offer, main_card])
 	var foe: Array = main.local_host.series.campaign["decks"][1]
-	_check("the offer: cards of the beaten deck, no basics", offer.all(func(c): return int(c) in foe and String(CardDB.get_def(int(c))["category"]) != "basic_unit"))
+	_check("the offer: cards of the beaten deck (basics included)", offer.all(func(c): return int(c) in foe))
 	_check("the enemy is named after its deck", String(main.local_host.series.names[1]) == run.enemy_name(id), main.local_host.series.names)
 	# Owner, 9 Dec 2026, batch 4: three separate options; Claim reward is free; spending the last gold shows the
 	# finished rewards.

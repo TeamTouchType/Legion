@@ -10,6 +10,19 @@ extends GdUnitTestSuite
 const SOUL := 160
 
 
+var _rm := false
+
+
+## The set pieces' full lengths need ordinary motion (an earlier suite in the same process may leave it reduced).
+func before_test() -> void:
+	_rm = UIStyle.reduce_motion
+	UIStyle.reduce_motion = false
+
+
+func after_test() -> void:
+	UIStyle.reduce_motion = _rm
+
+
 func _batch(m: MatchEngine, viewer: int, since: int) -> Array:
 	var out := []
 	for row in MatchView.log_for(m, viewer, since):

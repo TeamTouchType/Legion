@@ -746,8 +746,11 @@ func current_cost(uid: int) -> int:
 	var df := d(uid)
 	if df["cost_kind"] != "ap":
 		return -1
+	# A card with no printed cost (2026-12-09: a Domain Tesseract version, only ever transformed into) costs nothing.
+	if df["cost"] == null:
+		return 0
 	var inst: Dictionary = cards[uid]
-	var v: int = df["cost"] + inst["cost_p"]
+	var v: int = int(df["cost"]) + inst["cost_p"]
 	for m in inst["cost_t"]:
 		if cost_t_live(m):
 			v += m["n"]
@@ -797,11 +800,11 @@ func hand_cost_turn(uid: int) -> int:
 ## Hand). A reduction that only takes a cost below 0 does not count.
 func discount_powers(uid: int) -> Array:
 	var df := d(uid)
-	if df["cost_kind"] != "ap":
-		return []
+	if df["cost_kind"] != "ap" or df["cost"] == null:
+		return []   # no printed cost (a Domain Tesseract version): nothing to discount
 	var inst: Dictionary = cards[uid]
 	var p: int = inst["owner"]
-	var v: int = df["cost"] + inst["cost_p"]
+	var v: int = int(df["cost"]) + inst["cost_p"]
 	for m in inst["cost_t"]:
 		if cost_t_live(m):
 			v += m["n"]
@@ -848,6 +851,8 @@ func extra_cost(uid: int) -> Variant:
 ## Printed cost label using the current cost where it applies.
 func cost_text(uid: int) -> String:
 	var kind: String = d(uid)["cost_kind"]
+	if kind == "ap" and d(uid)["cost"] == null:
+		return ""   # no printed cost, no label (a Domain Tesseract version)
 	return CardDB.cost_label(d(uid), extra_cost(uid) if kind in ["arcane", "spirit"] else current_cost(uid))
 
 

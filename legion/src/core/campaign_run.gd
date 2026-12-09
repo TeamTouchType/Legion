@@ -259,23 +259,27 @@ func series_config(kind: String, room_id: int = -1) -> Dictionary:
 ## Without a main card that can be offered (a Structure deck's room of an old save may show a card that is not), every
 ## card is drawn at random.
 func spoils(foe: Array, seed: int, main_card: int = -1) -> Array:
-	var pool := []
+	# Owner, 9 Dec 2026, batch 4 (later): the other cards may be basics too ("both options can be a basic if they are
+	# randomly picked"): drawn from every copy in the deck (a card with more copies is likelier), never the same card
+	# twice, never the main card again.
+	var copies := []
 	for id in foe:
 		var d := CardDB.get_def(int(id))
-		if d.is_empty() or String(d["category"]) == "basic_unit" or not Series.is_offerable(int(id)):
+		if d.is_empty() or not Series.is_offerable(int(id)):
 			continue
-		if not (int(id) in pool):
-			pool.append(int(id))
+		copies.append(int(id))
 	var n := int(cfg.get("spoils_offer", 3))
 	var main_ok := main_card > 0 and _offerable_spoil(main_card)
 	if main_ok:
-		pool.erase(main_card)
+		copies = copies.filter(func(c): return int(c) != main_card)
 		n -= 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var others := []
-	while not pool.is_empty() and others.size() < n:
-		others.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	while not copies.is_empty() and others.size() < n:
+		var pick := int(copies[rng.randi_range(0, copies.size() - 1)])
+		others.append(pick)
+		copies = copies.filter(func(c): return int(c) != pick)
 	if not main_ok:
 		return others
 	# The main card in the centre: half the others before it, the rest after.

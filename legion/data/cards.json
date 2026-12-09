@@ -7164,7 +7164,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7194,7 +7194,8 @@
     "sheet": "main deck",
     "index": 178,
     "raw": {
-     "T to": ""
+     "T to": "",
+     "cost": ""
     }
    }
   },
@@ -7205,7 +7206,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7238,7 +7239,8 @@
     "sheet": "main deck",
     "index": 179,
     "raw": {
-     "[On Field] Start of turn": "Your opponent takes -6 HP Damage, then Heal +6 HP."
+     "[On Field] Start of turn": "Your opponent takes -6 HP Damage, then Heal +6 HP.",
+     "cost": ""
     }
    }
   },
@@ -7249,7 +7251,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7279,7 +7281,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 180
+    "index": 180,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7289,7 +7294,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7319,7 +7324,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 181
+    "index": 181,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7329,7 +7337,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7361,7 +7369,8 @@
     "sheet": "main deck",
     "index": 182,
     "raw": {
-     "[On Field] Start of turn": "You can move a card from Draw or Spent to the top of Draw."
+     "[On Field] Start of turn": "You can move a card from Draw or Spent to the top of Draw.",
+     "cost": ""
     }
    }
   },
@@ -7372,7 +7381,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7402,7 +7411,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 183
+    "index": 183,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7412,7 +7424,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7442,7 +7454,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 184
+    "index": 184,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7500,7 +7515,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7528,7 +7543,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 186
+    "index": 186,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7538,7 +7556,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7566,7 +7584,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 187
+    "index": 187,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7576,7 +7597,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7604,7 +7625,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 188
+    "index": 188,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7614,7 +7638,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7642,7 +7666,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 189
+    "index": 189,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7652,7 +7679,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7680,7 +7707,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 190
+    "index": 190,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {
@@ -7690,7 +7720,7 @@
    "race": "",
    "type": "",
    "cost_kind": "ap",
-   "cost": null,
+   "cost": 1,
    "atk": null,
    "def": null,
    "keywords": [],
@@ -7720,7 +7750,10 @@
    "source": {
     "file": "RLDB Master - Card Database (2026-12-09b).csv",
     "sheet": "main deck",
-    "index": 191
+    "index": 191,
+    "raw": {
+     "cost": ""
+    }
    }
   },
   {

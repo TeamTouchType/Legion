@@ -67,11 +67,17 @@ func _bot_series(seed_value: int, best_of: int) -> Dictionary:
 	return {"refused": refused, "steps": steps, "stage": s.stage}
 
 
+## Five bot-vs-bot series of mixed custom decks finish with every bot command legal. The first uses the bots' deep
+## planning (as players meet them); the other four the one-move search (9 Dec 2026: all five deep took 6.5 minutes,
+## over half the suite, and legality is what this checks), which plays far more varied games per second.
 func test_review_bots_finish_mixed_custom_deck_series_legally() -> void:
+	var was_deep := BotBrain.DEEP
 	for seed_value in [3, 17, 29, 41, 53]:
+		BotBrain.DEEP = seed_value == 3
 		var r := _bot_series(seed_value, 3)
 		assert_array(r["refused"]).override_failure_message(str(r["refused"])).is_empty()
 		assert_str(r["stage"]).override_failure_message("seed %d steps %d" % [seed_value, r["steps"]]).is_equal(Series.STAGE_OVER)
+	BotBrain.DEEP = was_deep
 
 
 func _answer(m: MatchEngine, v: int) -> String:

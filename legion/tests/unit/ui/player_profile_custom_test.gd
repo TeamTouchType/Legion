@@ -5,9 +5,16 @@ extends GdUnitTestSuite
 ## and use their own settings file.
 
 const PATH := "user://test_player_profile_custom.cfg"
+var _steam_was := false
+var _steam_msg := ""
 
 
 func before_test() -> void:
+	# Steam off, whatever the machine's Steam client does (GodotSteam connects at startup when the client accepts).
+	_steam_was = SteamBridge._ok
+	_steam_msg = SteamBridge._message
+	SteamBridge._ok = false
+	SteamBridge._message = SteamBridge.OFF_NOTICE
 	PlayerProfile.path_override = PATH
 	_wipe()
 
@@ -16,6 +23,8 @@ func after_test() -> void:
 	_wipe()
 	PlayerProfile.path_override = ""
 	PlayerProfile.reset_cache()
+	SteamBridge._ok = _steam_was
+	SteamBridge._message = _steam_msg
 
 
 func _wipe() -> void:
