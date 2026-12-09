@@ -11,7 +11,8 @@ extends Control
 ## splay starts, so it is the card under the pointer once the cards have moved) with the paper-slide
 ## cue, and the glow behind warms. Leaving the fan for CLOSE_DELAY folds it back. Reduce motion: the
 ## splayed pose is taken at once, without the lift. A dialog, dropdown or panel over the fan takes the
-## pointer from it (pointer_for).
+## pointer from it (pointer_for), and while `paused_when` says a modal is open (owner, 9 Dec 2026, batch 4) the
+## fan folds back and holds still, however the modal was opened (a click, the keyboard or the pad).
 ##
 ## Which cards (owner, 7 Dec 2026): three random cards from the showcase pool (showcase_pool: 3-cost units,
 ## Arcane units costing 2+, 3-cost Spirit units), drawn again each time the menu is built.
@@ -61,6 +62,8 @@ var _splay_at := -1.0
 var _tw: Tween
 ## The pointer's last place (viewport coordinates), from the motion events; far away when outside.
 var _pointer := Vector2(-1e6, -1e6)
+## When valid and true, a modal is over the fan: it folds back and takes no pointer (the main menu's modal_open).
+var paused_when: Callable = Callable()
 
 
 ## `ids` = [left, centre, right] card ids (see showcase_ids()).
@@ -106,7 +109,20 @@ func _process(_delta: float) -> void:
 		if splayed:
 			set_splayed(false, true)
 		return
+	if is_paused():
+		# A modal opened over the fan: it folds back at once (no CLOSE_DELAY) and holds still.
+		_off_since = -1.0
+		if hovered != null:
+			_set_hovered(null)
+		if splayed:
+			set_splayed(false)
+		return
 	update_pointer(pointer_for(_pointer, get_viewport().gui_get_hovered_control()), Time.get_ticks_msec() / 1000.0)
+
+
+## True while a modal is over the fan (`paused_when`).
+func is_paused() -> bool:
+	return paused_when.is_valid() and bool(paused_when.call())
 
 
 ## The pointer the fan follows: `p`, unless `hovered` (the GUI control under the pointer) is drawn over the

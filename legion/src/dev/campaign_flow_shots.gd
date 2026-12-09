@@ -188,7 +188,11 @@ func run() -> void:
 	await _until(func(): return main.local_host != null and main.local_host.series.stage == Series.STAGE_GAME, 6.0)
 	await _wait(1.5)
 	main.local_host.handle(0, {"t": "concede"})
-	await _until(func(): return main.menu is CampaignEventScreen, 9.0)
+	# Batch 4 (9 Dec 2026): the run's gems first (PostGameScreen, after the presentation and CAMPAIGN_END_PAUSE).
+	await _until(func(): return main.menu is CampaignEventScreen or main.menu is PostGameScreen, 16.0)
+	if main.menu is PostGameScreen:
+		(main.menu as PostGameScreen).claim_button.pressed.emit()
+	await _until(func(): return main.menu is CampaignEventScreen, 16.0)
 	await _wait(0.8)
 	await _shot("f15_defeat.png")
 	_check("lost fight: Defeat, the save gone", not CampaignRun.has_saved())

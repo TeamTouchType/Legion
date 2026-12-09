@@ -1,14 +1,15 @@
 class_name GameMenu
 extends RefCounted
 ## Top strip of the match screen (connection state, Chat and the cog Menu button beside the opponent's plate), the
-## in-game menu (the series score, a campaign run's seed, Settings, View lobby / Stop watching, Return to menu and
-## Quit to desktop, then the red group under a divider: whatever forfeits, Abandon campaign last), the interface
+## in-game menu (the series score, a campaign run's seed, Settings, View lobby / Stop watching, Main menu and Quit,
+## then the red group under a divider: whatever forfeits, Abandon campaign last), the interface
 ## settings popup and the confirmation dialogs for leaving, conceding or abandoning a campaign (`leave_plan`; the
 ## table of every situation is design/ui-feedback-2026-12-09-menus.md).
 ##
-## Owner, 9 Dec 2026 (second pass): colour by consequence. Return to menu and Quit to desktop are plain rows at the
-## top when leaving loses nothing or saves (`leave_is_safe`), and join the red group only when leaving forfeits a
-## duel or abandons a series or a campaign.
+## Owner, 9 Dec 2026 (second pass): colour by consequence. Main menu and Quit are plain rows at the top when leaving
+## loses nothing or saves (`leave_is_safe`), and join the red group only when leaving forfeits a duel or abandons a
+## series or a campaign. Batch 4 (design review M10): the words of the main menu's and the campaign map's menus,
+## "Main menu" and "Quit" (were "Return to menu" and "Quit to desktop").
 ##
 ## Owner, 9 Dec 2026: the menu wears the look of the main menu's cog dropdown and the campaign map's menu
 ## (GiltDropdown: the dark grained panel, the gold notch under its button, Lucide icon + Cinzel rows lit by the
@@ -28,8 +29,13 @@ const SIDEBAR_GAP := FieldGeo.SIDE_X - (FieldGeo.TOOLS_X + 2.0 * FieldGeo.TOOL +
 ## scales down to fit SERIES_W (px) and fits each name into SERIES_NAME_MAX (px at full size).
 const SERIES_W := 340.0
 const SERIES_NAME_MAX := 124.0
-## Veil behind the in-game settings (design review #13: the standard modal veil).
-const SETTINGS_VEIL := Color(0, 0, 0, 0.55)
+## Owner, 9 Dec 2026, batch 4: the in-game Settings plate's insets (left/right, top/bottom) and the gap between its
+## head, rule and form: GiltModal's (36, 28) and 18, so it is laid out as every regular modal.
+const MODAL_PAD := Vector2(36, 28)
+const MODAL_GAP := 18
+## Veil behind the in-game settings and the appendix (design review #13: the standard modal scrim, GiltModal's;
+## batch 4, design review M15: both in-game modals dim what is behind them the same).
+const SETTINGS_VEIL := Gilt.DIM_SCRIM
 ## In-game menu opening (design review #14): it grows out of the Menu button corner.
 const MENU_OPEN_SCALE := 0.94
 const MENU_OPEN_DROP := 8.0
@@ -37,9 +43,9 @@ const MENU_OPEN_DROP := 8.0
 const MENU_ICON := "settings"
 ## The in-game menu's rows: [key, label, icon]. Their order on screen is `row_order` (it depends on the situation).
 const MENU_ITEMS := [["settings", "Settings", "settings"], ["spectators", "View lobby", "users"],
-	["stop", "Stop watching", "eye-off"], ["return", "Return to menu", "log-out"], ["concede", "Concede game", "flag"],
-	["quit", "Quit to desktop", "x"], ["abandon", "Abandon campaign", "flag"]]
-## Rows that are always red (each forfeits or ends something); Return to menu and Quit to desktop are red only when
+	["stop", "Stop watching", "eye-off"], ["return", "Main menu", "log-out"], ["concede", "Concede game", "flag"],
+	["quit", "Quit", "x"], ["abandon", "Abandon campaign", "flag"]]
+## Rows that are always red (each forfeits or ends something); Main menu and Quit are red only when
 ## leaving does (LEAVE_ITEMS, `leave_is_safe`).
 const DANGER_ITEMS := ["concede", "abandon"]
 const LEAVE_ITEMS := ["return", "quit"]
@@ -86,6 +92,10 @@ var _row: HBoxContainer
 var settings_veil: ColorRect
 ## The shared settings form inside the settings popup.
 var settings_form: SettingsForm
+## Owner, 9 Dec 2026, batch 4: the settings plate's round close button (top right, GiltModal's).
+var settings_close: GiltRoundButton
+## Design review round 2 (m10): the centred Defaults button under the form (the main menu's Settings footer).
+var settings_defaults: GiltButton
 ## L13: the full-window click catcher under the open in-game menu (a click on it closes the menu).
 var outside_catcher: Control
 var _dialog_root: ConfirmDialog
@@ -180,7 +190,7 @@ func over_top_button(at: Vector2) -> bool:
 func build_popups() -> void:
 	# In-game menu (Menu button / Esc): the seed (campaign), Settings (View lobby, Stop watching), then the red group
 	# under a divider. Owner, 9 Dec 2026: the cog dropdown's look (GiltDropdown); a row is red only when using it
-	# forfeits or abandons something (row_order). J13 (owner, 22 Oct): Concede game comes below Return to menu.
+	# forfeits or abandons something (row_order). J13 (owner, 22 Oct): Concede game comes below Main menu.
 	# L13 (owner, 5 Nov): a click anywhere off the open menu closes it (with its close cue and
 	# motion). A transparent catcher under the menu takes that click, so it never reaches the board.
 	# M1 (owner, 9 Nov): GUI input picks controls by tree order, not z_index, so the catcher must come
@@ -246,17 +256,21 @@ func build_popups() -> void:
 	game_menu.visibility_changed.connect(func():
 		outside_catcher.visible = game_menu.visible and not _closing
 		hold_anchor(game_menu.visible and not _closing))
-	# Settings (design review #12, #13): the shared SettingsForm (the same builder as the main
-	# menu's Settings), centred on the board over the standard veil, with a 44 px Close.
+	# Settings (design review #12, #13): the shared SettingsForm (the same builder as the main menu's Settings) over
+	# the standard veil. Owner, 9 Dec 2026, batch 4: centred in the window (layout_popups), no Close button at the
+	# bottom; a click on the veil and Esc still close it. Design review round 2 (N1, m10): the main menu's Settings
+	# exactly, wherever it opens: the title-only head (Cinzel title, round close button, divider; no kicker), the form at
+	# its full width and the centred Defaults footer.
 	settings_veil = ColorRect.new()
 	settings_veil.name = "SettingsVeil"
-	settings_veil.color = Gilt.DIM_SCRIM
+	settings_veil.color = SETTINGS_VEIL
 	settings_veil.visible = false
 	settings_veil.z_index = UiLayers.GAME_MENU
 	settings_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	settings_veil.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: close_settings())
 	gs.add_child(settings_veil)
-	var set_plate := HousePanel.new("In game", "", Vector2(36, 28), 18)
+	var set_plate := HousePanel.new("", "", Vector2(MODAL_PAD.x, MODAL_PAD.y), MODAL_GAP, false)
+	set_plate.name = "SettingsPanel"
 	settings_popup = set_plate
 	settings_popup.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	settings_popup.visible = false
@@ -264,17 +278,51 @@ func build_popups() -> void:
 	gs.add_child(settings_popup)
 	settings_popup.visibility_changed.connect(func(): settings_veil.visible = settings_popup.visible)
 	var sv := set_plate.body
-	set_plate.add_headline("Settings", 30, false, 10.0, false)
+	var head := GameMenu.modal_head("", "Settings", close_settings)
+	sv.add_child(head)
+	settings_close = head.get_meta(&"close")
+	var rule := GiltRule.new(true, true)
+	rule.name = "HeadRule"
+	sv.add_child(rule)
 	settings_form = SettingsForm.new(func(_on): gs.fx.finish_all(); gs.render_all())
+	settings_form.custom_minimum_size.x = SettingsForm.form_width()   # the main menu's Settings width
 	sv.add_child(settings_form)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var cl := FieldButton.secondary("Close", 14)
-	cl.name = "Close"
-	cl.custom_minimum_size = Vector2(180, 44)
-	cl.pressed.connect(close_settings)
-	row.add_child(cl)
-	sv.add_child(row)
+	var footer := HBoxContainer.new()
+	footer.name = "Footer"
+	footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	sv.add_child(footer)
+	settings_defaults = GiltButton.new("Defaults", "secondary", "rotate-ccw")   # as MenuCog.build_section's
+	settings_defaults.name = "Defaults"
+	settings_defaults.pressed.connect(settings_form.reset_defaults)
+	footer.add_child(settings_defaults)
+
+
+## Owner, 9 Dec 2026, batch 4: the head of a regular modal (GiltModal's, so the in-game Settings match every other
+## modal): the Cinzel title at the left, under an optional gold italic eyebrow ("" for none: design review round 2,
+## N1, the regular modals are title-only), the round close button at the right, its top level with the head's. `on_close` runs on a press. The button is the head's "close" meta.
+static func modal_head(eyebrow: String, title: String, on_close: Callable) -> HBoxContainer:
+	var head := HBoxContainer.new()
+	head.name = "Head"
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(col)
+	if eyebrow != "":
+		var eb := Gilt.eyebrow(eyebrow.to_upper(), 13, Gilt.GOLD, 4.0)
+		eb.name = "Eyebrow"
+		col.add_child(eb)
+	if title != "":
+		var t := Gilt.heading(title, 30, Gilt.IVORY, 3.0)
+		t.name = "Title"
+		col.add_child(t)
+	var close := GiltChips.round_button("x")
+	close.name = "Close"
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close.set_meta(Sfx.BUTTON_META, "back")   # as the main menu's panels' close button (MenuLeaf)
+	close.pressed.connect(on_close)
+	head.add_child(close)
+	head.set_meta(&"close", close)
+	return head
 
 
 ## M4: the series section at the top of the in-game menu: the scoreboard plaque (scaled to fit), a
@@ -366,19 +414,25 @@ func _place_menu() -> void:
 	notch.position = (Vector2(nx, 0.0) - notch.size / 2.0).round()
 
 
-## Places the settings popup and the menu (called after the banner and pause are placed).
+## Places the settings popup and the menu (called after the banner and pause are placed). Owner, 9 Dec 2026, batch
+## 4: the settings plate is centred in the window, as every modal over a full-window veil (it was centred over the
+## board left of the sidebar, half the sidebar's width left of the middle, and further off over the draft's page).
 func layout_popups(w: float) -> void:
 	settings_popup.reset_size()
 	var ss := settings_popup.get_combined_minimum_size()
-	var sw := maxf(SETTINGS_W, ss.x)
-	var board_w := w - gs.sidebar_w
+	var sz := Vector2(maxf(SETTINGS_W, ss.x), ss.y)
 	var h := gs.size.y
-	settings_popup.size = Vector2(sw, ss.y)
-	settings_popup.position = Vector2(floorf((board_w - sw) / 2.0), maxf(GameScreen.TOP_H, floorf((h - ss.y) / 2.0)))
+	settings_popup.size = sz
+	settings_popup.position = centred(Vector2(w, h), sz)
 	settings_veil.position = Vector2.ZERO
 	settings_veil.size = Vector2(w, h)
 	if not (game_menu.visible or _closing):
 		_place_menu()
+
+
+## Top-left of a `size` plate centred in a `room` window (whole px; never above or left of the window).
+static func centred(room: Vector2, size: Vector2) -> Vector2:
+	return ((room - size) / 2.0).floor().max(Vector2.ZERO)
 
 
 ## Connection state in the top strip (network games only). A1 (owner feedback 20 Oct): a healthy
@@ -404,7 +458,7 @@ func update_conn() -> void:
 ## Quit; everyone online also gets View lobby (J22, with the spectator count). Concede game shows only while a game is
 ## being played (between duels there is nothing to concede; the host would refuse it), never in the tutorial (it
 ## refuses it) nor in a campaign, where Abandon campaign takes its place at every stage, always the last row.
-## Return to menu and Quit to desktop are red, below the divider, only when leaving forfeits (`leave_is_safe`).
+## Main menu and Quit are red, below the divider, only when leaving forfeits (`leave_is_safe`).
 func refresh_items() -> void:
 	_refresh_seed()
 	if items.is_empty():
@@ -439,7 +493,7 @@ func refresh_items() -> void:
 
 
 ## The menu's rows top to bottom as [plain keys, red keys] (owner, 9 Dec 2026: colour by consequence). `safe` (see
-## `leave_is_safe`): Return to menu and Quit to desktop sit with Settings; otherwise they lead the red group, around
+## `leave_is_safe`): Main menu and Quit sit with Settings; otherwise they lead the red group, around
 ## Concede game (J13). Abandon campaign is always last.
 static func row_order(safe: bool) -> Array:
 	var top := ["settings", "spectators", "stop"]
@@ -448,7 +502,7 @@ static func row_order(safe: bool) -> Array:
 	return [top, ["return", "concede", "quit", "abandon"]]
 
 
-## True when Return to menu / Quit to desktop lose nothing here: they leave at once or offer a save (leave_plan has
+## True when Main menu / Quit lose nothing here: they leave at once or offer a save (leave_plan has
 ## no choice, or one that keeps the series or the run). False when every way out forfeits or abandons.
 static func leave_is_safe(view: Dictionary, spectator: bool = false) -> bool:
 	var plan := leave_plan(view, false, spectator)
@@ -477,7 +531,7 @@ static func is_tutorial(view: Dictionary) -> bool:
 
 ## Final review (2026-11-05): closes the in-game Settings popup with the panel_close cue and the
 ## closing motion, as the in-game menu (L13) and the other popovers; false when it was not open.
-## The Close button, a click on the veil and Esc all come here.
+## The round close button at the top right (owner, 9 Dec 2026, batch 4), a click on the veil and Esc all come here.
 func close_settings() -> bool:
 	var hp := settings_popup as HousePanel
 	if not hp.is_open():
@@ -690,7 +744,7 @@ func _on_outside_input(ev: InputEvent) -> void:
 
 ## Shows a popover with its opening animation. The in-game menu grows out of the Menu button (review #14:
 ## from its top-right corner, 8 px of drop, panel_in; it fades in as the cog dropdown, with the panel_open cue);
-## the settings pop in the middle of the board with their title's sweep.
+## the settings pop in the middle of the window.
 func _show_popup(p: Control) -> void:
 	p.visible = true
 	p.reset_size()
@@ -703,11 +757,7 @@ func _show_popup(p: Control) -> void:
 		_grow_from_button()
 		return
 	layout_popups(gs.size.x)
-	var hp := p as HousePanel
-	hp.appear()
-	var tt: TitleText = p.get_meta(&"headline") if p.has_meta(&"headline") else null
-	if tt != null:
-		tt.play_sweep()
+	(p as HousePanel).appear()
 
 
 ## The in-game menu's open motion: scale 0.94 -> 1 pivoting on its top-right corner (under the
@@ -730,7 +780,7 @@ func _grow_from_button() -> void:
 	tw.chain().tween_callback(func(): game_menu.pivot_offset = game_menu.size / 2.0)
 
 
-## Return to menu / Quit to desktop (and the window's close button): what leaving does here, as a dialog
+## Main menu / Quit (and the window's close button): what leaving does here, as a dialog
 ## (owner, 9 Dec 2026: every situation reviewed; the table is design/ui-feedback-2026-12-09-menus.md). Returns {}
 ## when the screen is left at once (nothing is lost: a spectator, the tutorial, a finished series, a host that is
 ## gone), else {"title", "text", "tag", "choices": [[label, action, style], ...]}, the cancel last. Actions:
@@ -759,7 +809,7 @@ static func leave_plan(view: Dictionary, quit: bool, spectator: bool = false) ->
 				"choices": [["Abandon and %s" % verb, "abandon_run", "danger"], keep]}
 		var kind := String((view.get("campaign", {}) as Dictionary).get("kind", ""))
 		var draft := kind == "draft" or stage == Series.STAGE_DECKS
-		return {"title": "Quit to desktop?" if quit else "Return to menu?", "text": DRAFT_RESTARTS if draft else "",
+		return {"title": QUIT_TITLE if quit else MAIN_MENU_TITLE, "text": DRAFT_RESTARTS if draft else "",
 			"tag": "Campaign", "choices": [["Save and %s" % verb, "leave" if draft else "save_room", "primary"], keep]}
 	var what := "series" if int(view.get("best_of", 1)) > 1 else "game"
 	if stage == Series.STAGE_DECKS:   # no game played yet (deck choice / draft)
@@ -774,6 +824,10 @@ static func leave_plan(view: Dictionary, quit: bool, spectator: bool = false) ->
 		"choices": [["Forfeit and %s" % verb, "forfeit", "danger"], keep]}
 
 
+## Titles of a campaign stage's save-and-leave dialog (batch 4, design review M10: the menu's words, Main menu and
+## Quit).
+const MAIN_MENU_TITLE := "Leave for the main menu?"
+const QUIT_TITLE := "Quit the game?"
 ## Title of every dialog that ends a campaign run (as the map's Abandon campaign; owner, 9 Dec 2026).
 const ABANDON_RUN_TITLE := "Abandon campaign?"
 ## The one line of the opening draft's leave dialog: the run is saved before the draft, so the picks made are not

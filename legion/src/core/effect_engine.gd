@@ -773,7 +773,7 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 	if t["ctl"] == active:
 		# P-24: triggered effects are effect activations; the opponent may respond (Energy Dispel etc.).
 		var win := {"op": "window", "event": {"name": "activate", "player": t["ctl"], "card": t["uid"],
-			"text": "%s's effect" % (name_of(t["uid"]) if not t.get("hidden", false) else "A hidden card")}}
+			"text": "%s effect" % GameCore.possessive(name_of(t["uid"]) if not t.get("hidden", false) else "A hidden card")}}
 		if String(t["event"].get("name", "")) == "summoned":
 			# Owner feedback 2026-10-18: a unit's On Summon effects resolve before any Trap answers them, so the
 			# regular window follows them. 2026-12-03 (owner): "negate is a special case": before the effect a

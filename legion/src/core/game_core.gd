@@ -385,6 +385,12 @@ func pname(p: int) -> String:
 	return players[p]["name"]
 
 
+## The possessive of `name` for log and UI text: "Briar's", and for a name ending in s "Tidepool Fishers'" (design
+## review m4, 9 Dec 2026, batch 4).
+static func possessive(name: String) -> String:
+	return name + ("'" if name.to_lower().ends_with("s") else "'s")
+
+
 ## Public label for a card: hidden set cards are never named in public text.
 func public_label(uid: int) -> String:
 	var inst: Dictionary = cards[uid]
@@ -964,7 +970,7 @@ func change_cost_perm(uid: int, n: int, private_log: bool = false) -> void:
 	var printed: int = df["cost"] if df["cost"] != null else 0
 	var before: int = cards[uid]["cost_p"]
 	cards[uid]["cost_p"] = maxi(before + n, -printed)
-	var text := "%s's cost changes by %+d for the rest of this game (now %d)." % [name_of(uid), cards[uid]["cost_p"] - before, maxi(printed + cards[uid]["cost_p"], 0)]
+	var text := "%s cost changes by %+d for the rest of this game (now %d)." % [possessive(name_of(uid)), cards[uid]["cost_p"] - before, maxi(printed + cards[uid]["cost_p"], 0)]
 	if private_log:
 		add_log("", {cards[uid]["owner"]: text})
 	else:
@@ -1028,7 +1034,7 @@ func end_game(win: int, reason: String) -> void:
 	winner = win
 	phase = PHASE_OVER
 	note("game_over", {"winner": win, "reason": reason})
-	add_log("GAME OVER: %s Wins" % pname(win))   # D7: no reason in the log; the event keeps it
+	add_log("GAME OVER: %s wins" % pname(win))   # D7: no reason in the log; the event keeps it (m4: sentence case)
 	add_fx({"k": "game_over", "winner": win})
 	_on_game_over()
 

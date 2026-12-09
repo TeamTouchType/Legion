@@ -9,24 +9,23 @@ extends RefCounted
 ## Type that is strong against the next), then BUFFS, DEBUFFS and RUNES as cards in two columns (each status's
 ## badge, its name in its accent colour and its effect, the status sheet's text word for word: StatusHelp.describe).
 ## Every name, icon and text comes from the rules data (CardDB.ELEMENTS, CardDB.TYPE_ADVANTAGE, CardDB.BUFFS /
-## DEBUFFS, the status sheet). It has no close button: a click anywhere off it (on the veil) closes it, as the in-game
-## menu, and so do Esc (GameScreen._input), gamepad B and the book button (under the veil, so its click closes too).
+## DEBUFFS, the status sheet). Owner, 9 Dec 2026, batch 4: centred in the window (not over the board left of the
+## sidebar), and the in-game Settings' head, insets and scrim (GameMenu.modal_head: the Cinzel title, the round close
+## button at the top right, the diamond divider; design review M14; title-only, no kicker: round 2, N1). A click anywhere off
+## it (on the veil) also closes it, as the in-game menu, and so do Esc (GameScreen._input), gamepad B and the book
+## button (under the veil, so its click closes too).
 ## Up / Down and Page Up / Page Down scroll it.
 
-## Plate width and the content's side inset (px; the design's 840 and 40).
-const W := 840.0
-const PAD_X := 40.0
-## Plate insets above the title and under the list.
-const PAD_TOP := 44.0
-const PAD_BOTTOM := 36.0
+## The plate's side, top and bottom insets and the gap between its head, divider and list: the in-game Settings'
+## (GameMenu.MODAL_PAD, MODAL_GAP; batch 4, design review M14).
+const PAD_X := GameMenu.MODAL_PAD.x
+const PAD_TOP := GameMenu.MODAL_PAD.y
+const PAD_BOTTOM := GameMenu.MODAL_PAD.y
+const GAP := GameMenu.MODAL_GAP
+## Plate width: the cards' two columns and the side insets (the scroll bar sits in the right one).
+const W := COL_W * 2.0 + COL_GAP + 2.0 * PAD_X
 ## Least room left between the plate and the window's top and bottom edges.
 const EDGE := 24.0
-## Title: Cormorant italic, gold, widely tracked.
-const TITLE_FS := 20
-const TITLE_TRACK := 6.0
-## Gap between the title and the scrolling list, and the list's own lead-in above TYPE ADVANTAGE.
-const TITLE_GAP := 12.0
-const LIST_LEAD := 22.0
 ## Section labels (TYPE ADVANTAGE, BUFFS...): row height, label size, and the gap between a label and its cards
 ## (and between the cards and the next label).
 const SECTION_H := 20.0
@@ -48,8 +47,9 @@ const NAME_FS := 15
 const BODY_FS := 15
 ## Extra px between the effect text's lines (the design's 21 px lines).
 const BODY_LINE_GAP := 0
-## The veil under the open plate (the standard in-game modal veil); a click on it closes the appendix.
-const VEIL := Color(0.027, 0.024, 0.02, 0.55)
+## The veil under the open plate: the standard modal scrim, as the in-game Settings' (batch 4, design review M15:
+## everything behind an in-game modal is dimmed the same); a click on it closes the appendix.
+const VEIL := GameMenu.SETTINGS_VEIL
 ## The Type cycles' titles, by the first Type of each cycle (in CardDB.ELEMENTS order).
 const CYCLE_NAMES := {"Water": "Elemental", "Light": "Special"}
 ## Keyboard / gamepad scroll step (px).
@@ -63,8 +63,14 @@ var button: Button
 var panel: HousePanel
 ## The full-window veil under it: a click on it closes the appendix.
 var veil: ColorRect
-## The title label.
+## The title label ("Appendix", Cinzel).
 var title: Label
+## The head row: the title and the round close button (GameMenu.modal_head).
+var head: HBoxContainer
+## The diamond divider under the head.
+var rule: GiltRule
+## The round close button at the plate's top right (GiltModal's).
+var close_button: GiltRoundButton
 ## The list's scroll area.
 var scroll: ScrollContainer
 ## The scrolling column (sections, the Type wheels, the status cards).
@@ -96,23 +102,30 @@ func build(row: HBoxContainer, before: Control) -> void:
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.gui_input.connect(_on_veil_input)
 	gs.add_child(veil)
-	panel = HousePanel.new("", "", Vector2(PAD_X, 0.0), 0, false)
+	panel = HousePanel.new("", "", Vector2(PAD_X, PAD_TOP), GAP, false)
 	panel.name = "AppendixPanel"
 	panel.visible = false
 	panel.z_index = UiLayers.GAME_MENU
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	panel.box().content_margin_top = PAD_TOP
-	panel.box().content_margin_bottom = PAD_BOTTOM
 	gs.add_child(panel)
 	# O30: whatever hides the plate (close_popups hides it directly) takes the veil with it and lets the button go.
 	panel.visibility_changed.connect(func() -> void:
 		if not panel.visible:
 			veil.visible = false
 			GameMenu.hold_lit(button, false))
-	title = Gilt.eyebrow("APPENDIX", TITLE_FS, Gilt.GOLD, TITLE_TRACK)
-	title.name = "AppendixTitle"
-	panel.body.add_child(title)
-	panel.body.add_child(_gap(TITLE_GAP))
+	# The in-game Settings' head and divider, as wide as the cards' column (the close button's right edge on theirs).
+	head = GameMenu.modal_head("", "Appendix", close_box)
+	head.name = "AppendixHead"
+	head.custom_minimum_size.x = content_w()
+	head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel.body.add_child(head)
+	title = head.find_child("Title", true, false) as Label
+	close_button = head.get_meta(&"close")
+	rule = GiltRule.new(true, true)
+	rule.name = "HeadRule"
+	rule.custom_minimum_size.x = content_w()
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel.body.add_child(rule)
 	scroll = ScrollContainer.new()
 	scroll.name = "AppendixScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -143,7 +156,6 @@ static func content_w() -> float:
 
 ## The reference content: TYPE ADVANTAGE (the wheels), then BUFFS, DEBUFFS and RUNES (status cards).
 func _build_content() -> void:
-	list.add_child(_gap(LIST_LEAD))
 	list.add_child(_section("Type advantage"))
 	types = Control.new()
 	types.name = "TypeCycles"
@@ -262,20 +274,20 @@ static func _gap(h: float) -> Control:
 
 ## Height the plate needs to show everything without scrolling.
 func full_height() -> float:
-	return PAD_TOP + title.get_combined_minimum_size().y + TITLE_GAP + list.get_combined_minimum_size().y + PAD_BOTTOM
+	return PAD_TOP + head.get_combined_minimum_size().y + GAP + rule.get_combined_minimum_size().y + GAP \
+		+ list.get_combined_minimum_size().y + PAD_BOTTOM
 
 
-## Centres the plate over the board (left of the sidebar), as tall as its content up to the window's height less
-## EDGE above and below (the list scrolls).
+## Centres the plate in the window (owner, 9 Dec 2026, batch 4: it was centred over the board left of the sidebar),
+## as tall as its content up to the window's height less EDGE above and below (the list scrolls).
 func layout(w: float) -> void:
 	if panel == null:
 		return
-	var board_w := w - gs.sidebar_w
 	var h := gs.size.y
-	var pw := minf(W, maxf(320.0, board_w - 2.0 * EDGE))
+	var pw := minf(W, maxf(320.0, w - 2.0 * EDGE))
 	var ph := minf(full_height(), maxf(200.0, h - 2.0 * EDGE))
 	panel.size = Vector2(pw, ph)
-	panel.position = Vector2(floorf(maxf(0.0, (board_w - pw) / 2.0)), floorf(maxf(0.0, (h - ph) / 2.0)))
+	panel.position = GameMenu.centred(Vector2(w, h), panel.size)
 	panel.pivot_offset = panel.size / 2.0
 
 
@@ -322,6 +334,29 @@ func _on_veil_input(ev: InputEvent) -> void:
 		veil.accept_event()
 		if (ev as InputEventMouseButton).button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			close_box()
+
+
+## Owner, 9 Dec 2026, batch 4: the appendix's book on a series page's top bar (the deck choice, the draft, rewards),
+## beside the cog as the field's book is beside its Menu button: the cog's bare icon look (GameChat.PageTool's), lit
+## while the appendix is open. A press toggles it.
+class PageTool extends GiltIconButton:
+	## Icon size: the cog's (SeriesPage.COG_PX).
+	const PX := 20.0
+	var _gs: GameScreen
+
+	func _init(screen: GameScreen = null) -> void:
+		super("book-open", PX)
+		_gs = screen
+		tooltip_text = "Appendix"
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pressed.connect(func():
+			if is_instance_valid(_gs) and _gs.appendix != null:
+				_gs.appendix.toggle())
+
+	func _process(_d: float) -> void:
+		var open := is_instance_valid(_gs) and _gs.appendix != null and _gs.appendix.is_open()
+		if held != open:
+			held = open
 
 
 ## Keyboard / gamepad while the appendix is open: Up / Down and Page Up / Page Down scroll it, gamepad B (ui_cancel)

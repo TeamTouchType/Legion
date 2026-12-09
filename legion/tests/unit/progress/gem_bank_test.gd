@@ -1,0 +1,74 @@
+extends GdUnitTestSuite
+## GemBank (owner, 9 Dec 2026, batch 4): the gem total starts at 0, add() saves and bumps the revision, the
+## total survives a reload and keeps the profile's other sections, and the amounts come from mode_config.json.
+
+const PATH := "user://test_gem_bank.cfg"
+
+
+func before_test() -> void:
+	PlayerProfile.path_override = PATH
+	_wipe()
+
+
+func after_test() -> void:
+	_wipe()
+	PlayerProfile.path_override = ""
+	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
+
+
+func _wipe() -> void:
+	if FileAccess.file_exists(PATH):
+		DirAccess.remove_absolute(PATH)
+	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
+
+
+func test_a_new_player_has_no_gems() -> void:
+	assert_int(GemBank.total()).is_equal(0)
+
+
+func test_add_saves_the_total_and_bumps_the_revision() -> void:
+	var rev := GemBank.revision
+	assert_int(GemBank.add(50)).is_equal(50)
+	assert_int(GemBank.add(80)).is_equal(130)
+	assert_int(GemBank.revision).is_equal(rev + 2)
+	GemBank.reset_cache()
+	assert_int(GemBank.total()).is_equal(130)
+
+
+func test_adding_nothing_or_less_changes_nothing() -> void:
+	GemBank.add(10)
+	var rev := GemBank.revision
+	GemBank.add(0)
+	GemBank.add(-5)
+	assert_int(GemBank.total()).is_equal(10)
+	assert_int(GemBank.revision).is_equal(rev)
+
+
+func test_gems_keep_the_profile_section() -> void:
+	PlayerProfile.save("Aster", PlayerProfile.default_icon())
+	GemBank.add(250)
+	PlayerProfile.reset_cache()
+	assert_str(PlayerProfile.custom_name()).is_equal("Aster")
+	PlayerProfile.save("Briar", PlayerProfile.default_icon())
+	GemBank.reset_cache()
+	assert_int(GemBank.total()).is_equal(250)
+
+
+func test_amounts_come_from_mode_config() -> void:
+	assert_int(GemBank.amount("mp_win")).is_equal(100)
+	assert_int(GemBank.amount("mp_loss")).is_equal(40)
+	assert_int(GemBank.amount("combat")).is_equal(50)
+	assert_int(GemBank.amount("elite")).is_equal(80)
+	assert_int(GemBank.amount("boss")).is_equal(250)
+	assert_int(GemBank.amount("rest")).is_equal(10)
+	assert_int(GemBank.amount("unknown")).is_equal(10)
+	assert_int(GemBank.amount("nope", 7)).is_equal(7)
+
+
+func test_text_groups_thousands() -> void:
+	assert_str(GemBank.text(0)).is_equal("0")
+	assert_str(GemBank.text(316)).is_equal("316")
+	assert_str(GemBank.text(2480)).is_equal("2,480")
+	assert_str(GemBank.text(1234567)).is_equal("1,234,567")

@@ -7,7 +7,9 @@ extends Control
 ## then a grid of Gilt cards that flip to their rules on hover (a modal, not the field). It blocks every
 ## click to what is underneath. Browsing is read-only: left-clicking a card does nothing; right-clicking one
 ## opens the CardInspector over the browser, and closing that returns here with the same scroll position.
-## The Draw pile is listed by cost (its real order stays hidden). No caption explains it (owner rule).
+## Every pile lists in the card list's index order (CardOrder; owner, 9 Dec 2026, batch 4), so the Draw pile's real
+## order stays hidden. No caption explains it (owner rule). The cards reveal one by one (CardReveal) on opening and
+## on every tab change.
 ##
 ## The caller decides WHAT may be listed (it only ever passes cards the viewer may see); this control
 ## never reads game state:
@@ -35,13 +37,6 @@ const ZONE_TABS := {"draw": "Draw", "spent": "Spent", "exhaust": "Exhaust", "ext
 ## Legend kinds in order: [label (singular), plural, categories].
 const KINDS := [["Unit", "Units", ["basic_unit", "unit"]], ["Spell", "Spells", ["spell"]], ["Trap", "Traps", ["trap"]],
 	["Power", "Powers", ["power"]], ["Fusion", "Fusions", ["fusion"]], ["Arcane", "Arcanes", ["arcane"]], ["Spirit", "Spirits", ["spirit"]]]
-## The opening deal (#90): per-card step (s), the start scale, the rise without a source (px) and the
-## card_draw level.
-const DEAL_STEP := 0.03
-const DEAL_SCALE := 0.4
-const DEAL_RISE := 60.0
-const DEAL_DB := -8.0
-
 var _title: String = ""
 var _hint: String = ""
 var _cards: Array = []
@@ -58,6 +53,9 @@ var _hint_label: Label
 var _tabs: HBoxContainer
 var _tab_buttons: Dictionary = {}
 var _legend: HBoxContainer
+var _bar: HBoxContainer
+## The legend's own line under the tabs, used when the tabs and the legend do not fit on one line (batch 4).
+var _legend_row: HBoxContainer
 var _scroll: ScrollContainer
 var _center: CenterContainer
 var _grid: GridContainer
@@ -101,19 +99,11 @@ static func open_piles(parent: Node, piles: Dictionary, zone: String, on_closed:
 	return b
 
 
-## The listing order of pile `zone`: the Draw pile by cost, then index (its real order stays hidden);
-## any other pile as the view lists it.
-static func sorted(zone: String, cards: Array) -> Array:
-	if zone != "draw":
-		return cards
-	var out := cards.duplicate()
-	out.sort_custom(func(a, b):
-		var ca := int(a.get("cost", 0)) if a.get("cost") != null else 0
-		var cb := int(b.get("cost", 0)) if b.get("cost") != null else 0
-		if ca != cb:
-			return ca < cb
-		return int(a.get("index", a.get("id", 0))) < int(b.get("index", b.get("id", 0))))
-	return out
+## The listing order of pile `zone`: every pile (Draw, Spent, Exhaust, Extra) in the card list's index order
+## (CardOrder.views; owner, 9 Dec 2026, batch 4: "order them by index, same as we do for card list"). The Draw
+## pile's real order stays hidden. `zone` is kept for callers.
+static func sorted(_zone: String, cards: Array) -> Array:
+	return CardOrder.views(cards)
 
 
 ## The zone of the open tab ("" for a single list).
@@ -144,48 +134,14 @@ func show_zone(zone_id: String) -> void:
 	deal_in()
 
 
-## The opening deal (design review #90): the cards appear one after another, each gliding from `from`
-## (the pile on the board, a global point; default: a short rise) to its place and growing from 0.4,
-## with one soft card_draw. Under reduce motion they fade in together. Deals on the next frame, once the
-## grid has placed them. Returns false when there is nothing to deal.
-func deal_in(from: Vector2 = Vector2.INF) -> bool:
-	var ws := _grid.get_children()
-	if ws.is_empty() or not is_inside_tree():
+## The opening deal (design review #90; owner, 9 Dec 2026, batch 4: the shared CardReveal): the cards appear one
+## after another, each gliding from `from` (the pile on the board, a global point; default: a short rise) to its
+## place and growing, with one soft card_draw. Under reduce motion they show at once. Returns false when nothing
+## is dealt.
+func deal_in(from: Vector2 = Vector2.INF, sound: bool = true) -> bool:
+	if _closing:
 		return false
-	for w in ws:
-		(w as Control).modulate.a = 0.0
-	if UIStyle.reduce_motion:
-		var tr := create_tween().set_parallel(true)
-		for w in ws:
-			tr.tween_property(w, "modulate:a", 1.0, UIStyle.motion("reduced"))
-		return true
-	get_tree().process_frame.connect(_deal_now.bind(from), CONNECT_ONE_SHOT)
-	return true
-
-
-func _deal_now(from: Vector2) -> void:
-	if _closing or not is_inside_tree():
-		return
-	var ws := _grid.get_children()
-	Sfx.play("card_draw", DEAL_DB)
-	var tw := create_tween().set_parallel(true)
-	var d := UIStyle.motion("card_move")
-	for i in ws.size():
-		var w := ws[i] as CardWidget
-		if not is_instance_valid(w):
-			continue
-		var c := w.get_global_rect().get_center()
-		var off := (from - c) if from.is_finite() else Vector2(0, DEAL_RISE)
-		off = get_global_transform().basis_xform_inv(off)
-		var at := DEAL_STEP * i
-		w.pivot_offset = w.size / 2.0
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(w):
-				w.fx_offset = off
-				w.scale = Vector2(DEAL_SCALE, DEAL_SCALE)
-				w.modulate.a = 1.0).set_delay(UIStyle.dur(at))
-		tw.tween_property(w, "fx_offset", Vector2.ZERO, d).from(off).set_delay(UIStyle.dur(at)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(w, "scale", Vector2.ONE, d).from(Vector2(DEAL_SCALE, DEAL_SCALE)).set_delay(UIStyle.dur(at)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return CardReveal.play(self, _grid.get_children(), from, sound)
 
 
 ## Best grid for `n` cards of 2:3 shape in `avail` px: returns {"cols", "w", "scroll"}. Prefers the
@@ -212,6 +168,10 @@ func set_cards(cards: Array) -> void:
 	var sig := hash([_zone, cards])
 	if _built and sig == _sig:
 		return
+	# Batch 4 (owner, 9 Dec 2026): a new view that changes the pile while the cards are still dealing (a card
+	# drawn or spent) used to swap in a fully shown grid mid-deal; the new grid continues the reveal instead.
+	var was_dealing := CardReveal.is_playing(self)
+	CardReveal.cancel(self)
 	_built = true
 	_sig = sig
 	_cards = cards
@@ -234,6 +194,8 @@ func set_cards(cards: Array) -> void:
 	_update_legend()
 	_relayout()
 	_scroll.set_deferred("scroll_vertical", keep)
+	if was_dealing:
+		deal_in(Vector2.INF, false)
 
 
 ## Updates the pile name shown in the title.
@@ -267,6 +229,7 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
+	CardReveal.cancel(self)
 	visible = false
 	closed.emit()
 	if _on_closed.is_valid():
@@ -307,6 +270,29 @@ func _update_legend() -> void:
 		item.add_child(d)
 		item.add_child(Gilt.eyebrow("%d %s" % [n, k[0] if n == 1 else k[1]], 14, Gilt.PARCH, 1.0))
 		_legend.add_child(item)
+	_place_legend()
+
+
+## Batch 4 (owner, 9 Dec 2026, polish): a pile of six or seven kinds made the tabs and the legend wider than the
+## panel, which then grew past its design width off-centre. The legend keeps its place right of the tabs when it
+## fits and drops to its own line under them (right-aligned) when it does not; the panel keeps its width.
+func _place_legend() -> void:
+	if _legend == null or _bar == null:
+		return
+	var s := size if size.x > 100.0 else Vector2(1600, 1000)
+	var inner := minf(PANEL.x, s.x - 48.0) - 2.0 * PAD.x
+	var need := _tabs.get_combined_minimum_size().x + 8.0 + _legend.get_combined_minimum_size().x
+	var below := need > inner + 0.5
+	var want: Node = _legend_row if below else _bar
+	if _legend.get_parent() != want:
+		_legend.get_parent().remove_child(_legend)
+		want.add_child(_legend)
+	_legend_row.visible = below
+
+
+## True while the legend sits on its own line under the tabs (tests).
+func legend_below() -> bool:
+	return _legend_row != null and _legend_row.visible
 
 
 func _on_card_right(w: CardWidget) -> void:
@@ -375,6 +361,12 @@ func _build() -> void:
 	bar.name = "PileTabs"
 	bar.add_theme_constant_override("separation", 8)
 	body.add_child(bar)
+	_bar = bar
+	_legend_row = HBoxContainer.new()
+	_legend_row.name = "LegendRow"
+	_legend_row.alignment = BoxContainer.ALIGNMENT_END
+	_legend_row.visible = false
+	body.add_child(_legend_row)
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
 	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -424,9 +416,12 @@ func _relayout() -> void:
 		return
 	var s := size if size.x > 100.0 else Vector2(1600, 1000)
 	var psz := Vector2(minf(PANEL.x, s.x - 48.0), minf(PANEL.y, s.y - 40.0))
+	_place_legend()
 	_panel.size = psz
-	_panel.position = ((s - psz) / 2.0).round()
-	_panel.pivot_offset = psz / 2.0
+	# Centred on the size it really takes (a content minimum wider than psz would otherwise sit off-centre).
+	var real := _panel.size
+	_panel.position = ((s - real) / 2.0).round()
+	_panel.pivot_offset = real / 2.0
 	var avail := Vector2(psz.x - 2.0 * PAD.x - SCROLLBAR_W - 8.0, psz.y - 2.0 * PAD.y - 180.0)
 	var lay := readable_layout(_cards.size(), avail.x, CARD_MIN_W, CARD_MAX_W, GAP)
 	_grid.columns = int(lay["cols"])

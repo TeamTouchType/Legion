@@ -147,11 +147,11 @@ func test_muted_back_item_keeps_the_back_sound() -> void:
 # ---------------------------------------------------------------- main menu panels
 
 func test_leaf_tags_name_section_and_context() -> void:
-	# The cog's sections name their context only (Options left the menu, owner M2).
-	assert_array(MainMenu.leaf_tags("settings")).is_equal(["", "This device"])
-	assert_array(MainMenu.leaf_tags("credits")).is_equal(["", "Assets & licences"])
-	assert_array(MainMenu.leaf_tags("customisation")).is_equal(["", "Table & cards"])
-	assert_array(MainMenu.leaf_tags("saves")).is_equal(["Continue", "Saved series"])
+	# Batch 4 (owner, 9 Dec 2026, design review m7): one head pattern, the title alone (no kicker).
+	assert_array(MainMenu.leaf_tags("settings")).is_equal(["", ""])
+	assert_array(MainMenu.leaf_tags("credits")).is_equal(["", ""])
+	assert_array(MainMenu.leaf_tags("customisation")).is_equal(["", ""])
+	assert_array(MainMenu.leaf_tags("saves")).is_equal(["", ""])
 	# The page panels have no eyebrow (host-game.png): the page title above says where the player is.
 	assert_array(MainMenu.leaf_tags("host_online")).is_equal(["", ""])
 	assert_array(MainMenu.leaf_tags("bot")).is_equal(["", ""])
@@ -161,16 +161,16 @@ func test_leaf_tags_name_section_and_context() -> void:
 func test_leaf_is_a_gilt_panel_at_its_design_rect_with_eyebrow_and_title() -> void:
 	var leaf: MenuLeaf = auto_free(MainMenu._leaf("host_online"))
 	assert_bool(leaf.eyebrow_label.visible).is_false()
-	assert_str(leaf.title_label.text).is_equal("Host Game")
+	assert_str(leaf.title_label.text).is_equal("Lobby")   # batch 4 (M8): titled by function, not the page
 	assert_vector(leaf.panel_pos).is_equal(Vector2(410, 192))
 	# HG1 (owner, 7 Dec 2026): no rule under the title; the panel is shorter by the rule and its gap.
 	assert_vector(leaf.panel_size).is_equal(Vector2(780, 647))
 	assert_bool(leaf.rule.visible).is_false()
 	var s: MenuLeaf = auto_free(MainMenu._leaf("settings"))
-	assert_str(s.eyebrow_label.text).is_equal("THIS DEVICE")
+	assert_bool(s.eyebrow_label.visible).is_false()   # batch 4 (m7): no kicker
 	assert_bool(s.rule.visible).is_true()   # the cog's sections keep their rule
 	var sv: MenuLeaf = auto_free(MainMenu._leaf("saves"))
-	assert_str(sv.eyebrow_label.text).is_equal("CONTINUE  ·  SAVED SERIES")
+	assert_bool(sv.eyebrow_label.visible).is_false()
 	# No scrim and no hold on the screen: the page chrome (crumb) stays live.
 	assert_bool(leaf.scrim).is_false()
 	assert_int(leaf.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)

@@ -5,8 +5,10 @@ extends Control
 ## the small LEGION wordmark at the top left with the back crumb under it ("< MAIN MENU", "< PLAY",
 ## "< ONLINE"), the gilded page title with a Gilt Rule centred at the top, and the identity foot at the
 ## bottom left ("Logged in as Fergus · v0.9.4"). The page's own content goes into `content` (full rect, positioned in design pixels).
-## Owner MM2 (7 Dec 2026): the coins and the settings cog sit at the top right exactly where the main
+## Owner MM2 (7 Dec 2026): the gem count and the settings cog sit at the top right exactly where the main
 ## menu's top bar has them (`cog`; the main menu sets its handler so a section opens over the page).
+## Owner, 9 Dec 2026, batch 4: the crumb's label is a bit bigger (GiltTopBar.BACK_PX) and the count is the
+## player's gems (GiltTopBar.gems()).
 ##
 ##   var p := MenuPage.new("Online", "Play")
 ##   p.back_pressed.connect(menu.step_back)
@@ -33,7 +35,7 @@ var crumb: GiltButton
 var title: GiltLogo
 var content: Control
 var foot: VBoxContainer
-## The coins and the cog at the top right (MM2).
+## The gem count and the cog at the top right (MM2).
 var account: HBoxContainer
 var cog: MenuCog
 
@@ -50,10 +52,11 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	logo.name = "Logo"
 	logo.position = LOGO_POS
 	add_child(logo)
-	crumb = GiltButton.new(back_to, "ghost", "chevron-left", 14)
+	crumb = GiltButton.new(back_to, "ghost", "chevron-left", GiltTopBar.BACK_PX)
+	crumb.icon_px = GiltTopBar.BACK_ICON_PX
 	crumb.name = "Crumb"
 	crumb.caps = true
-	crumb.track = 4.0
+	crumb.track = GiltTopBar.BACK_TRACK
 	crumb.text_color = Gilt.PARCH
 	crumb.position = CRUMB_POS - Vector2(0, 7)
 	crumb.set_meta(Sfx.BUTTON_META, "back")
@@ -94,9 +97,9 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	account.name = "Account"
 	account.add_theme_constant_override("separation", 20)
 	account.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var coins := GiltTopBar.coins()
-	coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	account.add_child(coins)
+	var gems := GiltTopBar.gems()
+	gems.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	account.add_child(gems)
 	cog = MenuCog.new()
 	account.add_child(cog)
 	add_child(account)
@@ -110,7 +113,7 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	_seat_foot()
 
 
-## The coins and cog: right edge 48 px in, centred on the top bar's 72 px (GiltTopBar's right slot).
+## The gem count and cog: right edge 48 px in, centred on the top bar's 72 px (GiltTopBar's right slot).
 func _seat_account() -> void:
 	var m := account.get_combined_minimum_size()
 	account.offset_left = -48.0 - m.x

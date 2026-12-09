@@ -384,7 +384,7 @@ func turn_eyebrow_text(active: int) -> String:
 		return "YOUR TURN"
 	if not gs.is_spectator() and not gs.is_hotseat():
 		return "OPPONENT'S TURN"
-	return ("%s's turn" % String(gs.pv(active)["name"])).to_upper()
+	return ("%s turn" % GameCore.possessive(String(gs.pv(active)["name"]))).to_upper()
 
 
 ## FB-11: true while the local player's own turn skips its Battle Phase (Instant Gratification). Read
@@ -437,6 +437,9 @@ func render_series() -> void:
 		return
 	series_sig = sig
 	GameUi.clear(series_box)
+	if GameMenu.is_campaign(view):
+		_render_campaign(view)
+		return
 	series_box.add_child(GameUi.gilt_header("Series"))
 	var names: Array = view["names"]
 	var history: Array = view.get("history", [])
@@ -461,6 +464,20 @@ func render_series() -> void:
 		var w := int(h["winner"])
 		series_box.add_child(SeriesResults.game_row(int(h["game"]), w, String(names[w]), int(h.get("turns", 0)),
 			bool(h.get("forfeit", false)), w == gs.me() and not gs.is_spectator()))
+
+
+## A campaign room has no series (design review 1, 9 Dec 2026: never "Best of 1"): the panel shows the run's floor,
+## the crown and "n / 12" of the map and the run's other screens.
+func _render_campaign(view: Dictionary) -> void:
+	series_box.add_child(GameUi.gilt_header("Campaign"))
+	var c: Dictionary = view.get("campaign", {})
+	if int(c.get("floors", 0)) <= 0:
+		return
+	var stat := MainMenu._run_stat("crown", "%d / %d" % [maxi(1, int(c.get("floor", 1))), int(c.get("floors", 0))])
+	stat.name = "CampaignFloor"
+	stat.alignment = BoxContainer.ALIGNMENT_CENTER
+	series_box.add_child(_gap(UIStyle.sp("md")))
+	series_box.add_child(stat)
 
 
 # ---------------------------------------------------------------- L26 series scoreboard

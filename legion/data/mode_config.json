@@ -23,7 +23,8 @@
  "draft_bonus_note": "Owner 24 Nov 2026: once every card is drafted (before confirming) a player may add one of these cards (Fusion Configuration, Rune Stone) to the drafted Main Deck.",
  "fatigue_damage": 2,
  "fatigue_note": "CONFIRMED C-04: each draw that cannot be made (Draw and Spent empty) costs this much HP. Default value 2 is a proposal.",
- "campaign": {
+ "gems": {"_note": "Gems (owner, 9 Dec 2026, batch 4): counted only for now (GemBank). Multiplayer pays per game, totalled at the end of the series; a campaign run pays per room, paid when the run ends (won or lost). Practice (versus bot) and the tutorial pay none.", "mp_win": 100, "mp_loss": 40, "combat": 50, "elite": 80, "boss": 250, "rest": 10, "unknown": 10},
+  "campaign": {
   "_note": "Single-player campaign (owner, 8 Dec 2026; design/campaign-mode.md). Gold is spent on rewards; HP carries between combats and never rises above max_hp. Every random choice of a run comes from its seed.",
   "max_hp": 60,
   "start_gold": 0,

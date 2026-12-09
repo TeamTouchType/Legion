@@ -408,7 +408,7 @@ func place_opp_hand() -> void:
 ## Text of the opponent hand chip.
 static func opp_hand_text(n: int, name: String, spectator: bool) -> String:
 	if spectator:
-		return "%s's hand · %d" % [name, n]
+		return "%s hand · %d" % [GameCore.possessive(name), n]
 	return "%d card%s" % [n, "" if n == 1 else "s"]
 
 
@@ -585,7 +585,7 @@ func _render_hidden_own_hand(have: bool) -> void:
 		b.pivot_offset = Vector2(bw / 2.0, 0.0)
 		b.rotation = deg_to_rad(t * 2.0) if not UIStyle.reduce_motion else 0.0
 		own_backs_box.add_child(b)
-	own_backs_label.text = "%s's hand · %d card%s" % [String(gs.pv(gs.me())["name"]), n, "" if n == 1 else "s"]
+	own_backs_label.text = "%s hand · %d card%s" % [GameCore.possessive(String(gs.pv(gs.me())["name"])), n, "" if n == 1 else "s"]
 	own_backs_label.size = Vector2(400, 20)
 	own_backs_label.position = Vector2(mid_x() - 200.0, FieldGeo.hand_top(gs.size.y) - 24.0)
 

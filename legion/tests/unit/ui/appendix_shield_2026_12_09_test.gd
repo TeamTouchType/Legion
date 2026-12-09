@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## Owner feedback of 9 Dec 2026 (screens/png/appendix.png): the appendix in the Gilt modal design, with no close
-## button (a click anywhere off it closes it, as the in-game menu, and so does Esc); the Shield status (key "eternal")
+## Owner feedback of 9 Dec 2026 (screens/png/appendix.png): the appendix in the Gilt modal design; a click anywhere off
+## it closes it, as the in-game menu, and so does Esc (batch 4: also the regular modal's round close button at its top
+## right, and centred in the window rather than over the board); the Shield status (key "eternal")
 ## gets its own shield badge everywhere the old Eternal glyph showed; and Shield animates as a shield forming on the
 ## unit when applied and taking the hit (cracking, then fading or shattering) when it stops a destruction.
 
@@ -62,12 +63,23 @@ func _looks() -> Array:
 
 # ------------------------------------------------------------ appendix
 
-func test_appendix_has_no_close_button() -> void:
+func test_appendix_has_one_round_close_button_at_its_top_right() -> void:
 	await _open()
-	assert_object(gs.appendix.panel.find_child("CloseButton", true, false)).is_null()
-	assert_array(gs.appendix.panel.find_children("*", "RoundCloseButton", true, false)).is_empty()
-	assert_array(gs.appendix.panel.find_children("*", "GiltRoundButton", true, false)).is_empty()
-	assert_array(gs.appendix.panel.find_children("*", "BaseButton", true, false)).is_empty()
+	await await_millis(500)   # the opening pop settled (global rects include its scale)
+	# Batch 4 (owner, 9 Dec 2026): the regular modal's close button is back, the plate's only button.
+	var btns := gs.appendix.panel.find_children("*", "BaseButton", true, false)
+	assert_array(btns).has_size(1)
+	assert_bool(btns[0] is GiltRoundButton).is_true()
+	assert_object(btns[0]).is_same(gs.appendix.close_button)
+	var r := gs.appendix.panel.get_global_rect()
+	var c := gs.appendix.close_button.get_global_rect()
+	assert_float(c.end.x).is_equal_approx(r.position.x + GameAppendix.PAD_X + GameAppendix.content_w(), 1.0)
+	# Design review M14: the in-game Settings' head (its top on the plate's top inset, the Cinzel title); round 2, N1:
+	# title-only, no "IN GAME" kicker.
+	assert_float(c.position.y).is_equal_approx(r.position.y + GameAppendix.PAD_TOP, 1.0)
+	assert_object(gs.appendix.head.find_child("Eyebrow", true, false)).is_null()
+	assert_str(gs.appendix.title.text).is_equal("Appendix")
+	assert_float(gs.appendix.title.get_global_rect().position.y).is_equal_approx(r.position.y + GameAppendix.PAD_TOP, 1.0)
 
 
 func test_a_click_outside_the_appendix_closes_it() -> void:
@@ -107,12 +119,12 @@ func test_esc_closes_the_appendix() -> void:
 	assert_bool(gs.appendix.is_open()).is_false()
 
 
-func test_appendix_is_centred_on_the_board_at_the_design_width() -> void:
+func test_appendix_is_centred_in_the_window_at_the_design_width() -> void:
 	await _open()
+	await await_millis(500)   # the opening pop settled (get_rect includes its scale)
 	var p := gs.appendix.panel
 	assert_float(p.size.x).is_equal(GameAppendix.W)
-	var board_w := gs.size.x - gs.sidebar_w
-	assert_float(absf(p.position.x + p.size.x / 2.0 - board_w / 2.0)).is_less_equal(1.0)
+	assert_float(absf(p.position.x + p.size.x / 2.0 - gs.size.x / 2.0)).is_less_equal(1.0)
 	assert_bool(p.position.y >= GameAppendix.EDGE - 1.0 and p.get_rect().end.y <= gs.size.y - GameAppendix.EDGE + 1.0).is_true()
 
 

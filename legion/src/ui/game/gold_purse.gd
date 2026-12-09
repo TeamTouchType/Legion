@@ -49,7 +49,7 @@ func shown() -> int:
 func _sync() -> void:
 	if _amount == null:
 		return
-	_amount.text = str(shown())
+	_amount.text = GemBank.text(shown())
 	_amount.add_theme_color_override("font_color", Color(Gilt.GOLD, 0.7) if spend > 0 else Gilt.GOLD_L)
 
 

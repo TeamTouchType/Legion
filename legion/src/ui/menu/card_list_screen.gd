@@ -2,10 +2,10 @@ class_name CardListScreen
 extends Control
 ## The Collection (F14 card list; Gilt redesign, owner 5 Dec 2026, card-list.png; owner feedback 6 Dec 2026,
 ## D4-D6; 7 Dec 2026, DL1, CO1, B3): the top bar with "< MAIN MENU", the CARDS · DECKS tabs and the coin placeholder; the
-## shared CardBrowser (search, the Filters button and its popup, Sort) over the whole page: six columns of
-## Gilt cards filling its width (no preview pane, no selection glow), each with its "3 owned" line; "148 of
-## 235 cards collected" (placeholder, PlayerProfile.COLLECTED) at the foot. Browsing only: nothing here
-## edits a deck.
+## shared CardBrowser (Sort, search, the Filters button and its popup, Clear filters: owner, 9 Dec 2026, batch 4)
+## over the whole page: six columns of Gilt cards filling its width (no preview pane, no selection glow), each
+## with its "3 owned" line; "148 of 235 cards collected" (placeholder, PlayerProfile.COLLECTED) at the foot.
+## Browsing only: nothing here edits a deck.
 ##
 ## Hovering a card flips it to its rules; a left click does nothing (owner Q4); right-click (or the arrow
 ## keys and Enter) opens the Card Details modal, which holds the transformation line. The list also holds

@@ -1381,6 +1381,21 @@ func _draft_wait() -> void:
 		true, false)
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	centre.add_child(grid)
+	# Owner, 9 Dec 2026, batch 4: the deck reveals card by card when the wait first shows (CardReveal); the later
+	# re-renders of the same wait (the opponent locking in) keep it still, unless one lands mid-reveal.
+	var key := "%s|%d" % [String(view.get("save_id", "")), int(view.get("game_no", 0))]
+	var now := Time.get_ticks_msec()
+	if key != _wait_reveal_key or now < _wait_reveal_until:
+		var fresh := key != _wait_reveal_key
+		_wait_reveal_key = key
+		var cards := grid.find_children("*", "CardWidget", true, false)
+		if CardReveal.play(grid, cards, Vector2.INF, fresh) and fresh:
+			_wait_reveal_until = now + int(CardReveal.total_for(cards.size()) * 1000.0)
+
+
+## The locked-in wait whose deck last revealed (save id | game number), and until when (ticks, ms) that reveal runs.
+var _wait_reveal_key := ""
+var _wait_reveal_until := 0
 
 
 ## Owner D2 (7 Dec 2026, third list: "Waiting for opponent should show how many they've drafted"): the wait

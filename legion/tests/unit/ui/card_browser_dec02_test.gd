@@ -210,7 +210,11 @@ func test_order_is_rebuilt_only_when_the_sort_changes() -> void:
 	assert_array(by_name).is_not_equal(cat)
 	b.set_query("dragon")
 	assert_array(order.call()).is_equal(by_name)
+	# Owner, 9 Dec 2026, batch 4: Clear filters clears the filters and the search, not the sort.
 	b.clear_filters()
+	assert_array(order.call()).is_equal(by_name)
+	b.sort_opt.select(0)   # back to the sheet's index
+	b.refresh()
 	assert_array(order.call()).is_equal(cat)
 
 

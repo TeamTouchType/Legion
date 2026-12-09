@@ -184,3 +184,118 @@ func test_map_art_is_smaller_than_the_screen_and_holds_every_room() -> void:
 	var back := s.find_child("Backdrop", false, false) as TextureRect
 	assert_object(back.texture).is_instanceof(GradientTexture2D)
 	assert_object(back.size).is_equal(s.size)
+
+
+# ---------------------------------------------------------------- owner feedback, 9 Dec 2026 (batch 4)
+
+func test_menu_offers_quit_plain_and_abandon_red() -> void:
+	# Arrange
+	var s := _screen(_run())
+	# Act
+	var dd := s._open_menu(s.find_child("MenuButton", true, false))
+	# Assert: the seed line, Main menu, Quit (both keep the run: plain), Abandon campaign (ends it: red).
+	assert_array(dd.rows.map(func(r): return String(r.label)).slice(1)).is_equal(["Main menu", "Quit", "Abandon campaign"])
+	assert_array(dd.rows.map(func(r): return r.danger)).is_equal([false, false, false, true])
+	dd.close()
+
+
+func test_choosing_quit_asks_main_to_save_and_quit() -> void:
+	# Arrange
+	var s := _screen(_run())
+	var asked := [0]
+	s.quit_requested.connect(func(): asked[0] += 1)
+	var dd := s._open_menu(s.find_child("MenuButton", true, false))
+	# Act
+	dd.chosen.emit("quit")
+	# Assert
+	assert_int(asked[0]).is_equal(1)
+
+
+func test_a_hovered_room_never_draws_over_the_players_marker() -> void:
+	# Arrange: the player stands on a room; every room is drawn under PinnedNodes, the marker after it.
+	var r := _run()
+	var first: int = r.reachable()[0]
+	r.enter(first)
+	r.finish_unknown()
+	r.just_done = -1
+	var s := _screen(r)
+	var stand: CampaignMapScreen.MapRoom = s.rooms[r.position]
+	# Act: hover the room under the marker.
+	stand.set_hover(true)
+	# Assert: it rose over its neighbours (last in PinnedNodes) without a z_index, and the marker is still drawn last.
+	var pinned := s.find_child("PinnedNodes", true, false)
+	assert_int(stand.get_index()).is_equal(pinned.get_child_count() - 1)
+	assert_int(stand.z_index).is_equal(0)
+	assert_int(s.marker.z_index).is_equal(0)
+	assert_bool(s.marker.get_index() > pinned.get_index()).is_true()
+	assert_object(s.marker.get_parent()).is_same(pinned.get_parent())
+
+
+func test_fight_rooms_show_their_campaign_decks_main_card_and_name() -> void:
+	var r := _run()
+	var s := _screen(r)
+	for room in r.map["rooms"]:
+		if String(room["kind"]) in ["combat", "elite", "boss"]:
+			var dk := CampaignDecks.by_id(CampaignDecks.load_all(), String(room["deck_id"]))
+			var node: CampaignMapScreen.MapRoom = s.rooms[int(room["id"])]
+			assert_int(int((node.card as CardWidget).view.get("id", -1))).is_equal(int(dk["main_card"]))
+			s._on_room_hovered(int(room["id"]), true)
+			assert_str((s.preview as CampaignMapScreen.EncounterPreview)._title.text).is_equal(String(dk["name"]))
+
+
+func test_the_unknown_rooms_mark_is_centred_by_its_ink_on_the_card_backs_medallion() -> void:
+	# Arrange
+	var r := _run()
+	var s := _screen(r)
+	var q: CampaignMapScreen.UnknownGlyph = null
+	for room in r.map["rooms"]:
+		if String(room["kind"]) == "unknown":
+			q = (s.rooms[int(room["id"])] as CampaignMapScreen.MapRoom).card.get_node("UnknownGlyph")
+			break
+	assert_object(q).is_not_null()
+	# Act
+	var ink := CampaignMapScreen.UnknownGlyph.ink_rect(Gilt.heading_font(0.0), "?", q.glyph_px())
+	var drawn := Rect2(q.pen() + ink.position, ink.size)
+	# Assert: the ink's centre is the medallion's (within rounding), the glyph a real outline, not the line box.
+	assert_float(drawn.get_center().x).is_equal_approx(q.size.x * CampaignMapScreen.UnknownGlyph.MEDALLION.x, 0.6)
+	assert_float(drawn.get_center().y).is_equal_approx(q.size.y * CampaignMapScreen.UnknownGlyph.MEDALLION.y, 0.6)
+	assert_float(ink.size.y).is_less(Gilt.heading_font(0.0).get_height(q.glyph_px()))
+	assert_vector(q.size).is_equal(CampaignMapScreen.CARD)
+
+
+func test_the_boss_is_marked_with_a_bigger_skull_and_crossbones() -> void:
+	# Arrange
+	var r := _run()
+	var s := _screen(r)
+	var boss: CampaignMapScreen.MapRoom = s.rooms[int(r.map["boss"])]
+	var normal: CampaignMapScreen.MapRoom = s.rooms[r.reachable()[0]]
+	# Assert: the icon everywhere the boss is marked (badge, legend, preview, track), and the badge bigger.
+	assert_str(String(CampaignMapScreen.KIND_ICON["boss"])).is_equal("skull-crossbones")
+	assert_object(Gilt.icon("skull-crossbones")).is_not_null()
+	var bb := boss.find_child("NodeBadge", true, false) as CampaignMapScreen.Badge
+	var nb := normal.find_child("NodeBadge", true, false) as CampaignMapScreen.Badge
+	assert_str(bb.icon_name).is_equal("skull-crossbones")
+	assert_float(bb.size.x).is_greater(nb.size.x)
+	assert_float(bb.size.x * bb.icon_k).is_greater(nb.size.x * nb.icon_k)
+	var legend_icons := s.find_child("MapLegend", true, false).find_children("*", "", true, false) \
+		.filter(func(n): return n is CampaignMapScreen.Badge).map(func(b): return b.icon_name)
+	assert_array(legend_icons).contains(["skull-crossbones"])
+	assert_array(legend_icons).not_contains(["crown"])
+	s._on_room_hovered(int(r.map["boss"]), true)
+	var pv := s.preview as CampaignMapScreen.EncounterPreview
+	assert_object(pv._icon.texture).is_same(Gilt.icon("skull-crossbones"))
+	assert_float(pv._icon.custom_minimum_size.x).is_greater(CampaignMapScreen.PREVIEW_ICON)
+	# The badge stays inside the boss room's space (no overlap with other rooms: room_rect).
+	var rr := CampaignMapScreen.room_rect("boss", Vector2.ZERO)
+	assert_float(rr.end.y).is_greater_equal(CampaignMapScreen.BOSS_CARD.y / 2.0 + CampaignMapScreen.BOSS_BADGE / 2.0)
+
+
+func test_the_preview_stays_on_screen_for_every_room() -> void:
+	var r := _run()
+	var s := _screen(r)
+	var stage := Rect2(Vector2.ZERO, CampaignMapScreen.STAGE)
+	for room in r.map["rooms"]:
+		s._on_room_hovered(int(room["id"]), true)
+		var pv := s.preview as Control
+		assert_bool(stage.encloses(Rect2(pv.position, pv.size))).override_failure_message("room %d: %s" % [room["id"], Rect2(pv.position, pv.size)]).is_true()
+		assert_float(pv.size.x).is_equal(CampaignMapScreen.EncounterPreview.WIDTH)

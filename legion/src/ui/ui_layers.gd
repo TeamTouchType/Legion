@@ -46,6 +46,9 @@ const PAUSE := 105
 ## The in-game menu, settings, chat and spectator list (the tutorial plate and the hot-seat privacy
 ## backdrop sit just under it).
 const GAME_MENU := 109
+## The post-game gem screen (PostGameScreen, batch 4 of 9 Dec 2026): a full-window page over the finished game and
+## its series result, the in-game menu and chat; its Settings (a cog section, CONFIRM_DIALOG) opens over it.
+const POST_GAME := 110
 ## Near-full-screen pile browser and the large card inspector (the inspector opens over the browser).
 const PILE_BROWSER := 112
 const CARD_INSPECTOR := 115

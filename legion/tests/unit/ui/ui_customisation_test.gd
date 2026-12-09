@@ -130,13 +130,14 @@ func _menu() -> MainMenu:
 	return mm
 
 
-func test_cog_menu_holds_the_former_options_and_statistics() -> void:
-	# Owner M2 / M5 (6 Dec 2026): Options left the main list; the cog's dropdown holds Settings,
-	# Customisation, Statistics and Credits, and (owner, 8 Dec 2026) on the main menu Quit.
+func test_cog_menu_holds_settings_credits_and_quit_and_the_profile_the_rest() -> void:
+	# Owner M2 / M5 (6 Dec 2026): Options left the main list; (owner, 8 Dec 2026) on the main menu Quit.
+	# Owner, 9 Dec 2026, batch 4: Customisation and Statistics moved from the cog to the profile chooser.
 	var labels := MainMenu.ROOT_ITEMS.map(func(e): return String(e[0]))
 	var sections := MainMenu.COG_ITEMS.map(func(e): return String(e[1]))
 	assert_array(labels).not_contains(["Options", "Settings", "Credits"])
-	assert_array(sections).contains_exactly(["settings", "customisation", "stats", "credits", "quit"])
+	assert_array(sections).contains_exactly(["settings", "credits", "quit"])
+	assert_array(ProfileMenu.ITEMS.map(func(e): return String(e[1]))).contains_exactly(["profile", "customisation", "stats"])
 
 
 func test_m10_opening_the_cog_menu_selects_no_section() -> void:
@@ -149,13 +150,14 @@ func test_m10_opening_the_cog_menu_selects_no_section() -> void:
 	assert_object(mm.find_child("SettingsForm", true, false)).is_null()
 	assert_int(mm._menu_center.get_child_count()).is_equal(0)
 	var labels := mm.cog_menu.rows.map(func(r): return r.label)
-	assert_array(labels).contains_exactly(["Settings", "Customisation", "Statistics", "Credits", "Quit"])
+	assert_array(labels).contains_exactly(["Settings", "Credits"])   # batch 4: no Quit beside the menu's own
 
 
 func test_picking_a_section_shows_it() -> void:
+	# Batch 4: Customisation opens from the profile chooser.
 	var mm := _menu()
-	mm.toggle_cog_menu()
-	mm.cog_menu.rows[1].pressed.emit()
+	var pm := mm.open_profile_menu()
+	pm.row_for("customisation").pressed.emit()
 	assert_str(mm._menu_leaf).is_equal("customisation")
 	assert_object(mm.find_child("CustomisationPanel", true, false)).is_not_null()
 	assert_int(mm._menu_center.get_child_count()).is_equal(1)

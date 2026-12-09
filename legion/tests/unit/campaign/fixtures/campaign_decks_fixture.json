@@ -1,0 +1,12 @@
+{"_comment": "Test fixture for CampaignDecks (tests/unit/campaign/campaign_decks_test.gd): floor 1 has two combat decks and no elite; floor 3 one combat and one elite; one boss; a deck with one non-basic card; and entries the loader must skip.",
+ "decks": [
+  {"id": "f1-a", "name": "Fixture One A", "theme": "", "tier": 1, "kind": "combat", "main_card": 33, "main": [111, 111, 111, 111, 33, 214, 179, 51], "extra": []},
+  {"id": "f1-b", "name": "Fixture One B", "theme": "", "tier": 1, "kind": "combat", "main_card": 99, "main": [3, 3, 3, 3, 99, 159, 80, 50], "extra": []},
+  {"id": "f3-a", "name": "Fixture Three A", "theme": "", "tier": 3, "kind": "combat", "main_card": 33, "main": [111, 111, 33, 214], "extra": []},
+  {"id": "f3-e", "name": "Fixture Three Elite", "theme": "", "tier": 3, "kind": "elite", "main_card": 35, "main": [116, 116, 116, 116, 35, 35, 135, 182, 164], "extra": []},
+  {"id": "solo", "name": "Fixture Solo", "theme": "", "tier": 5, "kind": "combat", "main_card": 33, "main": [111, 111, 111, 111, 33, 33], "extra": []},
+  {"id": "boss-x", "name": "Fixture Boss", "theme": "", "tier": 13, "kind": "boss", "main_card": 151, "main": [111, 111, 31, 27, 32, 78], "extra": [151, 58]},
+  {"id": "", "name": "No id", "tier": 1, "kind": "combat", "main_card": 33, "main": [33], "extra": []},
+  {"id": "bad-kind", "name": "Bad kind", "tier": 1, "kind": "shop", "main_card": 33, "main": [33], "extra": []},
+  {"id": "empty", "name": "Empty", "tier": 1, "kind": "combat", "main_card": 33, "main": [], "extra": []}
+ ]}

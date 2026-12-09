@@ -517,10 +517,16 @@ func _tree_browser(with_transform_only: bool = false) -> CardBrowser:
 	return b
 
 
-func test_filter_row_is_search_filters_button_and_sort() -> void:
+func test_filter_row_is_sort_search_filters_button_and_clear() -> void:
+	# Owner, 9 Dec 2026, batch 4: Sort at the left, Clear filters where Sort was.
 	var b := _browser(true)
 	var row: Array = b._search_row.get_children()
-	assert_array(row.map(func(c): return String(c.name))).is_equal(["Search", "FilterMenu", "Sort"])
+	assert_array(row.map(func(c): return String(c.name))).is_equal(["Sort", "Search", "FilterMenu", "ClearFilters"])
+	# Design review m24: Sort in the Filters face, after its sort glyph at the icons' place.
+	assert_object(b.sort_opt.get_theme_font("font")).is_same(Gilt.label_font(0.5))
+	assert_int(b.sort_opt.get_theme_font_size("font_size")).is_equal(16)
+	assert_object(b.sort_opt.find_child("SortGlyph", false, false)).is_not_null()
+	assert_float((b.sort_opt.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_left).is_equal(float(CardBrowser.SortGlyph.TEXT_X))
 	assert_bool(b.search.is_visible_in_tree()).is_true()
 	# No chip, gem or dropdown left in the row: they all live in the popup.
 	for c in b._search_row.find_children("*", "GiltToggleChip", true, false):
@@ -549,14 +555,15 @@ func test_popup_opens_and_holds_every_filter_as_a_graphic() -> void:
 	for r in CardDB.RACES:
 		assert_object(Gilt.race_icon(String(r))).is_not_null()
 	var labels := m.popover.content.find_children("*", "Label", true, false)
-	assert_array(labels).is_empty()   # graphics only (the Clear filters button draws its own label)
+	assert_array(labels).is_empty()   # graphics only
+	assert_array(m.popover.content.find_children("*", "BaseButton", true, false).filter(func(c): return not c is CardFilterMenu.FilterToggle)).is_empty()
 	# The default state: nothing narrowed, Transformed lit, Disabled unlit, no badge.
 	for t in m.type_chips.values() + m.race_toggles.values() + m.category_toggles.values() + m.cost_chips:
 		assert_bool((t as BaseButton).button_pressed).is_false()
 	assert_bool(m.special_toggles[CardBrowser.SPECIAL_TRANSFORMED].button_pressed).is_true()
 	assert_bool(m.special_toggles[CardBrowser.SPECIAL_DISABLED].button_pressed).is_false()
 	assert_int(m.active_count()).is_equal(0)
-	assert_bool(m.clear_button.disabled).is_true()
+	assert_bool(b.clear_button.disabled).is_true()
 	# A second press of the button (the click lands on the popup's catcher outside the panel) closes it.
 	var outside := InputEventMouseButton.new()
 	outside.button_index = MOUSE_BUTTON_LEFT
@@ -585,7 +592,7 @@ func test_popup_toggles_narrow_and_combine() -> void:
 	assert_int(b.visible_count()).is_equal(want)
 	assert_int(m.active_count()).is_equal(2)
 	assert_int(b.active_filter_count()).is_equal(2)
-	assert_bool(m.clear_button.disabled).is_false()
+	assert_bool(b.clear_button.disabled).is_false()
 	# Unlighting every race lets every race through again.
 	m.race_toggles["Dragon"].button_pressed = false
 	m.race_toggles["Mage"].button_pressed = false
@@ -605,7 +612,8 @@ func test_popup_marks_show_transformed_and_disabled() -> void:
 		assert_bool(CardBrowser.is_transform_only(int(id))).is_false()
 
 
-func test_clear_filters_resets_every_filter_but_not_the_search() -> void:
+func test_clear_button_resets_every_filter_and_the_search_but_not_the_sort() -> void:
+	# Owner, 9 Dec 2026, batch 4: "make the clear filters clear the search box too".
 	# Arrange
 	var b := _browser(true)
 	var m := b.filter_menu
@@ -614,19 +622,104 @@ func test_clear_filters_resets_every_filter_but_not_the_search() -> void:
 	m.cost_chips[1].button_pressed = true
 	m.category_toggles["spell"].button_pressed = true
 	m.special_toggles[CardBrowser.SPECIAL_DISABLED].button_pressed = true
+	b.sort_opt.select(1)
 	assert_int(m.active_count()).is_equal(4)
+	assert_bool(b.clear_button.disabled).is_false()
 	# Act
-	m.clear_button.pressed.emit()
+	b.clear_button.pressed.emit()
 	# Assert
 	for k in ["category", "type", "race", "cost"]:
 		assert_bool((b._filters()[k] as CardBrowser.MultiFilter).all_ticked()).is_true()
 	assert_array(b.filter_values("special")).is_equal([CardBrowser.SPECIAL_TRANSFORMED])
 	assert_int(m.active_count()).is_equal(0)
 	assert_bool(m.type_chips["Fire"].button_pressed).is_false()
-	assert_bool(m.clear_button.disabled).is_true()
-	assert_str(b.search.text).is_equal("dragon")
-	b.set_query("")
+	assert_str(b.search.text).is_equal("")
+	assert_int(b.sort_opt.selected).is_equal(1)
+	assert_bool(b.clear_button.disabled).is_true()
 	assert_int(b.visible_count()).is_equal(_default_count(CardDB.all(), true))
+
+
+func test_clear_button_is_dimmed_until_a_filter_or_a_search_is_in_use() -> void:
+	# Arrange
+	var b := _browser(true)
+	# Assert: nothing to clear at rest (the default Basic / Transformed ticks are not filters).
+	assert_bool(b.can_clear()).is_false()
+	assert_bool(b.clear_button.disabled).is_true()
+	assert_int(b.clear_button.mouse_default_cursor_shape).is_equal(Control.CURSOR_ARROW)
+	# Act / Assert: a typed letter wakes it at once (before the throttled refresh).
+	b.search.text = "d"
+	b.search.text_changed.emit("d")   # what a keystroke emits
+	assert_bool(b.clear_button.disabled).is_false()
+	assert_int(b.clear_button.mouse_default_cursor_shape).is_equal(Control.CURSOR_POINTING_HAND)
+	b.set_query("")
+	assert_bool(b.clear_button.disabled).is_true()
+	# A filter alone wakes it too; a sort does not.
+	b.sort_opt.select(2)
+	b.sort_opt.item_selected.emit(2)
+	assert_bool(b.clear_button.disabled).is_true()
+	b.set_filter("race", ["Dragon"])
+	assert_bool(b.clear_button.disabled).is_false()
+	b.reset_filter("race")
+	assert_bool(b.clear_button.disabled).is_true()
+
+
+func test_deck_builder_row_has_no_sort_and_ends_with_clear() -> void:
+	# Arrange / Act: the deck builder's browser (no Sort) gets the same row, starting at the search field.
+	var b: CardBrowser = auto_free(CardBrowser.new(false, CardBrowser.FOOT_H))
+	b.include_transform_only = true
+	b.size = Vector2(900, 700)
+	add_child(b)
+	# Assert
+	var row: Array = b._search_row.get_children()
+	assert_array(row.map(func(c): return String(c.name))).is_equal(["Search", "FilterMenu", "ClearFilters"])
+	b.set_query("mage")
+	b.clear_button.pressed.emit()
+	assert_str(b.search.text).is_equal("")
+
+
+func test_filter_icons_name_themselves_at_once_without_an_engine_tooltip() -> void:
+	# Owner, 9 Dec 2026, batch 4: "the tooltip on the icon in the filters should appear immediately, no delay".
+	# Arrange
+	var b := _tree_browser(true)
+	await await_idle_frame()
+	var m := b.filter_menu
+	m.set_open(true)
+	await await_idle_frame()
+	var toggles: Array = m.type_chips.values() + m.race_toggles.values() + m.category_toggles.values() \
+		+ m.cost_chips + m.special_toggles.values()
+	for t in toggles:
+		# No engine tooltip (it would wait for the project-wide delay); each names itself through `tip`.
+		assert_str((t as Control).tooltip_text).is_equal("")
+		assert_str(String(t.tip)).is_not_empty()
+	# Act: the pointer enters the Fire glyph.
+	var fire: Control = m.type_chips["Fire"]
+	fire.mouse_entered.emit()
+	# Assert: the name is up in the same frame. Every icon's tip opens above it, centred, 6 px clear (design review of
+	# batch 4, round 2), the top row's over the toolbar and the Filters button, drawn over them (the popup's layer).
+	assert_str(m.shown_tip()).is_equal("Fire")
+	for t in toggles:
+		var c := t as Control
+		c.mouse_entered.emit()
+		var r := m.popover.tip.get_global_rect()
+		var ir := c.get_global_rect()
+		assert_float(r.end.y).is_equal_approx(ir.position.y - CardFilterMenu.Popover.TIP_GAP, 1.0)
+		assert_float(r.get_center().x).is_equal_approx(ir.get_center().x, 1.0)
+		c.mouse_exited.emit()
+	assert_bool(m.popover.is_ancestor_of(m.popover.tip) and m.popover.top_level).is_true()
+	assert_int(m.popover.z_index).is_greater(m.z_index)
+	fire.mouse_entered.emit()
+	fire.mouse_exited.emit()
+	# Moving to the next icon swaps the name; leaving hides it; closing the popup hides it too.
+	var mage: Control = m.race_toggles["Mage"]
+	mage.mouse_entered.emit()
+	assert_str(m.shown_tip()).is_equal("Mage")
+	assert_float(m.popover.tip.get_global_rect().end.y).is_less_equal(mage.get_global_rect().position.y)
+	mage.mouse_exited.emit()
+	assert_str(m.shown_tip()).is_equal("")
+	m.cost_chips[0].mouse_entered.emit()
+	assert_str(m.shown_tip()).is_equal("Cost 0")
+	m.set_open(false)
+	assert_str(m.shown_tip()).is_equal("")
 
 
 func test_filters_set_in_code_light_the_popup_and_the_badge() -> void:

@@ -73,12 +73,14 @@ func test_menus_offer_no_options_decks_hot_seat_or_lan() -> void:
 
 
 func test_every_destination_is_reachable() -> void:
-	# Pages: Play > (Tutorial, Solo > (Versus Bot, Campaign), Online > (Host Game, Join Game)); the cog's four
-	# sections and Quit (owner, 8 Dec 2026).
+	# Pages: Play > (Tutorial, Solo > (Versus Bot, Campaign), Online > (Host Game, Join Game)); the cog's
+	# sections and Quit (owner, 8 Dec 2026); Customisation and Statistics from the profile chooser (batch 4).
 	for p in ["play", "online", "host", "join", "solo", "bot", "campaign", "tutorial"]:
 		assert_bool(MainMenu.PAGES.has(p)).override_failure_message(p).is_true()
 	var cog := MainMenu.COG_ITEMS.map(func(it): return String(it[1]))
-	assert_array(cog).is_equal(["settings", "customisation", "stats", "credits", "quit"])
+	assert_array(cog).is_equal(["settings", "credits", "quit"])
+	var prof := ProfileMenu.ITEMS.map(func(it): return String(it[1]))
+	assert_array(prof).is_equal(["profile", "customisation", "stats"])
 
 
 func test_items_have_no_sub_lines() -> void:
@@ -110,12 +112,14 @@ func test_continue_resumes_the_newest_saved_series() -> void:
 	assert_array(got).is_equal([[id, "bot"]])
 
 
-func test_series_panel_lists_the_saves_and_hides_the_showcase() -> void:
+func test_series_panel_lists_the_saves_in_a_centred_dimmed_modal() -> void:
+	# Batch 4 (design review N2): the saved series list is a centred modal over the dim, like the other sections.
 	_save_series()
 	var mm := _menu()
 	mm.series_panel.pressed.emit()
 	assert_str(mm._menu_leaf).is_equal("saves")
-	assert_bool(mm._showcase.visible).is_false()
+	assert_bool(mm._scrim.visible).is_true()
+	assert_bool(mm.card_fan.is_paused()).is_true()
 	assert_object(mm._menu_center.find_child("SavedSeries", true, false)).is_not_null()
 	mm.step_back()
 	assert_str(mm._menu_leaf).is_equal("")
@@ -166,7 +170,7 @@ func test_play_online_host_join_navigation_and_crumbs() -> void:
 	mm.pick("@play")
 	_banner(mm, "online").pressed.emit()
 	assert_str(mm.page).is_equal("online")
-	assert_array(mm.banners.keys()).contains_exactly(["host", "join"])
+	assert_array(mm.banners.keys()).contains_exactly(["join", "host"])   # batch 4: Join left, Host right
 	assert_str(mm.page_view.crumb.text).is_equal("Play")
 	_banner(mm, "host").pressed.emit()
 	assert_str(mm.page).is_equal("host")
@@ -240,12 +244,14 @@ func test_banner_lifts_and_lights_while_hot() -> void:
 
 # ---------------------------------------------------------------- the cog menu (owner M5)
 
-func test_cog_opens_a_dropdown_with_four_sections_and_quit() -> void:
+func test_cog_opens_a_dropdown_with_settings_and_credits() -> void:
+	# Owner, 9 Dec 2026, batch 4: Customisation and Statistics moved to the profile chooser; Quit is not in the
+	# top level's cog (the menu list beside it has Quit; design review m5), only in the pages' cogs.
 	var mm := _menu()
 	mm.cog.pressed.emit()
 	assert_bool(mm.cog_menu_open()).is_true()
 	var ids := mm.cog_menu.rows.map(func(r): return r.id)
-	assert_array(ids).is_equal(["settings", "customisation", "stats", "credits", "quit"])
+	assert_array(ids).is_equal(["settings", "credits"])
 	# Esc closes the dropdown first; the menu stays where it was.
 	mm.step_back()
 	assert_bool(mm.cog_menu_open()).is_false()
@@ -254,7 +260,7 @@ func test_cog_opens_a_dropdown_with_four_sections_and_quit() -> void:
 
 func test_cog_items_open_their_sections_over_the_dimmed_menu() -> void:
 	var mm := _menu()
-	for id in ["settings", "customisation", "stats", "credits"]:
+	for id in ["settings", "credits"]:
 		mm.toggle_cog_menu()
 		var row: GiltDropdown.Row = mm.cog_menu.rows.filter(func(r): return r.id == id)[0]
 		row.pressed.emit()
@@ -345,12 +351,12 @@ func test_host_lan_shows_this_computer_and_hosts_on_the_port() -> void:
 
 
 func test_host_game_has_no_public_toggle_and_no_cancel() -> void:
-	# Owner Q1 (friends-only lobbies) and M7 (the close button at the top is enough).
+	# Owner Q1 (friends-only lobbies) and M7; batch 4: no × either (the page panels' head: Esc and the crumb).
 	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
 	var p: MenuLeaf = auto_free(mm._leaf_panel("host_online"))
 	assert_object(p.find_child("PublicLobby", true, false)).is_null()
 	assert_object(p.footer.find_child("Cancel", true, false)).is_null()
-	assert_bool(p.close_button.visible).is_true()
+	assert_bool(p.close_button.visible).is_false()
 	assert_object(p.find_child("YouSeat", true, false)).is_not_null()
 	assert_object(p.find_child("Start", true, false)).is_not_null()
 
@@ -666,10 +672,10 @@ func test_menu_fan_does_not_flip_on_hover() -> void:
 # ---------------------------------------------------------------- pieces
 
 func test_series_panel_words_and_pips() -> void:
-	assert_str(MenuSeriesPanel.length_words(5)).is_equal("BEST OF FIVE")
+	assert_str(MenuSeriesPanel.length_words(5)).is_equal("BEST OF 5")
 	assert_str(MenuSeriesPanel.length_words(1)).is_equal("SINGLE GAME")
-	assert_str(MenuSeriesPanel.length_words(9)).is_equal("BEST OF NINE")
-	assert_str(MenuSeriesPanel.length_words(11)).is_equal("BEST OF ELEVEN")
+	assert_str(MenuSeriesPanel.length_words(9)).is_equal("BEST OF 9")
+	assert_str(MenuSeriesPanel.length_words(11)).is_equal("BEST OF 11")
 	assert_int(MenuSeriesPanel.wins_needed(3)).is_equal(2)
 	assert_int(MenuSeriesPanel.wins_needed(7)).is_equal(4)
 
@@ -751,6 +757,7 @@ func test_campaign_panel_start_run_starts_a_random_run_without_options() -> void
 	var texts := leaf.footer.get_children().filter(func(c): return c is GiltButton).map(func(b): return (b as GiltButton).text)
 	assert_array(texts).is_equal(["Options", "Start run"])
 	assert_object(leaf.find_child("Seed", true, false)).is_null()
+	assert_object(leaf.find_child("SeedCode", true, false)).is_null()
 	var got := []
 	mm.campaign_new_requested.connect(func(c): got.append(c))
 	(leaf.find_child("StartRun", true, false) as BaseButton).pressed.emit()
@@ -780,9 +787,8 @@ func test_campaign_options_seed_is_used_by_start_run() -> void:
 	seed.text_changed.emit(seed.text)
 	(opts.find_child("Done", true, false) as BaseButton).pressed.emit()
 	assert_bool(mm.dialog_open()).is_false()
-	# The panel shows the seed it will use
-	var chip := mm.page_view.find_child("SeedCode", true, false) as Control
-	assert_bool(chip.visible).is_true()
+	# Batch 4: the panel itself shows no seed (it lives in Options)
+	assert_object(mm.page_view.find_child("SeedCode", true, false)).is_null()
 	(mm.page_view.find_child("StartRun", true, false) as BaseButton).pressed.emit()
 	# Assert
 	assert_str(mm.campaign_seed).is_equal("ABCDEFGH")
@@ -803,7 +809,6 @@ func test_campaign_options_empty_seed_is_random_and_esc_closes_the_dialog() -> v
 	assert_bool(mm.dialog_open()).is_false()
 	assert_str(mm.page).is_equal("campaign")
 	assert_str(mm.campaign_seed).is_equal("")
-	assert_bool((mm.page_view.find_child("SeedCode", true, false) as Control).visible).is_false()
 
 
 # ---------------------------------------------------------------- owner's notes, 9 Dec 2026 (second pass)
@@ -827,13 +832,15 @@ func test_campaign_panel_with_a_saved_run_offers_continue_and_abandon_only() -> 
 	mm.campaign_resume_requested.connect(func(): resumed[0] += 1)
 	# Act
 	mm.pick("@campaign")
-	# Assert: the run's floor, HP, gold and seed, centred; Abandon (danger) and Continue (primary), centred
+	# Assert: the run's floor, HP and gold, centred (batch 4: no seed); Abandon (danger) and Continue (primary),
+	# centred
 	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
 	assert_str(leaf.title_label.text).is_equal(MainMenu.CAMPAIGN_SAVED_TITLE)
 	var well := leaf.find_child("SavedRun", true, false) as HBoxContainer
 	assert_int(well.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
-	for n in ["Floor", "HP", "Gold", "Seed"]:
+	for n in ["Floor", "HP", "Gold"]:
 		assert_object(well.get_node_or_null(n)).override_failure_message(n).is_not_null()
+	assert_object(leaf.find_child("Seed", true, false)).is_null()
 	assert_array(_texts(leaf.footer)).is_equal(["Abandon", "Continue"])
 	assert_int(leaf.footer.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
 	assert_str((leaf.find_child("Abandon", true, false) as GiltButton).kind).is_equal("danger")
@@ -897,7 +904,7 @@ func test_host_lobby_start_battle_is_centred() -> void:
 	# Assert: no spacer pushes it right; its centre is the panel's
 	var leaf := mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf
 	var start := leaf.find_child("Start", true, false) as GiltButton
-	assert_str(start.text).is_equal("Start battle")
+	assert_str(start.text).is_equal(MainMenu.HOST_START_TEXT)
 	assert_int(leaf.footer.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
 	assert_object(leaf.footer.get_node_or_null("Spacer")).is_null()
 	assert_float(start.get_global_rect().get_center().x).is_equal_approx(leaf.panel.get_global_rect().get_center().x, 1.0)

@@ -146,7 +146,8 @@ func test_dialog_save_writes_the_picked_icon_and_name() -> void:
 	assert_bool(d.choice_for(icon).chosen).is_true()
 
 
-func test_profile_block_click_opens_the_dialog_and_esc_closes_it() -> void:
+func test_profile_block_click_opens_the_chooser_and_esc_closes_it() -> void:
+	# Owner, 9 Dec 2026, batch 4: the profile block opens the chooser (Profile, Customisation, Statistics).
 	var mm := _menu()
 	var prof := mm.top_bar.left_box.find_child("Profile", false, false) as Control
 	assert_int(prof.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
@@ -155,7 +156,8 @@ func test_profile_block_click_opens_the_dialog_and_esc_closes_it() -> void:
 	click.pressed = true
 	prof.gui_input.emit(click)
 	assert_bool(mm.dialog_open()).is_true()
-	assert_object(mm.find_child("ProfileDialog", true, false)).is_not_null()
+	assert_object(mm.find_child("ProfileMenu", true, false)).is_not_null()
+	assert_object(mm.find_child("ProfileDialog", true, false)).is_null()
 	mm.step_back()
 	assert_bool(mm.dialog_open()).is_false()
 	assert_str(mm.page).is_equal("")

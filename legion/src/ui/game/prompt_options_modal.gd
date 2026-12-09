@@ -57,7 +57,8 @@ var _psz: Vector2 = Vector2.ZERO
 
 
 ## Opens the modal as a full-rect child of `parent` listing `opts` ([{"i", "card"}]) under `title`.
-## `is_multi`: a multi-choice (Confirm shown, picks toggle and keep the modal open).
+## `is_multi`: a multi-choice (Confirm shown, picks toggle and keep the modal open). The cards reveal one by one,
+## as the pile browser's do (CardReveal; owner, 9 Dec 2026, batch 4).
 static func open(parent: Node, title: String, opts: Array, is_multi: bool) -> Control:
 	if parent == null:
 		return null
@@ -69,6 +70,7 @@ static func open(parent: Node, title: String, opts: Array, is_multi: bool) -> Co
 	parent.add_child(m)
 	m._relayout()
 	m._appear()
+	CardReveal.play(m, m.card_widgets())
 	return m
 
 
@@ -103,6 +105,7 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
+	CardReveal.cancel(self)
 	visible = false
 	closed.emit()
 	queue_free()

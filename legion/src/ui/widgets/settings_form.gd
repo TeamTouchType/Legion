@@ -76,12 +76,13 @@ func _init(on_reduce_motion: Callable = Callable(), extra: Array = []) -> void:
 		func(on): Sfx.set_mute_when_unfocused(on))
 	# Interface
 	_section(right, "Interface")
-	_toggle(right, "reduce_motion", "Reduced motion (no travel, shake or particles)", UIStyle.reduce_motion, func(on):
+	# Short labels (owner, 9 Dec 2026, batch 4, design review m9: show, don't tell).
+	_toggle(right, "reduce_motion", "Reduced motion", UIStyle.reduce_motion, func(on):
 		UIStyle.set_reduce_motion(on)
 		if _on_reduce_motion.is_valid():
 			_on_reduce_motion.call(on))
-	_toggle(right, "fast_anim", "Fast animations (half duration)", UIStyle.fast_anim, func(on): UIStyle.set_fast_anim(on))
-	_toggle(right, "custom_cursor", "Custom cursor (off: the system pointer)", CursorSkin.is_enabled(),
+	_toggle(right, "fast_anim", "Fast animations", UIStyle.fast_anim, func(on): UIStyle.set_fast_anim(on))
+	_toggle(right, "custom_cursor", "Custom cursor", CursorSkin.is_enabled(),
 		func(on): CursorSkin.set_enabled(on))   # L22
 	_gap(right)
 	# Gameplay

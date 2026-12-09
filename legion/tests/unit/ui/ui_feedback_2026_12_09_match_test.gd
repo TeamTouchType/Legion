@@ -222,15 +222,20 @@ func test_card_details_modal_shows_the_card_id_at_the_bottom_left() -> void:
 	var ins := CardInspector.open(_host(), _live_unit(COURAGEOUS, 10, 20))
 	await await_idle_frame()
 	await await_idle_frame()
-	# Assert: "ID: 20", visible, small, in the panel's bottom left corner.
+	# Assert: "ID: 20", visible, at ID_PX, in the panel's bottom left corner.
 	var l := ins.id_label()
 	assert_str(l.text).is_equal("ID: %d" % COURAGEOUS)
 	assert_bool(l.is_visible_in_tree()).is_true()
-	assert_int(l.get_theme_font_size("font_size")).is_less_equal(12)
+	# Owner, 9 Dec 2026, batch 4 ("a bit bigger") and design review M12: 18 px in the secondary cream, left-aligned
+	# with the card, clear of the inner frame.
+	assert_int(l.get_theme_font_size("font_size")).is_equal(CardInspector.ID_PX)
+	assert_int(CardInspector.ID_PX).is_equal(18)
+	assert_object(l.get_theme_color("font_color")).is_equal(Gilt.PARCH)
 	var panel := ins.modal().panel
-	assert_float(l.position.x).is_less(40.0)
-	assert_float(l.position.y + l.size.y).is_greater(panel.size.y - 30.0)
-	assert_float(l.position.y + l.size.y).is_less_equal(panel.size.y)
+	var card_x: float = (panel.get_global_transform().affine_inverse() * ins._card_box.global_position).x
+	assert_float(l.position.x).is_equal_approx(roundf(card_x), 0.5)
+	assert_float(l.position.y + l.size.y).is_less_equal(panel.size.y - CardInspector.ID_INSET.y + 0.5)
+	assert_float(l.position.y + l.size.y).is_greater(panel.size.y - 40.0)
 	ins.close()
 
 

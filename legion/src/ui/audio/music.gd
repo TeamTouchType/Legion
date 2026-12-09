@@ -17,6 +17,14 @@ const PLAYLISTS := {
 }
 const BUS := "Music"
 const SETTINGS_PATH := "user://music_settings.cfg"
+## Automated runs read and write this file instead, so a test never depends on or changes the player's own
+## audio settings (9 Dec 2026, batch 4: a muted player's file failed the sound-counting tests).
+const TEST_SETTINGS_PATH := "user://test_music_settings.cfg"
+
+
+## The settings file in use: TEST_SETTINGS_PATH in automated runs (DeckStore's test switch), else SETTINGS_PATH.
+static func settings_path() -> String:
+	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else SETTINGS_PATH
 const DEFAULT_VOLUME := 0.5
 ## Seconds a crossfade takes, between songs and between playlists.
 const CROSSFADE := 3.0
@@ -98,7 +106,7 @@ static func load_settings() -> void:
 		return
 	_loaded = true
 	var cf := ConfigFile.new()
-	if cf.load(SETTINGS_PATH) == OK:
+	if cf.load(settings_path()) == OK:
 		_volume = clampf(float(cf.get_value("music", "volume", DEFAULT_VOLUME)), 0.0, 1.0)
 		_muted = bool(cf.get_value("music", "muted", false))
 
@@ -187,7 +195,7 @@ static func _save() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("music", "volume", _volume)
 	cf.set_value("music", "muted", _muted)
-	cf.save(SETTINGS_PATH)
+	cf.save(settings_path())
 
 
 static func _ensure_bus() -> int:

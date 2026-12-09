@@ -7,7 +7,6 @@ extends BaseButton
 
 const SIZE := Vector2(560, 150)
 const PAD := Vector2(32, 24)
-const NUMBERS := ["ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN"]
 
 ## The save shown (a SeriesStore.list() entry) and its deck names [yours, theirs].
 var save: Dictionary = {}
@@ -58,11 +57,12 @@ static func read_save(id: String) -> Dictionary:
 	return d if d is Dictionary else {}
 
 
-## "BEST OF THREE" / "SINGLE GAME" for a series length.
+## "BEST OF 3" / "SINGLE GAME" for a series length (digits, as everywhere else in the game: design review 3,
+## 9 Dec 2026).
 static func length_words(best_of: int) -> String:
 	if best_of <= 1:
 		return "SINGLE GAME"
-	return "BEST OF " + (NUMBERS[best_of] if best_of < NUMBERS.size() else str(best_of))
+	return "BEST OF %d" % best_of
 
 
 ## [text, size] that fits `s` into `w` px: the size steps down to 14 px, then the text is cut with an

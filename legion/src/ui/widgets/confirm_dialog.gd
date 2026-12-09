@@ -6,7 +6,8 @@ extends Control
 ## choice closes it; any other choice closes it, then runs its action.
 ##
 ## Two choices (`open`) sit in the footer at the right, the cancel before the confirm (the designs'
-## Cancel / Host Lobby order). Three or more (`open_choices`: Save and quit / Forfeit and quit / Keep
+## Cancel / Host Lobby order); a single choice sits centred (owner, 9 Dec 2026, batch 4: GiltModal centres a
+## footer's lone button). Three or more (`open_choices`: Save and quit / Forfeit and quit / Keep
 ## playing) stack as one column of equal buttons in the order given.
 ##
 ## Button families (design review #69-#71): a "primary" choice is the gold banner, a "danger" choice

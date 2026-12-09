@@ -1,0 +1,222 @@
+extends GdUnitTestSuite
+## The post-game gem screen (owner, 9 Dec 2026, batch 4; PostGameScreen): Claim adds the gems to GemBank exactly
+## once (and an unclaimed screen pays when freed), a payout key pays once across screens, the gems fly one by one
+## at a fixed rate (50 in about 3 s, more take longer) and each landing adds one to the count, a click lands the
+## rest, Reduce motion counts up without flying, and `finished` comes after the last gem, then the screen frees
+## itself. Frames are driven by hand (fixed 1/60 s steps) so the timing checks are deterministic.
+
+const PATH := "user://test_post_game_screen.cfg"
+const STEP := 1.0 / 60.0
+
+var _host: Control
+var _calm := false
+
+
+func before_test() -> void:
+	PlayerProfile.path_override = PATH
+	_wipe()
+	_calm = UIStyle.reduce_motion
+	UIStyle.reduce_motion = false
+	_host = Control.new()
+	_host.size = Vector2(1600, 1000)
+	get_tree().root.add_child(_host)
+
+
+func after_test() -> void:
+	if is_instance_valid(_host):
+		_host.free()
+	UIStyle.reduce_motion = _calm
+	_wipe()
+	PlayerProfile.path_override = ""
+	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
+
+
+func _wipe() -> void:
+	if FileAccess.file_exists(PATH):
+		DirAccess.remove_absolute(PATH)
+	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
+
+
+func _open(gems: int, won: bool = true, key: String = "") -> PostGameScreen:
+	var pg := PostGameScreen.open(_host, {"won": won, "gems": gems, "kicker": "GAME 2 · BEST OF 3", "left": "You",
+		"score": "1 — 1", "right": "The Ashen Court", "key": key})
+	pg.set_process(false)   # frames are stepped by hand
+	return pg
+
+
+## Steps `pg` until its gems have all landed (or `limit` s); returns the seconds it took.
+func _fly_all(pg: PostGameScreen, limit: float = 30.0) -> float:
+	var t := 0.0
+	while pg.state == PostGameScreen.State.CLAIMING and t < limit:
+		pg._process(STEP)
+		t += STEP
+	return t
+
+
+func test_it_shows_the_outcome_the_amount_and_the_current_total() -> void:
+	GemBank.set_total(316)
+	var pg := _open(50)
+	assert_str(pg.title.text).is_equal("VICTORY")
+	assert_str(pg.amount.text).is_equal("+50")
+	assert_str(pg.count_label.text).is_equal("316")
+	assert_int(pg.state).is_equal(PostGameScreen.State.READY)
+	var d := _open(120, false)
+	assert_str(d.title.text).is_equal("DEFEAT")
+
+
+func test_claim_adds_the_gems_once() -> void:
+	GemBank.set_total(316)
+	var pg := _open(50)
+	pg.claim()
+	assert_int(GemBank.total()).is_equal(366)
+	pg.claim()
+	pg.claim_button.pressed.emit()
+	assert_int(GemBank.total()).is_equal(366)
+	_fly_all(pg)
+	pg.free()
+	assert_int(GemBank.total()).is_equal(366)
+
+
+func test_an_unclaimed_screen_pays_when_it_is_freed() -> void:
+	var pg := _open(40, false)
+	assert_int(GemBank.total()).is_equal(0)
+	pg.free()
+	assert_int(GemBank.total()).is_equal(40)
+
+
+func test_a_payout_key_pays_once_across_screens() -> void:
+	var a := _open(200, true, "series:abc:1")
+	a.claim()
+	var b := _open(200, true, "series:abc:1")
+	b.claim()
+	assert_int(GemBank.total()).is_equal(200)
+	assert_int(b._fly_n).is_equal(0)   # nothing was paid, so nothing flies
+
+
+func test_fifty_gems_land_in_about_three_seconds_one_by_one() -> void:
+	var pg := _open(50)
+	pg.claim()
+	var seen := [pg.shown_total]
+	var t := 0.0
+	while pg.state == PostGameScreen.State.CLAIMING and t < 10.0:
+		pg._process(STEP)
+		t += STEP
+		if pg.shown_total != seen[-1]:
+			seen.append(pg.shown_total)
+	assert_float(t).is_between(2.9, 3.05)
+	# Every gem added one to the count (at most a couple land in one frame at 60 fps).
+	for i in range(1, seen.size()):
+		assert_int(int(seen[i]) - int(seen[i - 1])).is_between(1, 2)
+	assert_int(pg.shown_total).is_equal(50)
+	assert_str(pg.count_label.text).is_equal("50")
+	# Never "+0": the "+N GEMS" group fades out as the last gem leaves (design review 1, M1).
+	assert_str(pg.amount.text).is_not_equal("+0")
+	assert_bool(pg._amount_gone).is_true()
+
+
+func test_more_gems_take_proportionally_longer() -> void:
+	var pg := _open(120)
+	pg.claim()
+	var t := _fly_all(pg)
+	var want := 119.0 * PostGameScreen.SPAWN_EVERY_S + PostGameScreen.FLIGHT_S
+	assert_float(t).is_between(want - 0.05, want + 0.05)
+
+
+func test_the_amount_counts_down_as_the_gems_leave() -> void:
+	var pg := _open(50)
+	pg.claim()
+	for i in 60:   # one second: about 21 gems have left
+		pg._process(STEP)
+	var left := int(pg.amount.text.substr(1))
+	assert_int(left).is_between(25, 32)
+	assert_int(pg.flights.count()).is_greater(5)
+
+
+func test_the_amount_group_stays_centred_as_it_counts_down() -> void:
+	var pg := _open(50)
+	pg.claim()
+	for i in 75:
+		pg._process(STEP)
+	assert_str(pg.amount.text).is_not_equal("+50")
+	# Its target is the centred pair for the amount shown now ...
+	var aw := pg.amount.line_size().x + PostGameScreen.AMOUNT_TRACK
+	var w := aw + PostGameScreen.AMOUNT_GAP + pg._unit_size.x + PostGameScreen.GEMS_TRACK
+	assert_float(pg._amount_left() + w / 2.0).is_equal_approx(PostGameScreen.STAGE.x / 2.0, 0.01)
+	# ... and the pair glides after it (a few px behind while the digits change), GEMS right after the number.
+	assert_float(pg.amount.position.x).is_equal_approx(pg._amount_left(), 4.0)
+	assert_float(pg._unit.position.x).is_equal_approx(pg.amount.position.x + aw + PostGameScreen.AMOUNT_GAP, 0.01)
+
+
+func test_the_pills_keep_to_the_window_corner_on_a_wide_window() -> void:
+	var pg := _open(50)
+	pg.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	pg.size = Vector2(2389, 1000)   # 3440 x 1440 under the project's canvas_items / expand stretch
+	pg._fit()
+	var r := pg._count_row.get_global_rect()
+	assert_float(r.end.x).is_equal_approx(2389.0 - 48.0, 1.0)
+	assert_float(r.position.y).is_equal_approx(40.0, 1.0)
+	# The stage itself stays centred at 1600 x 1000.
+	assert_float(pg.stage.position.x).is_equal_approx((2389.0 - 1600.0) / 2.0, 1.0)
+
+
+func test_a_click_lands_the_rest_at_once() -> void:
+	GemBank.set_total(10)
+	var pg := _open(300)
+	pg.claim()
+	for i in 30:
+		pg._process(STEP)
+	pg.skip()
+	assert_int(pg.shown_total).is_equal(310)
+	assert_int(pg.flights.count()).is_equal(0)
+	assert_int(pg.state).is_equal(PostGameScreen.State.LANDED)
+	assert_int(GemBank.total()).is_equal(310)
+
+
+func test_reduce_motion_counts_up_without_flying() -> void:
+	UIStyle.reduce_motion = true
+	var pg := _open(80)
+	pg.claim()
+	pg._process(STEP)
+	assert_int(pg.flights.count()).is_equal(0)
+	await get_tree().create_timer(PostGameScreen.REDUCED_COUNT_S + 0.2).timeout
+	assert_int(pg.state).is_equal(PostGameScreen.State.LANDED)
+	assert_int(pg.shown_total).is_equal(80)
+
+
+func test_finished_follows_the_last_gem_and_the_screen_frees_itself() -> void:
+	var pg := _open(5)
+	var fin := [false]
+	pg.finished.connect(func(): fin[0] = true)
+	pg.claim()
+	_fly_all(pg)
+	assert_bool(fin[0]).is_false()           # the short beat first
+	await get_tree().create_timer(PostGameScreen.END_BEAT_S + 0.1).timeout
+	assert_bool(fin[0]).is_true()
+	var wr: WeakRef = weakref(pg)
+	pg.set_process(true)
+	await get_tree().create_timer(PostGameScreen.FADE_OUT_S + 0.3).timeout
+	assert_object(wr.get_ref()).is_null()
+
+
+func test_no_gems_claims_straight_through() -> void:
+	var pg := _open(0)
+	pg.claim()
+	assert_int(pg.state).is_equal(PostGameScreen.State.LANDED)
+	assert_int(GemBank.total()).is_equal(0)
+
+
+func test_enter_claims_and_escape_is_held() -> void:
+	var pg := _open(20)
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	pg._input(esc)
+	assert_int(pg.state).is_equal(PostGameScreen.State.READY)
+	var enter := InputEventAction.new()
+	enter.action = "ui_accept"
+	enter.pressed = true
+	pg._input(enter)
+	assert_int(pg.state).is_equal(PostGameScreen.State.CLAIMING)
+	assert_int(GemBank.total()).is_equal(20)

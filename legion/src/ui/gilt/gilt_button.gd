@@ -69,6 +69,12 @@ var min_width := 0.0:
 	set(v):
 		min_width = v
 		_refit()
+## The icon's size (px); 0 = per kind (16, a ghost's 14). The menus' back crumbs set it with their larger
+## label (owner, 9 Dec 2026, batch 4).
+var icon_px := 0.0:
+	set(v):
+		icon_px = v
+		_refit()
 var hover := false
 ## Primary only: the art layer (drawn behind the label; null for the other kinds).
 var line_art: LineArt
@@ -162,6 +168,8 @@ func _shown_text() -> String:
 
 
 func _icon_px() -> float:
+	if icon_px > 0.0:
+		return icon_px
 	return 16.0 if kind != "ghost" else 14.0
 
 

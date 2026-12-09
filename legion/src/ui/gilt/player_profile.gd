@@ -2,8 +2,9 @@ class_name PlayerProfile
 extends RefCounted
 ## The player's identity as the Gilt screens show it (top bar, main menu profile, host lobby seat, the
 ## bot and campaign games' seat name, the campaign map marker).
-## Owner, 5 Dec 2026: player rank, card collection and coins are shown with PLACEHOLDER values; the real
-## systems come later. No gems, no season. Change the placeholders here only.
+## Owner, 5 Dec 2026: player rank and card collection are shown with PLACEHOLDER values; the real systems
+## come later. No season. Change the placeholders here only. (Owner, 9 Dec 2026, batch 4: the menu bars'
+## placeholder coin count became the player's real gem count, GemBank.)
 ##
 ## Owner, 9 Dec 2026: the player picks their name and icon (MainMenu's profile dialog). The icon is the
 ## Steam avatar (the default while Steam is up) or one of PORTRAITS (card art cropped to a face; the default
@@ -11,8 +12,6 @@ extends RefCounted
 ## Saved in the [profile] section of the same settings file as Customisation (its TEST path in automated
 ## runs, so a test never renames the player). Presentation and seat names only: never telemetry.
 
-## Placeholder coin balance shown in the top bars.
-const COINS_TEXT := "2,480"
 ## Placeholder rank line under the player's name.
 const RANK_TEXT := "Rank IV · Gilded"
 const RANK_SHORT := "Rank IV"

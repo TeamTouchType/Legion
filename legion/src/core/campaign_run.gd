@@ -21,6 +21,12 @@ const SEED_ALPHABET := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 const SEED_LEN := 8
 ## The run's title (the map's heading).
 const TITLE := "The Cartographer's Road"
+## The save's format. 1: the fights' encounters are Structure decks (room "deck": an index into
+## data/starter_decks.json). 2 (owner, 9 Dec 2026, batch 4): campaign decks (room "deck_id", CampaignDecks), and the
+## run's gems. A version 1 save still loads and plays: its rooms keep their Structure decks, its gems start at 0.
+const SAVE_VERSION := 2
+## Where new runs draw their enemy decks from (a test hook: a fixture file).
+static var decks_path := CampaignDecks.PATH
 
 ## The seed code (what players share) and the number every random choice is drawn from.
 var seed_code: String = ""
@@ -33,6 +39,14 @@ var upgrades: Array = []
 var hp: int = 60
 var max_hp: int = 60
 var gold: int = 0
+## Gems earned so far (owner, 9 Dec 2026, batch 4: "track behind the scenes how many gems you're accumulating (not
+## gold which the player sees)"): GemBank.amount of each fight won ("combat", "elite", "boss") and each rest or ?
+## room visited ("rest", "unknown"). Never shown during the run; paid into GemBank when the run ends, won or lost
+## (main.gd, the post-game screen). An abandoned run pays nothing.
+var gems: int = 0
+## True once the run's gems have been handed to GemBank (or to the post-game screen that pays them). Not saved: a run
+## that has ended is no longer saved.
+var gems_paid := false
 ## The map (CampaignMap.generate) and the room the player stands on (-1: before the first floor).
 var map: Dictionary = {}
 var position: int = -1
@@ -58,7 +72,8 @@ static func create(code: String = "") -> CampaignRun:
 	run.hp = run.max_hp
 	run.gold = int(run.cfg.get("start_gold", 0))
 	CardDB.ensure_loaded()
-	run.map = CampaignMap.generate(run.derive("map"), run.cfg.get("map", {}), Series.load_starters())
+	run.map = CampaignMap.generate(run.derive("map"), run.cfg.get("map", {}), Series.load_starters(),
+		CampaignDecks.load_all(decks_path))
 	return run
 
 
@@ -122,6 +137,45 @@ func floors() -> int:
 	return int(map.get("tiers", 12))
 
 
+## The floor the run reached: the floor of the fight that lost it (while that room is still `current`), else the
+## player's floor; never past the last floor (the boss counts as the last).
+func reached_floor() -> int:
+	var f := floor_no()
+	if state == "lost" and current != -1:
+		f = int(room(current)["tier"]) + 1
+	return clampi(f, 0, floors())
+
+
+## The enemy deck of fight room `id` (owner, 9 Dec 2026, batch 4): {"name", "main", "extra", "main_card"}. A room of a
+## current run names a campaign deck ("deck_id", CampaignDecks); a room of a run saved before them a Structure deck
+## (its index, "deck"). A campaign deck missing from the file (renamed in an update) is replaced by one of the same
+## floor and kind, drawn from the run's seed. {} for a room without a fight.
+func enemy(id: int) -> Dictionary:
+	var r := room(id)
+	if not (String(r["kind"]) in ["combat", "elite", "boss"]):
+		return {}
+	var did := String(r.get("deck_id", ""))
+	if did != "":
+		var all := CampaignDecks.load_all(decks_path)
+		var dk := CampaignDecks.by_id(all, did)
+		if dk.is_empty():
+			var rng := RandomNumberGenerator.new()
+			rng.seed = derive("deck:%d" % id)
+			dk = CampaignDecks.pick(all, int(r["tier"]) + 1, String(r["kind"]), rng)
+		if not dk.is_empty():
+			return {"name": String(dk["name"]), "main": (dk["main"] as Array).duplicate(),
+				"extra": (dk["extra"] as Array).duplicate(), "main_card": int(r.get("art", dk["main_card"]))}
+	var starters := Series.load_starters()
+	var st: Dictionary = starters[clampi(int(r.get("deck", 0)), 0, starters.size() - 1)]
+	return {"name": String(st["name"]), "main": (st["main"] as Array).duplicate(), "extra": (st["extra"] as Array).duplicate(),
+		"main_card": int(r.get("art", -1))}
+
+
+## The name of fight room `id`'s enemy ("" for a room without a fight).
+func enemy_name(id: int) -> String:
+	return String(enemy(id).get("name", ""))
+
+
 ## The rooms the player may enter next.
 func reachable() -> Array:
 	if state != "map":
@@ -147,7 +201,6 @@ func enter(id: int) -> bool:
 
 ## The Series settings of the run's draft ("draft") or of room `room_id` (a fight or a rest).
 func series_config(kind: String, room_id: int = -1) -> Dictionary:
-	var starters := Series.load_starters()
 	var base := {"best_of": 1, "names": ["Player", "Bot"], "mode": "campaign", "draft_bonus_cards": [],
 		"reward_costs": cfg.get("reward_costs", {}).duplicate()}
 	# "seed": the run's seed code, shown as a line in the in-game menu (owner, 9 Dec 2026).
@@ -170,40 +223,58 @@ func series_config(kind: String, room_id: int = -1) -> Dictionary:
 		_:
 			var r := room(room_id)
 			c["floor"] = int(r["tier"]) + 1
-			var dk: Dictionary = starters[clampi(int(r["deck"]), 0, starters.size() - 1)]
-			var enemy: Array = (dk["main"] + dk["extra"]).map(func(i): return int(i))
+			var dk := enemy(room_id)
+			var foe: Array = (dk["main"] + dk["extra"]).map(func(i): return int(i))
 			base["seed"] = derive("room:%d" % room_id)
 			base["deck_mode"] = "starter"
 			base["names"] = ["Player", String(dk["name"])]
 			c["kind"] = "combat"
 			c["room_kind"] = String(r["kind"])
 			c["boss"] = String(r["kind"]) == "boss"
-			c["decks"] = [deck.duplicate(), enemy]
+			c["decks"] = [deck.duplicate(), foe]
 			c["upgrades"] = [upgrades.duplicate(true), []]
 			c["enemy_name"] = String(dk["name"])
 			c["earn"] = int((cfg.get("gold", {}) as Dictionary).get(String(r["kind"]), 0))
 			c["rewards"] = (cfg.get("combat_rewards", ["draft", "remove"]) as Array).duplicate()
-			c["spoils"] = spoils(enemy, derive("spoils:%d" % room_id))
+			c["spoils"] = spoils(foe, derive("spoils:%d" % room_id), int(dk["main_card"]))
 	base["campaign_room"] = c
 	return base
 
 
-## The card offer after beating deck `enemy`: up to spoils_offer of its non-basic cards, distinct, drawn
-## from `seed`.
-func spoils(enemy: Array, seed: int) -> Array:
+## The card offer after beating deck `foe` (owner, 9 Dec 2026, batch 4: "pick 1 of three card options, the main card
+## from the deck (in the center) and then randomly pick two other cards from the deck (excluding basics)"): the deck's
+## main card `main_card` in the middle and spoils_offer - 1 other distinct non-basic cards of the deck around it, drawn
+## from `seed`. With fewer cards the offer is shorter (the main card first of two; alone when it is the only one).
+## Without a main card that can be offered (a Structure deck's room of an old save may show a card that is not), every
+## card is drawn at random.
+func spoils(foe: Array, seed: int, main_card: int = -1) -> Array:
 	var pool := []
-	for id in enemy:
+	for id in foe:
 		var d := CardDB.get_def(int(id))
 		if d.is_empty() or String(d["category"]) == "basic_unit" or not Series.is_offerable(int(id)):
 			continue
 		if not (int(id) in pool):
 			pool.append(int(id))
+	var n := int(cfg.get("spoils_offer", 3))
+	var main_ok := main_card > 0 and _offerable_spoil(main_card)
+	if main_ok:
+		pool.erase(main_card)
+		n -= 1
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var out := []
-	while not pool.is_empty() and out.size() < int(cfg.get("spoils_offer", 3)):
-		out.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
-	return out
+	var others := []
+	while not pool.is_empty() and others.size() < n:
+		others.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+	if not main_ok:
+		return others
+	# The main card in the centre: half the others before it, the rest after.
+	var half := others.size() / 2 if others.size() != 1 else 0
+	return others.slice(0, half) + [main_card] + others.slice(half)
+
+
+static func _offerable_spoil(id: int) -> bool:
+	var d := CardDB.get_def(id)
+	return not d.is_empty() and String(d["category"]) != "basic_unit" and Series.is_offerable(id)
 
 
 ## Takes the result of the run's draft or of the room being played from its finished Series `s`: the deck, HP
@@ -224,8 +295,11 @@ func finish_series(s: Series) -> void:
 	deck = s.decks[0].duplicate()
 	upgrades = s.deck_upgrades[0].duplicate(true)
 	gold = s.campaign_gold
+	# Gems (owner, 9 Dec 2026, batch 4): a fight won pays its kind's ("combat", "elite", "boss"), a rest its own.
+	var room_kind := String(s.campaign.get("room_kind", "combat" if kind == "combat" else "rest"))
+	gems += GemBank.amount(room_kind)
 	_arrive(current)
-	if String(s.campaign.get("room_kind", "")) == "boss":
+	if room_kind == "boss":
 		state = "won"
 
 
@@ -236,6 +310,7 @@ func finish_unknown() -> int:
 		return 0
 	var paid := int((cfg.get("gold", {}) as Dictionary).get("unknown", 200))
 	gold += paid
+	gems += GemBank.amount("unknown")
 	_arrive(current)
 	return paid
 
@@ -251,8 +326,8 @@ func _arrive(id: int) -> void:
 
 ## The save as a Dictionary.
 func to_save() -> Dictionary:
-	return {"version": 1, "seed_code": seed_code, "state": state, "deck": deck, "upgrades": upgrades, "hp": hp,
-		"max_hp": max_hp, "gold": gold, "map": map, "position": position, "visited": visited, "just_done": just_done,
+	return {"version": SAVE_VERSION, "seed_code": seed_code, "state": state, "deck": deck, "upgrades": upgrades, "hp": hp,
+		"max_hp": max_hp, "gold": gold, "gems": gems, "map": map, "position": position, "visited": visited, "just_done": just_done,
 		"current": current, "saved_at": Time.get_datetime_string_from_system()}
 
 
@@ -270,6 +345,7 @@ static func from_save(d) -> CampaignRun:
 	run.hp = int(d.get("hp", 60))
 	run.max_hp = int(d.get("max_hp", 60))
 	run.gold = int(d.get("gold", 0))
+	run.gems = maxi(0, int(d.get("gems", 0)))       # version 1: no gems yet
 	run.map = _ints(d["map"])
 	run.position = int(d.get("position", -1))
 	run.visited = (d.get("visited", []) as Array).map(func(i): return int(i))
@@ -286,6 +362,7 @@ static func _ints(m: Dictionary) -> Dictionary:
 	for r in out["rooms"]:
 		for k in ["id", "tier", "lane", "deck", "art"]:
 			r[k] = int(r.get(k, -1))
+		r["deck_id"] = String(r.get("deck_id", ""))   # version 1: none (the room plays its Structure deck, "deck")
 		r["links"] = (r.get("links", []) as Array).map(func(i): return int(i))
 	return out
 

@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## D7 (owner feedback 20 Oct 2026): the game-over log entry reads "<player> Wins" without the
-## reason in brackets; the reason stays on the game_over event (end screen, telemetry).
+## D7 (owner feedback 20 Oct 2026): the game-over log entry reads "<player> wins" (design review m4, 9 Dec 2026:
+## sentence case, was "Wins") without the reason in brackets; the reason stays on the game_over event (end screen,
+## telemetry).
 
 
 class Spy:
@@ -22,7 +23,7 @@ func _game_over_text(m: MatchEngine) -> String:
 func test_zero_hp_game_over_log_has_no_reason() -> void:
 	var m := TB.make()
 	m.end_game(0, "%s reached 0 HP" % m.pname(1))
-	assert_str(_game_over_text(m)).is_equal("GAME OVER: %s Wins" % m.pname(0))
+	assert_str(_game_over_text(m)).is_equal("GAME OVER: %s wins" % m.pname(0))   # m4 (9 Dec 2026): sentence case
 
 
 func test_game_over_event_still_carries_the_reason() -> void:

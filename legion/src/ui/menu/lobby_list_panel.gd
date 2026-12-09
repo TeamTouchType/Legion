@@ -70,9 +70,9 @@ func _ready() -> void:
 ## table is watched ("Watch <host>'s game · N watching").
 static func lobby_label(host: String, members: int) -> String:
 	if members < 2:
-		return "Join %s's lobby (%d/2 players)" % [host, maxi(members, 1)]
+		return "Join %s lobby (%d/2 players)" % [GameCore.possessive(host), maxi(members, 1)]
 	var watching := members - 2
-	return "Watch %s's game · %s" % [host, "%d watching" % watching if watching > 0 else "no spectators yet"]
+	return "Watch %s game · %s" % [GameCore.possessive(host), "%d watching" % watching if watching > 0 else "no spectators yet"]
 
 
 ## Lists `lobbies` (dicts with id, host, members); an empty list says none were found.

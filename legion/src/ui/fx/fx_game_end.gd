@@ -10,7 +10,8 @@ extends FxPart
 ## game loss (red-black darkening, a heavy title drop, falling ash) and series loss (darker, longer).
 
 const WIN := Color("f2c14e")
-const LOSE := Color("e8605a")
+## A loss's accent (the band's lines): the post-game screen's DEFEAT glow tone (design review 1, M11).
+const LOSE := Color("c8766a")
 ## Seconds each look lasts before the modal (before UIStyle.dur scaling).
 const LEN_GAME_WIN := 2.3
 const LEN_SERIES_WIN := 3.4
@@ -20,6 +21,9 @@ const LEN_SERIES_LOSS := 3.0
 var _active := false
 ## A2: the winner's name when a spectator watches (neutral wording, the winning look); "" otherwise.
 var _spectating_winner := ""
+## True in a campaign fight (owner, 9 Dec 2026, batch 4): a run has no series, so the result reads "Victory" /
+## "Defeat" with no series wording and no score line (the run's own pages follow).
+var _campaign := false
 
 
 ## True while the presentation is on screen.
@@ -58,6 +62,7 @@ func start(winner: int) -> void:
 	_spectating_winner = String(screen.view.get("names", ["", ""])[clampi(winner, 0, 1)]) if spectating else ""
 	var view: Dictionary = screen.view
 	var series: bool = String(view.get("stage", "")) == "over"
+	_campaign = GameMenu.is_campaign(view)
 	_active = true
 	var life := length_for(won, series)
 	var layer: Control = screen.banner_layer if screen.banner_layer != null else screen.fx_layer
@@ -96,6 +101,7 @@ func start(winner: int) -> void:
 	var title := _title(won, series, col)
 	root.add_child(title)
 	var sub := _sub_label(won, series, view, col)
+	sub.visible = sub.text != ""
 	root.add_child(sub)
 	title.reset_size()
 	sub.reset_size()
@@ -105,7 +111,7 @@ func start(winner: int) -> void:
 	title.modulate.a = 0.0
 	sub.modulate.a = 0.0
 	band.position = Vector2(field.position.x - area.position.x, title.position.y - 34.0)
-	band.size.y = title.size.y + sub.size.y + 80.0
+	band.size.y = title.size.y + (sub.size.y if sub.visible else 0.0) + 80.0
 	band.modulate.a = 0.0
 	var home := title.position
 	var tw := _fx.new_tween()
@@ -200,9 +206,11 @@ func _hgrad(g: Gradient, h: int) -> GradientTexture2D:
 
 
 ## The Gilt result title: a win (or a spectator's "X WINS") in the gilded gradient capitals of the series
-## pages, a loss in ember capitals with the same soft shadow.
+## pages, a loss in the post-game screen's grey-rose DEFEAT capitals.
 func _title(won: bool, series: bool, col: Color) -> Control:
 	var text := ("Series victory" if series else "Victory") if won else ("Series lost" if series else "Defeat")
+	if _campaign:
+		text = "Victory" if won else "Defeat"
 	var fs := (92 if series else 84) if won else (76 if series else 72)
 	if _spectating_winner != "":
 		text = "%s wins" % _spectating_winner
@@ -211,11 +219,18 @@ func _title(won: bool, series: bool, col: Color) -> Control:
 		var t := SeriesTitle.new(text, fs, 12.0)
 		t.name = "ResultTitle"
 		return t
-	var l := Gilt.heading(text.to_upper(), fs, col.lightened(0.08), 12.0)
+	# A loss wears the post-game screen's DEFEAT tone (design review 1, M11, 9 Dec 2026): its grey-rose gradient,
+	# drop shadow and glow (PostGameScreen.LOOKS), so the word reads the same on both screens.
+	var look: Dictionary = PostGameScreen.LOOKS[false]
+	var l := PostGameText.new(text.to_upper(), Gilt.font("h", 600, 12.0), fs)
 	l.name = "ResultTitle"
-	l.add_theme_constant_override("shadow_offset_y", 4)
-	l.add_theme_constant_override("shadow_outline_size", 6)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.grad = look["title"]
+	l.grad_mid = float(look["title_mid"])
+	l.shadows = [{"offset": Vector2(0, 4), "blur": 7.0, "color": Color(0, 0, 0, 0.9)},
+		{"offset": Vector2.ZERO, "blur": 18.0, "color": look["glow"]}]
+	l.trail = 12.0
+	l.refresh()
+	l.fit()
 	return l
 
 
@@ -228,6 +243,8 @@ func _sub_label(won: bool, series: bool, view: Dictionary, col: Color) -> Label:
 		var hi := maxi(int(scores[0]), int(scores[1]))
 		var lo := mini(int(scores[0]), int(scores[1]))
 		text = ("Series won %d — %d" % [hi, lo]) if series else ("Game %d  ·  %d — %d" % [int(view.get("game_no", 1)), scores[0], scores[1]])
+	elif _campaign:
+		text = ""
 	elif series:
 		text = "You win the series  ·  %d — %d" % [scores[me], scores[1 - me]] if won else "Your opponent wins the series  ·  %d — %d" % [scores[1 - me], scores[me]]
 	else:

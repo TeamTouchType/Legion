@@ -198,6 +198,12 @@ class Row extends BaseButton:
 			queue_redraw()
 	## False for a plain line (not a choice).
 	var active := true
+	## Where the icon starts (px from the left; INSET by default). The profile chooser sets it so its column of
+	## rows sits centred as a block (owner, 9 Dec 2026, batch 4); the wash and bar still span the row.
+	var inset := INSET:
+		set(v):
+			inset = v
+			queue_redraw()
 	var _k := 0.0
 	var _tw: Tween
 
@@ -250,7 +256,7 @@ class Row extends BaseButton:
 				PackedColorArray([c0, c1, c1, c0]))
 			GiltDraw.vline(self, Vector2(1, 4), Vector2(1, size.y - 4), Color(wash, 0.67 * _k), Color(wash, 0.67 * _k), 2.0)
 		var ic := Gilt.icon(icon_name)
-		var x := INSET
+		var x := inset
 		if ic != null:
 			var icol := DANGER.lerp(DANGER_HI, _k) if danger else Gilt.GOLD.lerp(Gilt.GOLD_L, _k)
 			draw_texture_rect(ic, Rect2(Vector2(x, (size.y - ICON) / 2.0), Vector2(ICON, ICON)), false, icol)

@@ -283,19 +283,24 @@ func _sync_tabs() -> void:
 
 
 ## Own pile inspection in the details panel (user feedback 2026-10-16: a scrollable list, not a
-## board overlay). Draw is listed in a random display order. Clicking a row selects it; its legal
+## board overlay). Every pile lists in the card list's index order (PileBrowser.sorted; owner, 9 Dec 2026,
+## batch 4), so Draw's real order stays hidden. Clicking a row selects it; its legal
 ## actions (Arcane / Spirit Summon from the Extra Deck) appear in that row. The pile shows the
 ## selected brackets while open (2026-10-18: no Close button); clicking the same pile again, empty
-## space, Esc or right-click returns the panel to card details.
+## space, Esc or right-click returns the panel to card details. Opening a pile reveals its rows one by
+## one (CardReveal, as the pile browser deals its cards; batch 4); selecting a row does not.
 func show_pile(zone: String, sel_uid: int = -1) -> void:
 	if zone == pile_zone and sel_uid == -1 and _pile_sel == -1:
 		close_pile()
 		return
+	var fresh := zone != pile_zone
 	pile_zone = zone
 	_pile_sel = sel_uid
 	_pile_sig = 0
 	gs.hover.clear()
 	render_pile_list()
+	if fresh:
+		CardReveal.play(pile_list, pile_rows(), Vector2.INF, false)
 	gs.board.render()            # the pile's selected brackets
 	Sfx.play("select")
 
@@ -303,6 +308,11 @@ func show_pile(zone: String, sel_uid: int = -1) -> void:
 ## Uid of the selected row of the open pile list (-1: none).
 func pile_selected() -> int:
 	return _pile_sel
+
+
+## The open pile list's card rows in list order.
+func pile_rows() -> Array:
+	return pile_list.get_children().filter(func(r): return r.has_meta("uid") and not r.is_queued_for_deletion())
 
 
 ## The open pile list's row for card `uid` (null when it is not listed).
@@ -349,6 +359,7 @@ func dismiss_passive() -> bool:
 
 ## Returns the panel from the pile list to card details.
 func close_pile() -> void:
+	CardReveal.cancel(pile_list)
 	pile_zone = ""
 	_pile_sel = -1
 	_pile_sig = 0
@@ -370,7 +381,7 @@ func render_pile_list() -> void:
 		cards = draft_views(gs.view.get("draft", {}).get("picked", []))
 	else:
 		var key := "draw_inspect" if pile_zone == "draw" else pile_zone
-		cards = gs.pv(gs.me()).get(key, [])
+		cards = PileBrowser.sorted(pile_zone, gs.pv(gs.me()).get(key, []))
 	var acts := gs.action_row.actions_for_card(_pile_sel) if _pile_sel != -1 else []
 	# F04: the Extra Deck rows' Summon buttons follow every legal-action change (phase, AP,
 	# materials, zones), so the list re-renders whenever those change.
@@ -396,6 +407,9 @@ func render_pile_list() -> void:
 		return
 	_pile_sig = sig
 	var keep := pile_scroll.scroll_vertical
+	# Batch 4: a rebuild while the rows are still revealing continues the reveal on the new rows.
+	var was_revealing := CardReveal.is_playing(pile_list)
+	CardReveal.cancel(pile_list)
 	GameUi.clear(pile_list)
 	if drafting:
 		# #59: one engraved card slot per pick of the draft; the slots fill (in the picked card's
@@ -422,6 +436,8 @@ func render_pile_list() -> void:
 	pile_scroll.set_deferred("scroll_vertical", keep)
 	if sel_row != null:
 		_reveal_pile_row.call_deferred(sel_row)
+	if was_revealing:
+		CardReveal.play(pile_list, pile_rows(), Vector2.INF, false)
 
 
 ## Picks the draft list last showed (a new one lifts into its slot, J29).

@@ -6,10 +6,6 @@ extends RefCounted
 ## Only what the redacted view already shows me can be opened: hidden/face-down cards are refused,
 ## and the opponent's piles (the view carries counts only) have no browser.
 
-## Hint beside the title of every browser except Draw.
-const BROWSE_HINT := "Right-click a card to read it."
-const DRAW_HINT := "Shown in a random order; the real order is unchanged. Right-click a card to read it."
-
 ## The host screen this component works on.
 var gs: GameScreen
 ## The open pile browser (null / freed when none).
@@ -87,7 +83,8 @@ func _all_piles() -> Dictionary:
 	return out
 
 
-## Cards of my pile `zone` as the view lists them (Draw: the display order, not the real one).
+## Cards of my pile `zone` as the view lists them (Draw: the display order, not the real one). The browser lists
+## every pile in index order (PileBrowser.sorted; owner, 9 Dec 2026, batch 4).
 func _pile_cards(zone: String) -> Array:
 	var key := "draw_inspect" if zone == "draw" else zone
 	return gs.pv(gs.me()).get(key, [])

@@ -53,6 +53,8 @@ const TINT_TOP := Vector2(0.27, 0.41)
 const TINT_LOW := Vector2(0.05, 0.07)
 ## The hot glow's strength (B9: brighter).
 const GLOW := 0.4
+## Share of the art's width left out at its sides and top (see art_region).
+const ART_CUT := 0.012
 
 var eyebrow := ""
 var title := ""
@@ -69,6 +71,10 @@ var footer := "":
 		queue_redraw()
 var tint := Gilt.GOLD
 var art_size := Vector2(224, 258)
+## Where the art is cut from when it covers its frame (GiltDraw.tex_cover's focus). Owner, 9 Dec 2026, batch 4
+## ("make sure the top of the image is aligned with the top of the space"): the art is scaled to cover the
+## frame and its top edge meets the frame's top; any surplus is cut from the bottom (and evenly from the sides).
+var art_focus := Vector2(0.5, 0.0)
 ## Hover / focus state 0..1 (animated): the unfurl, the light and the glow.
 var lift := 0.0
 var _tw: Tween
@@ -244,19 +250,19 @@ func _content(y0: float, k: float) -> void:
 	_art(ar, k)
 	y += art_size.y + GAP
 	var bf := Gilt.body_font()
-	for line in wrap_lines(description, bf, DESC_PX, w):
+	for line in balanced_lines(description, bf, DESC_PX, w):
 		var by := y + (DESC_LEAD - bf.get_height(DESC_PX)) / 2.0 + bf.get_ascent(DESC_PX)
 		draw_string(bf, Vector2(x0, by), line, HORIZONTAL_ALIGNMENT_CENTER, w, DESC_PX, Gilt.PARCH)
 		y += DESC_LEAD
 
 
-## The framed art: shadow, cover-cropped picture, bottom darkening, inner shadow, gold edge, inner trim
+## The framed art: shadow, cover-cropped picture (top-aligned, `art_focus`), bottom darkening, inner shadow, gold edge, inner trim
 ## and the icon medallion near the bottom.
 func _art(r: Rect2, k: float) -> void:
 	GiltDraw.shadow(self, Rect2(r.position + Vector2(0, 6), r.size), Color(0, 0, 0, 0.7), 16.0, 0.0, 3.0)
 	GiltDraw.box(self, r, Color("0f0c0b"), Color.TRANSPARENT, 3.0)
 	if art != null:
-		GiltDraw.tex_cover(self, art, r.grow(-1.0))
+		draw_texture_rect_region(art, r.grow(-1.0), GiltBanner.art_region(Vector2(art.get_size()), r.grow(-1.0).size, art_focus))
 	# linear-gradient(180deg, transparent 55%, #0B0908b3 100%)
 	var g0 := Color(0.043, 0.035, 0.031, 0.0)
 	var g1 := Color(0.043, 0.035, 0.031, 0.7)
@@ -275,6 +281,36 @@ func _art(r: Rect2, k: float) -> void:
 	var ic := Gilt.icon(icon_name)
 	if ic != null:
 		draw_texture_rect(ic, Rect2(mc - Vector2(ICON, ICON) / 2.0, Vector2(ICON, ICON)), false, Gilt.GOLD_L)
+
+
+## The part of an art of `tex_size` px drawn into a frame of `frame` px: the cover crop at `focus` (batch 4: the
+## top), less ART_CUT of the art's width at each side and at the top (some card art has a pale line at an
+## edge), keeping the frame's aspect.
+static func art_region(tex_size: Vector2, frame: Vector2, focus: Vector2) -> Rect2:
+	var k := maxf(frame.x / tex_size.x, frame.y / tex_size.y)
+	var src := frame / k
+	var trim := tex_size.x * ART_CUT
+	var shrink := minf((src.x - 2.0 * trim) / src.x, (src.y - trim) / src.y)
+	var sz := src * shrink
+	var pos := Vector2((tex_size.x - sz.x) * focus.x, trim + maxf(0.0, tex_size.y - trim - sz.y) * focus.y)
+	return Rect2(pos, sz)
+
+
+## `s` in as few lines as wrap_lines gives at `w`, but with the lines as even as they go (owner, 9 Dec 2026,
+## batch 4, design review M7: no word left alone on the last line): the narrowest width that keeps the line count.
+static func balanced_lines(s: String, f: Font, px: int, w: float) -> PackedStringArray:
+	var lines := wrap_lines(s, f, px, w)
+	if lines.size() < 2:
+		return lines
+	var lo := w * 0.3
+	var hi := w
+	for i in 14:
+		var mid := (lo + hi) / 2.0
+		if wrap_lines(s, f, px, mid).size() > lines.size():
+			lo = mid
+		else:
+			hi = mid
+	return wrap_lines(s, f, px, hi)
 
 
 ## `s` broken into lines no wider than `w` at `px` (greedy, by words).

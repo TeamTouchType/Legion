@@ -22,6 +22,8 @@ signal room_chosen(id: int)
 signal leave_requested
 ## The map's menu: give up the run.
 signal abandon_requested
+## The map's menu: Quit (owner, 9 Dec 2026, batch 4): the run is saved and the game quits, as the main menu's Quit.
+signal quit_requested
 
 ## The design's frame.
 const STAGE := Vector2(1600, 1000)
@@ -52,6 +54,10 @@ const HOVER_S := 0.14
 ## The reachable rooms' blue glow (the game's "can act" glow, CardOverlays.ready_glow) is drawn this much bolder
 ## than at the cards' small map size, so it reads on the light parchment.
 const REACH_GLOW_K := 1.8
+## Where the hovered room's preview stands (its foot: the Deck button's foot).
+const PREVIEW_FOOT := 978.0
+## The preview's right edge (the stats pills' right edge).
+const PREVIEW_RIGHT := 1552.0
 ## The width of the map's menu (the cog's dropdown).
 const MENU_W := 270.0
 ## Colours of the design. The threads ahead: a slightly brighter red (owner, 9 Dec 2026, second round).
@@ -68,9 +74,22 @@ const ELITE_LINE := Color("e0605a")
 const UNKNOWN_LINE := Color("b98af0")
 const BOSS_LINE := Color("e0605a")
 ## The badge icon of each kind of room (Lucide).
-const KIND_ICON := {"combat": "swords", "elite": "skull", "unknown": "circle-help", "rest": "flame-kindling", "boss": "crown"}
+const KIND_ICON := {"combat": "swords", "elite": "skull", "unknown": "circle-help", "rest": "flame-kindling",
+	"boss": "skull-crossbones"}
+## The boss's mark is bigger than the other kinds' (owner, 9 Dec 2026: "For the boss use a bigger skull and crossbones
+## icon"; the crown also means Power and floor progress): its room badge, the icon's share of a badge (the others
+## KIND_ICON_K), the legend's glyph inside the usual circle, the hovered preview's icon and the floor track's end mark.
+const BOSS_BADGE := 48.0
+const KIND_ICON_K := 0.5
+const BOSS_ICON_K := 0.68
+const BOSS_LEGEND_ICON_K := 0.74
+const PREVIEW_ICON := 14.0
+const BOSS_PREVIEW_ICON := 20.0
+const TRACK_BOSS_ICON := 20.0
 const KIND_NAME := {"combat": "Combat", "elite": "Elite", "unknown": "Unknown", "rest": "Rest", "boss": "Boss"}
 const KIND_COL := {"combat": Color("e6c886"), "elite": Color("e0605a"), "unknown": Color("c9a6f5"), "rest": Color("f0a85a"), "boss": Color("e0605a")}
+## The ? mark of a ? room once entered: greyed and dimmed with its charred card.
+const CHARRED_MARK := Color(0.5, 0.48, 0.47, 0.55)
 ## Seconds: the marker's walk, the burn, a passed room's fade.
 const WALK_S := 0.7
 const BURN_S := 1.6
@@ -189,6 +208,9 @@ func _build() -> void:
 		rooms[int(r["id"])] = node
 	marker = MapMarker.new(PlayerProfile.avatar())
 	marker.name = "PlayerMarker"
+	# Drawn after every room, a hovered one too (owner, 9 Dec 2026, batch 4: a hovered card must not cover the marker).
+	# A hovered room rises over its neighbours by tree order inside PinnedNodes (MapRoom.set_hover), never by z_index,
+	# which would also lift it over the marker and the HUD.
 	layer.add_child(marker)
 	marker.position = marker_spot(run.position)
 	stage.add_child(_candle_grade())
@@ -247,7 +269,7 @@ static func room_rect(kind: String, c: Vector2) -> Rect2:
 		"rest":
 			return Rect2(c - Vector2(TOKEN, TOKEN) / 2.0, Vector2(TOKEN, TOKEN))
 		"boss":
-			return Rect2(c - BOSS_CARD / 2.0, BOSS_CARD + Vector2(0, BADGE / 2.0))
+			return Rect2(c - BOSS_CARD / 2.0, BOSS_CARD + Vector2(0, BOSS_BADGE / 2.0))
 	# A card tilted 5 degrees about its centre reaches out about 6 px each side, 4 px up and down.
 	return Rect2(c - CARD / 2.0 - Vector2(6, 4), CARD + Vector2(12, 8 + BADGE / 2.0))
 
@@ -302,14 +324,12 @@ func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 		art.material = mat
 		tilt.add_child(art)
 		node.card = art
-		var q := Gilt.heading("?", 54, Color("f3dda4"), 0.0, false)
+		# The "?" sits on the card back's medallion, centred by its ink (owner, 9 Dec 2026, batch 4: "looks strange and
+		# misaligned"): UnknownGlyph, not a Label (a Label centres the font's line box, and its offset shadow glow drew
+		# lopsided).
+		var q := UnknownGlyph.new()
 		q.name = "UnknownGlyph"
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		q.size = Vector2(sz.x, 70)
-		q.position = Vector2(0, (sz.y - 70.0) / 2.0)
-		q.add_theme_color_override("font_shadow_color", Color("b98af0"))
-		q.add_theme_constant_override("shadow_outline_size", 10)
+		q.size = sz
 		art.add_child(q)
 	else:
 		var big: Vector2 = CardWidget.SIZES["big"]
@@ -332,9 +352,10 @@ func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 	frame.outline = kind == "unknown"
 	tilt.add_child(frame)
 	node.frame = frame
-	var b := Badge.new(String(KIND_ICON[kind]), KIND_COL[kind], BADGE)
+	var bpx := BOSS_BADGE if kind == "boss" else BADGE
+	var b := Badge.new(String(KIND_ICON[kind]), KIND_COL[kind], bpx, BOSS_ICON_K if kind == "boss" else KIND_ICON_K)
 	b.name = "NodeBadge"
-	b.position = Vector2(sz.x / 2.0 - BADGE / 2.0, sz.y - BADGE / 2.0)
+	b.position = Vector2(sz.x / 2.0 - bpx / 2.0, sz.y - bpx / 2.0)
 	tilt.add_child(b)
 
 
@@ -372,7 +393,7 @@ func _hud() -> void:
 	# Owner, 9 Dec 2026 (second round): the health is the current number alone, gold has the coin, and the cog
 	# sits in the same pill, so the three make one row.
 	stats.add_child(StatPill.new("heart", str(run.hp), "HP", Color("e0605a")))
-	stats.add_child(StatPill.new("coins", str(run.gold), "Gold", Gilt.GOLD_L))
+	stats.add_child(StatPill.new("coins", GemBank.text(run.gold), "Gold", Gilt.GOLD_L))
 	# The main menu's top-right cog (owner, 9 Dec 2026), opening this map's own menu.
 	var cog_pill := PanelContainer.new()
 	cog_pill.name = "CogPill"
@@ -414,10 +435,11 @@ func _legend() -> Control:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(v)
 	v.add_child(Gilt.eyebrow("LEGEND", 11, Gilt.GOLD, 4.0))
-	for k in ["combat", "elite", "unknown", "rest", "boss"]:
+	# Owner, 9 Dec 2026, batch 4: Elite sits just before Boss.
+	for k in ["combat", "unknown", "rest", "elite", "boss"]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
-		h.add_child(Badge.new(KIND_ICON[k], KIND_COL[k], 26.0))
+		h.add_child(Badge.new(KIND_ICON[k], KIND_COL[k], 26.0, BOSS_LEGEND_ICON_K if k == "boss" else KIND_ICON_K))
 		var l := Gilt.body(String(KIND_NAME[k]), 15, Gilt.PARCH)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(l)
@@ -425,15 +447,15 @@ func _legend() -> Control:
 	return p
 
 
-## The map's menu (the cog's dropdown): the run's seed (a line, not a choice), Main menu and Abandon campaign. A
-## second press of the cog closes it.
+## The map's menu (the cog's dropdown): the run's seed (a line, not a choice), Main menu, Quit and Abandon campaign. A
+## second press of the cog closes it. The rows wear the in-game menu's consequence colours: Main menu and Quit keep
+## the run (it is saved), so they are plain; Abandon campaign ends it, so it is red (owner, 9 Dec 2026, batch 4).
 func _open_menu(from: Control) -> GiltDropdown:
 	for c in get_children():
 		if c is GiltDropdown and (c as GiltDropdown).is_open():
 			(c as GiltDropdown).close()
 			return null
-	var dd := GiltDropdown.new([[CampaignRun.pretty_code(run.seed_code), "seed", "shuffle", "plain"],
-		["Main menu", "leave", "log-out"], ["Abandon campaign", "abandon", "flag"]])
+	var dd := GiltDropdown.new(menu_items(run.seed_code))
 	dd.name = "MapMenu"
 	# "Abandon campaign" is longer than the dropdown's usual width: this menu is a little wider.
 	dd.panel.size.x = MENU_W
@@ -442,35 +464,26 @@ func _open_menu(from: Control) -> GiltDropdown:
 	dd.chosen.connect(func(id: String):
 		if id == "leave":
 			leave_requested.emit()
+		elif id == "quit":
+			quit_requested.emit()
 		elif id == "abandon":
 			abandon_requested.emit())
 	dd.open_at(self, from.get_global_rect(), from)
 	return dd
 
 
-## The run's deck in a modal (each copy, with its upgrades).
+## The map menu's rows for a run of seed code `code` (GiltDropdown items): the seed (a line), Main menu, Quit and
+## Abandon campaign (red); the icons of the in-game menu's Return to menu, Quit to desktop and Abandon campaign.
+static func menu_items(code: String) -> Array:
+	return [[CampaignRun.pretty_code(code), "seed", "shuffle", "plain"], ["Main menu", "leave", "log-out"],
+		["Quit", "quit", "x"], ["Abandon campaign", "abandon", "flag", "danger"]]
+
+
+## The run's deck in a modal (each copy, with its upgrades): the shared deck layout (DeckView, as the series' View
+## deck; design review M13, owner 9 Dec 2026, batch 4).
 func show_deck() -> GiltModal:
-	var m := GiltModal.new("Deck · %d" % run.deck.size(), "Your deck", Vector2(980, 720))
-	m.name = "DeckModal"
-	m.scrim_closes = true
-	var sc := SmoothScroll.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var flow := HFlowContainer.new()
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 12)
-	flow.add_theme_constant_override("v_separation", 12)
-	sc.add_child(flow)
-	m.body.add_child(sc)
-	for i in run.deck.size():
-		var id := int(run.deck[i])
-		var ups: Array = run.upgrades[i] if i < run.upgrades.size() else []
-		var c := Series.card_summary(id)
-		var cw := CardWidget.new().setup(GameRewardPanels.card_view(c, ups), "big")
-		GameUi.resize_card(cw, Vector2(150, 225))
-		flow.add_child(cw)
-	m.open(self)
-	return m
+	return DeckView.open_modal(self, DeckView.run_cards(run.deck, run.upgrades), "Your deck", "Deck · %d" % run.deck.size(),
+		Vector2(980, 720))
 
 
 # ---------------------------------------------------------------- panning
@@ -571,6 +584,8 @@ func _on_room_hovered(id: int, on: bool) -> void:
 		preview.visible = false
 		return
 	(preview as EncounterPreview).show_room(run, id)
+	# Its foot on the Deck button's line and its right edge on the HUD's, whatever its size.
+	preview.position = Vector2(PREVIEW_RIGHT - preview.size.x, PREVIEW_FOOT - preview.size.y)
 	preview.visible = true
 
 
@@ -648,7 +663,8 @@ class MapRoom extends Control:
 		if _hover == on:
 			return
 		_hover = on
-		z_index = 1 if on else 0
+		if on and get_parent() != null:
+			get_parent().move_child(self, -1)   # over its neighbours; still under the marker (drawn after PinnedNodes)
 		hovered.emit(id, on)
 		if _hover_tw != null:
 			_hover_tw.kill()
@@ -673,12 +689,19 @@ class MapRoom extends Control:
 		var mat := (card as CanvasItem).material as ShaderMaterial if card != null else null
 		if mat != null:
 			mat.set_shader_parameter("char_amt", 1.0 if visited else 0.0)
+		var glyph := _glyph()
+		if glyph != null:
+			glyph.modulate = CampaignMapScreen.CHARRED_MARK if visited else Color.WHITE
 		modulate = Color(1, 1, 1, 0.38) if passed else Color.WHITE
 		if frame != null:
 			frame.ticked = visited
 			frame.queue_redraw()
 		set_process(reachable and not UIStyle.reduce_motion)
 		queue_redraw()
+
+	## The ? room's mark (null for the other rooms).
+	func _glyph() -> Control:
+		return card.get_node_or_null("UnknownGlyph") as Control if card != null else null
 
 	## The room just done catches fire and is left charred grey (`secs`), with a few embers.
 	func burn(secs: float) -> void:
@@ -708,6 +731,9 @@ class MapRoom extends Control:
 		var tw := create_tween()
 		tw.tween_method(func(v): mat.set_shader_parameter("burn", v), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_method(func(v): mat.set_shader_parameter("char_amt", v), 0.0, 1.0, secs * 0.6).set_delay(secs * 0.55)
+		var glyph := _glyph()
+		if glyph != null:   # the ? room's mark greys with its card
+			tw.parallel().tween_property(glyph, "modulate", CampaignMapScreen.CHARRED_MARK, secs * 0.6).set_delay(secs * 0.55)
 		tw.tween_callback(func():
 			embers.emitting = false
 			mat.set_shader_parameter("burn", 0.0)
@@ -770,6 +796,70 @@ class MapRoom extends Control:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## The ? room's mark (owner, 9 Dec 2026, batch 4): a soft violet halo and the Cinzel "?" in pale gold with a thin dark
+## outline, both centred on the card back's medallion (MEDALLION, a share of the card), the glyph by its ink bounds
+## (ink_rect), so it sits exactly in the middle whatever the font's line metrics.
+class UnknownGlyph extends Control:
+	## The medallion's centre on the card back art (unknown_back.webp, 512 x 768: the star's centre at 256, 370).
+	const MEDALLION := Vector2(0.5, 370.0 / 768.0)
+	## The glyph's size against the card's width, its colours and outline, and the halo's radius against the width.
+	const GLYPH_K := 0.6
+	const FILL := Color("f3dda4")
+	const EDGE := Color("1a0f24")
+	const EDGE_PX := 4
+	const HALO := Color("b98af0")
+	const HALO_K := 0.42
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## Where the mark is centred, in this control (the medallion of a card of this size).
+	func centre() -> Vector2:
+		return size * MEDALLION
+
+	## The glyph's font size.
+	func glyph_px() -> int:
+		return int(round(size.x * GLYPH_K))
+
+	## The ink rect of character `ch` of `font` at `px`, from its pen position on the baseline (y down); the advance
+	## box (a font's line box) when the font has no outline data.
+	static func ink_rect(font: Font, ch: String, px: int) -> Rect2:
+		var ts := TextServerManager.get_primary_interface()
+		for rid in font.get_rids():
+			var g := ts.font_get_glyph_index(rid, px, ch.unicode_at(0), 0)
+			if g == 0:
+				continue
+			var pts: PackedVector3Array = ts.font_get_glyph_contours(rid, px, g).get("points", PackedVector3Array())
+			if pts.is_empty():
+				continue
+			var lo := Vector2(INF, INF)
+			var hi := Vector2(-INF, -INF)
+			for p in pts:
+				lo = lo.min(Vector2(p.x, p.y))
+				hi = hi.max(Vector2(p.x, p.y))
+			return Rect2(lo, hi - lo)
+		var adv := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+		return Rect2(Vector2(0, -font.get_ascent(px)), adv)
+
+	## The pen position that centres the glyph's ink on centre().
+	func pen() -> Vector2:
+		var ink := ink_rect(Gilt.heading_font(0.0), "?", glyph_px())
+		return (centre() - ink.get_center()).round()
+
+	func _draw() -> void:
+		var c := centre()
+		var r := size.x * HALO_K
+		# The halo: soft rings fading out, so the medallion glows violet under the mark.
+		for k in 8:
+			var t := float(k) / 7.0
+			draw_circle(c, r * (1.0 - t * 0.75), Color(HALO, 0.05 + 0.05 * t), true, -1.0, true)
+		var font := Gilt.heading_font(0.0)
+		var ch := "?".unicode_at(0)
+		var at := pen()
+		font.draw_char_outline(get_canvas_item(), at, ch, glyph_px(), EDGE_PX, EDGE)
+		font.draw_char(get_canvas_item(), at, ch, glyph_px(), FILL)
+
+
 ## A pinned card's frame over its art (design "Pinned Card"): the gold outline (red for an elite, violet for a ?
 ## room), the fine inner trim, the brass pin at the top and, once entered, the tick (design "Visited Mark").
 class CardFrame extends Control:
@@ -799,7 +889,8 @@ class CardFrame extends Control:
 			draw_circle(pin - Vector2(1.5, 1.5) * (1.0 - t), 7.5 * (1.0 - t * 0.85), Color("5a3a16").lerp(Color("fff1c8"), t), true, -1.0, true)
 		draw_arc(pin, 7.5, 0.0, TAU, 24, Color("2a1c0c"), 0.8, true)
 		if ticked:
-			var c := Vector2(size.x - 2.0, 2.0)
+			# On the card's top-right corner, clear of the pin and of the player's marker above it (design review 1, m18).
+			var c := Vector2(size.x + 6.0, 2.0)
 			draw_circle(c, 13.0, Color("2a1f12"), true, -1.0, true)
 			draw_arc(c, 12.5, 0.0, TAU, 32, Color("c9a15e"), 1.0, true)
 			var ic := Gilt.icon("check")
@@ -811,10 +902,13 @@ class CardFrame extends Control:
 class Badge extends Control:
 	var icon_name := ""
 	var col := Color.WHITE
+	## The icon's size as a share of the badge's diameter.
+	var icon_k := 0.5
 
-	func _init(p_icon: String, p_col: Color, px: float) -> void:
+	func _init(p_icon: String, p_col: Color, px: float, p_icon_k: float = 0.5) -> void:
 		icon_name = p_icon
 		col = p_col
+		icon_k = p_icon_k
 		custom_minimum_size = Vector2(px, px)
 		size = Vector2(px, px)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -826,7 +920,7 @@ class Badge extends Control:
 		draw_arc(cc, r - 0.5, 0.0, TAU, 40, col, 1.0, true)
 		var ic := Gilt.icon(icon_name)
 		if ic != null:
-			var s := r
+			var s := r * 2.0 * icon_k
 			draw_texture_rect(ic, Rect2(cc - Vector2(s, s) / 2.0, Vector2(s, s)), false, col)
 
 
@@ -966,7 +1060,7 @@ class StatPill extends PanelContainer:
 
 
 ## The floor track under the title (design "Floor Track"): a diamond per floor, the current one larger, the floors
-## passed gold, the rest dim; a crown for the boss.
+## passed gold, the rest dim; the boss's skull and crossbones at the end.
 class FloorTrack extends Control:
 	var floors := 12
 	var at := 0
@@ -982,34 +1076,40 @@ class FloorTrack extends Control:
 		var x := (size.x - w) / 2.0
 		var y := size.y / 2.0
 		# A dark pill behind the diamonds, so they read over the parchment.
-		GiltDraw.box(self, Rect2(Vector2(x - 14.0, y - 13.0), Vector2(w + 26.0, 26.0)), Color("100d0bdd"), Color("c9a15e66"), 13.0)
+		var mark := CampaignMapScreen.TRACK_BOSS_ICON
+		GiltDraw.box(self, Rect2(Vector2(x - 17.0, y - 13.0), Vector2(w + 17.0 + mark - 2.0, 26.0)), Color("100d0bdd"),
+			Color("c9a15e66"), 13.0)
 		for i in floors:
 			var f := i + 1
 			var big := f == at
 			var px := 11.0 if big else 7.0
 			GiltDraw.diamond(self, Vector2(x + step * i + 4.0, y), px, -1.0, 1.0 if f <= at else 0.35)
-		var ic := Gilt.icon("crown")
+		var ic := Gilt.icon(String(CampaignMapScreen.KIND_ICON["boss"]))
 		if ic != null:
-			draw_texture_rect(ic, Rect2(Vector2(x + step * floors + 2.0, y - 7.0), Vector2(14, 14)), false, Color("e0605a"))
+			draw_texture_rect(ic, Rect2(Vector2(x + step * floors + 1.0, y - mark / 2.0), Vector2(mark, mark)), false,
+				CampaignMapScreen.KIND_COL["boss"])
 
 
-## The preview of a hovered room (design "Encounter Preview"): its kind, name, a line about it and its rewards.
+## The preview of a hovered room (design "Encounter Preview"): its kind, name and rewards. No line about the room
+## (design review 1, m17, 9 Dec 2026: the reward chips show it; show, don't tell).
 class EncounterPreview extends PanelContainer:
+	## The panel's width and inner margin.
+	const WIDTH := 300.0
+	const PAD := 18.0
 	var _kind: Label
 	var _title: Label
-	var _desc: Label
 	var _chips: HBoxContainer
 	var _icon: TextureRect
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(300, 0)
+		custom_minimum_size = Vector2(WIDTH, 0)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color("100d0bf5")
 		sb.border_color = Color("c9a6f5")
 		sb.set_border_width_all(1)
 		sb.set_corner_radius_all(4)
-		sb.set_content_margin_all(18)
+		sb.set_content_margin_all(PAD)
 		sb.shadow_color = Color(0, 0, 0, 0.8)
 		sb.shadow_size = 14
 		add_theme_stylebox_override("panel", sb)
@@ -1020,15 +1120,16 @@ class EncounterPreview extends PanelContainer:
 		var top := HBoxContainer.new()
 		top.add_theme_constant_override("separation", 8)
 		_icon = Gilt.icon_rect("sparkles", 14.0, Color("c9a6f5"))
+		_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		top.add_child(_icon)
 		_kind = Gilt.eyebrow("UNKNOWN", 12, Color("c9a6f5"), 4.0)
 		top.add_child(_kind)
 		v.add_child(top)
 		_title = Gilt.heading("", 20, Gilt.IVORY, 2.0, true)
+		# A long deck name wraps inside the panel's width (the panel never grows past the screen's edge).
+		_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_title.custom_minimum_size.x = WIDTH - PAD * 2.0
 		v.add_child(_title)
-		_desc = Gilt.body("", 14, Gilt.PARCH, true)
-		_desc.custom_minimum_size.x = 264
-		v.add_child(_desc)
 		v.add_child(GiltSection.new("Rewards", 11))
 		_chips = HBoxContainer.new()
 		_chips.add_theme_constant_override("separation", 8)
@@ -1040,26 +1141,24 @@ class EncounterPreview extends PanelContainer:
 		var col: Color = CampaignMapScreen.KIND_COL[kind]
 		(get_theme_stylebox("panel") as StyleBoxFlat).border_color = col
 		_icon.texture = Gilt.icon(String(CampaignMapScreen.KIND_ICON[kind]))
+		var ipx: float = CampaignMapScreen.BOSS_PREVIEW_ICON if kind == "boss" else CampaignMapScreen.PREVIEW_ICON
+		_icon.custom_minimum_size = Vector2(ipx, ipx)
 		_icon.modulate = col
 		_kind.text = String(CampaignMapScreen.KIND_NAME[kind]).to_upper()
 		_kind.add_theme_color_override("font_color", col)
-		var starters := Series.load_starters()
 		match kind:
 			"combat", "elite", "boss":
-				_title.text = String(starters[clampi(int(r["deck"]), 0, starters.size() - 1)]["name"])
-				_desc.text = {"combat": "A fight for gold and a card from their deck.",
-					"elite": "A hard fight. Twice the gold.", "boss": "The end of the road."}[kind]
+				_title.text = run.enemy_name(id)
 			"rest":
 				_title.text = "A Quiet Camp"
-				_desc.text = "Rest by the fire and mend your deck."
 			_:
 				_title.text = "A Strange Altar"
-				_desc.text = "Something waits in the ruins."
 		for c in _chips.get_children():
+			_chips.remove_child(c)   # out of the row at once, so the panel's size counts only the new chips
 			c.queue_free()
 		var gold := int((run.cfg.get("gold", {}) as Dictionary).get(kind, 0))
 		if gold > 0:
-			_chips.add_child(_chip("coins", str(gold)))
+			_chips.add_child(_chip("coins", GemBank.text(gold)))
 		match kind:
 			"combat", "elite":
 				_chips.add_child(_chip("layers", "A card"))

@@ -19,7 +19,10 @@ extends RefCounted
 ##   - a local part (the [profile] section, or decks.json) that is missing gets the cloud part (a new install);
 ##   - a local part that exists is kept and pushed over the cloud one (local always wins);
 ##   - decks saved during this run before the pull answered are merged with the cloud decks (local wins by name);
-##   - an unreadable local decks.json is set aside as decks.json.corrupt, then restored from the cloud.
+##   - an unreadable local decks.json is set aside as decks.json.corrupt, then restored from the cloud;
+##   - the gem total (GemBank, owner 9 Dec 2026 batch 4) missing locally gets the cloud total; when both exist the
+##     larger one is kept (gems can only be earned so far, so the larger total is the one that has seen more games;
+##     revisit once gems can be spent) and pushed if it is the local one.
 ## The local files are the queue: nothing is lost offline, and the next run (or the next backoff step) pushes
 ## whatever still differs. Offline, 408, 429 and 5xx back off exponentially with jitter; three refusals in a row
 ## (for example before the rules are deployed) stop the cloud copy for this run. A cloud document written by a
@@ -36,6 +39,11 @@ const DECK_CARDS_MAX := 200
 ## The document's fields, all required (firebase/firestore.rules validProfile).
 const FIELDS := ["schema", "uid", "env", "build", "display_name", "icon", "has_profile", "steam_hash",
 	"steam_link", "has_decks", "deck_count", "decks_enc", "decks", "saved_at", "updated_at"]
+## Optional fields (rules profileOptional): written only when there is something to back up, so documents of
+## builds before them stay valid and read back as "none". gems: the gem total (GemBank).
+const OPTIONAL_FIELDS := ["gems"]
+## Rules cap of the gem total.
+const GEMS_MAX := 1000000000
 
 var transport                        # TelemetryHttp or a test fake (send(req, cb))
 var auth: TelemetryAuth
@@ -45,7 +53,7 @@ var env: String
 var build: String
 ## The salted Steam-ID hash telemetry already uses ("" without Steam); stored flagged "unverified".
 var steam_hash_provider: Callable = func() -> String: return ""
-## Called with the parts restored from the cloud (["profile"], ["decks"] or both) so screens can refresh.
+## Called with the parts restored from the cloud (any of "profile", "decks", "gems") so screens can refresh.
 var restored_cb: Callable = func(_parts: Array) -> void: pass
 ## Bounded developer diagnostics sink (Telemetry._diag).
 var diag: Callable = func(_text: String) -> void: pass
@@ -73,7 +81,7 @@ var _dirty_at := 0
 var _snap: Dictionary = {}
 var _snap_rev := -2
 ## Counters for the developer tool and tests.
-var stats := {"pulls": 0, "pushes": 0, "restored_profile": 0, "restored_decks": 0, "merged_decks": 0,
+var stats := {"pulls": 0, "pushes": 0, "restored_profile": 0, "restored_decks": 0, "merged_decks": 0, "restored_gems": 0,
 	"transient": 0, "refused": 0}
 
 
@@ -122,9 +130,9 @@ func tick() -> void:
 		_start(_push)
 
 
-## Local saves so far (PlayerProfile.save and DeckStore writes bump these).
+## Local saves so far (PlayerProfile.save, DeckStore writes and GemBank changes bump these).
 static func _rev() -> int:
-	return DeckStore.revision + PlayerProfile.revision
+	return DeckStore.revision + PlayerProfile.revision + GemBank.revision
 
 
 func _start(step: Callable) -> void:
@@ -171,19 +179,35 @@ static func read_local_decks() -> Dictionary:
 	return {"state": "ok", "list": canonical_decks(DeckStore.list())}
 
 
-## The state to upload: {profile: {has, name, icon}, decks: {has, list}}. An unreadable local decks file
-## carries the cloud decks over unchanged, so it never wipes the backup.
+## The gem total as saved locally: {has, n}. `has` is false until a total was ever saved (a new install).
+static func read_local_gems() -> Dictionary:
+	GemBank.reset_cache()   # the file is the truth (a restore or another writer may have changed it)
+	return {"has": GemBank.has_saved(), "n": clean_gems(GemBank.total())}
+
+
+## The state to upload: {profile: {has, name, icon}, decks: {has, list}, gems: {has, n}}. An unreadable local decks
+## file carries the cloud decks over unchanged, so it never wipes the backup.
 static func local_state(cloud_state: Dictionary = {}) -> Dictionary:
 	var ld := read_local_decks()
 	var decks := {"has": ld["state"] == "ok", "list": ld["list"]}
 	if ld["state"] == "corrupt" and cloud_state.has("decks"):
 		decks = cloud_state["decks"].duplicate(true)
-	return {"profile": read_local_profile(), "decks": decks}
+	return {"profile": read_local_profile(), "decks": decks, "gems": read_local_gems()}
 
 
 ## The state of an install with nothing saved (and of a cloud document that does not exist).
 static func empty_state() -> Dictionary:
-	return {"profile": {"has": false, "name": "", "icon": ""}, "decks": {"has": false, "list": []}}
+	return {"profile": {"has": false, "name": "", "icon": ""}, "decks": {"has": false, "list": []},
+		"gems": {"has": false, "n": 0}}
+
+
+## A gem total as stored: a whole number from 0 to GEMS_MAX (anything else is 0).
+static func clean_gems(v: Variant) -> int:
+	if v is String and String(v).is_valid_int():
+		v = int(v)
+	if not (v is int or v is float):
+		return 0
+	return clampi(int(v), 0, GEMS_MAX)
 
 
 ## A stable signature of a state (sorted-key JSON, then SHA-256).
@@ -263,7 +287,7 @@ func build_fields(state: Dictionary, uid: String) -> Dictionary:
 	var h := String(steam_hash_provider.call())
 	if RegEx.create_from_string("^[0-9a-f]{32}$").search(h) == null:
 		h = ""
-	return {"schema": {"integerValue": str(SCHEMA)}, "uid": {"stringValue": uid}, "env": {"stringValue": env},
+	var fields := {"schema": {"integerValue": str(SCHEMA)}, "uid": {"stringValue": uid}, "env": {"stringValue": env},
 		"build": {"stringValue": build.left(48)}, "display_name": {"stringValue": String(state["profile"]["name"])},
 		"icon": {"stringValue": String(state["profile"]["icon"])},
 		"has_profile": {"booleanValue": bool(state["profile"]["has"])},
@@ -272,6 +296,10 @@ func build_fields(state: Dictionary, uid: String) -> Dictionary:
 		"deck_count": {"integerValue": str((state["decks"]["list"] as Array).size())},
 		"decks_enc": {"stringValue": enc["enc"]}, "decks": {"stringValue": enc["body"]},
 		"saved_at": {"integerValue": str(int(now_ms.call()))}}
+	var gems: Dictionary = state.get("gems", {})
+	if bool(gems.get("has", false)):
+		fields["gems"] = {"integerValue": str(clean_gems(gems.get("n", 0)))}
+	return fields
 
 
 ## The state held by a Firestore REST document, with "_schema"; {} when it is unreadable.
@@ -293,6 +321,8 @@ static func decode_doc(doc: Variant) -> Dictionary:
 		if not (parsed is Array):
 			return {}
 		state["decks"] = {"has": true, "list": canonical_decks(parsed)}
+	if f.get("gems") is Dictionary:
+		state["gems"] = {"has": true, "n": clean_gems(_val(f, "gems", "integerValue", "0"))}
 	state["_schema"] = schema
 	return state
 
@@ -375,6 +405,14 @@ func restore(state: Dictionary, boot_decks: String) -> Array:
 				write_local_decks(merged)
 				stats["merged_decks"] += 1
 				out.append("decks")
+	var g: Dictionary = state.get("gems", {"has": false, "n": 0})
+	if bool(g.get("has", false)):
+		var lg := read_local_gems()
+		if not lg["has"] or int(g["n"]) > int(lg["n"]):
+			# Missing here (a new install), or smaller than the backup: the larger total is kept.
+			GemBank.set_total(int(g["n"]))
+			stats["restored_gems"] += 1
+			out.append("gems")
 	return out
 
 

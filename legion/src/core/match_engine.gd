@@ -134,7 +134,7 @@ func _start_turn(p: int) -> void:
 	# Display-only bookkeeping (F02-06): the turn's starting allowance and the most AP held.
 	players[p]["ap_start"] = players[p]["ap"]
 	players[p]["ap_peak"] = players[p]["ap"]
-	add_log("%s's AP is set to %d%s." % [pname(p), players[p]["ap"], (" (" + ", ".join(notes) + ")") if notes else ""])
+	add_log("%s AP is set to %d%s." % [possessive(pname(p)), players[p]["ap"], (" (" + ", ".join(notes) + ")") if notes else ""])
 	# Options (2026-10-18) draws with the start-of-turn effects below, not as part of this draw.
 	draw_cards(p, BASE_DRAW)
 	# Medic heals at the start of its controller's turn, then decrements.
@@ -348,7 +348,7 @@ func _return_power(u: int) -> void:
 	inst["ctl"] = owner
 	inst["slot"] = home
 	players[owner]["powers"][home] = u
-	add_log("%s returns to %s's control." % [name_of(u), pname(owner)])
+	add_log("%s returns to %s control." % [name_of(u), possessive(pname(owner))])
 	add_fx({"k": "control", "from": from, "to": fx_pos(u), "p": owner, "id": d(u)["id"], "back": true, "dest": "power"})
 
 
@@ -372,7 +372,7 @@ func _return_control(u: int) -> void:
 	inst["ctl"] = owner
 	inst["slot"] = home
 	players[owner]["units"][home] = u
-	add_log("%s returns to %s's control." % [name_of(u), pname(owner)])
+	add_log("%s returns to %s control." % [name_of(u), possessive(pname(owner))])
 	add_fx({"k": "control", "from": from, "to": fx_pos(u), "p": owner, "id": d(u)["id"], "back": true, "dest": "unit"})
 
 
@@ -1006,7 +1006,7 @@ func _op_pay(f: Dictionary, op: Dictionary) -> int:
 	var wins := []
 	for pw in discounters:
 		wins.append({"op": "window", "event": {"name": "activate", "player": f["ctl"], "card": pw,
-			"text": "%s's %s lowers a cost" % [pname(f["ctl"]), name_of(pw)]}})
+			"text": "%s %s lowers a cost" % [possessive(pname(f["ctl"])), name_of(pw)]}})
 	if not wins.is_empty():
 		_splice(f, wins)
 	return R.CONT

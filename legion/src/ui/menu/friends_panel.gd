@@ -7,10 +7,17 @@ extends GiltPanel
 ## hosting a lobby has a lit green row and a JOIN button (SteamBridge.join_friend). The header shows how
 ## many friends are online of all of them ("3 of 14"). With nobody online the list is an empty state.
 ## The list follows Steam while shown (SteamBridge.on_friends_changed).
+## Owner, 9 Dec 2026, batch 4 (design review N4): the head is the page panels' centred Cinzel title, "Friends"
+## (as "New series" and "Lobby"; the count, when there are friends, at its right), and with nobody online the
+## panel shrinks to the empty state (the icon and "No friends online"), its top kept.
 ##
 ##   var p := FriendsPanel.new(func(f): SteamBridge.join_friend(f))
 
 const RECT := Rect2(530, 228, 540, 620)
+## The empty state's height (the ring and its line, centred in it).
+const EMPTY_H := 190.0
+## The head's side slots (the count at the right; the same width at the left keeps the title centred).
+const HEAD_SIDE := 80.0
 const ROW_H := 68.0
 const ROW_GAP := 14.0
 const AVATAR := 44.0
@@ -45,12 +52,20 @@ func _init(on_join: Callable) -> void:
 	add_child(v)
 	var head := HBoxContainer.new()
 	head.name = "Head"
-	var t := Gilt.eyebrow("FRIENDS ONLINE", 13, Gilt.GOLD, 4.0)
+	var lead := Control.new()
+	lead.custom_minimum_size.x = HEAD_SIDE
+	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(lead)
+	var t := Gilt.heading("Friends", 30, Gilt.IVORY, 3.0)
 	t.name = "HeadTitle"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
 	count_label = Gilt.eyebrow("", 13, Gilt.DIM, 1.0)
 	count_label.name = "Count"
+	count_label.custom_minimum_size.x = HEAD_SIDE
+	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	count_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(count_label)
 	v.add_child(head)
 	_scroll = ScrollArea.new()
@@ -69,6 +84,7 @@ func _init(on_join: Callable) -> void:
 
 func _enter_tree() -> void:
 	SteamBridge.on_friends_changed(_refresh_cb)
+	refresh.call_deferred()   # in the tree the head and empty state measure with the game's theme (N4 sizing)
 
 
 func _exit_tree() -> void:
@@ -84,8 +100,8 @@ static func online_of(all: Array) -> Array:
 func refresh() -> void:
 	var all := SteamBridge.friends()
 	shown = FriendsPanel.online_of(all)
-	count_label.text = "%d of %d" % [shown.size(), all.size()]
-	count_label.visible = not all.is_empty()
+	# The count's slot stays (empty text) so the title keeps the centre.
+	count_label.text = "%d of %d" % [shown.size(), all.size()] if not all.is_empty() else ""
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
@@ -96,6 +112,11 @@ func refresh() -> void:
 		rows.append(r)
 	_scroll.visible = not shown.is_empty()
 	empty.visible = shown.is_empty()
+	# The list keeps the design's height; the empty state, its own (N4).
+	custom_minimum_size = Vector2(RECT.size.x, 0)
+	var h := RECT.size.y if not shown.is_empty() else ceilf(get_combined_minimum_size().y)
+	custom_minimum_size = Vector2(RECT.size.x, h)
+	size = custom_minimum_size
 
 
 ## The empty list: a dim ring with the friends icon and one short line.
@@ -122,10 +143,7 @@ func _empty_state() -> Control:
 	l.name = "EmptyText"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(l)
-	var pad := Control.new()
-	pad.custom_minimum_size = Vector2(0, 40)
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(pad)
+	box.custom_minimum_size.y = EMPTY_H
 	return box
 
 

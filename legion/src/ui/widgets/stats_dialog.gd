@@ -9,10 +9,12 @@ extends Control
 ##                     units summoned (one row each, alternate rows shaded)
 ##   TIME              time in duels, average duel, average turn
 ##   CARDS             the most played, best and most drafted cards, each with its art
-## A fact the record lacks is simply not shown. The footer's sync line (cloud icon) says where the
-## record lives (StatsSync.describe()); the eyebrow names the source. The values count up on open
-## (reduce motion: shown at once) and the panel refreshes in place when a cloud copy merges in.
-## Close, the close button and Esc close it (`close_requested`; standalone, open() wires it to close()).
+## A fact the record lacks is simply not shown. The values count up on open (reduce motion: shown at once) and
+## the panel refreshes in place when a cloud copy merges in. The close button and Esc close it
+## (`close_requested`; standalone, open() wires it to close()).
+## Owner, 9 Dec 2026, batch 4 (design review M5, m7, m8): titled "Statistics" with no kicker, no footer (no
+## Close, no sync line: the × closes it), and an empty record shows only the trophy and "No duels yet" in a
+## panel sized to them (EMPTY_H).
 ## Built on a MenuLeaf (`leaf`) at the design rect.
 
 ## Close, the close button or Esc was pressed.
@@ -29,6 +31,8 @@ const CARD_FACTS := ["Most played card", "Your best card", "Most drafted card"]
 ## Design rect (620, 150, 920 x 700); the panel grows about its centre to fit a full record.
 const RECT := Rect2(620, 150, 920, 700)
 const MAX_H := 940.0
+## The panel's height while the record is empty (the trophy and "No duels yet").
+const EMPTY_H := 380.0
 const TILE_H := 128.0
 ## Values that count up on open: a plain count, a percentage, "n turns" / "n damage", "w - l" and
 ## "a of b". Anything else (times, card and deck names) appears as it is.
@@ -41,10 +45,7 @@ var _intro: Array = []
 ## Facts passed in by the caller (tests, shots): never replaced by the stored record.
 var _fixed := false
 var _content: VBoxContainer
-var _sync_icon: TextureRect
-var _sync_label: Label
 var _seen_rev := -1
-var _seen_state := ""
 var _poll := 0.0
 
 
@@ -102,22 +103,9 @@ func _process(delta: float) -> void:
 	if _poll < 0.5:
 		return
 	_poll = 0.0
-	var info := StatsSync.describe()
-	if String(info["state"]) + sync_text(info) != _seen_state:
-		_apply_sync(info)
 	if not _fixed and PlayerStats.revision != _seen_rev:
 		_seen_rev = PlayerStats.revision
 		_fill(PlayerStats.facts())
-
-
-func _apply_sync(info: Dictionary) -> void:
-	_seen_state = String(info["state"]) + sync_text(info)
-	_sync_label.text = sync_text(info)
-	var st := String(info["state"])
-	var ok := st == "synced"
-	_sync_icon.texture = Gilt.icon("cloud-check" if ok else ("refresh-cw" if st in ["syncing", "pending"] else "monitor"))
-	_sync_icon.modulate = Gilt.GOOD if ok else Gilt.MUTED
-	leaf.set_eyebrow("Decks  ·  " + source_label(st))
 
 
 func _input(event: InputEvent) -> void:
@@ -132,35 +120,18 @@ func _build(facts: Array) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = UiLayers.CONFIRM_DIALOG
-	leaf = MenuLeaf.new("Decks", "Your Statistics", RECT)
+	leaf = MenuLeaf.new("", "Statistics", RECT)
 	leaf.close_requested.connect(func(): close_requested.emit())
 	add_child(leaf)
 	var body := leaf.body
-	var footer := leaf.footer
 	body.add_theme_constant_override("separation", 24)
 	_content = VBoxContainer.new()
 	_content.name = "Content"
 	_content.add_theme_constant_override("separation", 24)
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_content)
-	# Footer: the sync line at the left, Close at the right.
-	var sync := HBoxContainer.new()
-	sync.name = "Sync"
-	sync.add_theme_constant_override("separation", 8)
-	sync.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_sync_icon = Gilt.icon_rect("cloud-check", 16.0, Gilt.GOOD)
-	_sync_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sync.add_child(_sync_icon)
-	_sync_label = Gilt.eyebrow("", 14, Gilt.MUTED, 0.5)
-	_sync_label.name = "SyncLabel"
-	_sync_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sync.add_child(_sync_label)
-	footer.add_child(sync)
-	leaf.add_footer_spacer()
-	leaf.add_close("Close")
 	_seen_rev = PlayerStats.revision
 	_fill(facts, true)
-	_apply_sync(StatsSync.describe())
 
 
 ## True when fact value `v` counts up on open (see COUNT_RE).
@@ -290,7 +261,8 @@ func _column(parent: Container, title: String, facts: Array, labels: Array, intr
 ## Sizes the panel to its content: the design rect, taller (about the same centre) for a long record.
 func _fit() -> void:
 	var need := leaf.panel.get_combined_minimum_size().y
-	var h := clampf(need, RECT.size.y, MAX_H)
+	var floor_h := EMPTY_H if _content.get_node_or_null("Empty") != null else RECT.size.y
+	var h := clampf(need, floor_h, MAX_H)
 	var y := clampf(RECT.get_center().y - h / 2.0, 30.0, 1000.0 - 30.0 - h)
 	leaf.set_rect(Rect2(RECT.position.x, roundf(y), RECT.size.x, roundf(h)))
 
@@ -308,11 +280,6 @@ func _empty_state() -> Control:
 	t.name = "Title"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var b := Gilt.body("Finish a duel and your record, favourite cards and best streaks will appear here.", 15, Gilt.MUTED, true)
-	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.custom_minimum_size = Vector2(420, 0)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(b)
 	return v
 
 

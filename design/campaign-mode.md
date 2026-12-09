@@ -89,3 +89,60 @@ The in-game menu's Return to menu, Quit to desktop and the window's close button
 - **Abandon campaign** is always the menu's last row (red), in every room. Its dialog and the map's are titled
   "Abandon campaign?".
 - The seed is a line in the in-game menu (as in the map's cog menu), no longer on the field.
+
+## Owner feedback, 9 Dec 2026 (batch 4)
+
+| # | Owner | Built |
+|---|---|---|
+| 1 | "The campaign menu should have a quit option too." | The map's cog menu: the seed (a line), Main menu, **Quit**, Abandon campaign. Quit saves the run and quits the game (as the main menu's Quit). Consequence colours as the in-game menu: Main menu and Quit keep the run, so they are plain; Abandon campaign is red. `CampaignMapScreen.menu_items`, `quit_requested`. |
+| 2 | "...when you confirm your campaign deck and go to the map, I see the defeat modal appear for a second..." | Root cause: confirming the opening draft ends its Series (`STAGE_OVER`), and the game screen drew every finished Series as the series result modal; the draft had no game, so 0-0 read as a loss: "SERIES OVER · BEST OF 1 / DEFEAT" until the fade reached the map. It happened on every run (the owner noticed it after abandoning one). A campaign room's end is no longer drawn as a series result (`GameSeriesOverlay.render`): the screen stays as it is while the run moves on to its own pages. The same modal no longer shows between a lost or won fight and the run's end page either. Regression: `tests/integration/campaign/campaign_end_flow_test.gd`. |
+| 3 | "When you hover a card on the map it should not go in front of your player icon." | A hovered room rises over its neighbours by tree order (last child of PinnedNodes), never by `z_index`, so the marker (drawn after PinnedNodes) stays above it, and the HUD stays above both. |
+| 4 | "The campaign defeat page shows up too quickly after the defeat animation..." | The run's end waits for the victory / defeat presentation to finish, then `CAMPAIGN_END_PAUSE` (2.75 s, `main.gd`) on the field. In a campaign the presentation reads "Victory" / "Defeat" with no series wording or score line. |
+| 5 | "The defeat screen should have a try again button as well as a main menu button." | Defeat page: Main menu (Gilt secondary) and Try again (primary), centred, in the order of the game's two-button dialogs. Try again: a new run with a new random seed, straight into its draft. The Victory page keeps Main menu alone. The page's floor is the floor reached (the floor of the fight lost). |
+| 6 | "...pick 1 of three card options, the main card from the deck (in the center) and then randomly pick two other cards from the deck (excluding basics)." | `CampaignRun.spoils(foe, seed, main_card)`: [other, main, other], the others distinct non-basic offerable cards of the beaten deck, seeded per room. Fewer cards: [main, other] or [main]. A main card that cannot be offered (an old save's Structure deck room) falls back to three random cards. |
+| 7 | "The question mark icon on the campaign map looks strange and misaligned..." | See the ? room below. |
+| 8 | Campaign enemy decks (`data/campaign_decks.json`): "randomly assign them to the enemy options on the campaign map matching the correct tier". | `CampaignDecks` (loader, `pick`): each combat / elite / boss room of a new run gets a deck of its floor (room tier + 1; bosses tier 13) and kind, drawn from the run's seed, not repeated on a floor while another fits; a floor without one of that kind uses the nearest lower floor (then higher, then elite -> combat, boss -> elite -> combat). The room's map card is the deck's `main_card`; the fight plays the deck under its name. Starter decks stay for everything else, and for maps drawn without the file. Save version 2 (room `deck_id`, run `gems`); a version 1 save keeps its Structure decks (room `deck` index) and loads with 0 gems. A `deck_id` no longer in the file is replaced by a deck of its floor and kind (seeded). |
+| 9 | Gems: 50 per combat, 80 per elite, 250 for the boss, 10 per rest or ? room. | `CampaignRun.gems` (saved), from `GemBank.amount` (`mode_config.json` "gems"): paid on winning a fight (the room finished, rewards included), on finishing a rest and on a ? room. Not shown during the run. When the run ends (won or lost; a lost run keeps its gems) and it earned any, the post-game gem screen (`PostGameScreen`, kicker "FLOOR n OF 12", "You" vs the last opponent's deck) shows before the Victory / Defeat page; it pays the gems. A run left during the end pause still pays them. An abandoned run pays nothing. |
+
+### The ? room (batch 4)
+
+The "?" was a Label: it centred the font's line box (Cinzel's tall ascent put the glyph a little off), and its glow
+was a font shadow with an outline, offset one pixel, so it drew lopsided, heavier at the right and the bottom.
+It is now `CampaignMapScreen.UnknownGlyph`: a soft violet halo and the Cinzel "?" in pale gold with a thin dark
+outline, both centred on the card back's medallion (the star's centre in `unknown_back.webp`), the glyph by its
+ink bounds (its outline points). Once the room is entered the mark greys and dims with its charred card. Test:
+`campaign_map_screen_test.gd`.
+
+### Choices made without the owner (batch 4, to confirm)
+
+- The map menu's Quit uses the in-game menu's Quit icon (an x); Main menu keeps the exit icon. Abandon campaign is
+  now red on the map too, as in the in-game menu.
+- Try again is offered on the Defeat page only; the Victory page keeps Main menu alone.
+- A run left during its end pause (Return to menu from the field) still pays its gems, with no gem screen.
+- With two cards to offer, the main card comes first (a pair has no centre).
+- In a campaign the game-end presentation says "Victory" / "Defeat" with no series line (a run has no series).
+- Evidence: `production/qa/evidence/2026-12-09-batch4/campaign/` (`src/dev/campaign_batch4_shots.gd`).
+
+### Design review 1 (9 Dec 2026, `production/qa/evidence/2026-12-09-batch4/design-review-1.md`)
+
+- M3: the gem screen's kicker reads "FLOOR 1 OF 12" (no middle dot).
+- M11: a run's end says VICTORY / DEFEAT once in the game's presentation and once on the gem screen, not again: the
+  result page is kicker CAMPAIGN, title "Run over" / "Run complete", the outcome's icon (skull / trophy), the floor
+  and the gold, the same whether the gem screen was shown or skipped (0 gems). The game's DEFEAT presentation (every
+  mode) uses the gem screen's grey-rose DEFEAT gradient and glow; its band lines the same rose.
+- M10: the map menu already uses Main menu and Quit; red only for Abandon campaign (it loses the run); Quit saves the
+  run, so it is cream.
+- m17: the hovered room's preview has no sentence: kind, name and reward chips. Its foot sits on the Deck button's line.
+- m18: a visited room's tick sits 8 px further right, clear of the pin and the marker.
+- m19: no seed on the result pages; the seed is in the map's menu only.
+- The battle sidebar between duels shows "Campaign" and the floor (crown, "1 / 12"), never "Series · Best of 1".
+- m20 not changed: the rewards footer's Skip is greyed while an offer must be answered on every rewards screen (series
+  and campaign share it); hiding it only in the campaign would make the two differ.
+
+### The boss's mark (owner, 9 Dec 2026: "For the boss use a bigger skull and crossbones icon")
+
+The boss is marked with `skull-crossbones` (red) everywhere: its room badge (48 px against the others' 34, the icon
+68 % of it), the legend (the glyph larger inside the usual circle), the hovered preview (20 px against 14) and the
+floor track's end (20 px, centred on the track, the pill a little longer). The crown stays for floor progress
+("n / 12"). The hovered preview is now a fixed 300 px wide, a long deck name wrapping, its right edge on the HUD's
+(the boss's long name pushed it past the screen's edge).

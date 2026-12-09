@@ -6,18 +6,18 @@ var _had_file: bool = false
 
 
 func before_test() -> void:
-	_had_file = FileAccess.file_exists(Sfx.SETTINGS_PATH)
-	_backup = FileAccess.get_file_as_string(Sfx.SETTINGS_PATH) if _had_file else ""
+	_had_file = FileAccess.file_exists(Sfx.settings_path())
+	_backup = FileAccess.get_file_as_string(Sfx.settings_path()) if _had_file else ""
 	Sfx._reset_limiter()
 
 
 func after_test() -> void:
 	if _had_file:
-		var f := FileAccess.open(Sfx.SETTINGS_PATH, FileAccess.WRITE)
+		var f := FileAccess.open(Sfx.settings_path(), FileAccess.WRITE)
 		f.store_string(_backup)
 		f.close()
 	else:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(Sfx.SETTINGS_PATH))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Sfx.settings_path()))
 	Sfx.load_settings()
 
 

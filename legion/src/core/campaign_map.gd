@@ -12,8 +12,9 @@ extends RefCounted
 ##   * the first floor is all combats; elites and rests appear from their floors on; two elites or two rests
 ##     never follow each other on a link; the rest are mostly combats, with a few ? rooms.
 ## A room: {"id", "tier", "lane" (0..max_rooms - 1, its row), "kind" ("combat" | "elite" | "rest" |
-## "unknown" | "boss"), "links" (ids of the rooms it leads to), "deck" (the encounter: index of a Structure deck,
-## -1 for rooms without a fight), "art" (the card shown on the map), "rot" (tilt in degrees), "dx" / "dy"
+## "unknown" | "boss"), "links" (ids of the rooms it leads to), "deck_id" (the encounter: the id of a campaign deck,
+## CampaignDecks; "" for rooms without a fight), "deck" (the encounter of maps drawn without campaign decks and of runs
+## saved before them: index of a Structure deck; -1 otherwise), "art" (the card shown on the map: the deck's main card), "rot" (tilt in degrees), "dx" / "dy"
 ## (no longer read: the screen's MapLayout places the rooms and nudges them from its own seed; still drawn here so
 ## a seed keeps the same map)}.
 
@@ -21,9 +22,10 @@ extends RefCounted
 const KINDS := ["combat", "elite", "rest", "unknown", "boss"]
 
 
-## A new map for `seed_value` with settings `cfg` (the "map" block). `decks`: the Structure decks
-## (Series.load_starters()) the encounters are drawn from. Returns {"rooms": [...], "boss": id, "tiers": n}.
-static func generate(seed_value: int, cfg: Dictionary, decks: Array) -> Dictionary:
+## A new map for `seed_value` with settings `cfg` (the "map" block). The encounters are drawn from `enemy_decks` (the
+## campaign decks, CampaignDecks.load_all(): each fight gets a deck of its floor and kind) or, when that is empty,
+## from `decks` (the Structure decks, Series.load_starters()). Returns {"rooms": [...], "boss": id, "tiers": n}.
+static func generate(seed_value: int, cfg: Dictionary, decks: Array, enemy_decks: Array = []) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var tiers := int(cfg.get("tiers", 12))
@@ -39,12 +41,12 @@ static func generate(seed_value: int, cfg: Dictionary, decks: Array) -> Dictiona
 		var lanes := _lanes(n, hi, rng)
 		var ids := []
 		for lane in lanes:
-			var room := {"id": rooms.size(), "tier": t, "lane": lane, "kind": "combat", "links": [], "deck": -1, "art": -1,
+			var room := {"id": rooms.size(), "tier": t, "lane": lane, "kind": "combat", "links": [], "deck": -1, "deck_id": "", "art": -1,
 				"rot": rng.randf_range(-5.0, 5.0), "dx": rng.randf_range(-10.0, 10.0), "dy": rng.randf_range(-12.0, 12.0)}
 			rooms.append(room)
 			ids.append(room["id"])
 		floors.append(ids)
-	var boss := {"id": rooms.size(), "tier": tiers, "lane": 0, "kind": "boss", "links": [], "deck": -1, "art": -1,
+	var boss := {"id": rooms.size(), "tier": tiers, "lane": 0, "kind": "boss", "links": [], "deck": -1, "deck_id": "", "art": -1,
 		"rot": 0.0, "dx": 0.0, "dy": 0.0}
 	rooms.append(boss)
 	for t in tiers - 1:
@@ -58,7 +60,10 @@ static func generate(seed_value: int, cfg: Dictionary, decks: Array) -> Dictiona
 	for id in floors[tiers - 1]:
 		rooms[id]["links"] = [boss["id"]]
 	_assign_kinds(rooms, floors, cfg, rng)
-	_assign_encounters(rooms, decks, rng)
+	if enemy_decks.is_empty():
+		_assign_encounters(rooms, decks, rng)
+	else:
+		assign_campaign_decks(rooms, enemy_decks, rng)
 	return {"rooms": rooms, "boss": boss["id"], "tiers": tiers}
 
 
@@ -190,7 +195,33 @@ static func _pick(w: Dictionary, rng: RandomNumberGenerator) -> String:
 	return "combat"
 
 
-## Each fight's encounter deck and every room's map card: a unit of its deck (the boss: its strongest).
+## Each fight's campaign deck (owner, 9 Dec 2026, batch 4): a deck of the room's floor (its "tier" + 1; the boss: a
+## boss deck) and kind, drawn from `rng`, not one already on that floor while another fits (CampaignDecks.pick); the
+## room's map card is the deck's main card (else one of its units).
+static func assign_campaign_decks(rooms: Array, enemy_decks: Array, rng: RandomNumberGenerator) -> void:
+	var used := {}
+	for room in rooms:
+		var kind := String(room["kind"])
+		if not (kind in ["combat", "elite", "boss"]):
+			continue
+		var floor_no := int(room["tier"]) + 1
+		if not used.has(floor_no):
+			used[floor_no] = []
+		var dk := CampaignDecks.pick(enemy_decks, floor_no, kind, rng, used[floor_no])
+		if dk.is_empty():
+			continue
+		used[floor_no].append(String(dk["id"]))
+		room["deck_id"] = String(dk["id"])
+		room["deck"] = -1
+		var art := int(dk["main_card"])
+		if art <= 0 or CardDB.get_def(art).is_empty():
+			var units := _units(dk)
+			art = units[0] if not units.is_empty() else -1
+		room["art"] = art
+
+
+## Each fight's encounter deck and every room's map card: a unit of its deck (the boss: its strongest). Maps drawn
+## without campaign decks (the file missing).
 static func _assign_encounters(rooms: Array, decks: Array, rng: RandomNumberGenerator) -> void:
 	for room in rooms:
 		if not (room["kind"] in ["combat", "elite", "boss"]) or decks.is_empty():

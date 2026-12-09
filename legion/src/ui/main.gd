@@ -267,14 +267,15 @@ func _clear_screens(keep_net: bool = false) -> void:
 
 
 ## Fades to black, runs `fn` (which builds the next screen) and fades back in. Ignored while a
-## fade runs; immediate for scripted runs that have not shown a screen yet.
-func _go(fn: Callable) -> void:
+## fade runs; immediate for scripted runs that have not shown a screen yet. `quick`: the collection's
+## shorter fade (owner, 9 Dec 2026, batch 4: Decks, Cards, the deck builder and the menu moves to them).
+func _go(fn: Callable, quick: bool = false) -> void:
 	if _fader.busy:
 		return
 	if _auto_started and menu == null and screen == null:
 		fn.call()
 		return
-	_fader.fade(self, fn)
+	_fader.fade(self, fn, quick)
 
 
 # ---------------------------------------------------------------- confirmations
@@ -324,9 +325,9 @@ func _show_menu(keep_net: bool = false) -> void:
 	m.delete_save_requested.connect(func(id: String): _confirm_leave("Delete save?", "Delete this saved series?", func():
 		SeriesStore.delete(id)
 		_show_menu(), "Delete", "Cancel"))
-	m.decks_requested.connect(func(): _go(_show_decks))
-	m.deck_builder_requested.connect(func(): _go(_show_deck_builder))
-	m.card_list_requested.connect(func(): _go(_show_card_list))
+	m.decks_requested.connect(func(): _go(_show_decks, true))
+	m.deck_builder_requested.connect(func(): _go(_show_deck_builder, true))
+	m.card_list_requested.connect(func(): _go(_show_card_list, true))
 	m.tutorial_requested.connect(func(lesson: int): _go(func(): _start_tutorial(lesson)))
 	m.campaign_new_requested.connect(_new_campaign)
 	m.campaign_resume_requested.connect(func():
@@ -349,9 +350,9 @@ func _show_decks() -> void:
 	var dl := DeckListScreen.new()
 	menu = dl
 	add_child(dl)
-	dl.closed.connect(func(): _go(_show_menu))
-	dl.collection_requested.connect(func(): _go(_show_card_list))
-	dl.open_requested.connect(func(n: String, cards: Array, kind: String): _go(func(): _open_deck_builder(n, cards, kind)))
+	dl.closed.connect(func(): _go(_show_menu, true))
+	dl.collection_requested.connect(func(): _go(_show_card_list, true))
+	dl.open_requested.connect(func(n: String, cards: Array, kind: String): _go(func(): _open_deck_builder(n, cards, kind), true))
 
 
 ## The deck builder on deck `deck_name` (`kind` "saved"), an unsaved copy of `cards` ("copy") or a new
@@ -369,8 +370,8 @@ func _open_deck_builder(deck_name: String = "", cards: Array = [], kind: String 
 			db.start_copy(deck_name, cards)
 		_:
 			db.new_deck()
-	db.closed.connect(func(): _go(_show_decks))
-	db.collection_requested.connect(func(): _go(_show_card_list))
+	db.closed.connect(func(): _go(_show_decks, true))
+	db.collection_requested.connect(func(): _go(_show_card_list, true))
 
 
 ## The Collection (card list): Back -> main menu, DECKS tab -> the Decks page.
@@ -379,8 +380,8 @@ func _show_card_list() -> void:
 	var cl := CardListScreen.new()
 	menu = cl
 	add_child(cl)
-	cl.closed.connect(func(): _go(_show_menu))
-	cl.decks_requested.connect(func(): _go(_show_decks))
+	cl.closed.connect(func(): _go(_show_menu, true))
+	cl.decks_requested.connect(func(): _go(_show_decks, true))
 
 
 func _on_menu_requested() -> void:
@@ -404,8 +405,16 @@ func _start_bot(cfg: Dictionary) -> void:
 
 # ---------------------------------------------------------------- campaign (owner, 8 Dec 2026)
 
-## Seconds the end of a fight shows (the game's own end presentation) before the run moves on.
-const CAMPAIGN_END_HOLD := 3.2
+## Seconds the field stays after the victory / defeat presentation of the fight that ends a run, before the run's end
+## (owner, 9 Dec 2026, batch 4: "the campaign defeat page shows up too quickly after the defeat animation ... it should
+## wait for a few seconds"). The presentation itself (FxGameEnd) is waited for first.
+const CAMPAIGN_END_PAUSE := 2.75
+## The longest wait for that presentation (its own safety net releases it after 8 s and a little more).
+const CAMPAIGN_END_FX_MAX := 12.0
+## The longest wait for that presentation to start once the fight's Series has ended.
+const CAMPAIGN_END_FX_START := 0.5
+## Seconds between a room's end (the draft's deck confirmed, the rewards finished) and the fade to the map.
+const CAMPAIGN_NEXT_DELAY := 0.3
 ## The campaign run being played (null outside the campaign).
 var campaign: CampaignRun
 
@@ -430,7 +439,7 @@ func _campaign_draft(run: CampaignRun) -> void:
 	run.state = "draft"
 	run.save()
 	var s := _sessions.start_campaign_room(run.series_config("draft"))
-	_watch_room(run, s, 0.4)
+	_watch_room(run, s)
 
 
 ## The map of `run` (saved first: every visit to the map is a checkpoint).
@@ -446,6 +455,10 @@ func _show_campaign_map(run: CampaignRun) -> void:
 	add_child(m)
 	m.room_chosen.connect(func(id: int): _enter_room(run, id))
 	m.leave_requested.connect(func(): _go(_show_menu))
+	# Quit (owner, 9 Dec 2026, batch 4): the run is saved, then the game quits, as the main menu's Quit.
+	m.quit_requested.connect(func():
+		run.save()
+		get_tree().quit())
 	m.abandon_requested.connect(func(): _confirm_leave("Abandon campaign?", "", func():
 		CampaignRun.delete_save()
 		campaign = null
@@ -468,32 +481,100 @@ func _enter_room(run: CampaignRun, id: int) -> void:
 func _campaign_room(run: CampaignRun, id: int, kind: String) -> void:
 	_clear_screens()
 	var s := _sessions.start_campaign_room(run.series_config(kind, id))
-	_watch_room(run, s, CAMPAIGN_END_HOLD if kind == "combat" else 0.3)
+	_watch_room(run, s)
 
 
 ## Waits for room Series `s` to end, then takes its result into the run (saved) and goes on: to the map, or to the
-## end of the run. A fight that ends the run (lost, or the boss) holds `hold` seconds on its end first; a room done
-## from its rewards goes straight on.
-func _watch_room(run: CampaignRun, s: Series, hold: float) -> void:
+## end of the run. A fight that ends the run (lost, or the boss beaten) first lets its victory / defeat presentation
+## play out and the field stay CAMPAIGN_END_PAUSE (owner, 9 Dec 2026, batch 4); a room done from its rewards and the
+## opening draft go on after CAMPAIGN_NEXT_DELAY. Leaving meanwhile (the run no longer current) moves nothing on; a
+## run that had ended still pays its gems.
+func _watch_room(run: CampaignRun, s: Series) -> void:
 	var handled := [false]
 	var check := func():
 		if handled[0] or s.stage != Series.STAGE_OVER or campaign != run:
 			return
 		handled[0] = true
-		var straight: bool = bool(s.rewards[0].get("done", false)) or String(s.campaign.get("kind", "")) == "draft"
 		run.finish_series(s)
 		run.save()
-		await get_tree().create_timer(0.3 if straight else hold).timeout
-		if campaign != run:
-			return
 		if run.state in ["won", "lost"]:
-			_go(func(): _show_campaign_event(CampaignEventScreen.run_over(run), func():
-				campaign = null
-				_go(_show_menu)))
-		else:
-			_go(func(): _show_campaign_map(run))
+			await _campaign_end_pause()
+			if campaign != run:
+				_bank_run_gems(run)
+				return
+			_end_run(run)
+			return
+		await get_tree().create_timer(CAMPAIGN_NEXT_DELAY).timeout
+		if campaign == run:
+			_go_when_free(run, func(): _show_campaign_map(run))
 	s.changed.connect(check)
 	s.checkpoint.connect(check)
+
+
+## `_go(fn)` for run `run` once no fade is running (a fade still running would swallow it: _go ignores calls while
+## busy), so a step of the campaign's own flow is never lost; dropped when the run is no longer the one being played
+## by then (the player left it meanwhile).
+func _go_when_free(run: CampaignRun, fn: Callable) -> void:
+	while _fader.busy and is_inside_tree():
+		await get_tree().process_frame
+	if campaign == run:
+		_go(fn)
+
+
+## Waits for the game screen's victory / defeat presentation to finish (at most CAMPAIGN_END_FX_MAX seconds), then
+## CAMPAIGN_END_PAUSE more.
+func _campaign_end_pause() -> void:
+	var until := Time.get_ticks_msec() + int(CAMPAIGN_END_FX_MAX * 1000.0)
+	# The view that ended the game reaches the screen and its presentation starts (a frame or so).
+	var start_by := Time.get_ticks_msec() + int(CAMPAIGN_END_FX_START * 1000.0)
+	while screen != null and is_instance_valid(screen) and not screen.game_ending() and Time.get_ticks_msec() < start_by:
+		await get_tree().process_frame
+	while screen != null and is_instance_valid(screen) and screen.game_ending() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	await get_tree().create_timer(CAMPAIGN_END_PAUSE).timeout
+
+
+## The end of run `run` (won or lost): the post-game gem screen when it earned any (owner, 9 Dec 2026, batch 4: shown
+## before the Victory / Defeat page; a lost run keeps its gems), then the Victory / Defeat page.
+func _end_run(run: CampaignRun) -> void:
+	var page := func(): _go_when_free(run, func(): _show_run_over(run))
+	if run.gems > 0 and not run.gems_paid:
+		_go_when_free(run, func(): _show_run_gems(run, page))
+	else:
+		_bank_run_gems(run)
+		page.call()
+
+
+## The post-game gem screen of run `run` (PostGameScreen: it pays the gems on its Claim, or when it is freed unclaimed);
+## `next` runs when it is done. Kicker: the floor reached ("FLOOR 7 OF 12", design review 1, M3); "You" vs the last opponent (the boss on
+## a win).
+func _show_run_gems(run: CampaignRun, next: Callable) -> void:
+	_clear_screens()
+	run.gems_paid = true
+	var foe_room := run.current if run.state == "lost" and run.current != -1 else run.position
+	var opts := {"won": run.state == "won", "gems": run.gems,
+		"kicker": "FLOOR %d OF %d" % [maxi(1, run.reached_floor()), run.floors()],
+		"left": "You", "score": "vs", "right": run.enemy_name(foe_room) if foe_room != -1 else ""}
+	var pg := PostGameScreen.open(self, opts)
+	menu = pg
+	pg.finished.connect(func(): next.call(), CONNECT_ONE_SHOT)
+
+
+## Pays run `run`'s gems into GemBank once, with no screen (a run left during its end pause).
+func _bank_run_gems(run: CampaignRun) -> void:
+	if run.state in ["won", "lost"] and not run.gems_paid:
+		run.gems_paid = true
+		GemBank.add(run.gems)
+
+
+## The Victory / Defeat page of run `run`: Main menu, and on a defeat Try again (owner, 9 Dec 2026, batch 4: a new
+## run with a new random seed, straight into its draft).
+func _show_run_over(run: CampaignRun) -> void:
+	var page := CampaignEventScreen.run_over(run)
+	_show_campaign_event(page, func():
+		campaign = null
+		_go(_show_menu))
+	page.retry.connect(func(): _go(func(): _campaign_draft(CampaignRun.create())))
 
 
 ## A campaign page (a ? room's reward, the end of the run); `next` runs on its button.

@@ -115,8 +115,8 @@ func test_tag_sizes_to_text_and_icon() -> void:
 
 
 func test_profile_placeholders() -> void:
-	# Owner, 5 Dec 2026: rank, coins and collection shown with placeholder values; no gems.
-	assert_str(PlayerProfile.COINS_TEXT).is_not_empty()
+	# Owner, 5 Dec 2026: rank and collection shown with placeholder values (owner, 9 Dec 2026, batch 4: the
+	# placeholder coins became the real gem count, GemBank).
 	assert_str(PlayerProfile.RANK_TEXT).is_not_empty()
 	assert_int(PlayerProfile.COLLECTED).is_greater(0)
 	assert_str(PlayerProfile.display_name()).is_not_empty()

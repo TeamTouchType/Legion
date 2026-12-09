@@ -107,6 +107,8 @@ var _taking: bool = false
 var _collapsing: bool = false
 ## True from opening a reward until its centre is first shown (it then fades in).
 var _fresh_panel: bool = false
+## Until when (ticks, ms) the open deck grid's card reveal runs (batch 4).
+var _deck_reveal_until: int = 0
 ## The game whose rewards opening has played its reveal (#63): once per rewards stage.
 var _revealed_game: int = -99
 ## Signature of the upgrade roll whose seal was clicked (and when): one pick per roll.
@@ -384,6 +386,13 @@ func render() -> bool:
 		if _fresh_panel and not UIStyle.reduce_motion and gs.is_inside_tree() and pk != "draft":
 			content.modulate.a = 0.0
 			content.create_tween().tween_property(content, "modulate:a", 1.0, UIStyle.dur(0.18))
+		# Owner, 9 Dec 2026, batch 4: a deck grid (Duplicate / Upgrade / Remove) reveals card by card as it opens
+		# (CardReveal), and again on a rebuild that lands mid-reveal.
+		if content.name == "DeckPick" and (_fresh_panel or mode != was or Time.get_ticks_msec() < _deck_reveal_until):
+			var cws := content.find_children("*", "CardWidget", true, false)
+			var first := _fresh_panel or mode != was
+			if CardReveal.play(content, cws, Vector2.INF, first) and first:
+				_deck_reveal_until = Time.get_ticks_msec() + int(CardReveal.total_for(cws.size()) * 1000.0)
 	_fresh_panel = false
 	centre.add_child(_footer(r))
 	if intro:

@@ -61,7 +61,8 @@ func _appendix() -> void:
 	await _click(gs.appendix.button.get_global_rect().get_center())
 	await _wait(0.8)
 	_check("appendix opens from the book button", gs.appendix.is_open())
-	_check("appendix has no close button", gs.appendix.panel.find_children("*", "BaseButton", true, false).is_empty())
+	# Batch 4 (owner, 9 Dec 2026): the regular modal's round close button is back at the top right.
+	_check("appendix has its round close button", gs.appendix.close_button != null and gs.appendix.close_button.is_visible_in_tree())
 	await _move(Vector2(1500, 900))
 	await _wait(0.3)
 	await _shot("02_appendix_top")

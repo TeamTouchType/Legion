@@ -18,6 +18,65 @@ const TOP := 98.0
 ## Right-hand panels: their top, and the bottom of every page's content (98 + 862).
 const PANEL_TOP := 98.0
 const PANEL_BOTTOM := 960.0
+## Owner, 9 Dec 2026, batch 4 ("the transition between decks and cards should be faster"): the first switch to Cards
+## loaded every card's art on the main thread under the black fade (~1.2 s of a ~1.6 s first build). The Decks page
+## (where the menu's Collection lands) warms the art on worker threads this many seconds after it opens (after its
+## fade in), so the Cards page builds from art already in memory.
+const ART_WARM_DELAY := 0.6
+
+## Card art paths still loading on worker threads (warm_card_art), and the loaded textures held, so the card faces'
+## own load() of them (CardArt) returns at once.
+static var _art_pending: Array = []
+static var _art_held: Dictionary = {}
+static var _art_started := false
+
+
+## Starts loading every card's art on worker threads (once per run; batch 4, ART_WARM_DELAY): never blocks the main
+## thread, and a page that needs a texture before its turn simply waits for that one load. A timer under the scene
+## tree's root collects the finished loads and frees itself once all are in. Skipped in headless runs (tests and
+## tools draw no card) unless `even_headless`.
+static func warm_card_art(even_headless: bool = false) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if _art_started or tree == null or tree.root == null:
+		return
+	if DisplayServer.get_name() == "headless" and not even_headless:
+		return
+	_art_started = true
+	CardDB.ensure_loaded()
+	for d in CardDB.all():
+		var p := CardArt.path_for(int(d["id"]))
+		if _art_held.has(p) or _art_pending.has(p) or not ResourceLoader.exists(p):
+			continue
+		if ResourceLoader.load_threaded_request(p, "Texture2D") == OK:
+			_art_pending.append(p)
+	if _art_pending.is_empty():
+		return
+	var t := Timer.new()
+	t.name = "CardArtWarm"
+	t.wait_time = 0.05
+	t.timeout.connect(func():
+		if collect_card_art():
+			t.queue_free())
+	tree.root.add_child(t)
+	t.start()
+
+
+## Collects the art loads that finished (warm_card_art); true once none is pending.
+static func collect_card_art() -> bool:
+	for i in range(_art_pending.size() - 1, -1, -1):
+		var p: String = _art_pending[i]
+		var st := ResourceLoader.load_threaded_get_status(p)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			_art_held[p] = ResourceLoader.load_threaded_get(p)
+		_art_pending.remove_at(i)
+	return _art_pending.is_empty()
+
+
+## Number of card art textures warm_card_art() holds, and of loads still running (tests, dev drivers).
+static func warm_art_counts() -> Vector2i:
+	return Vector2i(_art_held.size(), _art_pending.size())
 
 
 ## Lays the page backdrop and the top bar on `host` (a full-rect screen): the back crumb reads `back_text`,

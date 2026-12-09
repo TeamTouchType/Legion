@@ -243,15 +243,24 @@ func _show_id(c: Dictionary) -> void:
 	_place_id()
 
 
-## Pins the ID label to the panel's bottom left corner, inside its inner trim (ID_INSET from the edges).
-const ID_INSET := Vector2(16, 10)
-const ID_PX := 11
+## Pins the ID label to the panel's bottom left: left-aligned with the card (the content's left grid; ID_INSET.x
+## before the card is laid out) and ID_INSET.y above the panel's bottom edge, clear of the inner frame rule.
+## Owner, 9 Dec 2026, batch 4 ("a bit bigger") and the design review (M12): 18 px Cormorant italic in the
+## secondary cream, on the layout grid, no longer a footnote.
+const ID_INSET := Vector2(36, 22)
+## The ID's text size (px; it was 11, then 14).
+const ID_PX := 18
+## The ID's colour: the secondary cream of body text.
+const ID_COLOR := Gilt.PARCH
 func _place_id() -> void:
-	if _id_label == null:
+	if _id_label == null or _modal == null:
 		return
 	var sz := _id_label.get_combined_minimum_size()
 	_id_label.size = sz
-	_id_label.position = Vector2(ID_INSET.x, _modal.panel.size.y - ID_INSET.y - sz.y)
+	var x := ID_INSET.x
+	if _card_box != null and _card_box.is_inside_tree() and _card_box.size.x > 0.0:
+		x = (_modal.panel.get_global_transform().affine_inverse() * _card_box.global_position).x
+	_id_label.position = Vector2(roundf(x), _modal.panel.size.y - ID_INSET.y - sz.y)
 
 
 ## The pips line and Add To Deck for the current context (after an add, too).
@@ -343,7 +352,7 @@ func _build() -> void:
 	add_child(_modal)
 	_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# The ID sits on the panel outside its layout (an internal child, placed by _place_id).
-	_id_label = Gilt.eyebrow("", ID_PX, Gilt.DIM, 1.0)
+	_id_label = Gilt.eyebrow("", ID_PX, ID_COLOR, 1.0)
 	_id_label.name = "CardId"
 	_id_label.visible = false
 	_modal.panel.add_child(_id_label, false, Node.INTERNAL_MODE_FRONT)
@@ -363,6 +372,7 @@ func _build() -> void:
 	_card_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_box.custom_minimum_size = CARD_SIZE
 	col.add_child(_card_box)
+	_card_box.item_rect_changed.connect(_place_id)   # the ID follows the card's left edge (M12)
 	# card-details.png: a deep drop shadow under the big card (owner C2: no wide glow; the card's own thin
 	# halo shows while the pointer is on it, a click opens its art).
 	_card_box.draw.connect(func():

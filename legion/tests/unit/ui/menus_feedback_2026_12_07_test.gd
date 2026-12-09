@@ -43,7 +43,7 @@ func _menu() -> MainMenu:
 
 # ---------------------------------------------------------------- MM1
 
-func test_mm1_profile_sits_left_and_coins_with_the_cog_right() -> void:
+func test_mm1_profile_sits_left_and_gems_with_the_cog_right() -> void:
 	var mm := _menu()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -52,11 +52,11 @@ func test_mm1_profile_sits_left_and_coins_with_the_cog_right() -> void:
 	assert_object(prof.find_child("Avatar", true, false)).is_not_null()
 	assert_object(prof.find_child("PlayerName", true, false)).is_not_null()
 	assert_object(mm.top_bar.right_box.find_child("Profile", true, false)).is_null()
-	assert_object(mm.top_bar.right_box.find_child("Coins", false, false)).is_not_null()
+	assert_object(mm.top_bar.right_box.find_child("Gems", false, false)).is_not_null()
 	assert_object(mm.cog).is_same(mm.top_bar.cog)
-	# Left half / right half of the bar; the cog is the right-most thing, after the coins.
+	# Left half / right half of the bar; the cog is the right-most thing, after the gems (batch 4: were coins).
 	assert_float(prof.get_global_rect().end.x).is_less(800.0)
-	var coins := mm.top_bar.right_box.find_child("Coins", false, false) as Control
+	var coins := mm.top_bar.right_box.find_child("Gems", false, false) as Control
 	assert_float(coins.get_global_rect().position.x).is_greater(800.0)
 	assert_float(mm.cog.get_global_rect().position.x).is_greater(coins.get_global_rect().end.x)
 
@@ -98,20 +98,21 @@ func test_mm2_a_cog_section_opens_over_the_page_and_keeps_the_lobby() -> void:
 	assert_array(closed).is_empty()
 
 
-func test_mm2_a_top_bar_with_coins_has_a_working_cog() -> void:
+func test_mm2_a_top_bar_with_gems_has_a_working_cog() -> void:
 	var host := _host()
 	var bar := GiltTopBar.new("Main menu", "", true)
 	host.add_child(bar)
 	assert_object(bar.cog).is_not_null()
 	assert_int(bar.right_box.get_children().find(bar.cog)).is_equal(bar.right_box.get_child_count() - 1)
-	# A bar without coins (the series pages bring their own cog) gets none.
+	# A bar without the gem count (the series pages bring their own cog) gets none.
 	var plain: GiltTopBar = auto_free(GiltTopBar.new("", "", false))
 	assert_object(plain.cog).is_null()
 	# Standalone: the cog's menu and a section over the screen; Esc closes the section.
 	bar.cog.pressed.emit()
 	assert_bool(bar.cog.menu_open()).is_true()
-	assert_array(bar.cog.dropdown.rows.map(func(r): return r.id)).is_equal(["settings", "customisation", "stats", "credits"])
-	bar.cog.dropdown.rows[3].pressed.emit()
+	# Batch 4 (owner, 9 Dec 2026): Customisation and Statistics moved to the main menu's profile chooser.
+	assert_array(bar.cog.dropdown.rows.map(func(r): return r.id)).is_equal(["settings", "credits"])
+	bar.cog.dropdown.rows[1].pressed.emit()
 	assert_bool(bar.cog.section_open()).is_true()
 	assert_object(bar.cog.section.get_parent()).is_same(host)
 	assert_object(bar.cog.section.find_child("Leaf_credits", true, false)).is_not_null()
@@ -298,8 +299,8 @@ func test_hg1_hg2_host_panel_has_no_title_rule_and_says_start_battle() -> void:
 	var leaf := mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf
 	assert_bool(leaf.rule.visible).is_false()
 	var start := mm.page_view.find_child("Start", true, false) as GiltButton
-	assert_str(start.text).is_equal("Start battle")
-	assert_str(MainMenu.HOST_START_TEXT).is_equal("Start battle")
+	assert_str(start.text).is_equal(MainMenu.HOST_START_TEXT)
+	assert_str(MainMenu.HOST_START_TEXT).is_equal("Start series")   # batch 4 (N3): as Versus Bot's
 
 
 # ---------------------------------------------------------------- O30

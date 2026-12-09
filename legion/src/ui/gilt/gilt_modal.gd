@@ -8,6 +8,11 @@ extends Control
 ##   m.body.add_child(...)
 ##   m.footer.add_child(GiltButton.new("Close"))
 ##   m.open(parent)            # tweens in; `closed` fires after it is gone
+##
+## Owner, 9 Dec 2026, batch 4 ("If there's one button on a modal it should be centered"): while the footer's
+## only visible content is one GiltButton (flexible spacers aside), the button sits centred under the panel
+## and the spacers fold away; add a second button (or any other content) and the footer takes back the
+## alignment it was given (the right by default). `center_single` false opts a modal out.
 
 signal closed
 
@@ -28,7 +33,15 @@ var scrim := true
 var panel_size := Vector2(920, 680)
 ## Panel top-left in the 1600x1000 frame; (-1, -1) centres it.
 var panel_pos := Vector2(-1, -1)
+## A lone footer button sits centred (batch 4, see above).
+var center_single := true:
+	set(v):
+		center_single = v
+		_queue_footer_sync()
 var _closing := false
+## The footer's alignment while it holds more than one thing (restored when a lone button gains company).
+var _footer_align := BoxContainer.ALIGNMENT_END
+var _footer_centred := false
 
 
 func _init(p_eyebrow: String = "", p_title: String = "", p_size: Vector2 = Vector2(920, 680), p_close: bool = true,
@@ -81,8 +94,78 @@ func _init(p_eyebrow: String = "", p_title: String = "", p_size: Vector2 = Vecto
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	footer.visible = false
 	v.add_child(footer)
-	footer.child_entered_tree.connect(func(_n): footer.visible = true)
+	footer.child_entered_tree.connect(func(n: Node) -> void:
+		footer.visible = true
+		if n is CanvasItem and not (n as CanvasItem).visibility_changed.is_connected(_queue_footer_sync):
+			(n as CanvasItem).visibility_changed.connect(_queue_footer_sync)
+		_queue_footer_sync())
+	footer.child_exiting_tree.connect(func(_n): _queue_footer_sync())
 	resized.connect(_place)
+
+
+## The header centred (owner, 9 Dec 2026, batch 4: the campaign panels): eyebrow, title and sub line centred
+## over the panel, no close button (Esc, the crumb or the scrim still close it, as the owner of the modal
+## decides).
+func center_head() -> void:
+	close_button.visible = false
+	for l in [eyebrow_label, title_label, sub_label]:
+		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## True while the footer's lone button is centred (batch 4).
+func footer_centred() -> bool:
+	_sync_footer()
+	return _footer_centred
+
+
+## Re-checks the footer on the next frame (several changes coalesce; a modal freed before then is skipped: the
+## one-shot connection goes with it). Outside the tree open() checks it instead.
+func _queue_footer_sync() -> void:
+	if footer == null or not is_inside_tree() or is_queued_for_deletion():
+		return
+	if not get_tree().process_frame.is_connected(_sync_footer):
+		get_tree().process_frame.connect(_sync_footer, CONNECT_ONE_SHOT)
+
+
+## Centres a lone footer button (folding the spacers away) or puts the footer back as it was given.
+func _sync_footer() -> void:
+	if footer == null or not is_instance_valid(footer):
+		return
+	var buttons := 0
+	var other := 0
+	for c in footer.get_children():
+		if c.is_queued_for_deletion() or not (c is Control):
+			continue
+		if GiltModal._is_spacer(c):
+			continue
+		if not (c as Control).visible:
+			continue
+		if c is GiltButton:
+			buttons += 1
+		else:
+			other += 1
+	var lone := center_single and buttons == 1 and other == 0
+	if lone != _footer_centred:
+		if lone:
+			_footer_align = footer.alignment
+			footer.alignment = BoxContainer.ALIGNMENT_CENTER
+		else:
+			footer.alignment = _footer_align
+		_footer_centred = lone
+	for c in footer.get_children():
+		if not GiltModal._is_spacer(c):
+			continue
+		if lone and (c as Control).visible:
+			c.set_meta(&"folded", true)   # folded by the centring, shown again when company arrives
+			(c as Control).visible = false
+		elif not lone and c.has_meta(&"folded"):
+			c.remove_meta(&"folded")
+			(c as Control).visible = true
+
+
+## A footer spacer: a bare Control (no script, no children) that only pushes the buttons along.
+static func _is_spacer(n: Node) -> bool:
+	return n is Control and n.get_script() == null and n.get_class() == "Control" and n.get_child_count() == 0
 
 
 func set_title(t: String) -> void:
@@ -102,6 +185,7 @@ func set_sub(t: String) -> void:
 ## Adds this modal to `parent` (full rect) and tweens it in.
 func open(parent: Node) -> GiltModal:
 	parent.add_child(self)
+	_sync_footer()
 	_place()
 	modulate.a = 0.0
 	panel.scale = Vector2(0.97, 0.97)

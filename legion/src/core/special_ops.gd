@@ -21,7 +21,7 @@ func fire_play_upgrades(uid: int, p: int) -> bool:
 		inst["upgrades_used"].append(key)
 		var n := CardUpgrades.amount(key)
 		var label := CardUpgrades.display_name(key)
-		add_log("%s's %s upgrade fires." % [name_of(uid), label])
+		add_log("%s %s upgrade fires." % [possessive(name_of(uid)), label])
 		add_fx({"k": "upgrade", "key": key, "p": p, "id": d(uid)["id"], "at": fx_pos(uid)})
 		note("upgrade", {"uid": uid, "p": p, "key": key})
 		match key:
@@ -77,7 +77,7 @@ func _op_cost_turn(f: Dictionary, op: Dictionary) -> int:
 		var owner: int = cards[u]["owner"]
 		var off_turn := owner != active
 		cards[u]["cost_t"].append({"n": n, "turn": turn, "until": turn + 1 if off_turn else turn})
-		var span := "until the end of %s's next turn" % pname(owner) if off_turn else "this turn"
+		var span := "until the end of %s next turn" % possessive(pname(owner)) if off_turn else "this turn"
 		add_log("%s costs %+d AP %s." % [public_label(u) if cards[u]["zone"] != "hand" else "That card", n, span],
 			{owner: "%s costs %+d AP %s." % [name_of(u), n, span]})
 	return R.CONT
@@ -92,7 +92,7 @@ func _op_cost_turn_all(f: Dictionary, op: Dictionary) -> int:
 	if not players[p].has("cost_all_t"):
 		players[p]["cost_all_t"] = []
 	players[p]["cost_all_t"].append({"n": n, "turn": turn})
-	add_log("%s's cards cost %+d AP until the end of this turn." % [pname(p), n])
+	add_log("%s cards cost %+d AP until the end of this turn." % [possessive(pname(p)), n])
 	return R.CONT
 
 
@@ -164,7 +164,7 @@ func _op_glass_race(f: Dictionary, op: Dictionary) -> int:
 func _op_turn_effect(f: Dictionary, op: Dictionary) -> int:
 	var p: int = f["ctl"]
 	start_turn_effect(p, String(op["effect"]))
-	add_log("%s: %s's %s until the start of their next turn." % [name_of(f["src"]) if f["src"] != -1 else "Effect", pname(p), String(op["text"])])
+	add_log("%s: %s %s until the start of their next turn." % [name_of(f["src"]) if f["src"] != -1 else "Effect", possessive(pname(p)), String(op["text"])])
 	return R.CONT
 
 
@@ -497,7 +497,7 @@ func _op_dome_shield(f: Dictionary, op: Dictionary) -> int:
 			if not (p in sh):
 				sh.append(p)
 			fr["vars"]["_dome_shield"] = sh
-	add_log("%s: %s's Spells, Traps and Powers are not destroyed by this effect; Mithral Dome is destroyed instead." % [name_of(f["src"]), pname(p)])
+	add_log("%s: %s Spells, Traps and Powers are not destroyed by this effect; Mithral Dome is destroyed instead." % [name_of(f["src"]), possessive(pname(p))])
 	if on_field(f["src"]):
 		destroy(f["src"], "effect", f["src"], p)
 	return R.CONT
@@ -675,7 +675,7 @@ func _op_delay(f: Dictionary, op: Dictionary) -> int:
 	var later: Array = players[p].get("delayed_ops", [])
 	later.append({"src": int(f["src"]), "ops": (op["ops"] as Array).duplicate(true), "label": "%s (start of turn)" % f["label"]})
 	players[p]["delayed_ops"] = later
-	add_log("%s: at the start of %s's next turn, its effect continues." % [f["label"], pname(p)])
+	add_log("%s: at the start of %s next turn, its effect continues." % [f["label"], possessive(pname(p))])
 	return R.CONT
 
 

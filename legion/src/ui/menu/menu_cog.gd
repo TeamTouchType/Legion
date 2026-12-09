@@ -2,8 +2,8 @@ class_name MenuCog
 extends GiltIconButton
 ## The settings cog of every menu screen's top bar (owner MM2, 7 Dec 2026): the main menu, its pages (Play,
 ## Online, Host Game, Join Game, Versus Bot, Tutorial) and the Gilt sub-screens with a GiltTopBar (cards,
-## decks, deck builder). It opens the small cog dropdown (ITEMS: Settings, Customisation, Statistics,
-## Credits). The main menu routes the choice through its own content area (`handler`); anywhere else the
+## decks, deck builder). It opens the small cog dropdown (ITEMS: Settings, Credits; owner, 9 Dec 2026, batch 4:
+## Customisation and Statistics moved to the main menu's profile chooser, ProfileMenu). The main menu routes the choice through its own content area (`handler`); anywhere else the
 ## cog opens the chosen section itself, centred over the dimmed screen (SectionHost), and Esc, the close
 ## button or Close bring the screen back exactly as it was. Owner O30: the cog stays lit while its
 ## dropdown is open.
@@ -11,9 +11,9 @@ extends GiltIconButton
 ##   var cog := MenuCog.new()          # standalone: opens its sections over its screen
 ##   cog.handler = my_menu.toggle_cog  # or: the menu decides what a press does
 
-## The cog's dropdown (owner M5): [label, target, icon].
-const ITEMS := [["Settings", "settings", "settings"], ["Customisation", "customisation", "image"],
-	["Statistics", "stats", "trophy"], ["Credits", "credits", "scroll"]]
+## The cog's dropdown (owner M5; batch 4: no Customisation or Statistics, they open from the profile): [label,
+## target, icon].
+const ITEMS := [["Settings", "settings", "settings"], ["Credits", "credits", "scroll"]]
 ## Icon size of the cog (the main menu's).
 const PX := 20.0
 ## Extra click / hover area around the 28 px cog (owner B11): it looks the same, takes 56 x 64.
@@ -93,13 +93,15 @@ func _screen() -> Control:
 
 ## The panel of cog section `target` (null for an unknown one): Settings (the device settings and the
 ## hot-seat privacy switch of `opts`), Customisation (tables and card backs; Preview table opens over
-## `preview_host`), Statistics (a StatsDialog) and Credits. Shared by the main menu and the standalone cog.
+## `preview_host`), Statistics (a StatsDialog) and Credits. Shared by the main menu (its cog, and its profile
+## chooser's Customisation and Statistics) and the standalone cog.
 static func build_section(target: String, opts: SessionOptions, preview_host: Node) -> Control:
 	var leaf: MenuLeaf
 	match target:
 		"settings":
 			leaf = MainMenu._leaf(target)
-			var form := SettingsForm.new(Callable(), [{"key": "privacy", "text": "Privacy screen between turns (hot-seat)",
+			# Batch 4 (design review m9): a short label; the hot-seat context shows where it applies.
+			var form := SettingsForm.new(Callable(), [{"key": "privacy", "text": "Privacy screen",
 					"on": opts.privacy, "toggled": func(on): opts.privacy = on, "default": true}])
 			form.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			leaf.body.add_child(form)
@@ -108,33 +110,41 @@ static func build_section(target: String, opts: SessionOptions, preview_host: No
 			d.name = "Defaults"
 			d.pressed.connect(form.reset_defaults)
 			leaf.footer.add_child(d)
-			leaf.add_close()
+			# No footer Close (owner, 9 Dec 2026, batch 4: "settings bottom close button should be removed"): the
+			# head's round close button (and Esc) close it, as the in-game Settings plate; Defaults, alone, is centred.
+			# Design review m10: the panel fits its rows (no dead space above Defaults), about the same centre.
+			MenuCog.fit_leaf(leaf)
 		"customisation":
 			leaf = MainMenu._leaf(target)
 			var cp := CustomisationPanel.new()
 			cp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			leaf.body.add_child(cp)
 			MainMenu._fit_customisation(leaf, cp)
-			leaf.add_footer_spacer()
+			# Batch 4 (design review M5): the × closes it; Preview table, alone, is centred.
 			var pv := GiltButton.new("Preview table", "secondary", "eye")
 			pv.name = "PreviewTable"
 			pv.pressed.connect(func(): TablePreview.new().open(preview_host))
 			leaf.footer.add_child(pv)
-			leaf.add_close()
 		"credits":
 			leaf = MainMenu._leaf(target)
 			var cv := MainMenu.credits_view()
 			cv.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			leaf.body.add_child(cv)
-			leaf.add_footer_spacer()
-			leaf.add_close()
+			# Batch 4 (design review M5): no footer; the × closes it.
 		"stats":
 			var sd := StatsDialog.make()
-			sd.leaf.set_eyebrow("")   # it was Decks > Statistics; now a cog section (owner M5)
+			sd.leaf.set_eyebrow("")   # it was Decks > Statistics; a menu section (owner M5; batch 4: from the profile)
 			return sd
 		_:
 			return null
 	return leaf
+
+
+## Fits `leaf`'s height to its content, keeping its centre (no taller than its design rect).
+static func fit_leaf(leaf: MenuLeaf) -> void:
+	var r := leaf.rect
+	var h := minf(r.size.y, ceilf(leaf.panel.get_combined_minimum_size().y))
+	leaf.set_rect(Rect2(r.position.x, roundf(r.get_center().y - h / 2.0), r.size.x, h))
 
 
 ## A cog section over a screen that is not the main menu: the dim scrim (it takes every click), the

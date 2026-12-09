@@ -27,7 +27,7 @@ There is one document per anonymous Firebase uid. The collection depends on the 
 The rules also require the document's `env` field to match its collection, so a dev build cannot write a
 player's copy even with a hand-edited request.
 
-Fields (all required, nothing else allowed; `schema: 1`):
+Fields (all required unless marked optional, nothing else allowed; `schema: 1`):
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -45,6 +45,7 @@ Fields (all required, nothing else allowed; `schema: 1`):
 | `decks_enc` | string | `json`, or `gzip64` (base64 of gzip JSON) when the JSON is over 200,000 characters. |
 | `decks` | string ≤ 200,000 | The deck list in `DeckStore`'s own shape: `[{name, cards: [ids], description, created}]`. |
 | `saved_at` | int | Client clock (ms) at upload. Informational only. |
+| `gems` | int, **optional** | The player's gem total (`GemBank`, 9 Dec 2026, batch 4), 0 to 1,000,000,000. Written only once the install has saved a total; documents without it (every build before the gem total) stay valid and read back as "no total". |
 | `updated_at` | timestamp | Server time (a `REQUEST_TIME` transform; the rules require `== request.time`). |
 
 ### Why one document, with the decks as a string
@@ -65,7 +66,8 @@ I picked one document per player, holding all decks as one string, over one docu
 
 ## Sync rules
 
-**Upload.** `PlayerProfile.save` and every decks-file write (`DeckStore._write`) bump a `revision` counter.
+**Upload.** `PlayerProfile.save`, every decks-file write (`DeckStore._write`) and every gem change (`GemBank`) bump a
+`revision` counter.
 These are the only edits outside `src/net` and `src/telemetry`: one line each in `player_profile.gd` and
 `deck_store.gd`.
 - The service waits 5 s after the last change (`cloud_profile.debounce_s`), then sends one full replacement
@@ -82,9 +84,19 @@ These are the only edits outside `src/net` and `src/telemetry`: one line each in
 | Missing at start-up, but decks saved before the read answered | Present | Merged: cloud decks plus local decks, local wins on the same name. |
 | `decks.json` unreadable | Present | The bad file is kept as `decks.json.corrupt`, then the cloud decks are restored. An unreadable file never overwrites the cloud decks. |
 | Deleted every deck (`decks.json` holds `[]`) | Has decks | Local is kept: the empty list is pushed. Deleted decks do not come back. |
+| No gem total (`[progress] gems` never saved) | Has `gems` | The cloud total is restored locally (a new install). |
+| Gem total | Has a larger `gems` | The larger (cloud) total is kept locally; nothing is pushed. |
+| Gem total | Smaller `gems`, or none | The local total is kept and pushed. |
 
-When something is restored, `Telemetry.cloud_profile_restored(parts)` fires (`["profile"]`, `["decks"]`
-or both) so a screen that shows them can refresh. No screen listens yet; see the open questions below.
+**Why the larger gem total wins.** Gems can only be earned so far (nothing spends them yet), so of two totals the
+larger one has seen every game the smaller one has, and more. Keeping the larger means a reinstall, a restored
+old settings file or a second launch on the same credential can never lose gems; the cost is that a total edited
+down by hand comes back. **Once gems can be spent this rule must change** (local wins, as for the profile, or a
+ledger of earnings and spends), or a spend made on one install would be undone by an older, larger backup.
+
+When something is restored, `Telemetry.cloud_profile_restored(parts)` fires (any of `"profile"`, `"decks"`,
+`"gems"`) so a screen that shows them can refresh. The gem counts of the menu bars follow `GemBank.revision`, so a
+restored total shows at once. No screen listens yet; see the open questions below.
 
 **Offline and failures.** The service never blocks and never shows an error.
 - The local files are the queue. Whatever still differs is pushed at the next backoff step or the next launch.
@@ -111,7 +123,7 @@ At 20 players that is well under 1 % of the 50k reads and 20k writes allowed per
 `player_profiles/{uid}`, `dev_player_profiles/{uid}` and `test_player_profiles/{uid}`:
 - **get**: only `request.auth.uid == uid`.
 - **create, update**: only `request.auth.uid == uid`, and the complete shape above must be valid. That means:
-  - exactly the 15 fields;
+  - exactly the 15 fields, plus the optional `gems` (`profileOptional()`), an int from 0 to 1,000,000,000;
   - the types and sizes listed;
   - the icon pattern;
   - the hash is 32 hex characters, and the link agrees with it;
@@ -131,6 +143,7 @@ Stored:
 - the player's own chosen name (if they set one);
 - their icon choice;
 - their decks, including deck names and descriptions, which are free text they typed;
+- their gem total;
 - the build;
 - the environment;
 - the anonymous uid;
@@ -186,4 +199,9 @@ and stops after 3 tries per launch; the game is unaffected.
    could be split instead (`playtest_player_profiles`).
 4. **Refreshing after a restore.** The main menu does not yet listen to `Telemetry.cloud_profile_restored`. A
    restore happens a second or two after start-up, so the menu shows the default name until it is next drawn.
-5. Campaign progress and the tutorial flag (`PlayerProgress`, `[progress]`) are not backed up yet.
+5. Campaign progress and the tutorial flag (`PlayerProgress`, `[progress]`) are not backed up yet. The gem total
+   is (9 Dec 2026, batch 4); the list of series already paid (`[progress] paid`, so a series' gems are paid once
+   per install) is not, which is harmless: a series end is only shown on the install that played it.
+6. **Gems and the rules deploy.** Until the rules with the optional `gems` field are deployed, a client that has
+   gems gets a 403 on every push (the old rules allow no extra field) and stops after 3 tries per launch; its
+   profile and decks are then not backed up either. Deploy the rules with this build.

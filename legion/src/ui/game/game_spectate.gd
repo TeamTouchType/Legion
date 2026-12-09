@@ -206,12 +206,12 @@ func render() -> void:
 		var who := String(names[follow]) if follow < names.size() else ""
 		_badge_eye.open = bool(net.get("allowed", false))
 		_badge_eye.col = BADGE_GOLD if _badge_eye.open else UIStyle.MUTED
-		_badge_label.text = ("SPECTATING · %s's cards" if _badge_eye.open else "SPECTATING · %s's side") % who
+		_badge_label.text = ("SPECTATING · %s cards" if _badge_eye.open else "SPECTATING · %s side") % GameCore.possessive(who)
 		badge.tooltip_text = ("%s lets you see their cards. You only watch: nothing you click affects the game." % who) if _badge_eye.open else "You are watching. Neither player's hand or face-down cards are shown unless a player allows you."
 		badge.visible = true
 		var other := 1 - follow
 		flip_button.text = "Watch %s" % String(names[other]) if other < names.size() else "Watch other side"
-		flip_button.tooltip_text = "Turn the board to %s's side" % String(names[other]) if other < names.size() else ""
+		flip_button.tooltip_text = "Turn the board to %s side" % GameCore.possessive(String(names[other])) if other < names.size() else ""
 		flip_button.visible = gs.view.get("stage", "") == "game"
 		_fit_badge()
 	else:

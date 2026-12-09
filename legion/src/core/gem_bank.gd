@@ -1,0 +1,123 @@
+class_name GemBank
+extends RefCounted
+## The player's gem total (owner, 9 Dec 2026, feedback batch 4: "We're not gonna do anything with these gems
+## yet, just start counting them where the current placeholder gem count is"). Gems are earned by multiplayer
+## games (per game, paid at the end of the series) and by campaign runs (per room, paid when the run ends);
+## practice (versus bot) and the tutorial pay none. Amounts: mode_config.json "gems" (see amount()).
+##
+## Saved in the [progress] section of the same settings file as the profile (PlayerProfile.settings_path(), its
+## TEST path in automated runs), and backed up with the cloud profile (CloudProfile watches `revision`).
+
+const SECTION := "progress"
+const KEY := "gems"
+
+## Bumped by every change; CloudProfile and the top bars watch it.
+static var revision: int = 0
+static var _total: int = -1
+static var _loaded_path: String = ""
+
+
+## Forgets the loaded total (the next read reloads the file). Test hook.
+static func reset_cache() -> void:
+	_total = -1
+	_loaded_path = ""
+
+
+static func _load() -> void:
+	var p := PlayerProfile.settings_path()
+	if _loaded_path == p and _total >= 0:
+		return
+	_loaded_path = p
+	var cf := ConfigFile.new()
+	_total = maxi(0, int(cf.get_value(SECTION, KEY, 0))) if cf.load(p) == OK else 0
+
+
+## The player's gems.
+static func total() -> int:
+	_load()
+	return _total
+
+
+## Adds `n` gems (n <= 0 changes nothing) and saves. Returns the new total.
+static func add(n: int) -> int:
+	_load()
+	if n <= 0:
+		return _total
+	set_total(_total + n)
+	return _total
+
+
+## Sets the total (clamped at 0) and saves; used by add() and when the cloud copy restores a larger total.
+static func set_total(n: int) -> void:
+	_load()
+	_total = maxi(0, n)
+	var cf := ConfigFile.new()
+	cf.load(PlayerProfile.settings_path())   # keep the other sections ([profile], [customise], [ui] ...)
+	cf.set_value(SECTION, KEY, _total)
+	cf.save(PlayerProfile.settings_path())
+	revision += 1
+
+
+## True when a saved total exists ([progress] gems was ever written on this install). CloudProfile restores the
+## cloud copy's total when it is missing (a new install).
+static func has_saved() -> bool:
+	var cf := ConfigFile.new()
+	return cf.load(PlayerProfile.settings_path()) == OK and cf.has_section_key(SECTION, KEY)
+
+
+## Payouts already made, by key (newest last, at most PAID_KEEP): a multiplayer series' gems are paid once per seat
+## even if its end is shown again (a reconnect, a new game screen). Saved with the total, in the same write.
+const PAID_KEY := "paid"
+const PAID_KEEP := 64
+
+
+## True when payout `key` was already made on this install.
+static func was_paid(key: String) -> bool:
+	if key == "":
+		return false
+	var cf := ConfigFile.new()
+	if cf.load(PlayerProfile.settings_path()) != OK:
+		return false
+	return (cf.get_value(SECTION, PAID_KEY, []) as Array).has(key)
+
+
+## Adds `n` gems as payout `key`, once: a key already paid adds nothing and returns false. The total and the key
+## are saved in one write. An empty key is a plain add().
+static func add_once(key: String, n: int) -> bool:
+	if key == "":
+		add(n)
+		return n > 0
+	if was_paid(key):
+		return false
+	_load()
+	_total = maxi(0, _total + maxi(0, n))
+	var cf := ConfigFile.new()
+	cf.load(PlayerProfile.settings_path())
+	var paid: Array = (cf.get_value(SECTION, PAID_KEY, []) as Array).duplicate()
+	paid.append(key)
+	while paid.size() > PAID_KEEP:
+		paid.pop_front()
+	cf.set_value(SECTION, KEY, _total)
+	cf.set_value(SECTION, PAID_KEY, paid)
+	cf.save(PlayerProfile.settings_path())
+	revision += 1
+	return true
+
+
+## The gem amount for `what` from mode_config.json's "gems" block ({"mp_win", "mp_loss", "combat", "elite",
+## "boss", "rest", "unknown"}); `fallback` when it is missing.
+static func amount(what: String, fallback: int = 0) -> int:
+	var cfg = Series.load_mode_config()
+	if not (cfg is Dictionary):
+		return fallback
+	return int(((cfg as Dictionary).get("gems", {}) as Dictionary).get(what, fallback))
+
+
+## Text for a gem count in the top bars ("2,480").
+static func text(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out

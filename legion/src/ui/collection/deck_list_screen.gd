@@ -131,6 +131,8 @@ func _ready() -> void:
 		var n := _focus_next
 		_focus_next = ""
 		focus_deck(n)
+	# Batch 4 (owner, 9 Dec 2026): warm the card art for the Cards tab once this page's fade in is over.
+	get_tree().create_timer(CollectionUi.ART_WARM_DELAY).timeout.connect(func(): CollectionUi.warm_card_art())
 
 
 func _build_filters(left: VBoxContainer) -> void:

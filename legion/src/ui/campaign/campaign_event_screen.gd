@@ -2,18 +2,30 @@ class_name CampaignEventScreen
 extends Control
 ## A campaign page over the dimmed map table: a ? room's result (owner, 8 Dec 2026: for now "Reward unlocked" and
 ## its gold; more kinds of room later) and the end of a run (Victory / Defeat). A gilt panel with the eyebrow, the
-## title, the figures as icons and numbers (show, don't tell) and one button.
+## title, the figures as icons and numbers (show, don't tell) and its buttons, centred: one (Continue, Main menu), or on
+## a Defeat Try again and Main menu (owner, 9 Dec 2026, batch 4).
 
-## The button was pressed.
+## The page's own button was pressed (Continue; Main menu at the end of a run).
 signal done
+## Try again was pressed (a Defeat page): a new run.
+signal retry
 
 const STAGE := Vector2(1600, 1000)
 const PANEL := Vector2(620, 420)
+## The end of a run's titles (won, lost).
+const RUN_COMPLETE := "Run complete"
+const RUN_OVER := "Run over"
+## The buttons' least widths: one alone, or each of a pair; and the gap between a pair (ConfirmDialog's widths).
+const BUTTON_W := 260.0
+const BUTTON_W_PAIR := 220.0
+const BUTTON_GAP := 20
 
 var _eyebrow := ""
 var _title := ""
 var _figures: Array = []
 var _button := ""
+## Try again beside the button (a Defeat page).
+var _can_retry := false
 var _icon := ""
 var _icon_col := Gilt.GOLD_L
 var stage: Control
@@ -32,18 +44,22 @@ static func reward_unlocked(gold: int) -> CampaignEventScreen:
 	return s
 
 
-## The end of run `run`: won (the boss beaten) or lost.
+## The end of run `run`: won (the boss beaten) or lost. The page follows the game's own VICTORY / DEFEAT (and the
+## post-game gems when the run earned any), so it does not say it a third time (design review 1, M11, 9 Dec 2026): the
+## kicker CAMPAIGN, a calm title (RUN_OVER / RUN_COMPLETE), the outcome's icon, the floor reached and the gold. The
+## seed lives in the map's menu only (m19).
 static func run_over(run: CampaignRun) -> CampaignEventScreen:
 	var s := CampaignEventScreen.new()
 	var won := run.state == "won"
 	s.name = "RunOver"
 	s._eyebrow = "Campaign"
-	s._title = "Victory" if won else "Defeat"
+	s._title = RUN_COMPLETE if won else RUN_OVER
 	s._icon = "trophy" if won else "skull"
 	s._icon_col = Gilt.GOLD_L if won else Color("e0605a")
-	s._figures = [["crown", "%d / %d" % [mini(run.floor_no(), run.floors()), run.floors()]], ["coins", str(run.gold)],
-		["shuffle", CampaignRun.pretty_code(run.seed_code)]]
+	# The floor reached: on a defeat the floor of the fight lost (owner, 9 Dec 2026, batch 4).
+	s._figures = [["crown", "%d / %d" % [maxi(1, run.reached_floor()), run.floors()]], ["coins", GemBank.text(run.gold)]]
 	s._button = "Main menu"
+	s._can_retry = not won
 	return s
 
 
@@ -105,12 +121,28 @@ func _ready() -> void:
 	for f in _figures:
 		figs.add_child(MainMenu._run_stat(String(f[0]), String(f[1])))
 	v.add_child(figs)
-	var b := GiltButton.new(_button, "primary")
+	var row := HBoxContainer.new()
+	row.name = "Buttons"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", BUTTON_GAP)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(row)
+	# A Defeat (owner, 9 Dec 2026, batch 4): Main menu (the Gilt secondary) and Try again (the primary), in the order
+	# and styles of the game's two-button dialogs (ConfirmDialog: the way back first, the way on last).
+	var b := GiltButton.new(_button, "secondary" if _can_retry else "primary")
 	b.name = "Continue"
-	b.custom_minimum_size = Vector2(260, 54)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, BUTTON_W_PAIR if _can_retry else BUTTON_W)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(done.emit)
-	v.add_child(b)
+	row.add_child(b)
+	if _can_retry:
+		var again := GiltButton.new("Try again", "primary")
+		again.name = "TryAgain"
+		again.custom_minimum_size.x = maxf(again.custom_minimum_size.x, BUTTON_W_PAIR)
+		again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		again.set_meta(Sfx.BUTTON_META, "confirm")
+		again.pressed.connect(retry.emit)
+		row.add_child(again)
 	resized.connect(_fit)
 	_fit()
 	if not UIStyle.reduce_motion:

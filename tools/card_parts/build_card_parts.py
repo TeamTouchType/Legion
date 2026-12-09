@@ -119,6 +119,49 @@ def clean_icon(im: Image.Image, floor: int = 24, core: int = 128, pad: int = 8) 
     return Image.fromarray(arr, "RGBA")
 
 
+# Race icons whose halo (the thin ring over the glyph's top) is grown by this many texture px at 256, so it still
+# reads as a ring at chip size (~14 px) instead of a bar over a torch (owner, 9 Dec 2026, batch 4; design review
+# m23). Only the halo band is grown: the glyph under it keeps the owner's exact shape.
+HALO_GROW = {"god": 3}
+
+
+def bold_halo(im: Image.Image, grow: int) -> Image.Image:
+    """`im` (a squared icon) with the strokes of its halo band grown by `grow` px: the band runs from the glyph's
+    top down to the last row at least half as wide as the halo's widest row (in its top 80 rows); the rest of the
+    glyph is drawn back over the grown band unchanged, then the icon is re-squared."""
+    from PIL import ImageChops, ImageFilter
+    arr = np.asarray(im.convert("RGBA"))
+    a = arr[:, :, 3]
+    rows = np.where(a.max(axis=1) > 8)[0]
+    if len(rows) == 0:
+        return im
+    top = int(rows[0])
+    widths = [(a[y] > 128).sum() for y in range(a.shape[0])]
+    mx = max(widths[top:top + 60])
+    end = top
+    for y in range(top, min(a.shape[0], top + 80)):
+        if widths[y] > mx * 0.5:
+            end = y
+    band = arr.copy()
+    band[end + 3:, :, 3] = 0
+    pad = Image.new("RGBA", (im.width + 2 * grow, im.height + 2 * grow), (0, 0, 0, 0))
+    pad.alpha_composite(Image.fromarray(band, "RGBA"), (grow, grow))
+    r, g, b, al = pad.split()
+    pm = [ImageChops.multiply(c, al) for c in (r, g, b)]
+    size = 2 * grow + 1
+    grown = [c.filter(ImageFilter.MaxFilter(size)) for c in pm + [al]]
+    ga = np.asarray(grown[3]).astype(np.int32)
+    chans = []
+    for c in grown[:3]:
+        cv = np.asarray(c).astype(np.int32)
+        chans.append(np.where(ga > 0, np.minimum(255, cv * 255 // np.maximum(ga, 1)), 0).astype(np.uint8))
+    thick = Image.fromarray(np.dstack(chans + [ga.astype(np.uint8)]), "RGBA").crop((grow, grow, grow + im.width, grow + im.height))
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    out.alpha_composite(thick)
+    out.alpha_composite(im.convert("RGBA"))
+    return square(trim(out), im.width)
+
+
 def strip_halo(im: Image.Image) -> Image.Image:
     """Removes a dark soft backdrop around a light glyph (god.png ships with a grey disc behind it):
     alpha follows brightness, so only the light glyph stays."""
@@ -236,7 +279,10 @@ def main() -> int:
         # Owner, 7 Dec 2026 (O23): god.png is the new God glyph without its shadow (the old one needed
         # strip_halo for the grey disc behind it); every icon goes through clean_icon alone now.
         im = clean_icon(Image.open(p))
-        square(trim(im), 256).save(os.path.join(out_dir, "race", r + ".png"), optimize=True)
+        im = square(trim(im), 256)
+        if r in HALO_GROW:
+            im = bold_halo(im, HALO_GROW[r])
+        im.save(os.path.join(out_dir, "race", r + ".png"), optimize=True)
     for t in TYPES:
         im = clean_icon(Image.open(os.path.join(a.src, "type-icons", t + ".png")))
         square(trim(im), 256).save(os.path.join(out_dir, "type", t + ".png"), optimize=True)

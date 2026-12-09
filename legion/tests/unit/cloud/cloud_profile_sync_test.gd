@@ -33,6 +33,7 @@ func before_test() -> void:
 	PlayerProfile.path_override = ROOT.path_join("ui_settings.cfg")
 	Customisation.path_override = ROOT.path_join("ui_customise.cfg")
 	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
 	net = TelemetryFakeTransport.new()
 	auth = TelemetryAuth.new(net, "http://a/signup", "http://a/token", ROOT.path_join("cred.cfg"))
 	auth.now_ms = func() -> int: return now[0]
@@ -46,6 +47,7 @@ func after_test() -> void:
 	Telemetry.SETTINGS_PATH = saved_settings
 	Telemetry.instance = null
 	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
 	_wipe(ROOT)
 
 
@@ -297,6 +299,100 @@ func test_nothing_saved_and_nothing_in_the_cloud_writes_nothing() -> void:
 	_run(c, 10)
 	assert_array(_commits()).is_empty()
 	assert_int(c.stats["pulls"]).is_equal(1)
+
+
+# ------------------------------------------------------------------ the gem total (9 Dec 2026, batch 4)
+
+func _with_gems(n: int) -> Dictionary:
+	var st := _cloud_state()
+	st["gems"] = {"has": true, "n": n}
+	return st
+
+
+func test_the_gem_total_round_trips_through_the_document() -> void:
+	GemBank.add(316)
+	var c := _cp()
+	net.reply_signup(UID)
+	net.reply(404)
+	net.reply(200, {})
+	_run(c, 2)
+	var f := _fields(_commits()[0])
+	assert_str(String(f["gems"]["integerValue"])).is_equal("316")
+	var back := CloudProfile.decode_doc(_doc(_with_gems(316)))
+	assert_dict(back["gems"]).is_equal({"has": true, "n": 316})
+
+
+func test_no_gem_total_saved_writes_no_gems_field_and_older_documents_read_as_none() -> void:
+	PlayerProfile.save("Mira", "")
+	var c := _cp()
+	net.reply_signup(UID)
+	net.reply(200, _doc(_cloud_state()))     # a document written before gems: no "gems" field
+	net.reply(200, {})
+	_run(c, 3)
+	assert_bool(_fields(_commits()[0]).has("gems")).is_false()
+	assert_bool(GemBank.has_saved()).is_false()
+	assert_dict(CloudProfile.decode_doc(_doc(_cloud_state()))["gems"]).is_equal({"has": false, "n": 0})
+
+
+func test_a_new_install_restores_the_gem_total_without_writing_back() -> void:
+	var c := _cp()
+	var got: Array = []
+	c.restored_cb = func(parts: Array) -> void: got.append_array(parts)
+	net.reply_signup(UID)
+	net.reply(200, _doc(_with_gems(480)))
+	_run(c, 8)
+	assert_array(got).contains(["gems"])
+	GemBank.reset_cache()
+	assert_int(GemBank.total()).is_equal(480)
+	assert_array(_commits()).is_empty()
+
+
+func test_a_larger_cloud_gem_total_is_kept() -> void:
+	GemBank.add(100)
+	var c := _cp()
+	net.reply_signup(UID)
+	net.reply(200, _doc(_with_gems(480)))
+	net.reply(200, {})
+	_run(c, 8)
+	GemBank.reset_cache()
+	assert_int(GemBank.total()).is_equal(480)
+	assert_int(c.stats["restored_gems"]).is_equal(1)
+
+
+func test_a_larger_local_gem_total_is_kept_and_pushed() -> void:
+	GemBank.add(900)
+	var c := _cp()
+	net.reply_signup(UID)
+	net.reply(200, _doc(_with_gems(480)))
+	net.reply(200, {})
+	_run(c, 3)
+	GemBank.reset_cache()
+	assert_int(GemBank.total()).is_equal(900)
+	assert_str(String(_fields(_commits()[0])["gems"]["integerValue"])).is_equal("900")
+	assert_int(c.stats["restored_gems"]).is_equal(0)
+
+
+func test_earning_gems_pushes_after_the_debounce() -> void:
+	DeckStore.save_deck("One", [1])
+	var c := _cp()
+	net.reply_signup(UID)
+	net.reply(404)
+	net.reply(200, {})
+	_run(c, 2)
+	assert_int(_commits().size()).is_equal(1)
+	GemBank.add_once("series:abc:0", 240)
+	net.reply(200, {})
+	_run(c, 7)
+	assert_int(_commits().size()).is_equal(2)
+	assert_str(String(_fields(_commits()[1])["gems"]["integerValue"])).is_equal("240")
+
+
+func test_cloud_gem_totals_are_sanitised() -> void:
+	assert_int(CloudProfile.clean_gems("-5")).is_equal(0)
+	assert_int(CloudProfile.clean_gems("abc")).is_equal(0)
+	assert_int(CloudProfile.clean_gems("99999999999")).is_equal(CloudProfile.GEMS_MAX)
+	assert_int(CloudProfile.clean_gems(316)).is_equal(316)
+	assert_int(CloudProfile.clean_gems(null)).is_equal(0)
 
 
 # ------------------------------------------------------------------ debounce and queue

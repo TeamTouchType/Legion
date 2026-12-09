@@ -14,8 +14,12 @@ func test_every_options_leaf_opens_at_its_design_rect() -> void:
 		# Customisation fits its table rows (never taller than the design).
 		assert_float(p.panel_size.y).override_failure_message(t).is_less_equal(want.size.y)
 	var s: MenuLeaf = auto_free(mm._leaf_panel("settings"))
-	assert_vector(s.panel_size).is_equal(Vector2(920, 680))
-	assert_vector(s.panel_pos).is_equal(Vector2(620, 160))
+	# Settings fits its rows (design review 1 m10, 9 Dec 2026, batch 4): the design's width, centred on the design
+	# rect's middle, never taller than it.
+	assert_float(s.panel_size.x).is_equal(920.0)
+	assert_float(s.panel_pos.x).is_equal(620.0)
+	assert_float(s.panel_size.y).is_less_equal(680.0)
+	assert_float(s.panel_pos.y + s.panel_size.y * 0.5).is_equal_approx(160.0 + 680.0 * 0.5, 1.0)
 
 
 func test_credits_scroll_fills_the_panel() -> void:

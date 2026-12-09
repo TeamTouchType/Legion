@@ -280,7 +280,7 @@ func battle_preview(a: int, target: int) -> Dictionary:
 		pv["t_dies"] = false
 		pv["verdict"] = "neutral" if no_dmg else "good"
 		if no_dmg:
-			pv["notes"].append("%s's attacks do not inflict damage" % name_of(a))
+			pv["notes"].append("%s attacks do not inflict damage" % possessive(name_of(a)))
 		if burn > 0:
 			pv["notes"].append("Burn: you take %d Damage after the attack" % burn)
 		return pv
@@ -307,7 +307,7 @@ func battle_preview(a: int, target: int) -> Dictionary:
 			t_dies = true
 			dmg_opp = 0 if no_dmg else av - dv
 			if no_dmg:
-				pv["notes"].append("%s's attacks do not inflict damage" % name_of(a))
+				pv["notes"].append("%s attacks do not inflict damage" % possessive(name_of(a)))
 		elif av == dv:
 			outcome = "trade"
 			t_dies = true
@@ -380,7 +380,7 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 		var dmg := atk_of(a)
 		var entry := log_entries.size()
 		if has_flag(a, "no_battle_damage"):
-			add_log("%s's attacks do not inflict damage." % name_of(a))
+			add_log("%s attacks do not inflict damage." % possessive(name_of(a)))
 		else:
 			change_hp(q, -dmg, " (direct attack by %s)" % name_of(a))
 		_battle_fx(a, -1, entry)
@@ -435,7 +435,7 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 			destroy(target, "battle", a, p, snap_a, g_t)
 			if winner == -1:
 				if no_dmg:
-					add_log("%s's attacks do not inflict damage." % name_of(a))
+					add_log("%s attacks do not inflict damage." % possessive(name_of(a)))
 				else:
 					change_hp(q, -(av - dv), " (battle)")
 		elif av == dv:
@@ -451,7 +451,7 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 			# P-12: Pierce is consumed only when excess damage is actually applied to HP.
 			if pierce_before > 0 and winner == -1:
 				if no_dmg:
-					add_log("%s's attacks do not inflict damage (Pierce not used)." % name_of(a))
+					add_log("%s attacks do not inflict damage (Pierce not used)." % possessive(name_of(a)))
 				else:
 					if unit_on_field(a):
 						decrement_status(a, "pierce")

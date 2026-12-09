@@ -1,8 +1,8 @@
 class_name CardBrowser
 extends VBoxContainer
 ## Shared card browsing component (F14; Gilt redesign, owner 5 Dec 2026, card-list.png / deck-builder.png;
-## owner feedback 6 Dec 2026, D1-D8): the filter row (the search field, the Filters button whose popup
-## holds every filter as a graphic, Sort) over a grid of Gilt cards that flip to their rules on hover. Used
+## owner feedback 6 Dec 2026, D1-D8): the filter row (Sort, the search field, the Filters button whose popup
+## holds every filter as a graphic, Clear filters) over a grid of Gilt cards that flip to their rules on hover. Used
 ## by the Collection (card list), the deck builder and the Add a card reward. Browsing only: it never edits
 ## a deck. Owners listen to its signals and decorate cells through `footer(id)` / `pips(id)` /
 ## `set_marked(id, on)`.
@@ -107,8 +107,8 @@ const SORT_OPTIONS := [["Sort", "index"], ["Name", "name"], ["Cost", "cost"], ["
 var footer_h: int = 0
 ## Offer the sort selector (the Collection; the deck builder keeps catalogue order).
 var with_sort: bool = false
-## P batch B8: the sort the selector starts on and returns to on clear_filters() (a SORT_OPTIONS key;
-## set before build()).
+## P batch B8: the sort the selector starts on (a SORT_OPTIONS key; set before build()). Clear filters leaves the
+## sort as the player set it (owner, 9 Dec 2026, batch 4: it clears the filters and the search).
 var default_sort: String = "index"
 ## Currently selected card id (-1 = none).
 var selected_id: int = -1
@@ -170,6 +170,9 @@ const SPECIAL_BOTH_TEXT := "Transformed, Disabled"
 const SPECIAL_NONE_TEXT := "Standard cards"
 ## The Filters button and its popup over every filter model (owner D4, 6 Dec 2026).
 var filter_menu: CardFilterMenu
+## The filter row's Clear filters (owner, 9 Dec 2026, batch 4: out of the popup, where Sort was; it clears the
+## search too). Dimmed and inert while there is nothing to clear (can_clear()).
+var clear_button: CardFilterMenu.ClearButton
 ## The popup's Type rings (Type name -> chip) and cost gems (COST_CHIPS order).
 var type_chips: Dictionary = {}
 var cost_chips: Array = []
@@ -487,19 +490,24 @@ static func is_transform_only(id: int) -> bool:
 	return CardDB.has(id) and not CardDB.is_collectible(id)
 
 
-## Resets the search, every filter to its default ticks (all ticked; Transformed alone; every category but
-## Basic Units while hides_basics()) and the sort.
+## Clear filters (the filter row's button, the no-match state's): empties the search and puts every filter back
+## on its default ticks (all ticked; Transformed alone; every category but Basic Units while hides_basics()).
+## The sort stays as the player set it (batch 4: a sort hides no card, and the button is named for the filters).
 func clear_filters() -> void:
 	search.text = ""
 	if search is GiltSearch:
 		(search as GiltSearch)._refont()
 	for f in _filters().values():
 		(f as MultiFilter).reset()
-	_select_default_sort()
 	refresh()
 
 
-## Puts every filter back on its default ticks (the popup's Clear filters): not the search or the sort.
+## True when Clear filters has something to clear: a filter in use or text in the search field.
+func can_clear() -> bool:
+	return active_filter_count() > 0 or (search != null and search.text != "")
+
+
+## Puts every filter back on its default ticks: not the search or the sort.
 func reset_filters() -> void:
 	for f in _filters().values():
 		(f as MultiFilter).reset()
@@ -879,7 +887,9 @@ static func style_edit(le: LineEdit, err: bool = false) -> void:
 func _build_filters() -> void:
 	search = GiltSearch.new("Search cards…", 224.0)
 	search.name = "Search"
-	search.text_changed.connect(func(_t): _on_search_typed())
+	search.text_changed.connect(func(_t):
+		_sync_clear()   # the Clear button wakes with the first letter, not the throttled refresh
+		_on_search_typed())
 	_search_timer = Timer.new()
 	_search_timer.one_shot = true
 	_search_timer.timeout.connect(_search_now)
@@ -906,8 +916,9 @@ func _build_filters() -> void:
 		f.visible = false
 		f.changed.connect(refresh)
 		add_child(f)
-	# The visible row: the search field, the Filters button (its popup holds every filter, owner D4),
-	# Sort.
+	# The visible row (owner, 9 Dec 2026, batch 4): Sort at the left, the search field, the Filters button (its
+	# popup holds every filter, owner D4) and Clear filters where Sort was. A browser without Sort (the deck
+	# builder) starts at the search field.
 	_search_row = HFlowContainer.new()
 	_search_row.name = "SearchRow"
 	_search_row.add_theme_constant_override("h_separation", 14)
@@ -919,15 +930,6 @@ func _build_filters() -> void:
 	indent.add_theme_constant_override("margin_right", CELL_PAD)
 	indent.add_child(_search_row)
 	add_child(indent)
-	_search_row.add_child(search)
-	var by_key := {"type": type_filter, "race": race_filter, "category": cat_filter, "cost": cost_filter}
-	if special_filter != null:
-		by_key["special"] = special_filter
-	filter_menu = CardFilterMenu.new(by_key)
-	filter_menu.changed.connect(refresh)
-	type_chips = filter_menu.type_chips
-	cost_chips = filter_menu.cost_chips
-	_search_row.add_child(filter_menu)
 	if with_sort:
 		sort_opt = OptionButton.new()
 		sort_opt.name = "Sort"
@@ -938,7 +940,79 @@ func _build_filters() -> void:
 		sort_opt.item_selected.connect(func(_i): refresh())
 		sort_opt.custom_minimum_size = Vector2(124, FILTER_H)
 		CollectionUi.style_option(sort_opt)
+		_style_sort(sort_opt)
 		_search_row.add_child(sort_opt)
+	_search_row.add_child(search)
+	var by_key := {"type": type_filter, "race": race_filter, "category": cat_filter, "cost": cost_filter}
+	if special_filter != null:
+		by_key["special"] = special_filter
+	filter_menu = CardFilterMenu.new(by_key)
+	filter_menu.changed.connect(refresh)
+	type_chips = filter_menu.type_chips
+	cost_chips = filter_menu.cost_chips
+	_search_row.add_child(filter_menu)
+	clear_button = CardFilterMenu.ClearButton.new()
+	clear_button.pressed.connect(clear_filters)
+	_search_row.add_child(clear_button)
+
+
+## Design review of batch 4 (m24, 9 Dec 2026): the row's labels in one face. Sort shows the order in use in the Filters
+## and Clear filters face (Cormorant italic 16, parchment) after a small sort glyph (SortGlyph) at their icon's
+## place, so the three boxes read alike. The default order keeps its "Sort" label (owner FB-3, 3 Dec 2026).
+static func _style_sort(o: OptionButton) -> void:
+	o.add_theme_font_override("font", Gilt.label_font(0.5))
+	o.add_theme_font_size_override("font_size", 16)
+	for st in ["normal", "disabled", "focus", "hover", "pressed", "hover_pressed"]:
+		var sb := o.get_theme_stylebox(st).duplicate() as StyleBoxFlat
+		if sb == null:
+			continue
+		sb.content_margin_left = SortGlyph.TEXT_X
+		o.add_theme_stylebox_override(st, sb)
+	var g := SortGlyph.new()
+	g.name = "SortGlyph"
+	o.add_child(g, false, Node.INTERNAL_MODE_FRONT)
+	o.mouse_entered.connect(func(): g.hot = true; g.queue_redraw())
+	o.mouse_exited.connect(func(): g.hot = false; g.queue_redraw())
+
+
+## The Sort box's glyph (Lucide arrow-down-up, drawn: the Gilt icon set has none): two thin gold arrows, one down and
+## one up, 16 px at the place the Filters and Clear filters icons take (x 14, centred), brighter on hover.
+class SortGlyph extends Control:
+	## Where the box's text starts (the Filters button's: 14 + 16 + 9).
+	const TEXT_X := 39
+	const PX := 16.0
+	var hot := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		position = Vector2(14, 12)
+		size = Vector2(PX, PX)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PARENTED or what == NOTIFICATION_RESIZED:
+			var p := get_parent() as Control
+			if p != null and not p.resized.is_connected(_place):
+				p.resized.connect(_place)
+			_place()
+
+	func _place() -> void:
+		var p := get_parent() as Control
+		if p != null:
+			position = Vector2(14, roundf((p.size.y - PX) / 2.0))
+
+	func _draw() -> void:
+		# Lucide arrow-down-up on its 24 grid, stroke 2 (the filter icon's weight at 16 px).
+		var k := PX / 24.0
+		var w := 2.0 * k
+		var c := Gilt.GOLD_L if hot else Gilt.GOLD
+		var pts := [
+			[Vector2(7, 4), Vector2(7, 20)], [Vector2(3, 16), Vector2(7, 20)], [Vector2(7, 20), Vector2(11, 16)],
+			[Vector2(17, 20), Vector2(17, 4)], [Vector2(13, 8), Vector2(17, 4)], [Vector2(17, 4), Vector2(21, 8)],
+		]
+		for seg in pts:
+			draw_line(seg[0] * k, seg[1] * k, c, w, true)
+		for q in [Vector2(7, 4), Vector2(7, 20), Vector2(3, 16), Vector2(11, 16), Vector2(17, 20), Vector2(17, 4), Vector2(13, 8), Vector2(21, 8)]:
+			draw_circle(q * k, w / 2.0, c, true, -1.0, true)   # round caps and joins
 
 
 ## The search field's width (the Collection 230; narrower rows shrink it).
@@ -971,6 +1045,13 @@ func filter_tail() -> Control:
 func _sync_controls() -> void:
 	if filter_menu != null:
 		filter_menu.sync()
+	_sync_clear()
+
+
+## Wakes or dims Clear filters (can_clear()).
+func _sync_clear() -> void:
+	if clear_button != null:
+		clear_button.set_live(can_clear())
 
 
 func _on_search_typed() -> void:

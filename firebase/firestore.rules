@@ -16,7 +16,8 @@ rules_version = '2';
 //   player_profiles/{uid}             cloud profiles (9 Dec 2026, docs/cloud-profiles.md): the
 //   dev_player_profiles/{uid}         player's chosen name, icon and saved decks, one document per
 //   test_player_profiles/{uid}        anonymous uid; get / create / update only by that uid, strict
-//                                     fields and sizes; never listed, queried or deleted by a client.
+//                                     fields and sizes (plus the optional gem total, 9 Dec 2026);
+//                                     never listed, queried or deleted by a client.
 //                                     playtest and production share player_profiles; dev and test
 //                                     builds have their own collections.
 //
@@ -146,14 +147,21 @@ service cloud.firestore {
         'steam_link', 'has_decks', 'deck_count', 'decks_enc', 'decks', 'saved_at', 'updated_at'];
     }
 
+    // Optional fields: a document may carry them or not (older clients never write them, and their documents
+    // stay valid). gems (9 Dec 2026, batch 4): the player's gem total, a whole number from 0 to 1e9.
+    function profileOptional() {
+      return ['gems'];
+    }
+
     function ownProfile(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
 
     function validProfile(uid, envList) {
       let d = request.resource.data;
-      return d.keys().hasOnly(profileFields())
+      return d.keys().hasOnly(profileFields().concat(profileOptional()))
         && d.keys().hasAll(profileFields())
+        && (!('gems' in d) || (d.gems is int && d.gems >= 0 && d.gems <= 1000000000))
         && d.schema is int && d.schema == 1
         && d.uid is string && d.uid == uid
         && d.env is string && d.env in envList

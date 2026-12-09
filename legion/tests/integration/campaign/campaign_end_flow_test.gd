@@ -1,0 +1,249 @@
+extends GdUnitTestSuite
+## Campaign flow through the real Main scene, owner feedback of 9 Dec 2026 (batch 4):
+##   - the defeat flash: confirming the opening draft ended its Series, and the game screen drew that finished Series'
+##     result modal ("SERIES OVER · BEST OF 1 / DEFEAT", 0-0 read as a loss) until the fade reached the map; a lost or
+##     won fight showed the same modal before the run's own end page. A campaign room's end is never drawn as a series
+##     result: the run moves on to its own pages.
+##   - the end of a run waits CAMPAIGN_END_PAUSE after the victory / defeat presentation, then the defeat page.
+##   - the defeat page's Try again starts a new run (a new seed) at its draft.
+##   - the map's menu Quit saves the run (and quits).
+
+## The gem total's settings file for these tests (never the player's).
+const GEMS_FILE := "user://test_campaign_end_gems.cfg"
+
+var main: Node
+
+
+func before_test() -> void:
+	SeriesStore.DIR = "user://test_saves_campaign_end"
+	PlayerProgress.persist = false
+	PlayerProfile.path_override = GEMS_FILE
+	_wipe_gems()
+	CampaignRun.delete_save()
+	main = auto_free(load("res://main.tscn").instantiate())
+	add_child(main)
+	await await_idle_frame()
+
+
+func after_test() -> void:
+	CampaignRun.delete_save()
+	_wipe_gems()
+	PlayerProfile.path_override = ""
+	PlayerProfile.reset_cache()
+
+
+func _wipe_gems() -> void:
+	if FileAccess.file_exists(GEMS_FILE):
+		DirAccess.remove_absolute(GEMS_FILE)
+	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
+
+
+func _wait_until(cond: Callable, secs: float) -> bool:
+	var t := 0.0
+	while t < secs and not cond.call():
+		await await_millis(50)
+		t += 0.05
+	return cond.call()
+
+
+## A series result title ("Victory" / "Defeat") drawn by the game screen, or null.
+func _series_result() -> Control:
+	var rt = main.find_child("ResultTitle", true, false)
+	return rt if rt != null and (rt as Control).is_visible_in_tree() else null
+
+
+## Drafts the opening deck of a new run and confirms it; returns how many frames showed a series result until the map.
+func _draft_to_map(code: String) -> int:
+	main._new_campaign(code)
+	assert_bool(await _wait_until(func(): return main.local_host != null and main.screen != null and not main._fader.busy, 5.0)).is_true()
+	var host: LocalHost = main.local_host
+	for cat in ["unit", "spell", "trap", "power"]:
+		host.handle(0, {"t": "draft_category", "category": cat})
+		host.handle(0, {"t": "draft_pick", "index": 0})
+	host.handle(0, {"t": "draft_basic", "basic_type": "Fire", "basic_race": "Mage"})
+	await await_idle_frame()
+	host.handle(0, {"t": "draft_confirm"})
+	var flashes := 0
+	var frames := 0
+	while frames < 600 and not (main.menu is CampaignMapScreen):
+		if _series_result() != null:
+			flashes += 1
+		await await_idle_frame()
+		frames += 1
+	assert_bool(main.menu is CampaignMapScreen).override_failure_message("never reached the map").is_true()
+	return flashes
+
+
+func test_confirming_the_draft_goes_to_the_map_without_a_series_result_flash() -> void:
+	# Arrange / act: a fresh run's draft confirmed.
+	var flashes := await _draft_to_map("FLASHONE")
+	# Assert: no frame drew the finished draft Series as a "Defeat" modal.
+	assert_int(flashes).is_equal(0)
+
+
+func test_confirming_the_draft_after_abandoning_a_duel_shows_no_defeat_flash() -> void:
+	# Arrange: a run abandoned from a duel's game menu (the owner's report), back on the main menu.
+	var run := CampaignRun.create("ABANDUEL")
+	run.state = "map"
+	run.deck = [1, 2, 3, 4, 5]
+	run.upgrades = [[], [], [], [], []]
+	main._show_campaign_map(run)
+	await await_idle_frame()
+	var id: int = run.reachable()[0]
+	run.current = id
+	main._campaign_room(run, id, "combat")
+	assert_bool(await _wait_until(func(): return main.screen != null and main.local_host != null, 4.0)).is_true()
+	main.screen.menu.confirm_abandon_run()
+	assert_bool(main.screen.menu.dialog().press("Abandon")).is_true()
+	assert_bool(await _wait_until(func(): return main.menu is MainMenu and not main._fader.busy, 5.0)).is_true()
+	# Act: a new run, drafted and confirmed.
+	var flashes := await _draft_to_map("AFTERABN")
+	# Assert
+	assert_int(flashes).is_equal(0)
+
+
+# ---------------------------------------------------------------- the end of a run
+
+## A run of seed `code` on its map, then its first fight started; returns the run once the duel is under way.
+func _in_a_fight(code: String, gems: int) -> CampaignRun:
+	var run := CampaignRun.create(code)
+	run.state = "map"
+	run.deck = [1, 2, 3, 4, 5]
+	run.upgrades = [[], [], [], [], []]
+	run.gems = gems
+	main._show_campaign_map(run)
+	await await_idle_frame()
+	var id: int = run.reachable()[0]
+	run.enter(id)
+	main._campaign_room(run, id, "combat")
+	assert_bool(await _wait_until(func(): return main.screen != null and main.local_host != null, 4.0)).is_true()
+	# The duel's opening (the fade in and the coin flip, which starts a moment later) has played.
+	await await_millis(1500)
+	assert_bool(await _wait_until(func(): return not main.screen.coin_playing() and not main._fader.busy, 8.0)).is_true()
+	await await_millis(500)
+	return run
+
+
+func test_a_lost_run_holds_the_field_after_the_defeat_presentation_then_shows_the_gems_then_defeat() -> void:
+	# Arrange: a fight of a run that has earned 120 gems.
+	var run := await _in_a_fight("LOSTGEMS", 120)
+	# Act: the player loses.
+	main.local_host.handle(0, {"t": "concede"})
+	assert_bool(await _wait_until(func(): return main.screen != null and main.screen.game_ending(), 2.0)).is_true()
+	assert_bool(await _wait_until(func(): return not main.screen.game_ending(), 12.0)).is_true()
+	var fx_done := Time.get_ticks_msec()
+	# Assert: the field stays, with no series result over it, for CAMPAIGN_END_PAUSE.
+	await await_millis(int(main.CAMPAIGN_END_PAUSE * 1000.0) - 400)
+	assert_object(main.screen).is_not_null()
+	assert_bool(main.screen.overlays.overlay.visible).is_false()
+	assert_object(main.menu).is_null()
+	# Then the post-game gem screen: the run's gems, the floor of the fight lost, the deck that won.
+	assert_bool(await _wait_until(func(): return main.menu is PostGameScreen, 3.0)).is_true()
+	assert_float(float(Time.get_ticks_msec() - fx_done) / 1000.0).is_greater_equal(main.CAMPAIGN_END_PAUSE)
+	var pg: PostGameScreen = main.menu
+	assert_bool(pg.won).is_false()
+	assert_int(pg.gems).is_equal(120)
+	assert_str(pg.kicker).is_equal("FLOOR 1 OF 12")
+	assert_str(pg.right_name).is_equal(run.enemy_name(run.current))
+	# Its end leads to the Defeat page; the gems are in the bank.
+	pg.finished.emit()
+	assert_bool(await _wait_until(func(): return main.menu is CampaignEventScreen, 4.0)).is_true()
+	assert_int(GemBank.total()).is_equal(120)
+	assert_object(main.find_child("TryAgain", true, false)).is_not_null()
+
+
+func test_a_lost_run_without_gems_goes_straight_to_the_defeat_page() -> void:
+	# Arrange
+	await _in_a_fight("NOGEMSXX", 0)
+	# Act
+	main.local_host.handle(0, {"t": "concede"})
+	# Assert: no gem screen at all, then the Defeat page.
+	var saw_gems := false
+	var frames := 0
+	while not (main.menu is CampaignEventScreen) and frames < 2000:
+		saw_gems = saw_gems or main.menu is PostGameScreen
+		await await_idle_frame()
+		frames += 1
+	assert_bool(main.menu is CampaignEventScreen).is_true()
+	assert_bool(saw_gems).is_false()
+	assert_int(GemBank.total()).is_equal(0)
+
+
+func test_leaving_during_the_end_pause_still_pays_the_runs_gems() -> void:
+	# Arrange: a lost fight, its presentation over.
+	await _in_a_fight("LEFTGEMS", 60)
+	main.local_host.handle(0, {"t": "concede"})
+	await _wait_until(func(): return main.screen != null and main.screen.game_ending(), 2.0)
+	await _wait_until(func(): return not main.screen.game_ending(), 12.0)
+	# Act: back to the menu during the pause.
+	main._show_menu()
+	await await_millis(int(main.CAMPAIGN_END_PAUSE * 1000.0) + 300)
+	# Assert: the menu stays, and the gems were paid.
+	assert_bool(main.menu is MainMenu).is_true()
+	assert_int(GemBank.total()).is_equal(60)
+
+
+func test_try_again_starts_a_new_run_with_a_new_seed_at_its_draft() -> void:
+	# Arrange: the Defeat page of a lost run.
+	var run := CampaignRun.create("TRYAGAIN")
+	run.state = "lost"
+	main.campaign = run
+	main._show_run_over(run)
+	var again := main.find_child("TryAgain", true, false) as BaseButton
+	assert_object(again).is_not_null()
+	# Act
+	again.pressed.emit()
+	# Assert
+	assert_bool(await _wait_until(func(): return main.local_host != null and main.campaign != run, 5.0)).is_true()
+	assert_str(main.campaign.seed_code).is_not_equal("TRYAGAIN")
+	assert_str(main.campaign.state).is_equal("draft")
+	assert_str(main.local_host.series.stage).is_equal(Series.STAGE_DECKS)
+	assert_bool(CampaignRun.has_saved()).is_true()
+
+
+func test_the_victory_page_has_no_try_again() -> void:
+	var run := CampaignRun.create("WONRUNXX")
+	run.state = "won"
+	main._show_run_over(run)
+	assert_object(main.find_child("TryAgain", true, false)).is_null()
+	assert_object(main.find_child("Continue", true, false)).is_not_null()
+
+
+# ---------------------------------------------------------------- design review 1 (9 Dec 2026)
+
+## The texts drawn on `page` (labels and gilded titles).
+func _texts(page: Node) -> Array:
+	var out := []
+	for n in page.find_children("*", "", true, false):
+		if n is Label or n is SeriesTitle:
+			out.append(String(n.text).to_upper())
+	return out
+
+
+func test_the_end_pages_do_not_repeat_victory_or_defeat_nor_show_the_seed() -> void:
+	for won in [false, true]:
+		# Arrange
+		var run := CampaignRun.create("PAGESEED")
+		run.state = "won" if won else "lost"
+		# Act
+		main._show_run_over(run)
+		var texts := _texts(main.menu)
+		# Assert: a calm title, the same layout either way; no VICTORY / DEFEAT, no seed.
+		assert_array(texts).contains([(CampaignEventScreen.RUN_COMPLETE if won else CampaignEventScreen.RUN_OVER).to_upper()])
+		assert_array(texts).not_contains(["VICTORY", "DEFEAT"])
+		assert_bool(texts.any(func(t): return t.contains("PAGE") or t.contains("SEED"))).is_false()
+
+
+func test_a_campaign_fights_sidebar_shows_the_floor_not_a_series() -> void:
+	# Arrange: a lost fight on floor 1, its presentation over.
+	await _in_a_fight("SIDEBARX", 0)
+	main.local_host.handle(0, {"t": "concede"})
+	await _wait_until(func(): return main.screen != null and main.screen.game_ending(), 2.0)
+	await _wait_until(func(): return main.screen != null and not main.screen.game_ending(), 12.0)
+	await await_idle_frame()
+	# Assert
+	var box: Control = main.screen.sidebar.series_box
+	assert_object(box.find_child("CampaignFloor", true, false)).is_not_null()
+	assert_object(box.find_child("SeriesMedallion", true, false)).is_null()
+	assert_array(_texts(box)).not_contains(["SERIES"])

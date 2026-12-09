@@ -2,12 +2,14 @@ class_name GiltTopBar
 extends Control
 ## The app top bar of the Gilt sub-screens (giltlib `topBar`): 72 px, dark wash, a back crumb on the left
 ## ("< MAIN MENU"), the screen title between two diamonds in the middle (or tabs), and a right slot
-## (coins placeholder, "Best of 3", a button). A faded gold hairline runs under it at y 72.
-## Owner MM2 (7 Dec 2026): a bar that shows the coins also shows the settings cog right of them (a
+## (the gem count, "Best of 3", a button). A faded gold hairline runs under it at y 72.
+## Owner MM2 (7 Dec 2026): a bar that shows the gems also shows the settings cog right of them (a
 ## MenuCog: the cog dropdown and its sections over the screen). `left_box` holds content in place of the
 ## back crumb when the crumb is hidden (the main menu's profile, MM1).
 ## Owner B11: the crumb, the cog and the tabs look the same but take clicks from the bar's full height
 ## (BACK_HIT, MenuCog.HIT, TAB_HIT: extra px each side).
+## Owner, 9 Dec 2026, batch 4: the menu currency is the player's gems (GemBank.total(), the gem-small art, live:
+## a claim elsewhere updates every bar at once), and the back crumb's label is a bit bigger (BACK_PX).
 
 signal back_pressed
 signal tab_selected(index: int)
@@ -17,25 +19,39 @@ const H := 72.0
 const BACK_HIT := Vector2(20, 22)
 ## Extra hit area around a tab (B11): the bar's height, and half the 46 px gap to the next tab.
 const TAB_HIT := Vector2(22, 16)
+## The back crumb's label and chevron (batch 4: "a bit bigger", were 14 / 14) and the menus' page crumbs too.
+const BACK_PX := 17
+const BACK_ICON_PX := 17.0
+## The crumb's tracking and its left edge (MenuPage's crumb: the same, design review m15).
+const BACK_TRACK := 4.0
+const BACK_X := 56.0
+## The gem counter: the gem-small art's size and the count's type size.
+const GEM_ART := "res://assets/art/ui/gem_small.png"
+const GEM_PX := 24.0
+const GEM_TEXT_PX := 16
 
 var back_button: GiltButton
 var title_box: HBoxContainer
 var right_box: HBoxContainer
 ## Left slot (laid out at the crumb's place; the main menu's profile).
 var left_box: HBoxContainer
-## The settings cog (bars with coins; null otherwise).
+## The settings cog (bars with the gem count; null otherwise).
 var cog: MenuCog
 var tabs: Array[GiltTab] = []
 
 
-func _init(back_text: String = "Main menu", title: String = "", show_coins: bool = true) -> void:
+func _init(back_text: String = "Main menu", title: String = "", show_gems: bool = true) -> void:
 	set_anchors_preset(Control.PRESET_TOP_WIDE)
 	custom_minimum_size = Vector2(0, H)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	name = "TopBar"
-	back_button = GiltButton.new(back_text, "ghost", "chevron-left", 14)
+	back_button = GiltButton.new(back_text, "ghost", "chevron-left", BACK_PX)
+	back_button.icon_px = BACK_ICON_PX
 	back_button.caps = true
-	back_button.track = 3.0
+	# One crumb style with the menu pages' (design review m15): tracking, colour and the back cue.
+	back_button.track = BACK_TRACK
+	back_button.text_color = Gilt.PARCH
+	back_button.set_meta(Sfx.BUTTON_META, "back")
 	back_button.name = "Back"
 	back_button.hit_margin = BACK_HIT
 	back_button.pressed.connect(func(): back_pressed.emit())
@@ -59,34 +75,63 @@ func _init(back_text: String = "Main menu", title: String = "", show_coins: bool
 	left_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	left_box.name = "Left"
 	add_child(left_box)
-	if show_coins:
-		var c := GiltTopBar.coins()
+	if show_gems:
+		var c := GiltTopBar.gems()
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		right_box.add_child(c)
 		cog = MenuCog.new()
 		right_box.add_child(cog)
 	resized.connect(_layout)
 	left_box.minimum_size_changed.connect(_layout)
-	# Re-lay out when a slot's content changes size (a coin value, a title, tabs added later).
+	# Re-lay out when a slot's content changes size (a gem count, a title, tabs added later).
 	right_box.minimum_size_changed.connect(_layout)
 	title_box.minimum_size_changed.connect(_layout)
 	back_button.text = back_text
 	_layout()
 
 
-## Placeholder coin balance (owner, 5 Dec 2026: shown with a placeholder value until coins exist).
-static func coins(value: String = PlayerProfile.COINS_TEXT) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	h.name = "Coins"
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := Gilt.icon_rect("gem", 18.0, Gilt.GOLD)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(ic)
-	var l := Gilt.heading(value, 15, Gilt.IVORY, 2.0, false)
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(l)
-	return h
+## The player's gem count (owner, 9 Dec 2026, batch 4: "just start counting them where the current placeholder
+## gem count is"): the gem-small art and GemBank.text(GemBank.total()), kept current (GemCount).
+static func gems() -> GemCount:
+	return GemCount.new()
+
+
+## The gem count of the menu bars: the red gem art, then the total in Cinzel. It follows GemBank.revision, so a
+## claim (a series or a campaign run paid out) shows at once on every bar.
+class GemCount extends HBoxContainer:
+	## The count's label.
+	var label: Label
+	var _rev := -1
+
+	func _init() -> void:
+		name = "Gems"
+		add_theme_constant_override("separation", 8)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := TextureRect.new()
+		ic.name = "Gem"
+		ic.texture = load(GiltTopBar.GEM_ART) if ResourceLoader.exists(GiltTopBar.GEM_ART) else Gilt.icon("gem")
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(GiltTopBar.GEM_PX, GiltTopBar.GEM_PX)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(ic)
+		label = Gilt.heading("", GiltTopBar.GEM_TEXT_PX, Gilt.IVORY, 2.0, false)
+		label.name = "Count"
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		add_child(label)
+		refresh()
+
+	## Shows the current total (a no-op while GemBank.revision is unchanged).
+	func refresh() -> void:
+		if _rev == GemBank.revision and label.text != "":
+			return
+		_rev = GemBank.revision
+		label.text = GemBank.text(GemBank.total())
+
+	func _process(_dt: float) -> void:
+		if _rev != GemBank.revision:
+			refresh()
 
 
 func set_title(t: String) -> void:
@@ -126,7 +171,7 @@ func select_tab(i: int) -> void:
 
 func _layout() -> void:
 	var w := size.x
-	back_button.position = Vector2(48, (H - back_button.custom_minimum_size.y) / 2.0)
+	back_button.position = Vector2(BACK_X, (H - back_button.custom_minimum_size.y) / 2.0)
 	back_button.size = back_button.custom_minimum_size
 	var tm := title_box.get_combined_minimum_size()
 	title_box.position = Vector2((w - tm.x) / 2.0, (H - tm.y) / 2.0)

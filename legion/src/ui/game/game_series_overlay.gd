@@ -71,6 +71,9 @@ var deck_open: Dictionary = {}
 var _overlay_stage: String = ""
 ## M2: set by refresh() so the next render rebuilds even when only the opponent's draft progress changed.
 var _force_rebuild := false
+## The post-game gem screen while it shows (null otherwise), and the payout it was opened for.
+var post_game: PostGameScreen
+var _post_game_key := ""
 
 
 func _init(screen: GameScreen) -> void:
@@ -307,25 +310,24 @@ func _show_deck() -> void:
 	show_deck_list(cards, "Your deck", "Deck · %d" % cards.size())
 
 
-## Opens the deck modal on `cards` (series card summaries with deck_index / upgrades): one tile per copy (plainer
-## copies first) in the Main deck and Extra deck sections (deck_sections, no copies line).
+## Opens the deck modal on `cards` (series card summaries with deck_index / upgrades) in the shared deck layout
+## (DeckView: one tile per copy, plainer copies first, Main deck / Extra deck sections, revealed one by one; design
+## review M13, owner 9 Dec 2026, batch 4), on the View deck host, near the whole window.
 func show_deck_list(cards: Array, title: String, eyebrow: String) -> GiltModal:
 	for c in pile_popup.get_children():
 		c.queue_free()
-	var sz := deck_modal_size(gs.size)
-	var m := GiltModal.new(eyebrow, title, sz)
-	m.name = "DeckModal"
-	m.scrim_closes = true
-	var is_extra := func(g): return DeckStore.is_extra(int(g.get("id", -1)))
-	m.body.add_child(deck_sections(copy_entries(cards), deck_modal_card(sz.x - DECK_MODAL_CHROME),
-		func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"]), is_extra, true, false))
-	pile_box = m
 	pile_popup.visible = true
+	var m := DeckView.open_modal(pile_popup, cards, title, eyebrow, deck_modal_size(gs.size), _on_card_right())
+	pile_box = m
 	m.closed.connect(func():
 		if pile_box == m:
 			pile_popup.visible = false)
-	m.open(pile_popup)
 	return m
+
+
+## The right-click of a listed card: the match's inspector (none without a screen).
+func _on_card_right() -> Callable:
+	return gs.inspect.inspect_widget if gs != null and gs.inspect != null else Callable()
 
 
 ## B30: the View deck modal's panel for a window of `view` px: the whole window but DECK_MODAL_MARGIN at each edge.
@@ -404,80 +406,17 @@ func _card_flow(groups: Array, card_sz: Vector2, view_of: Callable, copies_line:
 	return flow
 
 
-## card_grid's cells: each card (hover flips it to its rules; right-click inspects it) over its copies as pips;
-## `copies_line` false: the card alone (one tile per copy, O12).
+## card_grid's cells (DeckView.fill_flow; right-click inspects).
 func _fill_flow(flow: HFlowContainer, groups: Array, card_sz: Vector2, view_of: Callable, copies_line: bool = true) -> void:
-	for g in groups:
-		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", COPIES_GAP)
-		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		flow.add_child(cell)
-		var w := CardWidget.new().setup(view_of.call(g), "hand")
-		GameUi.resize_card(w, card_sz)
-		w.flip_on_hover = true
-		w.auto_hover = true
-		if gs != null:
-			w.right_pressed.connect(gs.inspect.inspect_widget)
-		cell.add_child(w)
-		if not copies_line:
-			continue
-		var n := int(g.get("count", 1))
-		var pips := GiltPips.new(n, n, 8.0, 5.0) if n > 1 else null
-		var foot := CenterContainer.new()
-		foot.custom_minimum_size = Vector2(card_sz.x, COPIES_H)
-		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if pips != null:
-			pips.name = "Copies"
-			foot.add_child(pips)
-		cell.add_child(foot)
+	DeckView.fill_flow(flow, groups, card_sz, view_of, _on_card_right(), copies_line)
 
 
-## P17 / P18 (owner, 6 Dec 2026): a deck's cards as groups under small GiltSection headers (Main deck,
-## Extra deck), each a flow of cards like card_grid's (copies stacked with pips under). `groups` are
-## card_grid entries; `is_extra` maps an entry to true for the Extra Deck. A group with no card is left out.
-## In a scroll (`scroll`) or, for a view that fits every card (the locked-in wait), a plain column.
-## `copies_line` false leaves the copies line out (one entry per copy, as copy_entries makes; O12).
+## P17 / P18 (owner, 6 Dec 2026): a deck's cards under the Main deck / Extra deck headers (DeckView.sections, the
+## shared deck layout; right-click inspects). In a scroll (`scroll`) or a plain column (the locked-in wait);
+## `copies_line` false leaves the copies line out (one entry per copy; O12).
 func deck_sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extra: Callable, scroll: bool = true,
 		copies_line: bool = true) -> Control:
-	var col := VBoxContainer.new()
-	col.name = "DeckSections"
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", SECTION_GAP)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for key in ["main", "extra"]:
-		var part := groups.filter(func(g): return bool(is_extra.call(g)) == (key == "extra"))
-		if part.is_empty():
-			continue
-		var box := VBoxContainer.new()
-		box.name = "MainDeck" if key == "main" else "ExtraDeck"
-		box.add_theme_constant_override("separation", 8)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(box)
-		var n := 0
-		for g in part:
-			n += int(g.get("count", 1))
-		var sec := GiltSection.new("Main deck" if key == "main" else "Extra deck", 12)
-		sec.name = "Header"
-		var val := Gilt.heading(str(n), 13, Gilt.GOLD_L if key == "main" else Color("9fb0ff"), 1.0, false, 700)
-		val.name = "Value"
-		val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sec.add_child(val)
-		box.add_child(sec)
-		box.add_child(_card_flow(part, card_sz, view_of, copies_line))
-	if not scroll:
-		return col
-	var sc := SmoothScroll.new()
-	sc.name = "DeckGrid"
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var pad := MarginContainer.new()
-	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		pad.add_theme_constant_override(side, 8)
-	pad.add_child(col)
-	sc.add_child(pad)
-	DeckSelectView.gilt_scrollbar(sc)
-	return sc
+	return DeckView.sections(groups, card_sz, view_of, is_extra, _on_card_right(), scroll, copies_line)
 
 
 ## Gap between the Main deck and Extra deck groups of deck_sections (px).
@@ -526,6 +465,11 @@ func render() -> void:
 	gs.sidebar.update_scoreboard()   # L26 (also when the game-end hold releases: FxPlayer calls render)
 	if stage != "game" and stage != "" and gs.fx != null and gs.fx.game_end_hold:
 		return   # F03-13: held back until the victory / defeat presentation has played
+	if stage == Series.STAGE_OVER and GameMenu.is_campaign(view):
+		# A campaign room's end is not a series result (owner, 9 Dec 2026, batch 4: the "defeat modal" flashing after
+		# Confirm deck was the finished draft drawn as a 0-0 series, a loss): the screen stays as it is while the run
+		# moves on to its own pages (main.gd _watch_room: the map, the post-game gems, the Victory / Defeat page).
+		return
 	if rewards != null and rewards.folding() and overlay.visible:
 		return   # L2: a reward take is playing; its end renders the latest view (GameRewardPanels._after)
 	var sig := _view_sig()
@@ -578,6 +522,25 @@ func render() -> void:
 	overlay.modal_width = {"first_player": FIRST_W, "over": OVER_W}.get(stage, SPECTATE_W)
 	place_modals()
 	overlay.place_modal()
+	if stage == Series.STAGE_OVER and not gs.is_spectator():
+		open_post_game()
+
+
+## The post-game gem screen over the series result (owner, 9 Dec 2026, batch 4): an online series that ended pays
+## the local seat its gems (SeriesGems.payout: 100 a game won, 40 a game lost) through PostGameScreen, shown once
+## per series and seat (a payout already made, GemBank.was_paid, is not shown again). The series result stays under
+## it and shows when it fades out. Practice, hot-seat, the tutorial, spectators and the seat that left see nothing.
+func open_post_game() -> PostGameScreen:
+	if post_game != null and is_instance_valid(post_game):
+		return null
+	var pay := SeriesGems.payout(gs.view)
+	if pay.is_empty() or String(pay["key"]) == _post_game_key or GemBank.was_paid(String(pay["key"])):
+		return null
+	_post_game_key = String(pay["key"])
+	if gs.menu != null and gs.menu.game_menu != null and gs.menu.game_menu.visible:
+		gs.menu.toggle()   # the in-game menu (Esc) closes: the gems come first
+	post_game = PostGameScreen.open(gs, pay)
+	return post_game
 
 
 ## The top bar title of a series page.
@@ -599,22 +562,25 @@ func open_menu() -> void:
 	gs.menu.toggle()
 
 
-## The page top bar's tools in a network series: Chat (with an unread dot) and the spectator list.
+## The page top bar's tools: in a network series Chat (with an unread dot) and the spectator list; always the appendix
+## book, next to the cog as on the field (owner, 9 Dec 2026, batch 4: the rules reference from the draft too).
 func _page_tools() -> void:
 	for c in overlay.tools.get_children():
 		c.queue_free()
-	if not gs.is_network():
-		return
-	if gs.chat != null and gs.chat.panel != null:
+	if gs.is_network() and gs.chat != null and gs.chat.panel != null:
 		# O31 (owner, 7 Dec 2026): the chat button is a bare icon like the cog beside it (GameChat.PageTool).
 		var chat := GameChat.PageTool.new(gs)
 		chat.name = "ChatTool"
 		overlay.tools.add_child(chat)
-	if gs.spectate != null and gs.spectate.badge != null and gs.spectate.badge.visible:
+	if gs.is_network() and gs.spectate != null and gs.spectate.badge != null and gs.spectate.badge.visible:
 		var watch := GiltChips.round_button("eye", 36.0, 16.0)
 		watch.name = "SpectatorsTool"
 		watch.pressed.connect(gs.spectate.toggle_list)
 		overlay.tools.add_child(watch)
+	if gs.appendix != null and gs.appendix.panel != null:
+		var book := GameAppendix.PageTool.new(gs)
+		book.name = "AppendixTool"
+		overlay.tools.add_child(book)
 
 
 ## P batch: true while this player's deck is locked in and the deck stage waits for the opponent.
@@ -833,7 +799,8 @@ func score_line(gap: int = 14) -> SeriesScoreLine:
 	var me := gs.me()
 	var names: Array = view.get("names", ["", ""])
 	var scores: Array = view.get("scores", [0, 0])
-	var left := "You" if not gs.is_spectator() else String(names[me])
+	# Hot-seat: both players share the screen, so neither seat is "You" (design review 2).
+	var left := "You" if not gs.is_spectator() and not gs.is_hotseat() else String(names[me])
 	return SeriesScoreLine.new([left, String(names[1 - me])], [int(scores[me]), int(scores[1 - me])], int(view.get("best_of", 3)), gap)
 
 
@@ -921,6 +888,26 @@ func _render_first() -> void:
 
 # ---------------------------------------------------------------- series result (modal)
 
+## The series result's head for `view` seen by seat `me`: {"kicker", "title", "you"}. The kicker is always
+## "SERIES · BEST OF n". The title says who won: "Victory" / "Defeat" for a player against the bot or a remote player
+## ("you" true), "<Name> wins" in hot-seat (neither seat is "You") and for a spectator. After the post-game gem screen
+## (an online series that paid this seat: a win or a loss) that screen has just shown the outcome full screen, so
+## the title is "" (design reviews 1 and 2, 9 Dec 2026).
+static func result_head(view: Dictionary, me: int, spectator: bool, hotseat: bool) -> Dictionary:
+	var names: Array = view.get("names", ["", ""])
+	var scores: Array = view.get("scores", [0, 0])
+	var w := 0 if int(scores[0]) > int(scores[1]) else 1
+	var forfeit := int(view.get("forfeit_by", -1))
+	if forfeit != -1:
+		w = 1 - forfeit
+	var kicker := "SERIES · BEST OF %d" % int(view.get("best_of", 3))
+	if not spectator and not SeriesGems.payout(view).is_empty():
+		return {"kicker": kicker, "title": "", "you": true}
+	if spectator or hotseat:
+		return {"kicker": kicker, "title": "%s wins" % String(names[w]), "you": false}
+	return {"kicker": kicker, "title": "Victory" if w == me else "Defeat", "you": true}
+
+
 func _render_over() -> void:
 	var view := gs.view
 	var names: Array = view["names"]
@@ -932,24 +919,32 @@ func _render_over() -> void:
 	var won: bool = w == gs.me() or spec
 	var box := overlay_box as VBoxContainer
 	box.add_theme_constant_override("separation", 16)
-	var e := Gilt.eyebrow("SERIES OVER · BEST OF %d" % int(view.get("best_of", 3)), 13, Gilt.GOLD, 4.0)
+	var head := GameSeriesOverlay.result_head(view, gs.me(), spec, gs.is_hotseat())
+	var e := Gilt.eyebrow(String(head["kicker"]), 13, Gilt.GOLD, 4.0)
+	e.name = "ResultKicker"
 	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(e)
-	var title_text := ("%s wins" % String(names[w])) if spec else ("Victory" if won else "Defeat")
-	var res: Control
-	if won:
-		res = SeriesTitle.new(title_text, 56 if not spec else 40, 8.0)
-	else:
-		var l := Gilt.heading(title_text.to_upper(), 56, Color("e8705f"), 8.0)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		res = l
-	res.name = "ResultTitle"
-	box.add_child(res)
-	if not spec:
-		var sub := Gilt.body("%s wins the series" % ("You" if w == gs.me() else String(names[w])), 18, Gilt.PARCH)
-		sub.name = "ResultSub"
-		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(sub)
+	var title_text := String(head["title"])
+	if title_text != "":
+		var res: Control
+		if won or not bool(head["you"]):
+			res = SeriesTitle.new(title_text, 56 if bool(head["you"]) else 40, 8.0)
+		else:
+			# A loss wears the post-game screen's grey-rose DEFEAT look, as the in-game banner does (design review 3,
+			# 9 Dec 2026): one defeat colour game-wide.
+			var look: Dictionary = PostGameScreen.LOOKS[false]
+			var l := PostGameText.new(title_text.to_upper(), Gilt.font("h", 600, 8.0), 56)
+			l.grad = look["title"]
+			l.grad_mid = float(look["title_mid"])
+			l.shadows = [{"offset": Vector2(0, 3), "blur": 6.0, "color": Color(0, 0, 0, 0.9)},
+				{"offset": Vector2.ZERO, "blur": 14.0, "color": look["glow"]}]
+			l.trail = 8.0
+			l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			l.refresh()
+			l.fit()
+			res = l
+		res.name = "ResultTitle"
+		box.add_child(res)
 	if forfeit != -1:
 		var ff := Gilt.body("%s left and forfeited the series." % String(names[forfeit]), 16, Gilt.BAD)
 		ff.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -961,6 +956,9 @@ func _render_over() -> void:
 	var sl := score_line(18)
 	sl.name = "ScoreRow"
 	sl.score_label.add_theme_font_size_override("font_size", 30)
+	# The numbers say the score; the wins' pips beside them would say it twice (CLAUDE.md, review M4).
+	sl.left_pips.visible = false
+	sl.right_pips.visible = false
 	box.add_child(sl)
 	var gsec := GiltSection.new("Games", 13)
 	box.add_child(gsec)
@@ -974,7 +972,7 @@ func _render_over() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	foot.add_theme_constant_override("separation", 14)
 	box.add_child(foot)
-	var b := GiltButton.new("Back to main menu", "primary")
+	var b := GiltButton.new("Main menu", "primary")
 	b.name = "BackToMenu"
 	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 320.0)
 	b.pressed.connect(func(): gs.back_to_menu.emit())

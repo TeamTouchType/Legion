@@ -8,7 +8,8 @@ extends GiltModal
 ## that name); the default stays its placeholder, so a field cleared is the default again. It opens without
 ## focusing the name field (the chosen icon holds the keyboard focus). Save writes both (PlayerProfile.save)
 ## and emits `saved`; the close button, Esc and the scrim keep the old choice. Its full-rect scrim stops
-## the pointer (GiltModal), so the menu behind gets no hover.
+## the pointer (GiltModal), so the menu behind gets no hover. Owner, 9 Dec 2026, batch 4: it opens from the
+## profile chooser (ProfileMenu: Profile, Customisation, Statistics), and Save, its one button, sits centred.
 ##
 ##   var d := ProfileDialog.new()
 ##   d.saved.connect(refresh_profile)
@@ -69,10 +70,7 @@ func _init() -> void:
 		grid.add_child(c)
 		choices.append(c)
 	_mark()
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer.add_child(spacer)
+	# Save is the footer's one button: centred (owner, 9 Dec 2026, batch 4; GiltModal centres a lone button).
 	save_button = GiltButton.new("Save", "primary")
 	save_button.name = "Save"
 	save_button.custom_minimum_size = Vector2(200, 52)

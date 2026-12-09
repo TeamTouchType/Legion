@@ -55,7 +55,7 @@ func test_settings_close_button_plays_panel_close_and_its_motion() -> void:
 	var gs := await _screen()
 	var sp := await _open_settings(gs)
 	# Act
-	(sp.find_child("Close", true, false) as Button).pressed.emit()
+	gs.menu.settings_close.pressed.emit()   # the round close button at the top right (batch 4, 9 Dec 2026)
 	await await_idle_frame()
 	# Assert: one close cue (a pressed button's own "back" click outranks panel_close in its frame,
 	# F22), still fading on the next frame, then hidden and left at rest.

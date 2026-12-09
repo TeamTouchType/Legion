@@ -476,6 +476,19 @@ test('profiles: fields, types and sizes are enforced', async () => {
   await assertSucceeds(setDoc(p, profile('alice', { decks: 'x'.repeat(200000), decks_enc: 'gzip64', display_name: 'x'.repeat(32) })));
 });
 
+test('profiles: the gem total is optional, a whole number from 0 to 1e9 (9 Dec 2026, batch 4)', async () => {
+  const p = doc(alice(), 'player_profiles/alice');
+  await assertSucceeds(setDoc(p, profile('alice')));                       // older clients: no gems field
+  await assertSucceeds(setDoc(p, profile('alice', { gems: 0 })));
+  await assertSucceeds(setDoc(p, profile('alice', { gems: 2480 })));
+  await assertSucceeds(setDoc(p, profile('alice', { gems: 1000000000 })));
+  await assertFails(setDoc(p, profile('alice', { gems: -1 })));
+  await assertFails(setDoc(p, profile('alice', { gems: 1000000001 })));
+  await assertFails(setDoc(p, profile('alice', { gems: 12.5 })));
+  await assertFails(setDoc(p, profile('alice', { gems: '316' })));
+  await assertFails(setDoc(p, profile('alice', { coins: 5 })));           // still nothing else
+});
+
 test('profiles: never listed, queried or deleted by any client', async () => {
   await assertSucceeds(setDoc(doc(alice(), 'player_profiles/alice'), profile('alice')));
   await assertFails(getDocs(collection(alice(), 'player_profiles')));

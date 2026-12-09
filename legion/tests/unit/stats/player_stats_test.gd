@@ -297,13 +297,12 @@ func test_dialog_lists_every_fact_and_closes_on_escape() -> void:
 	root.queue_free()
 
 
-func test_empty_dialog_explains_how_to_fill_it() -> void:
+func test_empty_dialog_shows_only_no_duels_yet() -> void:
+	# Owner, 9 Dec 2026, batch 4 (show, don't tell): the trophy and "No duels yet", no explaining sentence.
 	var root := Control.new()
 	add_child(root)
 	var d := StatsDialog.open(root)
 	await get_tree().process_frame
-	var found := false
-	for l in d.find_children("*", "Label", true, false):
-		found = found or (l as Label).text.begins_with("Finish a duel")
-	assert_bool(found).is_true()
+	var texts := d.leaf.body.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+	assert_array(texts).is_equal(["No duels yet"])
 	root.queue_free()

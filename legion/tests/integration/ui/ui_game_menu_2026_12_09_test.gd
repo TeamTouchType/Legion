@@ -163,6 +163,9 @@ func test_campaign_duel_is_red_with_abandon_campaign_last() -> void:
 	assert_array(_red(gs)).is_equal(["return", "quit", "abandon"])
 	assert_bool(_split_by_divider(gs)).is_true()
 	assert_str(gs.menu.item("abandon").label).is_equal("Abandon campaign")
+	# Design review M10 (batch 4): the main menu's and the campaign map's words.
+	assert_str(gs.menu.item("return").label).is_equal("Main menu")
+	assert_str(gs.menu.item("quit").label).is_equal("Quit")
 
 
 func test_campaign_stages_that_save_are_plain_with_abandon_campaign_last_in_red() -> void:
@@ -216,7 +219,7 @@ func test_down_key_focuses_the_first_row_and_enter_presses_it() -> void:
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(gs.menu.item("settings"))
 	assert_bool(gs.menu.nav_key(KEY_UP)).is_true()
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(gs.menu.item("quit"))
-	gs.menu.nav_key(KEY_UP)   # the row above Quit to desktop
+	gs.menu.nav_key(KEY_UP)   # the row above Quit
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(gs.menu.item("concede"))
 	gs.menu.close_menu()
 
@@ -370,20 +373,20 @@ func test_plan_campaign_rewards_and_rest_save_the_room() -> void:
 	for kind in ["combat", "rest"]:
 		var p := GameMenu.leave_plan({"stage": "rewards", "mode": "campaign", "at_checkpoint": true,
 			"campaign": {"kind": kind}}, false)
-		assert_str(p["title"]).override_failure_message(kind).is_equal("Return to menu?")
+		assert_str(p["title"]).override_failure_message(kind).is_equal(GameMenu.MAIN_MENU_TITLE)
 		assert_str(p["text"]).is_equal("")
 		assert_array(_labels(p)).is_equal(["Save and leave", "Keep playing"])
 		assert_array((p["choices"] as Array).map(func(c): return c[1])).is_equal(["save_room", ""])
 		assert_str(p["choices"][0][2]).is_equal("primary")
 	var q := GameMenu.leave_plan({"stage": "rewards", "mode": "campaign", "campaign": {"kind": "rest"}}, true)
-	assert_str(q["title"]).is_equal("Quit to desktop?")
+	assert_str(q["title"]).is_equal(GameMenu.QUIT_TITLE)
 	assert_array(_labels(q)).is_equal(["Save and quit", "Keep playing"])
 
 
 func test_plan_campaign_opening_draft_resumes_the_saved_run_there() -> void:
 	# The run is saved before its opening draft (owner, 9 Dec 2026): leaving keeps it, back at the draft.
 	var p := GameMenu.leave_plan({"stage": "decks", "mode": "campaign", "campaign": {"kind": "draft"}}, false)
-	assert_str(p["title"]).is_equal("Return to menu?")
+	assert_str(p["title"]).is_equal(GameMenu.MAIN_MENU_TITLE)
 	assert_str(p["text"]).is_equal(GameMenu.DRAFT_RESTARTS)
 	assert_array(_labels(p)).is_equal(["Save and leave", "Keep playing"])
 	assert_str(p["choices"][0][1]).is_equal("leave")

@@ -1,0 +1,210 @@
+extends GdUnitTestSuite
+## Multiplayer gems (owner, 9 Dec 2026, batch 4; SeriesGems): each finished game of an online series adds 100 for a
+## win or 40 for a loss to the seat's running total, which is paid at the end of the series; practice (versus bot),
+## hot-seat and the tutorial pay nothing; a game the opponent forfeits counts as a win, the seat that leaves is paid
+## nothing; a saved and resumed series keeps its games; GemBank pays each series seat once.
+
+const PATH := "user://test_series_gems.cfg"
+
+
+func before_test() -> void:
+	PlayerProfile.path_override = PATH
+	_wipe()
+
+
+func after_test() -> void:
+	_wipe()
+	PlayerProfile.path_override = ""
+	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
+
+
+func _wipe() -> void:
+	if FileAccess.file_exists(PATH):
+		DirAccess.remove_absolute(PATH)
+	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
+
+
+## A best-of-`bo` series of `mode` with starter decks, game 1 under way.
+func _series(mode: String = "lan", bo: int = 3) -> Series:
+	var s := Series.new()
+	s.setup({"seed": 7, "best_of": bo, "deck_mode": "starter", "mode": mode, "names": ["Aster", "Briar"]})
+	s.submit(0, {"t": "pick_starter", "index": 0})
+	s.submit(1, {"t": "pick_starter", "index": 1})
+	assert_str(s.stage).is_equal(Series.STAGE_GAME)
+	return s
+
+
+## Ends the current game with `winner` winning and, unless the series is over, starts the next one.
+func _game(s: Series, winner: int) -> void:
+	assert_str(s.award_game(winner, "test")).is_equal("")
+	if s.stage != Series.STAGE_OVER:
+		_next(s)
+
+
+## From the rewards after a game to the next game under way.
+func _next(s: Series) -> void:
+	for p in 2:
+		s.submit(p, {"t": "reward_finish"})
+	assert_str(s.stage).is_equal(Series.STAGE_FIRST)
+	s.submit(s.last_loser, {"t": "first_player", "who": s.last_loser})
+	s.submit(0, {"t": "start_duel"})
+	s.submit(1, {"t": "start_duel"})
+	assert_str(s.stage).is_equal(Series.STAGE_GAME)
+
+
+func test_amounts_per_game_come_from_mode_config() -> void:
+	assert_int(SeriesGems.for_game(true)).is_equal(100)
+	assert_int(SeriesGems.for_game(false)).is_equal(40)
+
+
+func test_each_game_adds_its_win_or_loss_to_both_seats() -> void:
+	var s := _series()
+	assert_int(SeriesGems.earned(s.history, 0)).is_equal(0)
+	_game(s, 0)
+	assert_int(SeriesGems.earned(s.history, 0)).is_equal(100)
+	assert_int(SeriesGems.earned(s.history, 1)).is_equal(40)
+	_game(s, 1)
+	assert_int(SeriesGems.earned(s.history, 0)).is_equal(140)
+	assert_int(SeriesGems.earned(s.history, 1)).is_equal(140)
+	_game(s, 0)
+	assert_int(SeriesGems.earned(s.history, 0)).is_equal(240)
+	assert_int(SeriesGems.earned(s.history, 1)).is_equal(180)
+
+
+func test_nothing_is_paid_before_the_series_ends() -> void:
+	var s := _series()
+	_game(s, 0)
+	assert_dict(SeriesGems.payout(s.view_for(0))).is_empty()
+	assert_dict(SeriesGems.payout(s.view_for(1))).is_empty()
+
+
+func test_the_end_of_the_series_pays_each_seat_its_total() -> void:
+	var s := _series("steam")
+	_game(s, 0)
+	_game(s, 1)
+	_game(s, 0)
+	assert_str(s.stage).is_equal(Series.STAGE_OVER)
+	var a := SeriesGems.payout(s.view_for(0))
+	assert_bool(a["won"]).is_true()
+	assert_int(a["gems"]).is_equal(240)
+	assert_str(a["kicker"]).is_equal("GAME 3 · BEST OF 3")
+	assert_str(a["left"]).is_equal("You")
+	assert_str(a["score"]).is_equal("2 — 1")
+	assert_str(a["right"]).is_equal("Briar")
+	assert_str(a["key"]).is_equal(SeriesGems.key(s.save_id, 0))
+	var b := SeriesGems.payout(s.view_for(1))
+	assert_bool(b["won"]).is_false()
+	assert_int(b["gems"]).is_equal(180)
+	assert_str(b["score"]).is_equal("1 — 2")
+	assert_str(b["right"]).is_equal("Aster")
+	assert_str(b["key"]).is_not_equal(a["key"])
+
+
+func test_a_two_nil_series_pays_two_wins_and_two_losses() -> void:
+	var s := _series("lan")
+	_game(s, 1)
+	_game(s, 1)
+	assert_int(SeriesGems.payout(s.view_for(1))["gems"]).is_equal(200)
+	assert_int(SeriesGems.payout(s.view_for(0))["gems"]).is_equal(80)
+	assert_str(SeriesGems.payout(s.view_for(0))["kicker"]).is_equal("GAME 2 · BEST OF 3")
+
+
+func test_a_single_game_has_no_kicker_and_reads_you_vs_the_opponent() -> void:
+	var s := _series("lan", 1)
+	_game(s, 1)
+	assert_str(s.stage).is_equal(Series.STAGE_OVER)
+	var a := SeriesGems.payout(s.view_for(0))
+	assert_str(a["kicker"]).is_equal("")
+	assert_str(a["score"]).is_equal("vs")
+	assert_str(a["right"]).is_equal("Briar")
+	assert_int(a["gems"]).is_equal(40)
+
+
+func test_practice_hot_seat_and_the_tutorial_pay_nothing() -> void:
+	for mode in ["bot", "local", "tutorial", "campaign", ""]:
+		var s := _series(mode)
+		_game(s, 0)
+		_game(s, 0)
+		assert_str(s.stage).is_equal(Series.STAGE_OVER)
+		assert_dict(SeriesGems.payout(s.view_for(0))).is_empty()
+		assert_dict(SeriesGems.payout(s.view_for(1))).is_empty()
+	assert_bool(SeriesGems.pays("lan")).is_true()
+	assert_bool(SeriesGems.pays("steam")).is_true()
+	assert_bool(SeriesGems.pays("bot")).is_false()
+
+
+func test_spectators_are_paid_nothing() -> void:
+	var s := _series()
+	_game(s, 0)
+	_game(s, 0)
+	assert_dict(SeriesGems.payout(s.spectator_view(0))).is_empty()
+
+
+func test_a_game_the_opponent_forfeits_counts_as_a_win_and_the_leaver_gets_nothing() -> void:
+	var s := _series()
+	_game(s, 1)                         # game 1: seat 1 wins
+	s.submit(1, {"t": "forfeit_series"})  # seat 1 leaves during game 2
+	assert_str(s.stage).is_equal(Series.STAGE_OVER)
+	var a := SeriesGems.payout(s.view_for(0))
+	assert_bool(a["won"]).is_true()
+	assert_int(a["gems"]).is_equal(140)  # 40 for game 1, 100 for the forfeited game 2
+	assert_str(a["kicker"]).is_equal("GAME 2 · BEST OF 3")
+	assert_dict(SeriesGems.payout(s.view_for(1))).is_empty()
+
+
+func test_leaving_between_games_pays_the_stayer_the_games_played() -> void:
+	var s := _series()
+	s.award_game(0, "test")
+	for p in 2:
+		s.submit(p, {"t": "reward_finish"})
+	assert_str(s.stage).is_equal(Series.STAGE_FIRST)
+	s.submit(0, {"t": "forfeit_series"})   # seat 0 leaves at the first-player choice
+	var b := SeriesGems.payout(s.view_for(1))
+	assert_bool(b["won"]).is_true()
+	assert_int(b["gems"]).is_equal(40)
+	assert_dict(SeriesGems.payout(s.view_for(0))).is_empty()
+
+
+func test_a_series_abandoned_before_any_game_ends_pays_nothing() -> void:
+	var s := Series.new()
+	s.setup({"seed": 7, "best_of": 3, "deck_mode": "starter", "mode": "lan"})
+	s.submit(1, {"t": "forfeit_series"})
+	assert_str(s.stage).is_equal(Series.STAGE_OVER)
+	assert_dict(SeriesGems.payout(s.view_for(0))).is_empty()
+
+
+func test_a_saved_and_resumed_series_keeps_its_games() -> void:
+	var s := _series("steam")
+	s.award_game(0, "test")
+	assert_bool(s.at_checkpoint()).is_true()
+	var r := Series.from_save(JSON.parse_string(JSON.stringify(s.to_save())))
+	assert_int(SeriesGems.earned(r.history, 0)).is_equal(100)
+	assert_int(SeriesGems.earned(r.history, 1)).is_equal(40)
+	# Played on from the checkpoint: the resumed series ends and pays every game.
+	_next(r)
+	_game(r, 0)
+	var a := SeriesGems.payout(r.view_for(0))
+	assert_int(a["gems"]).is_equal(200)
+	assert_str(a["key"]).is_equal(SeriesGems.key(s.save_id, 0))
+
+
+func test_add_once_pays_a_key_once() -> void:
+	assert_bool(GemBank.was_paid("series:x:0")).is_false()
+	assert_bool(GemBank.add_once("series:x:0", 240)).is_true()
+	assert_bool(GemBank.add_once("series:x:0", 240)).is_false()
+	assert_bool(GemBank.add_once("series:x:1", 180)).is_true()
+	assert_int(GemBank.total()).is_equal(420)
+	GemBank.reset_cache()
+	assert_int(GemBank.total()).is_equal(420)
+	assert_bool(GemBank.was_paid("series:x:0")).is_true()
+	assert_bool(GemBank.has_saved()).is_true()
+
+
+func test_add_once_keeps_only_the_latest_keys() -> void:
+	for i in GemBank.PAID_KEEP + 5:
+		GemBank.add_once("k%d" % i, 1)
+	assert_bool(GemBank.was_paid("k0")).is_false()
+	assert_bool(GemBank.was_paid("k%d" % (GemBank.PAID_KEEP + 4))).is_true()
+	assert_int(GemBank.total()).is_equal(GemBank.PAID_KEEP + 5)

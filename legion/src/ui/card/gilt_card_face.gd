@@ -521,18 +521,27 @@ static func cost_outlined(v: Dictionary) -> bool:
 	return cost_changed(v) and gem_kind(v) != "arcane"
 
 
+## True when card view `v` draws the Type socket: a unit with a known Type (a glyph to put in it).
+static func shows_type_ring(v: Dictionary) -> bool:
+	var t = v.get("type")
+	return t != null and CardIcons.type(String(t)) != null
+
+
+## The Type socket at the top right with its glyph. A typeless unit (e.g. The Illusionist) has no socket at all: an
+## empty dark ring read as a missing icon (design review m16, owner 9 Dec 2026, batch 4).
 static func _type_ring(pt: CardPainter, k: float) -> void:
+	if not shows_type_ring(pt.view):
+		return
+	var icon := CardIcons.type(String(pt.view["type"]))
 	var m := _m(pt)
 	var rm := ring_rect_m(k)
 	var r := _rr(pt, rm.position.x, rm.position.y, rm.size.x, rm.size.y)
 	GiltDraw.tex(pt.ci, Gilt.part("type_ring"), r)
-	var icon := CardIcons.type(String(pt.view.get("type", "")))
-	if icon != null:
-		var s := 68.0 * k * ICON_K * m
-		var c := r.get_center()
-		pt.upright_begin(c)
-		GiltDraw.tex_fit(pt.ci, icon, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)))
-		pt.upright_end()
+	var s := 68.0 * k * ICON_K * m
+	var c := r.get_center()
+	pt.upright_begin(c)
+	GiltDraw.tex_fit(pt.ci, icon, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)))
+	pt.upright_end()
 
 
 ## The value a stat badge shows and its colour: the combat preview, else the view's value, green above
