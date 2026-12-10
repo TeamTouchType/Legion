@@ -370,7 +370,8 @@ func test_a_won_fight_lists_claim_draft_and_remove_with_nothing_pending() -> voi
 	assert_array(v["kinds"]).is_equal(["claim", "draft", "remove"])
 	assert_bool(GameRewardPanels.pending_kind(v) == "").is_true()
 	assert_int((v["spoils"] as Array).size()).is_equal(3)
-	assert_array(v["types"]).is_equal(["all"])
+	# Owner, 10 Dec 2026: the series' category pennants, not one "All cards".
+	assert_array(v["types"]).is_equal(Series.REWARD_TYPES)
 	assert_int(GameRewardPanels.cost_of("claim", v)).is_equal(0)
 
 
@@ -387,13 +388,15 @@ func test_claim_reward_is_free_and_taken_once() -> void:
 	assert_int(s.decks[0].size()).is_equal(before + 1)
 
 
-func test_campaign_draft_offers_cards_from_the_whole_pool_for_gold() -> void:
+## Owner, 10 Dec 2026: a campaign's paid Draft a card is drafted by category, as a series' (it was the whole pool,
+## "all", since batch 4).
+func test_campaign_draft_offers_cards_of_the_chosen_category_for_gold() -> void:
 	var s := _won_fight("DRAFTALL")
 	var gold := int(s.rewards[0]["left"])
-	assert_str(s.submit(0, {"t": "reward_type", "category": "unit"})).is_not_equal("")
-	assert_str(s.submit(0, {"t": "reward_type", "category": "all"})).is_equal("")
+	assert_str(s.submit(0, {"t": "reward_type", "category": "all"})).is_not_equal("")
+	assert_str(s.submit(0, {"t": "reward_type", "category": "unit"})).is_equal("")
 	assert_int(int(s.rewards[0]["left"])).is_equal(gold - int(s.reward_costs()["draft"]))
-	var pool := Series.reward_pool("all")
+	var pool := Series.reward_pool("unit")
 	var offer: Array = s.rewards[0]["offer"]
 	assert_int(offer.size()).is_equal(3)
 	for id in offer:
@@ -440,7 +443,7 @@ func test_nothing_left_once_the_reward_is_claimed_and_the_gold_is_spent() -> voi
 	var v: Dictionary = s.view_for(0)["rewards"]
 	assert_bool(GameRewardPanels.nothing_left(v, deck)).is_false()
 	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_equal("")
-	assert_str(s.submit(0, {"t": "reward_type", "category": "all"})).is_equal("")
+	assert_str(s.submit(0, {"t": "reward_type", "category": "spell"})).is_equal("")
 	v = s.view_for(0)["rewards"]
 	assert_bool(GameRewardPanels.nothing_left(v, deck)).is_false()      # the drafted offer waits for its pick
 	assert_str(s.submit(0, {"t": "reward_add", "index": 0})).is_equal("")

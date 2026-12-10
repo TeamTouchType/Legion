@@ -44,6 +44,9 @@ const TOOLS_GAP := 64
 const SLOT_SHADOW := Color(0, 0, 0, 0.3)
 const SLOT_SHADOW_BLUR := 10.0
 const SLOT_SHADOW_DY := 3.0
+## The cards to a row of Your draft in the campaign's opening draft (owner, 10 Dec 2026: larger, three across; a series
+## draft keeps DeckCardGrid.COLS).
+const CAMPAIGN_DRAFT_COLS := 3
 ## O24: the left panel's tool buttons (Change, Add, Remove): compact enough for two columns of the 330 px panel.
 const TOOL_BUTTON_H := 38.0
 const TOOL_BUTTON_PAD := 14.0
@@ -109,6 +112,11 @@ func render() -> bool:
 	var view := gs.view
 	var p := gs.me()
 	if view.has("starters"):
+		if bool(view["deck_ready"][p]) and Series.view_deck_mode(view, 1 - p) == "draft":
+			# A mixed lobby (owner, 10 Dec 2026): the locked-in deck seat waits on the drafting seat in the draft's wait.
+			held.clear()
+			_draft_wait()
+			return true
 		if bool(view["deck_ready"][p]):
 			held.clear()
 		elif not held.is_empty() and not choosing_for_bot(view, p):
@@ -375,7 +383,7 @@ func _set_deck_status(row: SeriesPlayerRow, seat: int, mine: bool) -> void:
 	elif not mine and choosing_for_bot(view, ov.gs.me()):
 		row.set_status("Waiting for its deck", "hourglass")
 	else:
-		row.set_status("Choosing a deck…" if String(view.get("deck_mode", "starter")) == "starter" else "Drafting…", "loader")
+		row.set_status("Choosing a deck…" if Series.view_deck_mode(view, seat) == "starter" else "Drafting…", "loader")
 
 
 ## The rules of this series as [icon, line], from the mode configuration and the game's constants (real
@@ -713,6 +721,8 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	var opp: SeriesPlayerRow = sp.players[1]
 	if bool(view["deck_ready"][1 - p]):
 		opp.set_status("Deck ready", "circle-check", Gilt.GOOD, "ReadyTick")
+	elif Series.view_deck_mode(view, 1 - p) != "draft":
+		opp.set_status("Choosing a deck…", "loader")   # a mixed lobby: the opponent brings a deck
 	elif bool(od.get("complete", false)):
 		opp.set_status("Confirming…", "loader")
 	elif not od.is_empty():
@@ -756,7 +766,9 @@ func _draft_side(frame: Vector2, dr: Dictionary) -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(content)
-	var grid := DeckCardGrid.new()
+	# Owner, 10 Dec 2026: the campaign's opening draft (a dozen cards) shows them larger, CAMPAIGN_DRAFT_COLS to a row.
+	var campaign := String(view.get("mode", "")) == "campaign"
+	var grid := DeckCardGrid.new(CAMPAIGN_DRAFT_COLS if campaign else DeckCardGrid.COLS)
 	grid.name = "YourDraft"
 	grid.clickable = false
 	# Tiles sized to the panel's inner width from the start (less the pad and the scroll bar), so a scroll
@@ -1341,6 +1353,7 @@ func _draft_wait() -> void:
 	var frame := ov.overlay.frame_size()
 	var box := ov.overlay_box
 	var sp := ov.series_panel(false, 20, false)
+	sp.make_compact()   # owner, 10 Dec 2026: the draft's pages take the smaller dial and player rows
 	box.add_child(sp)
 	ov.place_right(sp, frame)
 	_set_deck_status(sp.players[0], p, true)
@@ -1400,6 +1413,9 @@ var _wait_reveal_until := 0
 ## online guest's too). Null when the view holds no opponent progress.
 static func opponent_draft_pips(view: Dictionary) -> SpreadPips:
 	var od: Dictionary = (view.get("draft", {}) as Dictionary).get("opponent", {})
+	if od.is_empty():
+		od = view.get("opponent_draft", {})   # a mixed lobby's locked-in deck seat
+
 	var total := int(od.get("total", 0))
 	if total <= 0:
 		return null
@@ -1506,6 +1522,8 @@ func update_in_place() -> bool:
 		var opp: SeriesPlayerRow = sp.players[1]
 		if bool(gs.view["deck_ready"][1 - p]):
 			opp.set_status("Deck ready", "circle-check", Gilt.GOOD, "ReadyTick")
+		elif Series.view_deck_mode(gs.view, 1 - p) != "draft":
+			opp.set_status("Choosing a deck…", "loader")
 		elif bool(od.get("complete", false)):
 			opp.set_status("Confirming…", "loader")
 		elif not od.is_empty():

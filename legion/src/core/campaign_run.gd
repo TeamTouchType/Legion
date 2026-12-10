@@ -9,9 +9,11 @@ extends RefCounted
 ## draft's offers, the fight's shuffles, the reward and card offers), derived from the run's seed and the room.
 ## The bot's play is its own thinking and is not part of the seed.
 ##
-## Flow: "draft" (the opening draft, a Series with series_config("draft")) -> "map" (choose a room among
-## `reachable()`; a fight or a rest is a Series with series_config(room), applied with `finish_room`; a ? room
-## pays at once with `finish_unknown`) -> "won" (the boss is beaten) or "lost" (a fight is lost).
+## Flow: "draft" (owner, 10 Dec 2026: a new run opens on the map, standing on the Draft node; no room can be entered
+## (`reachable()` is empty) until the Draft node is clicked and the opening draft, a Series with series_config("draft"),
+## is confirmed) -> "map" (choose a room among `reachable()`; a fight or a rest is a Series with series_config(room),
+## applied with `finish_room`; a ? room pays at once with `finish_unknown`) -> "won" (the boss is beaten) or "lost" (a
+## fight is lost).
 
 ## Where runs are saved (one at a time): a folder under the series saves (SeriesStore.DIR picks the test, dev
 ## or player folder), never listed as a series.
@@ -42,8 +44,12 @@ var gold: int = 0
 ## Gems earned so far (owner, 9 Dec 2026, batch 4: "track behind the scenes how many gems you're accumulating (not
 ## gold which the player sees)"): GemBank.amount of each fight won ("combat", "elite", "boss") and each rest or ?
 ## room visited ("rest", "unknown"). Never shown during the run; paid into GemBank when the run ends, won or lost
-## (main.gd, the post-game screen). An abandoned run pays nothing.
+## (main.gd, the post-game screen), and (owner, 10 Dec 2026: "if they quit a series or campaign it should still award
+## them gems they have accumulated") whenever the player leaves the run: to the main menu, quitting, abandoning it
+## (bank_gems, abandon_saved). `gems_banked` counts what is already in GemBank, so nothing is paid twice.
 var gems: int = 0
+## The share of the run's gems already banked (saved with the run).
+var gems_banked: int = 0
 ## True once the run's gems have been handed to GemBank (or to the post-game screen that pays them). Not saved: a run
 ## that has ended is no longer saved.
 var gems_paid := false
@@ -54,6 +60,50 @@ var gems_paid := false
 func final_gems() -> int:
 	var per := GemBank.amount("spare_gold_per", 100)
 	return gems + (int(gold / per) * GemBank.amount("spare_gold_gems", 10) if per > 0 else 0)
+
+
+## The gems the run still owes: of a run that has ended, final_gems() (spare gold included); of one under way (being
+## left), the gems earned so far; less what is already banked.
+func owed_gems() -> int:
+	var due := final_gems() if state in ["won", "lost"] else gems
+	return maxi(0, due - gems_banked)
+
+
+## Banks owed_gems() into GemBank with no screen and records it (in the run's save too, when this run is the one
+## saved, so a run continued later pays only what it earns after). A run that has ended counts as paid. Returns the
+## gems added.
+func bank_gems() -> int:
+	var n := owed_gems()
+	if state in ["won", "lost"]:
+		gems_paid = true
+	if n <= 0:
+		return 0
+	GemBank.add(n)
+	gems_banked += n
+	_store_banked()
+	return n
+
+
+## Writes gems_banked into the saved run when it is this run's (same seed); nothing when no run is saved.
+func _store_banked() -> void:
+	if not FileAccess.file_exists(path()):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path()))
+	if not (d is Dictionary) or String(d.get("seed_code", "")) != seed_code:
+		return
+	d["gems_banked"] = gems_banked
+	var f := FileAccess.open(path(), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(d))
+
+
+## Abandons the saved run (the menus' Abandon campaign, a new run over a saved one): banks the gems it earned, then
+## deletes its save. Returns the gems added.
+static func abandon_saved() -> int:
+	var run := load_saved()
+	var n := run.bank_gems() if run != null else 0
+	delete_save()
+	return n
 ## The map (CampaignMap.generate) and the room the player stands on (-1: before the first floor).
 var map: Dictionary = {}
 var position: int = -1
@@ -82,6 +132,23 @@ static func create(code: String = "") -> CampaignRun:
 	run.map = CampaignMap.generate(run.derive("map"), run.cfg.get("map", {}), Series.load_starters(),
 		CampaignDecks.load_all(decks_path))
 	return run
+
+
+## The cards the opening draft gives with campaign settings `c` (its "draft" block): the picks of every category of its
+## "quota" plus the basic unit's "basic_copies" (owner, 10 Dec 2026: 3 units, 2 spells, 2 traps, 1 power, then 4 basics).
+static func draft_size(c: Dictionary) -> int:
+	var d: Dictionary = c.get("draft", {})
+	var n := int(d.get("basic_copies", 0))
+	var q = d.get("quota", {})
+	if q is Dictionary:
+		for k in q:
+			n += int(q[k])
+	return n
+
+
+## True while the run waits for its opening draft (the map's Draft node is the only way on).
+func drafting() -> bool:
+	return state == "draft"
 
 
 ## The campaign settings (data/mode_config.json "campaign").
@@ -342,7 +409,7 @@ func _arrive(id: int) -> void:
 ## The save as a Dictionary.
 func to_save() -> Dictionary:
 	return {"version": SAVE_VERSION, "seed_code": seed_code, "state": state, "deck": deck, "upgrades": upgrades, "hp": hp,
-		"max_hp": max_hp, "gold": gold, "gems": gems, "map": map, "position": position, "visited": visited, "just_done": just_done,
+		"max_hp": max_hp, "gold": gold, "gems": gems, "gems_banked": gems_banked, "map": map, "position": position, "visited": visited, "just_done": just_done,
 		"current": current, "saved_at": Time.get_datetime_string_from_system()}
 
 
@@ -361,6 +428,7 @@ static func from_save(d) -> CampaignRun:
 	run.max_hp = int(d.get("max_hp", 60))
 	run.gold = int(d.get("gold", 0))
 	run.gems = maxi(0, int(d.get("gems", 0)))       # version 1: no gems yet
+	run.gems_banked = clampi(int(d.get("gems_banked", 0)), 0, run.gems)   # before 10 Dec 2026: none banked mid-run
 	run.map = _ints(d["map"])
 	run.position = int(d.get("position", -1))
 	run.visited = (d.get("visited", []) as Array).map(func(i): return int(i))

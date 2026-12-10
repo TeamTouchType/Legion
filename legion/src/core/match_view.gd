@@ -284,6 +284,7 @@ static func _player_view(m: MatchEngine, p: int, viewer: int) -> Dictionary:
 			"exhaust": pl["exhaust"].size(), "extra": pl["extra"].size()},
 		"units": [], "backrow": [], "powers": [],
 		"ap_next": pl["ap_next"].duplicate(true) if p == viewer else [],
+		"effects": persistent_effects(m, p),
 	}
 	if p == viewer:
 		v["trap_pass"] = m.passing_traps(p)   # D13: own seat only (the opponent never learns it)
@@ -294,6 +295,9 @@ static func _player_view(m: MatchEngine, p: int, viewer: int) -> Dictionary:
 	if p == viewer:
 		for z in ["hand", "spent", "exhaust"]:
 			v[z] = pl[z].map(func(u): return card_view(m, u, viewer))
+		# 2026-12-10 (owner): the Hand cards an effect forbids playing (GameCore.effect_block_reason), own seat only;
+		# the hand draws them with a steady red border.
+		v["hand_blocked"] = pl["hand"].filter(func(u): return m.effect_block_reason(p, u) != "")
 		# M8: the Extra Deck has no order of its own; it lists in catalogue order (kind first).
 		v["extra"] = _catalogue_uids(m, pl["extra"]).map(func(u): return card_view(m, u, viewer))
 		# Own Draw inspection: contents in a display order unrelated to the real order.
@@ -301,6 +305,46 @@ static func _player_view(m: MatchEngine, p: int, viewer: int) -> Dictionary:
 		shown.sort()
 		v["draw_inspect"] = shown.map(func(u): return card_view(m, u, viewer))
 	return v
+
+
+## Owner, 10 Dec 2026: the cards whose Ongoing effect restricts the OPPONENT of their controller while they are on
+## the Field (and not Debilitated): Demented Apparition (147, attacks must go to it), Owlbear Druid (189, units of
+## its Race cannot attack), Succubus Harpie (221, a Sacrifice costs 1 AP).
+const OPP_ONGOING_IDS := [147, 189, 221]
+
+
+## Owner, 10 Dec 2026: the effects affecting player `p` that the Field does not show, for the icons beside their
+## plate (PlayerPlate.effects). Every one is public (each was logged as it began):
+##   "next_turn": an effect waiting for the start of p's next turn: a delayed effect (Instant Gratification), an AP
+##                change promised for it (Delayed Gratification, a destroyed Succubus Harpie) or a revive (Dante);
+##   "this_turn": Instant Gratification's "cannot enter Battle Phase this turn" after it resolved;
+##   "ongoing":   an OPP_ONGOING_IDS card of p's opponent on the Field.
+## Entries {"id": card id, "uid", "name", "when"} (plus "race" for Owlbear Druid), one per card and timing, in that
+## order. Read-only.
+static func persistent_effects(m: MatchEngine, p: int) -> Array:
+	var out := []
+	var seen := {}
+	var pl: Dictionary = m.players[p]
+	var add := func(uid: int, when: String) -> void:
+		var k := "%d|%s" % [uid, when]
+		if uid < 0 or not m.cards.has(uid) or seen.has(k):
+			return
+		seen[k] = true
+		out.append({"id": int(m.cards[uid]["id"]), "uid": uid, "name": m.name_of(uid), "when": when})
+	for later in pl.get("delayed_ops", []):
+		add.call(int(later.get("src", -1)), "next_turn")
+	for item in pl.get("delayed", []):
+		add.call(int(item.get("uid", -1)), "next_turn")
+	for mod in pl.get("ap_next", []):
+		add.call(int(mod.get("uid", -1)), "next_turn")
+	if m.battle_blocked(p):
+		add.call(int(pl.get("no_battle_src", -1)), "this_turn")
+	for u in m.field_units(1 - p):
+		if int(m.cards[u]["id"]) in OPP_ONGOING_IDS and not m.is_debilitated(u):
+			add.call(u, "ongoing")
+			if int(m.cards[u]["id"]) == 189:
+				out[-1]["race"] = m.unit_race(u)
+	return out
 
 
 ## M8: instance uids sorted by their card's catalogue position (CardDB.catalogue_rank), then uid.

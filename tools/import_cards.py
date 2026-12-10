@@ -202,8 +202,13 @@ CONDITION_REMOVALS = {236, 244}
 TRANSFORMED_BLANK_COST = 1
 # Owner ruling on the 9 Dec (b) sheet (raw kept): two Tesseract effects are once per turn, not at the start of the turn.
 TIMING_MOVES = {238: ("start_turn", "once_per_turn"), 241: ("start_turn", "once_per_turn")}
-# Cell rewordings the owner asked for ({(id, column): (sheet text, game text)}); none at present.
-CELL_CORRECTIONS = {}
+# Cell rewordings the owner asked for ({(id, column): (sheet text, game text)}), raw kept.
+# 2026-12-10 (owner): "ambush should be reworded to say summon in attack stance, change the effect and the
+# wording, then remove the stance choice" (the behaviour: special_ops.gd _op_ambush).
+CELL_CORRECTIONS = {
+    (42, "On Activation"): ("Summon as many Basic Units as possible from Hand and Draw.",
+                            "Summon as many Basic Units as possible from Hand and Draw in Attack Stance."),
+}
 
 # legacy_wording: the old sheet's mechanic words. The Arcane family is re-worded through a
 # placeholder, so an old "Arcane" (now Spirit) never meets a new one (was Ritual).
@@ -280,6 +285,17 @@ SECTION_START = re.compile(r"(^|(?:On Summon|On Play|On Destroy): )([a-z])")
 
 def sentence_case(text):
     return SECTION_START.sub(lambda m: m.group(1) + m.group(2).upper(), text)
+
+
+# 2026-12-10 sheet: the two new Spells read "loses - 8 ATK/DEF" / "loses - 4 ATK"; every other card writes a signed
+# amount without the space ("-4 ATK", "+2 AP"). Like the earlier spacing fix on 179 ("+ 4 ATK"), the game text
+# closes the gap (raw kept). Split-layout sheets only.
+SIGN_SPACE = re.compile(r"(?<![A-Za-z0-9])([-+]) (?=\d)")
+
+
+def sign_spacing(text):
+    """`text` with a signed amount written without the space after its sign ("- 8 ATK" -> "-8 ATK")."""
+    return SIGN_SPACE.sub(lambda m: m.group(1), text) if text else text
 
 
 def sha256(path):
@@ -383,7 +399,7 @@ def build(card_csv=None):
         condition = row["condition"].strip()
         timings = {k: row[col].strip() if split else "" for k, col in SPLIT_TIMINGS}
         for (fix_id, col), (was, now) in CELL_CORRECTIONS.items():
-            if fix_id == cid and split and row[col].strip() == was:
+            if fix_id == cid and split and col in dict(SPLIT_TIMINGS).values() and row[col].strip() == was:
                 raw[col] = row[col]
                 key = next(k for k, c in SPLIT_TIMINGS if c == col)
                 timings[key] = now
@@ -394,7 +410,15 @@ def build(card_csv=None):
                 timings[dst], timings[src] = timings[src], ""
         tribute_cost = None
         if split:
-            summons = [row[col].strip() for col in SPLIT_SUMMON_COLS if row[col].strip()]
+            summons = []
+            for col in SPLIT_SUMMON_COLS:
+                cell = row[col].strip()
+                fix = CELL_CORRECTIONS.get((cid, col))
+                if fix and cell == fix[0]:
+                    raw[col] = row[col]
+                    cell = fix[1]
+                if cell:
+                    summons.append(cell)
             on_summon = " ".join(summons)
             material = row["Tribute Materials"].strip()
             tribute_cost = TRIBUTE_COST.match(material) if category in ("arcane", "spirit") else None
@@ -536,13 +560,14 @@ def build(card_csv=None):
         else:
             case_cols = [("condition", "condition"), ("on_summon", "On Summon/Play"), ("on_field", "On Field"),
                          ("on_destruction", "On Destruction"), ("description", "description")]
+        tidy = (lambda t: sentence_case(sign_spacing(t))) if split else sentence_case
         for field, col in case_cols:
-            fixed = sentence_case(c[field])
+            fixed = tidy(c[field])
             if fixed != c[field]:
                 raw[col] = row[col]
                 c[field] = fixed
         if split:
-            fixed = sentence_case(c["on_summon"])
+            fixed = tidy(c["on_summon"])
             if fixed != c["on_summon"]:
                 for col in SPLIT_SUMMON_COLS:
                     if row[col].strip():

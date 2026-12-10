@@ -190,7 +190,7 @@ func test_set_ambush_is_in_spent_once_its_first_unit_lands() -> void:
 	assert_str(m.submit(0, {"t": "activate_set", "uid": amb})).is_empty()
 	assert_str(TB.pend_kind(m)).is_equal("slot")
 	assert_str(CF.zone(m, amb)).is_equal("backrow")           # still resolving before anything lands
-	TB.choose(m, ["Front row, column 1"])
+	TB.choose(m, ["Front row, column 1"])                    # Ambush summons in Attack: no stance asked
 	assert_str(TB.pend_kind(m)).is_equal("slot")              # the second unit's zone
 	assert_str(CF.zone(m, amb)).is_equal("spent")
 

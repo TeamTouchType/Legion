@@ -32,9 +32,10 @@ func test_art_is_found_by_card_id() -> void:
 	assert_object(CardArt.texture_for({"id": 13})).is_not_null()
 
 
-## Cards released before their art (owner, 9 Dec 2026: "Release without art" for the Domain Tesseracts). Remove an id
+## Cards released before their art (owner, 9 Dec 2026: "Release without art" for the Domain Tesseracts; 10 Dec 2026:
+## Impale 251 and Crush 252, new on the sheet without art). Remove an id
 ## once its art is imported; the test below then holds it to having art like every other card.
-const ART_PENDING := [236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250]
+const ART_PENDING := [236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252]
 
 
 func test_every_card_in_the_database_has_art() -> void:

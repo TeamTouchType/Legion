@@ -38,7 +38,8 @@ var _closing := false
 
 
 ## `items`: [label, id, icon] per row, and an optional fourth flag: "danger" (ember red, see above) or "plain" (a
-## line shown, not a choice: no hover, no focus, no click; the campaign map's seed).
+## line shown, not a choice: no hover, no focus, no click; the campaign map's seed), and an optional fifth entry:
+## the row's tooltip (owner, 10 Dec 2026: the seed line says "Seed" on hover).
 func _init(items: Array) -> void:
 	name = "GiltDropdown"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -60,6 +61,8 @@ func _init(items: Array) -> void:
 		var flag := String(it[3]) if it.size() > 3 else ""
 		var r := Row.new(String(it[0]), String(it[1]), String(it[2]) if it.size() > 2 else "", flag != "plain")
 		r.danger = flag == "danger"
+		if it.size() > 4:
+			r.set_tip(String(it[4]))
 		r.pressed.connect(_pick.bind(r.id))
 		v.add_child(r)
 		rows.append(r)
@@ -225,6 +228,12 @@ class Row extends BaseButton:
 		mouse_exited.connect(func(): _anim(1.0 if has_focus() else 0.0))
 		focus_entered.connect(func(): _anim(1.0))
 		focus_exited.connect(func(): _anim(1.0 if is_hovered() else 0.0))
+
+	## Shows `tip` on hover. A plain line (not a choice) still takes no click or focus, only the hover.
+	func set_tip(tip: String) -> void:
+		tooltip_text = tip
+		if not active:
+			mouse_filter = Control.MOUSE_FILTER_PASS
 
 	## The width the row needs for its icon and label (px).
 	func content_width() -> float:

@@ -84,7 +84,7 @@ func test_details_tile_shows_the_copied_base_of_a_varies_unit() -> void:
 
 
 func test_details_tile_shows_printed_arrow_set_base_for_a_printed_unit() -> void:
-	# Arrange: a printed 8/8 unit whose base an effect set to 30/24 (as Mirrorflesh, Roma, set_base).
+	# Arrange: a printed 8/6 unit (Basic DEF 6 since 2026-12-10) whose base an effect set to 30/24 (as Mirrorflesh, Roma, set_base).
 	var m := TB.make()
 	var u := TB.unit(m, 0, TB.WATER, 1)
 	m.cards[u]["base_atk"] = 30
@@ -96,7 +96,7 @@ func test_details_tile_shows_printed_arrow_set_base_for_a_printed_unit() -> void
 	p.show_card(MatchView.card_view(m, u, 1))
 	# Assert
 	assert_int(p.count_text("Base: 8 →\n30")).is_equal(1)
-	assert_int(p.count_text("Base: 8 →\n24")).is_equal(1)
+	assert_int(p.count_text("Base: 6 →\n24")).is_equal(1)
 	var num := _num_label(p, "30")
 	assert_object(num).is_not_null()
 	assert_that(num.get_theme_color("font_color")).is_equal(UIStyle.TEXT)
@@ -129,5 +129,6 @@ func test_details_tile_keeps_plain_base_when_nothing_set_it() -> void:
 	# Act
 	p.show_card(MatchView.card_view(m, u, 0))
 	# Assert
-	assert_int(p.count_text("Base: 8")).is_equal(2)
+	assert_int(p.count_text("Base: 8")).is_equal(1)          # ATK 8
+	assert_int(p.count_text("Base: 6")).is_equal(1)          # DEF 6 (Basic DEF since 2026-12-10)
 	assert_int(p.count_text("→")).is_equal(0)

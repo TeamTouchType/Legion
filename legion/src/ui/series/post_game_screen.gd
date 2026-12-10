@@ -27,7 +27,9 @@ extends Control
 ##   pg.finished.connect(go_on)
 ##
 ## Options: "won" (bool), "gems" (int), "kicker", "left", "score", "right" (Strings; "" hides one), and the optional
-## "key" (String): a payout key for GemBank.add_once (a multiplayer series' seat), so a payout is never made twice.
+## "key" (String): a payout key for GemBank.add_once (a multiplayer series' seat), so a payout is never made twice,
+## or "keys" ({key: gems}, SeriesGems.payout: the series' games still unpaid, GemBank.add_once_many; it wins over "key"
+## and a game banked meanwhile, on a way out, is not paid again).
 
 ## The gems have all landed (a beat after the last one); the screen fades out and frees itself next.
 signal finished
@@ -164,6 +166,8 @@ var score := ""
 var right_name := ""
 ## GemBank.add_once key ("" = a plain add).
 var pay_key := ""
+## GemBank.add_once_many payouts ({key: gems}; empty = pay_key's rule).
+var pay_keys: Dictionary = {}
 var state := State.READY
 
 ## The scaled design stage and its parts (tests and dev drivers read them).
@@ -223,6 +227,7 @@ func setup(opts: Dictionary) -> void:
 	score = String(opts.get("score", ""))
 	right_name = String(opts.get("right", ""))
 	pay_key = String(opts.get("key", ""))
+	pay_keys = (opts.get("keys", {}) as Dictionary).duplicate() if opts.get("keys") is Dictionary else {}
 
 
 func _init() -> void:
@@ -641,7 +646,9 @@ func _commit() -> void:
 		return
 	committed = true
 	_from_total = GemBank.total()
-	if pay_key != "":
+	if not pay_keys.is_empty():
+		GemBank.add_once_many(pay_keys)
+	elif pay_key != "":
 		GemBank.add_once(pay_key, gems)
 	else:
 		GemBank.add(gems)

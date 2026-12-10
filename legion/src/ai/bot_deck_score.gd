@@ -50,6 +50,8 @@ static var SYN_SAT := 3.0
 static var WANT_CENTER := 0.35
 ## Penalty per Basic unit of a card that destroys Basic units.
 static var ANTI_BASIC := 4.0
+## Share of Mark of Desire's worth kept in a deck with 0 Cost cards (its Ongoing forbids playing them).
+static var NO_ZERO_KEEP := 0.5
 ## Main Deck Unit share below which the deck cannot hold the board, and the penalty per missing share.
 static var MIN_UNIT_SHARE := 0.45
 static var UNIT_SHORT := 80.0
@@ -124,14 +126,17 @@ static func evaluate(deck: Array, ups: Array = [], opp: Dictionary = {}, fillers
 			extras.append(p)
 		else:
 			main.append(p)
-	# Main Deck items for the hand simulation; deck-building conditions zero out a card that can never
-	# be played (The Old Way with Extra Deck cards, Mark of Desire with a 0 Cost card).
+	# Main Deck items for the hand simulation; a deck-building condition zeroes out a card that can never
+	# be played (The Old Way with Extra Deck cards). 2026-12-10: Mark of Desire is always playable but stops its
+	# controller playing 0 Cost cards, so it keeps NO_ZERO_KEEP of its worth in a deck that has some.
 	var has_zero := main.any(func(p): return int(p["cost"]) == 0)
 	var items := []
 	for p in main:
 		var v := float(p["value"])
-		if (p["restrict"] == "no_extra" and not extras.is_empty()) or (p["restrict"] == "no_zero" and has_zero):
+		if p["restrict"] == "no_extra" and not extras.is_empty():
 			v = 0.0
+		elif p["restrict"] == "no_zero" and has_zero:
+			v *= NO_ZERO_KEEP
 		items.append({"value": v, "cost": int(p["cost"]), "ap_gain": int(p["ap_gain"]), "id": int(p["id"])})
 	for f in fillers:
 		items.append({"value": float(f["value"]), "cost": int(f["cost"]), "ap_gain": int(f["ap_gain"]), "id": -1})

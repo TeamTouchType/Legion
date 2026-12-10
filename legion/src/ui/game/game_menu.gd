@@ -230,6 +230,7 @@ func build_popups() -> void:
 	_build_series(menu_body)
 	seed_row = GiltDropdown.Row.new("", "seed", "shuffle", false)   # a line, not a choice (the map's cog menu)
 	seed_row.name = "Menu_seed"
+	seed_row.set_tip("Seed")   # owner, 10 Dec 2026
 	seed_row.visible = false
 	menu_body.add_child(seed_row)
 	danger_divider = GiltRule.new(true, true, 7.0)

@@ -13,6 +13,9 @@ extends Control
 ##
 ## Lobby (owner, 6 Dec 2026): `set_player` changes who sits there (a guest joining or leaving the Host Game
 ## screen) and `ready_mark` draws a green tick badge at the right edge (the guest pressed Ready up).
+##
+## Owner, 10 Dec 2026 (each lobby player picks their own deck or draft): `deck_art` ("stack" a deck, "draft" a
+## draft, "" none) draws that choice's picture (the Decks tiles' illustration, small) before the ready badge.
 
 ## Emitted when a clickable seat is clicked (or activated from the keyboard).
 signal pressed
@@ -22,6 +25,9 @@ const AVATAR := 44.0
 ## The ready badge: diameter and its right margin.
 const READY_D := 26.0
 const READY_PAD := 18.0
+## The deck choice picture: the Decks tile's 220 x 118 illustration at this scale, and its gap to what follows.
+const DECK_ART_SCALE := 0.3
+const DECK_ART_GAP := 10.0
 
 var title := ""
 var sub := ""
@@ -39,6 +45,11 @@ var clickable := false:
 var ready_mark := false:
 	set(v):
 		ready_mark = v
+		queue_redraw()
+## The seat's deck choice picture: "stack" (a deck), "draft" or "" (none shown).
+var deck_art := "":
+	set(v):
+		deck_art = v
 		queue_redraw()
 ## Hover / focus light 0..1 (animated).
 var hover_k := 0.0
@@ -146,6 +157,17 @@ func _draw() -> void:
 	var right := 12.0 + (READY_D + READY_PAD if ready_mark else 0.0)
 	if ready_mark:
 		_ready_badge(Vector2(size.x - READY_PAD - READY_D / 2.0, size.y / 2.0))
+	if deck_art != "":
+		var aw := 220.0 * DECK_ART_SCALE
+		var ah := 118.0 * DECK_ART_SCALE
+		var o := Vector2(size.x - right - aw, (size.y - ah) / 2.0).round()
+		draw_set_transform(o, 0.0, Vector2(DECK_ART_SCALE, DECK_ART_SCALE))
+		if deck_art == "draft":
+			DeckModePicker.draw_draft(self, Vector2.ZERO)
+		else:
+			DeckModePicker.draw_stack(self, Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
+		right += aw + DECK_ART_GAP
 	var hf := Gilt.heading_font(1.0)
 	var lf := Gilt.label_font(1.0)
 	var th := hf.get_height(16)

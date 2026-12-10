@@ -64,11 +64,11 @@ func test_c034_dragon_of_the_cave_gains_ten_def_only_while_protecting() -> void:
 	var right := TB.unit(m, 0, TB.WATER, 1)
 	var diagonal := TB.unit(m, 0, TB.WATER, 4)
 	assert_int(m.def_of(cave)).is_equal(8)
-	assert_int(m.def_of(right)).is_equal(8)
-	assert_int(m.def_of(diagonal)).is_equal(8)
+	assert_int(m.def_of(right)).is_equal(6)
+	assert_int(m.def_of(diagonal)).is_equal(6)
 	var behind := TB.unit(m, 0, TB.WATER, 3)
 	assert_int(m.def_of(cave)).is_equal(18)
-	assert_int(m.def_of(behind)).is_equal(8)
+	assert_int(m.def_of(behind)).is_equal(6)
 
 
 func test_c034_dragon_of_the_cave_bonus_ends_when_it_leaves() -> void:
@@ -76,7 +76,7 @@ func test_c034_dragon_of_the_cave_bonus_ends_when_it_leaves() -> void:
 	var cave := TB.unit(m, 0, 34, 1)
 	var left := TB.unit(m, 0, TB.WATER, 0)
 	TB.kill(m, cave)
-	assert_int(m.def_of(left)).is_equal(8)
+	assert_int(m.def_of(left)).is_equal(6)
 
 
 # ---------------------------------------------------------------- 45 Magic Cylinder
@@ -155,10 +155,10 @@ func test_c051_rushed_recklessly_gives_column_units_eight_def_this_turn() -> voi
 	TB.attack(m, a, d)
 	TB.choose(m, ["Activate Defensive Rally"])
 	assert_str(CF.zone(m, d)).is_equal("unit")               # 16 DEF holds against 12 ATK
-	assert_int(m.def_of(back)).is_equal(16)
-	assert_int(m.def_of(other)).is_equal(8)
+	assert_int(m.def_of(back)).is_equal(14)
+	assert_int(m.def_of(other)).is_equal(6)
 	CF.end_turn(m)
-	assert_int(m.def_of(back)).is_equal(8)
+	assert_int(m.def_of(back)).is_equal(6)
 
 
 # ---------------------------------------------------------------- 96 Roma, Exile of The Order

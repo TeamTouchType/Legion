@@ -49,7 +49,7 @@ func series_command(s: Series) -> Dictionary:
 		Series.STAGE_DECKS:
 			if s.deck_ready[me]:
 				return {}
-			if s.cfg["deck_mode"] == "draft":
+			if s.seat_deck_mode(me) == "draft":
 				return _draft_command(s)
 			if s.bot_deck_pick():
 				return {}   # J24: the player chooses this seat's deck (LocalHost "bot_deck")

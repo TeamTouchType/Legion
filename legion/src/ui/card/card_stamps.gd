@@ -109,12 +109,15 @@ static func text_of(key: String) -> String:
 	return String(def_of(key).get("text", ""))
 
 
-## The upgrades a card of `category` can carry: Innate (extra_deck false) never on an Extra Deck card.
+## The upgrades a card of `category` can carry: Innate (extra_deck false) never on an Extra Deck card, and none on a
+## category its `not_on` lists (owner, 10 Dec 2026: no Economy on a Trap).
 static func allowed_for(category: String) -> Array:
 	var extra := category in Series.EXTRA_CATEGORIES
 	var out: Array = []
 	for d in defs():
 		if extra and not bool(d.get("extra_deck", true)):
+			continue
+		if category in (d.get("not_on", []) as Array):
 			continue
 		out.append(String(d["key"]))
 	return out

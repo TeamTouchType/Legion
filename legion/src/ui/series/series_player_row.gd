@@ -13,10 +13,10 @@ extends Container
 const PAD := Vector4(16, 14, 16, 14)
 const ICON_PX := 13.0
 ## Owner, 8 Dec 2026: the draft page's smaller rows (SeriesPanel.make_compact): less padding, smaller type.
-const COMPACT_PAD := Vector4(14, 8, 14, 8)
-const COMPACT_NAME_PX := 14
+const COMPACT_PAD := Vector4(12, 6, 12, 6)
+const COMPACT_NAME_PX := 13
 const COMPACT_STATUS_PX := 12
-const COMPACT_SCORE_PX := 20
+const COMPACT_SCORE_PX := 18
 
 var name_label: Label
 var status_label: Label

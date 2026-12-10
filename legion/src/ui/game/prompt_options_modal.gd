@@ -37,7 +37,7 @@ const CARD_MAX_W := PileBrowser.CARD_MAX_W
 ## Eyebrow over the title (the prompt pane's own).
 const EYEBROW := "YOUR DECISION"
 ## Height (px) and label size of a multi-choice's Confirm.
-const CONFIRM_H := 42.0
+const CONFIRM_H := GamePromptBanner.CONFIRM_H   # owner, 10 Dec 2026: the gold answers are taller
 const CONFIRM_PX := 15
 
 ## The offered options, [{"i": option index, "card": card view}, ...] in list order.

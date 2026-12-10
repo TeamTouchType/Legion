@@ -33,6 +33,15 @@ BUFFS = ["retain", "eternal", "pierce", "cleanse", "medic", "infiltrate", "nimbl
 DEBUFFS = ["reveal", "burn", "paralyse", "curse", "poison", "blind", "debilitate"]
 KEYS = ["rune"] + BUFFS + DEBUFFS
 
+# Persistent-effect badges (owner, 10 Dec 2026): the icons beside a player's plate for an effect the Field does not
+# show (PlayerEffects in legion/src/ui/board/player_effects.gd). Same badge style; the glyph says the card (an owl for
+# Owlbear Druid...). Glyphs (game-icons.net, CC BY 3.0, see assets/CREDITS.md) and badges live in EFFECT_DIR. The frame
+# says whether the effect helps the player whose plate shows it (round) or hinders them (rounded square).
+EFFECT_DIR = os.path.join(ROOT, "legion", "assets", "icons", "effects")
+EFFECT_BUFFS = ["dante", "delayed_grat"]
+EFFECT_DEBUFFS = ["owlbear", "demented", "succubus", "instant_grat"]
+EFFECT_KEYS = EFFECT_DEBUFFS + EFFECT_BUFFS
+
 # Fraction of the badge the glyph spans. Final review (2026-11-05): 0.66 read as a faint smudge on a
 # 16-20 px field card; 0.74 gives the glyph the whole enamel.
 GLYPH_K = 0.74
@@ -115,6 +124,13 @@ PALETTE = {
     "infiltrate": (["#9a9af0", "#40409c", "#15154c", "#05051a"], "#04041a"),
     "retain":     (["#ffd2a6", "#d27c3a", "#7a3a14", "#2e1406"], "#2e1204"),
     "rune":       (["#c4e2ff", "#4a8ee8", "#16449a", "#061a40"], "#061a40"),
+    # Persistent effects.
+    "owlbear":      (["#f0cf8a", "#a8742e", "#5a3810", "#221204"], "#221204"),
+    "demented":     (["#b8f0e0", "#3c8a86", "#163c46", "#06141c"], "#04121a"),
+    "succubus":     (["#ffb0e0", "#c03c8e", "#5e0c42", "#22031a"], "#2a0420"),
+    "instant_grat": (["#ffb48a", "#d8402a", "#7a120c", "#2a0402"], "#2a0402"),
+    "dante":        (["#ffe08a", "#f08a2a", "#9a2e0a", "#360c02"], "#300a02"),
+    "delayed_grat": (["#d8f4a0", "#5aa83a", "#245e16", "#0a2606"], "#0a2606"),
 }
 
 # Glyph fill (top, bottom) per status; default is warm white.
@@ -126,12 +142,17 @@ GLYPH_FILL = {
     "eternal": ("#ffffff", "#fff0c0"),
     "cleanse": ("#ffffff", "#e8f6ff"),
     "infiltrate": ("#eef2ff", "#b8c4f0"),
+    "demented": ("#f2fffa", "#bfe8de"),
+    "succubus": ("#fff2fa", "#f4c0e0"),
+    "dante": ("#fffbe8", "#ffd08a"),
 }
 
 
 def kind(key: str) -> str:
     if key == "rune":
         return "rune"
+    if key in EFFECT_KEYS:
+        return "buff" if key in EFFECT_BUFFS else "debuff"
     return "buff" if key in BUFFS else "debuff"
 
 
@@ -287,6 +308,53 @@ def motif(key: str) -> str:
             ticks += f"M{64 + 36 * math.cos(ang):.2f} {64 + 36 * math.sin(ang):.2f} L{64 + (42 if i % 3 == 0 else 39) * math.cos(ang):.2f} {64 + (42 if i % 3 == 0 else 39) * math.sin(ang):.2f} "
         return ('<circle cx="64" cy="64" r="36" fill="none" stroke="#e0f0ff" stroke-width="1.3" opacity="0.4"/>'
                 f'<path d="{ticks}" stroke="#e0f0ff" stroke-width="1.3" opacity="0.45"/>')
+    return effect_motif(key)
+
+
+def effect_motif(key: str) -> str:
+    """Background motifs of the persistent-effect badges (128 space, clipped to the enamel)."""
+    if key == "owlbear":
+        # Feathers: soft chevrons rising up the enamel.
+        out = ""
+        for i, y in enumerate((104, 86, 68, 50, 32)):
+            out += (f'<path d="M14 {y + 10} Q40 {y - 4} 64 {y} Q88 {y - 4} 114 {y + 10}" fill="none" stroke="#ffe0a8" '
+                    f'stroke-width="2" stroke-linecap="round" opacity="{0.34 - i * 0.04:.2f}"/>')
+        return out
+    if key == "demented":
+        # Ghostly mist drifting across the enamel.
+        return ('<rect x="0" y="70" width="128" height="40" fill="url(#mist)" opacity="0.8"/>'
+                '<path d="M2 84 C24 74 40 92 62 82 C84 72 100 90 126 80" fill="none" stroke="#c8fff0" stroke-width="2" stroke-linecap="round" opacity="0.3"/>'
+                '<path d="M4 102 C28 110 46 94 70 102 C92 110 108 98 126 104" fill="none" stroke="#c8fff0" stroke-width="1.6" stroke-linecap="round" opacity="0.22"/>'
+                + _circles([(24, 30, 1.6), (102, 26, 1.3), (110, 54, 1.1), (16, 58, 1.2)], fill="#d8fff4", op=0.7))
+    if key == "succubus":
+        # Small hearts and a wing sweep.
+        def heart(x, y, r, op):
+            return (f'<path d="M{x} {y + r * 0.9} C{x - r * 1.6} {y - r * 0.2} {x - r * 0.9} {y - r * 1.4} {x} {y - r * 0.5} '
+                    f'C{x + r * 0.9} {y - r * 1.4} {x + r * 1.6} {y - r * 0.2} {x} {y + r * 0.9} Z" fill="#ffd0ec" opacity="{op}"/>')
+        return ('<path d="M6 96 C30 76 52 92 64 74 C76 92 98 76 122 96" fill="none" stroke="#ffc8e8" stroke-width="2.2" stroke-linecap="round" opacity="0.35"/>'
+                + heart(24, 34, 5, 0.55) + heart(104, 30, 4, 0.5) + heart(108, 64, 3, 0.4) + heart(18, 64, 3, 0.4))
+    if key == "instant_grat":
+        # A clock-face ring of ticks: time running out.
+        ticks = ""
+        for i in range(12):
+            ang = math.radians(i * 30)
+            r0, r1 = (36, 44) if i % 3 == 0 else (39, 44)
+            ticks += f"M{64 + r0 * math.cos(ang):.2f} {64 + r0 * math.sin(ang):.2f} L{64 + r1 * math.cos(ang):.2f} {64 + r1 * math.sin(ang):.2f} "
+        return (f'<path d="{ticks}" stroke="#ffd8c4" stroke-width="2" stroke-linecap="round" opacity="0.4"/>'
+                + _circles([(22, 26, 1.6), (106, 24, 1.4), (110, 100, 1.2), (18, 102, 1.3)], fill="#ffd27a", op=0.8))
+    if key == "dante":
+        # Flames at the foot of the badge (Dante is a Fire Warrior) under the rising hand.
+        flames = ("M8 120 C14 102 16 92 26 80 C27 92 35 96 39 86 C42 96 49 90 50 72 C61 86 62 98 69 84 "
+                  "C75 94 84 88 81 70 C96 84 100 96 107 88 C110 100 120 104 120 120 Z")
+        return (f'<path d="{flames}" fill="url(#flame)" opacity="0.7"/>'
+                + _circles([(24, 46, 1.8), (98, 40, 1.5), (40, 28, 1.2), (86, 22, 1.4)], fill="#ffd27a", op=0.85))
+    if key == "delayed_grat":
+        # Sparkles round the gift.
+        def spark(x, y, s, op):
+            return (f'<path d="M{x} {y - s} Q{x + s * 0.18} {y - s * 0.18} {x + s} {y} Q{x + s * 0.18} {y + s * 0.18} {x} {y + s} '
+                    f'Q{x - s * 0.18} {y + s * 0.18} {x - s} {y} Q{x - s * 0.18} {y - s * 0.18} {x} {y - s} Z" fill="#ffffff" opacity="{op}"/>')
+        return (spark(24, 30, 7, 0.8) + spark(104, 28, 5, 0.7) + spark(106, 72, 4, 0.55) + spark(20, 74, 3.5, 0.55)
+                + '<circle cx="64" cy="64" r="40" fill="url(#halo)" opacity="0.6"/>')
     return ""
 
 
@@ -313,7 +381,7 @@ def glyph_path(key: str) -> str:
         return SPARKLE
     if key == "eternal":
         return SHIELD
-    with open(os.path.join(ICON_DIR, key + ".svg"), encoding="utf-8") as f:
+    with open(os.path.join(EFFECT_DIR if key in EFFECT_KEYS else ICON_DIR, key + ".svg"), encoding="utf-8") as f:
         src = f.read()
     paths = re.findall(r'<path[^>]*\sd="([^"]+)"', src)
     if not paths:
@@ -337,7 +405,7 @@ def badge(key: str) -> str:
     fat = (f' stroke="url(#glyph)" stroke-width="{FATTEN[key] / gs:.1f}" stroke-linejoin="round"'
            if key in FATTEN else "")
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-<!-- Legion status badge "{key}" ({k}); generated by tools/gen_status_badges.py. Glyph: see assets/CREDITS.md. -->
+<!-- Legion {"effect" if key in EFFECT_KEYS else "status"} badge "{key}" ({k}); generated by tools/gen_status_badges.py. Glyph: see assets/CREDITS.md. -->
 <defs>
 <linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1">
 <stop offset="0" stop-color="#fff4c8"/><stop offset="0.3" stop-color="#ecc56c"/><stop offset="0.62" stop-color="#b8863a"/><stop offset="1" stop-color="#5e3e14"/>
@@ -389,6 +457,10 @@ def main() -> int:
         with open(out, "w", encoding="utf-8", newline="\n") as f:
             f.write(badge(key))
     print(f"wrote {len(KEYS)} badges to {ICON_DIR}")
+    for key in EFFECT_KEYS:
+        with open(os.path.join(EFFECT_DIR, f"badge_{key}.svg"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(badge(key))
+    print(f"wrote {len(EFFECT_KEYS)} effect badges to {EFFECT_DIR}")
     return 0
 
 

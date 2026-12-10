@@ -211,6 +211,24 @@ func show_card_def(id: int) -> void:
 	render()
 
 
+## Owner, 10 Dec 2026: a click on a persistent-effect icon beside a plate (PlayerEffects) opens its card `uid`
+## (definition `id`) here: a card on the board or in my hand is selected exactly like clicking it; one in a pile I can
+## see (Dante in my Spent) shows as that instance; any other (a card in the opponent's Spent) by its definition.
+func show_effect_card(uid: int, id: int) -> void:
+	if not gs.mv.is_empty() and gs.selection.item_for_uid(uid).size() > 0:
+		gs.selection.select(uid)
+		return
+	if pile_zone != "":
+		close_pile()
+	gs.selection.deselect()
+	var c := find_card(uid)
+	log_card = c if not c.is_empty() else MatchView.def_view(id)
+	details_sig = ""
+	Sfx.play("select")
+	gs.board.render()
+	render()
+
+
 ## Card whose details are shown: the clicked (selected) one, else (P batch B4, owner 18 Nov) the
 ## hovered one while nothing is selected and no pile list or log card holds the panel, or -1. A
 ## selected card stays shown while other cards are hovered (J4).
@@ -522,8 +540,7 @@ func shown_row_preview() -> CardWidget:
 	return row_preview if row_preview != null and is_instance_valid(row_preview) and row_preview.visible else null
 
 
-## One list row: small card, name, kind / cost / race·type line and the effect text; the selected
-## row shows its actions.
+## One list row: small card, name and the kind / cost / race·type line; the selected row shows its actions.
 func _pile_row(c: Dictionary) -> Control:
 	var uid: int = int(c["uid"])
 	var sel := uid == _pile_sel
@@ -551,7 +568,7 @@ func _pile_row(c: Dictionary) -> Control:
 	row.mouse_exited.connect(func(): hide_row_preview(row))
 	row.tree_exiting.connect(func(): hide_row_preview(row))
 	var editable := pile_zone != DRAFT_ZONE   # draft picks are read-only (but can still be inspected)
-	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if editable else Control.CURSOR_ARROW
 	var pick := func():
 		# Closing the row also drops its card's selection (the panel would show it again once the
 		# list closes); a card selected before the list opened is left alone.
@@ -567,40 +584,16 @@ func _pile_row(c: Dictionary) -> Control:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
 	# #91: a compact summary line (thumbnail, name, Type chip, "ATK / DEF" inline), so four Basic
-	# Mages no longer make a wall of identical stat boxes; the full compact details open under it
-	# once the row is clicked (J3).
+	# Mages no longer make a wall of identical stat boxes. Owner, 10 Dec 2026: a click no longer expands the row into
+	# the full details (J3's expansion is gone): the floating card on hover is enough. In a pile the click still
+	# selects the row (its actions show); a draft pick is read-only, so there it does nothing.
 	col.add_child(_pile_summary(c, can_act))
-	var more := VBoxContainer.new()
-	more.name = "RowDetails"
-	more.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	more.visible = false
-	col.add_child(more)
-	var expand := func(on: bool) -> void:
-		if not is_instance_valid(more):
-			return
-		if on and more.get_child_count() == 0:
-			# The same layout as the card details panel, in compact form, built on first use.
-			var dp := CardDetailsPanel.new()
-			dp.compact = true
-			dp.add_theme_constant_override("separation", 3)
-			dp.show_card(c)
-			GameUi.ignore_mouse(dp)
-			more.add_child(dp)
-		more.visible = on
-	# J3 (owner, 22 Oct): the details open on a click only, never on hover, and a second click closes
-	# them. In a pile the click selects the row (its actions show with the details); a draft pick is
-	# read-only, so there the click only opens or closes the row.
-	if sel:
-		expand.call(true)
 	row.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed:
 			if ev.button_index == MOUSE_BUTTON_LEFT:
 				row.accept_event()
 				if editable:
 					pick.call()
-				else:
-					Sfx.play("select")
-					expand.call(not more.visible)
 			elif ev.button_index == MOUSE_BUTTON_RIGHT:
 				row.accept_event()
 				gs.inspect.inspect_card(c))

@@ -49,10 +49,11 @@ static func width(tiers: int) -> float:
 	return maxf(boss_x(tiers) + TAIL, ART_H * ART_ASPECT + ART_END * 2.0)
 
 
-## Where the map art sits on a map of `tiers` floors, `stage_h` high: ART_H high, centred on the height, from
-## ART_END to ART_END short of the map's end (widened past ART_ASPECT when the floors need the room).
-static func art_rect(tiers: int, stage_h: float) -> Rect2:
-	return Rect2(ART_END, (stage_h - ART_H) / 2.0, width(tiers) - ART_END * 2.0, ART_H)
+## Where the map art sits on a map of `tiers` floors, `stage_h` high: ART_H high, centred on the height below `top`
+## (the screen's top bar, owner 10 Dec 2026: the map starts under the band), from ART_END to ART_END short of the map's
+## end (widened past ART_ASPECT when the floors need the room).
+static func art_rect(tiers: int, stage_h: float, top: float = 0.0) -> Rect2:
+	return Rect2(ART_END, top + (stage_h - top - ART_H) / 2.0, width(tiers) - ART_END * 2.0, ART_H)
 
 
 ## Room id -> the centre of its card on the map (the boss: its card's centre), and -1 -> the start spot.

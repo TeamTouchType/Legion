@@ -53,12 +53,15 @@ func _series_result() -> Control:
 	return rt if rt != null and (rt as Control).is_visible_in_tree() else null
 
 
-## Drafts the opening deck of a new run and confirms it; returns how many frames showed a series result until the map.
+## Drafts the opening deck of a new run (from its map's Draft node, owner 10 Dec 2026) and confirms it; returns how many
+## frames showed a series result until the map.
 func _draft_to_map(code: String) -> int:
 	main._new_campaign(code)
+	assert_bool(await _wait_until(func(): return main.menu is CampaignMapScreen and not main._fader.busy, 5.0)).is_true()
+	(main.menu as CampaignMapScreen).draft_chosen.emit()
 	assert_bool(await _wait_until(func(): return main.local_host != null and main.screen != null and not main._fader.busy, 5.0)).is_true()
 	var host: LocalHost = main.local_host
-	for cat in ["unit", "spell", "trap", "power"]:
+	for cat in ["unit", "unit", "unit", "spell", "spell", "trap", "trap", "power"]:
 		host.handle(0, {"t": "draft_category", "category": cat})
 		host.handle(0, {"t": "draft_pick", "index": 0})
 	host.handle(0, {"t": "draft_basic", "basic_type": "Fire", "basic_race": "Mage"})
@@ -184,7 +187,7 @@ func test_leaving_during_the_end_pause_still_pays_the_runs_gems() -> void:
 	assert_int(GemBank.total()).is_equal(60)
 
 
-func test_try_again_starts_a_new_run_with_a_new_seed_at_its_draft() -> void:
+func test_try_again_starts_a_new_run_with_a_new_seed_on_its_map_at_the_draft_node() -> void:
 	# Arrange: the Defeat page of a lost run.
 	var run := CampaignRun.create("TRYAGAIN")
 	run.state = "lost"
@@ -194,11 +197,11 @@ func test_try_again_starts_a_new_run_with_a_new_seed_at_its_draft() -> void:
 	assert_object(again).is_not_null()
 	# Act
 	again.pressed.emit()
-	# Assert
-	assert_bool(await _wait_until(func(): return main.local_host != null and main.campaign != run, 5.0)).is_true()
+	# Assert: the new run's map (owner, 10 Dec 2026: the map before the draft), its Draft node waiting.
+	assert_bool(await _wait_until(func(): return main.menu is CampaignMapScreen and main.campaign != run, 5.0)).is_true()
 	assert_str(main.campaign.seed_code).is_not_equal("TRYAGAIN")
 	assert_str(main.campaign.state).is_equal("draft")
-	assert_str(main.local_host.series.stage).is_equal(Series.STAGE_DECKS)
+	assert_bool((main.menu as CampaignMapScreen).draft_node.reachable).is_true()
 	assert_bool(CampaignRun.has_saved()).is_true()
 
 
@@ -272,3 +275,28 @@ func test_the_run_end_page_saves_the_deck_as_a_custom_deck() -> void:
 	assert_bool(save.disabled).is_true()
 	save.pressed.emit()
 	assert_int(DeckStore.list().size()).is_equal(before + 1)
+
+
+## Owner, 10 Dec 2026: "the main menu and save deck buttons should be side by side, and try again should be at the bottom
+## in the center".
+func test_the_run_end_page_has_main_menu_and_save_deck_side_by_side_and_try_again_centred_under_them() -> void:
+	for won in [false, true]:
+		# Arrange / act
+		var run := CampaignRun.create("BTNSROWS")
+		run.state = "won" if won else "lost"
+		run.deck = [1, 2, 3]
+		main._show_run_over(run)
+		await await_idle_frame()
+		await await_idle_frame()
+		var menu_b := main.find_child("Continue", true, false) as Control
+		var save := main.find_child("SaveDeck", true, false) as Control
+		var again := main.find_child("TryAgain", true, false) as Control
+		# Assert: Main menu then Save deck on one row; Try again alone on the row under it, centred on the panel.
+		assert_object(menu_b.get_parent()).is_same(save.get_parent())
+		assert_int(save.get_index()).is_equal(menu_b.get_index() + 1)
+		assert_int(again.get_parent().get_child_count()).is_equal(1)
+		assert_float(again.global_position.y).is_greater(menu_b.global_position.y + menu_b.size.y)
+		var panel := main.find_child("EventPanel", true, false) as Control
+		var mid := panel.global_position.x + panel.size.x * panel.get_global_transform().get_scale().x / 2.0
+		var amid := again.global_position.x + again.size.x * again.get_global_transform().get_scale().x / 2.0
+		assert_float(amid).is_equal_approx(mid, 2.0)

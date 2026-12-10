@@ -27,11 +27,28 @@ func _wait_until(cond: Callable, secs: float) -> bool:
 	return cond.call()
 
 
-func test_new_run_is_saved_before_any_draft_pick() -> void:
+## A new run of seed `code` on its map (owner, 10 Dec 2026: the map before the draft); true once the map shows.
+func _new_run_on_map(code: String) -> bool:
+	main._new_campaign(code)
+	return await _wait_until(func(): return main.menu is CampaignMapScreen and not main._fader.busy, 4.0)
+
+
+## Clicks the map's Draft node (a release of the left button on it); true once the draft's game screen shows.
+func _click_draft_node() -> bool:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = false
+	(main.menu as CampaignMapScreen).draft_node._gui_input(ev)
+	return await _wait_until(func(): return main.local_host != null and main.screen != null, 4.0)
+
+
+func test_new_run_opens_on_its_map_saved_before_any_draft_pick() -> void:
 	# Arrange / act: a new run from a seed, nothing drafted yet.
-	main._new_campaign("SAVEDRAF")
-	assert_bool(await _wait_until(func(): return main.local_host != null, 4.0)).is_true()
-	# Assert: the run is on disk, still in its draft, with no deck.
+	assert_bool(await _new_run_on_map("SAVEDRAF")).is_true()
+	# Assert: the map shows (no draft yet), its Draft node waiting; the run is on disk, still in its draft, no deck.
+	assert_object(main.local_host).is_null()
+	assert_bool((main.menu as CampaignMapScreen).draft_node.reachable).is_true()
+	assert_array(main.campaign.reachable()).is_empty()
 	assert_bool(CampaignRun.has_saved()).is_true()
 	var saved := CampaignRun.load_saved()
 	assert_str(saved.seed_code).is_equal("SAVEDRAF")
@@ -39,18 +56,52 @@ func test_new_run_is_saved_before_any_draft_pick() -> void:
 	assert_bool(saved.deck.is_empty()).is_true()
 
 
-func test_resuming_a_run_left_in_its_draft_offers_the_same_cards() -> void:
+func test_clicking_the_draft_node_opens_the_draft() -> void:
+	# Arrange
+	assert_bool(await _new_run_on_map("CLIKDRAF")).is_true()
+	# Act
+	assert_bool(await _click_draft_node()).is_true()
+	# Assert: the opening draft, 3 units, 2 spells, 2 traps and 1 power to pick (owner, 10 Dec 2026).
+	assert_str(main.local_host.series.stage).is_equal(Series.STAGE_DECKS)
+	assert_dict(main.local_host.series.draft[0]["left"]).is_equal({"unit": 3, "spell": 2, "trap": 2, "power": 1})
+
+
+func test_resuming_a_run_left_in_its_draft_opens_its_map_and_offers_the_same_cards() -> void:
 	# Arrange: a run's opening draft, and its first offer.
-	main._new_campaign("SAMEDRAF")
-	assert_bool(await _wait_until(func(): return main.local_host != null, 4.0)).is_true()
+	assert_bool(await _new_run_on_map("SAMEDRAF")).is_true()
+	assert_bool(await _click_draft_node()).is_true()
 	var first: Dictionary = (main.local_host.series.draft[0]["offers"] as Dictionary).duplicate(true)
-	# Act: leave to the menu, then resume the saved run.
+	# Act: leave to the menu, then resume the saved run (the menu's Continue).
 	main._show_menu()
-	await await_idle_frame()
-	main._campaign_draft(CampaignRun.load_saved())
-	assert_bool(await _wait_until(func(): return main.local_host != null, 4.0)).is_true()
-	# Assert: the same offer, not a new roll.
+	assert_bool(await _wait_until(func(): return not main._fader.busy, 4.0)).is_true()
+	main.menu.campaign_resume_requested.emit()
+	# Assert: back on the map at the Draft node; its draft gives the same offer, not a new roll.
+	assert_bool(await _wait_until(func(): return main.menu is CampaignMapScreen and not main._fader.busy, 4.0)).is_true()
+	assert_bool(main.campaign.drafting()).is_true()
+	assert_bool(await _click_draft_node()).is_true()
 	assert_dict(main.local_host.series.draft[0]["offers"]).is_equal(first)
+
+
+func test_the_drafts_map_icon_shows_the_map_with_a_draft_button_back() -> void:
+	# Arrange: the opening draft's page.
+	assert_bool(await _new_run_on_map("PEEKDRAF")).is_true()
+	assert_bool(await _click_draft_node()).is_true()
+	assert_bool(await _wait_until(func(): return not main._fader.busy and main.screen.overlays.overlay.tools.find_child("ViewMapTool", false, false) != null, 4.0)).is_true()
+	var tools: Control = main.screen.overlays.overlay.tools
+	# Assert: the map icon sits in the top bar next to the appendix (left of it).
+	var names := tools.get_children().map(func(c): return String(c.name))
+	assert_int(names.find("ViewMapTool")).is_equal(names.find("AppendixTool") - 1)
+	# Act
+	(tools.find_child("ViewMapTool", false, false) as BaseButton).pressed.emit()
+	# Assert: the read-only map, the first floor still locked, a Draft button back that returns to the draft.
+	var peek := main.find_child("CampaignMapPeek", false, false) as CampaignMapScreen
+	assert_object(peek).is_not_null()
+	assert_bool(peek.peek).is_true()
+	assert_array(peek.run.reachable()).is_empty()
+	var back := peek.find_child("RewardsButton", true, false) as GiltIconButton
+	assert_str(back.tooltip_text).is_equal("Draft")
+	back.pressed.emit()
+	assert_bool(main.screen.visible).is_true()
 
 
 func test_leaving_to_the_menu_drops_the_run_being_played() -> void:
@@ -181,3 +232,23 @@ func test_leaving_a_rest_saves_it_with_what_was_bought() -> void:
 	assert_int(saved.hp).is_equal(hp)
 	assert_int(saved.gold).is_equal(gold)
 	assert_int(gold).is_equal(500 - int(run.cfg["reward_costs"]["heal"]))
+
+
+## Owner, 10 Dec 2026: the opening draft's Your draft box shows larger cards, three to a row (a series draft keeps four).
+func test_the_opening_drafts_your_draft_box_shows_three_larger_cards_to_a_row() -> void:
+	# Arrange: the opening draft, one card picked.
+	assert_bool(await _new_run_on_map("THREEROW")).is_true()
+	assert_bool(await _click_draft_node()).is_true()
+	main.local_host.handle(0, {"t": "draft_category", "category": "unit"})
+	main.local_host.handle(0, {"t": "draft_pick", "index": 0})
+	assert_bool(await _wait_until(func(): return main.screen.find_child("YourDraft", true, false) != null and not main._fader.busy, 4.0)).is_true()
+	await await_idle_frame()
+	# Assert
+	var grid := main.screen.find_child("YourDraft", true, false) as DeckCardGrid
+	assert_int(grid.columns).is_equal(DeckSelectView.CAMPAIGN_DRAFT_COLS)
+	assert_int(DeckSelectView.CAMPAIGN_DRAFT_COLS).is_equal(3)
+	var four := DeckCardGrid.tile_size_for(SeriesPanel.INNER_W - 18.0, DeckCardGrid.COLS, grid.gap)
+	assert_float(grid.tile_size.x).is_greater(four.x)
+	# Three of them fill the box's width.
+	assert_float(grid.tile_size.x * 3.0 + grid.gap * 2.0).is_less_equal(grid.size.x + 0.5)
+	assert_float(grid.tile_size.x * 4.0 + grid.gap * 3.0).is_greater(grid.size.x)

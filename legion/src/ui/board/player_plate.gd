@@ -43,6 +43,8 @@ const GRAIN := 0.14
 const BREATHE_PERIOD := 2.4
 const SWEEP_PERIOD := 6.0
 const SWEEP_DURATION := 0.9
+## Gap (px) between the plate's right edge and its persistent-effect icons.
+const EFFECTS_GAP := 8.0
 ## Volume (dB) of the gem's own AP cue (a change no effect announced; quieter than the effect cues).
 const GEM_SFX_DB := -6.0
 
@@ -113,6 +115,11 @@ var ap_gems: ApGemRow
 var turn_mark: TurnGem
 ## The plate's line state (rim, glow; read by tests).
 var frame: PlateLook = PlateLook.new()
+## Owner, 10 Dec 2026: the persistent-effect icons just right of the plate (placed in _on_resized). They hang from a
+## Node2D, so the panel's layout (which fits its internal children too) leaves them alone. Their `opened` signal is the
+## board's to answer.
+var effects: PlayerEffects
+var _effects_anchor: Node2D
 var _halo: Halo
 var _edge: Edge
 var _head: HBoxContainer
@@ -181,6 +188,11 @@ func _init() -> void:
 	v.add_child(ap_gems)
 	_edge = Edge.new()
 	add_child(_edge, false, Node.INTERNAL_MODE_BACK)
+	_effects_anchor = Node2D.new()
+	_effects_anchor.name = "EffectsAnchor"
+	add_child(_effects_anchor, false, Node.INTERNAL_MODE_BACK)
+	effects = PlayerEffects.new()
+	_effects_anchor.add_child(effects)
 	resized.connect(_on_resized)
 	set_process(false)
 
@@ -192,6 +204,8 @@ func _on_resized() -> void:
 	_halo.queue_redraw()
 	_edge.size = size
 	_edge.queue_redraw()
+	_effects_anchor.position = Vector2(size.x + EFFECTS_GAP, 0.0)
+	effects.rows = int(floorf((size.y + PlayerEffects.GAP) / (PlayerEffects.ICON + PlayerEffects.GAP)))
 
 
 ## The largest font size (NAME_PX down to NAME_MIN_PX) at which `text` fits `width` px in the name's face, with the
@@ -266,6 +280,7 @@ func update_from(pv: Dictionary, active: bool, mine: bool, label_suffix: String,
 	_ap_claimed = false
 	if next_text != "":
 		set_tag(next_text)
+	effects.set_effects(pv.get("effects", []))
 	if active != _active:
 		_active = active
 		_active_t0 = _now()

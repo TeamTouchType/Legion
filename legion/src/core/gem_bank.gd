@@ -68,7 +68,8 @@ static func has_saved() -> bool:
 ## Payouts already made, by key (newest last, at most PAID_KEEP): a multiplayer series' gems are paid once per seat
 ## even if its end is shown again (a reconnect, a new game screen). Saved with the total, in the same write.
 const PAID_KEY := "paid"
-const PAID_KEEP := 64
+## Owner, 10 Dec 2026: a multiplayer series is paid game by game (one key per game), so more keys are kept.
+const PAID_KEEP := 256
 
 
 ## True when payout `key` was already made on this install.
@@ -102,6 +103,34 @@ static func add_once(key: String, n: int) -> bool:
 	cf.save(PlayerProfile.settings_path())
 	revision += 1
 	return true
+
+
+## Adds every payout of `entries` ({key: gems}) not yet made, in one write (owner, 10 Dec 2026: gems are banked when
+## earned or on any way out, never twice). Keys already paid and empty keys are skipped. Returns the gems added.
+static func add_once_many(entries: Dictionary) -> int:
+	var cf := ConfigFile.new()
+	cf.load(PlayerProfile.settings_path())
+	var paid: Array = (cf.get_value(SECTION, PAID_KEY, []) as Array).duplicate()
+	var added := 0
+	var fresh := false
+	for k in entries:
+		var key := str(k)
+		if key == "" or paid.has(key):
+			continue
+		paid.append(key)
+		added += maxi(0, int(entries[k]))
+		fresh = true
+	if not fresh:
+		return 0
+	_load()
+	_total = maxi(0, _total + added)
+	while paid.size() > PAID_KEEP:
+		paid.pop_front()
+	cf.set_value(SECTION, KEY, _total)
+	cf.set_value(SECTION, PAID_KEY, paid)
+	cf.save(PlayerProfile.settings_path())
+	revision += 1
+	return added
 
 
 ## The gem amount for `what` from mode_config.json's "gems" block ({"mp_win", "mp_loss", "combat", "elite",

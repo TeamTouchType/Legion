@@ -116,6 +116,18 @@ static func entry_of(text: String) -> Dictionary:
 				for d in CardStamps.defs():
 					if String(d.get("name", "")) == un:
 						out["upgrades"] = [String(d["key"])]
+		"duplicate":
+			# "Duplicated Krakeshin: Vitality" (owner, 10 Dec 2026): the copy keeps the duplicated copy's upgrades.
+			if detail.contains(": "):
+				var names := detail.get_slice(": ", detail.get_slice_count(": ") - 1)
+				var keys: Array = []
+				for un in names.split(", "):
+					for d in CardStamps.defs():
+						if String(d.get("name", "")) == un:
+							keys.append(String(d["key"]))
+				if not keys.is_empty():
+					detail = detail.trim_suffix(": " + names)
+					out["upgrades"] = keys
 		"remove":
 			out["change"] = "removed"
 		"basic":

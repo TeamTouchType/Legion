@@ -146,3 +146,37 @@ The boss is marked with `skull-crossbones` (red) everywhere: its room badge (48 
 floor track's end (20 px, centred on the track, the pill a little longer). The crown stays for floor progress
 ("n / 12"). The hovered preview is now a fixed 300 px wide, a long deck name wrapping, its right edge on the HUD's
 (the boss's long name pushed it past the screen's edge).
+
+## Owner feedback, 10 Dec 2026
+
+- **Map before the draft.** A new run (and Try again, and a run resumed before its draft) opens on the map. The
+  player's marker stands on the **Draft node** at the start spot (the player's own card back, a layers badge); while
+  the run is in its draft (`CampaignRun.state` "draft") it is the only node that can be entered and `reachable()` is
+  empty, so the first floor is locked. Clicking it opens the opening draft; once confirmed, the node is ticked and grey
+  and the first floor opens.
+- **Opening draft:** 3 units, 2 spells, 2 traps, 1 power, then 4 copies of the basic unit
+  (`mode_config.json` campaign > draft > quota). The campaign decks are unchanged.
+- **Map button:** on the draft and the rewards pages the map is an icon in the page top bar, left of the appendix
+  book (no footer View map button). The map viewed from them shows the way back (Draft / Rewards) left of the HP and
+  gold, and the settings cog stays top right (it opens Settings).
+- **Map art:** the parchment's torn and curled edges are transparent (`map_parchment.webp`, un-mixed from the grey band
+  of `map_background.webp`) over a dark wooden table (`wood_table.webp`); both from `tools/gen_campaign_map_art.py`.
+- **Settings** is a row of the map's cog menu.
+- **Draft a card** in a campaign room offers the series' category pennants (Unit, Spell, Trap, Power, Extra Deck), not
+  one "All cards" pennant.
+- **End of a run:** Main menu and Save deck side by side, Try again centred under them.
+
+### Second round, 10 Dec 2026
+
+- **Map top bar:** the series pages' band (GiltTopBar): the road's title in the middle, the floor track at the left,
+  then HP, gold, the deck icon and the cog at the right; viewed from a room, the way back is an icon (gift: Rewards;
+  hand: Draft) left of HP. The map art sits under the band.
+- **Top bar icons** (map, deck, appendix, cog) are `SeriesPage.TOOL_GAP` apart on every page bar and on the map.
+- **Deck:** an icon in the top bar (layers) on the map (dimmed before the opening draft) and on a campaign room's
+  rewards; no footer View deck or map Deck button in the campaign.
+- **Rewards first:** clicking a next room on the map viewed from the rewards shows the toast "Finish picking your
+  rewards first!" and enters nothing.
+- **Nothing affordable:** when a campaign room's rewards have nothing left to take (the free Claim reward taken or
+  absent, and every paid reward costing more than the gold left, or with nothing to apply to), they finish by
+  themselves and the map shows; there is no "Rewards chosen" page.
+- **Your draft** (opening draft): three cards to a row, larger.

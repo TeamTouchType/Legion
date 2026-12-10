@@ -299,6 +299,10 @@ func render(targeting: bool) -> void:
 	var new_order := []
 	var my_turn: bool = not mv.is_empty() and mv["active"] == gs.me() and mv["winner"] == -1 and mv.get("pending", {}).is_empty()
 	var ready := gs.board.ready_uids
+	var blocked_uids := {}
+	if not mv.is_empty():
+		for b in gs.pv(gs.me()).get("hand_blocked", []):
+			blocked_uids[int(b)] = true      # ints whatever the transport made of them
 	_gone.clear()
 	_syncing = true
 	for c in cards:
@@ -329,12 +333,16 @@ func render(targeting: bool) -> void:
 			it["hash"] = hsh
 		var opt := sel.option_for_uid(uid)
 		var playable: bool = my_turn and ready.has(uid)
+		# Owner, 10 Dec 2026: a card an effect forbids playing (MatchView "hand_blocked") has a steady red border and is
+		# greyed like an unaffordable one, on either player's turn; its cost gem stays gold (red wins over unaffordable).
+		var blocked: bool = not mv.is_empty() and mv["winner"] == -1 and blocked_uids.has(uid)
 		var strong := targeting and opt == -1 and uid != gs.board.src_uid
-		var soft := not strong and not playable and opt == -1 and my_turn
+		var soft := not strong and not playable and opt == -1 and (my_turn or blocked)
 		wd.set_marks(opt != -1, uid == gs.selected_uid or (opt != -1 and opt in gs.multi), strong, soft)
 		wd.set_ready(playable)
+		wd.set_blocked(blocked and not playable)
 		# G3 (owner 7 Dec): the cost gem of a card I cannot pay for is greyed out.
-		wd.set_unaffordable(my_turn and CardWidget.cannot_pay(c, int(gs.pv(gs.me()).get("ap", 0))))
+		wd.set_unaffordable(my_turn and not blocked and CardWidget.cannot_pay(c, int(gs.pv(gs.me()).get("ap", 0))))
 		wd.order_no = sel.order_no(opt)
 	for uid in items.keys():
 		if not seen.has(uid):

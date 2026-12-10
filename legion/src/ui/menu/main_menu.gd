@@ -114,21 +114,22 @@ const SERIES_POS := Vector2(850, 740)
 ## Owner, 9 Dec 2026, batch 4: the pennants' art is these cards' (by name in data/cards.json; BANNER_CARDS,
 ## the test pins the ids to the names), drawn from the top of the art (GiltBanner.art_focus), and the
 ## eyebrow over Versus Bot reads "Practice".
+## Owner, 10 Dec 2026: no footer line at the bottom of any pennant, and the line under each image is the owner's.
 const BANNERS := {
 	"tutorial": {"eyebrow": "Learn", "title": "Tutorial", "art": 215, "icon": "graduation-cap", "tint": Color("7bd08f"),
-		"desc": "Learn the field, AP and combat in a guided duel."},
+		"desc": "Learn the game"},
 	"solo": {"eyebrow": "Solo", "title": "Single player", "art": 38, "icon": "user", "tint": Color("e8c25a"),
-		"desc": "Play the bot in a series, or set out on a campaign."},
+		"desc": "Play the bot"},
 	"bot": {"eyebrow": "Practice", "title": "Versus Bot", "art": 146, "icon": "bot", "tint": Color("e8c25a"),
-		"desc": "Practise a full series against the AI, with your own deck or a draft."},
+		"desc": "Sharpen your skills"},
 	"campaign": {"eyebrow": "Adventure", "title": "Campaign", "art": 37, "icon": "scroll", "tint": Color("c98a4e"),
-		"desc": "Draft a small deck and fight your way across the map to its boss."},
+		"desc": "Begin the adventure"},
 	"online": {"eyebrow": "Online", "title": "Multiplayer", "art": 218, "icon": "globe", "tint": Color("5aa8e6"),
-		"desc": "Host a lobby or join a friend's game for a best-of series."},
+		"desc": "Play your friends"},
 	"host": {"eyebrow": "Create a lobby", "title": "Host Game", "art": 29, "icon": "flag", "tint": Color("e8c25a"),
-		"desc": "Open a lobby, set the series rules and invite a friend."},
+		"desc": "Setup a series"},
 	"join": {"eyebrow": "Find a lobby", "title": "Join Game", "art": 73, "icon": "users", "tint": Color("7bd08f"),
-		"desc": "Join a friend's lobby from your friends list."},
+		"desc": "Join a friends lobby"},
 }
 ## Batch 4: the card named for each pennant (the owner's list; BANNERS' "art" ids are these cards').
 const BANNER_CARDS := {
@@ -186,6 +187,8 @@ const CREDITS_HEAD_GAP := 20
 ## The host's start button on the Host Game screen (owner HG2, 7 Dec 2026; was "Host lobby").
 ## Batch 4 (design review N3): "Start series", as Versus Bot's: both start a best-of series.
 const HOST_START_TEXT := "Start series"
+## The lobby's Decks field: each player's own choice (owner, 10 Dec 2026).
+const LOBBY_DECKS_LABEL := "Your deck"
 ## Page panels drawn without the rule under their title (owner HG1, 7 Dec 2026: the Host Game modal; the
 ## Versus Bot and Lessons panels share its look).
 const RULELESS_LEAVES := ["host_online", "bot", "tutorial", "campaign"]
@@ -716,7 +719,10 @@ func set_lobby(state: Dictionary) -> void:
 			var gn := String(state.get("guest_name", ""))
 			lobby_seat.set_player(gn if bool(state.get("guest_joined", false)) else "Open Seat", "", null, "user", not bool(state.get("guest_joined", false)))
 		lobby_seat.ready_mark = connected and ready_now
-		lock_series_rows(int(state.get("best_of", 0)), String(state.get("deck_mode", "")), connected)
+		lock_series_rows(int(state.get("best_of", 0)), connected)
+		# Owner, 10 Dec 2026: Decks is the guest's own choice, live until they ready up.
+		_lock_deck_picker(not connected or ready_now or bool(state.get("spectator", false)))
+		_sync_seat_decks()
 		lobby_button.text = "Unready" if ready_now else "Ready up"
 		lobby_button.disabled = not connected or bool(state.get("spectator", false))
 		return
@@ -730,32 +736,67 @@ func set_lobby(state: Dictionary) -> void:
 		lobby_seat.clickable = steam
 	lobby_seat.ready_mark = bool(state.get("guest_joined", false)) and ready_now
 	lobby_seat.modulate.a = 1.0 if steam else 0.42   # GiltButton's disabled fade
+	_sync_seat_decks()
 	lobby_button.disabled = not (steam and bool(state.get("can_start", false)))
 
 
-## Guest: shows the host's Best of `best_of` and Decks `deck_mode` and locks both pickers (the host's
-## choice stays lit, the other options fade; nothing takes clicks). Before the host's lobby arrives
-## (`known` false) every option fades.
-func lock_series_rows(best_of: int, deck_mode: String, known: bool) -> void:
+## Guest: shows the host's Best of `best_of` and locks it (the host's choice stays lit, the other options fade;
+## nothing takes clicks). Before the host's lobby arrives (`known` false) every option fades. Decks is the
+## guest's own (owner, 10 Dec 2026; _lock_deck_picker).
+func lock_series_rows(best_of: int, known: bool) -> void:
 	if _rows_best_of == null or not is_instance_valid(_rows_best_of):
 		return
 	var bi := SessionOptions.BEST_OF_CHOICES.find(best_of)
 	if bi >= 0:
 		_rows_best_of.select(bi)
-	if deck_mode != "":
-		_rows_decks.select(0 if deck_mode == "starter" else 1)
 	for i in _rows_best_of.buttons.size():
 		var b := _rows_best_of.buttons[i]
 		b.disabled = not known or i != _rows_best_of.selected
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.focus_mode = Control.FOCUS_NONE
+
+
+## Guest: locks the Decks picker (`locked`: before the host's lobby arrives, while ready, a spectator; the chosen
+## tile stays lit, the other fades) or frees it for the guest's own choice.
+func _lock_deck_picker(locked: bool) -> void:
+	if _rows_decks == null or not is_instance_valid(_rows_decks):
+		return
 	for i in _rows_decks.buttons.size():
 		var t := _rows_decks.buttons[i]
-		t.disabled = true
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		t.focus_mode = Control.FOCUS_NONE
-		t.chosen = known and i == _rows_decks.selected
-		t.modulate.a = 1.0 if t.chosen else 0.42
+		t.disabled = locked
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE if locked else Control.MOUSE_FILTER_STOP
+		t.focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
+		t.chosen = i == _rows_decks.selected
+		t.modulate.a = 1.0 if (t.chosen or not locked) else 0.42
+
+
+## The lobby seats' deck pictures (owner, 10 Dec 2026: each player's own deck or draft): from the lobby state's
+## `deck_modes` ([host, guest]); this player's seat follows the local choice until the state echoes it. An empty
+## seat shows none.
+func _sync_seat_decks() -> void:
+	if lobby_seat == null or not is_instance_valid(lobby_seat) or lobby_host_seat == null or not is_instance_valid(lobby_host_seat):
+		return
+	var dm: Array = lobby_state.get("deck_modes", [])
+	var mine := String(_options.series.get("deck_mode", "starter"))
+	var host_mode := str(dm[0]) if dm.size() == 2 else ""
+	var guest_mode := str(dm[1]) if dm.size() == 2 else ""
+	var guest_in := bool(lobby_state.get("guest_joined", false))
+	if lobby_role == "guest":
+		if bool(lobby_state.get("spectator", false)):
+			mine = guest_mode
+		lobby_host_seat.deck_art = MainMenu.deck_art_of(host_mode) if bool(lobby_state.get("connected", false)) else ""
+		lobby_seat.deck_art = MainMenu.deck_art_of(mine) if (guest_in or not bool(lobby_state.get("spectator", false))) else ""
+	else:
+		lobby_host_seat.deck_art = MainMenu.deck_art_of(mine)
+		lobby_seat.deck_art = MainMenu.deck_art_of(guest_mode) if guest_in else ""
+
+
+## The seat picture of deck mode `mode` ("starter" -> "stack", "draft" -> "draft", else "").
+static func deck_art_of(mode: String) -> String:
+	match mode:
+		"starter": return "stack"
+		"draft": return "draft"
+	return ""
 
 
 ## Goes up one page (the crumb); at the top level closes the shown panel.
@@ -928,7 +969,7 @@ func _banner_row(view: MenuPage, names: Array, pos: Vector2, gap: int, w: float,
 	for n in names:
 		var d: Dictionary = BANNERS[n]
 		var b := GiltBanner.new(String(d["eyebrow"]), String(d["title"]), MainMenu.card_art(int(d["art"])),
-			String(d["icon"]), String(d["desc"]), banner_footer(n), d["tint"], w, art)
+			String(d["icon"]), String(d["desc"]), "", d["tint"], w, art)
 		b.name = "Banner_" + n
 		b.set_meta(Sfx.FAMILY_META, "primary")
 		b.pressed.connect(pick.bind("@" + n))
@@ -946,43 +987,6 @@ func _banner_row(view: MenuPage, names: Array, pos: Vector2, gap: int, w: float,
 static func card_art(id: int) -> Texture2D:
 	var p := CardArt.path_for(id)
 	return load(p) if ResourceLoader.exists(p) else null
-
-
-## The live line at the foot of banner `n` (owner Q3: real data).
-func banner_footer(n: String) -> String:
-	match n:
-		"tutorial":
-			return tutorial_line()
-		"bot", "solo":
-			return ""   # G1 (owner, 7 Dec 2026): no bot record anywhere; nothing else earns the line
-		"campaign":
-			var run := CampaignRun.saved_summary()
-			return "" if run.is_empty() else "Floor %d of %d" % [int(run["floor"]), int(run["floors"])]
-		"online", "host":
-			return friends_line(FriendsPanel.online_of(SteamBridge.friends()).size(), "online")
-		"join":
-			var hosting := SteamBridge.friends().filter(func(f): return int(f.get("lobby_id", 0)) != 0).size()
-			return friends_line(hosting, "hosting")
-	return ""
-
-
-## "Recommended first" until a lesson is done, then how many of the lessons are done.
-static func tutorial_line() -> String:
-	var ls := TutorialLessons.all()
-	var done := 0
-	for l in ls:
-		if TutorialProgress.is_done(String(l.get("id", ""))):
-			done += 1
-	if done == 0:
-		return "Recommended first"
-	return "%d of %d lessons done" % [done, ls.size()]
-
-
-## "No friends online" / "1 friend online" / "3 friends online" (`what` = "online", "hosting").
-static func friends_line(n: int, what: String) -> String:
-	if n == 0:
-		return "No friends %s" % what
-	return "%d friend%s %s" % [n, "" if n == 1 else "s", what]
 
 
 ## Joins hosting friend `f`'s lobby (Join Game's JOIN); without Steam the foot says why not.
@@ -1078,7 +1082,8 @@ func _leaf_panel(target: String) -> Control:
 			# button at the top is the only way out (no Cancel).
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 22)
-			_series_rows(leaf.body)
+			# Owner, 10 Dec 2026: each player picks their own deck or draft (the seats show both choices).
+			_series_rows(leaf.body, LOBBY_DECKS_LABEL)
 			if lobby_role == "guest":
 				lobby_host_seat = GiltSeat.new("Host", "Connecting…", null, "loader", true)
 				lobby_host_seat.name = "HostSeat"
@@ -1087,7 +1092,8 @@ func _leaf_panel(target: String) -> Control:
 				lobby_button = _footer_start(leaf, "Ready up", func():
 					lobby_ready_toggled.emit(not bool(lobby_state.get("guest_ready", false))), false, true)
 				lobby_button.name = "ReadyUp"
-				lock_series_rows(0, "", false)
+				lock_series_rows(0, false)
+				_lock_deck_picker(true)
 			else:
 				lobby_host_seat = _you_seat("Host")
 				lobby_seat = GiltSeat.new("Open Seat", "Invite a friend", null, "user-plus", true)
@@ -1097,6 +1103,7 @@ func _leaf_panel(target: String) -> Control:
 				leaf.body.add_child(_seats(lobby_host_seat, lobby_seat))
 				lobby_button = _footer_start(leaf, HOST_START_TEXT, steam_host_requested.emit, false, true)
 			lobby_button.disabled = true
+			_sync_seat_decks()
 			MainMenu.fit_page_leaf(leaf)
 		"tutorial":
 			leaf = _leaf(target)
@@ -1178,7 +1185,7 @@ static func _field(label: String, ctl: Control) -> VBoxContainer:
 
 ## The Best of and Decks pickers shared by every "start a series" panel (host-game.png): one segment
 ## per series length (SessionOptions.BEST_OF_CHOICES, numbers only) and the two deck mode tiles.
-func _series_rows(v: VBoxContainer) -> void:
+func _series_rows(v: VBoxContainer, decks_label: String = "Decks") -> void:
 	var opts := _options.series
 	# J26 (owner, 22 Oct): the draft composition is fixed; a stale count from before J26 is dropped.
 	opts.erase("draft_quota")
@@ -1200,8 +1207,9 @@ func _series_rows(v: VBoxContainer) -> void:
 	_rows_decks = dm
 	dm.chosen.connect(func(i):
 		opts["deck_mode"] = "starter" if i == 0 else "draft"
-		series_options_changed.emit())
-	v.add_child(_field("Decks", dm))
+		series_options_changed.emit()
+		_sync_seat_decks())
+	v.add_child(_field(decks_label, dm))
 
 
 ## Two seat cards with "VS" between them (host-game.png's lobby preview).
@@ -1342,10 +1350,10 @@ func confirm_abandon_campaign() -> ConfirmDialog:
 	return _abandon_confirm
 
 
-## Abandons the saved campaign run: deletes its save, rebuilds the top level (Continue follows the saves)
+## Abandons the saved campaign run: banks its gems and deletes its save, rebuilds the top level (Continue follows the saves)
 ## and, on the Campaign page, puts the new-campaign panel in place of the run's.
 func abandon_campaign() -> void:
-	CampaignRun.delete_save()
+	CampaignRun.abandon_saved()   # its gems so far are still paid (owner, 10 Dec 2026)
 	_build_root()
 	if page != "campaign" or _campaign_leaf == null or not is_instance_valid(_campaign_leaf):
 		return

@@ -165,3 +165,17 @@ func test_flyout_goes_right_of_the_panel_and_flips_left_or_below_when_there_is_n
 	# A wide top-strip panel with no room on either side: below it.
 	p = TransformCompare.place(Rect2(400, 10, 800, 120), 70.0, sz, Rect2(0, 0, 1300, 1000))
 	assert_float(p.y).is_equal(130 + TransformCompare.GAP)
+
+
+## Owner, 10 Dec 2026: "This transform button and any others like it should be taller, it's too squished": the
+## Transform answer takes the gold answers' height (the Trap Activate's), taller than Skip.
+func test_transform_button_is_as_tall_as_the_gold_answers() -> void:
+	await _render(_transform_pd())
+	var yes: Button = null
+	for b in gs.find_children("*", "Button", true, false):
+		if b.has_meta("option") and int(b.get_meta("option")) == 0:
+			yes = b
+	assert_object(yes).is_not_null()
+	assert_float(yes.custom_minimum_size.y).is_equal(GamePromptBanner.CONFIRM_H)
+	assert_float(yes.size.y).is_greater_equal(GamePromptBanner.CONFIRM_H)
+	assert_float(GamePromptBanner.CONFIRM_H).is_greater(GamePromptBanner.SKIP_H)

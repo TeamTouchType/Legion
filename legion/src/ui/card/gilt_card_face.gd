@@ -68,9 +68,13 @@ const STAT_DOWN := Color("ff9a8a")
 ## it is changed"): vivid green raised, vivid red lowered; the bonus tag above wears the same colour, larger.
 const PREVIEW_UP := Color("5dff86")
 const PREVIEW_DOWN := Color("ff5d4d")
+## A changed cost's number (owner, 10 Dec 2026: "The increased card cost should be a more obvious red/green"): fully
+## saturated green when cheaper than printed, red when dearer (it shared the pale STAT_UP / STAT_DOWN before).
+const COST_UP_INK := Color("1eff4a")
+const COST_DOWN_INK := Color("ff2a1f")
 ## Outline under a changed cost's number (its share of the font size, and its colour), so the bright ink reads on
 ## the gold and silver gems.
-const COST_OUTLINE_K := 0.16
+const COST_OUTLINE_K := 0.2
 const COST_OUTLINE := Color(0, 0, 0, 0.85)
 ## O20: the Arcane rune's number: bright rune blue on the grey stone (owner, 7 Dec 2026: no outline).
 const ARCANE_INK := Color("8fd0ff")
@@ -155,6 +159,9 @@ static func tex_rounded(ci: CanvasItem, tex: Texture2D, rect: Rect2, rad: float,
 
 # ---------------------------------------------------------------- front
 
+## View key: true draws the front in the neutral gold frame whatever the category (the activation spotlight).
+const NEUTRAL_FRAME := "neutral_frame"
+
 ## The card front in face space (call after pt.set_face_transform()).
 static func draw_front(pt: CardPainter, compact: bool = false) -> void:
 	var v := pt.view
@@ -165,7 +172,10 @@ static func draw_front(pt: CardPainter, compact: bool = false) -> void:
 	var unit := is_unit(v)
 	_art(pt, face, rad, compact)
 	tex_rounded(pt.ci, Gilt.part("inner_shadow"), face, rad)
-	GiltDraw.tex(pt.ci, Gilt.part_for("border", cat), _rr(pt, BORDER.position.x, BORDER.position.y, BORDER.size.x, BORDER.size.y))
+	# Owner, 10 Dec 2026: the Spell / Trap activation spotlight's big card wears the neutral gold frame, not its
+	# category's coloured edge (view key NEUTRAL_FRAME, set by FxSpotlight only).
+	var frame_cat := "" if bool(v.get(NEUTRAL_FRAME, false)) else cat
+	GiltDraw.tex(pt.ci, Gilt.part_for("border", frame_cat), _rr(pt, BORDER.position.x, BORDER.position.y, BORDER.size.x, BORDER.size.y))
 	if compact:
 		_compact_name(pt, cat)
 	else:
@@ -504,19 +514,19 @@ static func cost_label(v: Dictionary) -> String:
 	return CardFaceParts.cost_text(v)
 
 
-## Ink of the cost number: dark on the gems (rune blue on Arcane's stone); owner, 9 Dec 2026: a cost below the
-## printed cost reads in the bright green of a raised ATK / DEF and one above it in their bright red (STAT_UP /
-## STAT_DOWN; deep green / red before), on a dark outline (cost_changed).
+## Ink of the cost number: dark on the gems (rune blue on Arcane's stone); a cost below the printed cost reads in
+## saturated green and one above it in saturated red (COST_UP_INK / COST_DOWN_INK, owner 10 Dec 2026; the pale stat
+## green / red on 9 Dec, deep green / red before), on a dark outline (cost_changed).
 static func cost_ink(v: Dictionary) -> Color:
 	var c := CardFaceParts.cost_color(v)
 	if c == CardFaceParts.COST_CHEAP:
-		return STAT_UP
+		return COST_UP_INK
 	if c == CardFaceParts.COST_DEAR:
-		return STAT_DOWN
+		return COST_DOWN_INK
 	return ARCANE_INK if gem_kind(v) == "arcane" else COST_INK
 
 
-## True when the live cost differs from the printed one (cost_ink is then STAT_UP or STAT_DOWN).
+## True when the live cost differs from the printed one (cost_ink is then COST_UP_INK or COST_DOWN_INK).
 static func cost_changed(v: Dictionary) -> bool:
 	var c := CardFaceParts.cost_color(v)
 	return c == CardFaceParts.COST_CHEAP or c == CardFaceParts.COST_DEAR

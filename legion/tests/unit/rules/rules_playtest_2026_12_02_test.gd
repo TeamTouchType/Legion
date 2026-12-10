@@ -156,14 +156,15 @@ func test_c229_only_its_controllers_hand_cards() -> void:
 
 
 # @cards 229,232
-func test_c229_returned_power_costs_one_less_and_the_spell_becomes_regret() -> void:
+## 2026-12-10 sheet: no Power returns to Hand any more; a Power played from Hand after it costs one less.
+func test_c229_a_power_in_hand_costs_one_less_and_the_spell_becomes_regret() -> void:
 	var m := TB.make()
 	var pw := TB.power(m, 0, TACTICAL, 0)
+	var h := TB.card(m, 0, TACTICAL)
 	var u := TB.cast(m, 0, OBSESSIVE)
-	assert_str(TB.choose_uids(m, [pw])).is_equal("")
 	_answer_all(m)
-	assert_str(CF.zone(m, pw)).is_equal("hand")
-	assert_int(m.current_cost(pw)).is_equal(0)
+	assert_str(CF.zone(m, pw)).is_equal("power")
+	assert_int(m.current_cost(h)).is_equal(0)
 	assert_int(int(m.cards[u]["id"])).is_equal(REGRET)
 	assert_bool(TB.log_text(m).contains("cards cost -1 AP until the end of this turn")).is_true()
 

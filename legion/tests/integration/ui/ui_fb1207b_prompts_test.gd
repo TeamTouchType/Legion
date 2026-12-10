@@ -303,4 +303,4 @@ func test_b18_the_peek_ends_with_the_choice() -> void:
 func test_batch4_activate_is_taller_than_the_other_confirm_buttons() -> void:
 	var b: Button = auto_free(GamePromptBanner.activate_button(GamePromptBanner.ACTIVATE_LABEL))
 	assert_float(b.custom_minimum_size.y).is_equal(GamePromptBanner.ACTIVATE_H)
-	assert_float(GamePromptBanner.ACTIVATE_H).is_greater(GamePromptBanner.CONFIRM_H)
+	assert_float(GamePromptBanner.ACTIVATE_H).is_greater(GamePromptBanner.SKIP_H)   # 10 Dec 2026: every gold answer this tall

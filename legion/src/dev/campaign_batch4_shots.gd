@@ -295,8 +295,9 @@ func _win_offer() -> void:
 	_check("Claim reward shows no cost", rows.size() > 0 and not ((rows[0] as RewardRow).find_child("Cost", true, false) as Control).visible)
 	rp.claim_card(1)
 	await _wait(1.6)
-	# Owner, 9 Dec 2026, batch 4: View map shows the run's map read-only, with a Rewards button back.
-	var vm := main.screen.overlays.overlay_box.find_child("ViewMapButton", true, false) as BaseButton
+	# Owner, 9 Dec 2026, batch 4: View map shows the run's map read-only, with a Rewards button back (since 10 Dec 2026
+	# the page top bar's map icon).
+	var vm := main.screen.find_child("ViewMapTool", true, false) as BaseButton
 	_check("rewards: a View map button", vm != null)
 	if vm != null:
 		vm.pressed.emit()
@@ -326,7 +327,7 @@ func _win_offer() -> void:
 	rp.choose_mode("draft")
 	await _wait(1.0)
 	await _shot("b04b_draft_all_cards_banner.png")
-	main.local_host.handle(0, {"t": "reward_type", "category": "all"})
+	main.local_host.handle(0, {"t": "reward_type", "category": "unit"})   # by category since 10 Dec 2026
 	await _wait(1.8)
 	await _shot("b04c_draft_offer_all_cards.png")
 	main.local_host.handle(0, {"t": "reward_add", "index": 0})

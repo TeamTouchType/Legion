@@ -442,6 +442,16 @@ func _cheap_index(m: MatchEngine, pd: Dictionary) -> int:
 				best_v = v
 				best = i
 		return best
+	# Owner, 10 Dec 2026: an effect or Extra Deck summon asks the stance; deep in a look-ahead the bot takes the
+	# stance BotStance.summon_stance gives (the shallow levels try both answers, like a normal summon's two actions).
+	if pd["kind"] == "stance":
+		var want := BotStance.summon_stance(m, int(pd.get("placing", -1)), me)
+		for i in opts.size():
+			if SummonOps.STANCE_DEF_LABEL == String(opts[i].get("label", "")) and want == "def":
+				return i
+			if SummonOps.STANCE_ATK_LABEL == String(opts[i].get("label", "")) and want == "atk":
+				return i
+		return _first_legal(pd)
 	if pd["kind"] == "attack_target":
 		var a: int = int(pd.get("source", -1))
 		var best2 := 0

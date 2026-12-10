@@ -140,6 +140,7 @@ const ANSWER_RULES := [
 	["Destroy all Units with (\\d+) ATK or more", "big", 1.0],
 	["Summons a Unit with (\\d+) ATK or more", "big", 0.6],
 	["cannot be Destroyed by Battle with a Unit with (\\d+) ATK or more", "big", 0.5],
+	["Unit with (\\d+) ATK or more loses", "big", 0.4],     # Crush (252)
 	["Destroy a Unit with (\\d+) DEF or less", "small", 1.0],
 	["with (\\d+) ATK or less", "small", 0.6],
 	["(?:Destroy|Reveal to) (?:a|your opponent's) Spells? (?:or|and) Traps?", "backrow", 1.0],
@@ -290,8 +291,8 @@ static func _build(id: int) -> Dictionary:
 	# Deck-building conditions.
 	if not _all("only activate this \\w+ if your Extra Deck does not contain", cond).is_empty():
 		p["restrict"] = "no_extra"
-	elif not _all("only activate this \\w+ if your Deck does not contain a 0 Cost", cond).is_empty():
-		p["restrict"] = "no_zero"
+	elif not _all("only activate this \\w+ if your Deck does not contain a 0 Cost|You cannot play 0 Cost cards", cond + " " + field).is_empty():
+		p["restrict"] = "no_zero"     # 2026-12-10: Mark of Desire's Ongoing (was its activation condition)
 	if not _all("Destroy all Unprotected Basic Units", all_text).is_empty():
 		p["anti_basic"] = true
 	for rule in ANSWER_RULES:

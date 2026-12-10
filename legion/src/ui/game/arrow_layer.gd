@@ -15,8 +15,10 @@ var col: Color = UIStyle.TARGET
 ## Combat-preview verdict shown as a shape at the arrowhead ("good" ✓, "bad" ✕, "neutral" =).
 var verdict: String = ""
 ## O26 (owner, 7 Dec 2026): the defender has Shield (key "eternal"): the even ("=") verdict shows the Shield badge
-## (the status badge the card wears; a shield since 9 Dec 2026) in a ring of the verdict colour instead. Set by
-## GameCombatPreview.
+## (the status badge the card wears; a shield since 9 Dec 2026) in a ring of the verdict colour instead. Owner, 10 Dec
+## 2026: set whenever the forecast has the defender losing yet not destroyed (GameCombatPreview.target_survives), and
+## the favourable ("✓") verdict shows the badge too (beating a Shielded unit in Attack stance still deals damage); the
+## unfavourable "✕" keeps its mark. Set by GameCombatPreview.
 var eternal: bool = false
 ## N batch: more arrow ends (global, like `b`) from the same start `a`: an enemy effect's other
 ## chosen targets, shown while I decide a Trap response. Empty for every other arrow.
@@ -122,6 +124,8 @@ func _draw_one() -> void:
 		var ink := Color(0.06, 0.05, 0.04)
 		match verdict:
 			"good":
+				if eternal and _draw_eternal(vc):
+					return
 				draw_polyline(PackedVector2Array([vc + Vector2(-6, 0), vc + Vector2(-1.5, 5), vc + Vector2(7, -5)]), ink, 3.5, true)
 			"bad":
 				draw_line(vc + Vector2(-5, -5), vc + Vector2(5, 5), ink, 3.5, true)
@@ -133,9 +137,10 @@ func _draw_one() -> void:
 				draw_line(vc + Vector2(-6, 3), vc + Vector2(6, 3), ink, 3.0, true)
 
 
-## True when the verdict mark shows the Shield badge (O26): an even verdict on a defender with Shield.
+## True when the verdict mark shows the Shield badge (O26): an even or favourable verdict on a defender that loses
+## the battle but survives it.
 func shows_eternal() -> bool:
-	return eternal and verdict not in ["good", "bad", ""]
+	return eternal and verdict not in ["bad", ""]
 
 
 ## O26: the Shield badge over the verdict disk at `vc`; false when its art is missing.

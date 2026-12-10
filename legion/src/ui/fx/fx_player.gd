@@ -125,6 +125,13 @@ func busy() -> bool:
 	return false
 
 
+## True while the board is still being animated in a way the bot must wait for before its next move: views
+## waiting to be shown or effects that gate the queue. Fading tails (floating numbers, particles) do not count:
+## owner, 10 Dec 2026, "we should consider that animation ended as soon as the unit returns to its place".
+func blocking() -> bool:
+	return gating() or not views.is_empty()
+
+
 ## L4: true while the running effects must play out before the next waiting view is shown: any effect
 ## tween (not the tails: floating numbers, particles, a fading effect arrow), a banner, a spotlight or
 ## the victory / defeat presentation.
@@ -426,9 +433,11 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 						claimed[hi] = true
 					if not lethal.is_empty() and int(lethal["attack"]) == i:
 						sched.append([st, _strike.lethal.bind(e, lethal), "lethal"])
+						attack_end = st + (0.3 if fast else 0.9)
 					else:
 						sched.append([st, _strike.direct.bind(e, dmg), "direct"])
-					attack_end = st + (0.3 if fast else 0.9)
+						# Owner (10 Dec): over once the attacker is back; its damage number fades on its own.
+						attack_end = st + FxStrike.direct_back_at()
 					t = st + (0.1 if fast else 0.3)
 				elif lmode == "unit" and int(lethal["attack"]) == i:
 					sched.append([st, _lethal_call(lethal, prev_mv), "lethal"])   # F12

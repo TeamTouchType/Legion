@@ -403,7 +403,7 @@ func test_c034_dragon_of_the_cave_gains_10_def_only_while_protecting() -> void:
 	var dc := TB.unit(m, 0, DRAGON_CAVE, 0)
 	var side := TB.unit(m, 0, MAGE, 1)
 	assert_int(m.def_of(dc)).is_equal(8)
-	assert_int(m.def_of(side)).is_equal(8)                          # no adjacent DEF any more
+	assert_int(m.def_of(side)).is_equal(6)                          # no adjacent DEF any more
 	TB.unit(m, 0, MAGE, 3)                                         # behind it: it is Protecting
 	assert_int(m.def_of(dc)).is_equal(18)
 
@@ -473,7 +473,7 @@ func test_c159_serpent_body_gives_adjacent_units_6_def() -> void:
 	var m := TB.make()
 	TB.unit(m, 0, BODY, 0)
 	var side := TB.unit(m, 0, MAGE, 1)
-	assert_int(m.def_of(side)).is_equal(14)
+	assert_int(m.def_of(side)).is_equal(12)
 
 
 # @cards 102
@@ -509,7 +509,7 @@ func test_c176_tritu_gains_the_combined_stats_of_adjacent_water_units() -> void:
 	var tritu := TB.special(m, 0, TRITU, 1)
 	_answer_all(m)
 	assert_int(m.atk_of(tritu)).is_equal(16)
-	assert_int(m.def_of(tritu)).is_equal(16)
+	assert_int(m.def_of(tritu)).is_equal(12)
 	assert_int(m.base_atk(tritu)).is_equal(0)                        # a gain, not a new Base
 
 
@@ -966,7 +966,7 @@ func test_c054_strength_in_unity_gives_atk_only() -> void:
 	var mage := TB.unit(m, 0, MAGE, 0)
 	TB.unit(m, 0, WARRIOR, 1)
 	assert_int(m.atk_of(mage)).is_equal(12)                         # 2 Races x 2
-	assert_int(m.def_of(mage)).is_equal(8)
+	assert_int(m.def_of(mage)).is_equal(6)
 
 
 # @cards 164

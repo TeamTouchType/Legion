@@ -10,10 +10,12 @@ extends RefCounted
 ## - only online series pay (cfg mode "lan" or "steam"); practice against the bot, hot-seat, the tutorial and the
 ##   campaign pay nothing here (the campaign pays its run, main.gd);
 ## - a game the opponent forfeits (they left mid-game) counts as a win for the player who stayed;
-## - the player who leaves (forfeit_by) is paid nothing: leaving abandons the series' gems;
-## - a series that never ends (a lost connection, saved to be resumed) pays nothing until it ends;
-## - each seat is paid once per series (payout key = save id + seat, GemBank.add_once), however often its end is
-##   shown.
+## - owner, 10 Dec 2026 ("make sure gems are awarded even if they don't click claim, if they quit a series ... it should
+##   still award them gems they have accumulated before they do so"): every finished game is banked on any way out
+##   (`bank`: the game screen closing, leaving or quitting mid-series, Save and quit, closing the window), the game the
+##   leaver walked out of excepted; the end of the series shows the post-game screen for what is still owed;
+## - each game is paid once per seat (payout key = save id + seat + game, GemBank.add_once_many), however often it is
+##   banked or its end shown; a series paid whole under the older one-key rule (`key`) pays nothing more.
 
 ## The series modes that pay gems: online multiplayer (LAN and Steam).
 const PAYING_MODES := ["lan", "steam"]
@@ -32,13 +34,65 @@ static func for_game(won: bool) -> int:
 	return GemBank.amount("mp_win", WIN_FALLBACK) if won else GemBank.amount("mp_loss", LOSS_FALLBACK)
 
 
-## Gems seat `seat` has earned so far from `history` (Series.history entries {"winner": seat, ...}).
+## Gems seat `seat` has earned so far from `history` (Series.history entries {"winner": seat, ...}); a game this seat
+## forfeited (left mid-game) earns it nothing.
 static func earned(history: Array, seat: int) -> int:
 	var n := 0
 	for h in history:
-		if h is Dictionary and h.has("winner"):
+		if _counts(h, seat):
 			n += for_game(int(h["winner"]) == seat)
 	return n
+
+
+## True when history entry `h` pays seat `seat`: a finished game it did not walk out of.
+static func _counts(h, seat: int) -> bool:
+	if not (h is Dictionary and h.has("winner")):
+		return false
+	return not (bool(h.get("forfeit", false)) and int(h["winner"]) != seat)
+
+
+## The payout key of game `i` (its index in Series.history) for seat `seat` of the series saved as `save_id`.
+static func game_key(save_id: String, seat: int, i: int) -> String:
+	return "series:%s:%d:g%d" % [save_id, seat, i]
+
+
+## What series view `view` (Series.view_for of the local seat) owes that seat now: {game key: gems} for every finished
+## game not yet paid. {} for a spectator, a series that does not pay (not online, the campaign), a view without a save
+## id or a seat, or a series already paid whole under the older one-key rule.
+static func owed(view: Dictionary) -> Dictionary:
+	if bool(view.get("spectator", false)) or not pays(String(view.get("mode", ""))) or view.has("campaign"):
+		return {}
+	var me := int(view.get("you", -1))
+	var sid := String(view.get("save_id", ""))
+	if me < 0 or me > 1 or sid == "" or GemBank.was_paid(key(sid, me)):
+		return {}
+	var out := {}
+	var history: Array = view.get("history", [])
+	for i in history.size():
+		if not _counts(history[i], me):
+			continue
+		var k := game_key(sid, me, i)
+		if not GemBank.was_paid(k):
+			out[k] = for_game(int(history[i]["winner"]) == me)
+	return out
+
+
+## Banks what `view` owes its seat (owed) with no screen; returns the gems added. Safe to call on every way out: a game
+## is never paid twice.
+static func bank(view: Dictionary) -> int:
+	var o := owed(view)
+	return 0 if o.is_empty() else GemBank.add_once_many(o)
+
+
+## True when the series in `view` ended with gems for the local seat (whether paid yet or not): over, online, not a
+## spectator, this seat stayed, and a game it did not walk out of was finished. The series result's head follows it.
+static func ends_with_gems(view: Dictionary) -> bool:
+	if String(view.get("stage", "")) != Series.STAGE_OVER or bool(view.get("spectator", false)):
+		return false
+	if not pays(String(view.get("mode", ""))) or view.has("campaign"):
+		return false
+	var me := int(view.get("you", 0))
+	return int(view.get("forfeit_by", -1)) != me and earned(view.get("history", []), me) > 0
 
 
 ## The payout key of seat `seat` in the series saved as `save_id`.
@@ -47,8 +101,10 @@ static func key(save_id: String, seat: int) -> String:
 
 
 ## What the end of the series in `view` (Series.view_for of the local seat) pays that seat, as PostGameScreen
-## options plus "key" (GemBank.add_once): {"won", "gems", "kicker", "left", "score", "right", "key"}. {} when it pays
-## nothing: not over, a spectator, not online, the local seat left, or no game was finished.
+## options plus "key" (the series' key) and "keys" (owed: the games still unpaid, which the screen pays):
+## {"won", "gems", "kicker", "left", "score", "right", "key", "keys"}. {} when it pays nothing: not over, a spectator,
+## not online, the local seat left (its games were banked as it left), or nothing is owed (no game finished, or every
+## game already banked).
 static func payout(view: Dictionary) -> Dictionary:
 	if String(view.get("stage", "")) != Series.STAGE_OVER or bool(view.get("spectator", false)):
 		return {}
@@ -59,7 +115,10 @@ static func payout(view: Dictionary) -> Dictionary:
 	if forfeit == me:
 		return {}
 	var history: Array = view.get("history", [])
-	var gems := earned(history, me)
+	var keys := owed(view)
+	var gems := 0
+	for k in keys:
+		gems += int(keys[k])
 	if gems <= 0:
 		return {}
 	var scores: Array = view.get("scores", [0, 0])
@@ -72,4 +131,4 @@ static func payout(view: Dictionary) -> Dictionary:
 		"kicker": "" if bo <= 1 else "GAME %d · BEST OF %d" % [history.size(), bo],
 		"left": "You", "score": "vs" if bo <= 1 else "%d — %d" % [int(scores[me]), int(scores[1 - me])],
 		"right": String(names[1 - me]) if names.size() == 2 else "",
-		"key": key(String(view.get("save_id", "")), me)}
+		"key": key(String(view.get("save_id", "")), me), "keys": keys}

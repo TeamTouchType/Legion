@@ -85,6 +85,11 @@ func summon_stance_locked(unit: int, p: int, slot: int) -> bool:
 	return front != -1 and unit_race(front) == "Dragon"
 
 
+## The two answers of a stance prompt (option values 0 and 1).
+const STANCE_ATK_LABEL := "Attack stance"
+const STANCE_DEF_LABEL := "Defense stance"
+
+
 func _op_pick_stance(f: Dictionary, op: Dictionary) -> int:
 	# `for`: the unit being summoned when it is not the frame's source (Fusion / special summons).
 	# `slot`: the zone it is going to (a var), so a Dragon Rider behind a Dragon is never offered Attack.
@@ -100,15 +105,22 @@ func _op_pick_stance(f: Dictionary, op: Dictionary) -> int:
 	if op.get("fixed", "") == "def":
 		f["vars"][op["as"]] = "def"
 		return R.CONT
-	if op.get("fixed", "") == "atk" or not stance_choice_open(f["ctl"]):
+	# Owner, 10 Dec 2026: "When a unit effect lets you summon a unit, it should give you the choice of attack or
+	# defense, as should extra deck summons in the prompt window". `ask`: an effect summon (SpecialOps._op_summon,
+	# Ambush, a revive) or an Extra Deck summon made in the prompt window (Fusion, an Arcane Tribute picked in the
+	# tray) asks Attack or Defense in every phase; the B3 default (Attack, unasked, in the player's own Setup or
+	# Recovery Phase) is left to a summon command that names no stance.
+	if op.get("fixed", "") == "atk" or (not op.get("ask", false) and not stance_choice_open(f["ctl"])):
 		f["vars"][op["as"]] = "atk"
 		return R.CONT
 	var ans: Variant = take_answer(f)
 	if ans != null:
 		f["vars"][op["as"]] = "atk" if ans[0] == 0 else "def"
 		return R.CONT
+	# `placing`: the unit being summoned, so the prompt pane can show it (as a zone prompt does).
 	return ask(f, f["ctl"], "stance", "Choose a stance for %s." % name_of(unit),
-		[{"v": 0, "label": "Attack stance"}, {"v": 1, "label": "Defense stance"}], 1, 1, op.get("cancellable", false))
+		[{"v": 0, "label": STANCE_ATK_LABEL}, {"v": 1, "label": STANCE_DEF_LABEL}], 1, 1, op.get("cancellable", false),
+		{"placing": unit})
 
 
 func _op_place(f: Dictionary, op: Dictionary) -> int:

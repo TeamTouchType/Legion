@@ -113,21 +113,35 @@ func test_gold_pill_and_the_preview_use_the_coin() -> void:
 	assert_int(coins).is_equal(1)
 
 
-func test_the_cog_sits_in_a_pill_like_the_stats() -> void:
+## Owner, 10 Dec 2026: the map's top is the series pages' top bar (GiltTopBar): the road's title in its middle, the
+## floor track at its left, and at its right HP, gold, the deck and the cog, SeriesPage.TOOL_GAP apart.
+func test_the_top_bar_holds_the_title_progress_hp_gold_deck_and_cog() -> void:
+	# Arrange / act
 	var s := _screen(_run())
-	var cog := s.find_child("MenuButton", true, false)
-	assert_object(cog).is_instanceof(MenuCog)
-	var pill := cog.get_parent() as PanelContainer
-	assert_object(pill).is_not_null()
-	assert_str(pill.name).is_equal("CogPill")
-	var hp := s.find_child("StatHP", true, false) as PanelContainer
-	assert_object(pill.get_parent()).is_same(hp.get_parent())
-	var a := pill.get_theme_stylebox("panel") as StyleBoxFlat
-	var b := hp.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_object(a.bg_color).is_equal(b.bg_color)
-	assert_object(a.border_color).is_equal(b.border_color)
-	assert_int(a.corner_radius_top_left).is_equal(b.corner_radius_top_left)
-	assert_float(pill.get_combined_minimum_size().y).is_equal(hp.get_combined_minimum_size().y)
+	await await_idle_frame()
+	# Assert
+	var bar := s.find_child("MapTopBar", true, false) as GiltTopBar
+	assert_object(bar).is_not_null()
+	assert_object(bar.size).is_equal(Vector2(CampaignMapScreen.STAGE.x, GiltTopBar.H))
+	assert_str((bar.title_box.find_child("TitleLabel", true, false) as Label).text).is_equal(CampaignRun.TITLE.to_upper())
+	assert_object(s.find_child("FloorTrack", true, false).get_parent()).is_same(bar.left_box)
+	var names := bar.right_box.get_children().map(func(c): return String(c.name))
+	assert_array(names).is_equal(["StatHP", "StatGold", "DeckButton", "MenuButton"])
+	assert_object(s.find_child("MenuButton", true, false)).is_instanceof(MenuCog)
+	assert_int(bar.right_box.get_theme_constant("separation")).is_equal(SeriesPage.TOOL_GAP)
+	assert_bool((s.find_child("DeckButton", true, false) as BaseButton).disabled).is_false()
+	# The map art starts under the band; nothing else of the old HUD is left.
+	assert_float((s.find_child("MapArt", true, false) as Control).position.y).is_greater_equal(GiltTopBar.H)
+	for old in ["HudShade", "ActTitle", "CogPill"]:
+		assert_object(s.find_child(old, true, false)).override_failure_message(old).is_null()
+
+
+func test_the_deck_icon_opens_the_runs_deck() -> void:
+	var s := _screen(_run())
+	(s.find_child("DeckButton", true, false) as BaseButton).pressed.emit()
+	var modal := s.find_children("*", "GiltModal", false, false)
+	assert_int(modal.size()).is_equal(1)
+	(modal[0] as Node).free()
 
 
 func test_menu_offers_abandon_campaign() -> void:
@@ -164,10 +178,11 @@ func test_map_art_is_smaller_than_the_screen_and_holds_every_room() -> void:
 	var r := _run()
 	var s := _screen(r)
 	var art := s.find_child("MapArt", true, false) as TextureRect
-	assert_str(art.texture.resource_path).ends_with("map_background.webp")
+	assert_str(art.texture.resource_path).ends_with("map_parchment.webp")
 	assert_float(art.size.y).is_less(CampaignMapScreen.STAGE.y)
-	# Centred on the screen's height.
-	assert_float(art.position.y + art.size.y / 2.0).is_equal_approx(CampaignMapScreen.STAGE.y / 2.0, 0.5)
+	# Centred on the screen's height under the top bar (owner, 10 Dec 2026).
+	assert_float(art.position.y + art.size.y / 2.0).is_equal_approx((CampaignMapScreen.STAGE.y + GiltTopBar.H) / 2.0, 0.5)
+	assert_float(art.position.y).is_greater_equal(GiltTopBar.H)
 	# Its own shape, widened at most a little to hold the floors.
 	assert_float(art.size.x / art.size.y).is_between(MapLayout.ART_ASPECT, MapLayout.ART_ASPECT * 1.2)
 	var rect := Rect2(art.position, art.size)
@@ -177,9 +192,10 @@ func test_map_art_is_smaller_than_the_screen_and_holds_every_room() -> void:
 		assert_bool(rect.encloses(rr)).override_failure_message("room %d %s outside the art %s" % [room["id"], rr, rect]).is_true()
 		assert_object(node).is_not_null()
 	assert_bool(rect.has_point(s.room_centre(-1))).is_true()
-	# The dark warm gradient behind it fills the screen.
+	# The wooden table behind it fills the screen (owner, 10 Dec 2026), tiled.
 	var back := s.find_child("Backdrop", false, false) as TextureRect
-	assert_object(back.texture).is_instanceof(GradientTexture2D)
+	assert_str(back.texture.resource_path).ends_with("wood_table.webp")
+	assert_int(back.stretch_mode).is_equal(TextureRect.STRETCH_TILE)
 	assert_object(back.size).is_equal(s.size)
 
 
@@ -190,9 +206,10 @@ func test_menu_offers_quit_plain_and_abandon_red() -> void:
 	var s := _screen(_run())
 	# Act
 	var dd := s._open_menu(s.find_child("MenuButton", true, false))
-	# Assert: the seed line, Main menu, Quit (both keep the run: plain), Abandon campaign (ends it: red).
-	assert_array(dd.rows.map(func(r): return String(r.label)).slice(1)).is_equal(["Main menu", "Quit", "Abandon campaign"])
-	assert_array(dd.rows.map(func(r): return r.danger)).is_equal([false, false, false, true])
+	# Assert: the seed line, Settings (owner, 10 Dec 2026), Main menu, Quit (both keep the run: plain), Abandon campaign
+	# (ends it: red).
+	assert_array(dd.rows.map(func(r): return String(r.label)).slice(1)).is_equal(["Settings", "Main menu", "Quit", "Abandon campaign"])
+	assert_array(dd.rows.map(func(r): return r.danger)).is_equal([false, false, false, false, true])
 	dd.close()
 
 
@@ -330,3 +347,162 @@ func test_right_clicking_a_fights_card_opens_its_details() -> void:
 	assert_int(CardInspector.open_count()).is_equal(1)
 	assert_int(int(CardInspector.topmost()._card.get("id", -1))).is_equal(int(r.room(fight)["art"]))
 	CardInspector.close_all()
+
+
+# ---------------------------------------------------------------- owner feedback, 10 Dec 2026
+
+## A new run (still in its draft, no deck) on its map.
+func _new_run() -> CampaignRun:
+	return CampaignRun.create(CODE)
+
+
+## Releases the left button over `node` (a room is entered on release).
+func _click(node: CampaignMapScreen.MapRoom) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = false
+	node._gui_input(ev)
+
+
+func test_a_new_run_shows_the_draft_node_first_with_the_marker_on_it_and_every_room_locked() -> void:
+	# Arrange
+	var r := _new_run()
+	# Act
+	var s := _screen(r)
+	# Assert: the Draft node at the start spot, the only room that can be entered, the marker standing on it.
+	var d := s.draft_node
+	assert_object(d).is_not_null()
+	assert_str(d.name).is_equal("DraftRoom")
+	assert_bool(d.reachable).is_true()
+	assert_bool(d.visited).is_false()
+	assert_object(d.position + d.size / 2.0).is_equal(s.room_centre(CampaignMapScreen.DRAFT_ID))
+	assert_object(s.marker.position).is_equal(s.marker_spot(CampaignMapScreen.DRAFT_ID))
+	for id in s.rooms:
+		assert_bool((s.rooms[id] as CampaignMapScreen.MapRoom).reachable).override_failure_message("room %d open" % id).is_false()
+	# Its card is the player's card back, with the draft's badge; the deck icon is there but dimmed (no deck yet).
+	assert_object((d.card as TextureRect).texture).is_same(CardBack.texture())
+	assert_bool((s.find_child("DeckButton", true, false) as BaseButton).disabled).is_true()
+
+
+func test_clicking_the_draft_node_asks_for_the_draft_and_first_floor_rooms_ask_for_nothing() -> void:
+	# Arrange
+	var r := _new_run()
+	var s := _screen(r)
+	var asked := {"draft": 0, "room": 0}
+	s.draft_chosen.connect(func(): asked["draft"] += 1)
+	s.room_chosen.connect(func(_id): asked["room"] += 1)
+	# Act: a first-floor room first (locked), then the Draft node.
+	_click(s.rooms[CampaignMap.floor_ids(r.map, 0)[0]])
+	_click(s.draft_node)
+	# Assert
+	assert_int(asked["room"]).is_equal(0)
+	assert_int(asked["draft"]).is_equal(1)
+
+
+func test_once_drafted_the_draft_node_is_done_and_the_first_floor_opens() -> void:
+	# Arrange: the run's deck drafted.
+	var r := _run()
+	# Act
+	var s := _screen(r)
+	# Assert
+	assert_bool(s.draft_node.reachable).is_false()
+	assert_bool(s.draft_node.visited).is_true()
+	for id in CampaignMap.floor_ids(r.map, 0):
+		assert_bool((s.rooms[id] as CampaignMapScreen.MapRoom).reachable).is_true()
+	assert_bool((s.find_child("DeckButton", true, false) as BaseButton).disabled).is_false()
+
+
+func test_the_draft_nodes_preview_counts_the_drafts_cards() -> void:
+	var r := _new_run()
+	var s := _screen(r)
+	s.draft_node.set_hover(true)
+	assert_bool(s.preview.visible).is_true()
+	var texts := []
+	for n in s.preview.find_children("*", "Label", true, false):
+		texts.append(String((n as Label).text))
+	assert_array(texts).contains(["DRAFT", "%d cards" % CampaignRun.draft_size(r.cfg)])
+	s.draft_node.set_hover(false)
+
+
+func test_the_maps_menu_opens_settings_over_the_map() -> void:
+	# Arrange
+	var s := _screen(_run())
+	var dd := s._open_menu(s.find_child("MenuButton", true, false))
+	# Act
+	dd.chosen.emit("settings")
+	# Assert: the cog's Settings section over the map, which blocks the map's panning while open.
+	var host := s.menu_cog.section
+	assert_object(host).is_not_null()
+	assert_object(host.get_parent()).is_same(s)
+	assert_object(host.panel.find_child("*", true, false)).is_not_null()
+	assert_bool(s._modal_open()).is_true()
+	host.free()
+
+
+## The peek's top-right row, left to right: the way back, HP, gold, then the settings cog.
+func _peek(back: String) -> CampaignMapScreen:
+	var r := _run()
+	var s: CampaignMapScreen = auto_free(CampaignMapScreen.new(r))
+	s.peek = true
+	s.peek_back = back
+	s.size = CampaignMapScreen.STAGE
+	add_child(s)
+	return s
+
+
+func test_peek_puts_its_way_back_left_of_hp_and_gold_and_keeps_the_settings_cog_top_right() -> void:
+	for back in ["rewards", "draft"]:
+		# Arrange / act
+		var s := _peek(back)
+		# Assert
+		var row := s.find_child("RunStats", true, false) as HBoxContainer
+		var names := row.get_children().map(func(c): return String(c.name))
+		assert_array(names).is_equal(["RewardsButton", "StatHP", "StatGold", "DeckButton", "MenuButton"])
+		# An icon, no text (owner, 10 Dec 2026): the gift for the rewards.
+		var btn := s.find_child("RewardsButton", true, false) as GiltIconButton
+		assert_object(btn).is_not_null()
+		assert_str(btn.icon_name).is_equal("hand" if back == "draft" else "gift")
+		# The cog opens Settings at once (no map menu while only viewing).
+		s.menu_cog.pressed.emit()
+		assert_object(s.menu_cog.section).is_not_null()
+		assert_object(s.find_child("MapMenu", true, false)).is_null()
+		s.menu_cog.section.free()
+		# Nothing can be entered, the Draft node neither; the deck icon is there.
+		assert_bool(s.draft_node.reachable).is_false()
+		assert_object(s.find_child("DeckButton", true, false)).is_not_null()
+		# The row ends at the HUD's right edge.
+		await await_idle_frame()
+		assert_float(row.position.x + row.size.x).is_equal_approx(CampaignMapScreen.PREVIEW_RIGHT, 0.5)
+		s.queue_free()
+		await await_idle_frame()
+
+
+func test_the_map_art_has_transparent_torn_edges() -> void:
+	# The parchment's corners are cut out (the original sat on a grey band), its middle is opaque.
+	var img := (load(CampaignMapScreen.MAP_ART) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	assert_float(img.get_pixel(0, 0).a).is_less(0.05)
+	assert_float(img.get_pixel(img.get_width() - 1, img.get_height() - 1).a).is_less(0.05)
+	assert_float(img.get_pixel(img.get_width() / 2, img.get_height() / 2).a).is_greater(0.99)
+
+
+## Owner, 10 Dec 2026: "if a player tries to click a map node/card before completing rewards it should bring up a toast
+## saying 'finish picking your rewards first!'".
+func test_clicking_a_next_room_while_viewing_from_the_rewards_shows_a_toast_and_enters_nothing() -> void:
+	# Arrange: the map viewed from a room's rewards.
+	var s := _peek("rewards")
+	var asked := [0]
+	s.room_chosen.connect(func(_id): asked[0] += 1)
+	var id: int = s.run.reachable()[0]
+	# Act
+	_click(s.rooms[id])
+	# Assert
+	assert_int(asked[0]).is_equal(0)
+	assert_bool(s.walking).is_false()
+	assert_object(s.toast).is_not_null()
+	assert_bool(s.toast.visible).is_true()
+	assert_str(s.toast.text).is_equal("Finish picking your rewards first!")
+	# Above the clicked card.
+	var node: Control = s.rooms[id]
+	assert_float(s.toast.position.y + s.toast.size.y).is_less_equal(s.layer.position.y + node.position.y + CampaignMapScreen.PAD)

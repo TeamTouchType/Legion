@@ -175,7 +175,7 @@ static func _summoning() -> Dictionary:
 		"learned": ["Click [btn]Summon Attack[/btn] or [btn]Summon Defense[/btn] to choose the stance a unit enters in", "Back-row units are [kw]protected[/kw] by the front zone", "Switch stance with [btn]To Defense[/btn] in the [kw]Setup Phase[/kw]"],
 		"setup": {"first": PLAYER, "turn": 1, "hp": [START_HP, START_HP], "cards": cards},
 		"steps": [
-			_read("Reading a unit", "Units show their [stat]AP[/stat] cost (top left), [stat]ATK[/stat] (red, bottom left) and [stat]DEF[/stat] (blue, bottom right).\n\nThis [card]Basic Mage[/card] costs [stat]1 AP[/stat] and has [stat]8 ATK[/stat] and [stat]8 DEF[/stat].", [{"card": "p_mage"}]),
+			_read("Reading a unit", "Units show their [stat]AP[/stat] cost (top left), [stat]ATK[/stat] (red, bottom left) and [stat]DEF[/stat] (blue, bottom right).\n\nThis [card]Basic Mage[/card] costs [stat]1 AP[/stat] and has [stat]8 ATK[/stat] and [stat]6 DEF[/stat].", [{"card": "p_mage"}]),
 			_do("Summon a unit", "Click the [card]Basic Mage[/card] in your [zone]Hand[/zone], then click [btn]Summon Attack[/btn].", [{"t": "summon", "card": "p_mage"}]),
 			_do("Choose a zone", "You have six unit zones: three in the [zone]front row[/zone], three [zone]behind[/zone].\n\nClick the highlighted front-row zone.", [{"t": "choose", "opt": {"slot": 1}}]),
 			_read("Attack stance", "[btn]Summon Attack[/btn] puts a unit in [kw]Attack stance[/kw], and units in Attack stance can attack.\n\nWhen an Attack-stance unit is attacked it compares [stat]ATK[/stat], and the losing side's controller takes the difference as [stat]Damage[/stat].", [{"slot": ["me", "unit", 1]}]),
@@ -256,7 +256,7 @@ static func _spells_traps() -> Dictionary:
 			_wait("The Rival attacks", "Watch: the Rival's [type]Fire[/type] Warrior attacks your Warrior.", {"pending_kind": "trap_response", "pending_player": PLAYER}),
 			_do("Spring the Trap", "Your Trap's condition is met.\n\n[btn]Skip[/btn] would let this attack through; [btn]Skip for the rest of this turn[/btn] stops Trap offers until the turn ends.\n\nClick [btn]Activate[/btn] under [card]Dimensional Redirect[/card].", [{"t": "choose", "opt": {"card": "p_cyl"}}]),
 			_wait("The battle goes on", "[card]Dimensional Redirect[/card] makes the Rival take [stat]Damage[/stat] equal to the attacker's [stat]ATK[/stat] (8); then the attack continues.", MY_TURN),
-			_read("Lesson complete", "Your Warrior defended with [stat]8 DEF[/stat] +6 ([type]Water[/type] is effective against [type]Fire[/type]) = 14.\nThe attacker's controller took the difference as Damage: [stat]6 more Damage[/stat].\n\nThe used Trap went to [zone]Spent[/zone].", [{"plate": "opp"}, {"pile": ["me", "spent"]}]),
+			_read("Lesson complete", "Your Warrior defended with [stat]6 DEF[/stat] +6 ([type]Water[/type] is effective against [type]Fire[/type]) = 12.\nThe attacker's controller took the difference as Damage: [stat]4 more Damage[/stat].\n\nThe used Trap went to [zone]Spent[/zone].", [{"plate": "opp"}, {"pile": ["me", "spent"]}]),
 		],
 		"opponent": [
 			{"t": "next_phase"},
@@ -296,7 +296,9 @@ static func _extra_deck() -> Dictionary:
 			_do("Choose the Fusion unit", "Click [card]Bastion Wyrm[/card].", [{"t": "choose", "opt": {"card": "p_wyrm"}}]),
 			_do("First material", "Pick the materials on the board.\n\nClick your [card]Guardian of the Forest[/card]: its 22 DEF is enough.", [{"t": "choose", "opt": {"card": "p_beast"}}]),
 			_do("Second material", "Click your [type]Physical[/type] Dragon.", [{"t": "choose", "opt": {"card": "p_dragon"}}]),
-			_do("Choose its zone", "The materials will be tributed to [zone]Spent[/zone], freeing their zones.\n\nThe zone is the last choice and it commits the summon. Until you pick it nothing has been paid or tributed: [btn]Cancel[/btn] would undo the whole cast.\n\nClick the highlighted zone.", [{"t": "choose", "opt": {"slot": 1}}]),
+			_do("Choose its zone", "The materials will be tributed to [zone]Spent[/zone], freeing their zones.\n\nClick the highlighted zone.", [{"t": "choose", "opt": {"slot": 1}}]),
+			# Owner, 10 Dec 2026: an Extra Deck summon in the prompt window offers Attack or Defense.
+			_do("Choose its stance", "The stance is the last choice and it commits the summon. Until you pick it nothing has been paid or tributed: [btn]Cancel[/btn] would undo the whole cast.\n\nClick [btn]Attack stance[/btn].", [{"t": "choose", "opt": {"label": SummonOps.STANCE_ATK_LABEL}}]),
 			_read("Tribute", "The Guardian and the Dragon were tributed to [zone]Spent[/zone]: tribute is neither destruction nor sacrifice and refunds no [stat]AP[/stat].\n\n[card]Bastion Wyrm[/card] ([stat]34 ATK[/stat] / [stat]26 DEF[/stat]) arrived in [kw]Attack stance[/kw] and gained [kw]Shield[/kw].", [{"slot": ["me", "unit", 1]}, {"pile": ["me", "spent"]}]),
 			_do("Enter the Battle Phase", "Newly summoned units may attack at once.\n\nClick [btn]Go to Battle Phase[/btn].", [{"t": "next_phase"}]),
 			_do("Attack with the Wyrm", "Click [card]Bastion Wyrm[/card] and click [btn]Attack[/btn].", [{"t": "attack", "card": "p_wyrm"}]),

@@ -95,6 +95,26 @@ func test_a_payout_key_pays_once_across_screens() -> void:
 	assert_int(b._fly_n).is_equal(0)   # nothing was paid, so nothing flies
 
 
+func test_per_game_keys_pay_once_with_the_series_banked_on_the_way_out() -> void:
+	# Owner, 10 Dec 2026: a series' games are paid game by game; Claim then the screen closing pays nothing twice.
+	var keys := {"series:s1:0:g0": 100, "series:s1:0:g1": 40}
+	var pg := PostGameScreen.open(_host, {"won": true, "gems": 140, "keys": keys})
+	pg.set_process(false)
+	pg.claim()
+	assert_int(GemBank.total()).is_equal(140)
+	assert_int(pg._fly_n).is_equal(140)
+	assert_int(GemBank.add_once_many(keys)).is_equal(0)   # the game screen's bank as it closes
+	pg.free()
+	assert_int(GemBank.total()).is_equal(140)
+
+
+func test_an_unclaimed_screen_after_a_game_was_banked_pays_only_the_rest() -> void:
+	GemBank.add_once_many({"series:s2:1:g0": 100})
+	var pg := PostGameScreen.open(_host, {"won": true, "gems": 140, "keys": {"series:s2:1:g0": 100, "series:s2:1:g1": 40}})
+	pg.free()
+	assert_int(GemBank.total()).is_equal(140)
+
+
 func test_fifty_gems_land_one_by_one_in_about_two_and_a_half_seconds() -> void:
 	var pg := _open(50)
 	pg.claim()

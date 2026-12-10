@@ -298,6 +298,9 @@
     {"name": "dropdown_select", "tier": "ui", "g": 0.5, "pi": 0.6, "len": [0.05, 0.3], "ctx": "An item is chosen in any dropdown (M batch, 2026-11-09).",
      "p": ["Single soft click of a small brass latch snapping shut, short and clean, close-mic, dry"]},
     {"name": "draft_hover", "tier": "hover", "g": 0.5, "pi": 0.7, "len": [0.06, 0.3], "ctx": "Pointer enters a draft offer card (M batch, 2026-11-09; other card hovers keep card_hover).",
-     "p": ["Very soft quick whoosh of a playing card lifted off a table, tiny airy swish, quiet, close-mic, dry"]}
+     "p": ["Very soft quick whoosh of a playing card lifted off a table, tiny airy swish, quiet, close-mic, dry"]},
+    {"name": "clock_tick", "tier": "tick", "g": 2.0, "pi": 0.3, "len": [1.8, 2.0], "ctx": "Owner (10 Dec 2026): a ticking clock when the player has not clicked for 15 s, and every 15 s after while still idle.",
+     "p": ["Antique brass pocket watch ticking, four crisp mechanical ticks over two seconds, close-mic, dry, quiet room",
+           "Old wooden grandfather clock tick-tock, slow deep tick then tock, two seconds, warm, slightly reverberant hall, fantasy tavern"]}
   ]
 }

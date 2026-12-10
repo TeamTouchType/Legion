@@ -36,6 +36,8 @@ var mv: Dictionary = {}
 var prev_mv: Dictionary = {}
 ## Effect player.
 var fx: FxPlayer
+## Owner (10 Dec 2026): the ticking clock after 15 s without a click on the player's move.
+var idle_clock := IdleClock.new()
 ## Layer effects are drawn on.
 var fx_layer: Control
 ## Layer of phase banners.
@@ -162,6 +164,13 @@ func _init() -> void:
 	appendix = GameAppendix.new(self)
 	spectate = GameSpectate.new(self)
 	sacrifice = GameSacrificeMode.new(self)
+
+
+## Owner, 10 Dec 2026: an online series' finished games are banked as gems on every way out (leaving, quitting, Save
+## and quit, the window closing), Claim or not; SeriesGems never pays a game twice.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		SeriesGems.bank(view)
 
 
 func _ready() -> void:
@@ -750,6 +759,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	idle_clock.poke(event)
 	if game_ending() and is_visible_in_tree() and _ending_blocks(event):
 		get_viewport().set_input_as_handled()   # J9: the kill plays out; no click, key or skip reaches anything
 		return
@@ -789,6 +799,7 @@ func _ending_blocks(event: InputEvent) -> bool:
 
 
 func _process(_d: float) -> void:
+	idle_clock.advance(is_visible_in_tree() and IdleClock.awaiting(self), _d)
 	if fx != null:
 		if not fx.views.is_empty() or not _held.is_empty():
 			_pump()

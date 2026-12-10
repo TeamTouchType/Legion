@@ -89,6 +89,8 @@ const REVEAL_GEMS_AT := 0.08
 
 ## The host screen this component works on.
 var gs: GameScreen
+## The rewards view a campaign room's automatic finish was sent for (skip_to_map), so it is sent once.
+var _auto_finish_sig := 0
 ## The open reward ("" until the first render opens one).
 var mode: String = ""
 ## F10: signature of the offer whose card was claimed (a second claim on the same offer is ignored until
@@ -203,6 +205,23 @@ static func nothing_left(r: Dictionary, deck: Array) -> bool:
 	return true
 
 
+## True when a campaign room's rewards go straight to the map (owner, 10 Dec 2026): nothing left to take (nothing_left:
+## no free Claim reward left and every paid reward costs more than the gold left, or has nothing to apply to) and no
+## offer waiting.
+static func skip_to_map(r: Dictionary, deck: Array) -> bool:
+	return r.has("kinds") and nothing_left(r, deck)
+
+
+## Sends reward_finish once for rewards view `r` (a re-render before the Series moves on sends nothing more).
+func _finish_once(r: Dictionary) -> void:
+	var sig := hash([r.get("taken", []), r.get("left", 0), gs.view.get("game_no", -1)])
+	if sig == _auto_finish_sig:
+		return
+	_auto_finish_sig = sig
+	# After this render (the answer re-renders the screen).
+	(func(): if is_instance_valid(gs): gs.send({"t": "reward_finish"})).call_deferred()
+
+
 ## The reward the centre shows: the pending offer's, else `want` when it can be taken, else the first
 ## reward that can ("" when none can).
 static func effective_mode(want: String, r: Dictionary, deck: Array) -> String:
@@ -217,8 +236,8 @@ static func effective_mode(want: String, r: Dictionary, deck: Array) -> String:
 	return want
 
 
-## The deck's copies grouped for a picker: one entry per card (`by_upgrades` false: plain copies, as
-## Duplicate makes) or per card and set of upgrades, in catalogue order, plainer copies first:
+## The deck's copies grouped for a picker: one entry per card (`by_upgrades` false) or per card and set of upgrades
+## (every picker since 10 Dec 2026), in catalogue order, plainer copies first:
 ## [{"key", "deck_index" (its first copy), "id", "upgrades" (keys in data order), "count", "card"}].
 ## A deck entry without `deck_index` (an older host) takes its position in the list.
 static func deck_groups(deck: Array, by_upgrades: bool) -> Array:
@@ -352,6 +371,12 @@ func render() -> bool:
 	_revealed_game = game_no
 	var was := mode
 	var finished := bool(r["done"]) or nothing_left(r, deck)
+	if skip_to_map(r, deck):
+		# Owner, 10 Dec 2026: "If a player can't afford any of the rewards we shouldn't show them the 'rewards chosen'
+		# page we should just send them to the map direct": the rewards finish at once (Main fades to the map); the
+		# page stays as it was, with no reward open, until then.
+		finished = false
+		_finish_once(r)
 	mode = effective_mode(mode, r, deck) if not finished else ""
 	if mode != was:
 		_reset_choices()
@@ -568,6 +593,7 @@ func _picks_plate(left: int, total: int) -> Control:
 func _series_side(r: Dictionary) -> SeriesPanel:
 	var ov := gs.overlays
 	var sp := ov.series_panel(false, 20)
+	sp.make_compact()   # owner, 10 Dec 2026: a smaller dial and player rows
 	if bool(r["done"]):
 		sp.players[0].set_status("Done", "circle-check", Gilt.GOOD)
 	else:
@@ -734,22 +760,13 @@ func _footer(r: Dictionary) -> Control:
 	h.name = "RewardsFooter"
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 14)
-	if gs.view.has("deck"):
+	if gs.view.has("deck") and not r.has("kinds"):
+		# A campaign room's deck is the top bar's deck icon (owner, 10 Dec 2026; GameSeriesOverlay.show_deck_tool).
 		h.add_child(view_deck_button())
-	if r.has("kinds") and not bool(r["done"]):
-		# Campaign (owner, 9 Dec 2026, batch 4): the run's map, read-only, with a button back to these rewards.
-		var mp := GiltButton.new("View map", "secondary", "map")
-		mp.name = "ViewMapButton"
-		mp.custom_minimum_size = Vector2(FOOTER_BUTTON_W, FOOTER_BUTTON_H)
-		mp.pressed.connect(func(): gs.view_map_requested.emit())
-		h.add_child(mp)
+	# Campaign: the run's map is the page top bar's map icon (owner, 10 Dec 2026; GameSeriesOverlay._page_tools), no
+	# longer a View map button here.
 	if not bool(r["done"]) and nothing_left(r, _deck()):
-		# Nothing left to take (a campaign room): Continue leaves for the map.
-		var go := GiltButton.new("Continue", "primary")
-		go.name = "FinishRewards"
-		go.custom_minimum_size = Vector2(FOOTER_BUTTON_W, FOOTER_BUTTON_H)
-		go.pressed.connect(func(): gs.send({"t": "reward_finish"}))
-		h.add_child(go)
+		pass   # nothing left to take (a campaign room): the rewards finish by themselves (skip_to_map)
 	elif not bool(r["done"]):
 		var fin := GiltButton.new("Finish" if not r["taken"].is_empty() else "Skip", "secondary", "skip-forward")
 		fin.name = "FinishRewards"
@@ -1146,11 +1163,12 @@ func drop_parked() -> void:
 
 # ------------------------------------------------------------------ Duplicate / Upgrade / Remove
 
-## Duplicate / Upgrade / Remove a card: the deck as cards (copies stacked with their count as pips;
-## Duplicate shows plain cards, the others each set of stamps apart). Click picks a copy (again: puts it
-## back); hover flips a card to its rules; a copy Upgrade cannot improve is faded and inert.
+## Duplicate / Upgrade / Remove a card: the deck as cards (copies stacked with their count as pips; each set of
+## stamps apart: owner, 10 Dec 2026, a duplicated upgraded card shows its upgrade here too, and Duplicate copies the
+## very copy picked, upgrades and all). Click picks a copy (again: puts it back); hover flips a card to its rules; a
+## copy Upgrade cannot improve is faded and inert.
 func _deck_pane(kind: String, deck: Array, r: Dictionary) -> Control:
-	var groups := deck_groups(deck, kind != "duplicate")
+	var groups := deck_groups(deck, true)
 	var by_key := {}
 	for g in groups:
 		by_key[g["key"]] = g

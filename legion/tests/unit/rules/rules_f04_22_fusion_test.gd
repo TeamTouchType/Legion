@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## F04-22 / F07 (2026-10-17): every Fusion method makes all its choices first (Fusion unit, each
-## material, zone, stance). The last choice is the committing step (no separate Confirm). Since B3
-## (owner feedback 2026-10-20) no stance is asked in the player's own Setup Phase (the unit enters
-## in Attack stance), so there the zone is the committing step.
+## material, zone, stance). The last choice is the committing step (no separate Confirm). B3 (owner feedback
+## 2026-10-20) had dropped the stance in the player's own Setup Phase (the zone committed); since the owner's
+## 10 Dec 2026 feedback a Fusion summon asks the stance in every phase, so the stance commits again.
 ## Before it the action is cancellable and nothing has changed; after it the cost /
 ## self-destruction resolves, then the summon. Choices are asked
 ## with the method's source still on the Field (pending `source`).
@@ -47,7 +47,7 @@ func _cancel(m: MatchEngine) -> String:
 
 
 ## Builds one method's scenario. Returns {m, start: Callable(m) -> String, src, answers, cost}.
-## `answers`: Fusion unit, materials, zone (the committing step; B3: Attack stance, no prompt).
+## `answers`: Fusion unit, materials, zone, stance (0 = Attack: the committing step, asked since 10 Dec 2026).
 ## `cost`: a log needle for the cost / activation that must come before the summon.
 ## `after`: (Seppuku, Void Basilisk) a log needle for the self-destruction / exhaustion that must
 ## come after the summon (2026-11-03).
@@ -63,50 +63,50 @@ func _setup(method: String) -> Dictionary:
 			var dr := TB.unit(m, 0, DRAGON, 2)
 			# Seppuku keeps its zone until after the summon: the Fusion unit takes a material's zone.
 			d.merge({"src": sp, "mats": [b, dr], "cmd": {"t": "ability", "uid": sp, "idx": 0},
-				"answers": [wyrm, b, dr, 1], "cost": "activates Zeph, Monk of Ancient Wisdom", "after": "Zeph, Monk of Ancient Wisdom is destroyed"})
+				"answers": [wyrm, b, dr, 1, 0], "cost": "activates Zeph, Monk of Ancient Wisdom", "after": "Zeph, Monk of Ancient Wisdom is destroyed"})
 		"basilisk":
 			var vb := TB.unit(m, 0, BASILISK, 0)
 			var b := TB.card(m, 0, BEAST, "spent")
 			var dr := TB.card(m, 0, DRAGON, "spent")
 			d.merge({"src": vb, "mats": [b, dr], "cmd": {"t": "ability", "uid": vb, "idx": 0},
-				"answers": [wyrm, b, dr, 1], "cost": "Void Basilisk moves from Unit to Exhaust"})   # 2026-11-16: exhausted first
+				"answers": [wyrm, b, dr, 1, 0], "cost": "Void Basilisk moves from Unit to Exhaust"})   # 2026-11-16: exhausted first
 		"magentric":
 			var mg := TB.unit(m, 0, MAGENTRIC, 0)
 			var dr := TB.unit(m, 0, DRAGON, 1)
 			d.merge({"src": mg, "mats": [mg, dr], "cmd": {"t": "ability", "uid": mg, "idx": 0},
-				"answers": [wyrm, mg, dr, 1], "cost": "activates Magentric"})
+				"answers": [wyrm, mg, dr, 1, 0], "cost": "activates Magentric"})
 		"aleister":
 			var al := TB.unit(m, 0, ALEISTER, 0)
 			var b := TB.unit(m, 0, BEAST, 1)
 			var dr := TB.unit(m, 0, DRAGON, 2)
 			d.merge({"src": al, "mats": [b, dr], "cmd": {"t": "ability", "uid": al, "idx": 0},
-				"answers": [wyrm, b, dr, 1], "cost": "loses 1 AP"})
+				"answers": [wyrm, b, dr, 1, 0], "cost": "loses 1 AP"})
 		"nether_portal":
 			var np := TB.power(m, 0, NETHER_PORTAL)
 			var b := TB.unit(m, 0, BEAST, 1)
 			var dr := TB.unit(m, 0, DRAGON, 2)
 			# 2026-12-07c: Fusion Laboratory's Fusion Summon no longer loses 1 AP; its activation is the commit.
 			d.merge({"src": np, "mats": [b, dr], "cmd": {"t": "ability", "uid": np, "idx": 0},
-				"answers": [wyrm, b, dr, 1], "cost": "activates Fusion Laboratory"})
+				"answers": [wyrm, b, dr, 1, 0], "cost": "activates Fusion Laboratory"})
 		"poly_cast":
 			var poly := TB.card(m, 0, POLY, "hand")
 			var b := TB.unit(m, 0, BEAST, 1)
 			var dr := TB.unit(m, 0, DRAGON, 2)
 			d.merge({"src": poly, "mats": [b, dr], "cmd": {"t": "cast", "uid": poly},
-				"answers": [wyrm, b, dr, 1], "cost": "pays 1 AP"})
+				"answers": [wyrm, b, dr, 1, 0], "cost": "pays 1 AP"})
 		"poly_set":
 			var poly := TB.set_card(m, 0, POLY, 0)
 			var b := TB.unit(m, 0, BEAST, 1)
 			var dr := TB.unit(m, 0, DRAGON, 2)
 			d.merge({"src": poly, "mats": [b, dr], "cmd": {"t": "activate_set", "uid": poly},
-				"answers": [wyrm, b, dr, 1], "cost": "activates set Spell Fusion Configuration"})
+				"answers": [wyrm, b, dr, 1, 0], "cost": "activates set Spell Fusion Configuration"})
 		"unstable":
 			TB.power(m, 0, UNSTABLE)
 			var poly := TB.card(m, 0, POLY, "hand")
 			var b := TB.card(m, 0, BEAST, "hand")
 			var dr := TB.unit(m, 0, DRAGON, 2)
 			d.merge({"src": poly, "mats": [b, dr], "cmd": {"t": "cast", "uid": poly},
-				"answers": [wyrm, b, dr, 2], "cost": "pays 1 AP"})
+				"answers": [wyrm, b, dr, 2, 0], "cost": "pays 1 AP"})
 	return d
 
 
@@ -146,7 +146,8 @@ func test_f04_22_source_stays_on_field_while_choosing() -> void:
 			_answer(m, answers[i])
 
 
-func test_f04_22_zone_commits_then_pays_and_summons_in_order() -> void:
+## Owner, 10 Dec 2026: the stance (asked again in the Setup Phase) is the committing step; the zone comes just before.
+func test_f04_22_stance_commits_then_pays_and_summons_in_order() -> void:
 	for method in METHODS:
 		var d := _setup(method)
 		var m: MatchEngine = d["m"]
@@ -155,9 +156,11 @@ func test_f04_22_zone_commits_then_pays_and_summons_in_order() -> void:
 		m.submit(0, d["cmd"])
 		var answers: Array = d["answers"]
 		for i in answers.size():
-			if i == answers.size() - 1:
+			if i == answers.size() - 2:
 				assert_str(TB.pend_kind(m)).is_equal("slot")
-				assert_int(m.log_entries.size()).override_failure_message("%s: nothing logged before the zone" % method).is_equal(log_n)
+			if i == answers.size() - 1:
+				assert_str(TB.pend_kind(m)).is_equal("stance")
+				assert_int(m.log_entries.size()).override_failure_message("%s: nothing logged before the stance" % method).is_equal(log_n)
 			assert_str(_answer(m, answers[i])).override_failure_message("%s step %d" % [method, i]).is_empty()
 		# 2026-11-24: a tributed Magentric asks for its optional Cleanse ("you can apply 1 Cleanse to a Unit").
 		if TB.pend_kind(m) == "select" and String(m.pending.get("prompt", "")).contains("Cleanse"):
@@ -191,8 +194,10 @@ func test_f04_22_sepukku_destroyed_after_the_summon_and_its_zone_is_not_offered(
 	var slots: Array = m.pending["options"].map(func(o): return o["v"])
 	assert_bool(0 in slots).is_false()                  # Seppuku's own zone is still taken
 	assert_bool(1 in slots).is_true()                   # a material's zone, freed by the Tribute
-	assert_str(m.cards[sp]["zone"]).is_equal("unit")   # still there at the committing zone prompt
+	assert_str(m.cards[sp]["zone"]).is_equal("unit")   # still there at the zone prompt
 	_answer(m, 1)
+	assert_str(m.cards[sp]["zone"]).is_equal("unit")   # and at the committing stance prompt (10 Dec 2026)
+	_answer(m, 0)
 	assert_str(m.cards[sp]["zone"]).is_equal("spent")
 	assert_int(m.cards[d["wyrm"]]["slot"]).is_equal(1)
 	assert_int(TB.log_index(m, "Zeph, Monk of Ancient Wisdom is destroyed")).is_greater(TB.log_index(m, "summons " + WYRM_NAME))
@@ -203,7 +208,7 @@ func test_f04_22_sepukku_destroyed_after_the_summon_and_its_zone_is_not_offered(
 ## (Beast Unit + Physical Unit) from a Basic Beast and a Basic Dragon (Physical). Each choice before the
 ## committing stance can be cancelled, leaving the board as it was.
 func test_f04_22_triggered_fusion_cancel_and_stance() -> void:
-	for k in 6:
+	for k in 7:
 		var m := TB.make()
 		var b := TB.unit(m, 0, BEAST, 3)
 		var dr := TB.unit(m, 0, DRAGON, 1)
@@ -211,7 +216,7 @@ func test_f04_22_triggered_fusion_cancel_and_stance() -> void:
 		var sal := TB.special(m, 0, BRONZE_SALAMAN, 0)
 		assert_str(TB.pend_kind(m)).is_equal("confirm")    # "Fusion Summon using units you control?"
 		var before := _state(m)
-		var answers := [1, wyrm, b, dr, 3]              # zone 3: the Beast's, freed by the Tribute
+		var answers := [1, wyrm, b, dr, 3, 0]           # zone 3: the Beast's, freed by the Tribute; Attack stance
 		for i in k:
 			assert_int(int(m.pending["source"])).is_equal(sal)
 			assert_str(_answer(m, answers[i])).is_empty()
@@ -227,7 +232,7 @@ func test_f04_22_triggered_fusion_cancel_and_stance() -> void:
 	var dr2 := TB.unit(m2, 0, DRAGON, 1)
 	var wyrm2 := TB.card(m2, 0, WYRM, "extra")
 	var sal2 := TB.special(m2, 0, BRONZE_SALAMAN, 0)
-	for v in [1, wyrm2, b2, dr2, 3]:
+	for v in [1, wyrm2, b2, dr2, 3, 0]:
 		assert_str(_answer(m2, v)).is_empty()
 	assert_str(m2.cards[wyrm2]["zone"]).is_equal("unit")
 	assert_str(m2.cards[b2]["zone"]).is_equal("spent")
@@ -263,7 +268,7 @@ func test_f04_22_material_lost_in_response_window_fails_cleanly() -> void:
 	var b := TB.unit(m, 0, BEAST, 1)
 	var dr := TB.unit(m, 0, DRAGON, 2)
 	m.submit(0, {"t": "ability", "uid": al, "idx": 0})
-	for v in [wyrm, b, dr, 1]:
+	for v in [wyrm, b, dr, 1, 0]:
 		assert_str(_answer(m, v)).is_empty()
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
 	assert_int(m.players[0]["ap"]).is_equal(4)

@@ -150,8 +150,9 @@ func _wait(secs: float) -> void:
 	await get_tree().create_timer(secs * (0.5 if UIStyle.fast_anim else 1.0)).timeout
 
 
+## Waits until the board animations the next move must follow are done (not fading numbers: FxPlayer.blocking).
 func _wait_for_animations() -> void:
 	var t := 0
-	while screen != null and is_instance_valid(screen) and screen.fx != null and screen.fx.busy() and t < 40:
+	while screen != null and is_instance_valid(screen) and screen.fx != null and screen.fx.blocking() and t < 40:
 		await get_tree().create_timer(0.1).timeout
 		t += 1

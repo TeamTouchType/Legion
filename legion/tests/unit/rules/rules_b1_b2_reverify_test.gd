@@ -89,7 +89,7 @@ func test_b1_hot_stove_answers_fusion_laboratory_but_not_the_fusion_summon() -> 
 	var d := TB.unit(m, SUMMONER, DRAGON, 2)
 	var wyrm := TB.card(m, SUMMONER, BASTION_WYRM, "extra")
 	assert_str(TB.ability(m, lab)).is_empty()
-	for v in [wyrm, b, d, 1]:
+	for v in [wyrm, b, d, 1, 0]:                               # ..., zone 1, Attack stance (asked since 10 Dec 2026)
 		assert_str(m.submit(SUMMONER, {"t": "choose", "id": m.pending["id"], "values": [v]})).is_empty()
 	assert_bool(_stove_offered(m)).is_true()                   # the Power's ability
 	TB.choose(m, ["Skip"])
@@ -208,7 +208,7 @@ func test_b2_ambush_offers_trap_hole_after_each_unit_lands() -> void:
 	var b := TB.card(m, SUMMONER, BEAST)
 	TB.set_card(m, RESPONDER, TRAP_HOLE, 0)
 	TB.cast(m, SUMMONER, AMBUSH)
-	TB.choose(m, [TB.slot_label(0)])                          # first unit
+	TB.choose(m, [TB.slot_label(0)])                          # first unit (Ambush: Attack, no stance asked)
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")    # Trap Hole answers it before the next
 	assert_str(m.cards[b]["zone"]).is_equal("hand")
 	TB.choose(m, ["Activate Trap Hole"])

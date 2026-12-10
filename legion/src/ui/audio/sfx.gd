@@ -66,6 +66,8 @@ const NAMES: PackedStringArray = [
 	"arcane_full", "spirit_full",
 	# Owner (7 Dec): a Power's flourish, straight after its card_play (FxPlayer).
 	"power_play",
+	# Owner (10 Dec 2026): a ticking clock after 15 s without a click on the player's turn (IdleClock).
+	"clock_tick",
 ]
 ## F22 / F25: UI sounds. One user action makes exactly one UI sound: within one frame only the request
 ## with the highest priority plays (a later, higher one stops the earlier voice, a lower or equal one is

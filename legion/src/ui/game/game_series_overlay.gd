@@ -566,6 +566,8 @@ func open_menu() -> void:
 ## book, next to the cog as on the field (owner, 9 Dec 2026, batch 4: the rules reference from the draft too).
 func _page_tools() -> void:
 	for c in overlay.tools.get_children():
+		# Out of the row at once, so the new tools keep their names (ViewMapTool, AppendixTool) on a re-render.
+		overlay.tools.remove_child(c)
 		c.queue_free()
 	if gs.is_network() and gs.chat != null and gs.chat.panel != null:
 		# O31 (owner, 7 Dec 2026): the chat button is a bare icon like the cog beside it (GameChat.PageTool).
@@ -577,10 +579,48 @@ func _page_tools() -> void:
 		watch.name = "SpectatorsTool"
 		watch.pressed.connect(gs.spectate.toggle_list)
 		overlay.tools.add_child(watch)
+	if show_map_tool():
+		# Owner, 10 Dec 2026: "for both rewards and draft the map button should be in the top right with a map icon next
+		# to appendix" (it was a View map button in the rewards footer): the run's map, read-only (Main's peek).
+		var mp := GiltIconButton.new("map", GameAppendix.PageTool.PX)
+		mp.name = "ViewMapTool"
+		mp.tooltip_text = "Map"
+		mp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mp.pressed.connect(func(): gs.view_map_requested.emit())
+		overlay.tools.add_child(mp)
+	if show_deck_tool():
+		# Owner, 10 Dec 2026: View deck is an icon in the top bar beside the appendix (was a footer button).
+		var dk := GiltIconButton.new("layers", GameAppendix.PageTool.PX)
+		dk.name = "ViewDeckTool"
+		dk.tooltip_text = "Deck"
+		dk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dk.pressed.connect(_show_deck)
+		overlay.tools.add_child(dk)
 	if gs.appendix != null and gs.appendix.panel != null:
 		var book := GameAppendix.PageTool.new(gs)
 		book.name = "AppendixTool"
 		overlay.tools.add_child(book)
+
+
+## True when the page's top bar offers the deck (owner, 10 Dec 2026): a campaign room's rewards (the deck being
+## changed), in place of the footer's View deck.
+func show_deck_tool() -> bool:
+	return GameMenu.is_campaign(gs.view) and not gs.is_spectator() and String(gs.view.get("stage", "")) == Series.STAGE_REWARDS \
+		and gs.view.has("deck")
+
+
+## True when the page's top bar offers the run's map: a campaign's opening draft, or a campaign room's rewards still
+## being chosen.
+func show_map_tool() -> bool:
+	if not GameMenu.is_campaign(gs.view) or gs.is_spectator():
+		return false
+	match String(gs.view.get("stage", "")):
+		"decks":
+			return String(gs.view.get("deck_mode", "")) == "draft"
+		Series.STAGE_REWARDS:
+			var r: Dictionary = gs.view.get("rewards", {})
+			return r.has("kinds") and not bool(r.get("done", false))
+	return false
 
 
 ## P batch: true while this player's deck is locked in and the deck stage waits for the opponent.
@@ -641,7 +681,8 @@ func refresh() -> void:
 func stage_title(stage: String) -> String:
 	if gs.is_spectator():
 		match stage:
-			"decks": return "The players are choosing decks" if gs.view.get("deck_mode", "starter") == "starter" else "The players are drafting"
+			"decks": return "The players are drafting" if Series.view_deck_mode(gs.view, 0) == "draft" and Series.view_deck_mode(gs.view, 1) == "draft" \
+					else "The players are choosing decks"
 			"rewards": return "Rewards"
 			"first_player": return "Next game"
 			"over": return "Series over"
@@ -728,7 +769,9 @@ func series_panel(orbit: bool, gap: int = 22, scores_shown: bool = true) -> Seri
 	var names: Array = view.get("names", ["", ""])
 	for seat in [me, 1 - me]:
 		var other: int = 1 - int(seat)
-		var nm := "You" if seat == me and not spec else String(names[seat])
+		# Owner, 10 Dec 2026: your own name, not "You" (the profile's: the chosen name or Steam's). Hot-seat and
+		# spectators keep the series' names.
+		var nm := PlayerProfile.display_name() if seat == me and not spec and not gs.is_hotseat() else String(names[seat])
 		var row := sp.add_player(nm, int(scores[seat]), int(scores[seat]) >= int(scores[other]))
 		row.lead = int(scores[seat]) > int(scores[other])
 		row.score_shown = scores_shown
@@ -901,7 +944,7 @@ static func result_head(view: Dictionary, me: int, spectator: bool, hotseat: boo
 	if forfeit != -1:
 		w = 1 - forfeit
 	var kicker := "SERIES · BEST OF %d" % int(view.get("best_of", 3))
-	if not spectator and not SeriesGems.payout(view).is_empty():
+	if not spectator and SeriesGems.ends_with_gems(view):
 		return {"kicker": kicker, "title": "", "you": true}
 	if spectator or hotseat:
 		return {"kicker": kicker, "title": "%s wins" % String(names[w]), "you": false}
@@ -1088,7 +1131,7 @@ func _render_spectator(stage: String) -> void:
 		match stage:
 			"decks":
 				done = bool(view["deck_ready"][p])
-				doing = "Choosing a deck…" if String(view.get("deck_mode", "starter")) == "starter" else "Drafting…"
+				doing = "Choosing a deck…" if Series.view_deck_mode(view, p) == "starter" else "Drafting…"
 				var dp: Array = view.get("draft_progress", [])
 				if not done and dp.size() == 2 and int(dp[p].get("total", 0)) > 0:
 					var st := int(dp[p]["step"])

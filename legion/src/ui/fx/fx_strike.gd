@@ -14,6 +14,10 @@ extends FxPart
 ##
 ## Presentation only: the outcome is already decided and the rules never wait for it. Everything is
 ## created through FxPlayer, so a click (finish_all) snaps the lot away and releases the result modal.
+##
+## Owner (10 Dec 2026): a direct attack is over the moment the attacker is back in its zone. Its damage
+## number (and the fading hit blast) are tails (FxPlayer.tail_tween): they keep floating and fading on
+## their own and never hold the next animation back. Numbers on screen together stack (stack_offset).
 
 ## Worst-case real seconds the lethal direct sequence adds before the game-end look starts.
 const LETHAL_LEN := 3.4
@@ -38,6 +42,24 @@ const FLASH_WHITE := Color(1.0, 0.98, 0.92)
 const UNIT_OVERFLOW := 0.34
 ## Fraction of the way to the target unit the lethal lunge travels (it stops on the card, not past it).
 const UNIT_LUNGE := 0.78
+## A normal direct attack (tween seconds, before UIStyle.dur): wind-up, lunge to the impact, the beat on
+## the plate, the return to the zone. Reduced motion: the attacker only glows for DIRECT_GLOW (real s).
+const DIRECT_WIND := 0.16
+const DIRECT_LUNGE := 0.14
+const DIRECT_HOLD := 0.06
+const DIRECT_RETURN := 0.26
+const DIRECT_GLOW := 0.15
+## Pixels a damage number drifts up while it fades (none under reduced motion).
+const NUMBER_RISE := 54.0
+## Height of one stacked damage number, as a fraction of its font size (the glyphs, not the label box).
+const NUMBER_STEP := 0.9
+
+## Pixels within which two damage numbers count as anchored at the same place and stack (a struck plate
+## shakes, so the anchor of the next hit on it moves a little).
+const NUMBER_NEAR := 60.0
+
+## Damage numbers still on screen: [{l: Label, at: Vector2 (their global anchor), slot: int}] (stacking).
+var _numbers: Array = []
 
 
 # ---------------------------------------------------------------- timing (pure, testable)
@@ -52,6 +74,34 @@ static func lethal_impact_at() -> float:
 ## lands on the impact; when the impact comes sooner (fast animations) it starts at once, further in.
 static func charge_cue() -> Vector2:
 	return FxPlayer.cue_start(lethal_impact_at(), CHARGE_PEAK, 1.0)
+
+
+## Seconds (before UIStyle.dur) from the start of a normal direct attack until the attacker is back in its
+## zone: where the attack ends for the schedule and the view queue. Reduced motion: its glow.
+static func direct_back_at() -> float:
+	if UIStyle.reduce_motion:
+		return DIRECT_GLOW
+	return DIRECT_WIND + DIRECT_LUNGE + DIRECT_HOLD + DIRECT_RETURN
+
+
+## The lowest stack slot (0, 1, 2 ...) not in `taken`.
+static func free_slot(taken: Array) -> int:
+	var s := 0
+	while taken.has(s):
+		s += 1
+	return s
+
+
+## Offset of a damage number in stack `slot` (0: its own place) for a number of font size `fs` anchored at
+## global height `y` in a window whose middle is at `mid_y`. The stack grows toward the middle of the
+## window. Growing up (a bottom plate), each step also clears the NUMBER_RISE the number below drifts up,
+## so a rising number never runs into the one above it; growing down, the older one drifts away anyway.
+static func stack_offset(slot: int, fs: int, y: float, mid_y: float, reduced: bool) -> Vector2:
+	if slot <= 0:
+		return Vector2.ZERO
+	var up := y >= mid_y
+	var step := float(fs) * NUMBER_STEP + (NUMBER_RISE if up and not reduced else 0.0)
+	return Vector2(0.0, -step if up else step) * float(slot)
 
 
 # ---------------------------------------------------------------- detection (pure, testable)
@@ -207,7 +257,7 @@ func _run(e: Dictionary, dmg: int, info: Dictionary, extra: Dictionary = {}) -> 
 		var tr := _fx.new_tween()
 		if w != null:
 			w.fx_glow = Color(tcol, 0.8)
-			tr.tween_property(w, "fx_glow", Color(tcol, 0.0), 0.15)
+			tr.tween_property(w, "fx_glow", Color(tcol, 0.0), DIRECT_GLOW)
 		tr.tween_callback(_impact.bind(ctx))
 		if killing:
 			tr.tween_interval(0.7)
@@ -234,17 +284,17 @@ func _run(e: Dictionary, dmg: int, info: Dictionary, extra: Dictionary = {}) -> 
 		tw.parallel().tween_property(w, "scale", Vector2.ONE, UIStyle.dur(0.5))
 		tw.parallel().tween_property(w, "fx_glow", Color(tcol, 0.0), UIStyle.dur(0.5))
 	else:
-		tw.tween_property(w, "fx_offset", wind, UIStyle.dur(0.16)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(w, "scale", Vector2(1.08, 1.08), UIStyle.dur(0.16))
-		tw.parallel().tween_property(w, "fx_glow", Color(tcol, 0.85), UIStyle.dur(0.16))
-		tw.tween_property(w, "fx_offset", lunge, UIStyle.dur(0.14)).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_property(w, "scale", Vector2(1.25, 1.25), UIStyle.dur(0.14))
-		tw.parallel().tween_method(_trail.bind(w, holder, tcol, 6, [-1]), 0.0, 1.0, UIStyle.dur(0.14))
+		tw.tween_property(w, "fx_offset", wind, UIStyle.dur(DIRECT_WIND)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(w, "scale", Vector2(1.08, 1.08), UIStyle.dur(DIRECT_WIND))
+		tw.parallel().tween_property(w, "fx_glow", Color(tcol, 0.85), UIStyle.dur(DIRECT_WIND))
+		tw.tween_property(w, "fx_offset", lunge, UIStyle.dur(DIRECT_LUNGE)).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(w, "scale", Vector2(1.25, 1.25), UIStyle.dur(DIRECT_LUNGE))
+		tw.parallel().tween_method(_trail.bind(w, holder, tcol, 6, [-1]), 0.0, 1.0, UIStyle.dur(DIRECT_LUNGE))
 		tw.tween_callback(_impact.bind(ctx))
-		tw.tween_interval(UIStyle.dur(0.06))
-		tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(0.26)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(w, "scale", Vector2.ONE, UIStyle.dur(0.26))
-		tw.parallel().tween_property(w, "fx_glow", Color(tcol, 0.0), UIStyle.dur(0.26))
+		tw.tween_interval(UIStyle.dur(DIRECT_HOLD))
+		tw.tween_property(w, "fx_offset", Vector2.ZERO, UIStyle.dur(DIRECT_RETURN)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(w, "scale", Vector2.ONE, UIStyle.dur(DIRECT_RETURN))
+		tw.parallel().tween_property(w, "fx_glow", Color(tcol, 0.0), UIStyle.dur(DIRECT_RETURN))
 	tw.tween_callback(_fx.reset_widget.bind(w, holder))
 
 
@@ -319,7 +369,7 @@ func _impact(ctx: Dictionary) -> void:
 		_damage_number(_number_pos(c), int(ctx["dmg"]), tcol, 132)
 	else:
 		Sfx.play("impact", 0.0, 0.03)
-		_blast(FxBlast.Look.HIT, c, tcol, reach * 0.2, 0.6)
+		_blast(FxBlast.Look.HIT, c, tcol, reach * 0.2, 0.6, true)   # owner (10 Dec): fades after the return
 		_fx.burst(FxBurst.Kind.SPARK, c, tcol.lightened(0.5), 24, reach * 0.26, 0.5)
 		_fx.burst(FxBurst.Kind.EMBER, c, Color("ffd27a"), 10, reach * 0.09, 0.7)
 		_fx.screen_flash(FLASH_WHITE, 0.3, 0.01, 0.06, c)
@@ -415,8 +465,8 @@ func _accent(w: CardWidget) -> Color:
 	return UIStyle.type_color(s).lightened(0.15)
 
 
-## A FxBlast of `look` at a global point, animated over `life` s.
-func _blast(look: FxBlast.Look, global_c: Vector2, col: Color, radius: float, life: float) -> void:
+## A FxBlast of `look` at a global point, animated over `life` s. A `tail` blast never holds the queue.
+func _blast(look: FxBlast.Look, global_c: Vector2, col: Color, radius: float, life: float, tail: bool = false) -> void:
 	if UIStyle.reduce_motion:
 		return
 	var b := FxBlast.new()
@@ -425,7 +475,7 @@ func _blast(look: FxBlast.Look, global_c: Vector2, col: Color, radius: float, li
 	b.radius = radius
 	b.position = _fx.fx_pos(global_c)
 	_fx.add_node(b)
-	var tw := _fx.new_tween()
+	var tw := _fx.tail_tween() if tail else _fx.new_tween()
 	tw.tween_property(b, "t", 1.0, UIStyle.dur(life))
 	tw.tween_callback(_fx.free_node.bind(b))
 
@@ -444,7 +494,7 @@ func _trail(p: float, w: CardWidget, holder: Control, col: Color, steps: int, st
 	m.radius = 40.0 + 14.0 * p
 	m.position = _fx.fx_pos(holder.get_global_rect().get_center() + w.fx_offset)
 	_fx.add_node(m)
-	var tw := _fx.new_tween()
+	var tw := _fx.tail_tween()   # owner (10 Dec): the trail fades after the attacker is back, never holding the queue
 	tw.set_parallel(true)
 	tw.tween_property(m, "modulate:a", 0.0, UIStyle.dur(0.45))
 	tw.tween_property(m, "scale", Vector2(0.4, 0.4), UIStyle.dur(0.45))
@@ -462,10 +512,19 @@ func _number_pos(c: Vector2) -> Vector2:
 	return c + Vector2(130.0 if c.x < mid.x else -130.0, 90.0 if c.y < mid.y else -90.0)
 
 
-## Big damage number with punch: slams in oversized, settles, then drifts up and fades.
+## Big damage number with punch: slams in oversized, settles, then drifts up and fades. Owner (10 Dec):
+## a tail that never holds the next animation back; numbers on screen together stack (stack_offset).
 func _damage_number(global_c: Vector2, dmg: int, col: Color, fs: int) -> void:
 	if dmg <= 0:
 		return
+	var at := global_c
+	_numbers = _numbers.filter(func(n): return is_instance_valid(n["l"]) and not (n["l"] as Node).is_queued_for_deletion())
+	var taken := []
+	for n in _numbers:
+		if (n["at"] as Vector2).distance_to(at) <= NUMBER_NEAR:
+			taken.append(int(n["slot"]))
+	var slot := free_slot(taken)
+	global_c += stack_offset(slot, fs, global_c.y, _fx.screen.get_global_rect().get_center().y, UIStyle.reduce_motion)
 	var l := Label.new()
 	l.text = "-%d" % dmg
 	l.add_theme_font_override("font", UIStyle.font_display(700))
@@ -483,19 +542,20 @@ func _damage_number(global_c: Vector2, dmg: int, col: Color, fs: int) -> void:
 	var p0 := _fx.fx_pos(global_c) - l.size / 2.0
 	l.position = p0
 	_fx.add_text(l)   # H23: above the struck plate
+	_numbers.append({"l": l, "at": at, "slot": slot})
 	if UIStyle.reduce_motion:
-		var tr := _fx.new_tween()
+		var tr := _fx.tail_tween()
 		tr.tween_interval(0.8)
 		tr.tween_property(l, "modulate:a", 0.0, 0.3)
 		tr.tween_callback(_fx.free_node.bind(l))
 		return
 	l.scale = Vector2(2.6, 2.6)
 	l.rotation = -0.12
-	var tw := _fx.new_tween()
+	var tw := _fx.tail_tween()
 	tw.set_parallel(true)
 	tw.tween_property(l, "scale", Vector2.ONE, UIStyle.dur(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "rotation", 0.0, UIStyle.dur(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "position:y", p0.y - 54.0, UIStyle.dur(1.3)).set_delay(UIStyle.dur(0.3)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", p0.y - NUMBER_RISE, UIStyle.dur(1.3)).set_delay(UIStyle.dur(0.3)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, UIStyle.dur(0.35)).set_delay(UIStyle.dur(1.15))
 	tw.chain().tween_callback(_fx.free_node.bind(l))
 

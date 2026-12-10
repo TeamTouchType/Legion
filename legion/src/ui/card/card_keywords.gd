@@ -3,7 +3,7 @@ extends RefCounted
 ## Highlighted words of a card's rules text (owner, 7 Dec 2026): on the rules back, status names, card
 ## categories, AP costs, races and Types (Fire, Physical...) are set in bold and in their own colour, so the
 ## words a rule turns on stand out of the sentence. Owner D9 (7 Dec 2026): signed stat changes ("+4 ATK", "-8 DEF",
-## "+6 ATK/DEF": each stat in its own colour) and HP changes ("Heal +10 HP" green, "-6 HP Damage" red) too.
+## "+6 ATK/DEF"; in bold only since 10 Dec 2026, no stat colour) and HP changes ("Heal +10 HP" green, "-6 HP Damage" red) too.
 ## The card details pane and the Card Details modal show the same highlighting as BBCode (bbcode(), owner D8).
 ##
 ##   var marks := CardKeywords.spans("Apply 1 Poison to a Dragon Unit; that Spell costs -1 AP.")
@@ -21,7 +21,8 @@ const KIND_AP := "ap"
 const KIND_RACE := "race"
 const KIND_TYPE := "type"
 ## A signed ATK or DEF change ("+4 ATK", "-8 DEF"); key "atk" or "def". "+6 ATK/DEF" is two marks, "+6 ATK" and
-## "DEF", each in its stat's colour.
+## "DEF". Owner, 10 Dec 2026: "ATK/DEF in card effect descriptions should not be red/blue, just bold": a stat mark is
+## `plain` (bold, in the text's own colour).
 const KIND_STAT := "stat"
 ## A signed HP change; key "heal" ("Heal +10 HP", "+4 HP") or "damage" ("-6 HP Damage", "-4 HP").
 const KIND_HP := "hp"
@@ -107,6 +108,11 @@ static func spans(text: String) -> Array:
 	return out
 
 
+## True when mark `mk` (spans()) is set in bold only, in the surrounding text's colour (ATK / DEF changes).
+static func is_plain(mk: Dictionary) -> bool:
+	return bool(mk.get("plain", false))
+
+
 ## The marks of a signed stat change `s` found at `at`: the sign, number and first stat ("+6 ATK") in that stat's
 ## colour, then a second stat ("/DEF", " and DEF") as its own word in its colour.
 static func _stat_marks(s: String, at: int) -> Array:
@@ -118,11 +124,11 @@ static func _stat_marks(s: String, at: int) -> Array:
 		first_at = def_at
 		first = "def"
 	var first_end := first_at + 3
-	out.append({"from": at, "to": at + first_end, "kind": KIND_STAT, "key": first, "col": color_of(KIND_STAT, first)})
+	out.append({"from": at, "to": at + first_end, "kind": KIND_STAT, "key": first, "col": color_of(KIND_STAT, first), "plain": true})
 	if s.length() > first_end:
 		var second := "def" if first == "atk" else "atk"
 		var w := s.length() - 3
-		out.append({"from": at + w, "to": at + s.length(), "kind": KIND_STAT, "key": second, "col": color_of(KIND_STAT, second)})
+		out.append({"from": at + w, "to": at + s.length(), "kind": KIND_STAT, "key": second, "col": color_of(KIND_STAT, second), "plain": true})
 	return out
 
 
@@ -140,7 +146,7 @@ static func color_of(kind: String, key: String) -> Color:
 		KIND_TYPE:
 			return Gilt.TYPE_COLORS.get(key, Gilt.PARCH)
 		KIND_STAT:
-			return CardDetailsPanel.STAT_EDGE.get(key.to_upper(), Gilt.PARCH)
+			return Gilt.PARCH   # owner, 10 Dec 2026: no stat colour (drawn in the text's own colour, is_plain)
 		KIND_HP:
 			return HEAL_COLOR if key == "heal" else DAMAGE_COLOR
 	return Gilt.PARCH
@@ -182,7 +188,7 @@ static func draw(ci: CanvasItem, tp: TextParagraph, pos: Vector2, col: Color, ma
 			var b := mini(int(mk["to"]), rng.y)
 			if a < b:
 				for r in srv.shaped_text_get_selection(rid, a, b):
-					hot.append([r, mk["col"]])
+					hot.append([r, col if is_plain(mk) else mk["col"]])
 		hot.sort_custom(func(p, q): return p[0].x < q[0].x)
 		for g in StatusHelp.plain_ranges(hot.map(func(h): return h[0])):
 			srv.shaped_text_draw(rid, canvas, ofs, g.x, g.y, col, oversampling)
@@ -202,7 +208,8 @@ static func bbcode(text: String, link_status: bool = true) -> String:
 		var a := int(mk["from"])
 		var b := int(mk["to"])
 		out += _escape(text.substr(at, a - at))
-		var word := "[b][color=#%s]%s[/color][/b]" % [(mk["col"] as Color).to_html(false), _escape(text.substr(a, b - a))]
+		var word := ("[b]%s[/b]" % _escape(text.substr(a, b - a))) if is_plain(mk) \
+			else "[b][color=#%s]%s[/color][/b]" % [(mk["col"] as Color).to_html(false), _escape(text.substr(a, b - a))]
 		if link_status and mk["kind"] == KIND_STATUS:
 			word = "[url=%s%s]%s[/url]" % [StatusHelp.META, mk["key"], word]
 		out += word

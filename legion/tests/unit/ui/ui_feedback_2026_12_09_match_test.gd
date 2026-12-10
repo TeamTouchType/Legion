@@ -186,10 +186,11 @@ func _hand_card(id: int, cost: int) -> Dictionary:
 	return v
 
 
-func test_changed_cost_uses_the_stat_green_and_red() -> void:
+## 10 Dec 2026 (owner: "a more obvious red/green"): a changed cost has its own saturated green / red (was the stat pair).
+func test_changed_cost_uses_the_saturated_cost_green_and_red() -> void:
 	var printed := int(CardDB.get_def(COURAGEOUS)["cost"])
-	assert_object(GiltCardFace.cost_ink(_hand_card(COURAGEOUS, printed - 1))).is_equal(GiltCardFace.STAT_UP)
-	assert_object(GiltCardFace.cost_ink(_hand_card(COURAGEOUS, printed + 1))).is_equal(GiltCardFace.STAT_DOWN)
+	assert_object(GiltCardFace.cost_ink(_hand_card(COURAGEOUS, printed - 1))).is_equal(GiltCardFace.COST_UP_INK)
+	assert_object(GiltCardFace.cost_ink(_hand_card(COURAGEOUS, printed + 1))).is_equal(GiltCardFace.COST_DOWN_INK)
 	assert_object(GiltCardFace.cost_ink(_hand_card(COURAGEOUS, printed))).is_equal(GiltCardFace.COST_INK)
 	assert_bool(GiltCardFace.cost_changed(_hand_card(COURAGEOUS, printed + 1))).is_true()
 	assert_bool(GiltCardFace.cost_changed(_hand_card(COURAGEOUS, printed))).is_false()
@@ -211,7 +212,7 @@ func test_pane_cost_box_reads_a_changed_cost_on_an_outline() -> void:
 	v["zone"] = "unit"
 	v["atk"] = v.get("printed_atk", v.get("atk"))
 	var val := _pane(v).find_child("CostBox", true, false).find_child("Value", true, false) as Label
-	assert_object(val.get_theme_color("font_color")).is_equal(GiltCardFace.STAT_DOWN)
+	assert_object(val.get_theme_color("font_color")).is_equal(GiltCardFace.COST_DOWN_INK)
 	assert_int(val.get_theme_constant("outline_size")).is_greater(0)
 
 

@@ -34,7 +34,8 @@ const MAX_MAP := 160
 ## A card needs this many of your duels before it can be "your best card".
 const BEST_CARD_MIN_DUELS := 5
 ## Modes a stored row may carry ("bot" stays valid so older rows keep their mode; see the header).
-const MODES := ["bot", "local", "lan", "steam"]
+## "campaign" (owner, 10 Dec 2026): campaign games count; bot practice does not.
+const MODES := ["bot", "local", "lan", "steam", "campaign"]
 ## Modes never recorded nor counted (G1).
 const IGNORED_MODES := ["bot"]
 
@@ -106,7 +107,7 @@ static func clear() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
-## One finished duel. `d`: mode (bot | local | lan | steam), won (true / false / null for hot-seat),
+## One finished duel. `d`: mode (bot | local | lan | steam | campaign), won (true / false / null for hot-seat),
 ## turns, ms, tms (time of your own turns, ms), tn (your turns), deck (deck name),
 ## cards {id: copies} (your starting deck), plays {id: n}, summons, spells (spells and traps used),
 ## damage (dealt), best_hit.
@@ -454,14 +455,14 @@ static func facts(data: Dictionary = {}) -> Array:
 	for x in duels:
 		by_mode[x["mode"]] = int(by_mode.get(x["mode"], 0)) + 1
 	var parts := []
-	for m in [["steam", "online"], ["lan", "LAN"], ["local", "hot-seat"]]:
+	for m in [["steam", "online"], ["lan", "LAN"], ["local", "hot-seat"], ["campaign", "campaign"]]:
 		if by_mode.has(m[0]):
 			parts.append("%d %s" % [by_mode[m[0]], m[1]])
 	out.append(_fact("Duels played", str(duels.size()), ", ".join(parts)))
 	if not rated.is_empty():
 		out.append(_fact("Win rate", "%d%%" % roundi(100.0 * wins.size() / rated.size()),
 			"%d won, %d lost" % [wins.size(), rated.size() - wins.size()]))
-		for m in [["steam", "Online record"], ["lan", "LAN record"]]:
+		for m in [["steam", "Online record"], ["lan", "LAN record"], ["campaign", "Campaign record"]]:
 			var r := rated.filter(func(x): return x["mode"] == m[0])
 			if not r.is_empty():
 				var w := r.filter(func(x): return x["won"] == true).size()

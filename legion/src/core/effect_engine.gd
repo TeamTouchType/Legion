@@ -413,6 +413,9 @@ func _matches(f: Dictionary, uid: int, sel: Dictionary) -> bool:
 			"card_id":
 				# 2026-11-10: a specific card (Divine Serpent - Soul names the Head, Body and Tail).
 				if int(cards[uid]["id"]) != int(want): return false
+			"not_card_id":
+				# 2026-12-10 (Obsessive Gratification): none of these card ids (a Shameful Regret is never sent to Spent).
+				if int(cards[uid]["id"]) in want: return false
 			"playable":
 				# A Power put into play by an effect still obeys its own activation limit (GameCore.power_play_blocked).
 				if want and category(uid) == "power" and power_play_blocked(uid, f["ctl"]) != "": return false

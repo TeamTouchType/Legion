@@ -2,8 +2,10 @@ class_name StatsObserver
 extends RefCounted
 ## Feeds PlayerStats from a Series run in this process (hot-seat, network host) through the
 ## read-only `stats_observer` hooks on Series and GameCore, or from a network client's views.
-## It only reads; play never depends on it. The tutorial and (G1, owner 7 Dec 2026) games against the
-## bot are not recorded: no duel, series or draft pick of a bot series reaches the statistics.
+## It only reads; play never depends on it. The tutorial and (G1, owner 7 Dec 2026) practice games against
+## the bot are not recorded: no duel, series or draft pick of a bot series reaches the statistics.
+## Campaign games are recorded (owner, 10 Dec 2026) as duels of the player's seat 0, mode "campaign";
+## a campaign room is a one-game series, so it adds no series row (it would swell "Series won").
 
 ## The observer of the series running here, and the one for a network client.
 static var current: StatsObserver = null
@@ -44,14 +46,14 @@ static func attach(s: Series, p_mode: String, role: String) -> void:
 		return
 	var o := StatsObserver.new()
 	o.series = s
-	o.mode = p_mode if p_mode in ["local", "bot", "lan", "steam"] else "local"
+	o.mode = p_mode if p_mode in PlayerStats.MODES else "local"
 	o.seats = [] if o.mode == "local" and role == "local" else [0]
 	s.stats_observer = o
 	current = o
 
 
 ## True for the modes whose games count in the player's statistics (every mode but the tutorial and
-## the bot; G1).
+## bot practice, G1; the campaign counts, owner 10 Dec 2026).
 static func recorded_mode(p_mode: String) -> bool:
 	return not p_mode in ["tutorial", "bot"]
 
@@ -83,6 +85,8 @@ func on_series_event(s: Series, kind: String, data: Dictionary) -> void:
 		"game_over":
 			_finish_duel(s)
 		"series_over":
+			if mode == "campaign":
+				return   # a campaign room is one duel, already recorded; it is not a series
 			var w := 0 if s.scores[0] > s.scores[1] else 1
 			PlayerStats.record_series(mode, (w in seats) if not seats.is_empty() else null, s.scores)
 
@@ -145,7 +149,7 @@ func _turn_begins(p: int) -> void:
 
 
 static func _deck_name(s: Series, seat: int) -> String:
-	if s.cfg.get("deck_mode", "") == "draft":
+	if s.seat_deck_mode(seat) == "draft":   # per seat: a hosted lobby may mix a draft and a deck
 		return "Draft deck"
 	var names = s.get("deck_names")
 	if names is Array and seat < names.size() and String(names[seat]) != "":

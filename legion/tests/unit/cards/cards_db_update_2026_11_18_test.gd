@@ -523,10 +523,10 @@ func test_c157_siphonophore_gives_adjacent_units_atk_and_def_while_protected() -
 	var m := TB.make()
 	TB.unit(m, 0, SIPHONOPHORE, 3)
 	var side := TB.unit(m, 0, MAGE, 4)
-	assert_int(m.def_of(side)).is_equal(8)                         # not protected yet
+	assert_int(m.def_of(side)).is_equal(6)                         # not protected yet
 	TB.unit(m, 0, MAGE, 0)                                         # in front of it
 	assert_int(m.atk_of(side)).is_equal(14)
-	assert_int(m.def_of(side)).is_equal(14)
+	assert_int(m.def_of(side)).is_equal(12)
 
 
 # @cards 156
@@ -535,7 +535,7 @@ func test_c156_larva_gives_its_protector_6_atk() -> void:
 	TB.unit(m, 0, LARVA, 3)
 	var front := TB.unit(m, 0, MAGE, 0)
 	assert_int(m.atk_of(front)).is_equal(14)
-	assert_int(m.def_of(front)).is_equal(8)
+	assert_int(m.def_of(front)).is_equal(6)
 
 
 # @cards 193

@@ -16,6 +16,7 @@ The in-game list (main menu, Options > Credits) is read from `legion/data/credit
 | Sound effects | `assets/audio/sfx/` | Generated with ElevenLabs Sound Effects (`eleven_text_to_sound_v2`), Nov 2026; mastered by `tools/sfx_master.py` | ElevenLabs output; commercial use needs a paid ElevenLabs plan at generation time (see `assets/audio/sfx/README.md`) |
 | Painted card backs (6) | `assets/art/card_backs/back_<id>.webp` | Generated with GPT Image 2 (`gpt-image-2`, via ElevenLabs), Nov 2026; one take picked per back, resized to 512x768 WebP; the frame and the Violet Sigil are drawn in code (`src/ui/card/card_back.gd`) | AI-generated output made for Legion; no third-party artwork |
 | Status icons | `assets/icons/status/*.svg` | [game-icons.net](https://game-icons.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Persistent-effect icons (10 Dec 2026) | `assets/icons/effects/*.svg` | [game-icons.net](https://game-icons.net) glyphs on Legion's badges (`tools/gen_status_badges.py`) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Surface relief maps | `assets/art/materials/*.png` | [ambientCG](https://ambientcg.com) scans, converted by `tools/godot/bake_ui_materials.gd` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Card parts, race and type icons (UI redesign, 5 Dec 2026) | `assets/art/card_parts/` | Legion team (owner's card-elements); trimmed and tinted per card category by `tools/card_parts/build_card_parts.py` | Project-owned |
 | UI icons (UI redesign, 5 Dec 2026) | `assets/icons/gilt/*.svg` | [Lucide](https://lucide.dev) (outlines taken from the owner's design exports; `_check_*`, `_radio_*`, `_knob` are Legion's own) | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) |
@@ -48,6 +49,21 @@ bold sparkle too (`cleanse.svg` stays as the plain-token fallback). Since 9 Dec 
 | poison.svg | death-juice | Darkzaitzev |
 | blind.svg | sight-disabled | Skoll |
 | debilitate.svg | cracked-shield | Lorc |
+
+## Persistent-effect icons (game-icons.net, CC BY 3.0)
+
+Owner, 10 Dec 2026: the icons beside a player's panel for an effect the Field does not show. `tools/gen_status_badges.py`
+sets each glyph on an enamelled badge in the status style (`badge_<key>.svg`, next to the glyph); the frames, enamels
+and motifs are Legion's own.
+
+| File | Card | Icon | Author |
+|---|---|---|---|
+| owlbear.svg | Owlbear Druid | owl | Lorc |
+| demented.svg | Demented Apparition | spectre | Lorc |
+| succubus.svg | Succubus Harpie | harpy | Lorc |
+| instant_grat.svg | Instant Gratification | time-bomb | Lorc |
+| dante.svg | Dante | raise-zombie | Skoll |
+| delayed_grat.svg | Delayed Gratification | present | Delapouite |
 
 ## Surface textures (ambientCG, CC0)
 

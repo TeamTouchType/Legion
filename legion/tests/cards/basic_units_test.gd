@@ -13,7 +13,8 @@ func test_basic_unit_ids_are_the_35_known_cards() -> void:
 
 
 # @cards 1,2,3,4,5,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134
-func test_basic_units_summon_for_one_ap_as_8_8_with_their_race_and_type() -> void:
+## 10 Dec 2026 (owner): "Give all basic units 6 defense instead of 8".
+func test_basic_units_summon_for_one_ap_as_8_6_with_their_race_and_type() -> void:
 	var bad := []
 	for id in CF.basic_ids():
 		var m := CF.make()
@@ -21,7 +22,7 @@ func test_basic_units_summon_for_one_ap_as_8_8_with_their_race_and_type() -> voi
 		var u := TB.summon(m, 0, id, 0)
 		if CF.ap(m, 0) != 19: bad.append("%d ap %d" % [id, CF.ap(m, 0)])
 		if CF.zone(m, u) != "unit": bad.append("%d zone %s" % [id, CF.zone(m, u)])
-		if m.atk_of(u) != 8 or m.def_of(u) != 8: bad.append("%d stats %d/%d" % [id, m.atk_of(u), m.def_of(u)])
+		if m.atk_of(u) != 8 or m.def_of(u) != 6: bad.append("%d stats %d/%d" % [id, m.atk_of(u), m.def_of(u)])
 		if m.unit_race(u) != d["race"] or m.unit_type(u) != d["type"]: bad.append("%d race/type %s/%s" % [id, m.unit_race(u), m.unit_type(u)])
 		if not m.pending.is_empty(): bad.append("%d left a prompt %s" % [id, CF.labels(m)])
 	assert_array(bad).is_empty()

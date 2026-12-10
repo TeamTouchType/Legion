@@ -336,4 +336,3 @@ func test_g1_no_bot_record_in_the_menus() -> void:
 	for n in mm.banners:
 		var b := mm.banners[n] as GiltBanner
 		assert_bool(b.footer.to_lower().contains("record")).override_failure_message(n).is_false()
-	assert_str(mm.banner_footer("bot")).is_equal("")

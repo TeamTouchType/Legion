@@ -81,6 +81,9 @@ var fx_glow: Color = Color(1, 1, 1, 0): set = _set_glow
 var order_no: int = 0: set = _set_order
 ## G3 (owner, 7 Dec 2026): the card cannot be paid for now; its cost gem is greyed out (set_unaffordable).
 var unaffordable: bool = false
+## Owner, 10 Dec 2026: an effect forbids playing this Hand card (GameCore.effect_block_reason): a steady red border
+## like the blue "can act" one, never pulsing (set_blocked; CardOverlays.blocked_glow).
+var blocked: bool = false
 
 ## Hover lift: the card grows to `lift_k` times its resting size and sits `lift_offset` away, about
 ## its centre. Tween these two.
@@ -291,6 +294,13 @@ func is_ready_on() -> bool:
 func set_unaffordable(on: bool) -> void:
 	if unaffordable != on:
 		unaffordable = on
+		request_face()
+
+
+## Owner, 10 Dec 2026: marks a Hand card an effect forbids playing (steady red border; overlay only).
+func set_blocked(on: bool) -> void:
+	if blocked != on:
+		blocked = on
 		request_face()
 
 

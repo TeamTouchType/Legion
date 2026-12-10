@@ -225,7 +225,7 @@ func test_review_magentric_bonus_through_a_triggered_fusion() -> void:
 	var dr := TB.unit(m, 0, 116, 1)                            # Basic Dragon (Physical)
 	var owl := TB.card(m, 0, 189, "extra")                     # Owlbear Druid: Beast Unit + Physical Unit
 	TB.special(m, 0, 186, 0)                                   # Bronze Salaman: On Summon may Fusion Summon
-	for v in [1, owl, mag, dr, 3]:
+	for v in [1, owl, mag, dr, 3, 0]:                          # ..., zone 3, Attack stance (asked since 10 Dec 2026)
 		assert_str(_answer(m, v)).is_empty()
 	assert_str(m.cards[owl]["zone"]).is_equal("unit")
 	assert_str(_answer(m, owl)).is_empty()                     # 2026-11-24: Magentric's Cleanse is optional and targeted

@@ -52,6 +52,9 @@ static func draw(pt: CardPainter, w: CardWidget) -> void:
 	if mk["ready"]:
 		_ready_glow(pt, rect, rad, ready_pulse())
 		out = ready_line(rect)
+	elif mk["blocked"]:
+		blocked_glow(pt.ci, rect, rad)
+		out = ready_line(rect)
 	if mk["brackets"]:
 		selected_mark(pt.ci, rect, rad, s, out)
 	elif mk["hover_halo"]:
@@ -136,11 +139,11 @@ static func _plain_brackets(ci: CanvasItem, r: Rect2, len_px: float, col: Color,
 
 
 ## The edge marks card `w` draws now (`hover`: the painter's hover state): {"ready": the blue can-act glow (F1,
-## kept whatever else shows), "brackets": the selection's pulsing corners (B28: a selection draws no halo or other
+## kept whatever else shows), "blocked": the steady red border of a card an effect forbids playing (10 Dec 2026), "brackets": the selection's pulsing corners (B28: a selection draws no halo or other
 ## border), "hover_halo": the gold hover halo (B29: only on a hovered card that does not grow, never with a
 ## selection)}.
 static func marks(w: CardWidget, hover: bool) -> Dictionary:
-	return {"ready": w.is_ready_on(), "brackets": w.selected,
+	return {"ready": w.is_ready_on(), "blocked": w.blocked and not w.is_ready_on(), "brackets": w.selected,
 		"hover_halo": not w.selected and hover_halo_on(hover, w.view.is_empty(), w.lift_k)}
 
 
@@ -265,6 +268,18 @@ static func ready_glow(ci: CanvasItem, rect: Rect2, rad: float, _s: float, pulse
 	# [offset from the card edge, alpha]: inner rim, crisp line, wide falloff.
 	ring_bands(ci, rect, rad, col, [[-READY_RIM_PX, 0.0], [-0.5, READY_RIM_A * a], [0.5, a], [lw - 0.25, a],
 		[lw + 0.8, a * READY_SOFT], [lw + reach * 0.4, a * READY_SOFT_MID], [lw + reach, 0.0]])
+
+
+## Owner, 10 Dec 2026: "any card you can't play because of an effect ... should have a glowing red border like the
+## blue one but red, and it should not be pulsing". The ready glow's shape at its full brightness, in BLOCKED red.
+const BLOCKED := Color(1.0, 0.16, 0.12)
+
+
+static func blocked_glow(ci: CanvasItem, rect: Rect2, rad: float) -> void:
+	var lw := ready_line(rect)
+	var reach := ready_extent(rect) - lw
+	ring_bands(ci, rect, rad, BLOCKED, [[-READY_RIM_PX, 0.0], [-0.5, READY_RIM_A], [0.5, 1.0], [lw - 0.25, 1.0],
+		[lw + 0.8, READY_SOFT], [lw + reach * 0.4, READY_SOFT_MID], [lw + reach, 0.0]])
 
 
 ## Width (px) of the ready glow's crisp line round a card drawn in `rect`.

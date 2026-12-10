@@ -243,6 +243,7 @@ func _notification(what: int) -> void:
 
 ## Quitting: let go of what the Steam bridge holds before the engine tears down (see SteamBridge.shutdown).
 func _exit_tree() -> void:
+	_bank_campaign()   # owner, 10 Dec 2026: quitting mid-run still pays the run's gems so far
 	SteamBridge.shutdown()
 
 
@@ -301,7 +302,9 @@ func _close_confirm() -> void:
 func _show_menu(keep_net: bool = false) -> void:
 	_clear_screens(keep_net)
 	# Leaving to the menu drops the run being played (it is saved at its last checkpoint), so a fight's pending end
-	# (the Defeat page after its hold) cannot show later over the menu or a new run.
+	# (the Defeat page after its hold) cannot show later over the menu or a new run. Its gems so far are banked first
+	# (owner, 10 Dec 2026).
+	_bank_campaign()
 	campaign = null
 	Music.set_mode("menu")
 	var m := MainMenu.new(options)
@@ -335,7 +338,8 @@ func _show_menu(keep_net: bool = false) -> void:
 		if run == null:
 			status_label.text = "That run could not be read."
 			return
-		_go(func(): _campaign_draft(run) if run.deck.is_empty() else _show_campaign_map(run)))
+		# A run left in its draft opens on the map too, its Draft node waiting (owner, 10 Dec 2026).
+		_go(func(): _show_campaign_map(run)))
 
 
 ## The main menu's deck builder entry (Gilt redesign, owner 5 Dec 2026: Decks = the deck list page,
@@ -420,18 +424,21 @@ const CAMPAIGN_NEXT_DELAY := 0.3
 var campaign: CampaignRun
 
 
-## A new run from seed code `code` ("" = random); a saved run is abandoned first, after asking.
+## A new run from seed code `code` ("" = random); a saved run is abandoned first, after asking. The run opens on its
+## map (owner, 10 Dec 2026: "When you start a campaign you should go to the map before the draft"), saved, standing on
+## its Draft node.
 func _new_campaign(code: String) -> void:
-	var start := func(): _go(func(): _campaign_draft(CampaignRun.create(code)))
+	var start := func(): _go(func(): _show_campaign_map(CampaignRun.create(code)))
 	if CampaignRun.has_saved():
 		_confirm_leave("Abandon campaign?", "", func():
-			CampaignRun.delete_save()
+			CampaignRun.abandon_saved()   # the abandoned run's gems are still paid (owner, 10 Dec 2026)
 			start.call(), "Abandon", "Keep run")
 		return
 	start.call()
 
 
-## The run's opening draft (a Series that ends when the deck is confirmed); then the map.
+## The run's opening draft (a Series that ends when the deck is confirmed), from the map's Draft node; then the map.
+## Its page's map icon shows the map read-only (owner, 10 Dec 2026), with a Draft button back.
 func _campaign_draft(run: CampaignRun) -> void:
 	_clear_screens()
 	campaign = run
@@ -441,6 +448,8 @@ func _campaign_draft(run: CampaignRun) -> void:
 	run.save()
 	var s := _sessions.start_campaign_room(run.series_config("draft"))
 	_watch_room(run, s)
+	if screen != null:
+		screen.view_map_requested.connect(func(): _peek_map(run, s))
 
 
 ## The map of `run` (saved first: every visit to the map is a checkpoint).
@@ -448,12 +457,14 @@ func _show_campaign_map(run: CampaignRun) -> void:
 	_clear_screens()
 	campaign = run
 	Music.set_mode("menu")
-	run.state = "map" if run.state == "draft" else run.state
+	# A run still without a deck waits on its Draft node (owner, 10 Dec 2026); one with a deck is on the map.
+	run.state = "map" if run.state == "draft" and not run.deck.is_empty() else run.state
 	run.current = -1
 	run.save()
 	var m := CampaignMapScreen.new(run)
 	menu = m
 	add_child(m)
+	m.draft_chosen.connect(func(): _go(func(): _campaign_draft(run)))
 	m.room_chosen.connect(func(id: int): _enter_room(run, id))
 	m.leave_requested.connect(func(): _go(_show_menu))
 	# Quit (owner, 9 Dec 2026, batch 4): the run is saved, then the game quits, as the main menu's Quit.
@@ -461,6 +472,7 @@ func _show_campaign_map(run: CampaignRun) -> void:
 		run.save()
 		get_tree().quit())
 	m.abandon_requested.connect(func(): _confirm_leave("Abandon campaign?", "", func():
+		run.bank_gems()   # the abandoned run's gems are still paid (owner, 10 Dec 2026)
 		CampaignRun.delete_save()
 		campaign = null
 		_go(_show_menu), "Abandon", "Keep run"))
@@ -487,23 +499,30 @@ func _campaign_room(run: CampaignRun, id: int, kind: String) -> void:
 		screen.view_map_requested.connect(func(): _peek_map(run, s))
 
 
-## The rewards' View map (owner, 9 Dec 2026, batch 4): the run's map over the room, read-only (CampaignMapScreen.peek)
-## with the fight's live HP and gold; its Rewards button (or Esc) closes it and shows the rewards again.
+## The rewards' View map (owner, 9 Dec 2026, batch 4; the opening draft's too, owner 10 Dec 2026): the run's map over
+## the room, read-only (CampaignMapScreen.peek) with the room's live HP and gold; its Rewards (or Draft) button, or Esc,
+## closes it and shows the room again.
 func _peek_map(run: CampaignRun, s: Series) -> void:
 	if screen == null or find_child("CampaignMapPeek", false, false) != null:
 		return
 	# A copy of the run standing on the room being played (the next floor's rooms ahead), so the real run is never
-	# changed by the view.
+	# changed by the view. During the opening draft the copy stays in its draft (the first floor locked).
 	var view := CampaignRun.from_save(run.to_save())
-	view.state = "map"
+	var drafting := run.drafting()
+	view.state = "draft" if drafting else "map"
 	if run.current != -1:
 		view.position = run.current
 		if not (run.current in view.visited):
 			view.visited.append(run.current)
 	view.just_done = -1
+	if not drafting and not (s.decks[0] as Array).is_empty():
+		# The top bar's deck (owner, 10 Dec 2026) shows the room's live deck, what the rewards have changed so far.
+		view.deck = (s.decks[0] as Array).duplicate()
+		view.upgrades = (s.deck_upgrades[0] as Array).duplicate(true)
 	var m := CampaignMapScreen.new(view)
 	m.name = "CampaignMapPeek"
 	m.peek = true
+	m.peek_back = "draft" if drafting else "rewards"
 	m.peek_hp = s.campaign_hp
 	m.peek_gold = s.campaign_gold
 	add_child(m)
@@ -569,7 +588,7 @@ func _campaign_end_pause() -> void:
 ## before the Victory / Defeat page; a lost run keeps its gems), then the Victory / Defeat page.
 func _end_run(run: CampaignRun) -> void:
 	var page := func(): _go_when_free(run, func(): _show_run_over(run))
-	if run.final_gems() > 0 and not run.gems_paid:
+	if run.owed_gems() > 0 and not run.gems_paid:
 		_go_when_free(run, func(): _show_run_gems(run, page))
 	else:
 		_bank_run_gems(run)
@@ -582,8 +601,11 @@ func _end_run(run: CampaignRun) -> void:
 func _show_run_gems(run: CampaignRun, next: Callable) -> void:
 	_clear_screens()
 	run.gems_paid = true
+	# What is still owed (gems banked as the player left the run before are not paid again); the screen pays it.
+	var owed := run.owed_gems()
+	run.gems_banked += owed
 	var foe_room := run.current if run.state == "lost" and run.current != -1 else run.position
-	var opts := {"won": run.state == "won", "gems": run.final_gems(),
+	var opts := {"won": run.state == "won", "gems": owed,
 		"kicker": "FLOOR %d OF %d" % [maxi(1, run.reached_floor()), run.floors()],
 		"left": "You", "score": "vs", "right": run.enemy_name(foe_room) if foe_room != -1 else ""}
 	var pg := PostGameScreen.open(self, opts)
@@ -594,18 +616,24 @@ func _show_run_gems(run: CampaignRun, next: Callable) -> void:
 ## Pays run `run`'s gems into GemBank once, with no screen (a run left during its end pause).
 func _bank_run_gems(run: CampaignRun) -> void:
 	if run.state in ["won", "lost"] and not run.gems_paid:
-		run.gems_paid = true
-		GemBank.add(run.final_gems())
+		run.bank_gems()
+
+
+## Banks the gems of the run being played, if any, as the player leaves it (CampaignRun.bank_gems: nothing twice; a
+## run whose end screen took its gems is paid already).
+func _bank_campaign() -> void:
+	if campaign != null and not campaign.gems_paid:
+		campaign.bank_gems()
 
 
 ## The Victory / Defeat page of run `run`: Main menu and Try again (owner, 9 Dec 2026, batch 4: a new run with a new
-## random seed, straight into its draft; offered after a win too).
+## random seed; offered after a win too). The new run opens on its map, at its Draft node (owner, 10 Dec 2026).
 func _show_run_over(run: CampaignRun) -> void:
 	var page := CampaignEventScreen.run_over(run)
 	_show_campaign_event(page, func():
 		campaign = null
 		_go(_show_menu))
-	page.retry.connect(func(): _go(func(): _campaign_draft(CampaignRun.create())))
+	page.retry.connect(func(): _go(func(): _show_campaign_map(CampaignRun.create())))
 
 
 ## A campaign page (a ? room's reward, the end of the run); `next` runs on its button.
@@ -673,6 +701,8 @@ func _enter_guest_lobby(join: Callable) -> void:
 	join.call()
 	if _sessions.has_lobby():
 		net.local_seat.status_changed.connect(_lobby_status)
+		# Owner, 10 Dec 2026: the guest brings their own deck or draft (sent once the host's lobby view arrives).
+		net.set_lobby_deck_mode(String(opts.get("deck_mode", "starter")))
 	(menu as MainMenu).open_guest_lobby()
 	_push_lobby()
 
@@ -704,10 +734,14 @@ func _open_host_lobby() -> void:
 
 
 ## Best of / Decks changed on the Host Game screen: the open lobby takes them (friends see them; a ready
-## guest is un-readied to confirm them).
+## guest is un-readied to confirm a new Best of). A guest's Decks is their own deck mode (owner, 10 Dec 2026).
 func _lobby_config_changed() -> void:
-	if _sessions.has_lobby() and net.is_host:
+	if not _sessions.has_lobby():
+		return
+	if net.is_host:
 		net.set_lobby_config(opts)
+	else:
+		net.set_lobby_deck_mode(String(opts.get("deck_mode", "starter")))
 
 
 ## The Open Seat: Steam's invite dialog for the lobby (once Steam has created it); the host stays here.

@@ -2,7 +2,8 @@ extends "res://tests/integration/qa/qa_net_base.gd"
 ## The Host Game screen's lobby (owner feedback 6 Dec 2026): a host opened "on hold" waits in a lobby;
 ## a friend joins and sees the host's settings (a lobby view, no series content); Ready up reaches the
 ## host; the host may start only once the guest has joined and is ready; a settings change after the
-## guest readied un-readies them and the series starts with the latest settings; a guest leaving frees
+## guest readied un-readies them (Best of; each player's deck or draft is their own, 10 Dec 2026) and the series
+## starts with the latest settings; a guest leaving frees
 ## the seat and gates the start again; the host leaving closes the lobby for the guest. Over real ENet
 ## on localhost (NetSession.host_enet with `hold`; the Steam transport shares every lobby path).
 
@@ -134,14 +135,89 @@ func test_the_series_starts_with_the_latest_settings_for_both() -> void:
 	assert_str(host.series.client_token).is_equal(host.client_token)
 
 
-func test_a_draft_chosen_in_the_lobby_reaches_the_guest() -> void:
+func test_the_hosts_draft_is_the_hosts_own() -> void:
+	# Owner, 10 Dec 2026: the host's Draft no longer decides for the guest (who kept Custom decks).
 	await _lobby()
 	host.set_lobby_config({"best_of": 3, "deck_mode": "draft"})
 	await _ready_up()
 	assert_str(host.start_lobby_series()).is_empty()
 	assert_bool(await _wait(func(): return String(cview().get("stage", "")) == Series.STAGE_DECKS)).is_true()
+	assert_bool(host.local_seat.last_view.has("draft")).is_true()
+	assert_str(String(cview()["deck_mode"])).is_equal("starter")
+	assert_bool(cview().has("starters")).is_true()
+
+
+func test_both_players_choosing_draft_both_draft() -> void:
+	await _lobby()
+	host.set_lobby_config({"best_of": 3, "deck_mode": "draft"})
+	client.set_lobby_deck_mode("draft")
+	assert_bool(await _wait(func(): return host.guest_deck_mode == "draft")).is_true()
+	await _ready_up()
+	assert_str(host.start_lobby_series()).is_empty()
+	assert_bool(await _wait(func(): return String(cview().get("stage", "")) == Series.STAGE_DECKS)).is_true()
 	assert_str(String(cview()["deck_mode"])).is_equal("draft")
 	assert_bool(cview().has("draft")).is_true()
+	assert_int(int(cview()["draft"]["opponent"]["total"])).is_greater(0)
+
+
+func test_the_hosts_own_deck_mode_keeps_the_guest_ready() -> void:
+	# Owner, 10 Dec 2026: the host's deck or draft is the host's own, not a series setting the guest confirms.
+	await _lobby()
+	await _ready_up()
+	host.set_lobby_config({"best_of": 3, "deck_mode": "draft"})
+	assert_bool(host.guest_ready).is_true()
+	assert_bool(await _wait(func(): return (client.lobby_state()["deck_modes"] as Array) == ["draft", "starter"])).is_true()
+
+
+func test_each_player_picks_their_own_deck_mode_and_a_mixed_series_runs() -> void:
+	# Owner, 10 Dec 2026: "one player can draft one player can use a standard deck, not just the host decides for
+	# both". Arrange: the host brings a deck, the guest picks Draft in the lobby
+	await _lobby()
+	client.set_lobby_deck_mode("draft")
+	# Assert 1: the guest's choice reaches the host and comes back in both lobby states
+	assert_bool(await _wait(func(): return host.guest_deck_mode == "draft")).is_true()
+	assert_array(host.lobby_state()["deck_modes"]).is_equal(["starter", "draft"])
+	assert_bool(await _wait(func(): return (client.lobby_state()["deck_modes"] as Array) == ["starter", "draft"])).is_true()
+	assert_str(String(client.lobby_state()["deck_mode"])).is_equal("starter")   # the host's own, as before
+	# Act 2: ready, start
+	await _ready_up()
+	assert_str(host.start_lobby_series()).is_empty()
+	assert_bool(await _wait(func(): return String(cview().get("stage", "")) == Series.STAGE_DECKS)).is_true()
+	# Assert 2: the host chooses a deck, the guest drafts
+	assert_bool(host.local_seat.last_view.has("starters")).is_true()
+	assert_bool(cview().has("draft")).is_true()
+	assert_bool(cview().has("starters")).is_false()
+	assert_array(cview()["deck_modes"]).is_equal(["starter", "draft"])
+	# Act 3: the host locks its deck in; it waits on the guest's draft (progress only)
+	host.local_seat.send({"t": "pick_starter", "index": 0})
+	assert_bool(await _wait(func(): return host.local_seat.last_view.has("opponent_draft"))).is_true()
+	assert_str(host.series.stage).is_equal(Series.STAGE_DECKS)
+	# Act 4: the guest drafts (the bot drafter plays the guest's seat through the network) and confirms
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var bot := BotDrafter.new(NetSession.CLIENT_SEAT, r)
+	for i in 120:
+		var cmd := bot.series_command(host.series)
+		if cmd.is_empty():
+			break
+		var step := int(host.series.draft[NetSession.CLIENT_SEAT].get("step", 0))
+		var ready_before := bool(host.series.deck_ready[NetSession.CLIENT_SEAT])
+		client.local_seat.send(cmd)
+		await _wait(func(): return int(host.series.draft[NetSession.CLIENT_SEAT].get("step", 0)) != step \
+			or bool(host.series.deck_ready[NetSession.CLIENT_SEAT]) != ready_before \
+			or bot.series_command(host.series) != cmd, 60)
+	# Assert 4: the game is under way for both
+	assert_bool(await _wait(func(): return host.series.stage == Series.STAGE_GAME)).is_true()
+	assert_bool(await _wait(func(): return String(cview().get("stage", "")) == Series.STAGE_GAME)).is_true()
+
+
+func test_a_guest_leaving_resets_the_open_seats_deck_mode() -> void:
+	await _lobby()
+	client.set_lobby_deck_mode("draft")
+	assert_bool(await _wait(func(): return host.guest_deck_mode == "draft")).is_true()
+	client.close()
+	assert_bool(await _wait(func(): return host.remote_peer == 0)).is_true()
+	assert_str(host.guest_deck_mode).is_equal("starter")
 
 
 func test_the_guest_leaving_frees_the_seat_and_regates_the_start() -> void:

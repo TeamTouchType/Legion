@@ -54,46 +54,34 @@ func test_pile_row_has_no_inspect_button_and_no_right_click_hint() -> void:
 	assert_str(row.tooltip_text).is_empty()
 
 
-## Design review #91: a pile row is a compact summary (name, Type, "ATK / DEF"). J3 (owner, 22 Oct):
-## its full details open on a click only (not on hover), and a second click closes them; hovering
-## still highlights the row.
-func test_pile_row_is_a_compact_summary_that_expands_on_click_only() -> void:
+## Design review #91: a pile row is a compact summary (name, Type, "ATK / DEF"). Owner, 10 Dec 2026 (replaces J3's
+## expand-on-click): a click selects the row but never expands it into the full details; hovering highlights it.
+func test_pile_row_is_a_compact_summary_that_never_expands() -> void:
 	var row := await _open_spent()
 	var uid := int(row.get_meta("uid"))
 	var summary := row.find_child("RowSummary", true, false) as Control
-	var more := row.find_child("RowDetails", true, false) as Control
 	assert_object(summary).is_not_null()
-	assert_bool(more.visible).is_false()
+	assert_object(row.find_child("RowDetails", true, false)).is_null()
 	assert_bool(row.find_children("*", "CardDetailsPanel", true, false).is_empty()).is_true()
 	var texts := summary.find_children("*", "Label", true, false).map(func(l): return String((l as Label).text))
 	assert_array(texts).contains(["/"])
-	# H6 (owner, 21 Oct): the row leads with the left input pane's small card face, not an art crop,
-	# and names the card's kind before it expands.
+	# H6 (owner, 21 Oct): the row leads with the left input pane's small card face, not an art crop.
 	assert_bool(summary.get_child(0) is CardWidget).is_true()
 	assert_object((summary.get_child(0) as CardWidget).custom_minimum_size).is_equal(GameDetails.PILE_CARD)
 	assert_object(summary.find_child("RowChips", true, false)).is_not_null()
-	# Hover: highlighted, not expanded.
+	# Hover: highlighted only.
 	var rest := _border(row)
 	row.mouse_entered.emit()
-	assert_bool(more.visible).is_false()
-	assert_bool(row.find_children("*", "CardDetailsPanel", true, false).is_empty()).is_true()
 	assert_bool(_border(row).is_equal_approx(rest)).is_false()
 	row.mouse_exited.emit()
 	assert_bool(_border(row).is_equal_approx(rest)).is_true()
-	# First click: expanded.
+	# A click selects the row; nothing opens under it.
 	_left_click(row)
 	await await_idle_frame()
 	row = gs.details.pile_row(uid)
-	more = row.find_child("RowDetails", true, false) as Control
-	assert_bool(more.visible).is_true()
-	assert_int(row.find_children("*", "CardDetailsPanel", true, false).size()).is_equal(1)
-	# Leaving the row keeps it open; a second click closes it.
-	row.mouse_exited.emit()
-	assert_bool(more.visible).is_true()
-	_left_click(row)
-	await await_idle_frame()
-	row = gs.details.pile_row(uid)
-	assert_bool((row.find_child("RowDetails", true, false) as Control).visible).is_false()
+	assert_int(gs.details.pile_selected()).is_equal(uid)
+	assert_object(row.find_child("RowDetails", true, false)).is_null()
+	assert_bool(row.find_children("*", "CardDetailsPanel", true, false).is_empty()).is_true()
 
 
 func _left_click(row: Control) -> void:

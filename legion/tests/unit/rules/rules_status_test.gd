@@ -72,9 +72,9 @@ func test_debilitate_suppresses_aura_but_keeps_earlier_instant_grant() -> void:
 	var cave := TB.unit(m, 0, 159, 0)         # Divine Serpent - Body: adjacent +6 DEF (2026-11-24; was Cave Dragon)
 	var friend := TB.unit(m, 0, TB.WATER, 1)
 	m.cards[friend]["mods"].append({"atk": 4, "def": 0, "until": "field", "src": "earlier instant"})
-	assert_int(m.def_of(friend)).is_equal(14)
+	assert_int(m.def_of(friend)).is_equal(12)
 	m.apply_status(cave, "debilitate", 1)
-	assert_int(m.def_of(friend)).is_equal(8)
+	assert_int(m.def_of(friend)).is_equal(6)
 	assert_int(m.atk_of(friend)).is_equal(12)
 
 

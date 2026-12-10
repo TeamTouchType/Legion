@@ -9,7 +9,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -33,7 +33,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 1
    }
@@ -47,7 +47,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -71,7 +71,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 2
    }
@@ -85,7 +85,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -109,7 +109,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 3
    }
@@ -123,7 +123,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -147,7 +147,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 4
    }
@@ -161,7 +161,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -185,7 +185,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 5
    }
@@ -199,7 +199,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -223,7 +223,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 6
    }
@@ -237,7 +237,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -261,7 +261,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 7
    }
@@ -275,7 +275,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -299,7 +299,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 8
    }
@@ -313,7 +313,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -337,7 +337,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 9
    }
@@ -351,7 +351,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -375,7 +375,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 10
    }
@@ -389,7 +389,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -413,7 +413,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 11
    }
@@ -427,7 +427,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -451,7 +451,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 12
    }
@@ -465,7 +465,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -489,7 +489,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 13
    }
@@ -503,7 +503,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -527,7 +527,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 14
    }
@@ -541,7 +541,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -565,7 +565,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 15
    }
@@ -579,7 +579,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -603,7 +603,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 16
    }
@@ -617,7 +617,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -641,7 +641,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 17
    }
@@ -655,7 +655,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -679,7 +679,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 18
    }
@@ -693,7 +693,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -717,7 +717,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 19
    }
@@ -731,7 +731,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -755,7 +755,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 20
    }
@@ -769,7 +769,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -793,7 +793,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 21
    }
@@ -807,7 +807,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -831,7 +831,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 22
    }
@@ -845,7 +845,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -869,7 +869,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 23
    }
@@ -883,7 +883,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -907,7 +907,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 24
    }
@@ -921,7 +921,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -945,7 +945,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 25
    }
@@ -959,7 +959,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -983,7 +983,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 26
    }
@@ -997,7 +997,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1021,7 +1021,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 27
    }
@@ -1035,7 +1035,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1059,7 +1059,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 28
    }
@@ -1073,7 +1073,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1097,7 +1097,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 29
    }
@@ -1111,7 +1111,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1135,7 +1135,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 30
    }
@@ -1149,7 +1149,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1173,7 +1173,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 31
    }
@@ -1187,7 +1187,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1211,7 +1211,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 32
    }
@@ -1225,7 +1225,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1249,7 +1249,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 33
    }
@@ -1263,7 +1263,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1287,7 +1287,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 34
    }
@@ -1301,7 +1301,7 @@
    "cost_kind": "ap",
    "cost": 1,
    "atk": 8,
-   "def": 8,
+   "def": 6,
    "keywords": [],
    "condition": "",
    "on_summon": "",
@@ -1325,7 +1325,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 35
    }
@@ -1367,7 +1367,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 36
    }
@@ -1409,7 +1409,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 37
    }
@@ -1451,7 +1451,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 38
    }
@@ -1492,7 +1492,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 39
    }
@@ -1536,7 +1536,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 40
    }
@@ -1580,7 +1580,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 41
    }
@@ -1624,7 +1624,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 42
    }
@@ -1668,7 +1668,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 43
    }
@@ -1708,7 +1708,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 44
    }
@@ -1750,7 +1750,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 45
    }
@@ -1791,7 +1791,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 46
    }
@@ -1834,7 +1834,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 47
    }
@@ -1874,7 +1874,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 48
    }
@@ -1914,7 +1914,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 49
    }
@@ -1956,7 +1956,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 50
    }
@@ -1997,7 +1997,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 51
    }
@@ -2042,7 +2042,7 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 52
    }
@@ -2082,7 +2082,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 53
    }
@@ -2122,7 +2122,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 54
    }
@@ -2162,7 +2162,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 55
    }
@@ -2206,7 +2206,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 56
    }
@@ -2244,7 +2244,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 57
    }
@@ -2284,7 +2284,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 58
    }
@@ -2326,7 +2326,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 59
    }
@@ -2370,7 +2370,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 60
    }
@@ -2413,7 +2413,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 61
    }
@@ -2454,7 +2454,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 62
    }
@@ -2494,7 +2494,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 63
    }
@@ -2534,7 +2534,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 64
    }
@@ -2577,7 +2577,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 65
    }
@@ -2620,7 +2620,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 66
    }
@@ -2661,7 +2661,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 67
    }
@@ -2704,7 +2704,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 68
    }
@@ -2748,7 +2748,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 69
    }
@@ -2792,7 +2792,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 70
    }
@@ -2834,7 +2834,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 71
    }
@@ -2874,7 +2874,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 72
    }
@@ -2912,7 +2912,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 73
    }
@@ -2952,7 +2952,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 74
    }
@@ -2993,7 +2993,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 75
    }
@@ -3036,7 +3036,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 76
    }
@@ -3081,7 +3081,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 77
    }
@@ -3121,7 +3121,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 78
    }
@@ -3163,7 +3163,7 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 79
    }
@@ -3206,7 +3206,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 80
    }
@@ -3251,7 +3251,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 81
    }
@@ -3293,7 +3293,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 82
    }
@@ -3333,7 +3333,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 83
    }
@@ -3378,7 +3378,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 84
    }
@@ -3421,7 +3421,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 85
    }
@@ -3459,7 +3459,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 86
    }
@@ -3499,7 +3499,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 87
    }
@@ -3541,7 +3541,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 88
    }
@@ -3582,7 +3582,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 89
    }
@@ -3623,7 +3623,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 90
    }
@@ -3666,7 +3666,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 91
    }
@@ -3710,7 +3710,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 92
    }
@@ -3755,7 +3755,7 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 93
    }
@@ -3798,7 +3798,7 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 94
    }
@@ -3838,7 +3838,7 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 95
    }
@@ -3879,7 +3879,7 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 96
    }
@@ -3920,7 +3920,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 97
    }
@@ -3960,7 +3960,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 98
    }
@@ -4002,7 +4002,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 99
    }
@@ -4042,7 +4042,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 100
    }
@@ -4083,7 +4083,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 101
    }
@@ -4125,7 +4125,7 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 102
    }
@@ -4166,7 +4166,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 103
    }
@@ -4207,7 +4207,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 104
    }
@@ -4250,7 +4250,7 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 105
    }
@@ -4293,7 +4293,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 106
    }
@@ -4333,7 +4333,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 107
    }
@@ -4373,7 +4373,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 108
    }
@@ -4413,7 +4413,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 109
    }
@@ -4453,7 +4453,7 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 110
    }
@@ -4494,9 +4494,52 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
     "index": 111
+   }
+  },
+  {
+   "id": 252,
+   "name": "Crush",
+   "category": "spell",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": 0,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "",
+   "on_summon": "Your opponent's Unit with 20 ATK or more loses -4 ATK.",
+   "on_field": "",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "",
+   "on_destruction": "",
+   "material": "",
+   "statuses": [],
+   "tags": [
+    "Revive"
+   ],
+   "transform": "",
+   "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
+   "disabled": false,
+   "description": "Your opponent's Unit with 20 ATK or more loses -4 ATK.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
+    "sheet": "main deck",
+    "index": 112,
+    "raw": {
+     "On Activation": "Your opponent's Unit with 20 ATK or more loses - 4 ATK."
+    }
    }
   },
   {
@@ -4511,12 +4554,12 @@
    "def": null,
    "keywords": [],
    "condition": "",
-   "on_summon": "Gain +2 AP. At the start of your next turn: you take -10 HP Damage, lose -2 AP and cannot enter Battle Phase this turn.",
+   "on_summon": "Gain +2 AP. At the start of your next turn: you lose -2 AP and cannot enter Battle Phase this turn.",
    "on_field": "",
    "start_turn": "",
    "once_per_turn": "",
    "ongoing": "",
-   "on_destruction": "",
+   "on_destruction": "If this Spell leaves the Field: you take -10 HP Damage.",
    "material": "",
    "statuses": [],
    "tags": [
@@ -4527,16 +4570,16 @@
    "transform_options": [],
    "transforms_from": null,
    "disabled": false,
-   "description": "Gain +2 AP. At the start of your next turn: you take -10 HP Damage, lose -2 AP and cannot enter Battle Phase this turn.",
+   "description": "Gain +2 AP. At the start of your next turn: you lose -2 AP and cannot enter Battle Phase this turn. On Leave: If this Spell leaves the Field: you take -10 HP Damage.",
    "art": {
     "image": "",
     "card_img": "",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 112
+    "index": 113
    }
   },
   {
@@ -4551,7 +4594,7 @@
    "def": null,
    "keywords": [],
    "condition": "",
-   "on_summon": "Move one of your Powers from the Field to Hand, then your cards cost -1 AP until the end of this turn.",
+   "on_summon": "Your cards cost -1 AP until the end of this turn.",
    "on_field": "",
    "start_turn": "",
    "once_per_turn": "",
@@ -4567,16 +4610,16 @@
    "transform_options": [],
    "transforms_from": null,
    "disabled": false,
-   "description": "Move one of your Powers from the Field to Hand, then your cards cost -1 AP until the end of this turn.",
+   "description": "Your cards cost -1 AP until the end of this turn.",
    "art": {
     "image": "",
     "card_img": "",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 113
+    "index": 114
    }
   },
   {
@@ -4612,9 +4655,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 114
+    "index": 115
    }
   },
   {
@@ -4654,9 +4697,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 115
+    "index": 116
    }
   },
   {
@@ -4694,9 +4737,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 116
+    "index": 117
    }
   },
   {
@@ -4734,9 +4777,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 117
+    "index": 118
    }
   },
   {
@@ -4776,9 +4819,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 118
+    "index": 119
    }
   },
   {
@@ -4816,9 +4859,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 119
+    "index": 120
    }
   },
   {
@@ -4854,9 +4897,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 120
+    "index": 121
    }
   },
   {
@@ -4892,9 +4935,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 121
+    "index": 122
    }
   },
   {
@@ -4932,9 +4975,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 122
+    "index": 123
    }
   },
   {
@@ -4972,9 +5015,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 123
+    "index": 124
    }
   },
   {
@@ -5013,9 +5056,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 124
+    "index": 125
    }
   },
   {
@@ -5051,9 +5094,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 125
+    "index": 126
    }
   },
   {
@@ -5089,9 +5132,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 126
+    "index": 127
    }
   },
   {
@@ -5129,9 +5172,52 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 127
+    "index": 128
+   }
+  },
+  {
+   "id": 251,
+   "name": "Impale",
+   "category": "spell",
+   "race": "",
+   "type": "",
+   "cost_kind": "ap",
+   "cost": 1,
+   "atk": null,
+   "def": null,
+   "keywords": [],
+   "condition": "",
+   "on_summon": "Your opponent's Unit loses -8 ATK/DEF.",
+   "on_field": "",
+   "start_turn": "",
+   "once_per_turn": "",
+   "ongoing": "",
+   "on_destruction": "",
+   "material": "",
+   "statuses": [],
+   "tags": [
+    "Revive"
+   ],
+   "transform": "",
+   "transforms_into": null,
+   "transform_options": [],
+   "transforms_from": null,
+   "disabled": false,
+   "description": "Your opponent's Unit loses -8 ATK/DEF.",
+   "art": {
+    "image": "",
+    "card_img": "",
+    "type_icon": ""
+   },
+   "source": {
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
+    "sheet": "main deck",
+    "index": 129,
+    "raw": {
+     "On Activation": "Your opponent's Unit loses - 8 ATK/DEF."
+    }
    }
   },
   {
@@ -5169,9 +5255,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 128
+    "index": 130
    }
   },
   {
@@ -5209,9 +5295,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 129
+    "index": 131
    }
   },
   {
@@ -5247,9 +5333,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 130
+    "index": 132
    }
   },
   {
@@ -5264,7 +5350,7 @@
    "def": null,
    "keywords": [],
    "condition": "",
-   "on_summon": "Summon as many Basic Units as possible from Hand and Draw.",
+   "on_summon": "Summon as many Basic Units as possible from Hand and Draw in Attack Stance.",
    "on_field": "",
    "start_turn": "",
    "once_per_turn": "",
@@ -5280,16 +5366,19 @@
    "transform_options": [],
    "transforms_from": null,
    "disabled": false,
-   "description": "Summon as many Basic Units as possible from Hand and Draw.",
+   "description": "Summon as many Basic Units as possible from Hand and Draw in Attack Stance.",
    "art": {
     "image": "42.png",
     "card_img": "100.png",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 131
+    "index": 133,
+    "raw": {
+     "On Activation": "Summon as many Basic Units as possible from Hand and Draw."
+    }
    }
   },
   {
@@ -5327,9 +5416,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 132
+    "index": 134
    }
   },
   {
@@ -5367,9 +5456,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 133
+    "index": 135
    }
   },
   {
@@ -5407,9 +5496,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 134
+    "index": 136
    }
   },
   {
@@ -5448,9 +5537,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 135
+    "index": 137
    }
   },
   {
@@ -5486,9 +5575,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 136
+    "index": 138
    }
   },
   {
@@ -5529,9 +5618,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 137
+    "index": 139
    }
   },
   {
@@ -5567,9 +5656,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 138
+    "index": 140
    }
   },
   {
@@ -5608,9 +5697,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 139
+    "index": 141
    }
   },
   {
@@ -5648,9 +5737,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 140
+    "index": 142
    }
   },
   {
@@ -5688,9 +5777,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 141
+    "index": 143
    }
   },
   {
@@ -5731,9 +5820,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 142
+    "index": 144
    }
   },
   {
@@ -5771,9 +5860,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 143
+    "index": 145
    }
   },
   {
@@ -5809,9 +5898,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 144
+    "index": 146
    }
   },
   {
@@ -5851,9 +5940,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 145
+    "index": 147
    }
   },
   {
@@ -5893,9 +5982,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 146
+    "index": 148
    }
   },
   {
@@ -5933,9 +6022,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 147
+    "index": 149
    }
   },
   {
@@ -5973,9 +6062,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 148
+    "index": 150
    }
   },
   {
@@ -6013,9 +6102,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 149
+    "index": 151
    }
   },
   {
@@ -6054,9 +6143,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 150
+    "index": 152
    }
   },
   {
@@ -6095,9 +6184,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 151
+    "index": 153
    }
   },
   {
@@ -6136,9 +6225,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 152
+    "index": 154
    }
   },
   {
@@ -6174,9 +6263,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 153
+    "index": 155
    }
   },
   {
@@ -6215,9 +6304,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 154
+    "index": 156
    }
   },
   {
@@ -6253,9 +6342,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 155
+    "index": 157
    }
   },
   {
@@ -6296,9 +6385,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 156
+    "index": 158
    }
   },
   {
@@ -6336,9 +6425,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 157
+    "index": 159
    }
   },
   {
@@ -6376,9 +6465,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 158
+    "index": 160
    }
   },
   {
@@ -6416,9 +6505,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 159
+    "index": 161
    }
   },
   {
@@ -6454,9 +6543,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 160
+    "index": 162
    }
   },
   {
@@ -6497,9 +6586,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 161
+    "index": 163
    }
   },
   {
@@ -6537,9 +6626,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 162
+    "index": 164
    }
   },
   {
@@ -6578,9 +6667,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 163
+    "index": 165
    }
   },
   {
@@ -6618,9 +6707,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 164
+    "index": 166
    }
   },
   {
@@ -6664,9 +6753,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 165
+    "index": 167
    }
   },
   {
@@ -6704,9 +6793,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 166
+    "index": 168
    }
   },
   {
@@ -6745,9 +6834,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 167
+    "index": 169
    }
   },
   {
@@ -6787,9 +6876,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 168
+    "index": 170
    }
   },
   {
@@ -6828,9 +6917,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 169
+    "index": 171
    }
   },
   {
@@ -6869,9 +6958,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 170
+    "index": 172
    }
   },
   {
@@ -6885,12 +6974,12 @@
    "atk": null,
    "def": null,
    "keywords": [],
-   "condition": "You can only activate this Power if your Deck does not contain a 0 Cost card.",
+   "condition": "",
    "on_summon": "",
-   "on_field": "Your Base AP increases by +1 AP.",
+   "on_field": "Your Base AP increases by +1 AP. You cannot play 0 Cost cards.",
    "start_turn": "",
    "once_per_turn": "",
-   "ongoing": "Your Base AP increases by +1 AP.",
+   "ongoing": "Your Base AP increases by +1 AP. You cannot play 0 Cost cards.",
    "on_destruction": "",
    "material": "",
    "statuses": [],
@@ -6900,16 +6989,16 @@
    "transform_options": [],
    "transforms_from": null,
    "disabled": false,
-   "description": "You can only activate this Power if your Deck does not contain a 0 Cost card. Your Base AP increases by +1 AP.",
+   "description": "Your Base AP increases by +1 AP. You cannot play 0 Cost cards.",
    "art": {
     "image": "149.png",
     "card_img": "140.png",
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 171
+    "index": 173
    }
   },
   {
@@ -6947,9 +7036,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 172
+    "index": 174
    }
   },
   {
@@ -6987,9 +7076,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 173
+    "index": 175
    }
   },
   {
@@ -7025,9 +7114,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 174
+    "index": 176
    }
   },
   {
@@ -7063,9 +7152,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 175
+    "index": 177
    }
   },
   {
@@ -7103,9 +7192,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 176
+    "index": 178
    }
   },
   {
@@ -7149,9 +7238,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 177,
+    "index": 179,
     "raw": {
      "condition": "You can only activate this Power if you do not have 'Domain Tesseract - Type' or one of its versions."
     }
@@ -7190,9 +7279,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 178,
+    "index": 180,
     "raw": {
      "T to": "",
      "cost": ""
@@ -7235,9 +7324,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 179,
+    "index": 181,
     "raw": {
      "[On Field] Start of turn": "Your opponent takes -6 HP Damage, then Heal +6 HP.",
      "cost": ""
@@ -7279,9 +7368,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 180,
+    "index": 182,
     "raw": {
      "cost": ""
     }
@@ -7322,9 +7411,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 181,
+    "index": 183,
     "raw": {
      "cost": ""
     }
@@ -7365,9 +7454,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 182,
+    "index": 184,
     "raw": {
      "[On Field] Start of turn": "You can move a card from Draw or Spent to the top of Draw.",
      "cost": ""
@@ -7409,9 +7498,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 183,
+    "index": 185,
     "raw": {
      "cost": ""
     }
@@ -7452,9 +7541,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 184,
+    "index": 186,
     "raw": {
      "cost": ""
     }
@@ -7500,9 +7589,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 185,
+    "index": 187,
     "raw": {
      "condition": "You can only activate this Power if you do not have 'Domain Tesseract - Race' or one of its versions."
     }
@@ -7541,9 +7630,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 186,
+    "index": 188,
     "raw": {
      "cost": ""
     }
@@ -7582,9 +7671,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 187,
+    "index": 189,
     "raw": {
      "cost": ""
     }
@@ -7623,9 +7712,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 188,
+    "index": 190,
     "raw": {
      "cost": ""
     }
@@ -7664,9 +7753,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 189,
+    "index": 191,
     "raw": {
      "cost": ""
     }
@@ -7705,9 +7794,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 190,
+    "index": 192,
     "raw": {
      "cost": ""
     }
@@ -7748,9 +7837,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 191,
+    "index": 193,
     "raw": {
      "cost": ""
     }
@@ -7792,9 +7881,9 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 192
+    "index": 194
    }
   },
   {
@@ -7834,9 +7923,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 193
+    "index": 195
    }
   },
   {
@@ -7880,9 +7969,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 194
+    "index": 196
    }
   },
   {
@@ -7922,9 +8011,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 195
+    "index": 197
    }
   },
   {
@@ -7962,9 +8051,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 196
+    "index": 198
    }
   },
   {
@@ -8008,9 +8097,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 197
+    "index": 199
    }
   },
   {
@@ -8048,9 +8137,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 198
+    "index": 200
    }
   },
   {
@@ -8086,9 +8175,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 199
+    "index": 201
    }
   },
   {
@@ -8126,9 +8215,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 200
+    "index": 202
    }
   },
   {
@@ -8169,9 +8258,9 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 201
+    "index": 203
    }
   },
   {
@@ -8209,9 +8298,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 202
+    "index": 204
    }
   },
   {
@@ -8249,9 +8338,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 203
+    "index": 205
    }
   },
   {
@@ -8293,9 +8382,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 204
+    "index": 206
    }
   },
   {
@@ -8337,9 +8426,9 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 205
+    "index": 207
    }
   },
   {
@@ -8380,9 +8469,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 206
+    "index": 208
    }
   },
   {
@@ -8420,9 +8509,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 207
+    "index": 209
    }
   },
   {
@@ -8461,9 +8550,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 208
+    "index": 210
    }
   },
   {
@@ -8503,9 +8592,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 209
+    "index": 211
    }
   },
   {
@@ -8547,9 +8636,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 210
+    "index": 212
    }
   },
   {
@@ -8585,9 +8674,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 211
+    "index": 213
    }
   },
   {
@@ -8625,9 +8714,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 212
+    "index": 214
    }
   },
   {
@@ -8665,9 +8754,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 213,
+    "index": 215,
     "raw": {
      "Tribute Materials": "1",
      "cost": ""
@@ -8710,9 +8799,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 214,
+    "index": 216,
     "raw": {
      "Tribute Materials": "1",
      "cost": ""
@@ -8756,9 +8845,9 @@
     "type_icon": "Card/types/light.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 215,
+    "index": 217,
     "raw": {
      "Tribute Materials": "1",
      "cost": ""
@@ -8802,9 +8891,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 216,
+    "index": 218,
     "raw": {
      "Tribute Materials": "1",
      "cost": ""
@@ -8852,9 +8941,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 217,
+    "index": 219,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -8900,9 +8989,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 218,
+    "index": 220,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -8947,9 +9036,9 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 219,
+    "index": 221,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -8992,9 +9081,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 220,
+    "index": 222,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -9036,9 +9125,9 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 221,
+    "index": 223,
     "raw": {
      "Tribute Materials": "2",
      "cost": ""
@@ -9084,9 +9173,9 @@
     "type_icon": "Card/types/dark.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 222,
+    "index": 224,
     "raw": {
      "Tribute Materials": "3",
      "cost": ""
@@ -9129,9 +9218,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 223,
+    "index": 225,
     "raw": {
      "Tribute Materials": "3",
      "cost": ""
@@ -9176,9 +9265,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 224,
+    "index": 226,
     "raw": {
      "Tribute Materials": "3",
      "cost": ""
@@ -9220,9 +9309,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 225,
+    "index": 227,
     "raw": {
      "Tribute Materials": "3",
      "cost": ""
@@ -9266,9 +9355,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 226,
+    "index": 228,
     "raw": {
      "Tribute Materials": "4",
      "cost": ""
@@ -9313,9 +9402,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 227,
+    "index": 229,
     "raw": {
      "Tribute Materials": "4",
      "cost": ""
@@ -9361,9 +9450,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 228,
+    "index": 230,
     "raw": {
      "Tribute Materials": "?",
      "cost": ""
@@ -9403,9 +9492,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 229,
+    "index": 231,
     "raw": {
      "Tribute Materials": "1",
      "condition": "",
@@ -9451,9 +9540,9 @@
     "type_icon": "Card/types/earth.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 230,
+    "index": 232,
     "raw": {
      "Tribute Materials": "1",
      "condition": "",
@@ -9497,9 +9586,9 @@
     "type_icon": "Card/types/physical.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 231,
+    "index": 233,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -9543,9 +9632,9 @@
     "type_icon": "Card/types/lightning.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 232,
+    "index": 234,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -9590,9 +9679,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 233,
+    "index": 235,
     "raw": {
      "Tribute Materials": "3",
      "condition": "",
@@ -9643,9 +9732,9 @@
     "type_icon": "Card/types/fire.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 234,
+    "index": 236,
     "raw": {
      "Tribute Materials": "3",
      "condition": "",
@@ -9693,9 +9782,9 @@
     "type_icon": "Card/types/water.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 235,
+    "index": 237,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -9740,9 +9829,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 236
+    "index": 238
    }
   },
   {
@@ -9784,9 +9873,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 237,
+    "index": 239,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -9833,9 +9922,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 238
+    "index": 240
    }
   },
   {
@@ -9877,9 +9966,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 239,
+    "index": 241,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -9925,9 +10014,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 240
+    "index": 242
    }
   },
   {
@@ -9968,9 +10057,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 241,
+    "index": 243,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -10015,9 +10104,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 242
+    "index": 244
    }
   },
   {
@@ -10059,9 +10148,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 243,
+    "index": 245,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -10105,9 +10194,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 244
+    "index": 246
    }
   },
   {
@@ -10148,9 +10237,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 245,
+    "index": 247,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -10198,9 +10287,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 246
+    "index": 248
    }
   },
   {
@@ -10242,9 +10331,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "extra deck",
-    "index": 247,
+    "index": 249,
     "raw": {
      "Tribute Materials": "2",
      "condition": "",
@@ -10289,9 +10378,9 @@
     "type_icon": "Card/types/unknown.png"
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 248
+    "index": 250
    }
   },
   {
@@ -10327,9 +10416,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 249
+    "index": 251
    }
   },
   {
@@ -10367,9 +10456,9 @@
     "type_icon": ""
    },
    "source": {
-    "file": "RLDB Master - Card Database (2026-12-09b).csv",
+    "file": "RLDB Master - Card Database (2026-12-10).csv",
     "sheet": "main deck",
-    "index": 250
+    "index": 252
    }
   }
  ],

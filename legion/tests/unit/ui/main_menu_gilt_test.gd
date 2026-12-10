@@ -217,17 +217,21 @@ func test_page_panel_close_goes_up_one_page() -> void:
 	assert_str(mm.page).is_equal("online")
 
 
-func test_banner_footers_carry_real_data() -> void:
-	# Owner Q3: friends online / hosting from Steam. G1 (7 Dec 2026): no bot record, so Versus Bot has none.
-	assert_str(MainMenu.friends_line(0, "online")).is_equal("No friends online")
-	assert_str(MainMenu.friends_line(1, "hosting")).is_equal("1 friend hosting")
-	assert_str(MainMenu.friends_line(3, "online")).is_equal("3 friends online")
+func test_banners_have_no_footer_and_carry_the_owners_lines() -> void:
+	# Owner, 10 Dec 2026: the small text at the bottom of each pennant is gone; the line under the image is the owner's.
 	SteamBridge.fake_friends = _friends()
 	var mm := _menu()
-	assert_str(mm.banner_footer("online")).is_equal("3 friends online")
-	assert_str(mm.banner_footer("host")).is_equal("3 friends online")
-	assert_str(mm.banner_footer("join")).is_equal("1 friend hosting")
-	assert_str(mm.banner_footer("bot")).is_equal("")
+	var want := {"tutorial": "Learn the game", "solo": "Play the bot", "online": "Play your friends",
+		"campaign": "Begin the adventure", "bot": "Sharpen your skills", "host": "Setup a series",
+		"join": "Join a friends lobby"}
+	for page in ["@play", "@solo", "@online"]:
+		mm.pick(page)
+		assert_int(mm.banners.size()).override_failure_message(page).is_greater(1)
+		for n in mm.banners:
+			var b := mm.banners[n] as GiltBanner
+			assert_str(b.footer).override_failure_message(n).is_empty()
+			assert_str(b.description).override_failure_message(n).is_equal(want[n])
+	assert_bool(mm.has_method("banner_footer")).is_false()
 	assert_bool(mm.has_method("bot_record")).is_false()
 
 
@@ -385,16 +389,17 @@ func test_open_seat_invites_and_stays_on_the_host_screen() -> void:
 # ---------------------------------------------------------------- the lobby (owner, 6 Dec 2026)
 
 ## A host lobby state as NetSession.lobby_state() gives it.
-static func _host_state(joined: bool, ready: bool) -> Dictionary:
-	return {"role": "host", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "host_name": "Fergus",
+static func _host_state(joined: bool, ready: bool, guest_mode: String = "starter") -> Dictionary:
+	return {"role": "host", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "deck_modes": ["starter", guest_mode], "host_name": "Fergus",
 		"guest_name": "Mira" if joined else "", "guest_joined": joined, "guest_ready": joined and ready,
 		"can_start": joined and ready, "connected": true, "closed": false, "spectator": false,
 		"host_avatar": null, "guest_avatar": null}
 
 
 ## A guest lobby state; `connected` false before the host's lobby view arrived.
-static func _guest_state(connected: bool, best_of: int, deck_mode: String, ready: bool) -> Dictionary:
+static func _guest_state(connected: bool, best_of: int, deck_mode: String, ready: bool, guest_mode: String = "starter") -> Dictionary:
 	return {"role": "guest", "in_lobby": connected, "best_of": best_of, "deck_mode": deck_mode,
+		"deck_modes": [deck_mode, guest_mode] if connected else [],
 		"host_name": "Mira", "guest_name": "Fergus", "guest_joined": connected, "guest_ready": ready,
 		"can_start": false, "connected": connected, "closed": false, "spectator": false,
 		"host_avatar": null, "guest_avatar": null}
@@ -468,7 +473,7 @@ func test_host_screen_without_steam_disables_the_seat_and_the_button() -> void:
 	assert_bool((mm.page_view.find_child("Start", true, false) as GiltButton).disabled).is_true()
 
 
-func test_guest_screen_shows_the_hosts_settings_read_only_and_follows_them() -> void:
+func test_guest_screen_shows_the_hosts_best_of_read_only_and_keeps_its_own_deck_choice() -> void:
 	# Arrange
 	var mm := _menu()
 	var opened := [0]
@@ -487,28 +492,84 @@ func test_guest_screen_shows_the_hosts_settings_read_only_and_follows_them() -> 
 	var host_seat := mm.page_view.find_child("HostSeat", true, false) as GiltSeat
 	assert_str(host_seat.sub).is_equal("Connecting…")
 	assert_object(mm.page_view.find_child("OpenSeat", true, false)).is_null()
-	# Act 2: the host's lobby: Best of 7, Draft
+	var dm := mm.page_view.find_child("DeckMode", true, false) as DeckModePicker
+	for t in dm.buttons:
+		assert_bool(t.disabled).is_true()   # nothing to choose for until the host's lobby arrives
+	# Act 2: the host's lobby: Best of 7, the host drafts
 	mm.set_lobby(_guest_state(true, 7, "draft", false))
 	var bo := mm.page_view.find_child("SeriesLength", true, false) as GiltSegments
-	var dm := mm.page_view.find_child("DeckMode", true, false) as DeckModePicker
-	# Assert 2: shown, locked (nothing takes clicks), the host seated, Ready up enabled
+	# Assert 2: Best of shown and locked (nothing takes clicks); Decks is the guest's own (owner, 10 Dec 2026):
+	# their choice, live; the host seated with the host's draft pictured; Ready up enabled
 	assert_int(bo.selected).is_equal(SessionOptions.BEST_OF_CHOICES.find(7))
-	assert_int(dm.selected).is_equal(1)
 	for i in bo.buttons.size():
 		assert_int(bo.buttons[i].mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 		assert_bool(bo.buttons[i].disabled).is_equal(i != bo.selected)
+	assert_int(dm.selected).is_equal(0)
 	for t in dm.buttons:
-		assert_int(t.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
-		assert_bool(t.disabled).is_true()
+		assert_int(t.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
+		assert_bool(t.disabled).is_false()
 	assert_str(host_seat.title).is_equal("Mira")
 	assert_bool(host_seat.open).is_false()
+	assert_str(host_seat.deck_art).is_equal("draft")
 	assert_bool(ready_btn.disabled).is_false()
 	# Act 3: the host changes to Best of 3, Custom decks
 	mm.set_lobby(_guest_state(true, 3, "starter", false))
-	# Assert 3: followed; the guest's own options were never touched
+	# Assert 3: Best of followed; the guest's own deck choice and options were never touched
 	assert_int(bo.selected).is_equal(SessionOptions.BEST_OF_CHOICES.find(3))
 	assert_int(dm.selected).is_equal(0)
+	assert_str(host_seat.deck_art).is_equal("stack")
 	assert_int(options_changed[0]).is_equal(0)
+
+
+func test_guest_picks_their_own_deck_mode_until_ready() -> void:
+	# Arrange
+	var opts := SessionOptions.new()
+	var mm: MainMenu = auto_free(MainMenu.new(opts))
+	add_child(mm)
+	var options_changed := [0]
+	mm.series_options_changed.connect(func(): options_changed[0] += 1)
+	mm.open_guest_lobby()
+	mm.set_lobby(_guest_state(true, 3, "starter", false))
+	var dm := mm.page_view.find_child("DeckMode", true, false) as DeckModePicker
+	var you := mm.page_view.find_child("YouSeat", true, false) as GiltSeat
+	assert_str(you.deck_art).is_equal("stack")
+	# Act 1: the guest picks Draft
+	dm.buttons[1].pressed.emit()
+	# Assert 1: their option (Main sends it to the host), their seat pictures it at once
+	assert_str(String(opts.series["deck_mode"])).is_equal("draft")
+	assert_int(options_changed[0]).is_equal(1)
+	assert_str(you.deck_art).is_equal("draft")
+	# Act 2: the host's echo, then they ready up
+	mm.set_lobby(_guest_state(true, 3, "starter", false, "draft"))
+	assert_str(you.deck_art).is_equal("draft")
+	mm.set_lobby(_guest_state(true, 3, "starter", true, "draft"))
+	# Assert 2: locked while ready, the choice still lit
+	for t in dm.buttons:
+		assert_bool(t.disabled).is_true()
+		assert_int(t.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+	assert_bool(dm.buttons[1].chosen).is_true()
+	assert_object(mm.page_view.find_child("Field_Yourdeck", true, false)).is_not_null()
+
+
+func test_host_lobby_seats_picture_each_players_own_deck_choice() -> void:
+	# Arrange
+	var mm := _menu()
+	mm.pick("@host")
+	var host_seat := mm.page_view.find_child("YouSeat", true, false) as GiltSeat
+	var seat := mm.page_view.find_child("OpenSeat", true, false) as GiltSeat
+	# Assert 1: the host's own choice; the open seat none
+	assert_str(host_seat.deck_art).is_equal("stack")
+	assert_str(seat.deck_art).is_empty()
+	# Act 2: a guest who drafts joins
+	mm.set_lobby(_host_state(true, false, "draft"))
+	# Assert 2
+	assert_str(seat.deck_art).is_equal("draft")
+	# Act 3: the host switches to Draft
+	(mm.page_view.find_child("DeckMode", true, false) as DeckModePicker).buttons[1].pressed.emit()
+	assert_str(host_seat.deck_art).is_equal("draft")
+	# Act 4: the guest leaves
+	mm.set_lobby(_host_state(false, false))
+	assert_str(seat.deck_art).is_empty()
 
 
 func test_guest_ready_up_toggles_and_marks_their_seat() -> void:

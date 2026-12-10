@@ -69,22 +69,21 @@ func test_j5_scroll_cue_overlays_the_bottom_of_the_details() -> void:
 	assert_float(r.end.x).is_less_equal(_rect(bar).position.x + 0.5)
 
 
-func test_j3_draft_rows_open_and_close_on_click() -> void:
-	# Arrange: a read-only draft list row (no selection there, so the click itself opens it)
+## Owner, 10 Dec 2026 (replaces J3's open-on-click): a click no longer expands a row; the hovered card is enough.
+func test_draft_rows_do_not_expand_on_click() -> void:
+	# Arrange: a read-only draft list row
 	gs.details.pile_zone = GameDetails.DRAFT_ZONE
 	var c: Dictionary = gs.pv(gs.me())["hand"][0]
 	var row: Control = auto_free(gs.details._pile_row(c))
 	add_child(row)
-	var more := row.find_child("RowDetails", true, false) as Control
-	# Act / Assert: hovering does not open it, a click does, a second click closes it
+	# Act: hover, then click it twice
 	row.mouse_entered.emit()
-	assert_bool(more.visible).is_false()
 	_left_click(row)
-	assert_bool(more.visible).is_true()
+	_left_click(row)
+	# Assert: no expandable details at all
+	assert_object(row.find_child("RowDetails", true, false)).is_null()
+	assert_bool(row.find_children("*", "CardDetailsPanel", true, false).is_empty()).is_true()
 	row.mouse_exited.emit()
-	assert_bool(more.visible).is_true()
-	_left_click(row)
-	assert_bool(more.visible).is_false()
 	gs.details.pile_zone = ""
 
 

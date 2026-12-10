@@ -307,7 +307,7 @@ const GILT_STAT_PX := 18
 const GILT_STAT_PAD := Vector2i(8, 4)
 
 
-## The Gilt identity tags of card view `c`: category, cost when `with_cost` (gem icon; a changed cost reads in
+## The Gilt identity tags of card view `c`: category (its category icon), cost when `with_cost` (gem icon; a changed cost reads in
 ## red / green with its base; off where the Cost box shows the cost), and for a unit its Race (race icon) and
 ## Type (type icon, type colour).
 func gilt_tags(c: Dictionary, with_cost: bool = true) -> HFlowContainer:
@@ -316,8 +316,11 @@ func gilt_tags(c: Dictionary, with_cost: bool = true) -> HFlowContainer:
 	f.add_theme_constant_override("v_separation", 5)
 	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cat := String(c.get("category", "unit"))
-	f.add_child(_gilt_tag(GiltCardFace.category_word(c).capitalize(), "", Gilt.category_color(cat)))
+	var cat := String(c.get("category", "unit")) if c.get("category") != null else "unit"
+	# Owner, 10 Dec 2026: the category tag carries the category's own icon, as in the Card Details modal (CardInfo._tags).
+	var cat_tag := _gilt_tag(GiltCardFace.category_word(c).capitalize(), "", Gilt.category_color(cat), CardIcons.category(cat))
+	cat_tag.name = "CategoryTag"
+	f.add_child(cat_tag)
 	var kind := String(c.get("cost_kind", "ap"))
 	if kind != "fusion" and with_cost:
 		var cost = c.get("cost")

@@ -74,7 +74,7 @@ func test_segmented_choice_emits_the_pressed_index() -> void:
 	assert_array(got).contains_exactly([1])
 
 
-func test_stance_answers_are_ember_and_steel() -> void:
+func test_stance_answers_use_the_cards_grey_and_gold_badges() -> void:
 	var atk: Button = auto_free(GamePromptBanner.stance_button("Attack stance", "Attack stance"))
 	var def: Button = auto_free(GamePromptBanner.stance_button("Defense stance", "Defense stance"))
 	# Gilt field (owner 5 Dec 2026): both are Gilt secondary boxes told apart by their glyph (sword / shield).
@@ -83,6 +83,9 @@ func test_stance_answers_are_ember_and_steel() -> void:
 	assert_bool((atk.get_child(0) as GamePromptBanner.StanceGlyph).defense).is_false()
 	assert_bool((def.get_child(0) as GamePromptBanner.StanceGlyph).defense).is_true()
 	assert_float(atk.custom_minimum_size.y).is_equal(GamePromptBanner.STANCE_H)
+	# Owner 10 Dec 2026: "not blue/red, just yellow/grey like on the card": the card face's own badge textures.
+	assert_object((atk.get_child(0) as GamePromptBanner.StanceGlyph).badge()).is_same(Gilt.part("atk_badge"))
+	assert_object((def.get_child(0) as GamePromptBanner.StanceGlyph).badge()).is_same(Gilt.part("def_badge"))
 
 
 func test_text_link_underlines_only_on_hover() -> void:

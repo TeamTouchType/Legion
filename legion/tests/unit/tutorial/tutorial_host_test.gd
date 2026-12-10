@@ -99,7 +99,7 @@ func test_spells_and_traps_lesson_outcome() -> void:
 	var h := _host(3)
 	_play_all(h)
 	var m := h.game()
-	assert_int(m.players[RIVAL]["hp"]).is_equal(46)          # Magic Cylinder 8, failed attack 6
+	assert_int(m.players[RIVAL]["hp"]).is_equal(48)          # Magic Cylinder 8, failed attack 4 (Basic DEF 6 since 10 Dec)
 	assert_str(m.cards[h.keys["p_cyl"]]["zone"]).is_equal("spent")
 	assert_str(m.cards[h.keys["p_warrior"]]["zone"]).is_equal("unit")
 	assert_int(m.cards[h.keys["p_warrior"]]["runes"]).is_equal(1)

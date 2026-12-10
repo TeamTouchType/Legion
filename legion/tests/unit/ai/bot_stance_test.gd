@@ -52,11 +52,13 @@ func test_defense_is_chosen_when_attack_would_only_expose_the_unit() -> void:
 
 func test_a_defending_guard_is_not_flipped_into_a_beatable_attack() -> void:
 	var m := _setup()
-	TB.unit(m, 1, TB.WATER, 0, "def", 8, 20)              # guard in the front row ...
-	TB.unit(m, 1, TB.WATER, 3, "def", 8, 8)               # ... protecting this back-row unit
+	var g := TB.unit(m, 1, TB.WATER, 0, "def", 8, 20)              # guard in the front row ...
+	TB.unit(m, 1, TB.WATER, 3, "def", 8, 8)                         # ... protecting this back-row unit
 	TB.unit(m, 0, TB.WATER, 0, "atk", 15, 15)
 	var cmd := BotBrain.new(1, 6).decide(m)
-	assert_str(String(cmd.get("t", ""))).is_not_equal("stance")
+	# The guard is the unit the 15 ATK attacker would beat in Attack stance. 10 Dec 2026: with the new card pool the
+	# deep planner's near-tie (-3.5 / -4.1) flips the Protected back-row unit instead, which no attack can reach.
+	assert_bool(String(cmd.get("t", "")) == "stance" and int(cmd.get("uid", -1)) == g).is_false()
 
 
 func test_score_breakdown_is_explained_and_bounded() -> void:

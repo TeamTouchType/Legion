@@ -117,7 +117,8 @@ func test_duplicate_appends_a_copy_with_its_upgrades_for_200_gold() -> void:
 	assert_int(int(s.decks[0][-1])).is_equal(KRAKESHIN)
 	assert_array(s.deck_upgrades[0][-1]).is_equal(["economy"])
 	assert_array(s.deck_upgrades[0][5]).is_equal(["economy"])
-	assert_str(String(s.rewards[0]["taken"][-1])).is_equal("Duplicated Krakeshin")
+	# Owner, 10 Dec 2026: the chosen list names the copy's upgrades too.
+	assert_str(String(s.rewards[0]["taken"][-1])).is_equal("Duplicated Krakeshin: Economy")
 
 
 func test_duplicate_refuses_a_bad_deck_index() -> void:

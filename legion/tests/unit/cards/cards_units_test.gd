@@ -239,8 +239,10 @@ func test_c028_guardian_of_the_forest_summons_small_beast_into_column() -> void:
 	TB.summon(m, 0, 28, 0)
 	TB.choose_uids(m, [ff])
 	TB.choose(m, [TB.slot_label(3)])        # the only free zone is still offered to the player
+	assert_str(TB.pend_kind(m)).is_equal("stance")      # owner, 10 Dec 2026: an effect summon asks the stance
+	TB.choose(m, ["Defense"])
 	assert_int(m.cards[ff]["slot"]).is_equal(3)
-	assert_str(m.cards[ff]["stance"]).is_equal("atk")   # B3: own Setup Phase, no stance prompt
+	assert_str(m.cards[ff]["stance"]).is_equal("def")
 
 
 func test_c029_sweeper_reveals_then_destroys_revealed_trap() -> void:
@@ -329,8 +331,9 @@ func test_c036_dante_revives_next_turn_for_one_ap() -> void:
 		m.submit(1, {"t": "next_phase"})
 	assert_str(TB.pend_kind(m)).is_equal("slot")      # the only free zone is still offered to the player
 	TB.choose(m, [TB.slot_label(1)])
-	assert_str(TB.pend_kind(m)).is_not_equal("stance")  # B3: returns in its owner's Setup Phase
-	assert_str(m.cards[dante]["stance"]).is_equal("atk")
+	assert_str(TB.pend_kind(m)).is_equal("stance")      # owner, 10 Dec 2026: an effect summon asks the stance
+	TB.choose(m, ["Defense"])
+	assert_str(m.cards[dante]["stance"]).is_equal("def")
 	assert_int(m.cards[dante]["slot"]).is_equal(1)
 	assert_int(m.players[0]["ap"]).is_equal(1)
 
@@ -652,7 +655,7 @@ func test_c159_divine_serpent_body_adjacent_def_aura() -> void:
 	var m := TB.make()
 	var friend := TB.unit(m, 0, TB.WATER, 1)
 	TB.unit(m, 0, 159, 0)
-	assert_int(m.def_of(friend)).is_equal(8 + 6)              # +8 since 2026-11-10 (was +10), +6 since 2026-11-24
+	assert_int(m.def_of(friend)).is_equal(6 + 6)              # +8 since 2026-11-10 (was +10), +6 since 2026-11-24
 
 
 ## 2026-11-17: Soul of Crashing Ocean is a Spirit Unit; its Water search is gone and On Summon it applies

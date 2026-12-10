@@ -321,7 +321,8 @@ func _op_ap(f: Dictionary, op: Dictionary) -> int:
 	var n := eval_num(f, op["n"])
 	var p := who(f, op.get("who", "self"))
 	if op.get("next_turn", false):
-		players[p]["ap_next"].append({"n": n, "src": f["label"]})
+		# `uid`: the card whose effect it is (MatchView.persistent_effects shows its icon on the plate until the turn).
+		players[p]["ap_next"].append({"n": n, "src": f["label"], "uid": int(f["src"])})
 		add_log("%s will %s %d AP at the start of their next turn (%s)." % [pname(p), "gain" if n > 0 else "lose", absi(n), f["label"]])
 	else:
 		change_ap(p, n, " (%s)" % f["label"])

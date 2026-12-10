@@ -159,6 +159,7 @@ func build() -> void:
 	for side in 2:
 		var pl := PlayerPlate.new()
 		layer.add_child(pl)
+		pl.effects.opened.connect(func(uid: int, id: int): gs.details.show_effect_card(uid, id))   # owner, 10 Dec 2026
 		var s := side
 		plates.append(pl)
 		for zt in PILE_ZONES:

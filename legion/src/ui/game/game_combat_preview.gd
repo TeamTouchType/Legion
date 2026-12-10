@@ -15,7 +15,8 @@ var text: String = ""
 var target: String = ""
 ## "good", "bad", "neutral" or "".
 var verdict: String = ""
-## O26: the previewed defender has Shield (key "eternal"; the arrow's even verdict then shows the Shield badge).
+## O26 / owner 10 Dec 2026: the forecast says the defender loses the battle but is not destroyed (Shield, Parasitic
+## Carnivore Plant against an Earth attacker, a Warrior guard...): the arrow's verdict mark then shows the Shield badge.
 var eternal: bool = false
 var _opt: int = -2   # option whose preview is shown
 
@@ -63,7 +64,7 @@ func update() -> void:
 			tgt_name = String(tw.view.get("name", "the target"))
 			tw.set_preview("atk" if pv.get("defending_atk", true) else "def", int(pv["dv"]), int(pv.get("bonus", 0)) if pv.get("adv", "") == "defender" else 0)
 			ws.append(tw)
-			eternal = has_eternal(tw.view)
+			eternal = target_survives(pv)
 	verdict = String(pv.get("verdict", "neutral"))
 	_sync_arrow()
 	text = preview_text(pv, src_name, tgt_name)
@@ -82,6 +83,13 @@ func clear() -> void:
 	verdict = ""
 	eternal = false
 	_sync_arrow()
+
+
+## Owner, 10 Dec 2026: true when battle forecast `pv` (BattleOps.battle_preview) has the defender losing the battle
+## (the attacker wins, or both would be destroyed) yet surviving it, for whatever reason the authority found (Shield,
+## "cannot be Destroyed by Battle with an Earth Unit", a guard): the arrow shows the Shield badge then, as for Shield.
+static func target_survives(pv: Dictionary) -> bool:
+	return String(pv.get("outcome", "")) in ["win", "trade"] and not bool(pv.get("t_dies", false)) and pv.has("t_dies")
 
 
 ## O26: true when card view `v` carries the Eternal status.

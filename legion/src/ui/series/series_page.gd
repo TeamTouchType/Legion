@@ -24,6 +24,9 @@ const DESIGN := Vector2(1600, 1000)
 const TOP_H := 72.0
 ## The settings cog's icon size (the main menu's cog).
 const COG_PX := 20.0
+## The gap between the top bar's icons (owner, 10 Dec 2026: the map, deck, appendix and cog evenly spaced; the
+## campaign map's bar uses it too).
+const TOOL_GAP := 18
 
 var mode := "page"
 var backdrop: GiltBackdrop
@@ -65,10 +68,12 @@ func _init() -> void:
 	frame.add_child(top_bar)
 	tools = HBoxContainer.new()
 	tools.name = "Tools"
-	tools.add_theme_constant_override("separation", 10)
+	tools.add_theme_constant_override("separation", TOOL_GAP)
 	tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tools.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top_bar.right_box.add_child(tools)
+	# The tools and the cog the same distance apart as the tools themselves.
+	top_bar.right_box.add_theme_constant_override("separation", TOOL_GAP)
 	cog = GiltIconButton.new("settings", COG_PX)
 	cog.name = "SettingsCog"
 	cog.size_flags_vertical = Control.SIZE_SHRINK_CENTER

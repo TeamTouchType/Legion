@@ -130,8 +130,10 @@ func test_arrow_shows_the_eternal_symbol_instead_of_the_even_mark() -> void:
 	ar.eternal = true
 	assert_bool(ar.shows_eternal()).is_true()
 	assert_object(CardStatusIcons.badge("eternal")).is_not_null()
-	# ✓ and ✕ keep their marks.
-	for v in ["good", "bad", ""]:
+	# Owner, 10 Dec 2026: a favourable verdict on a defender that survives shows the badge too; ✕ keeps its mark.
+	ar.verdict = "good"
+	assert_bool(ar.shows_eternal()).is_true()
+	for v in ["bad", ""]:
 		ar.verdict = v
 		assert_bool(ar.shows_eternal()).is_false()
 

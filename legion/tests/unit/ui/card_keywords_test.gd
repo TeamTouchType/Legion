@@ -107,7 +107,7 @@ func test_types_are_highlighted_in_their_type_colour() -> void:
 
 # Owner D9 (7 Dec 2026): signed ATK / DEF changes and HP heal / damage are highlighted too.
 
-func test_signed_stat_changes_are_marked_in_their_stat_colour() -> void:
+func test_signed_stat_changes_are_marked_bold_without_a_stat_colour() -> void:
 	# Arrange: real card wording.
 	var text := "If this Unit is in the Front Row: this Unit gains +16 DEF. You can make one of your opponent's Units lose -4 ATK."
 	# Act
@@ -120,11 +120,13 @@ func test_signed_stat_changes_are_marked_in_their_stat_colour() -> void:
 		["Units", "category", "unit"],
 		["-4 ATK", "stat", "atk"],
 	])
+	# Owner, 10 Dec 2026: "ATK/DEF in card effect descriptions should not be red/blue, just bold".
 	for m in CardKeywords.spans("gains +16 DEF and loses -4 ATK"):
-		assert_object(m["col"]).is_equal(CardDetailsPanel.STAT_EDGE[String(m["key"]).to_upper()])
+		assert_bool(CardKeywords.is_plain(m)).is_true()
+		assert_object(m["col"]).is_not_equal(CardDetailsPanel.STAT_EDGE[String(m["key"]).to_upper()])
 
 
-func test_atk_def_change_marks_each_stat_in_its_own_colour() -> void:
+func test_atk_def_change_marks_each_stat_as_its_own_word() -> void:
 	# Arrange
 	var text := "Adjacent Units gain +6 ATK/DEF; Shen gains +2 ATK and DEF."
 	# Act
@@ -198,6 +200,6 @@ func test_bbcode_sets_marks_bold_in_their_colour_and_links_statuses() -> void:
 	# Assert
 	assert_str(bb).contains("[url=%spoison][b][color=#%s]Poison[/color][/b][/url]" % [StatusHelp.META, CardStatusIcons.accent("poison").to_html(false)])
 	assert_str(bb).contains("[b][color=#%s]Unit[/color][/b]" % Gilt.category_color("unit").to_html(false))
-	assert_str(bb).contains("[b][color=#%s]+4 ATK[/color][/b]" % CardDetailsPanel.STAT_EDGE["ATK"].to_html(false))
+	assert_str(bb).contains("[b]+4 ATK[/b]")   # owner, 10 Dec 2026: bold, no stat colour
 	assert_str(bb).contains("[lb]x]")
 	assert_str(CardKeywords.bbcode(text, false)).not_contains("[url")

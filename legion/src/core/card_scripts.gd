@@ -700,6 +700,12 @@ static func _build() -> Dictionary:
 	t[43] = {"spell": [{"op": "swap_all"}]}
 	t[154] = {"spell": [{"op": "reversal"}]}
 	t[83] = {"spell": [ch({"kind": "unit"}, "u", false, "Apply 1 Rune to a unit."), st("$u", "rune")]}
+	# 2026-12-10 sheet, two new Spells. Impale (251): "Your opponent's Unit loses - 8 ATK/DEF." Crush (252): "Your
+	# opponent's Unit with 20 ATK or more loses - 4 ATK." One of the opponent's Units (Protected ones too), chosen; no
+	# duration is stated, so the loss lasts while that unit is on the Field (the stat op's default). Not castable
+	# without a target (a leading required choice).
+	t[251] = {"spell": [ch({"kind": "unit", "side": "opp"}, "u", false, "Your opponent's unit loses 8 ATK/DEF."), {"op": "stat", "target": "$u", "atk": -8, "def": -8}]}
+	t[252] = {"spell": [ch({"kind": "unit", "side": "opp", "atk_min": 20}, "u", false, "Your opponent's unit with 20 ATK or more loses 4 ATK."), {"op": "stat", "target": "$u", "atk": -4}]}
 	t[84] = {"spell": [ch({"kind": "unit", "def_max": 14}, "u", false, "Destroy a unit with 14 DEF or less."), {"op": "destroy", "target": "$u"}]}   # 2026-12-03: 14 (was 16; 20 before 2026-11-24)
 	# Into the Void (101) / Equaliser (136), 2026-12-03 sheet: "If this Spell leaves the Field: Exhaust this Spell" (was
 	# "sent from the Field to Spent"). The same: a Spell only ever leaves the Field (or limbo, resolving) to Spent.
@@ -835,7 +841,10 @@ static func _build() -> Dictionary:
 	t[137] = {"flags": ["hand_fusion"]}
 	t[148] = {"abilities": [abil("Exhaust a unit you control: destroy a unit", [ch({"kind": "unit", "side": "self"}, "x", false, "Exhaust a unit you control."),
 		{"op": "move", "target": "$x", "to": "exhaust"}, ch({"kind": "unit"}, "u", false, "Destroy a unit."), {"op": "destroy", "target": "$u"}])]}
-	t[149] = {"flags": ["abyss_ap"]}
+	# Mark of Desire. 2026-12-10 sheet: no activation condition (was "only if your Deck does not contain a 0 Cost card");
+	# Ongoing "Your Base AP increases by +1 AP. You cannot play 0 Cost cards." (`no_zero_cost_plays`,
+	# GameCore.effect_block_reason: its controller cannot summon, cast, set or play a card whose current cost is 0).
+	t[149] = {"flags": ["abyss_ap", "no_zero_cost_plays"]}
 	t[139] = {"flags": ["spells_cost_less"]}
 	t[166] = {"flags": ["traps_cost_less"]}
 	t[167] = {"abilities": [abil("Heal 4 HP or your opponent takes 4 Damage", [{"op": "mode", "options": [
@@ -1274,19 +1283,23 @@ static func _build_2026_11_24_new(t: Dictionary) -> void:
 	t[227] = {"trap": {"when": "attack", "attacker_column": true, "ops": [ch({"kind": "unit", "column": true}, "u", false, "Change the Stance of a unit in this column."), {"op": "stance", "target": "$u"}]}}
 
 	# ------------------------------------------------------------ Spells
-	# Instant Gratification: +2 AP now; at the start of your next turn 10 Damage, -2 AP and no Battle Phase that turn.
-	t[228] = {"spell": [{"op": "ap", "n": 2}, {"op": "delay", "ops": [hp("self", -10), {"op": "ap", "n": -2}, {"op": "no_battle"}]}]}
-	# Obsessive Gratification (owner, 24 Nov, revised): return one of your Powers on the Field to your Hand (mandatory
-	# while you control one; with none nothing moves); then "you must Transform this Spell": it becomes Shameful
-	# Regret (232) and is played into a free Power zone (SpecialOps._op_become_power). The return is inside an `if` so
-	# a Spell with no Power to return is still castable (a leading required choice would refuse it).
+	# Instant Gratification: +2 AP now; at the start of your next turn -2 AP and no Battle Phase that turn.
+	# 2026-12-10 sheet: the 10 Damage moved out of the delayed effect to On Leave, "If this Spell leaves the Field: you
+	# take -10 HP Damage" (`leave_hp`, GameCore.move_to_pile). A Spell leaves the Field when it is used (a cast one
+	# resolving in limbo, or a set one activated), negated or destroyed while set, as Street Venom's On Leave; so the
+	# Damage now lands as the Spell goes to Spent, not next turn.
+	t[228] = {"leave_hp": -10, "spell": [{"op": "ap", "n": 2}, {"op": "delay", "ops": [{"op": "ap", "n": -2}, {"op": "no_battle"}]}]}
+	# Obsessive Gratification: "you must Transform this Spell": it becomes Shameful Regret (232) and is played into a
+	# free Power zone (SpecialOps._op_become_power).
 	# 2026-12-02 (owner: "should make all your cards cheaper not just in your hand"): "Until the end of this turn:
 	# your cards cost -1 AP" is a player-wide change (SpecialOps._op_cost_turn_all): every card you play this turn
 	# costs 1 AP less, the cards drawn or searched later in the turn included (was: the cards in Hand as it resolved).
-	t[229] = {"spell": [{"op": "if", "cond": {"count": {"kind": "power", "side": "self"}, "min": 1}, "then": [
-			ch({"kind": "power", "side": "self"}, "pw", false, "Return a Power you control from the Field to your Hand."),
-			{"op": "move", "target": "$pw", "to": "hand"}]},
-		{"op": "cost_turn_all", "n": -1}, {"op": "become_power"}]}
+	# 2026-12-10 sheet: "Move one of your Powers from the Field to Hand" is gone. Owner: with every Power zone taken, the
+	# player must pick one of their Powers to send to Spent and Shameful Regret takes its place (`replace`, a mandatory
+	# pick). It is a replacement, not a Destroy: "cannot be Destroyed" does not stop it and nothing that triggers on a
+	# Destroy fires. A Shameful Regret already there (every one came from an Obsessive Gratification) cannot be picked
+	# (`keep_ids`); with only those, there is no zone and the Spell finishes as a Spell.
+	t[229] = {"spell": [{"op": "cost_turn_all", "n": -1}, {"op": "become_power", "replace": true, "keep_ids": [232]}]}
 	# Shameful Regret (transformation-only Power of 229): its controller starts each turn with 1 AP less while it is on
 	# the Field (MatchEngine._start_turn; each copy counts). 2026-12-03 sheet: "This Power cannot be Destroyed."
 	# (`indestructible`, EffectEngine.destroy).

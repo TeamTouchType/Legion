@@ -99,13 +99,13 @@ func test_unit_with_20_or_more_atk_or_def_material_reads_either_current_stat() -
 		SANCTIFIED_BLADE: MAGE_LIGHT, BASTION_WYRM: MAGE_PHYSICAL, SIMORGH: MAGE_WATER, APPARITION: MAGE_DARK}
 	for fid in partner_type:
 		var m := TB.make()
-		var partner := TB.unit(m, 0, partner_type[fid], 0)                  # 8/8: never the stat material
+		var partner := TB.unit(m, 0, partner_type[fid], 0)                  # 8/6: never the stat material
 		var other := MAGE_FIRE if partner_type[fid] != MAGE_FIRE else MAGE_WATER
 		var def20 := TB.unit(m, 0, other, 1, "atk", 4, 20)
 		var atk20 := TB.unit(m, 0, other, 2, "atk", 20, 0)
 		var low := TB.unit(m, 0, other, 3, "atk", 19, 19)
-		var buffed := TB.unit(m, 0, other, 4)                               # 8/8 printed ...
-		_buff(m, buffed, 0, 12)                                             # ... 8/20 now
+		var buffed := TB.unit(m, 0, other, 4)                               # 8/6 printed (Basic DEF 6 since 10 Dec) ...
+		_buff(m, buffed, 0, 14)                                             # ... 8/20 now
 		var name: String = CardDB.get_def(fid)["name"]
 		assert_bool(CF.fusion_mats_ok(m, fid, [def20, partner])).override_failure_message("%s DEF 20" % name).is_true()
 		assert_bool(CF.fusion_mats_ok(m, fid, [atk20, partner])).override_failure_message("%s ATK 20" % name).is_true()
@@ -316,6 +316,7 @@ func test_c146_akiramari_summons_a_basic_unit_from_draw_beside_it() -> void:
 	var slots: Array = m.pending["options"].map(func(o): return int(o["slot"]))
 	assert_array(slots).contains_exactly_in_any_order([2, 3, 4, 5])       # its free adjacent zones
 	TB.choose(m, ["Back row, column 2"])
+	TB.choose(m, ["Attack"])                                              # owner, 10 Dec 2026: the stance is asked
 	assert_str(CF.zone(m, pick)).is_equal("unit")
 	assert_int(int(m.cards[pick]["slot"])).is_equal(4)
 
@@ -384,7 +385,7 @@ func test_c151_ultimate_dragon_becomes_the_combined_atk_def_of_its_tributes() ->
 	var ud := TB.card(m, 0, ULTIMATE_DRAGON, "extra")
 	assert_str(_fuse(m, ud, [d1, d2, d3], "Front row, column 1")).is_empty()
 	assert_int(m.atk_of(ud)).is_equal(28)
-	assert_int(m.def_of(ud)).is_equal(40)
+	assert_int(m.def_of(ud)).is_equal(38)
 	assert_str(m.unit_type(ud)).is_equal("")                               # only ATK/DEF are taken
 
 

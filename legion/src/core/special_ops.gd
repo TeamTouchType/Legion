@@ -307,7 +307,8 @@ func _op_summon(f: Dictionary, op: Dictionary) -> int:
 		card_log(u, "§ cannot be summoned (%s)." % ("Domain Tesseract - Water" if domain_summon_locked(f["ctl"]) else "Bahatia"))   # 2026-12-02: a card still in a pile is named to its owner only
 		return R.CONT
 	var ops := [{"op": "pick_slot", "zone": op.get("place", "any") if op.get("place", "any") != "any" else "unit", "as": "sslot", "for": u},
-		{"op": "pick_stance", "as": "stance", "fixed": "atk" if op.get("stance", "choose") == "atk" else "", "for": u, "slot": "$sslot"},
+		# Owner, 10 Dec 2026: an effect summon offers Attack or Defense (`ask`) unless the card text fixes the stance.
+		{"op": "pick_stance", "as": "stance", "fixed": "atk" if op.get("stance", "choose") == "atk" else "", "ask": true, "for": u, "slot": "$sslot"},
 		{"op": "place", "target": u, "slot": "$sslot", "stance": "$stance"}]
 	ops += summon_tail(u, f["ctl"])
 	_splice(f, ops)
@@ -347,9 +348,9 @@ func _op_ambush(f: Dictionary, op: Dictionary) -> int:
 		return R.CONT
 	f["vars"]["ambush_n"] = done + 1
 	var u: int = pool[0]
+	# 2026-12-10 (owner): Ambush summons "in Attack Stance": no stance choice.
 	var ops := [{"op": "pick_slot", "zone": "unit", "as": "sslot", "for": u},
-		{"op": "pick_stance", "as": "stance", "for": u, "slot": "$sslot"},
-		{"op": "place", "target": u, "slot": "$sslot", "stance": "$stance"}]
+		{"op": "place", "target": u, "slot": "$sslot", "stance": "atk"}]
 	ops += summon_tail(u, p)
 	ops.append({"op": "ambush"})
 	_splice(f, ops)
@@ -689,6 +690,7 @@ func _op_delay(f: Dictionary, op: Dictionary) -> int:
 ## (GameCore.battle_blocked, MatchEngine._advance_phase).
 func _op_no_battle(f: Dictionary, op: Dictionary) -> int:
 	players[int(f["ctl"])]["no_battle_turn"] = turn
+	players[int(f["ctl"])]["no_battle_src"] = int(f["src"])   # read by MatchView.persistent_effects (the plate icon)
 	add_log("%s cannot enter the Battle Phase this turn." % pname(int(f["ctl"])))
 	return R.CONT
 
@@ -697,13 +699,21 @@ func _op_no_battle(f: Dictionary, op: Dictionary) -> int:
 ## from Hand or activated from a set zone) becomes the card it transforms into (Shameful Regret, 232) for the rest of
 ## this game, as a transformed unit keeps its new card, and is played into a free Power zone of its controller
 ## (chosen like Counter Transmutation's; no AP paid; its "played" triggers and play upgrades follow). Its frame's
-## closing finish_card is dropped, so the Power stays on the Field. With no free Power zone (229 returns one of its
-## controller's Powers to Hand first, so one is always free) the Spell simply finishes as a Spell.
+## closing finish_card is dropped, so the Power stays on the Field. With no free Power zone the Spell simply finishes
+## as a Spell, unless `replace` (2026-12-10, owner): every Power zone taken, its controller must pick one of their
+## Powers (a mandatory prompt; never one whose card id is in `keep_ids`, a Shameful Regret already there) and that
+## Power goes to Spent to make room (replacement_power_ops). Not a Destroy: no protection stops it and no Destroy
+## trigger fires.
 func _op_become_power(f: Dictionary, op: Dictionary) -> int:
 	var u: int = int(f["src"])
 	var tos: Array[int] = CardDB.transform_targets(int(cards[u]["id"])) if cards.has(u) else ([] as Array[int])
 	var to: int = tos[0] if not tos.is_empty() else -1
-	if to == -1 or not (cards[u]["zone"] in ["limbo", "backrow"]) or free_power_slots(int(f["ctl"])).is_empty():
+	if to == -1 or not (cards[u]["zone"] in ["limbo", "backrow"]):
+		return R.CONT
+	if free_power_slots(int(f["ctl"])).is_empty():
+		var room := replacement_power_ops(f, op) if op.get("replace", false) else []
+		if not room.is_empty():
+			f["ops"] = f["ops"].slice(0, f["pc"] + 1) + room + f["ops"].slice(f["pc"] + 1)
 		return R.CONT
 	var from_name := name_of(u)
 	_remove_from_zone(u)
@@ -716,6 +726,23 @@ func _op_become_power(f: Dictionary, op: Dictionary) -> int:
 	f["ops"] = f["ops"].slice(0, f["pc"] + 1) + [{"op": "pick_slot", "zone": "power", "as": "pslot", "for": u},
 		{"op": "place_power", "slot": "$pslot", "target": u}, {"op": "played", "target": u}] + rest
 	return R.CONT
+
+
+## Obsessive Gratification (229, 2026-12-10): the ops that make room for the transformed Power when every Power zone
+## of the frame's controller is taken: a mandatory pick of one of their Powers on the Field (`keep_ids` excluded),
+## that Power to Spent (a move, not a Destroy), then become_power again. [] when no Power may be picked.
+func replacement_power_ops(f: Dictionary, op: Dictionary) -> Array:
+	var p: int = int(f["ctl"])
+	var keep: Array = op.get("keep_ids", [])
+	var pickable := power_cards(p).filter(func(w): return not (int(cards[w]["id"]) in keep))
+	if pickable.is_empty():
+		add_log("%s: every Power zone is taken, so it stays a Spell." % f["label"])
+		return []
+	var again := op.duplicate(true)
+	again["replace"] = false
+	return [{"op": "choose", "sel": {"kind": "power", "side": "self", "not_card_id": keep}, "as": "regret_room", "optional": false,
+			"prompt": "Choose one of your Powers to send to Spent."},
+		{"op": "move", "target": "$regret_room", "to": "spent"}, again]
 
 
 ## Taunt (231): the controller's Defense-stance unit `mine` against the opponent's Attack-stance unit `theirs`.

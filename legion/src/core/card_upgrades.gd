@@ -25,7 +25,8 @@ static func _ensure() -> void:
 	_offer_count = int(raw.get("offer_count", 3))
 	for u in raw.get("upgrades", []):
 		var e := {"key": String(u["key"]), "name": String(u.get("name", String(u["key"]).capitalize())),
-			"text": String(u.get("text", "")), "amount": int(u.get("amount", 0)), "extra_deck": bool(u.get("extra_deck", true))}
+			"text": String(u.get("text", "")), "amount": int(u.get("amount", 0)), "extra_deck": bool(u.get("extra_deck", true)),
+			"not_on": (u.get("not_on", []) as Array).map(func(c): return String(c))}
 		_defs.append(e)
 		_by_key[e["key"]] = e
 
@@ -67,14 +68,18 @@ static func offer_count() -> int:
 	return _offer_count
 
 
-## True when upgrade `key` may sit on card `card_id` (Innate never on an Extra Deck card).
+## True when upgrade `key` may sit on card `card_id` (Innate never on an Extra Deck card; an upgrade's `not_on`
+## categories never: owner, 10 Dec 2026, no Economy on a Trap).
 static func allowed_on(card_id: int, key: String) -> bool:
 	_ensure()
 	if not _by_key.has(key):
 		return false
-	if not bool(_by_key[key]["extra_deck"]) and CardDB.has(card_id) and CardDB.is_extra_category(String(CardDB.get_def(card_id)["category"])):
+	if not CardDB.has(card_id):
+		return true
+	var cat := String(CardDB.get_def(card_id)["category"])
+	if not bool(_by_key[key]["extra_deck"]) and CardDB.is_extra_category(cat):
 		return false
-	return true
+	return not (cat in (_by_key[key]["not_on"] as Array))
 
 
 ## The upgrades a copy of `card_id` holding `have` can still gain, in data order.

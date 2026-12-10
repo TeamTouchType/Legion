@@ -1,8 +1,9 @@
 extends GdUnitTestSuite
 ## Multiplayer gems (owner, 9 Dec 2026, batch 4; SeriesGems): each finished game of an online series adds 100 for a
 ## win or 40 for a loss to the seat's running total, which is paid at the end of the series; practice (versus bot),
-## hot-seat and the tutorial pay nothing; a game the opponent forfeits counts as a win, the seat that leaves is paid
-## nothing; a saved and resumed series keeps its games; GemBank pays each series seat once.
+## hot-seat and the tutorial pay nothing; a game the opponent forfeits counts as a win; a saved and resumed series keeps
+## its games; GemBank pays each game once. Owner, 10 Dec 2026: the finished games are banked on every way out (no Claim,
+## quitting mid-series, Save and quit), the game a leaver walked out of excepted, and never paid twice.
 
 const PATH := "user://test_series_gems.cfg"
 
@@ -208,3 +209,119 @@ func test_add_once_keeps_only_the_latest_keys() -> void:
 	assert_bool(GemBank.was_paid("k0")).is_false()
 	assert_bool(GemBank.was_paid("k%d" % (GemBank.PAID_KEEP + 4))).is_true()
 	assert_int(GemBank.total()).is_equal(GemBank.PAID_KEEP + 5)
+
+
+# ---------------------------------------------------------------- banked on every way out (owner, 10 Dec 2026)
+
+func test_leaving_without_claim_banks_the_finished_games() -> void:
+	# "Make sure gems are awarded even if they don't click claim": the series ended, the screen never claimed
+	var s := _series("steam")
+	_game(s, 0)
+	_game(s, 0)
+	assert_str(s.stage).is_equal(Series.STAGE_OVER)
+	# Act: the game screen closes (GameScreen banks its last view)
+	assert_int(SeriesGems.bank(s.view_for(0))).is_equal(200)
+	assert_int(SeriesGems.bank(s.view_for(1))).is_equal(80)
+	# Assert: paid once; nothing more is owed or shown
+	assert_int(GemBank.total()).is_equal(280)
+	assert_int(SeriesGems.bank(s.view_for(0))).is_equal(0)
+	assert_dict(SeriesGems.payout(s.view_for(0))).is_empty()
+	assert_int(GemBank.total()).is_equal(280)
+
+
+func test_quitting_mid_series_banks_the_games_played_but_not_the_one_walked_out_of() -> void:
+	# Arrange: game 1 won by seat 0, game 2 under way
+	var s := _series("lan")
+	_game(s, 0)
+	# Act 1: seat 0 quits mid-game: its screen banks the view it had (game 1 finished)
+	assert_int(SeriesGems.bank(s.view_for(0))).is_equal(100)
+	# Act 2: the host records the forfeit; the leaver's later view owes nothing more (game 2 was walked out of)
+	s.submit(0, {"t": "forfeit_series"})
+	assert_int(SeriesGems.bank(s.view_for(0))).is_equal(0)
+	assert_dict(SeriesGems.payout(s.view_for(0))).is_empty()
+	assert_int(GemBank.total()).is_equal(100)
+
+
+func test_a_leaver_who_banks_only_after_the_forfeit_is_still_paid_the_games_before() -> void:
+	var s := _series("lan")
+	_game(s, 1)
+	s.submit(1, {"t": "forfeit_series"})
+	# Seat 1 won game 1 and walked out of game 2: 100, not 140
+	assert_int(SeriesGems.bank(s.view_for(1))).is_equal(100)
+	assert_int(SeriesGems.earned(s.history, 1)).is_equal(100)
+	# The stayer: 40 for game 1 and the forfeited game 2 as a win
+	assert_int(SeriesGems.payout(s.view_for(0))["gems"]).is_equal(140)
+
+
+func test_claim_then_exit_does_not_pay_twice() -> void:
+	var s := _series("steam")
+	_game(s, 0)
+	_game(s, 0)
+	var pay := SeriesGems.payout(s.view_for(0))
+	# Claim: the screen pays the owed games
+	assert_int(GemBank.add_once_many(pay["keys"])).is_equal(200)
+	# Exit: the game screen closes and banks again
+	assert_int(SeriesGems.bank(s.view_for(0))).is_equal(0)
+	assert_int(GemBank.total()).is_equal(200)
+
+
+func test_save_and_quit_banks_the_games_so_far_and_the_end_pays_only_the_rest() -> void:
+	# Arrange: game 1 played, the series saved and left (Save and quit)
+	var s := _series("steam")
+	s.award_game(0, "test")
+	assert_int(SeriesGems.bank(s.view_for(0))).is_equal(100)
+	# Act: resumed and finished
+	var r := Series.from_save(JSON.parse_string(JSON.stringify(s.to_save())))
+	_next(r)
+	_game(r, 0)
+	# Assert: the end screen offers only the game played after the resume
+	var a := SeriesGems.payout(r.view_for(0))
+	assert_int(a["gems"]).is_equal(100)
+	assert_int((a["keys"] as Dictionary).size()).is_equal(1)
+	assert_int(SeriesGems.bank(r.view_for(0))).is_equal(100)
+	assert_int(GemBank.total()).is_equal(200)
+
+
+func test_a_series_paid_whole_by_the_older_key_owes_nothing() -> void:
+	var s := _series("lan")
+	_game(s, 0)
+	_game(s, 0)
+	GemBank.add_once(SeriesGems.key(s.save_id, 0), 200)
+	assert_dict(SeriesGems.owed(s.view_for(0))).is_empty()
+	assert_int(SeriesGems.bank(s.view_for(0))).is_equal(0)
+	assert_int(GemBank.total()).is_equal(200)
+
+
+func test_banking_pays_nothing_where_the_series_pays_nothing() -> void:
+	for mode in ["bot", "local", "tutorial", ""]:
+		var s := _series(mode)
+		_game(s, 0)
+		assert_int(SeriesGems.bank(s.view_for(0))).is_equal(0)
+	var t := _series("lan")
+	_game(t, 0)
+	assert_int(SeriesGems.bank(t.spectator_view(0))).is_equal(0)
+	assert_int(SeriesGems.bank({})).is_equal(0)
+	assert_int(GemBank.total()).is_equal(0)
+
+
+func test_ends_with_gems_holds_after_the_claim() -> void:
+	# The series result's head must not change once the screen has paid.
+	var s := _series("steam")
+	_game(s, 0)
+	_game(s, 0)
+	assert_bool(SeriesGems.ends_with_gems(s.view_for(0))).is_true()
+	SeriesGems.bank(s.view_for(0))
+	assert_bool(SeriesGems.ends_with_gems(s.view_for(0))).is_true()
+	s.forfeit_by = 0
+	assert_bool(SeriesGems.ends_with_gems(s.view_for(0))).is_false()
+
+
+func test_add_once_many_skips_paid_keys_and_pays_in_one_write() -> void:
+	var rev := GemBank.revision
+	assert_int(GemBank.add_once_many({"a": 100, "b": 40})).is_equal(140)
+	assert_int(GemBank.revision).is_equal(rev + 1)
+	assert_int(GemBank.add_once_many({"a": 100, "c": 40, "": 999})).is_equal(40)
+	assert_int(GemBank.add_once_many({"a": 100})).is_equal(0)
+	assert_int(GemBank.revision).is_equal(rev + 2)
+	GemBank.reset_cache()
+	assert_int(GemBank.total()).is_equal(180)

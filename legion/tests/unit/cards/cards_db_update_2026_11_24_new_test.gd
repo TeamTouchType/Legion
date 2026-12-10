@@ -103,7 +103,7 @@ func test_new_cards_are_implemented_and_offerable() -> void:
 		assert_bool(CardScripts.is_implemented(id)).override_failure_message(str(id)).is_true()
 		assert_str(CardScripts.support_status(id)).override_failure_message(str(id)).is_equal("full")
 		assert_bool(Series.is_offerable(id)).override_failure_message(str(id)).is_true()
-	assert_int(CardDB.all().size()).is_equal(250)                # 2026-12-03 sheet: 233-235; 9 Dec batch 4: 236-250
+	assert_int(CardDB.all().size()).is_equal(252)                # 2026-12-03 sheet: 233-235; 9 Dec batch 4: 236-250; 10 Dec: 251-252
 
 
 # ------------------------------------------------------------ 210 The Old Way
@@ -802,21 +802,22 @@ func test_c227_switching_the_defender_to_defense_saves_the_hp() -> void:
 # ------------------------------------------------------------ 228 Instant Gratification
 
 # @cards 228
-func test_c228_two_ap_now_then_ten_damage_minus_two_ap_and_no_battle_next_turn() -> void:
+## 2026-12-10 sheet: the 10 Damage is On Leave ("If this Spell leaves the Field"): it lands as the cast Spell goes to
+## Spent; next turn only -2 AP and no Battle Phase.
+func test_c228_two_ap_and_ten_damage_now_then_minus_two_ap_and_no_battle_next_turn() -> void:
 	var m := TB.make()
 	TB.cast(m, 0, INSTANT)
 	_answer_all(m)
 	assert_int(CF.ap(m, 0)).is_equal(22)
-	assert_int(CF.hp(m, 0)).is_equal(60)
+	assert_int(CF.hp(m, 0)).is_equal(50)
 	CF.end_turn(m)
 	_answer_all(m)
-	assert_int(CF.hp(m, 0)).is_equal(60)                        # the opponent's turn: nothing yet
 	TB.to_battle(m)                                             # player 1 is not affected
 	assert_str(m.phase).is_equal(MatchEngine.PHASE_BATTLE)
 	CF.end_turn(m)
 	_answer_all(m)
 	assert_int(m.active).is_equal(0)
-	assert_int(CF.hp(m, 0)).is_equal(50)
+	assert_int(CF.hp(m, 0)).is_equal(50)                        # no Damage at the start of the turn any more
 	assert_int(CF.ap(m, 0)).is_equal(GameCore.BASE_AP - 2)
 	assert_str(m.submit(0, {"t": "next_phase"})).is_equal("")
 	assert_str(m.phase).is_equal(MatchEngine.PHASE_MAIN2)       # no Battle Phase this turn
@@ -840,8 +841,6 @@ func test_c228_only_the_next_turn_is_affected() -> void:
 	assert_str(m.phase).is_equal(MatchEngine.PHASE_BATTLE)
 
 
-# ------------------------------------------------------------ 229 Obsessive Gratification -> 232 Shameful Regret
-
 # @cards 229
 func test_c229_hand_cards_cost_one_less_this_turn() -> void:
 	var m := TB.make()
@@ -857,29 +856,27 @@ func test_c229_hand_cards_cost_one_less_this_turn() -> void:
 
 
 # @cards 229,232
-func test_c229_returns_your_power_then_transforms_into_shameful_regret() -> void:
+## 2026-12-10 sheet: "Move one of your Powers from the Field to Hand" is gone: with a free Power zone nothing moves.
+func test_c229_keeps_your_power_and_transforms_into_shameful_regret() -> void:
 	var m := TB.make()
 	var pw := TB.power(m, 0, TACTICAL, 0)
 	var theirs := TB.power(m, 1, TACTICAL, 0)
 	var u := TB.cast(m, 0, OBSESSIVE)
-	assert_str(TB.pend_kind(m)).is_equal("select")
-	assert_array(CF.offered(m)).contains_exactly([pw])         # your own Powers only; mandatory (no Skip)
-	assert_bool(CF.labels(m).has("Skip")).is_false()
-	assert_str(TB.choose_uids(m, [pw])).is_equal("")
-	assert_str(CF.zone(m, pw)).is_equal("hand")
-	assert_int(m.current_cost(pw)).is_equal(0)                  # the returned Power is in Hand for the -1 AP
-	assert_str(TB.pend_kind(m)).is_equal("slot")
+	assert_str(TB.pend_kind(m)).is_equal("slot")                # no Power to pick: straight to the zone
 	assert_str(TB.choose(m, ["Power zone 3"])).is_equal("")
 	_answer_all(m)
 	assert_int(int(m.cards[u]["id"])).is_equal(REGRET)
 	assert_str(CF.zone(m, u)).is_equal("power")
 	assert_int(int(m.players[0]["powers"][2])).is_equal(u)
+	assert_bool(m.on_field(pw)).is_true()
 	assert_bool(m.on_field(theirs)).is_true()
 	assert_int(CF.ap(m, 0)).is_equal(20)                        # 0 AP Spell, nothing paid for the Power
 
 
 # @cards 229,232
-func test_c229_with_full_power_zones_the_returned_powers_zone_takes_regret() -> void:
+## 2026-12-10 (owner): every Power zone taken: the player must pick one of their Powers; it goes to Spent and Shameful
+## Regret takes its zone.
+func test_c229_with_full_power_zones_the_picked_power_goes_to_spent() -> void:
 	var m := TB.make()
 	var pws := []
 	for s in GameCore.POWER_SLOTS:
@@ -888,10 +885,12 @@ func test_c229_with_full_power_zones_the_returned_powers_zone_takes_regret() -> 
 	m.players[0]["ap"] = 3
 	assert_str(m.validate(0, {"t": "cast", "uid": u})).is_equal("")
 	assert_str(m.submit(0, {"t": "cast", "uid": u})).is_equal("")
+	assert_str(TB.pend_kind(m)).is_equal("select")
+	assert_bool(CF.labels(m).has("Skip")).is_false()            # mandatory
 	assert_str(TB.choose_uids(m, [pws[1]])).is_equal("")
 	assert_array(CF.labels(m)).contains_exactly(["Power zone 2"])
 	_answer_all(m)
-	assert_str(CF.zone(m, pws[1])).is_equal("hand")
+	assert_str(CF.zone(m, pws[1])).is_equal("spent")
 	assert_int(int(m.players[0]["powers"][1])).is_equal(u)
 	assert_int(int(m.cards[u]["id"])).is_equal(REGRET)
 

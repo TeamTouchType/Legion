@@ -98,7 +98,9 @@ func test_arcane_summon_enters_attack_without_a_stance_prompt() -> void:
 	assert_str(m.cards[r]["stance"]).is_equal("atk")
 
 
-func test_effect_summon_in_setup_phase_enters_attack_without_a_prompt() -> void:
+## Owner, 10 Dec 2026: "When a unit effect lets you summon a unit, it should give you the choice of attack or
+## defense": an effect summon asks the stance in the Setup Phase too (it used to enter in Attack unasked, B3).
+func test_effect_summon_in_setup_phase_asks_for_a_stance() -> void:
 	var m := TB.make()
 	TB.to_turn2(m)
 	var tt := TB.unit(m, 1, TAG_TEAM_X, 3)               # back row, column 1
@@ -107,9 +109,10 @@ func test_effect_summon_in_setup_phase_enters_attack_without_a_prompt() -> void:
 	assert_str(TB.choose_uids(m, [spent])).is_empty()
 	if TB.pend_kind(m) == "slot":
 		assert_str(TB.choose(m, [TB.slot_label(0)])).is_empty()
-	assert_str(TB.pend_kind(m)).is_not_equal("stance")
+	assert_str(TB.pend_kind(m)).is_equal("stance")
+	assert_str(TB.choose(m, ["Defense"])).is_empty()
 	assert_str(m.cards[spent]["zone"]).is_equal("unit")
-	assert_str(m.cards[spent]["stance"]).is_equal("atk")
+	assert_str(m.cards[spent]["stance"]).is_equal("def")
 
 
 ## FB-14 (owner, 3 Dec 2026): no ability is activated in the Battle Phase, so the effect summon there

@@ -16,6 +16,8 @@ const STAGE_GAME := "game"
 const STAGE_REWARDS := "rewards"
 const STAGE_FIRST := "first_player"
 const STAGE_OVER := "over"
+## The deck modes a seat may take: a custom (or Structure) deck, or a draft.
+const DECK_MODES := ["starter", "draft"]
 ## Card types offered by an add-card reward (user feedback 2026-10-16: choose the type first).
 ## F03-11: Fusion, Arcane and Spirit form one "extra" (Extra Deck) group drawing from all three.
 const REWARD_TYPES := ["unit", "spell", "trap", "power", "extra"]
@@ -239,6 +241,7 @@ func setup(overrides: Dictionary = {}) -> void:
 			cfg["draft"]["quota"] = q
 	# F06-06: no basic-unit count (a pre-F06-06 config or override may still carry one).
 	cfg["draft"]["quota"].erase(LEGACY_BASIC_KEY)
+	_normalise_deck_modes()
 	_seed = int(cfg.get("seed", Time.get_ticks_usec()))
 	rng.seed = _seed
 	if cfg.has("names"):
@@ -247,13 +250,17 @@ func setup(overrides: Dictionary = {}) -> void:
 	telemetry_ids = {"series": new_telemetry_id()}
 	save_id = "%d_%04d" % [int(Time.get_unix_time_from_system()), rng.randi_range(0, 9999)]
 	stage = STAGE_DECKS
-	if cfg["deck_mode"] == "draft":
-		for p in 2:
+	for p in 2:
+		if seat_deck_mode(p) == "draft":
 			draft[p] = _new_draft()
-	_log("Series start: best of %d, %s decks." % [cfg["best_of"], cfg["deck_mode"]])
+	if seat_deck_mode(0) == seat_deck_mode(1):
+		_log("Series start: best of %d, %s decks." % [cfg["best_of"], cfg["deck_mode"]])
+	else:
+		var dp := 0 if seat_deck_mode(0) == "draft" else 1
+		_log("Series start: best of %d; %s drafts, %s brings a deck." % [cfg["best_of"], names[dp], names[1 - dp]])
 	if overrides.get("campaign_room") is Dictionary:
 		_setup_campaign(overrides["campaign_room"])
-	if cfg["deck_mode"] == "draft":
+	if seat_deck_mode(0) == "draft" or seat_deck_mode(1) == "draft":
 		if quota_error != "":
 			# Explained, never silent: the menu blocks this, but a bad config from elsewhere is reported.
 			_log("Draft composition not used (%s) The default counts apply." % quota_error)
@@ -262,6 +269,37 @@ func setup(overrides: Dictionary = {}) -> void:
 
 func _log(text: String) -> void:
 	series_log.append(text)
+
+
+## Per-seat deck modes (owner, 10 Dec 2026: in a hosted lobby each player picks their own deck or draft):
+## a valid `deck_modes` override ([seat 0, seat 1], each in DECK_MODES) is kept and `deck_mode` becomes its
+## summary ("draft" when either seat drafts); anything else is dropped and both seats follow `deck_mode`.
+func _normalise_deck_modes() -> void:
+	var dm = cfg.get("deck_modes", null)
+	if dm == null:
+		return
+	if dm is Array and dm.size() == 2 and str(dm[0]) in DECK_MODES and str(dm[1]) in DECK_MODES:
+		cfg["deck_modes"] = [str(dm[0]), str(dm[1])]
+		cfg["deck_mode"] = "draft" if "draft" in cfg["deck_modes"] else "starter"
+	else:
+		cfg.erase("deck_modes")
+
+
+## Seat `p`'s deck mode ("starter": a custom or Structure deck; "draft"): its own choice when the series has
+## per-seat modes (a hosted lobby), else the series' `deck_mode`.
+func seat_deck_mode(p: int) -> String:
+	var dm = cfg.get("deck_modes", null)
+	if dm is Array and dm.size() == 2 and p >= 0 and p < 2:
+		return str(dm[p])
+	return String(cfg.get("deck_mode", "starter"))
+
+
+## Seat `seat`'s deck mode as series view `view` gives it ("deck_modes", else the view's "deck_mode").
+static func view_deck_mode(view: Dictionary, seat: int) -> String:
+	var dm = view.get("deck_modes", null)
+	if dm is Array and dm.size() == 2 and seat >= 0 and seat < 2:
+		return str(dm[seat])
+	return String(view.get("deck_mode", "starter"))
 
 
 # ---------------------------------------------------------------- campaign rooms
@@ -574,7 +612,7 @@ func _deck_command(p: int, cmd: Dictionary) -> String:
 		return "Your deck is already locked in."
 	match cmd.get("t", ""):
 		"pick_starter":
-			if cfg["deck_mode"] != "starter":
+			if seat_deck_mode(p) != "starter":
 				return "This series uses drafting."
 			var i := int(cmd.get("index", -1))
 			if i < 0 or i >= starters.size():
@@ -585,7 +623,7 @@ func _deck_command(p: int, cmd: Dictionary) -> String:
 			note("deck_locked", {"p": p, "source": "prebuilt", "name": deck_names[p]})
 			_log("%s locks in a deck." % names[p])
 		"custom_deck":
-			if cfg["deck_mode"] == "draft":
+			if seat_deck_mode(p) == "draft":
 				return "This series uses drafting."
 			var raw_cards = cmd.get("cards", [])
 			if not (raw_cards is Array) or not (cmd.get("name", "") is String):
@@ -612,7 +650,7 @@ func _deck_command(p: int, cmd: Dictionary) -> String:
 			note("deck_locked", {"p": p, "source": "custom", "name": ""})
 			_log("%s locks in a custom deck." % names[p])
 		"draft_category", "draft_pick", "draft_basic", "draft_confirm", "draft_bonus":
-			if cfg["deck_mode"] != "draft":
+			if seat_deck_mode(p) != "draft":
 				return "This series uses custom decks, not a draft."
 			var e := _draft_command(p, cmd)
 			if e != "":
@@ -949,10 +987,12 @@ static func reward_pool(cat: String) -> Array:
 	return pool
 
 
-## The Draft a card types offered here: a campaign drafts from the whole pool ("all"; owner, 9 Dec 2026, batch
-## 4), a series by category (REWARD_TYPES).
+## The Draft a card types offered here: by category (REWARD_TYPES), a campaign room too (owner, 10 Dec 2026: "for draft
+## a card we should not have just 'all cards' as the option, we should show the different categories pennants like
+## regular series rewards"; it drafted from the whole pool, "all", since 9 Dec 2026, batch 4; reward_pool still reads
+## "all").
 func reward_types() -> Array:
-	return ["all"] if is_campaign() else REWARD_TYPES
+	return REWARD_TYPES
 
 
 ## Draws the add-card offer for player p from the chosen type. L3: an Extra Deck offer is one
@@ -1037,7 +1077,9 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 			# O29 (owner feedback 2026-12-07): "Duplicating a card that has an upgrade copies the upgrade": the new
 			# copy carries the duplicated copy's upgrades (was a plain copy).
 			_append_card(p, did, deck_upgrades[p][di])
-			r["taken"].append("Duplicated %s" % CardDB.get_def(did)["name"])
+			# Owner, 10 Dec 2026: the chosen list shows the copy's upgrades too ("Duplicated Krakeshin: Vitality").
+			var dup_ups: Array = (deck_upgrades[p][deck_upgrades[p].size() - 1] as Array).map(func(k): return CardUpgrades.display_name(String(k)))
+			r["taken"].append("Duplicated %s" % CardDB.get_def(did)["name"] + (": " + ", ".join(dup_ups) if not dup_ups.is_empty() else ""))
 		"reward_upgrade":
 			var ui := _deck_index(p, cmd)
 			if ui == -1:
@@ -1281,7 +1323,8 @@ func _first_command(p: int, cmd: Dictionary) -> String:
 func view_for(p: int) -> Dictionary:
 	var v := {"you": p, "stage": stage, "scores": scores.duplicate(), "game_no": game_no,
 		"best_of": cfg["best_of"], "names": names.duplicate(), "series_log": series_log.duplicate(),
-		"history": history.duplicate(true), "last_loser": last_loser, "deck_mode": cfg["deck_mode"],
+		"history": history.duplicate(true), "last_loser": last_loser, "deck_mode": seat_deck_mode(p),
+		"deck_modes": [seat_deck_mode(0), seat_deck_mode(1)],
 		"deck_ready": deck_ready.duplicate(), "deck_name": deck_names[p], "forfeit_by": forfeit_by,
 		"save_id": save_id, "at_checkpoint": at_checkpoint(), "tel_ids": telemetry_ids.duplicate(),
 		"mode": String(cfg.get("mode", "")), "bot_deck_pick": bot_deck_pick()}
@@ -1295,9 +1338,13 @@ func view_for(p: int) -> Dictionary:
 		v["match"] = MatchView.build(game, p)
 	match stage:
 		STAGE_DECKS:
-			if cfg["deck_mode"] == "starter":
+			if seat_deck_mode(p) == "starter":
 				v["starters"] = starters.map(func(s): return {"name": s["name"], "theme": s["theme"],
 					"main": s["main"].map(func(i): return card_summary(i)), "extra": s["extra"].map(func(i): return card_summary(i))})
+				if deck_ready[p] and seat_deck_mode(1 - p) == "draft":
+					# A mixed lobby: the locked-in deck seat waits on the drafting seat; only its progress is shown
+					# (not while choosing: each pick would rebuild the deck page).
+					v["opponent_draft"] = _draft_progress(1 - p)
 			else:
 				v["draft"] = _draft_view(p)
 		STAGE_REWARDS:
@@ -1347,6 +1394,7 @@ func spectator_view(orient: int, as_seat: int = -1) -> Dictionary:
 	var v := {"you": clampi(orient, 0, 1), "stage": stage, "scores": scores.duplicate(), "game_no": game_no,
 		"best_of": cfg["best_of"], "names": names.duplicate(), "series_log": series_log.duplicate(),
 		"history": history.duplicate(true), "last_loser": last_loser, "deck_mode": cfg["deck_mode"],
+		"deck_modes": [seat_deck_mode(0), seat_deck_mode(1)],
 		"deck_ready": deck_ready.duplicate(), "forfeit_by": forfeit_by, "save_id": save_id,
 		"at_checkpoint": at_checkpoint(), "mode": String(cfg.get("mode", "")), "spectator": true}
 	if game != null:
@@ -1371,7 +1419,6 @@ func _draft_view(p: int) -> Dictionary:
 	var st: Dictionary = draft[p]
 	var quota: Dictionary = cfg["draft"]["quota"]
 	var dcat: String = st["current"]
-	var opp: Dictionary = draft[1 - p]
 	return {"setup_done": true, "categories": draft_order_default(quota), "left": st["left"].duplicate(),
 		"basic": card_summary(st["basic"]) if st["basic"] != -1 else {},
 		"basic_copies": int(cfg["draft"]["basic_copies"]), "basic_options": basic_options(),
@@ -1383,7 +1430,15 @@ func _draft_view(p: int) -> Dictionary:
 		"composition": draft_composition_text(quota),
 		"offer": st["offer"].map(func(i): return card_summary(i)), "picked": st["picked"].map(func(i): return card_summary(i)),
 		"bonus": int(st.get("bonus", -1)), "bonus_options": draft_bonus_options(),   # rewards v2: draft bonus card
-		"opponent": {"setup_done": true, "step": opp["step"], "total": opp["total"], "complete": draft_complete(1 - p)}}
+		"opponent": _draft_progress(1 - p)}
+
+
+## Seat `p`'s public draft progress (the other seat's view): {} when that seat does not draft (a mixed lobby).
+func _draft_progress(p: int) -> Dictionary:
+	var st: Dictionary = draft[p]
+	if seat_deck_mode(p) != "draft" or st.is_empty():
+		return {}
+	return {"setup_done": true, "step": st["step"], "total": st["total"], "complete": draft_complete(p)}
 
 
 ## Card summaries of every basic unit (the Type x Race pickers' previews).

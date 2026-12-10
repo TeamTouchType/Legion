@@ -216,7 +216,8 @@ static func attack_value(s: Dictionary, a: Dictionary, t: Dictionary, r: Diction
 	if r["a_dies"]:
 		v -= float(a["worth"])
 	v += HPW * float(int(r["dmg_def"]) - int(r["dmg_att"]))
-	if int(r["dmg_def"]) >= int(s["hp"][q]):
+	# The killing blow (only once: the battle goes on past 0 HP to count the rest of the damage, see battle()).
+	if int(s["hp"][q]) > 0 and int(r["dmg_def"]) >= int(s["hp"][q]):
 		v += LETHAL
 	if a["blind"]:
 		v *= 0.5                           # Blind: the target is random
@@ -250,7 +251,9 @@ static func attackers(s: Dictionary, p: int, now: bool, virtual: bool) -> Array:
 	return out
 
 
-## Plays one side's battle greedily. apply: change the snapshot (dead units, HP, attackers' stance).
+## Plays one side's battle greedily. apply: change the snapshot (dead units, HP, attackers' stance). It goes on past
+## the defender's 0 HP (the damage beyond it is counted), ending only when no attack is worth making or the attacking
+## side itself is at 0 HP.
 ## Returns {"value": total attack value to side p, "dmg": HP dealt, "taken": HP lost, "kills", "losses"}.
 static func battle(s: Dictionary, p: int, now: bool, virtual: bool, apply: bool) -> Dictionary:
 	var q := 1 - p
@@ -295,7 +298,12 @@ static func battle(s: Dictionary, p: int, now: bool, virtual: bool, apply: bool)
 		hp[p] = int(hp[p]) - int(best_r["dmg_att"])
 		res["dmg"] += int(best_r["dmg_def"])
 		res["taken"] += int(best_r["dmg_att"])
-		if int(hp[q]) <= 0 or int(hp[p]) <= 0:
+		# Owner, 10 Dec 2026: the battle goes on past the defender's 0 HP, so every attack the side would make still
+		# counts (the damage past 0 HP scores on BotBrain.hp_value's curve, the units it destroys are gone). Stopping at
+		# the lethal blow hid the damage an Attack-stance unit leaks: with the reply lethal anyway, moving one unit to
+		# Defense scored no better (worse, even: the units the stopped battle never reached counted as alive), so the
+		# bot never found the stances that survive. Only the attacking side's own 0 HP (Burn, a lost battle) ends it.
+		if int(hp[p]) <= 0:
 			break
 	if not apply:
 		s["hp"] = saved[0]

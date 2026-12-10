@@ -115,16 +115,19 @@ func _series(cfg: Dictionary) -> Series:
 	return s
 
 
-func test_the_campaign_draft_offers_one_of_each_main_category_and_four_basics_then_ends() -> void:
+## Owner, 10 Dec 2026: "instead of one of each card it should let you pick three units, 2 spells, 2 traps and 1 power"
+## (mode_config.json campaign > draft), then the basic unit's four copies.
+func test_the_campaign_draft_offers_three_units_two_spells_two_traps_one_power_and_four_basics_then_ends() -> void:
 	var run := CampaignRun.create("DRAFT234")
 	var s := _series(run.series_config("draft"))
-	assert_dict(s.draft[0]["left"]).is_equal({"unit": 1, "spell": 1, "trap": 1, "power": 1})
+	assert_dict(s.draft[0]["left"]).is_equal({"unit": 3, "spell": 2, "trap": 2, "power": 1})
 	assert_int(int(s.cfg["draft"]["basic_copies"])).is_equal(4)
+	assert_int(CampaignRun.draft_size(run.cfg)).is_equal(12)
 	assert_array(s.draft_bonus_options()).is_empty()
-	for i in 4:
-		var cat: String = ["unit", "spell", "trap", "power"][i]
+	for cat in ["unit", "unit", "unit", "spell", "spell", "trap", "trap", "power"]:
 		assert_str(s.submit(0, {"t": "draft_category", "category": cat})).is_empty()
 		assert_str(s.submit(0, {"t": "draft_pick", "index": 0})).is_empty()
+	assert_str(s.submit(0, {"t": "draft_category", "category": "unit"})).is_not_empty()
 	assert_str(s.submit(0, {"t": "draft_confirm"})).is_equal("Choose your basic unit first.")
 	assert_str(s.submit(0, {"t": "draft_basic", "basic_type": "Fire", "basic_race": "Mage"})).is_empty()
 	assert_str(s.submit(0, {"t": "draft_confirm"})).is_empty()
@@ -132,8 +135,38 @@ func test_the_campaign_draft_offers_one_of_each_main_category_and_four_basics_th
 	assert_object(s.game).is_null()
 	run.finish_series(s)
 	assert_str(run.state).is_equal("map")
-	assert_int(run.deck.size()).is_equal(8)
+	assert_int(run.deck.size()).is_equal(12)
 	assert_int(run.deck.count(TB.FIRE)).is_equal(4)
+
+
+## Owner, 10 Dec 2026: a new run starts on its map with the Draft node first; no room can be entered until the draft is
+## done, then the first floor opens.
+func test_a_new_run_waits_for_its_draft_before_any_room_opens() -> void:
+	var run := CampaignRun.create("DRAFTWAI")
+	assert_str(run.state).is_equal("draft")
+	assert_bool(run.drafting()).is_true()
+	assert_array(run.reachable()).is_empty()
+	assert_bool(run.enter(CampaignMap.floor_ids(run.map, 0)[0])).is_false()
+	var s := _series(run.series_config("draft"))
+	for cat in ["unit", "unit", "unit", "spell", "spell", "trap", "trap", "power"]:
+		s.submit(0, {"t": "draft_category", "category": cat})
+		s.submit(0, {"t": "draft_pick", "index": 0})
+	s.submit(0, {"t": "draft_basic", "basic_type": "Fire", "basic_race": "Mage"})
+	s.submit(0, {"t": "draft_confirm"})
+	run.finish_series(s)
+	assert_bool(run.drafting()).is_false()
+	assert_array(run.reachable()).is_equal(CampaignMap.floor_ids(run.map, 0))
+
+
+## Owner, 10 Dec 2026: a campaign room's paid Draft a card offers the category pennants of a series' rewards (not one
+## "All cards" pennant).
+func test_a_campaign_rooms_draft_a_card_offers_the_series_categories() -> void:
+	var run := _run_on_map()
+	var id: int = run.reachable()[0]
+	run.enter(id)
+	var s := _series(run.series_config("combat", id))
+	assert_array(s.reward_types()).is_equal(Series.REWARD_TYPES)
+	assert_array(s.reward_types()).not_contains(["all"])
 
 
 func test_a_won_fight_pays_its_gold_offers_a_card_of_the_beaten_deck_and_keeps_the_hp_lost() -> void:

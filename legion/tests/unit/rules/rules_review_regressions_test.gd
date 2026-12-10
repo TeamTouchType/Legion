@@ -169,9 +169,12 @@ func test_fusion_zone_prompt_names_the_fusion_unit() -> void:
 	assert_str(String(m.pending["prompt"])).contains(m.name_of(wyrm))
 	TB.choose(m, ["Back row, column 1"])                 # the Guardian's zone, freed by the Tribute
 
-	assert_str(TB.pend_kind(m)).is_not_equal("stance")   # B3: own Setup Phase, Attack stance
+	# Owner, 10 Dec 2026: the Fusion summon asks the stance (in the Setup Phase too), naming the Fusion unit.
+	assert_str(TB.pend_kind(m)).is_equal("stance")
+	assert_str(String(m.pending["prompt"])).contains(m.name_of(wyrm))
+	TB.choose(m, ["Defense"])
 	assert_str(m.cards[wyrm]["zone"]).is_equal("unit")
-	assert_str(m.cards[wyrm]["stance"]).is_equal("atk")
+	assert_str(m.cards[wyrm]["stance"]).is_equal("def")
 
 
 ## The stance prompt, where B3 still asks it (an effect summon in the Battle Phase), names the

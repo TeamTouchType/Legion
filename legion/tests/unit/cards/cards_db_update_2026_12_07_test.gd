@@ -139,7 +139,7 @@ func test_c135_rider_gives_its_dragon_ten_atk_and_ten_def() -> void:
 	var dragon := TB.unit(m, 0, DRAGON_WATER, 0)
 	TB.summon(m, 0, DRAGON_RIDER, 3)
 	assert_int(m.atk_of(dragon)).is_equal(8 + 10)
-	assert_int(m.def_of(dragon)).is_equal(8 + 10)
+	assert_int(m.def_of(dragon)).is_equal(6 + 10)
 
 
 # ------------------------------------------------------------ 40 -> 15 Alasdair (changes sheet, 7 Dec)

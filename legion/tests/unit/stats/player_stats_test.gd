@@ -306,3 +306,51 @@ func test_empty_dialog_shows_only_no_duels_yet() -> void:
 	var texts := d.leaf.body.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
 	assert_array(texts).is_equal(["No duels yet"])
 	root.queue_free()
+
+
+# ---------------------------------------------------------------- campaign games (owner, 10 Dec 2026)
+
+func test_a_campaign_game_records_a_won_duel_for_the_player_seat() -> void:
+	# Arrange: a campaign room (one game, the player in seat 0 against the bot), observed as LocalHost does
+	var s := _series("campaign", "local")
+	# Act: the player wins the room
+	s.game.change_hp(1, -999, " (test)")
+	s._on_game_over()
+	# Assert: one duel, mode campaign, counted as the player's win (not a hot-seat null result)
+	var duels: Array = PlayerStats.load_data()["duels"]
+	assert_int(duels.size()).is_equal(1)
+	assert_str(String(duels[0]["mode"])).is_equal("campaign")
+	assert_bool(duels[0]["won"]).is_true()
+	assert_int(int(duels[0]["damage"])).is_equal(999)
+
+
+func test_a_campaign_room_adds_no_series_row() -> void:
+	# Arrange: a one-game campaign room
+	var s := Series.new()
+	s.setup({"seed": 11, "best_of": 1, "mode": "campaign"})
+	StatsObserver.attach(s, "campaign", "local")
+	s.submit(0, {"t": "pick_starter", "index": 0})
+	s.submit(1, {"t": "pick_starter", "index": 1})
+	# Act: the room is won, which also ends its one-game series
+	s.game.change_hp(1, -999, " (test)")
+	s._on_game_over()
+	s.stats_observer.on_series_event(s, "series_over", {})
+	# Assert: the duel counts, the room is not a series
+	var data := PlayerStats.load_data()
+	assert_int(data["duels"].size()).is_equal(1)
+	assert_array(data["series"]).is_empty()
+
+
+func test_campaign_duels_show_in_the_statistics_but_bot_practice_does_not() -> void:
+	# Arrange: one campaign win, one campaign loss and a bot practice win
+	PlayerStats.record_duel({"mode": "campaign", "won": true, "turns": 6})
+	PlayerStats.record_duel({"mode": "campaign", "won": false, "turns": 8})
+	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 5})
+	# Act
+	var facts := PlayerStats.facts()
+	# Assert
+	assert_str(String(_fact(facts, "Duels played")["value"])).is_equal("2")
+	assert_str(String(_fact(facts, "Duels played")["detail"])).is_equal("2 campaign")
+	assert_str(String(_fact(facts, "Campaign record")["value"])).is_equal("1 - 1")
+	assert_bool(StatsObserver.recorded_mode("campaign")).is_true()
+	assert_bool(StatsObserver.recorded_mode("bot")).is_false()

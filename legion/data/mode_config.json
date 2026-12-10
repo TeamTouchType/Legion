@@ -29,7 +29,7 @@
   "max_hp": 60,
   "enemy_hp": {"_note": "The enemy's starting HP by room (owner, 9 Dec 2026, batch 4: elites 80, bosses 120).", "combat": 60, "elite": 80, "boss": 120},
   "start_gold": 0,
-  "draft": {"quota": {"unit": 1, "spell": 1, "trap": 1, "power": 1, "extra": 0}, "basic_copies": 4},
+  "draft": {"_note": "The opening draft (owner, 10 Dec 2026: three units, two spells, two traps and one power, then the basic unit's copies).", "quota": {"unit": 3, "spell": 2, "trap": 2, "power": 1, "extra": 0}, "basic_copies": 4},
   "gold": {"combat": 200, "elite": 400, "unknown": 200},
   "combat_rewards": ["claim", "draft", "remove"],
   "rest_rewards": ["duplicate", "upgrade", "heal"],

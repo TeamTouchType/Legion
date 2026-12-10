@@ -111,5 +111,6 @@
  "target_arm": {"take": "a1.mp3", "why": "Bow string drawn: creak starting at once, trimmed to 0.7 s."},
  "target_lock": {"take": "a2.mp3", "why": "Crisp lock-on click with a short ping, 0.35 s."},
  "dropdown_select": {"take": "owner.mp3", "why": "Owner's pick by ear, 2026-11-09 (M batch, ElevenLabs flow 'Legion sound options 9 Nov')."},
- "draft_hover": {"take": "owner.mp3", "why": "Owner's pick by ear, 2026-11-09 (M batch, ElevenLabs flow 'Legion sound options 9 Nov')."}
+ "draft_hover": {"take": "owner.mp3", "why": "Owner's pick by ear, 2026-11-09 (M batch, ElevenLabs flow 'Legion sound options 9 Nov')."},
+ "clock_tick": {"take": "a1.mp3", "why": "Owner's pick (10 Dec 2026) of 7 takes: the pocket watch, four crisp ticks in 2 s."}
 }

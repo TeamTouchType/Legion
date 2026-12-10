@@ -81,6 +81,12 @@ func _next() -> void:
 	_show(_queue.pop_front())
 
 
+## The whole window in global coordinates (the game screen fills it), where a spotlight is centred (owner, 10 Dec
+## 2026: "in the centre of the whole screen", not of the board area).
+static func window_rect(screen: Control) -> Rect2:
+	return screen.get_global_rect()
+
+
 func _caption(e: Dictionary) -> String:
 	match String(e.get("how", "cast")):
 		"activate": return "Spell activated"
@@ -92,14 +98,15 @@ func _caption(e: Dictionary) -> String:
 	return "Spell cast"
 
 
-## Flies a big card from its origin (hand for a cast, else its slot) to the centre of the board over a
-## soft dark backdrop, holds ~1 s with a caption pill above it, then shrinks and fades. Click-through;
-## everything is removed by finish_all().
+## Flies a big card from its origin (hand for a cast, else its slot) to the centre of the whole window (owner, 10 Dec
+## 2026: not of the board area; window_rect) over a soft dark backdrop, holds ~1 s with a caption pill above it, then
+## shrinks and fades. Owner, 10 Dec 2026: no coloured border round the card: no category glow on landing (it lands
+## with the white glint only) and the neutral gold frame instead of its category's green / red edge (NEUTRAL_FRAME). Click-through; everything is removed by finish_all().
 func _show(e: Dictionary) -> void:
 	var screen: Control = _fx.screen
 	var layer: Control = screen.banner_layer if screen.banner_layer != null else screen.fx_layer
 	var inv := layer.get_global_transform().affine_inverse()
-	var area: Rect2 = screen.board_global_rect()
+	var area: Rect2 = window_rect(screen)
 	var centre := inv * area.get_center()
 	var p := int(e.get("p", 0))
 	var origin_g: Vector2 = screen.hand_anchor(p)
@@ -110,6 +117,7 @@ func _show(e: Dictionary) -> void:
 			origin_g = sr.get_center()
 	var origin := inv * origin_g
 	var v: Dictionary = MatchView.summary_view(Series.card_summary(int(e["id"])))
+	v[GiltCardFace.NEUTRAL_FRAME] = true   # owner, 10 Dec 2026: no green / red category edge on the big card
 	var accent: Color = UIStyle.CATEGORY_COLORS.get(String(v.get("category", "spell")), UIStyle.GOLD)
 	var bd := _make_backdrop(centre, area)
 	_fx.add_node(bd, layer)
@@ -172,13 +180,13 @@ func _show(e: Dictionary) -> void:
 	tw.tween_property(c, "position", home, UIStyle.dur(FLY_IN)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "scale", Vector2.ONE, UIStyle.dur(FLY_IN)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "rotation", 0.0, UIStyle.dur(FLY_IN)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	# Arrival: glint, accent glow, sparks; the caption pops in.
+	# Arrival: glint and sparks (no glow border round the card, owner 10 Dec 2026); the caption pops in. The empty
+	# interval keeps the arrival ARRIVE long, as HOLD counts it.
 	tw.chain().tween_callback(func():
 		_fx.burst(FxBurst.Kind.SPARK, area.get_center(), accent.lightened(0.4), 12, 170.0, 0.45)
-		c.fx_flash = 0.5
-		c.fx_glow = Color(accent.lightened(0.2), 0.9))
+		c.fx_flash = 0.5)
 	tw.parallel().tween_property(c, "fx_flash", 0.0, UIStyle.dur(0.25))
-	tw.parallel().tween_property(c, "fx_glow", Color(accent.lightened(0.2), 0.35), UIStyle.dur(ARRIVE))
+	tw.parallel().tween_interval(UIStyle.dur(ARRIVE))
 	tw.parallel().tween_property(pill, "modulate:a", 1.0, UIStyle.dur(0.14))
 	tw.parallel().tween_property(pill, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# Hold ~1 s with a slow breath so it never sits static.

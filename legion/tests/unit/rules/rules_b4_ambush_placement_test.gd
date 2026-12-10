@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## Owner feedback 2026-10-20 B4: Ambush ("Summon as many Basic Units as possible from your Hand
 ## and Draw.") asks a zone for each Basic Unit it summons, with the ordinary zone prompt, one unit
-## at a time. B3 applies to each: Attack stance in the caster's Setup or Recovery Phase, a stance
-## prompt in the Battle Phase.
+## at a time. Owner, 10 Dec 2026 (later the same day): Ambush now reads "... in Attack Stance": every unit
+## enters in Attack and no stance is asked.
 
 const AMBUSH := 42
 const BASIC_BEAST := 4
@@ -35,17 +35,22 @@ func test_ambush_stops_when_the_zones_are_full() -> void:
 	var m := TB.make()
 	TB.cast(m, 0, AMBUSH)
 	var asked := 0
-	while TB.pend_kind(m) == "slot" and asked < 10:
-		asked += 1
+	var stances := 0
+	while TB.pend_kind(m) in ["slot", "stance"] and asked < 20:
 		var pd := m.pending
+		if TB.pend_kind(m) == "slot":
+			asked += 1
+		else:
+			stances += 1
 		assert_str(m.submit(0, {"t": "choose", "id": pd["id"], "indices": [pd["options"].size() - 1]})).is_empty()
 	assert_int(asked).is_equal(6)
+	assert_int(stances).is_equal(0)
 	assert_int(m.field_units(0).size()).is_equal(6)
 
 
-func test_set_ambush_activated_in_the_recovery_phase_places_units_in_attack() -> void:
-	# Owner, 18 Nov: no Spells in the Battle Phase, so the set Ambush is activated in Recovery, where
-	# (as for any own-turn summon in a main phase) the unit enters in Attack without a stance prompt.
+func test_set_ambush_activated_in_the_recovery_phase_summons_in_attack_unasked() -> void:
+	# Owner, 18 Nov: no Spells in the Battle Phase, so the set Ambush is activated in Recovery. Owner, 10 Dec 2026:
+	# Ambush summons in Attack Stance, with no stance prompt.
 	var m := TB.make(7, 4)
 	TB.p1_battle(m)
 	assert_str(m.submit(1, {"t": "next_phase"})).is_empty()   # to Recovery

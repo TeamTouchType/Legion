@@ -17,7 +17,7 @@ const MAGIC_CYLINDER := 45           # Trap
 const MAGICAL_COUNCIL := 139         # Power, cost 2
 const SABOTEURS_GUILD := 166         # Power, cost 2
 const PRESERVATION_JAR := 92         # Power, cost 1 since 2026-11-10 (was 2)
-const MARKED_BY_THE_ABYSS := 149     # Power: cannot be activated with a 0-cost card in the deck
+const MARKED_BY_THE_ABYSS := 149     # Mark of Desire (2026-12-10: its controller cannot play 0 Cost cards)
 const ENERGY_DISPEL := 140
 const COUNTER_TRANSMUTATION := 184
 const DRAKO := 185
@@ -466,11 +466,28 @@ func test_c184_counter_transmutation_ignores_destroyed_units_and_used_cards() ->
 	assert_bool(m.pending.is_empty()).is_true()
 
 
-func test_c184_counter_transmutation_cannot_play_marked_by_the_abyss_with_a_zero_cost_deck() -> void:
+## 2026-12-10 sheet: Mark of Desire has no activation condition any more, so a 0-cost card in the deck no longer
+## keeps it in Spent; its own Ongoing ("You cannot play 0 Cost cards") is what a Power put into play obeys now.
+func test_c184_counter_transmutation_plays_mark_of_desire_with_a_zero_cost_deck() -> void:
 	var m := TB.make()
 	TB.set_card(m, 1, COUNTER_TRANSMUTATION, 0)
-	TB.card(m, 1, MARKED_BY_THE_ABYSS, "spent")
+	var mark := TB.card(m, 1, MARKED_BY_THE_ABYSS, "spent")
 	TB.card(m, 1, FLEDGLING_DRAKE, "draw")                    # a 0-cost card in the deck
+	var st := TB.set_card(m, 1, SACRED_OFFERINGS, 1)
+	TB.kill(m, st, 0)
+	assert_str(TB.pend_kind(m)).is_equal("trap_response")
+	TB.choose(m, ["Activate Counter Transmutation"])
+	assert_array(CF.offered(m)).contains_exactly([mark])
+
+
+# @cards 149,184
+## 2026-12-10: with Mark of Desire on its controller's Field, Counter Transmutation cannot play a 0 Cost Power (The
+## Old Way) from Spent: it is not offered, so the Trap has nothing to play.
+func test_c184_counter_transmutation_cannot_play_a_zero_cost_power_under_mark_of_desire() -> void:
+	var m := TB.make()
+	TB.power(m, 1, MARKED_BY_THE_ABYSS, 1)
+	TB.set_card(m, 1, COUNTER_TRANSMUTATION, 0)
+	TB.card(m, 1, 210, "spent")                                # The Old Way, cost 0
 	var st := TB.set_card(m, 1, SACRED_OFFERINGS, 1)
 	TB.kill(m, st, 0)
 	assert_bool(m.pending.is_empty()).is_true()
@@ -564,8 +581,8 @@ func test_c175_boom_destroyed_gives_your_units_10_def_without_asking() -> void:
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	TB.kill(m, boom)
 	assert_bool(m.pending.is_empty()).is_true()
-	assert_int(m.def_of(mine)).is_equal(18)
-	assert_int(m.def_of(foe)).is_equal(8)
+	assert_int(m.def_of(mine)).is_equal(16)
+	assert_int(m.def_of(foe)).is_equal(6)
 
 
 # 2026-11-17: only the Water units adjacent to Tritu count (was every other Water unit on the Field).
@@ -578,7 +595,7 @@ func test_c176_tritu_becomes_the_combined_atk_and_def_of_the_adjacent_water_unit
 	TB.unit(m, 1, BEAST_WATER, 0, "atk", 30, 30)               # opponent's Water unit: not adjacent
 	var tritu := TB.special(m, 0, 176, 0)
 	assert_int(m.atk_of(tritu)).is_equal(20)
-	assert_int(m.def_of(tritu)).is_equal(28)
+	assert_int(m.def_of(tritu)).is_equal(26)
 
 
 func test_c018_corrupted_narzyl_still_gains_a_rune_when_it_destroys_by_battle() -> void:

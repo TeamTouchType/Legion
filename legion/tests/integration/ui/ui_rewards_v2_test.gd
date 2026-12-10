@@ -280,3 +280,28 @@ func test_draft_bonus_column_offers_a_slot_then_the_card_with_remove() -> void:
 	assert_object(taken.find_child("AddBonus", true, false)).is_null()
 	assert_str((taken.find_child("RemoveBonus", true, false) as GiltButton).text).is_equal("Remove")
 	assert_object(v.bonus_column({})).is_null()
+
+
+## Owner, 10 Dec 2026: the rewards page's series panel is smaller (the compact dial and player rows) and names you by
+## your profile name, not "You".
+func test_rewards_series_panel_is_compact_and_shows_your_name() -> void:
+	# Arrange: a bot series at the rewards stage, with a chosen profile name.
+	PlayerProfile.path_override = "user://test_rewards_v2_profile.cfg"
+	PlayerProfile.reset_cache()
+	PlayerProfile.save("Ann", "")
+	var s := Series.new()
+	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Player 1", "Bot"], "mode": "bot"})
+	s.submit(0, {"t": "pick_starter", "index": 0})
+	s.submit(1, {"t": "pick_starter", "index": 1})
+	s.submit(0, {"t": "concede"})
+	var gs := await _screen(_host(s))
+	# Act
+	var sp := gs.overlays.overlay_box.find_child("SeriesPanel", true, false) as SeriesPanel
+	# Assert
+	assert_object(sp).is_not_null()
+	assert_float(sp.dial.px).is_equal(SeriesPanel.COMPACT_DIAL)
+	assert_bool((sp.players[0] as SeriesPlayerRow).compact).is_true()
+	assert_str((sp.players[0] as SeriesPlayerRow).name_label.text).is_equal("Ann")
+	DirAccess.remove_absolute(PlayerProfile.path_override)
+	PlayerProfile.path_override = ""
+	PlayerProfile.reset_cache()

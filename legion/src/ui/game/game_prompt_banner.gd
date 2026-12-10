@@ -84,12 +84,14 @@ const SKIP_H := 40.0
 const SKIP_PX := 14
 const PASS_TURN_H := 34.0
 const PASS_TURN_PX := 15
-## O16 (owner, 7 Dec 2026): a multi-pick's Confirm (materials, costs) is a full-width gold banner.
-const CONFIRM_H := 42.0
+## O16 (owner, 7 Dec 2026): a multi-pick's Confirm (materials, costs) is a full-width gold banner. Owner, 10 Dec 2026
+## ("This transform button and any others like it should be taller, it's too squished"): every gold answer of a prompt
+## (Confirm, Transform, Yes, Activate, Sacrifice) takes the Trap Activate's height.
+const CONFIRM_H := 52.0
 const CONFIRM_PX := 15
 ## A Trap prompt's Activate (owner, 9 Dec 2026, batch 4: "too short ... feels cramped"): taller than the other
 ## confirm buttons, so its ornament lines and label breathe.
-const ACTIVATE_H := 52.0
+const ACTIVATE_H := CONFIRM_H
 ## O19 (owner, 7 Dec 2026): long choices (a card list from a pile, a declared card name, many option
 ## buttons) sit in the prompt pane and scroll there; the scroll never gets shorter than this.
 const SCROLL_MIN_H := 150.0
@@ -141,9 +143,8 @@ const TRANSFORM_ROW_CARD_MIN := Vector2(44, 66)
 const TRANSFORM_NAME_PX := 15
 const TRANSFORM_NAME_MIN_PX := 11
 const TRANSFORM_ARROW_H := 20.0
-## Stance answers (#34): full-width 44 px plates with the card badge glyph, Attack in the ember
-## family and Defense in steel, so the two answers read apart at a glance.
-const STANCE_FAMILY := {"atk": "danger", "def": "steel"}
+## Stance answers (#34): full-width 44 px plates with the card's own stat badge (the grey-and-gold ATK
+## sword-diamond or DEF shield, owner 10 Dec 2026: "not blue/red, just yellow/grey like on the card").
 const STANCE_H := 44.0
 ## G09: gap between a card and the toast about it, the toast pointer's length, its fade-in (s), and
 ## how long after a command a refusal is still taken to be about that command's card (ms).
@@ -1304,8 +1305,11 @@ func _render_banner() -> void:
 			b.set_meta("type_choice", String(o["label"]))
 		elif pd["kind"] == "confirm" and String(o["label"]) == MatchEngine.SACRIFICE_YES:
 			b = FieldButton.danger(label, 13)       # J11: a sacrifice cannot be undone
+			b.custom_minimum_size = Vector2(b.custom_minimum_size.x, CONFIRM_H)
 		elif pd["kind"] == "attack_target" or (not pick and (String(o["label"]).begins_with("Activate") or (pd["kind"] == "confirm" and String(o["label"]) == "Yes") or (pd["kind"] == "transform" and String(o["label"]) == MatchEngine.TRANSFORM_YES))):
 			b = FieldButton.primary(label, 14)
+			if pd["kind"] != "attack_target":
+				b.custom_minimum_size = Vector2(b.custom_minimum_size.x, CONFIRM_H)   # a gold answer (10 Dec 2026)
 		elif String(pd["kind"]) == "stance" and stance_of(String(o["label"])) != "":
 			b = stance_button(label, String(o["label"]))
 		else:
@@ -1757,8 +1761,8 @@ static func type_fill(col: Color, v: float) -> Color:
 	return Color.from_hsv(col.h, col.s * 0.8, col.v * v)
 
 
-## A stance answer (#34): `label` on a full-width 44 px plate in its STANCE_FAMILY colour with the
-## card's stance glyph (the ATK diamond or the DEF shield) on the left.
+## A stance answer (#34): `label` on a full-width 44 px plate with the card's stance badge (the ATK
+## sword-diamond or the DEF shield, as drawn on the card face) on the left.
 static func stance_button(label: String, option: String) -> Button:
 	var st_kind := stance_of(option)
 	var b := FieldButton.secondary(label, 13)
@@ -1770,10 +1774,10 @@ static func stance_button(label: String, option: String) -> Button:
 	var g := StanceGlyph.new(st_kind == "def")
 	g.anchor_top = 0.5
 	g.anchor_bottom = 0.5
-	g.offset_left = 12
-	g.offset_right = 30
-	g.offset_top = -9
-	g.offset_bottom = 9
+	g.offset_left = 9
+	g.offset_right = 33
+	g.offset_top = -13
+	g.offset_bottom = 13
 	b.add_child(g)
 	return b
 
@@ -1788,7 +1792,8 @@ static func stance_of(option: String) -> String:
 	return ""
 
 
-## The stance glyph of a stance answer: the ATK diamond or the DEF shield of the card badges.
+## The stance glyph of a stance answer: the card face's own ATK / DEF badge texture (grey with gold trim),
+## fitted to the glyph's rect with its aspect kept.
 class StanceGlyph extends Control:
 	var defense := false
 
@@ -1796,15 +1801,18 @@ class StanceGlyph extends Control:
 		defense = def
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	## The texture drawn: the card face's DEF or ATK badge.
+	func badge() -> Texture2D:
+		return Gilt.part("def_badge" if defense else "atk_badge")
+
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		var col := Color("9fb6d6") if defense else Color("e8705a")
-		var pts := CardGeometry.shield_pts(r) if defense else CardGeometry.diamond_pts(r)
-		var rim := PackedVector2Array(pts)
-		rim.append(pts[0])
-		draw_colored_polygon(pts, col.darkened(0.35))
-		draw_colored_polygon(CardGeometry.shield_pts(r.grow(-3.0)) if defense else CardGeometry.diamond_pts(r.grow(-3.0)), col)
-		draw_polyline(rim, Color(1, 1, 1, 0.75), 1.2, true)
+		var tex := badge()
+		if tex == null:
+			return
+		var ts := tex.get_size()
+		var k := minf(size.x / ts.x, size.y / ts.y)
+		var dst := ts * k
+		draw_texture_rect(tex, Rect2((size - dst) / 2.0, dst), false)
 
 
 ## A Type declaration button: a deep tint of the Type's colour with a rim in the full colour

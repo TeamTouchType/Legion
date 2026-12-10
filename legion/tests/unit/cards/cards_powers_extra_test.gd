@@ -19,7 +19,7 @@ func test_c054_strength_in_unity_scales_with_unique_races() -> void:
 	var mage := TB.unit(m, 0, TB.WATER, 0)
 	TB.unit(m, 0, 4, 1)
 	assert_int(m.atk_of(mage)).is_equal(8 + 2 * 2)          # 2026-11-17: +2 per unique Race (was +4)
-	assert_int(m.def_of(mage)).is_equal(8)                  # 2026-11-24: ATK only
+	assert_int(m.def_of(mage)).is_equal(6)                  # 2026-11-24: ATK only
 
 
 func test_c089_nether_portal_fuses_for_one_ap() -> void:
@@ -109,12 +109,13 @@ func test_c148_martyrdom_exhausts_own_unit_to_destroy_a_unit() -> void:
 	assert_str(m.cards[foe]["zone"]).is_equal("spent")
 
 
-func test_c149_marked_by_the_abyss_blocked_by_zero_cost_card_in_deck() -> void:
+## 2026-12-10 sheet: the "only if your Deck does not contain a 0 Cost card" condition is gone.
+func test_c149_mark_of_desire_is_playable_with_a_zero_cost_card_in_deck() -> void:
 	var m := TB.make()
 	TB.card(m, 0, 162, "draw")
 	var mark := TB.card(m, 0, 149)
 	m.players[0]["ap"] = 5
-	assert_str(m.validate(0, {"t": "power", "uid": mark})).contains("0-cost")
+	assert_str(m.validate(0, {"t": "power", "uid": mark})).is_equal("")
 
 
 func test_c149_marked_by_the_abyss_adds_ap_while_exhaust_has_cards() -> void:

@@ -179,7 +179,8 @@ func _fusion_plan_ops(f: Dictionary, fu: int, sources: Array, leaves: bool, canc
 		ops.append({"op": "fusion_mat", "i": i, "cancellable": cancellable})
 	# Zones the Field materials (and a paying unit that leaves) will free count (P-16).
 	ops.append({"op": "pick_slot", "zone": "unit", "as": "fslot", "freeing": "$fmats", "free_src": leaves, "for": fu, "cancellable": cancellable})
-	ops.append({"op": "pick_stance", "as": "stance", "for": fu, "cancellable": cancellable})
+	# Owner, 10 Dec 2026: an Extra Deck summon in the prompt window always offers Attack or Defense (`ask`).
+	ops.append({"op": "pick_stance", "as": "stance", "for": fu, "cancellable": cancellable, "ask": true})
 	ops.append({"op": "fusion_ready"})
 	_splice(f, ops)
 

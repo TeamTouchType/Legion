@@ -980,15 +980,6 @@ func _after_status_gain(uid: int, s: String) -> void:
 		decrement_status(uid, "curse")
 
 
-## True when player p's deck (every card they own, wherever it is) has a printed 0-cost card.
-func _deck_has_zero_cost(p: int) -> bool:
-	for u in cards:
-		var inst: Dictionary = cards[u]
-		if inst["owner"] == p and d(u)["cost_kind"] == "ap" and d(u)["cost"] == 0:
-			return true
-	return false
-
-
 ## Persistent (this game) cost change; floored so the card's cost never goes below zero.
 ## `private_log`: the card is hidden from the opponent (a set card destroyed face down), so only
 ## its owner reads which card it was. 2026-12-02 (owner: "Heretic also tells the opponent what card I
@@ -1102,6 +1093,10 @@ func _remove_from_zone(uid: int) -> void:
 		"hand", "draw", "spent", "exhaust", "extra":
 			if inst["zone"] == "hand":
 				note("hand_exit", {"uid": uid})
+				# Owner, 10 Dec 2026: "Retain should not persist once you play a card to the field". A status on a
+				# Hand card (Retain is the only one) belongs to it in the Hand: it is gone once the card leaves
+				# (summoned, set, played as a Power, cast, discarded), so it does not come back with the card.
+				inst["st"] = {}
 			players[inst["owner"]][inst["zone"]].erase(uid)
 	inst["slot"] = -1
 
@@ -1155,6 +1150,9 @@ func move_to_pile(uid: int, dest: String) -> void:
 	# 2026-12-09 batch 4, Domain Tesseract - Dark: read before the card leaves (it is the departure that counts).
 	var leaves := (was_field or from_zone == "limbo") and dest != "limbo"
 	var leave_dmg := domain_leave_damage(uid) if leaves else 0
+	# Instant Gratification (228, 2026-12-10 sheet): "If this Spell leaves the Field: you take -10 HP Damage" (its
+	# controller; `leave_hp` in the card's script entry). Used, negated or destroyed alike, as Street Venom above.
+	var leave_hp: int = int(CardScripts.get_entry(int(inst["id"])).get("leave_hp", 0)) if leaves else 0
 	var leaver_ctl: int = int(inst["ctl"])
 	var leaver_label := public_label(uid) if leave_dmg > 0 else ""
 	_remove_from_zone(uid)
@@ -1181,6 +1179,8 @@ func move_to_pile(uid: int, dest: String) -> void:
 	inst["slot"] = -1
 	if leave_dmg > 0:
 		change_hp(leaver_ctl, -leave_dmg, " (%s left the Field: Domain Tesseract - Dark)" % leaver_label)
+	if leave_hp != 0:
+		change_hp(leaver_ctl, leave_hp, " (%s left the Field)" % name_of(uid))
 
 
 ## Puts unit uid in slot for player p with the given stance.
@@ -1282,14 +1282,66 @@ func old_way_applies(uid: int) -> bool:
 
 ## Why Power `uid` cannot be activated (played) by player p now, or "" when it can. Each is a card's own
 ## activation restriction, read wherever it is (a Power put into play from Spent obeys it too):
-## Mark of Desire (149): "only if your Deck does not contain a 0 Cost card"; The Old Way (210, 2026-12-03
-## sheet): "only if your Extra Deck does not contain cards".
+## The Old Way (210, 2026-12-03 sheet): "only if your Extra Deck does not contain cards"; and (2026-12-10) player p's
+## Mark of Desire (149) forbids a 0 Cost one (zero_cost_lock_reason). Mark of Desire's own "only if your Deck does
+## not contain a 0 Cost card" is gone (2026-12-10 sheet).
 func power_play_blocked(uid: int, p: int) -> String:
 	var flags: Array = CardScripts.get_entry(int(cards[uid]["id"])).get("flags", [])
-	if flags.has("abyss_ap") and _deck_has_zero_cost(p):
-		return "Mark of Desire cannot be activated while your deck contains a 0-cost card."
 	if flags.has("old_way") and not players[p]["extra"].is_empty():
 		return "The Old Way can only be activated while your Extra Deck is empty."
+	return zero_cost_lock_reason(p, uid)
+
+
+## Mark of Desire (149, 2026-12-10 sheet), Ongoing "You cannot play 0 Cost cards.": why player p cannot play card
+## `uid` (summon, cast, set or play it from Hand, or put a Power into play), or "". Only its controller is bound. The
+## cost read is the current cost, the one the player would pay (cost changes included): a 1 Cost card made 0 by
+## Obsessive Gratification is barred, a 0 Cost card made dearer is not. Fusion, Arcane and Spirit costs are not AP.
+func zero_cost_lock_reason(p: int, uid: int) -> String:
+	if d(uid)["cost_kind"] != "ap" or current_cost(uid) != 0:
+		return ""
+	for u in power_cards(p):
+		if has_flag(u, "no_zero_cost_plays"):
+			return "%s: You cannot play 0 Cost cards." % name_of(u)
+	return ""
+
+
+## Bahatia (141): true while an opposing undebilitated Bahatia of Type `t` stops player p summoning Units of that
+## Type ("Your opponent cannot Summon Units with the same Type as this Unit").
+func type_summon_locked(p: int, t: String) -> bool:
+	if t == "":
+		return false
+	for u in field_units(opp(p)):
+		if has_flag(u, "type_summon_lock") and unit_type(u) == t:
+			return true
+	return false
+
+
+## 2026-12-10 (owner): why card `uid` in player p's Hand cannot be played because of an effect, or "" (the hand draws
+## a blocked card with a steady red border, greyed, its cost gem still gold). Not AP, phase, free zones or targets:
+## only a card or effect forbidding it. Bahatia (141) and Domain Tesseract - Water (237) for a Unit's Summon; Domain
+## Tesseract - Mage / Warrior / Dragon (245-247) for Spells / Traps / Powers; Draw Virus for a Trap (it can only be
+## Set); a Power's own restriction (The Old Way); Mark of Desire's 0 Cost rule for anything.
+func effect_block_reason(p: int, uid: int) -> String:
+	if not cards.has(uid) or int(cards[uid]["owner"]) != p or cards[uid]["zone"] != "hand":
+		return ""
+	var why := zero_cost_lock_reason(p, uid)
+	if why != "":
+		return why
+	match String(d(uid)["category"]):
+		"spell":
+			return domain_lock_reason(p, "spells")
+		"trap":
+			why = domain_lock_reason(p, "traps")
+			if why == "" and player_has_flag(opp(p), "no_set"):
+				why = "Draw Virus: you cannot set cards."
+			return why
+		"power":
+			why = domain_lock_reason(p, "powers")
+			return why if why != "" else power_play_blocked(uid, p)
+	if is_unit(uid) and not is_extra(uid):
+		if type_summon_locked(p, unit_type(uid)):
+			return "Your opponent's Bahatia prevents summoning %s units." % unit_type(uid)
+		return domain_lock_reason(p, "summon")
 	return ""
 
 

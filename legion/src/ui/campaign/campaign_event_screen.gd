@@ -2,8 +2,8 @@ class_name CampaignEventScreen
 extends Control
 ## A campaign page over the dimmed map table: a ? room's result (owner, 8 Dec 2026: for now "Reward unlocked" and
 ## its gold; more kinds of room later) and the end of a run (Victory / Defeat). A gilt panel with the eyebrow, the
-## title, the figures as icons and numbers (show, don't tell) and its buttons, centred: one (Continue, Main menu), or on
-## a Defeat Try again and Main menu (owner, 9 Dec 2026, batch 4).
+## title, the figures as icons and numbers (show, don't tell) and its buttons, centred: one (Continue), or at the end of
+## a run Main menu and Save deck side by side with Try again under them (owner, 10 Dec 2026).
 
 ## The page's own button was pressed (Continue; Main menu at the end of a run).
 signal done
@@ -18,7 +18,8 @@ const RUN_OVER := "Run over"
 ## The buttons' least widths: one alone, or each of a pair; and the gap between a pair (ConfirmDialog's widths).
 const BUTTON_W := 260.0
 const BUTTON_W_PAIR := 220.0
-## The height the Save deck row adds to the panel (a button and the column's gap).
+## The height the second button row (Try again under Main menu and Save deck) adds to the panel (a button and the
+## column's gap).
 const SAVE_ROW_H := 70.0
 const BUTTON_GAP := 20
 
@@ -101,7 +102,7 @@ func _ready() -> void:
 	stage.add_child(dim)
 	var panel := GiltPanel.new(Vector4(40, 36, 40, 36), true)
 	panel.name = "EventPanel"
-	# Taller by the Save deck row on a run's end page.
+	# Taller by the second button row on a run's end page.
 	var psz := PANEL + (Vector2(0, SAVE_ROW_H) if not _save_cards.is_empty() else Vector2.ZERO)
 	panel.position = ((STAGE - psz) / 2.0).floor()
 	panel.size = psz
@@ -134,8 +135,9 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", BUTTON_GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(row)
-	# The end of a run, won or lost (owner, 9 Dec 2026, batch 4): Main menu (the Gilt secondary) and Try again (the primary), in the order
-	# and styles of the game's two-button dialogs (ConfirmDialog: the way back first, the way on last).
+	# The end of a run, won or lost (owner, 10 Dec 2026: "the main menu and save deck buttons should be side by side, and
+	# try again should be at the bottom in the center"): Main menu (the Gilt secondary) and Save deck on one row, Try
+	# again (the primary, the way on) alone under them. Any other page: its one button.
 	var b := GiltButton.new(_button, "secondary" if _can_retry else "primary")
 	b.name = "Continue"
 	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, BUTTON_W_PAIR if _can_retry else BUTTON_W)
@@ -143,24 +145,23 @@ func _ready() -> void:
 	b.pressed.connect(done.emit)
 	row.add_child(b)
 	if not _save_cards.is_empty():
-		# Under the two answers, centred (the panel holds two buttons a row).
-		var row2 := HBoxContainer.new()
-		row2.name = "SaveRow"
-		row2.alignment = BoxContainer.ALIGNMENT_CENTER
-		row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(row2)
 		var save := SaveDeckButton.new(_save_cards, "Campaign deck")
 		save.custom_minimum_size.x = maxf(save.custom_minimum_size.x, BUTTON_W_PAIR)
 		save.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row2.add_child(save)
+		row.add_child(save)
 	if _can_retry:
+		var row2 := HBoxContainer.new()
+		row2.name = "RetryRow"
+		row2.alignment = BoxContainer.ALIGNMENT_CENTER
+		row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(row2)
 		var again := GiltButton.new("Try again", "primary")
 		again.name = "TryAgain"
 		again.custom_minimum_size.x = maxf(again.custom_minimum_size.x, BUTTON_W_PAIR)
 		again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		again.set_meta(Sfx.BUTTON_META, "confirm")
 		again.pressed.connect(retry.emit)
-		row.add_child(again)
+		row2.add_child(again)
 	resized.connect(_fit)
 	_fit()
 	if not UIStyle.reduce_motion:

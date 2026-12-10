@@ -510,6 +510,8 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if _summon_blocked_by_type(p, unit_type(uid)): return "Your opponent's Bahatia prevents summoning %s units." % unit_type(uid)
 			var why_dw := domain_lock_reason(p, "summon")      # Domain Tesseract - Water (237)
 			if why_dw != "": return why_dw
+			var why_mz := zero_cost_lock_reason(p, uid)        # Mark of Desire (149)
+			if why_mz != "": return why_mz
 			return _summon_stance_check(uid, cmd)
 		"set":
 			if inst["owner"] != p or inst["zone"] != "hand": return "Card is not in your Hand."
@@ -519,6 +521,8 @@ func validate(p: int, cmd: Dictionary) -> String:
 			# Domain Tesseract - Mage / Warrior (245, 247): "Both players cannot Set or activate Spells / Traps."
 			var why_ds := domain_lock_reason(p, "spells" if df["category"] == "spell" else "traps")
 			if why_ds != "": return why_ds
+			var why_ms := zero_cost_lock_reason(p, uid)        # Mark of Desire (149)
+			if why_ms != "": return why_ms
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			if free_backrow_slots(p).is_empty(): return "No free Trap/Spell zone."
 			return ""
@@ -531,6 +535,8 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			var why_dc := domain_lock_reason(p, "spells")      # Domain Tesseract - Mage (245)
 			if why_dc != "": return why_dc
+			var why_mc := zero_cost_lock_reason(p, uid)        # Mark of Desire (149)
+			if why_mc != "": return why_mc
 			return _spell_target_check(p, uid)
 		"activate_set":
 			if inst["ctl"] != p or inst["zone"] != "backrow": return "Not your set card."
@@ -685,10 +691,7 @@ func sacrifice_pick_check(p: int) -> String:
 
 
 func _summon_blocked_by_type(p: int, t: String) -> bool:
-	for u in field_units(opp(p)):
-		if has_flag(u, "type_summon_lock") and unit_type(u) == t and t != "":
-			return true
-	return false
+	return type_summon_locked(p, t)   # Bahatia (141), GameCore
 
 
 func _spell_target_check(p: int, uid: int) -> String:
@@ -945,7 +948,7 @@ func _push_arcane(p: int, uid: int, cmd: Dictionary, mat: int) -> void:
 func _arcane_ops(p: int, uid: int, mat: int, cmd: Dictionary = {}) -> Array:
 	return [{"op": "arcane_material", "as": "mat", "cancellable": true, "preset": mat},
 		{"op": "pick_slot", "zone": "unit", "as": "slot", "cancellable": true, "freeing": "$mat"},
-		_stance_op(cmd),
+		_stance_op(cmd, mat != -1),
 		{"op": "tribute", "target": "$mat", "arcane": true},
 		{"op": "place", "target": "self", "slot": "$slot", "stance": "$stance"},
 		{"op": "tribute_bonus", "target": "self"}] + summon_tail(uid, p)
@@ -975,10 +978,14 @@ func _op_arcane_pick(f: Dictionary, op: Dictionary) -> int:
 ## Stance step of a summon command. Commands summon only in the player's own Setup or Recovery
 ## Phase, where B3 enters the unit in Attack stance without asking (SummonOps.stance_choice_open).
 ## F8 (owner, 7 Dec 2026): the command's own stance ("Summon Attack" / "Summon Defense") is `fixed`.
-func _stance_op(cmd: Dictionary) -> Dictionary:
+## Owner, 10 Dec 2026: `ask` (an Extra Deck summon made in the prompt window, i.e. an Arcane Tribute whose command
+## carries no stance) asks Attack or Defense instead of the B3 default.
+func _stance_op(cmd: Dictionary, ask_stance: bool = false) -> Dictionary:
 	var op := {"op": "pick_stance", "as": "stance", "cancellable": true, "slot": "$slot"}
 	if String(cmd.get("stance", "")) in ["atk", "def"]:
 		op["fixed"] = String(cmd["stance"])
+	elif ask_stance:
+		op["ask"] = true
 	return op
 
 
@@ -1012,6 +1019,8 @@ func _lead_choices(ops: Array) -> Array:
 	# A Type declaration leads too (owner feedback 2026-10-18: Chaos Witch / Waang can cancel it), and
 	# so does a zone pick (L9, 2026-11-05: Hypnotise's zone, chosen like a summon's before paying).
 	while i < ops.size() and ops[i]["op"] in ["choose", "mode", "near_self", "declare_type", "pick_slot"] and not ops[i].get("random", false):
+		if reveals_opp_pile(ops[i]):
+			break                         # owner, 10 Dec 2026: no free look at the opponent's hidden pile
 		var c: Dictionary = ops[i].duplicate()
 		if c["op"] != "near_self":       # near_self only lists the units a following choice may pick
 			c["cancellable"] = true
@@ -1021,6 +1030,19 @@ func _lead_choices(ops: Array) -> Array:
 		lead.append(c)
 		i += 1
 	return [lead, applies + ops.slice(i)]
+
+
+## Owner, 10 Dec 2026 ("Any effect that lets you pick a card from the opponent's spent ... should not let you cancel
+## once you've seen into the opponent's spent, they can't be used as free spent vision"): true for a choice that
+## shows its own chooser cards of the opponent's hidden pile (Spent, Hand, Draw, Exhaust, Extra Deck): Into the Void
+## (101), Kingpin of the Marked Claw (218). Such a choice never leads an activation (_lead_choices): it is asked after
+## the cost is paid (Kingpin's 10 HP Damage, a Spell's AP) and the response window, and it cannot be cancelled. A
+## pick the opponent makes from their own pile (`chooser` "opp", Yamata) reveals nothing and is not one.
+static func reveals_opp_pile(op: Dictionary) -> bool:
+	if String(op.get("op", "")) != "choose" or op.get("random", false) or String(op.get("chooser", "self")) != "self":
+		return false
+	var sel: Dictionary = op.get("sel", {})
+	return String(sel.get("side", "any")) in ["opp", "any"] and String(sel.get("kind", "unit")) in HIDDEN_PILES + ["spent_or_draw"]
 
 
 ## A set Spell turns face up when its activation is committed (after any target choice).

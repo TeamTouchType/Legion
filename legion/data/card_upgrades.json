@@ -1,9 +1,9 @@
 {
- "_comment": "Card upgrades (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md). The Upgrade a card reward offers `offer_count` random upgrades a deck copy does not have yet. `amount` is the effect's number; `text` is the one-line tooltip and must agree with it. `extra_deck: false` means the upgrade is never rolled for (or kept on) an Extra Deck card. Play-time upgrades (economy, vitality, empower) fire once per game, the first time the card is played, after its own effect.",
+ "_comment": "Card upgrades (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md). The Upgrade a card reward offers `offer_count` random upgrades a deck copy does not have yet. `amount` is the effect's number; `text` is the one-line tooltip and must agree with it. `extra_deck: false` means the upgrade is never rolled for (or kept on) an Extra Deck card; `not_on` lists the card categories it is never rolled for (or kept on) (owner, 10 Dec 2026: no Economy on a Trap). Play-time upgrades (economy, vitality, empower) fire once per game, the first time the card is played, after its own effect.",
  "offer_count": 3,
  "upgrades": [
   {"key": "innate", "name": "Innate", "text": "Starts each game on top of your Draw pile.", "amount": 0, "extra_deck": false},
-  {"key": "economy", "name": "Economy", "text": "The first time this card is played each game: gain +1 AP.", "amount": 1},
+  {"key": "economy", "name": "Economy", "text": "The first time this card is played each game: gain +1 AP.", "amount": 1, "not_on": ["trap"]},
   {"key": "vitality", "name": "Vitality", "text": "The first time this card is played each game: Heal 10 HP.", "amount": 10},
   {"key": "empower", "name": "Empower", "text": "The first time this card is played each game: every Unit you control permanently gains +4 ATK.", "amount": 4}
  ]

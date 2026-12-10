@@ -15,9 +15,21 @@ extends Control
 ## Returning from a room: the room just done catches fire for a moment and is left a dark grey card (owner: "the
 ## card image of room you just completed should animate set on fire for a second or two and turn dark grey"); the
 ## rooms left behind are faded at once.
+##
+## The start (owner, 10 Dec 2026: "When you start a campaign you should go to the map before the draft to let you see
+## it, then there should be an option that's first where your player starts, the first tier of enemies/room should not
+## be visitable until that first draft tier is clicked, clicking it takes you to the draft screen"): a new run opens on
+## the map with the player's marker on the Draft node (the player's card back, at the start spot left of the first
+## floor). While the run is in its draft (CampaignRun.state "draft") the Draft node is the only room that can be
+## entered; clicking it emits draft_chosen. Once the deck is drafted it is ticked and dark grey, like a room done.
+##
+## The map art is the parchment with its torn edges cut out (map_parchment.webp, tools/gen_campaign_map_art.py) over a
+## dark wooden table (wood_table.webp, tiled over the whole window; owner, 10 Dec 2026).
 
 ## A room the player can enter was chosen (after the marker reached it).
 signal room_chosen(id: int)
+## The Draft node was clicked while the run is in its draft: Main opens the opening draft.
+signal draft_chosen
 ## The map's menu: back to the main menu (the run stays saved).
 signal leave_requested
 ## The map's menu: give up the run.
@@ -27,7 +39,8 @@ signal quit_requested
 ## Peek mode (owner, 9 Dec 2026, batch 4: "a view map option on the rewards screen that hides the rewards and shows
 ## the map but doesn't let you click on it ... a button top right to re-open the rewards screen"): the map as it
 ## stands, rooms hoverable but never entered, the run's live HP and gold, no menu or Deck button, and a Rewards button
-## top right that emits this.
+## that emits this. Owner, 10 Dec 2026: the map can be viewed from the opening draft too (the button reads Draft); the
+## button sits left of the HP and gold, and the settings cog stays top right.
 signal peek_closed
 
 ## The design's frame.
@@ -51,6 +64,16 @@ const BADGE := 34.0
 const TOKEN := 84.0
 ## The card backs of the rooms with no enemy deck (owner, 9 Dec 2026, batch 4).
 const BACK_ART := {"unknown": "res://assets/art/campaign/question_back.png", "rest": "res://assets/art/campaign/rest_back.png"}
+## The map art (its torn edges transparent) and the wooden table behind it (owner, 10 Dec 2026).
+const MAP_ART := "res://assets/art/campaign/map_parchment.webp"
+const TABLE_ART := "res://assets/art/campaign/wood_table.webp"
+## The table's shade (a touch darker than the texture, so the parchment and the HUD stand out).
+const TABLE_TINT := Color(0.95, 0.93, 0.92)
+## The map's shadow on the table: layers of the map art in black, each this far down-right and this opaque.
+const MAP_SHADOW := [[Vector2(3, 6), 0.32], [Vector2(7, 14), 0.2], [Vector2(12, 22), 0.1]]
+## The Draft node (owner, 10 Dec 2026): its key in `pos` (MapLayout's start spot) and the kind its node draws as.
+const DRAFT_ID := -1
+const DRAFT_KIND := "draft"
 const BOSS_CARD := Vector2(180, 270)
 const PAD := 18.0
 ## How far the marker's tip reaches into the top of the room it stands on.
@@ -75,22 +98,22 @@ const PREVIEW_FOOT := 978.0
 const PREVIEW_RIGHT := 1552.0
 ## The width of the map's menu (the cog's dropdown).
 const MENU_W := 270.0
+## The toast of a room clicked while the rewards are open (owner, 10 Dec 2026), and how long it shows.
+const PEEK_TOAST := "Finish picking your rewards first!"
+const TOAST_S := 2.4
 ## Colours of the design. The threads ahead: a slightly brighter red (owner, 9 Dec 2026, second round).
 const THREAD_FUTURE := Color("b8342cea")
 const THREAD_TAKEN := Color("e6c886")
 const THREAD_GLOW := Color("f0c06a88")
 ## The dark edge under every thread, so it reads on the light parchment.
 const THREAD_INK := Color(0.12, 0.06, 0.03, 0.55)
-## The screen behind the map art (owner, 9 Dec 2026, second round): a dark warm radial gradient.
-const BACK_MID := Color("2e2017")
-const BACK_EDGE := Color("0b0806")
 const CARD_LINE := Color("d4af6acc")
 const ELITE_LINE := Color("e0605a")
 const UNKNOWN_LINE := Color("b98af0")
 const BOSS_LINE := Color("e0605a")
 ## The badge icon of each kind of room (Lucide).
 const KIND_ICON := {"combat": "swords", "elite": "skull", "unknown": "circle-help", "rest": "flame-kindling",
-	"boss": "skull-crossbones"}
+	"boss": "skull-crossbones", "draft": "layers"}
 ## The boss's mark is bigger than the other kinds' (owner, 9 Dec 2026: "For the boss use a bigger skull and crossbones
 ## icon"; the crown also means Power and floor progress): its room badge, the icon's share of a badge (the others
 ## KIND_ICON_K), the legend's glyph inside the usual circle, the hovered preview's icon and the floor track's end mark.
@@ -101,8 +124,9 @@ const BOSS_LEGEND_ICON_K := 0.74
 const PREVIEW_ICON := 14.0
 const BOSS_PREVIEW_ICON := 20.0
 const TRACK_BOSS_ICON := 20.0
-const KIND_NAME := {"combat": "Combat", "elite": "Elite", "unknown": "Unknown", "rest": "Rest", "boss": "Boss"}
-const KIND_COL := {"combat": Color("e6c886"), "elite": Color("e0605a"), "unknown": Color("c9a6f5"), "rest": Color("f0a85a"), "boss": Color("e0605a")}
+const KIND_NAME := {"combat": "Combat", "elite": "Elite", "unknown": "Unknown", "rest": "Rest", "boss": "Boss", "draft": "Draft"}
+const KIND_COL := {"combat": Color("e6c886"), "elite": Color("e0605a"), "unknown": Color("c9a6f5"), "rest": Color("f0a85a"), "boss": Color("e0605a"),
+	"draft": Color("e6c886")}
 ## The ? mark of a ? room once entered: greyed and dimmed with its charred card.
 const CHARRED_MARK := Color(0.5, 0.48, 0.47, 0.55)
 ## Seconds: the marker's walk, the burn, a passed room's fade.
@@ -113,14 +137,22 @@ const BURN_S := 1.6
 var run: CampaignRun
 ## Peek mode (see peek_closed) and the live HP and gold it shows (-1: the run's own).
 var peek := false
-## The peek's Rewards button width (fixed: it shares the HUD row with the HP and gold pills).
-const PEEK_BUTTON_W := 176.0
+## What the peek's way back returns to: "rewards" (a room's rewards) or "draft" (the opening draft).
+var peek_back := "rewards"
 var peek_hp := -1
 var peek_gold := -1
 ## The scaled stage holding the design's frame.
 var stage: Control
 ## Room id -> its node on the map; the marker; the preview panel.
 var rooms: Dictionary = {}
+## The Draft node at the start spot (not in `rooms`: it is not a room of the map).
+var draft_node: MapRoom
+## The HUD's settings cog (the map's menu; in peek it opens Settings at once).
+var menu_cog: MenuCog
+## The top bar (the series pages' band: title, floor track, HP, gold, deck, cog).
+var top_bar: GiltTopBar
+## The map's toast (a room clicked while the rewards are open), made on first use.
+var toast: Label
 var marker: Control
 var preview: Control
 var threads: MapThreads
@@ -162,23 +194,16 @@ func _ready() -> void:
 		_after_room.call_deferred()
 
 
-## The dark warm gradient filling the whole screen, behind the map art and its transparent torn edges.
+## The wooden table filling the whole screen behind the map art and its transparent torn edges (owner, 10 Dec 2026:
+## "behind it should be a wooden texture"): TABLE_ART tiled, fixed while the map slides over it.
 func _backdrop() -> TextureRect:
 	var bg := TextureRect.new()
 	bg.name = "Backdrop"
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 1.0])
-	g.colors = PackedColorArray([BACK_MID, BACK_EDGE])
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.1, 0.5)
-	t.width = 256
-	t.height = 160
-	bg.texture = t
+	bg.texture = load(TABLE_ART)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.stretch_mode = TextureRect.STRETCH_TILE
+	bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	bg.modulate = TABLE_TINT
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return bg
@@ -203,14 +228,27 @@ func _build() -> void:
 	layer.size = Vector2(map_w, STAGE.y)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(layer)
+	var art := MapLayout.art_rect(run.floors(), STAGE.y, GiltTopBar.H)
+	# The map's soft shadow on the table: the art's own shape in black, a few layers down-right.
+	for i in MAP_SHADOW.size():
+		var sh := TextureRect.new()
+		sh.name = "MapShadow%d" % i
+		sh.texture = load(MAP_ART)
+		sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sh.stretch_mode = TextureRect.STRETCH_SCALE
+		sh.position = art.position + (MAP_SHADOW[i][0] as Vector2)
+		sh.size = art.size
+		sh.modulate = Color(0, 0, 0, float(MAP_SHADOW[i][1]))
+		sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(sh)
 	var table := TextureRect.new()
 	table.name = "MapArt"
-	table.texture = load("res://assets/art/campaign/map_background.webp")
+	table.texture = load(MAP_ART)
 	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	# Owner, 9 Dec 2026 (second round): the parchment map, with transparent torn edges, a little smaller than the
-	# screen and centred on its height, over the dark backdrop; every room sits on it (MapLayout.art_rect).
+	# Owner, 9 Dec 2026 (second round): the parchment map, a little smaller than the screen and centred on its height;
+	# every room sits on it (MapLayout.art_rect). Owner, 10 Dec 2026: its torn, curled edges are transparent, showing
+	# the wooden table.
 	table.stretch_mode = TextureRect.STRETCH_SCALE
-	var art := MapLayout.art_rect(run.floors(), STAGE.y)
 	table.position = art.position
 	table.size = art.size
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -224,6 +262,8 @@ func _build() -> void:
 	holder.size = layer.size
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(holder)
+	draft_node = _draft_node()
+	holder.add_child(draft_node)
 	for r in run.map["rooms"]:
 		var node := _room_node(r)
 		holder.add_child(node)
@@ -275,12 +315,11 @@ func room_centre(id: int) -> Vector2:
 	return pos[id]
 
 
-## Where the marker stands for room `id` (-1: the start, left of the first floor): its tip in the top of the card.
+## Where the marker stands for room `id` (-1: the start, the Draft node left of the first floor): its tip in the top
+## of the card.
 func marker_spot(id: int) -> Vector2:
 	var c: Vector2 = pos[id]
-	if id == -1:
-		return c - MapMarker.TIP
-	var rk := String(run.room(id)["kind"])
+	var rk := DRAFT_KIND if id == DRAFT_ID else String(run.room(id)["kind"])
 	var h := card_size(rk).y
 	return c - Vector2(0, h / 2.0 - MARKER_IN) - MapMarker.TIP
 
@@ -331,6 +370,19 @@ func _room_node(r: Dictionary) -> Control:
 	return node
 
 
+## The Draft node (owner, 10 Dec 2026): the player's card back pinned at the start spot, with the draft's badge.
+func _draft_node() -> MapRoom:
+	var node := MapRoom.new(DRAFT_ID, DRAFT_KIND, CARD + Vector2(PAD, PAD) * 2.0)
+	node.name = "DraftRoom"
+	_pin_card(node, {"kind": DRAFT_KIND, "rot": -3.0}, CARD)
+	node.home = room_centre(DRAFT_ID) - node.size / 2.0
+	node.position = node.home
+	node.pivot_offset = node.size / 2.0
+	node.pressed.connect(func(_id: int): _on_draft_pressed())
+	node.hovered.connect(_on_draft_hovered)
+	return node
+
+
 ## The room's pinned card, `sz` on the map (owner, 9 Dec 2026, second round): one tilted node "Card" holding the
 ## real card face (the CardWidget the game draws everywhere, its "big" layout scaled down to `sz`; the ? room: the
 ## card back art with its "?"), the pin and tick (CardFrame) and the room's badge on the card's bottom edge, so all
@@ -348,7 +400,20 @@ func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 	node.tilt = tilt
 	var mat := ShaderMaterial.new()
 	mat.shader = _burn_shader
-	if kind in BACK_ART:
+	if kind == DRAFT_KIND:
+		# The Draft node: the player's own card back (Options > Customisation), the deck still to be drafted.
+		var back := TextureRect.new()
+		back.name = "Art"
+		back.texture = CardBack.texture()
+		back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		back.size = sz
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mat.set_shader_parameter("size", sz)
+		back.material = mat
+		tilt.add_child(back)
+		node.card = back
+	elif kind in BACK_ART:
 		# The ? and rest rooms (owner, 9 Dec 2026, batch 4): their own card backs, the "?" and the campfire drawn in.
 		var art := TextureRect.new()
 		art.name = "Art"
@@ -378,8 +443,8 @@ func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 		node.card = cw
 	var frame := CardFrame.new(sz, kind)
 	frame.name = "CardFrame"
-	# The card face has its own border: only the ? room's art keeps the drawn outline.
-	frame.outline = false
+	# The card face has its own border: only the Draft node's bare card back keeps the drawn outline.
+	frame.outline = kind == DRAFT_KIND
 	tilt.add_child(frame)
 	node.frame = frame
 	var bpx := BOSS_BADGE if kind == "boss" else BADGE
@@ -392,82 +457,62 @@ func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 # ---------------------------------------------------------------- the HUD
 
 func _hud() -> void:
-	var shade := TextureRect.new()
-	shade.name = "HudShade"
-	shade.size = Vector2(STAGE.x, 110)
-	shade.texture = Gilt.vgrad([Color(0.043, 0.035, 0.031, 0.95), Color(0.043, 0.035, 0.031, 0.0)])
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(shade)
-	var title := VBoxContainer.new()
-	title.name = "ActTitle"
-	title.position = Vector2(48, 19)
-	title.add_theme_constant_override("separation", 4)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# The seed is in the menu (owner, 9 Dec 2026), not on the title.
-	var act := Gilt.eyebrow("CAMPAIGN", 13, Gilt.GOLD, 5.0)
-	act.name = "ActLabel"
-	title.add_child(act)
-	var head := SeriesTitle.new(CampaignRun.TITLE.to_upper(), 26, 3.0)
-	head.name = "RoadTitle"
-	title.add_child(head)
-	stage.add_child(title)
-	var stats := HBoxContainer.new()
-	stats.name = "RunStats"
-	stats.add_theme_constant_override("separation", 12)
-	stats.alignment = BoxContainer.ALIGNMENT_END
-	stats.position = Vector2(1000, 30)
-	stats.size = Vector2(552, 44)
-	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Owner, 9 Dec 2026 (second round): the health is the current number alone, gold has the coin, and the cog
-	# sits in the same pill, so the three make one row.
-	stats.add_child(StatPill.new("heart", str(peek_hp if peek and peek_hp >= 0 else run.hp), "HP", Color("e0605a")))
-	stats.add_child(StatPill.new("coins", GemBank.text(peek_gold if peek and peek_gold >= 0 else run.gold), "Gold", Gilt.GOLD_L))
-	if peek:
-		# Peek: the way back to the rewards in the cog's place; no menu, no Deck button (the deck is being changed).
-		var back := GiltButton.new("Rewards", "secondary", "gift")
-		back.name = "RewardsButton"
-		back.custom_minimum_size = Vector2(PEEK_BUTTON_W, StatPill.HEIGHT)
-		back.pressed.connect(func(): peek_closed.emit())
-		stats.add_child(back)
-		stage.add_child(stats)
-		var track_p := FloorTrack.new(run.floors(), run.floor_no())
-		track_p.name = "FloorTrack"
-		track_p.position = Vector2(600, 74)
-		track_p.size = Vector2(400, 14)
-		stage.add_child(track_p)
-		stage.add_child(_legend())
-		preview = EncounterPreview.new()
-		preview.name = "EncounterPreview"
-		preview.position = Vector2(1252, 771)
-		preview.visible = false
-		stage.add_child(preview)
-		return
-	# The main menu's top-right cog (owner, 9 Dec 2026), opening this map's own menu.
-	var cog_pill := PanelContainer.new()
-	cog_pill.name = "CogPill"
-	cog_pill.add_theme_stylebox_override("panel", StatPill.pill_style())
-	cog_pill.custom_minimum_size = Vector2(StatPill.HEIGHT, StatPill.HEIGHT)
-	cog_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cog := MenuCog.new()
-	cog.name = "MenuButton"
-	cog.handler = func(): _open_menu(cog)
-	cog_pill.add_child(cog)
-	stats.add_child(cog_pill)
-	stage.add_child(stats)
+	# Owner, 10 Dec 2026: "the top bar should look more like the rewards screen top bar, then put the health and coins
+	# and title and progress and menu button/rewards button in that top bar": the series pages' band (GiltTopBar, as
+	# SeriesPage's), the road's title in its middle between diamonds, the floor track at its left, and at its right the
+	# way back (peek), HP, gold, the deck and the cog, SeriesPage.TOOL_GAP apart.
+	var bar := GiltTopBar.new("", "", false)
+	bar.name = "MapTopBar"
+	bar.back_button.visible = false
+	bar.back_button.disabled = true
+	bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	bar.position = Vector2.ZERO
+	bar.size = Vector2(STAGE.x, GiltTopBar.H)
+	bar.set_title(CampaignRun.TITLE)
+	bar.right_box.add_theme_constant_override("separation", SeriesPage.TOOL_GAP)
+	stage.add_child(bar)
+	top_bar = bar
 	var track := FloorTrack.new(run.floors(), run.floor_no())
 	track.name = "FloorTrack"
-	track.position = Vector2(600, 74)
-	track.size = Vector2(400, 14)
-	stage.add_child(track)
-	stage.add_child(_legend())
-	var deck_btn := GiltButton.new("Deck · %d" % run.deck.size(), "secondary", "layers")
+	track.custom_minimum_size = FloorTrack.min_size(run.floors())
+	bar.left_box.add_child(track)
+	var right := bar.right_box
+	right.name = "RunStats"
+	if peek:
+		# Peek: the way back (an icon, owner 10 Dec 2026) left of the HP and gold.
+		var draft := peek_back == "draft"
+		var back := GiltIconButton.new("hand" if draft else "gift", SeriesPage.COG_PX)
+		back.name = "RewardsButton"
+		back.tooltip_text = "Draft" if draft else "Rewards"
+		back.color = Gilt.GOLD_L
+		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		back.pressed.connect(func(): peek_closed.emit())
+		right.add_child(back)
+	right.add_child(BarStat.new("heart", str(peek_hp if peek and peek_hp >= 0 else run.hp), "HP", Color("e0605a")))
+	right.add_child(BarStat.new("coins", GemBank.text(peek_gold if peek and peek_gold >= 0 else run.gold), "Gold", Gilt.GOLD_L))
+	# The deck (owner, 10 Dec 2026: "move the view deck button to always be up there like appendix"): shown in peek too
+	# (the room's live deck); before the opening draft there is none yet, so it is dimmed.
+	var deck_btn := GiltIconButton.new("layers", SeriesPage.COG_PX)
 	deck_btn.name = "DeckButton"
-	deck_btn.position = Vector2(48, 930)
-	deck_btn.custom_minimum_size = Vector2(190, 48)
+	deck_btn.tooltip_text = "Deck"
+	deck_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	deck_btn.disabled = run.deck.is_empty()
+	if deck_btn.disabled:
+		deck_btn.modulate.a = 0.35
+		deck_btn.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	deck_btn.pressed.connect(show_deck)
-	stage.add_child(deck_btn)
+	right.add_child(deck_btn)
+	# The main menu's cog (owner, 9 Dec 2026), opening this map's own menu; in peek (owner, 10 Dec 2026: "we should
+	# still have the settings button top right") it opens Settings, as the post-game screen's cog.
+	var cog := MenuCog.new()
+	cog.name = "MenuButton"
+	menu_cog = cog
+	if peek:
+		cog.handler = func(): cog.open_section("settings")
+	else:
+		cog.handler = func(): _open_menu(cog)
+	right.add_child(cog)
+	stage.add_child(_legend())
 	preview = EncounterPreview.new()
 	preview.name = "EncounterPreview"
 	preview.position = Vector2(1252, 771)
@@ -497,8 +542,9 @@ func _legend() -> Control:
 	return p
 
 
-## The map's menu (the cog's dropdown): the run's seed (a line, not a choice), Main menu, Quit and Abandon campaign. A
-## second press of the cog closes it. The rows wear the in-game menu's consequence colours: Main menu and Quit keep
+## The map's menu (the cog's dropdown): the run's seed (a line, not a choice), Settings (owner, 10 Dec 2026: "We should
+## show the settings in the campaign menu"; the cog's Settings section, as on every menu screen), Main menu, Quit and
+## Abandon campaign. A second press of the cog closes it. The rows wear the in-game menu's consequence colours: Main menu and Quit keep
 ## the run (it is saved), so they are plain; Abandon campaign ends it, so it is red (owner, 9 Dec 2026, batch 4).
 func _open_menu(from: Control) -> GiltDropdown:
 	for c in get_children():
@@ -512,7 +558,9 @@ func _open_menu(from: Control) -> GiltDropdown:
 	for row in dd.rows:
 		(row as Control).custom_minimum_size.x = MENU_W - GiltDropdown.PAD * 2.0
 	dd.chosen.connect(func(id: String):
-		if id == "leave":
+		if id == "settings":
+			open_settings()
+		elif id == "leave":
 			leave_requested.emit()
 		elif id == "quit":
 			quit_requested.emit()
@@ -522,11 +570,21 @@ func _open_menu(from: Control) -> GiltDropdown:
 	return dd
 
 
-## The map menu's rows for a run of seed code `code` (GiltDropdown items): the seed (a line), Main menu, Quit and
-## Abandon campaign (red); the icons of the in-game menu's Return to menu, Quit to desktop and Abandon campaign.
+## The map menu's rows for a run of seed code `code` (GiltDropdown items): the seed (a line), Settings, Main menu, Quit
+## and Abandon campaign (red); the icons of the cog's Settings and the in-game menu's Return to menu, Quit to desktop
+## and Abandon campaign.
 static func menu_items(code: String) -> Array:
-	return [[CampaignRun.pretty_code(code), "seed", "shuffle", "plain"], ["Main menu", "leave", "log-out"],
-		["Quit", "quit", "x"], ["Abandon campaign", "abandon", "flag", "danger"]]
+	return [[CampaignRun.pretty_code(code), "seed", "shuffle", "plain", "Seed"], ["Settings", "settings", "settings"],
+		["Main menu", "leave", "log-out"], ["Quit", "quit", "x"], ["Abandon campaign", "abandon", "flag", "danger"]]
+
+
+## Opens the Settings section over the map (MenuCog.open_section: the main menu cog's Settings, centred over the dimmed
+## screen; Esc or its close button bring the map back). Returns the section's host, or null.
+func open_settings() -> MenuCog.SectionHost:
+	if menu_cog == null:
+		return null
+	menu_cog.open_section("settings")
+	return menu_cog.section
 
 
 ## The View deck modal's size on the 1600 x 1000 stage (owner, 9 Dec 2026, batch 4: "bigger, take up more of the
@@ -623,7 +681,7 @@ func _modal_open() -> bool:
 	if CardInspector.open_count() > 0:
 		return true
 	for c in get_children():
-		if c is GiltModal or c is GiltDropdown:
+		if c is GiltModal or c is GiltDropdown or c is MenuCog.SectionHost:
 			return true
 	return false
 
@@ -640,7 +698,19 @@ func refresh() -> void:
 		node.visited = id in run.visited and id != run.just_done
 		node.passed = run.is_passed(id)
 		node.apply()
+	if draft_node != null:
+		# The Draft node: the only room that can be entered while the run is in its draft, then done (ticked, grey).
+		draft_node.reachable = draft_open() and not walking
+		draft_node.peeked = peek
+		draft_node.visited = not run.drafting()
+		draft_node.passed = false
+		draft_node.apply()
 	threads.queue_redraw()
+
+
+## True while the Draft node can be clicked: the run is in its opening draft (and the map is not only being viewed).
+func draft_open() -> bool:
+	return run.drafting() and not peek
 
 
 ## After a room: the room just done burns (then stays dark grey), the run forgets it was just done and is saved.
@@ -664,7 +734,30 @@ func _on_room_hovered(id: int, on: bool) -> void:
 	preview.visible = true
 
 
+func _on_draft_hovered(_id: int, on: bool) -> void:
+	if not on:
+		preview.visible = false
+		return
+	(preview as EncounterPreview).show_draft(run)
+	preview.position = Vector2(PREVIEW_RIGHT - preview.size.x, PREVIEW_FOOT - preview.size.y)
+	preview.visible = true
+
+
+## The Draft node was clicked: while the run is in its draft, draft_chosen (Main opens the opening draft).
+func _on_draft_pressed() -> void:
+	if walking or dragged or not draft_open():
+		return
+	walking = true
+	refresh()
+	Sfx.play("zone_pick")
+	draft_chosen.emit()
+
+
 func _on_room_pressed(id: int) -> void:
+	if peek and peek_back == "rewards" and not dragged and id in run.reachable():
+		# Owner, 10 Dec 2026: the next room waits for the rewards.
+		show_toast(PEEK_TOAST, id)
+		return
 	if peek or walking or dragged or not (id in run.reachable()):
 		return
 	walking = true
@@ -680,6 +773,56 @@ func _on_room_pressed(id: int) -> void:
 	tw.tween_property(marker, "position", to, WALK_S).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_interval(0.15)
 	tw.tween_callback(func(): room_chosen.emit(id))
+
+
+## A short message over the map (the game's toast look: GamePromptBanner's dark gold-lined label, its pointer), just
+## above room `id`'s card (centred at the top when -1); it fades out after TOAST_S.
+func show_toast(text: String, id: int = -1) -> Label:
+	if toast == null or not is_instance_valid(toast):
+		var tl := GamePromptBanner.ToastLabel.new()
+		tl.name = "MapToast"
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tl.add_theme_color_override("font_color", UIStyle.BAD)
+		tl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		tl.add_theme_constant_override("outline_size", 4)
+		var tsb := UIStyle.flat(Color(0.06, 0.05, 0.045, 0.94), Color(UIStyle.GOLD, 0.7), 1, 8)
+		tsb.content_margin_left = 14
+		tsb.content_margin_right = 14
+		tsb.content_margin_top = 6
+		tsb.content_margin_bottom = 6
+		tl.add_theme_stylebox_override("normal", tsb)
+		tl.add_theme_font_size_override("font_size", 17)
+		tl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stage.add_child(tl)
+		toast = tl
+	var t := toast as GamePromptBanner.ToastLabel
+	t.text = text
+	t.visible = true
+	t.size = Vector2.ZERO
+	t.reset_size()
+	var sz := t.get_combined_minimum_size()
+	var at := Vector2((STAGE.x - sz.x) / 2.0, GiltTopBar.H + 24.0)
+	t.pointer = 0
+	if id != -1 and rooms.has(id):
+		var node: MapRoom = rooms[id]
+		var top := layer.position + node.position + Vector2(node.size.x / 2.0, PAD)
+		at = Vector2(clampf(top.x - sz.x / 2.0, 12.0, STAGE.x - sz.x - 12.0), maxf(GiltTopBar.H + 8.0, top.y - sz.y - 14.0))
+		t.pointer = 1
+		t.pointer_x = top.x - at.x
+	t.position = at
+	t.queue_redraw()
+	if not UIStyle.reduce_motion:
+		t.modulate.a = 0.0
+		t.create_tween().tween_property(t, "modulate:a", 1.0, UIStyle.dur(GamePromptBanner.TOAST_FADE))
+	else:
+		t.modulate.a = 1.0
+	Sfx.play("deny")
+	if is_inside_tree():
+		get_tree().create_timer(TOAST_S).timeout.connect(func():
+			if is_instance_valid(t) and t.text == text:
+				t.visible = false)
+	return t
 
 
 # ---------------------------------------------------------------- parts
@@ -875,7 +1018,7 @@ class MapRoom extends Control:
 		# Drawn about the card's centre, tilted like it.
 		draw_set_transform(Vector2(c.PAD, c.PAD) + sz / 2.0, rot, Vector2.ONE)
 		var local := Rect2(-sz / 2.0, sz)
-		var rad := GiltCardFace.radius_for(sz.x) if not (kind in c.BACK_ART) else 4.0
+		var rad := GiltCardFace.radius_for(sz.x) if not (kind in c.BACK_ART or kind == c.DRAFT_KIND) else 4.0
 		GiltDraw.box(self, Rect2(local.position + Vector2(3, 8), local.size), Color(0, 0, 0, 0.6), Color.TRANSPARENT, rad)
 		# Elites, the boss and ? rooms wear their own colour under the pointer (batch 4), in place of the blue glow of a
 		# room that can be entered; a combat that can be entered keeps its blue glow alone (the lift and grow are the
@@ -1055,46 +1198,35 @@ class MapMarker extends Control:
 				draw_texture_rect(ic, Rect2(c - Vector2(13, 13), Vector2(26, 26)), false, Gilt.GOLD_L)
 
 
-## A HUD pill (design "Stat HP" / "Stat Gold"): icon and figure. Owner, 9 Dec 2026 (second round): the cog sits
-## in the same pill (pill_style). The units ("HP", "Gold") are not shown: the heart and the coin say it (UI text
-## rule); `unit` names the pill (StatHP, StatGold).
-class StatPill extends PanelContainer:
-	const HEIGHT := 44.0
-
-	## The pill's look: dark fill, a thin gold line, round ends.
-	static func pill_style() -> StyleBoxFlat:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("100d0bee")
-		sb.border_color = Color("c9a15e66")
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(int(HEIGHT / 2.0))
-		sb.content_margin_left = 14
-		sb.content_margin_right = 14
-		return sb
-
+## A figure of the top bar (owner, 10 Dec 2026: in the band, as the menu bars' gem count, GiltTopBar.GemCount): the
+## icon and the number, no pill. The units ("HP", "Gold") are not shown: the heart and the coin say it (UI text rule);
+## `unit` names it (StatHP, StatGold).
+class BarStat extends HBoxContainer:
 	func _init(icon: String, value: String, unit: String, col: Color) -> void:
 		name = "Stat" + unit
-		add_theme_stylebox_override("panel", pill_style())
-		custom_minimum_size = Vector2(0, HEIGHT)
+		add_theme_constant_override("separation", 8)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 9)
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(h)
-		var ic := Gilt.icon_rect(icon, 17.0, col)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var ic := Gilt.icon_rect(icon, 18.0, col)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(ic)
-		var v := Gilt.heading(value, 16, Color("efe5d2"), 2.0, false)
+		add_child(ic)
+		var v := Gilt.heading(value, GiltTopBar.GEM_TEXT_PX, Gilt.IVORY, 2.0, false)
 		v.name = "Value"
+		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		h.add_child(v)
+		add_child(v)
 
 
-## The floor track under the title (design "Floor Track"): a diamond per floor, the current one larger, the floors
+## The floor track at the top bar's left (design "Floor Track"): a diamond per floor, the current one larger, the floors
 ## passed gold, the rest dim; the boss's skull and crossbones at the end.
 class FloorTrack extends Control:
 	var floors := 12
 	var at := 0
+
+	## The least size that holds the track's pill for `n` floors (it is drawn centred in its rect).
+	static func min_size(n: int) -> Vector2:
+		var w := 12.0 * float(n) + 16.0
+		return Vector2(ceilf(w + 17.0 * 2.0 + CampaignMapScreen.TRACK_BOSS_ICON), 28.0)
 
 	func _init(n: int, current: int) -> void:
 		floors = n
@@ -1197,6 +1329,23 @@ class EncounterPreview extends PanelContainer:
 				_chips.add_child(_chip("heart", "Heal"))
 			"boss":
 				_chips.add_child(_chip("trophy", "Victory"))
+		reset_size()
+
+	## The Draft node's preview (owner, 10 Dec 2026): its kind, a name, and the cards the draft gives (its picks per
+	## category and the basic unit's copies, CampaignRun.cfg "draft").
+	func show_draft(run: CampaignRun) -> void:
+		var col: Color = CampaignMapScreen.KIND_COL[CampaignMapScreen.DRAFT_KIND]
+		(get_theme_stylebox("panel") as StyleBoxFlat).border_color = col
+		_icon.texture = Gilt.icon(String(CampaignMapScreen.KIND_ICON[CampaignMapScreen.DRAFT_KIND]))
+		_icon.custom_minimum_size = Vector2(CampaignMapScreen.PREVIEW_ICON, CampaignMapScreen.PREVIEW_ICON)
+		_icon.modulate = col
+		_kind.text = String(CampaignMapScreen.KIND_NAME[CampaignMapScreen.DRAFT_KIND]).to_upper()
+		_kind.add_theme_color_override("font_color", col)
+		_title.text = "Muster Your Legion"
+		for c in _chips.get_children():
+			_chips.remove_child(c)
+			c.queue_free()
+		_chips.add_child(_chip("layers", "%d cards" % CampaignRun.draft_size(run.cfg)))
 		reset_size()
 
 	static func _chip(icon: String, text: String) -> Control:
