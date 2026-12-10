@@ -20,7 +20,21 @@ static func build(m: MatchEngine, viewer: int) -> Dictionary:
 	}
 	v["actions"] = actions_for(m, viewer)
 	v["extra_avail"] = extra_availability(m, viewer, v["actions"])
+	if viewer == 0 or viewer == 1:
+		v["mastery_plays"] = mastery_plays(m, viewer)
 	return v
+
+
+## Card collection (10 Dec 2026): seat p's card mastery plays this game, card id (String) -> plays: the cards it played
+## from its Hand (GameCore.played) and the units it summoned from its Extra Deck. A network client counts these for
+## its own seat (StatsObserver).
+static func mastery_plays(m: GameCore, p: int) -> Dictionary:
+	var out := {}
+	for src in [m.played, m.summoned_extra]:
+		if p < src.size():
+			for id in src[p]:
+				out[str(int(id))] = int(out.get(str(int(id)), 0)) + int(src[p][id])
+	return out
 
 
 ## A2: the view of a spectator, the third redaction mode. `orient` is the seat drawn at the bottom
@@ -107,6 +121,9 @@ static func card_view(m: MatchEngine, uid: int, viewer: int) -> Dictionary:
 		"keywords": df["keywords"],
 	}
 	_add_transform(v, df)
+	# Card collection (10 Dec 2026): the owner's copy cosmetics (finish, alt art, border), seen by every viewer.
+	if inst.has("look"):
+		v.merge(inst["look"])
 	# L11: a unit on the Field showing a copied unit's art (Loak / Mimic): every renderer draws `art_id`.
 	if inst["zone"] == "unit" and m.art_id(uid) != int(df["id"]):
 		v["art_id"] = m.art_id(uid)

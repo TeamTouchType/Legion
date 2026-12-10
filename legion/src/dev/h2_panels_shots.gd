@@ -3,7 +3,7 @@ extends SceneTree
 ## buttons, H6 pile rows, H8 card tooltip, H9 trap prompt, H11 details panel and game log, H22 the
 ## go-first choice). Run windowed from legion/:
 ##   godot --path . -s res://src/dev/h2_panels_shots.gd -- --no-steam --out=<abs dir> [--size=1600x900] [--calm]
-## Stages one hot-seat series through the real engine and LocalHost and saves one JPG (q88) per
+## Stages one two-seat series through the real engine and LocalHost and saves one JPG (q88) per
 ## state. Uses its own deck file (never the player's, nor another driver's) and restores the
 ## log-size preference it toggles.
 
@@ -53,8 +53,7 @@ func _run() -> void:
 	DisplayServer.window_set_size(want)
 	await _wait(0.4)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(1.2)
 	host = main.local_host
 	gs = main.screen
@@ -332,7 +331,6 @@ func _wait(sec: float) -> void:
 
 
 func _show(p: int) -> void:
-	main._shown_seat = p
 	main.screen.attach(host.seats[p])
 
 

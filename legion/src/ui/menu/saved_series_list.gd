@@ -10,10 +10,10 @@ extends RefCounted
 
 ## At most one game of each kind (SavedGames).
 const MAX_SHOWN := 3
-const MODE_NAMES := {"bot": "Against the bot", "local": "Hot-seat", "lan": "LAN (you host)", "steam": "Online"}
+const MODE_NAMES := {"bot": "Against the bot", "lan": "LAN (you host)", "steam": "Online"}
 ## The `mode` a campaign row hands to on_resume / on_delete (with an empty id).
 const CAMPAIGN_MODE := "campaign"
-const DEFAULT_MODE := "local"
+const DEFAULT_MODE := "bot"
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const ROW_H := 92.0
 
@@ -41,7 +41,7 @@ static func _delete(on_delete: Callable, id: String, mode: String) -> void:
 		on_delete.call(id, mode)
 
 
-## "Best of 3  ·  Game 2" for a series against the bot (its names say so), "Hot-seat  ·  Best of 3  ·  Game 2"
+## "Best of 3  ·  Game 2" for a series against the bot (its names say so), "Online  ·  Best of 3  ·  Game 2"
 ## for the other modes, for save `sv`.
 static func info_line(sv: Dictionary) -> String:
 	var mode := String(sv.get("mode", DEFAULT_MODE))

@@ -3,7 +3,7 @@ extends "res://src/dev/f02_driver.gd"
 ## 2026-11-05: L5 sacrifice mode, L6 the prompt's Cancel button, L7 the targeting arrow hiding on a
 ## pick, L16 the opponent-is-responding notice, L21 one selection at a time). Launched with
 ##   godot --path legion -- --linteract-shots=<absolute dir>
-## Plays a hot-seat match through the real UI with pointer and key events (the F02 driver's helpers),
+## Plays a two-seat match through the real UI with pointer and key events (the F02 driver's helpers),
 ## seen from the active player's screen (pinned, as online). Runs on a build before the batch too
 ## (the sacrifice-mode steps then show the old pick-and-confirm flow). Writes JPG screenshots (q88)
 ## and `l_interaction_report.json`, then quits. The cursor gallery is src/dev/l_cursor_gallery.gd.
@@ -25,8 +25,7 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only: the player's audio settings file is never written
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -73,11 +72,6 @@ func _stage_l() -> void:
 	uids["conv"] = _set_card(o, DAMAGE_CONVERSION, 1)
 	m.players[a]["ap"] = 6
 	m.add_log("[dev] Board arranged for the L batch interaction verification run.")
-
-
-## Keeps this screen on the seat it shows for `sec` seconds (hot-seat hands the screen over).
-func _pin(sec: float) -> void:
-	gs.fx_hold_until = maxi(gs.fx_hold_until, Time.get_ticks_msec() + int(sec * 1000.0))
 
 
 func _sac_btn() -> Button:
@@ -224,7 +218,6 @@ func _arrow_steps() -> void:
 	await _wait(0.5)
 	await _click_row("Cast")
 	await _wait(0.8)
-	_pin(6.0)
 	var tgt := _slot_rect(o, "unit", 1).get_center()
 	await _move(tgt)
 	await _wait(0.5)
@@ -246,7 +239,6 @@ func _responding_steps() -> void:
 	await _wait(0.6)
 	host.handle(a, {"t": "next_phase"})       # Battle Phase
 	await _wait(1.2)
-	_pin(8.0)
 	host.handle(a, {"t": "attack", "uid": uids["fire"]})
 	if m.pending.get("kind", "") == "attack_target":
 		_answer(a, m.name_of(uids["o_unit"]))

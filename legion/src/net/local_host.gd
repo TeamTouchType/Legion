@@ -1,7 +1,8 @@
 class_name LocalHost
 extends Node
-## Development harness: both seats in one process (hot-seat). Not a substitute for
-## Steam multiplayer; it exercises the same authority and redacted views.
+## Both seats of a series in one process: the player's seat and a BotPlayer's (series against the bot,
+## the campaign) or a scripted opponent (the tutorial). Not a substitute for Steam multiplayer; it
+## exercises the same authority and redacted views.
 
 signal error(seat: int, text: String)
 
@@ -16,8 +17,8 @@ func start(overrides: Dictionary) -> void:
 	else:
 		series.setup(overrides.duplicate())
 	series.checkpoint.connect(func(): SeriesStore.save(series))
-	Telemetry.attach_series(series, String(series.cfg.get("mode", "local")), "local")
-	StatsObserver.attach(series, String(series.cfg.get("mode", "local")), "local")
+	Telemetry.attach_series(series, String(series.cfg.get("mode", "")), "local")
+	StatsObserver.attach(series, String(series.cfg.get("mode", "")))
 	for p in 2:
 		var s := LocalSeat.new()
 		s.seat = p
@@ -41,10 +42,6 @@ func handle(p: int, cmd: Dictionary) -> void:
 		_bot_deck(p, cmd)
 		return
 	var err := series.submit(p, cmd)
-	if err == "" and String(cmd.get("t", "")) == "start_duel" and is_hotseat() and series.stage == Series.STAGE_FIRST:
-		# G05: hot-seat players share one screen, so one Start next duel press starts it for both.
-		if not series.duel_ready[1 - p]:
-			series.submit(1 - p, {"t": "start_duel"})
 	if err != "":
 		error.emit(p, err)
 		seats[p].status_changed.emit(err)
@@ -65,7 +62,9 @@ func _bot_deck(p: int, cmd: Dictionary) -> void:
 	elif series.stage != Series.STAGE_DECKS:
 		err = "Decks are already chosen."
 	else:
-		err = series.submit(1, deck)
+		var d: Dictionary = (deck as Dictionary).duplicate()
+		d.erase("looks")                 # card collection: the bot's cards show default cosmetics
+		err = series.submit(1, d)
 	if err != "":
 		error.emit(p, err)
 		seats[p].status_changed.emit(err)
@@ -75,28 +74,6 @@ func _bot_deck(p: int, cmd: Dictionary) -> void:
 func broadcast() -> void:
 	for p in 2:
 		seats[p].deliver(series.view_for(p))
-
-
-## True for a hot-seat series (both seats are people at this screen; not the bot, not a tutorial).
-func is_hotseat() -> bool:
-	return String(series.cfg.get("mode", "")) == "local"
-
-
-## The seat whose input the series is currently waiting on (for hot-seat switching).
-func acting_seat() -> int:
-	match series.stage:
-		Series.STAGE_GAME:
-			var m := series.game
-			if not m.pending.is_empty():
-				return m.pending["player"]
-			return m.active
-		Series.STAGE_FIRST:
-			return series.last_loser
-		Series.STAGE_DECKS:
-			return 0 if not series.deck_ready[0] else 1
-		Series.STAGE_REWARDS:
-			return 0 if not series.rewards[0]["done"] else 1
-	return 0
 
 
 class LocalSeat:

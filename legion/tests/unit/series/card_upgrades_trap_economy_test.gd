@@ -42,7 +42,7 @@ func test_the_upgrade_roll_of_a_trap_never_offers_economy() -> void:
 	# Arrange: a series at the rewards stage with a Trap copy in seat 0's deck
 	for sd in 12:
 		var s := Series.new()
-		s.setup({"seed": 100 + sd, "best_of": 3, "deck_mode": "starter", "names": ["A", "B"], "mode": "local"})
+		s.setup({"seed": 100 + sd, "best_of": 3, "deck_mode": "starter", "names": ["A", "B"]})
 		s.submit(0, {"t": "pick_starter", "index": 0})
 		s.submit(1, {"t": "pick_starter", "index": 1})
 		s.submit(0, {"t": "concede"})

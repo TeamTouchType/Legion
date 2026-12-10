@@ -33,10 +33,9 @@ func run(main_node: Node, dir: String) -> void:
 	_finish_report()
 
 
-## A fresh hot-seat game at turn 2, Setup Phase; `a` is the active seat, `o` the other.
+## A fresh two-seat game at turn 2, Setup Phase; `a` is the active seat, `o` the other.
 func _new_game(seed_value: int) -> void:
-	main._privacy = false
-	main._start_local({"seed": seed_value, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": seed_value, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

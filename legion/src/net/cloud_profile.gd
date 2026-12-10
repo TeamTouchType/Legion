@@ -22,7 +22,11 @@ extends RefCounted
 ##   - an unreadable local decks.json is set aside as decks.json.corrupt, then restored from the cloud;
 ##   - the gem total (GemBank, owner 9 Dec 2026 batch 4) missing locally gets the cloud total; when both exist the
 ##     larger one is kept (gems can only be earned so far, so the larger total is the one that has seen more games;
-##     revisit once gems can be spent) and pushed if it is the local one.
+##     revisit once gems can be spent) and pushed if it is the local one. Since gems can be spent (card collection,
+##     10 Dec 2026) the backup also holds the gems spent (gems_spent): two copies merge as the larger earned
+##     (total + spent) less the larger spent, so a purchase made offline never brings its gems back;
+##   - the card collection (CardCollection, 10 Dec 2026) is merged both ways: a union of copies by uid (a purchase is
+##     never lost), the larger mastery counters, the newer border choice; the merged copy is pushed.
 ## The local files are the queue: nothing is lost offline, and the next run (or the next backoff step) pushes
 ## whatever still differs. Offline, 408, 429 and 5xx back off exponentially with jitter; three refusals in a row
 ## (for example before the rules are deployed) stop the cloud copy for this run. A cloud document written by a
@@ -41,7 +45,14 @@ const FIELDS := ["schema", "uid", "env", "build", "display_name", "icon", "has_p
 	"steam_link", "has_decks", "deck_count", "decks_enc", "decks", "saved_at", "updated_at"]
 ## Optional fields (rules profileOptional): written only when there is something to back up, so documents of
 ## builds before them stay valid and read back as "none". gems: the gem total (GemBank).
-const OPTIONAL_FIELDS := ["gems"]
+## gems_spent, collection_enc and collection (card collection, 10 Dec 2026): the gems spent so far and the card
+## collection (CardCollection.snapshot, JSON or base64 gzip JSON like the decks).
+const OPTIONAL_FIELDS := ["gems", "gems_spent", "collection_enc", "collection"]
+## The optional fields builds before the card collection knew: a push carrying the newer ones that is refused (rules
+## not deployed yet) is sent again with these only, so the profile and decks backup never stops over them.
+const LEGACY_OPTIONAL := ["gems"]
+## Rules cap for the encoded collection string.
+const MAX_COLLECTION_BODY := 300000
 ## Rules cap of the gem total.
 const GEMS_MAX := 1000000000
 
@@ -65,6 +76,9 @@ var rng := RandomNumberGenerator.new()
 var now_ms: Callable = func() -> int: return int(Time.get_unix_time_from_system() * 1000.0)
 ## False while sharing is off or the kill switch is set: nothing is sent.
 var enabled: bool = true
+## True after a push with the card collection fields was refused this run: later pushes leave them out.
+var legacy_fields := false
+var _pushed_new_fields := false
 
 var busy := false
 var pulled := false
@@ -81,7 +95,7 @@ var _dirty_at := 0
 var _snap: Dictionary = {}
 var _snap_rev := -2
 ## Counters for the developer tool and tests.
-var stats := {"pulls": 0, "pushes": 0, "restored_profile": 0, "restored_decks": 0, "merged_decks": 0, "restored_gems": 0,
+var stats := {"pulls": 0, "pushes": 0, "restored_profile": 0, "restored_decks": 0, "merged_decks": 0, "restored_gems": 0, "restored_collection": 0,
 	"transient": 0, "refused": 0}
 
 
@@ -132,7 +146,7 @@ func tick() -> void:
 
 ## Local saves so far (PlayerProfile.save, DeckStore writes and GemBank changes bump these).
 static func _rev() -> int:
-	return DeckStore.revision + PlayerProfile.revision + GemBank.revision
+	return DeckStore.revision + PlayerProfile.revision + GemBank.revision + CardCollection.revision
 
 
 func _start(step: Callable) -> void:
@@ -182,7 +196,14 @@ static func read_local_decks() -> Dictionary:
 ## The gem total as saved locally: {has, n}. `has` is false until a total was ever saved (a new install).
 static func read_local_gems() -> Dictionary:
 	GemBank.reset_cache()   # the file is the truth (a restore or another writer may have changed it)
-	return {"has": GemBank.has_saved(), "n": clean_gems(GemBank.total())}
+	return {"has": GemBank.has_saved(), "n": clean_gems(GemBank.total()), "spent": clean_gems(GemBank.spent())}
+
+
+## The card collection as saved locally: {has, data (CardCollection.clean state)}. `has` is false until a collection
+## file exists.
+static func read_local_collection() -> Dictionary:
+	CardCollection.reset_cache()   # the file is the truth
+	return {"has": CardCollection.has_saved(), "data": CardCollection.snapshot()}
 
 
 ## The state to upload: {profile: {has, name, icon}, decks: {has, list}, gems: {has, n}}. An unreadable local decks
@@ -192,13 +213,14 @@ static func local_state(cloud_state: Dictionary = {}) -> Dictionary:
 	var decks := {"has": ld["state"] == "ok", "list": ld["list"]}
 	if ld["state"] == "corrupt" and cloud_state.has("decks"):
 		decks = cloud_state["decks"].duplicate(true)
-	return {"profile": read_local_profile(), "decks": decks, "gems": read_local_gems()}
+	return {"profile": read_local_profile(), "decks": decks, "gems": read_local_gems(),
+		"collection": read_local_collection()}
 
 
 ## The state of an install with nothing saved (and of a cloud document that does not exist).
 static func empty_state() -> Dictionary:
 	return {"profile": {"has": false, "name": "", "icon": ""}, "decks": {"has": false, "list": []},
-		"gems": {"has": false, "n": 0}}
+		"gems": {"has": false, "n": 0, "spent": 0}, "collection": {"has": false, "data": CardCollection.clean(null)}}
 
 
 ## A gem total as stored: a whole number from 0 to GEMS_MAX (anything else is 0).
@@ -230,7 +252,7 @@ static func clean_icon(v: Variant) -> String:
 	return s if s == "" or RegEx.create_from_string("^(steam|card:[0-9]{1,5})$").search(s) != null else ""
 
 
-## Decks in the shape DeckStore saves ({name, cards, description, created}), checked field by field (a cloud
+## Decks in the shape DeckStore saves ({name, cards, description, created, and "variants" when any}), checked field by field (a cloud
 ## copy may have been written by a modified client), names unique (the last one wins), at most MAX_DECKS.
 static func canonical_decks(raw: Variant) -> Array:
 	var out: Array = []
@@ -252,8 +274,12 @@ static func canonical_decks(raw: Variant) -> Array:
 				if (c is int or c is float) and int(c) >= 0 and int(c) < 100000 and cards.size() < DECK_CARDS_MAX:
 					cards.append(int(c))
 		var created = e.get("created", 0)
-		out.append({"name": nm, "cards": cards, "description": DeckStore.clean_description(e.get("description", "")),
-			"created": maxi(0, int(created)) if (created is int or created is float) else 0})
+		var deck := {"name": nm, "cards": cards, "description": DeckStore.clean_description(e.get("description", "")),
+			"created": maxi(0, int(created)) if (created is int or created is float) else 0}
+		var vars := DeckStore.clean_variants(e.get("variants", {}), cards)   # card collection: per-copy variants
+		if not vars.is_empty():
+			deck["variants"] = vars
+		out.append(deck)
 		if out.size() >= MAX_DECKS:
 			break
 	out.reverse()
@@ -299,7 +325,27 @@ func build_fields(state: Dictionary, uid: String) -> Dictionary:
 	var gems: Dictionary = state.get("gems", {})
 	if bool(gems.get("has", false)):
 		fields["gems"] = {"integerValue": str(clean_gems(gems.get("n", 0)))}
+		if not legacy_fields:
+			fields["gems_spent"] = {"integerValue": str(clean_gems(gems.get("spent", 0)))}
+	var col: Dictionary = state.get("collection", {})
+	if bool(col.get("has", false)) and not legacy_fields:
+		var ce := encode_collection(col.get("data", {}))
+		if ce.is_empty():
+			diag.call("cloud profile: card collection too large for the document; not uploaded")
+		else:
+			fields["collection_enc"] = {"stringValue": ce["enc"]}
+			fields["collection"] = {"stringValue": ce["body"]}
 	return fields
+
+
+## {enc, body} for a collection state: plain JSON when it fits MAX_COLLECTION_BODY, else base64 of gzip; {} when even
+## that is too long.
+static func encode_collection(data: Variant) -> Dictionary:
+	var text := JSON.stringify(CardCollection.clean(data))
+	if text.length() <= MAX_COLLECTION_BODY:
+		return {"enc": "json", "body": text}
+	var z := Marshalls.raw_to_base64(text.to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP))
+	return {"enc": "gzip64", "body": z} if z.length() <= MAX_COLLECTION_BODY else {}
 
 
 ## The state held by a Firestore REST document, with "_schema"; {} when it is unreadable.
@@ -322,7 +368,14 @@ static func decode_doc(doc: Variant) -> Dictionary:
 			return {}
 		state["decks"] = {"has": true, "list": canonical_decks(parsed)}
 	if f.get("gems") is Dictionary:
-		state["gems"] = {"has": true, "n": clean_gems(_val(f, "gems", "integerValue", "0"))}
+		state["gems"] = {"has": true, "n": clean_gems(_val(f, "gems", "integerValue", "0")),
+			"spent": clean_gems(_val(f, "gems_spent", "integerValue", "0"))}
+	if f.get("collection") is Dictionary:
+		var ctext := StatsSync.decode_body(String(_val(f, "collection_enc", "stringValue", "")),
+			String(_val(f, "collection", "stringValue", "")))
+		var j := JSON.new()
+		if ctext != "" and j.parse(ctext) == OK and j.data is Dictionary:
+			state["collection"] = {"has": true, "data": CardCollection.clean(j.data)}
 	state["_schema"] = schema
 	return state
 
@@ -335,6 +388,7 @@ static func _val(f: Dictionary, key: String, kind: String, fallback: Variant) ->
 # ------------------------------------------------------------------ pull and restore
 
 func _pull() -> void:
+	_pushed_new_fields = false
 	var uid := auth.uid
 	transport.send({"method": "GET", "url": "%s/%s/%s" % [base_url, collection, uid], "timeout_s": timeout_s,
 		"headers": _headers()}, func(res: Dictionary):
@@ -408,12 +462,30 @@ func restore(state: Dictionary, boot_decks: String) -> Array:
 	var g: Dictionary = state.get("gems", {"has": false, "n": 0})
 	if bool(g.get("has", false)):
 		var lg := read_local_gems()
-		if not lg["has"] or int(g["n"]) > int(lg["n"]):
-			# Missing here (a new install), or smaller than the backup: the larger total is kept.
-			GemBank.set_total(int(g["n"]))
+		var m := merge_gems(lg, g)
+		if not lg["has"] or int(m["n"]) != int(lg["n"]) or int(m["spent"]) != int(lg["spent"]):
+			# Missing here (a new install), or the backup has seen more earning or spending.
+			GemBank.set_total_spent(int(m["n"]), int(m["spent"]))
 			stats["restored_gems"] += 1
 			out.append("gems")
+	var col: Dictionary = state.get("collection", {})
+	if bool(col.get("has", false)) and CardCollection.merge(col.get("data", {})):
+		stats["restored_collection"] += 1
+		out.append("collection")
 	return out
+
+
+## The gem totals `local` and `cloud` ({has, n, spent}) merged: the larger earned (n + spent) less the larger spent
+## (never below 0). A missing local total takes the cloud's.
+static func merge_gems(local: Dictionary, cloud_g: Dictionary) -> Dictionary:
+	var cn := clean_gems(cloud_g.get("n", 0))
+	var cs := clean_gems(cloud_g.get("spent", 0))
+	if not bool(local.get("has", false)):
+		return {"n": cn, "spent": cs}
+	var ln := clean_gems(local.get("n", 0))
+	var ls := clean_gems(local.get("spent", 0))
+	var spent := maxi(ls, cs)
+	return {"n": maxi(0, maxi(ln + ls, cn + cs) - spent), "spent": spent}
 
 
 ## Writes the [profile] keys (keeping the file's other sections) without PlayerProfile.save's checks, so a
@@ -448,6 +520,7 @@ func _push() -> void:
 	var sig := state_sig(state)
 	var uid := auth.uid
 	var fields := build_fields(state, uid)
+	_pushed_new_fields = fields.keys().any(func(k): return OPTIONAL_FIELDS.has(k) and not LEGACY_OPTIONAL.has(k))
 	if fields.is_empty():
 		diag.call("cloud profile: decks too large for one document; not uploaded")
 		cloud_sig = sig               # nothing to send until the decks change again
@@ -493,6 +566,13 @@ func _transient(res: Dictionary) -> bool:
 ## A refusal (403 / other 4xx): try again later, and after three in a row stop for this run.
 func _refused(res: Dictionary) -> void:
 	stats["refused"] += 1
+	if _pushed_new_fields and not legacy_fields and int(res.get("status", 0)) == 403:
+		# Most likely rules from before the card collection: send the older shape from now on, at once.
+		legacy_fields = true
+		_pushed_new_fields = false
+		busy = false
+		diag.call("cloud profile: card collection fields refused; backing up without them this run")
+		return
 	refusals += 1
 	busy = false
 	diag.call("cloud profile: refused %d" % int(res.get("status", 0)))

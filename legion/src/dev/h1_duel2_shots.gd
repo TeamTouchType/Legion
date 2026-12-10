@@ -51,8 +51,7 @@ func _run() -> void:
 	DisplayServer.window_set_size(want)
 	await _wait(0.4)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(0.5)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -121,7 +120,7 @@ func _states() -> void:
 	_answer_first()
 	await _wait(1.6)
 	if TB.pend_kind(m) == "trap_response":
-		_show(a)    # hot-seat follows the deciding seat: show the waiting side
+		_show(a)    # two-seat follows the deciding seat: show the waiting side
 		await _wait(0.8)
 		await _snap("07_waiting_for_opponent")
 		_show(o)
@@ -168,7 +167,6 @@ func _wait(sec: float) -> void:
 
 
 func _show(p: int) -> void:
-	main._shown_seat = p
 	main.screen.attach(host.seats[p])
 
 

@@ -707,6 +707,10 @@ func _listener_ok(uid: int, t: Dictionary, ev: Dictionary) -> bool:
 	# triggered effect is activated (On Summon, On Leave, start of turn...) while one is on the Field.
 	if is_unit(uid) and not domain_lockers("unit_effects").is_empty():
 		return false
+	# Domain Tesseract - Race, DRAGON: "Both players cannot activate Powers" covers playing a Power AND its effect (owner,
+	# 10 Dec 2026), so no Power's triggered effect is activated either. Ongoing (passive) Power effects still apply.
+	if cards.has(uid) and cards[uid]["zone"] == "power" and not domain_lockers("powers").is_empty():
+		return false
 	var snap_debil: bool = ev.get("debilitated", false) if ev.get("self", -1) == uid else false
 	if scope == "self":
 		if ev.get("self", -1) != uid:

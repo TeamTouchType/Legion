@@ -32,6 +32,8 @@ func before_test() -> void:
 	DeckStore.PATH = ROOT.path_join("decks.json")
 	PlayerProfile.path_override = ROOT.path_join("ui_settings.cfg")
 	Customisation.path_override = ROOT.path_join("ui_customise.cfg")
+	CardCollection.PATH = ROOT.path_join("card_collection.json")   # card collection (10 Dec 2026)
+	CardCollection.reset_cache()
 	PlayerProfile.reset_cache()
 	GemBank.reset_cache()
 	net = TelemetryFakeTransport.new()
@@ -46,6 +48,8 @@ func after_test() -> void:
 	Telemetry.DIR = saved_dir
 	Telemetry.SETTINGS_PATH = saved_settings
 	Telemetry.instance = null
+	CardCollection.PATH = CardCollection.TEST_PATH
+	CardCollection.reset_cache()
 	PlayerProfile.reset_cache()
 	GemBank.reset_cache()
 	_wipe(ROOT)
@@ -319,7 +323,7 @@ func test_the_gem_total_round_trips_through_the_document() -> void:
 	var f := _fields(_commits()[0])
 	assert_str(String(f["gems"]["integerValue"])).is_equal("316")
 	var back := CloudProfile.decode_doc(_doc(_with_gems(316)))
-	assert_dict(back["gems"]).is_equal({"has": true, "n": 316})
+	assert_dict(back["gems"]).is_equal({"has": true, "n": 316, "spent": 0})   # card collection: + gems spent
 
 
 func test_no_gem_total_saved_writes_no_gems_field_and_older_documents_read_as_none() -> void:
@@ -331,7 +335,7 @@ func test_no_gem_total_saved_writes_no_gems_field_and_older_documents_read_as_no
 	_run(c, 3)
 	assert_bool(_fields(_commits()[0]).has("gems")).is_false()
 	assert_bool(GemBank.has_saved()).is_false()
-	assert_dict(CloudProfile.decode_doc(_doc(_cloud_state()))["gems"]).is_equal({"has": false, "n": 0})
+	assert_dict(CloudProfile.decode_doc(_doc(_cloud_state()))["gems"]).is_equal({"has": false, "n": 0, "spent": 0})
 
 
 func test_a_new_install_restores_the_gem_total_without_writing_back() -> void:

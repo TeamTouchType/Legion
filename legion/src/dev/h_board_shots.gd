@@ -56,8 +56,7 @@ func _run() -> void:
 	DisplayServer.window_set_size(want)
 	await _wait(0.4)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(0.5)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -125,7 +124,7 @@ func _states() -> void:
 
 ## Declares an attack and saves `frames` shots `step` s apart (the loser plate's area also as a 2x crop).
 func _attack(uid: int, target: int, name: String, frames: int, step: float) -> void:
-	# The loser's view: hand the screen to the defender first (hot-seat hands it back to the acting seat
+	# The loser's view: hand the screen to the defender first (two-seat hands it back to the acting seat
 	# afterwards, but a killing blow holds the screen through the game-end look).
 	if view == "loser":
 		_show(o)
@@ -175,7 +174,6 @@ func _wait(sec: float) -> void:
 
 
 func _show(p: int) -> void:
-	main._shown_seat = p
 	main.screen.attach(host.seats[p])
 
 

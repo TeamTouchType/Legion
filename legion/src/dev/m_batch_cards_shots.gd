@@ -102,7 +102,6 @@ func run() -> void:
 	root.add_child(main)
 	await _frames(10)
 	main._auto_started = true
-	main._privacy = false
 	if "m2" in parts:
 		await _m2()
 	if "m6" in parts:
@@ -127,7 +126,7 @@ func _offer_cards() -> Array:
 
 
 func _m2() -> void:
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
 	await _wait(func(): return _gs() != null and not _gs().view.is_empty(), 5.0)
 	await _sleep(1.5)
 	var cards := _offer_cards()
@@ -197,7 +196,7 @@ func _m2() -> void:
 # ---------------------------------------------------------------- M6 rule sections everywhere
 func _m6() -> void:
 	# The draft: right-click an offer card.
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
 	await _wait(func(): return _gs() != null and not _gs().view.is_empty(), 5.0)
 	await _sleep(1.5)
 	var cards := _offer_cards()

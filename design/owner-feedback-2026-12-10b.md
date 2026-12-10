@@ -245,3 +245,44 @@ Status: TODO / WIP / DONE (+ evidence) / ASKED (waiting on the owner).
   footer keeps the design's "Secure checkout · Example prices in USD" (data/gem_shop.json) though nothing is charged yet:
   owner may want "Secure checkout" dropped until real payments. The success screen says "Click anywhere to continue" (the
   design's "Tap"); kept because nothing else shows the way out. Packs, prices, bonus and ribbons are data.
+- 2026-12-10 (owner answers after 0.8.19):
+  - #42 confirmed: a summon made cheaper by a Power no longer triggers Hot Stove / those cards (all four cost Powers,
+    Magical Council included).
+  - Rule for card wording: "anything that says it stops 'activating powers' that includes setting them to the field
+    AND their effect, if it says 'activating a power effect' that means they can be played to the field but not use
+    its effect". Applied: Tesseract Race DRAGON now also stops Power abilities and Power triggered effects (ongoing
+    passives still apply); LIGHTNING already counted playing a Power and its ability; Hot Stove ("a Power Effect")
+    and The Old Way (no effect of its own to stop) unchanged.
+  - Hot-seat will never come back: remove all its code. LAN may come back: keep the code, make it unreachable.
+  - #3: "I don't want the arrows to ever disappear, regardless of zoom": the arrow layer is never culled
+    (RenderingServer custom rect), on top of B1's Node2D layer.
+  - #13: game history syncs to the cloud.
+- 2026-12-10 #13 (history sync): game history now syncs (HistorySync, legion/src/stats/history_sync.gd) in a Firestore
+  document of its own, player_history/{Steam hash}, with the statistics' link, protocol and rules shape, not inside
+  player_stats (every released build rewrites player_stats whole and would erase a history field). Merge: union by
+  record id, the later copy of a record kept, newest 100 by date; local records are never lost offline. The history
+  file now belongs to one Steam account like the statistics (an older file is adopted by the first account). The
+  cloud copy does not name opponents ("Opponent"; their name is another player's chosen name or Steam persona and the
+  privacy note promises no Steam names); this computer keeps the real name (switch RunHistory.SHARE_OPPONENT_NAMES:
+  owner may want names shared). The History page refreshes in place when records arrive. Settings privacy note now
+  says "statistics and game history". RULES NOT DEPLOYED: owner runs `cd firebase && firebase deploy --only
+  firestore:rules,firestore:indexes --project rldb-b5593` (docs/telemetry/README.md "Cloud game history"); until
+  then the history stays on each computer (3 refused reads per launch, nothing else affected).
+- 2026-12-10 (modes cleanup): owner "hot seat will never be put back just remove all the code, lan we may put back so
+  keep it in but unaccesible". HOT-SEAT REMOVED: series mode "local", SessionLauncher.start_local / hand-over /
+  privacy screen (PrivacyBackdrop), LocalHost.is_hotseat / acting_seat / one-press start, GameScreen.is_hotseat and the
+  fx_hold_until hand-over hold (FxPlayer HANDOVER_*), the hot-seat panel and Privacy toggle (menu and Settings),
+  `--local`, per-seat Trap-prompt keys, SettingsForm `extra`, StatsObserver hot-seat seats, telemetry "guest" seat. OLD
+  SAVES: a saved series with cfg mode "local" is invalid (Series.RETIRED_MODES) and SeriesStore.list() deletes its
+  file (never shown, never resumed). OLD STATS: stored rows with mode "local" stay in the record and in the cloud
+  merge (PlayerStats.MODES still lists it; they are valid data) but count in no figure (PlayerStats.IGNORED_MODES, as
+  bot rows; Decks > record and Statistics skip them); a row of an unknown mode is stored as "local" and so ignored.
+  TELEMETRY: the wire label "local" stays (firestore.rules accepts it; the admin tool reads it): it is now the label
+  of a series run here that is neither bot nor online, i.e. the campaign, whose seat 1 is reported as the bot (it was
+  a "guest" human). LAN: all code kept; THE SWITCH is `NetSession.lan_enabled` (static var, false) in
+  legion/src/net/net_session.gd. It guards MainMenu's Host LAN / Join LAN panels (built only while on), Main's
+  _start_lan_host / _start_lan_join, `--host=` / `--join=`, resuming a saved LAN series, and SavedGames hides saves
+  of mode "lan" (they stay on disk). NetSession and SessionLauncher are not gated: the net tests drive them directly;
+  the menu LAN-panel tests switch the flag on in the test and off in after_test. Dev drivers that scripted two seats
+  used `_start_local`: now `Main._start_scripted` / `SessionLauncher.start_scripted` (no mode, no seat switching).
+  k4_trap_attack_shots.gd (hand-over checks only) deleted.

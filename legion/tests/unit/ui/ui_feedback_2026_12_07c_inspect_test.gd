@@ -237,4 +237,5 @@ func test_pane_rules_mark_stat_and_hp_changes() -> void:
 	# Act
 	var t := _rules_text(_pane(MatchView.def_view(id)))
 	# Assert
-	assert_str(t).contains("[b][color=#%s]Heal +" % CardKeywords.HEAL_COLOR.to_html(false))
+	# Owner, 10 Dec 2026: the word "Heal" plain, only the signed HP in green.
+	assert_str(t).contains("Heal [b][color=#%s]+" % CardKeywords.HEAL_COLOR.to_html(false))

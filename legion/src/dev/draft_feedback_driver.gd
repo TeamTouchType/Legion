@@ -1,5 +1,5 @@
 extends "res://src/dev/f02_driver.gd"
-## Development-only driver behind src/dev/draft_feedback_shots.gd: a hot-seat draft series through the real
+## Development-only driver behind src/dev/draft_feedback_shots.gd: a two-seat draft series through the real
 ## main scene, pushing real pointer events where a click or hover matters, one 1600 x 1000 PNG per state.
 
 
@@ -48,9 +48,8 @@ func _away() -> void:
 func _draft() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen
@@ -155,7 +154,7 @@ func _draft() -> void:
 	if conf != null:
 		await _click(_centre(conf))
 	await _wait(0.6)
-	# Hot-seat hands the screen to the other seat after a confirm: look at seat 0's wait.
+	# Two-seat hands the screen to the other seat after a confirm: look at seat 0's wait.
 	_view_seat(0)
 	await _wait(0.6)
 	_check("P18 wait shown", _find("DraftWait") != null)

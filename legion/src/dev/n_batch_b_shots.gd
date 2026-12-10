@@ -2,7 +2,7 @@ extends "res://src/dev/f02_driver.gd"
 ## Development-only windowed evidence for owner feedback of 16 Nov 2026, items B1-B9
 ## (design/owner-feedback-2026-11-16.md). Launched with
 ##   godot --path legion -- --nbatchb-shots=<absolute dir>
-## A hot-seat match staged on turn 2: the details pane's empty state (no sub line), next turn's AP as a
+## A two-seat match staged on turn 2: the details pane's empty state (no sub line), next turn's AP as a
 ## pending gem socket (no "next turn +1 AP" text), Sneaky Snunday active with no note by the phase
 ## button, a ?/? unit (Ultimate Dragon) with stats above / below the base it was given, Dante's
 ## details (Once per turn and On Field apart), a revealed set card's Reveal ("Permanent"), the game
@@ -25,13 +25,12 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	await _frames(5)
-	main._privacy = false
 	await _match()
 	_finish()
 
 
 func _match() -> void:
-	main._start_local({"seed": 4242, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 7})

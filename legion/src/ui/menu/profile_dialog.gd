@@ -10,6 +10,9 @@ extends GiltModal
 ## and emits `saved`; the close button, Esc and the scrim keep the old choice. Its full-rect scrim stops
 ## the pointer (GiltModal), so the menu behind gets no hover. Owner, 9 Dec 2026, batch 4: it opens from the
 ## profile chooser (ProfileMenu: Profile, Customisation, Statistics), and Save, its one button, sits centred.
+## Owner, 10 Dec 2026 (evening; card collection): the card icons mastery unlocked (tier 2: the card's art cropped round)
+## follow under CARD ICONS, picked like the others; only unlocked ones show (none: no section), so the picker stays
+## tidy; past CARD_ROWS rows they scroll.
 ##
 ##   var d := ProfileDialog.new()
 ##   d.saved.connect(refresh_profile)
@@ -24,6 +27,8 @@ const COLUMNS := 7
 const CHOICE_PX := 56.0
 const CHOICE_GAP := 14
 const PREVIEW_PX := 72.0
+## Rows of card icons shown before they scroll.
+const CARD_ROWS := 2
 
 var name_field: GiltField
 ## The chosen icon large, beside the name.
@@ -33,6 +38,8 @@ var choices: Array[IconChoice] = []
 ## The icon id picked in the dialog (saved by Save).
 var chosen_icon := ""
 var save_button: GiltButton
+## The card icons' section (null when none is unlocked).
+var card_icons: VBoxContainer
 
 
 func _init() -> void:
@@ -64,11 +71,45 @@ func _init() -> void:
 	grid.add_theme_constant_override("v_separation", CHOICE_GAP)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(grid)
-	for id in PlayerProfile.icon_choices():
+	for id in PlayerProfile.base_icon_choices():
 		var c := IconChoice.new(id, CHOICE_PX)
 		c.pressed.connect(pick.bind(id))
 		grid.add_child(c)
 		choices.append(c)
+	var cards := PlayerProfile.card_icon_choices()
+	if not cards.is_empty():
+		card_icons = VBoxContainer.new()
+		card_icons.name = "CardIcons"
+		card_icons.add_theme_constant_override("separation", 12)
+		body.add_child(card_icons)
+		card_icons.add_child(GiltSection.new("Card icons", 12))
+		var cgrid := GridContainer.new()
+		cgrid.name = "Icons"
+		cgrid.columns = COLUMNS
+		cgrid.add_theme_constant_override("h_separation", CHOICE_GAP)
+		cgrid.add_theme_constant_override("v_separation", CHOICE_GAP)
+		cgrid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		# The portraits' width, so the card icons line up under their columns.
+		cgrid.custom_minimum_size.x = COLUMNS * CHOICE_PX + (COLUMNS - 1) * CHOICE_GAP
+		for id in cards:
+			var c := IconChoice.new(id, CHOICE_PX)
+			c.pressed.connect(pick.bind(id))
+			cgrid.add_child(c)
+			choices.append(c)
+		var rows := ceili(float(cards.size()) / COLUMNS)
+		if rows > CARD_ROWS:
+			var sc := SmoothScroll.new()
+			sc.name = "CardIconScroll"
+			sc.theme = CollectionUi.scroll_theme()
+			sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			sc.custom_minimum_size.y = CARD_ROWS * CHOICE_PX + (CARD_ROWS - 1) * CHOICE_GAP + CHOICE_PX * 0.45
+			var cc := CenterContainer.new()
+			cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cc.add_child(cgrid)
+			sc.add_child(cc)
+			card_icons.add_child(sc)
+		else:
+			card_icons.add_child(cgrid)
 	_mark()
 	# Save is the footer's one button: centred (owner, 9 Dec 2026, batch 4; GiltModal centres a lone button).
 	save_button = GiltButton.new("Save", "primary")

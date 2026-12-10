@@ -7,7 +7,7 @@ extends SceneTree
 ##   duel_idle   the duel screen on your turn with nothing happening
 ##   duel_play   the duel with commands and animations (seat 0 is driven like tests/perf/perf_run.gd)
 ##   rewards     the between-game rewards modal after the bot concedes game 1, idle (J31)
-##   draft       the draft picks of a hot-seat draft series, idle (J31)
+##   draft       the draft picks of a two-seat draft series, idle (J31)
 ## For each it prints the average / p95 frame time, fps, CPU process time, GPU and CPU render time.
 ## `split` (J31) divides the main thread's frame: `scr` = scripts, layout and _draw callbacks
 ## (process_frame to frame_pre_draw), `rnd` = the RenderingServer's draw and submit (frame_pre_draw to
@@ -115,8 +115,8 @@ func _run() -> void:
 	await _until(func() -> bool: return host.series.stage == Series.STAGE_REWARDS, 20.0)
 	await _frames(240)
 	await _measure("rewards")
-	# J31: the draft picks (a hot-seat draft series, seat 0's view).
-	main.call("_start_local", {"seed": 777, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
+	# J31: the draft picks (a two-seat draft series, seat 0's view).
+	main.call("_start_scripted", {"seed": 777, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
 	await _frames(240)
 	await _measure("draft")
 	quit(1 if _budget_failed else 0)

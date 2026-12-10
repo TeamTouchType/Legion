@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## The game history store (owner, 10 Dec 2026 b, #13; RunHistory): campaign runs won, lost and abandoned; duel series
-## against a person or the gem-paying bot (never bot practice, hot-seat, the tutorial or the campaign's rooms); the
+## against a person or the gem-paying bot (never bot practice, the tutorial or the campaign's rooms); the
 ## game screen's Tracker; filters, lifetime figures, the bounds of the file, and Series' MVP per game.
 
 const PATH := "user://test_run_history_unit.json"
@@ -241,7 +241,6 @@ func test_which_series_are_recorded() -> void:
 	# The bot when it pays gems (it picked its own deck), never bot practice.
 	assert_bool(RunHistory.records_series(_view("bot", [1]))).is_true()
 	assert_bool(RunHistory.records_series(_view("bot", [1], 0, Series.STAGE_OVER, {"bot_deck_pick": true}))).is_false()
-	assert_bool(RunHistory.records_series(_view("local", [1]))).is_false()
 	assert_bool(RunHistory.records_series(_view("tutorial", [1]))).is_false()
 	assert_bool(RunHistory.records_series(_view("campaign", [1], 0, Series.STAGE_OVER, {"campaign": {}}))).is_false()
 	assert_bool(RunHistory.records_series(_view("lan", [1], 0, Series.STAGE_OVER, {"spectator": true}))).is_false()

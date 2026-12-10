@@ -58,7 +58,6 @@ func _ok(what: String, ok: bool, detail: String = "") -> void:
 
 
 func _show() -> void:
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	host.broadcast()
 	await _frames(12)
@@ -123,8 +122,7 @@ func run() -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 11, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 11, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 0})

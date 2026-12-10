@@ -19,8 +19,7 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["The Ashen Court", "Fergus"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["The Ashen Court", "Fergus"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -215,7 +214,7 @@ func _battle_steps() -> void:
 	await _wait(0.4)
 
 
-## The opponent's turn (seen from my seat) and the hot-seat privacy screen.
+## The opponent's turn (seen from my seat) and a spectator's view.
 func _opp_steps() -> void:
 	var guard := 0
 	while m.active == a and guard < 6:
@@ -225,9 +224,7 @@ func _opp_steps() -> void:
 	_drain()
 	host.broadcast()
 	await _wait(1.2)
-	# Keep my seat on screen during the opponent's turn (as a bot game would): the hot-seat hand-over
-	# believes the acting seat is already shown.
-	main._sessions.shown_seat = o
+	# Keep my seat on screen during the opponent's turn (as a bot game would).
 	main.screen.attach(host.seats[a])
 	await _wait(0.8)
 	gs.skip_effects()
@@ -243,9 +240,6 @@ func _opp_steps() -> void:
 	await _save("50_spectator_view")
 	_view_seat(a)
 	await _wait(0.5)
-	main._sessions.show_privacy(o)
-	await _wait(1.0)
-	await _save("41_hotseat_privacy_screen")
 
 
 func _save(name: String) -> void:

@@ -14,12 +14,11 @@ func run(main_node: Node, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Sfx._muted = true
 	await _frames(10)
-	main._privacy = false
 	await _screen("menu", func(): main._show_menu())
 	await _screen("card_list", func(): main._show_card_list())
 	await _screen("decks", func(): main._show_decks())
 	await _screen("deck_builder", func(): main._show_deck_builder())
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

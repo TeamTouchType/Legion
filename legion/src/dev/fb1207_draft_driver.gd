@@ -1,7 +1,7 @@
 extends "res://src/dev/f02_driver.gd"
 ## Development-only driver behind src/dev/fb1207_draft_shots.gd (owner feedback 7 Dec 2026, the draft area):
-## a hot-seat starter series (Draft a card in the centre, the Chosen cards with their badges, the deck modal,
-## the rewards wait, the next-game ready-up wait's first frame, the series result) and a hot-seat draft series
+## a two-seat starter series (Draft a card in the centre, the Chosen cards with their badges, the deck modal,
+## the rewards wait, the next-game ready-up wait's first frame, the series result) and a two-seat draft series
 ## (Your Deck with the basic unit and the bonus card in the left panel and the composition charts at the right,
 ## the bonus offer, Change basic units, the locked-in wait), through the real main scene. Mode "b": the second
 ## list of 7 Dec (design/ui-feedback-2026-12-07b.md B30 the full-window View deck modal, B31 the banners' glow).
@@ -75,9 +75,8 @@ func _away() -> void:
 func _starter() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen
@@ -143,7 +142,7 @@ func _starter() -> void:
 	var seals := _box().find_children("Stamp_*", "", true, false)
 	if seals.size() > 1:
 		await _click(_centre(seals[1]))
-	# The last pick spent: Ana is done (hot-seat hands the screen to the opponent); her screen waits.
+	# The last pick spent: Ana is done (two-seat hands the screen to the opponent); her screen waits.
 	await _wait(0.15)
 	_view_seat(0)
 	await _wait(0.05)
@@ -206,7 +205,7 @@ func _starter() -> void:
 	_view_seat(0)
 	await _wait(1.0)
 	await _snap("rw2_01_next_game_choose_first")
-	# RW2: the online ready-up wait (forced on the view here: hot-seat starts at once). The first frame after the
+	# RW2: the online ready-up wait (forced on the view here: two-seat starts at once). The first frame after the
 	# build, then settled.
 	var f1 := _find("First1") as BaseButton
 	if f1 != null:
@@ -242,9 +241,8 @@ func _starter() -> void:
 func _draft() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen
@@ -315,9 +313,8 @@ func _draft() -> void:
 func _series_over() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen
@@ -371,9 +368,8 @@ func _deck_modal_checks(tag: String) -> void:
 func _second_list() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen

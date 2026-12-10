@@ -1414,7 +1414,7 @@ static func _build_2026_12_09_domain(t: Dictionary) -> void:
 	# The Race lines lock both players (GameCore.domain_lock_reason).
 	t[244] = {"domains": [
 		domain_sub("MAGE", "race", "Mage", {"locks": ["spells"]}),            # cannot set or activate Spells
-		domain_sub("DRAGON", "race", "Dragon", {"locks": ["powers"]}),        # cannot activate (play) Powers
+		domain_sub("DRAGON", "race", "Dragon", {"locks": ["powers"]}),        # cannot activate Powers: play them nor use their effects (owner, 10 Dec 2026)
 		domain_sub("WARRIOR", "race", "Warrior", {"locks": ["traps"]}),       # cannot set or activate Traps
 		domain_sub("BEAST", "race", "Beast", {"locks": ["unit_effects"]}),    # cannot activate Unit Effects
 		domain_sub("MONSTER", "race", "Monster", {"locks": ["tribute"]}),     # cannot Tribute Units

@@ -5,7 +5,7 @@ extends "res://src/dev/f02_driver.gd"
 ## 1. The card list lists the transformation-only forms in their sheet-index place, marked (muted face,
 ##    Transform frame and blossom medallion); the pane links the card each transforms from, and a click
 ##    on it goes there. The deck builder still lists collectible cards only.
-## 2. A hot-seat draft series to its rewards: the rewards modal is centred on the field (left of the
+## 2. A two-seat draft series to its rewards: the rewards modal is centred on the field (left of the
 ##    sidebar) at 1600x900, 1280x720 and 1280x1024, nothing overflows it, the sidebar is uncovered and
 ##    takes the pointer (the log's Hide button works). The draft and next-game modals for comparison.
 ## Writes PNGs prefixed "d_" and `dec02_report.json`, then quits.
@@ -20,7 +20,6 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	await _frames(5)
-	main._privacy = false
 	await _card_list()
 	await _rewards()
 	_finish()
@@ -99,7 +98,7 @@ func _card_list() -> void:
 func _rewards() -> void:
 	main._clear_screens()
 	await _wait(0.4)
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen

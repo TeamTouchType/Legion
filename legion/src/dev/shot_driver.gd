@@ -15,13 +15,12 @@ func run(main_node: Node, dir: String) -> void:
 	out_dir = dir
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	await _frames(5)
-	main._privacy = false
 	main._show_menu()
 	await _frames(6)
 	await _shot("00_main_menu")
 	# A saved custom deck so the deck-select tiles include one (removed again below).
 	DeckStore.save_deck("Shot Deck", [112, 112, 36, 34, 70, 162, 29, 54, 51, 37, 28])
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	await _shot("01_deck_select")
@@ -136,7 +135,7 @@ func run(main_node: Node, dir: String) -> void:
 	await _frames(4)
 	await _shot("11_loser_chooses_first_player")
 	host.handle(loser, {"t": "first_player", "who": loser})
-	host.handle(loser, {"t": "start_duel"})     # G05: hot-seat, one press starts it for both
+	host.handle(loser, {"t": "start_duel"})     # G05: two-seat, one press starts it for both
 	await _frames(3)
 	_view_seat(host.series.game.active)
 	await _frames(3)
@@ -156,7 +155,6 @@ func run(main_node: Node, dir: String) -> void:
 
 
 func _view_seat(p: int) -> void:
-	main._shown_seat = p
 	main.screen.attach(host.seats[p])
 
 

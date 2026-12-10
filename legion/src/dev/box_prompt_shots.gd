@@ -47,7 +47,6 @@ func _ok(what: String, ok: bool, detail: String = "") -> void:
 
 
 func _show(seat: int) -> void:
-	main._shown_seat = seat
 	gs.attach(host.seats[seat])
 	host.broadcast()
 	await _frames(12)
@@ -68,8 +67,7 @@ func run() -> void:
 	DisplayServer.window_set_size(win_size)
 	await _frames(6)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 11, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 11, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 0})

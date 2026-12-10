@@ -17,7 +17,6 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true
 	await _frames(5)
-	main._privacy = false
 	if only == "" or only == "online":
 		Customisation.set_table("lagoon")
 		Customisation.set_card_back("sun")

@@ -212,6 +212,20 @@ func test_arrows_are_drawn_on_a_node2d_layer_under_the_cards() -> void:
 	assert_bool(g.world().draw.is_connected(g._draw_world)).is_false()
 
 
+func test_the_arrow_layer_is_never_culled_at_any_zoom_or_pan() -> void:
+	# Owner, 10 Dec 2026: "I don't want the arrows to ever disappear, regardless of zoom". The layer's culling rect is
+	# effectively infinite, so it always overlaps the view: every arrow is drawn wherever the graph is panned or zoomed.
+	var pair: Array = await _graph(SPAWN)
+	var g: TransformGraphView = pair[1]
+	var r := g.edges_custom_rect
+	assert_bool(r.has_area()).is_true()
+	for z in [TransformGraphView.ZOOM_MIN, 1.0, g.max_zoom()]:
+		# the visible well in graph space, at this zoom, panned far in any direction
+		var view := Rect2(Vector2.ZERO, g.canvas().size / z)
+		for off in [Vector2(-5000, -5000), Vector2(5000, 5000), Vector2(0, 0)]:
+			assert_bool(r.encloses(Rect2(view.position + off, view.size))).is_true()
+
+
 # ------------------------------------------------------------ #20 click a graph card
 
 func test_a_right_click_on_a_graph_card_opens_its_details() -> void:

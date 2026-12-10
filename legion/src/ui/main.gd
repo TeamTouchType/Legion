@@ -1,11 +1,11 @@
 extends Control
 ## Entry scene (res://main.tscn): coordinates the screens. Shows the MainMenu, the deck builder
-## and the card list, starts play sessions through the SessionLauncher (hot-seat, bot, LAN, Steam
-## lobbies, all through the same SeatClient interface), fades between screens, and handles the
+## and the card list, starts play sessions through the SessionLauncher (bot, campaign, tutorial, Steam
+## lobbies, LAN while NetSession.lan_enabled, all through the same SeatClient interface), fades between screens, and handles the
 ## command line, Steam invites and the window's close button.
 ##
 ## Dev drivers (src/dev) and tests reach in through the members kept here: `screen`,
-## `local_host`, `menu`, `opts`, `_privacy`, `_shown_seat`, `_start_local`, `_show_menu`, ...
+## `local_host`, `menu`, `opts`, `_start_scripted`, `_show_menu`, ...
 
 const DEV_SAVES_DIR := "user://dev_saves"
 ## The game's full title (2026-11-17). The project name stays "Legion": it names the exported files, the
@@ -41,7 +41,7 @@ var _foreground_max_fps := 0
 var screen: GameScreen:
 	get: return _sessions.screen
 	set(v): _sessions.screen = v
-## LocalHost of a hot-seat / bot session (or null).
+## LocalHost of a bot / campaign / tutorial session (or null).
 var local_host: LocalHost:
 	get: return _sessions.local_host
 	set(v): _sessions.local_host = v
@@ -49,20 +49,10 @@ var local_host: LocalHost:
 var net: NetSession:
 	get: return _sessions.net
 	set(v): _sessions.net = v
-## Hot-seat "Pass to ..." screen while shown (or null).
-var privacy_overlay: Control:
-	get: return _sessions.privacy_overlay
-	set(v): _sessions.privacy_overlay = v
 ## Series config of the menu pickers (best_of, deck_mode, names, ...).
 var opts: Dictionary:
 	get: return options.series
 	set(v): options.series = v
-var _privacy: bool:
-	get: return options.privacy
-	set(v): options.privacy = v
-var _shown_seat: int:
-	get: return _sessions.shown_seat
-	set(v): _sessions.shown_seat = v
 
 
 func _init() -> void:
@@ -78,6 +68,7 @@ func _ready() -> void:
 	UIStyle.apply_aa()
 	Sfx.install_button_sounds()   # F25: every button's click, from one place
 	CursorSkin.install()   # L22: the gilded cursors (or the system's, per Settings)
+	MasteryWatch.prime()   # card mastery tiers as the app starts: only later tier-ups are announced (MasteryNotice)
 	get_tree().set_auto_accept_quit(false)   # closing the window is handled in _notification
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_title(FULL_TITLE)
@@ -120,8 +111,8 @@ func _ready() -> void:
 
 
 ## Command-line hooks for automated runs and screenshots:
-##   -- --local / --bot [--seed=N] [--draft] [--bo=5] [--no-privacy]
-##   -- --host=PORT / --join=HOST:PORT   (LAN dev transport)
+##   -- --bot [--seed=N] [--draft] [--bo=5]
+##   -- --host=PORT / --join=HOST:PORT   (LAN dev transport; ignored while NetSession.lan_enabled is false)
 ##   -- --shots= / --net-shots= / --bot-shots= / --f02-shots= / --duelctl-shots= / --deckbuilder-shots=<dir>
 func _parse_cmdline() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -133,8 +124,6 @@ func _parse_cmdline() -> void:
 			cfg["deck_mode"] = "draft"
 		elif a.begins_with("--bo="):
 			cfg["best_of"] = int(a.split("=")[1])
-		elif a == "--no-privacy":
-			_privacy = false
 		if a.ends_with("shots") or a.contains("shots="):
 			# Scripted screenshot runs must never create or show the player's real saves.
 			SeriesStore.DIR = DEV_SAVES_DIR
@@ -185,9 +174,6 @@ func _parse_cmdline() -> void:
 		if a.begins_with("--nbatchb-shots="):   # owner feedback 16 Nov, items B1-B9
 			_run_driver("res://src/dev/n_batch_b_shots.gd", a.split("=", true, 1)[1])
 			return
-		if a.begins_with("--k4-shots="):
-			_run_driver("res://src/dev/k4_trap_attack_shots.gd", a.split("=", true, 1)[1])
-			return
 		if a.begins_with("--linteract-shots="):   # L batch: sacrifice mode, Cancel, arrow, notice, selection
 			_run_driver("res://src/dev/l_interaction_shots.gd", a.split("=", true, 1)[1])
 			return
@@ -197,16 +183,13 @@ func _parse_cmdline() -> void:
 		if a.begins_with("--shots="):
 			_run_driver("res://src/dev/shot_driver.gd", a.split("=")[1])
 			return
-		if a == "--local":
-			_auto_started = true
-			call_deferred("_start_local", cfg)
-		elif a == "--bot":
+		if a == "--bot":
 			_auto_started = true
 			call_deferred("_start_bot", cfg)
-		elif a.begins_with("--host="):
+		elif a.begins_with("--host=") and NetSession.lan_enabled:
 			_auto_started = true
 			call_deferred("_start_lan_host", int(a.split("=")[1]), cfg)
-		elif a.begins_with("--join="):
+		elif a.begins_with("--join=") and NetSession.lan_enabled:
 			_auto_started = true
 			var hp := a.split("=")[1].split(":")
 			call_deferred("_start_lan_join", hp[0], int(hp[1]))
@@ -312,7 +295,6 @@ func _show_menu(keep_net: bool = false) -> void:
 	add_child(m)
 	status_label = m.status_label
 	m.bot_requested.connect(func(): _go(func(): _start_bot(opts.duplicate(true))))
-	m.hotseat_requested.connect(func(): _go(func(): _start_local(opts.duplicate(true))))
 	m.lan_host_requested.connect(func(port: int): _go(func(): _start_lan_host(port, opts.duplicate(true))))
 	m.lan_join_requested.connect(func(host: String, port: int): _go(func(): _start_lan_join(host, port)))
 	# The Host Game screen's lobby (owner, 6 Dec 2026): open while the screen shows, started by Start battle.
@@ -417,9 +399,10 @@ func _on_menu_requested() -> void:
 
 # ---------------------------------------------------------------- sessions
 
-func _start_local(cfg: Dictionary) -> void:
+## Dev drivers and the perf probe: a series whose two seats the script drives (SessionLauncher.start_scripted).
+func _start_scripted(cfg: Dictionary) -> void:
 	_clear_screens()
-	_sessions.start_local(cfg)
+	_sessions.start_scripted(cfg)
 
 
 func _start_bot(cfg: Dictionary) -> void:
@@ -688,11 +671,15 @@ func _start_tutorial(lesson: int = 0) -> void:
 
 
 func _start_lan_host(port: int, cfg: Dictionary) -> void:
+	if not NetSession.lan_enabled:
+		return
 	_clear_screens()
 	_sessions.start_lan_host(port, cfg)
 
 
 func _start_lan_join(host: String, port: int) -> void:
+	if not NetSession.lan_enabled:
+		return
 	_clear_screens()
 	_sessions.start_lan_join(host, port)
 
@@ -858,7 +845,7 @@ func _lobby_status(text: String) -> void:
 		status_label.text = text
 
 
-## Reopens a saved series the way it was being played (bot, hot-seat, LAN host, Steam host).
+## Reopens a saved series the way it was being played (bot, Steam host; LAN host while NetSession.lan_enabled).
 func _resume(id: String, how: String) -> void:
 	var s := SeriesStore.load_series(id)
 	if s == null:
@@ -867,11 +854,12 @@ func _resume(id: String, how: String) -> void:
 	var cfg := {"resume": s}
 	match how:
 		"bot": _go(func(): _start_bot(cfg))
-		"lan": _go(func(): _start_lan_host(SessionOptions.DEFAULT_LAN_PORT, cfg))
+		"lan" when NetSession.lan_enabled: _go(func(): _start_lan_host(SessionOptions.DEFAULT_LAN_PORT, cfg))
 		"steam":
 			# #53: a saved multiplayer series reopens its lobby (the menu's Host Game screen, its settings locked).
 			if menu is MainMenu:
 				(menu as MainMenu).open_resume_lobby(id)
 			else:
 				_go(func(): _start_steam_host(cfg))
-		_: _go(func(): _start_local(cfg))
+		_: status_label.text = "That save can no longer be played."
+

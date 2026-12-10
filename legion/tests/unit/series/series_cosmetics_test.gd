@@ -118,10 +118,10 @@ func test_set_seat_cosmetics_replaces_one_seat_and_drops_junk() -> void:
 	assert_array(s.cfg["cosmetics"]).has_size(2)
 
 
-func test_hot_seat_seats_have_no_cosmetics_of_their_own() -> void:
-	# Both seats on one screen: both are this player's own choice (the board falls back to Customisation).
+func test_a_series_without_cosmetics_leaves_both_seats_to_the_viewer() -> void:
+	# No cosmetics in the config: both seats are the viewer's own choice (the board falls back to Customisation).
 	var s := Series.new()
-	s.setup({"seed": 5, "best_of": 1, "deck_mode": "starter", "names": ["A", "B"], "mode": "local"})
+	s.setup({"seed": 5, "best_of": 1, "deck_mode": "starter", "names": ["A", "B"]})
 	assert_array(s.view_for(0)["cosmetics"]).is_equal([{}, {}])
 
 

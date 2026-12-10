@@ -65,7 +65,6 @@ func _feedback08_shots() -> void:
 	m.submit(me, {"t": "attack", "uid": rad})
 	if String(m.pending.get("kind", "")) == "attack_target":
 		TB.choose_uids(m, [mon])
-	main._shown_seat = opp
 	gs.attach(host.seats[opp])
 	host.broadcast()
 	await _frames(12)
@@ -88,7 +87,6 @@ func _feedback08_shots() -> void:
 			pass_i = i
 	host.handle(opp, {"t": "choose", "id": m.pending["id"], "indices": [pass_i]})
 	await _frames(6)
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	host.broadcast()
 	await _frames(12)
@@ -146,7 +144,6 @@ func _ambush_shots() -> void:
 	if m.phase != "battle" or m.active != me:
 		_ok("B4 Ambush shot needs my Battle Phase", false, "%s active %d" % [m.phase, m.active])
 		return
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	TB.card(m, me, 4, "hand")                          # a Basic Beast to summon from the Hand
 	var sc := TB.set_card(m, me, 42, 2)
@@ -206,8 +203,7 @@ func run() -> void:
 		DisplayServer.window_set_size(win_size)
 		await _frames(6)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 11, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 11, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 0})
@@ -218,7 +214,6 @@ func run() -> void:
 		m.submit(m.active, {"t": "next_phase"})
 	gs = main.screen
 	me = m.active
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	TB.unit(m, 1 - me, 1, 0)
 	TB.unit(m, 1 - me, 28, 4)

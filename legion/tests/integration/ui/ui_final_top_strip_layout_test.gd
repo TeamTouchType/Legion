@@ -28,7 +28,7 @@ func after_test() -> void:
 func _screen(sz: Vector2) -> GameScreen:
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 21, "best_of": 5, "deck_mode": "starter", "names": NAMES, "mode": "local"})
+	host.start({"seed": 21, "best_of": 5, "deck_mode": "starter", "names": NAMES})
 	host.handle(0, {"t": "pick_starter", "index": 0})
 	host.handle(1, {"t": "pick_starter", "index": 1})
 	var gs: GameScreen = auto_free(GameScreen.new())

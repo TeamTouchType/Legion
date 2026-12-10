@@ -97,11 +97,11 @@ func run() -> void:
 	quit()
 
 
-## A hot-seat series at the rewards stage: its first Unit copy holds Vitality and is duplicated; the Duplicate picker
+## A two-seat series at the rewards stage: its first Unit copy holds Vitality and is duplicated; the Duplicate picker
 ## and the View deck modal show both copies stamped.
 func _rewards() -> void:
 	var s := Series.new()
-	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"]})
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(0, {"t": "concede"})

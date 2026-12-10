@@ -27,7 +27,6 @@ func run(main_node: Node, dir: String) -> void:
 	Sfx._muted = true
 	UIStyle.reduce_motion = false
 	await _frames(5)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
 	main._clear_screens()
 	await _frames(2)

@@ -2,7 +2,7 @@ extends "res://src/dev/f02_driver.gd"
 ## Development-only windowed evidence for owner feedback of 16 Nov 2026, items A1-A8
 ## (design/owner-feedback-2026-11-16.md). Launched with
 ##   godot --path legion -- --nbatcha-shots=<absolute dir>
-## Plays a hot-seat best-of-7 through the real main scene with pointer events pushed into the
+## Plays a two-seat best-of-7 through the real main scene with pointer events pushed into the
 ## viewport: the deck-locked-in waiting screen (View your deck, no chips, no card-count suffix),
 ## the in-game menu (no "Game N · first to N wins"), the pile list / pile browser (no hint line) and
 ## a pile hover (no tooltip), the rewards (View your deck popup: Close and right-click work; the
@@ -19,8 +19,7 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 7, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 7, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen

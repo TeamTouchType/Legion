@@ -8,7 +8,7 @@ extends RefCounted
 ## itself (it matches the player's method: a draft for a draft, a deck of comparable strength for a deck; BotDrafter)
 ## pays exactly as an online series paid before; a series against a friend (LAN or Steam, the join / host lobby) pays
 ## nothing ("games you play against a friend ... should not award you gems"), and neither does a bot series where the
-## player chose the bot's deck ("You will not earn gems from this duel"), hot-seat, the tutorial or the campaign (the
+## player chose the bot's deck ("You will not earn gems from this duel"), the tutorial or the campaign (the
 ## campaign pays its run, main.gd). Only the player's seat (0) of a bot series is paid.
 ##
 ## The running total is the series' own game history (Series.history: one entry per finished game, saved with the

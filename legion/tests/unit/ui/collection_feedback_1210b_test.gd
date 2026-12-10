@@ -23,6 +23,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	CardInspector.close_all()
+	CollectionFx.end()
 	DeckListScreen._focus_next = ""
 	DeckStore.set_sort_mode(DeckStore.SORT_PLAYED)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DeckStore.PATH))
@@ -227,6 +228,8 @@ func test_45_the_preview_shares_its_spare_room_between_fan_boxes_and_charts() ->
 
 
 func test_45_the_preview_still_fits_with_a_three_line_description_and_a_record() -> void:
+	CollectionFx.begin()
+	CollectionFx.own([1, 36], 3)   # a complete deck (card collection, 10 Dec 2026): the composition shows
 	DeckStore.save_deck("A", [1, 1, 1, 36])
 	var long := "A long description that runs well past one line of the panel, so it wraps; and then it carries on " \
 		+ "for a second line and a third line of text to fill the panel's description to its limit."
@@ -239,6 +242,7 @@ func test_45_the_preview_still_fits_with_a_three_line_description_and_a_record()
 	var pr := s.panel.get_global_rect()
 	assert_float(pr.end.y).is_less_equal(CollectionUi.PANEL_BOTTOM + 0.5)
 	assert_float(s.panel.delete_button.get_global_rect().end.y).is_less_equal(pr.end.y - 10.0)
+	CollectionFx.end()
 
 
 # ---------------------------------------------------------------- #46 the three preview cards
@@ -399,3 +403,32 @@ func test_48_moving_onto_the_undo_button_does_not_count_as_leaving() -> void:
 	t.undo_button().mouse_exited.emit()
 	t._process(0.5)
 	assert_bool(t.hovered()).is_false()
+
+
+## Card collection (10 Dec 2026, evening): an incomplete deck's preview lists the missing cards in the composition's
+## place, and the panel still fits with a three-line description and a record.
+func test_incomplete_deck_preview_lists_the_missing_cards_and_still_fits() -> void:
+	# Arrange: nothing owned, five different cards missing
+	CollectionFx.begin()
+	var ids := []
+	for d in CardDB.collectible():
+		if not CardCollection.is_free(int(d["id"])) and not CardDB.is_disabled(int(d["id"])):
+			ids.append(int(d["id"]))
+		if ids.size() == 5:
+			break
+	DeckStore.save_deck("A", ids + [ids[0]])
+	DeckStore.set_description("A", "A long description that runs well past one line of the panel, so it wraps; and then " \
+		+ "it carries on for a second line and a third line of text to fill the panel's description to its limit.")
+	# Act
+	var s: DeckListScreen = await _laid_out(DeckListScreen.new())
+	s.panel.show_deck(s.shown_decks()[0], {"w": 3, "l": 2, "last": 1}, false)
+	for i in 3:
+		await get_tree().process_frame
+	# Assert
+	assert_bool(s.panel.missing.visible).is_true()
+	assert_int(s.panel.missing.missing_count()).is_equal(6)
+	assert_int(s.panel.missing.total_price()).is_equal(6 * OwnershipUi.price())
+	assert_bool(s.panel.stats().visible).is_false()
+	var pr := s.panel.get_global_rect()
+	assert_float(pr.end.y).is_less_equal(CollectionUi.PANEL_BOTTOM + 0.5)
+	assert_float(s.panel.delete_button.get_global_rect().end.y).is_less_equal(pr.end.y - 10.0)

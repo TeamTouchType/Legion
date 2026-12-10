@@ -13,6 +13,10 @@ const INTO_THE_VOID := 101   # Spell: On Activation + On Leave
 const BAHATIA := 141         # Tribute Materials, Once Per Turn, Ongoing, On Leave
 
 
+func after_test() -> void:
+	NetSession.lan_enabled = false   # the LAN switch is left off, as shipped
+
+
 func _face(id: int) -> String:
 	return CardText.card_text(MatchView.def_view(id))
 
@@ -132,7 +136,8 @@ func test_series_panels_have_no_draft_summary() -> void:
 	var opts := SessionOptions.new()
 	opts.series["deck_mode"] = "draft"
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
-	for t in ["host_online", "bot", "hotseat", "host_lan"]:
+	NetSession.lan_enabled = true   # the Host LAN panel exists only while the LAN switch is on
+	for t in ["host_online", "bot", "host_lan"]:
 		# Act
 		var p: Control = auto_free(mm._leaf_panel(t))
 		# Assert
@@ -142,5 +147,5 @@ func test_series_panels_have_no_draft_summary() -> void:
 	# The draft count keeps its default: no stale quota is ever sent.
 	assert_bool(opts.series.has("draft_quota")).is_false()
 	# Owner, 10 Dec 2026, batch b (#18): the lobby and Versus Bot open with nothing preselected; the dev-only panels
-	# built after them (hot-seat, Host LAN) show Custom decks.
+	# built after them (Host LAN) shows Custom decks.
 	assert_str(String(opts.series["deck_mode"])).is_equal("starter")

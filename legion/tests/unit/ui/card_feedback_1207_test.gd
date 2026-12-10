@@ -132,11 +132,14 @@ func test_rules_back_spacing_is_tighter() -> void:
 	var v := _view("Akiramari")
 	var lay := GiltCardFace._layout_at(v, GiltRulesBlock.sections_of(v), 600.0, 1.0, 1.0)
 	var items: Array = lay["items"]
-	# The race line close under the name (6 Dec: 26 x 0.6), a trigger right on its text (6 Dec: 10).
+	# The race line close under the name (6 Dec: 26 x 0.6), a trigger right on its text. Owner, 10 Dec 2026 (ribbon
+	# headers): the title now sits on a ribbon that pads it, so the ribbon keeps a small gap (CardRulesBack.RIB_GAP)
+	# to its text, still well under the gap between sections.
 	assert_float(float(items[0]["gap"])).is_less(26.0 * 0.6)
 	for it in items:
 		if String(it["kind"]) == "head":
-			assert_float(float(it["gap"])).is_less_equal(4.0)
+			assert_float(float(it["gap"])).is_less_equal(CardRulesBack.RIB_GAP)
+			assert_float(float(it["gap"])).is_less(CardRulesBack.SEC_GAP / 2.0)
 	# Long texts get more of the card: Akiramari's text is set larger than in the 6 Dec box at hand size.
 	var old_box := Vector2(616.0, GiltCardFace.H - 82.0 - 90.0) * (HAND.x / GiltCardFace.W)
 	var plan := GiltCardFace.back_plan(v, HAND)

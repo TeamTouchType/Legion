@@ -234,6 +234,7 @@ static func save_settings() -> void:
 static func set_reduce_motion(on: bool) -> void:
 	reduce_motion = on
 	save_settings()
+	CardCosmetics.apply_motion()   # P2: the shader-animated card finishes and borders hold still at once
 
 
 ## Sets and saves the "fast animations" option.

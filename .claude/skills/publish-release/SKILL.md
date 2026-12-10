@@ -133,7 +133,7 @@ any WARNING lines (stale build, uncommitted changes, missing macOS zip). Mention
   later) the right-click route can be hidden: use System Settings > Privacy & Security > "Open Anyway".
 - Steam works as on Windows: the Steam client must be running (AppID 480, the dev ID; the app ID is set in
   `project.godot` and passed to `steamInitEx`, so no `steam_appid.txt` is needed in the bundle). Without
-  Steam, bot, hot-seat and LAN play still work.
+  Steam and bot play still work (hot-seat was removed on 10 Dec 2026; LAN is switched off by NetSession.lan_enabled).
 - Not verifiable without a Mac: that the app launches, that Steam initialises and its overlay hooks Metal,
   that the ad-hoc signature validates (`codesign --verify --deep --strict Legion-playtest-<version>.app`), and the render result.
   The first tester on a Mac should report back; run the checks above.

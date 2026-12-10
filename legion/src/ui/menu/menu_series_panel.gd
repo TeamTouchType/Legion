@@ -34,7 +34,7 @@ var _tw: Tween
 func _init(p_save: Dictionary = {}, p_stack: int = 1) -> void:
 	save = p_save
 	stack = p_stack
-	kind = String(p_save.get("kind", SeriesStore.kind_of(String(p_save.get("mode", "local")))))
+	kind = String(p_save.get("kind", SeriesStore.kind_of(String(p_save.get("mode", "")))))
 	if kind != SavedGames.KIND_CAMPAIGN:
 		deck_names = MenuSeriesPanel.deck_names_of(String(p_save.get("id", "")))
 	custom_minimum_size = SIZE

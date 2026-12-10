@@ -60,7 +60,6 @@ func _run() -> void:
 
 
 func _start_bot(best_of: int) -> MatchEngine:
-	main._privacy = false
 	main._go(func(): main._start_bot({"seed": 31, "best_of": best_of, "deck_mode": "starter"}))
 	await _wait(1.4)
 	var host: LocalHost = main.local_host

@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --path legion -s res://src/dev/fb1207_net_shots.gd -- <absolute output dir>
 ## Writes 1600x1000 PNGs:
 ##   G1  01_stats_record_with_stored_bot_rows: a record saved before G1 (bot duels and a bot series beside
-##       online, LAN and hot-seat ones): the Statistics dialog counts only the games against people and
+##       online, LAN and (older builds) hot-seat ones): the Statistics dialog counts only the games against people and
 ##       shows no bot record; 02_stats_only_bot_rows: a record of bot games only shows the empty state.
 ##   G6  03_join_game_host_back_in_menus: Join Game while the friend is back in the menus after the
 ##       series; 04_join_game_host_hosting_again: the same list after the friend opened a new lobby,
@@ -71,7 +71,7 @@ func _move_away() -> void:
 	await _frames(2)
 
 
-## A record saved before G1: bot rows next to online, LAN and hot-seat ones.
+## A record saved before G1: bot rows next to online, LAN and (older builds) hot-seat ones.
 func _seed_record(with_people: bool) -> void:
 	var d := PlayerStats.empty()
 	var ids := CardDB.all().map(func(c): return int(c["id"]))

@@ -31,7 +31,7 @@ static func dir_for(args: PackedStringArray, user_args: PackedStringArray) -> St
 
 
 ## The kinds of saved series (owner, 10 Dec 2026 (b), #53: the player keeps one of each, besides one campaign run):
-## a series on this computer (against the bot, hot-seat) and a multiplayer series this player hosts (Steam, LAN).
+## a series on this computer (against the bot) and a multiplayer series this player hosts (Steam, LAN).
 const KIND_SERIES := "series"
 const KIND_ONLINE := "online"
 ## The modes of a multiplayer series (a saved series' "mode").
@@ -57,7 +57,7 @@ static func save(s: Series) -> void:
 	f.close()
 	if s.stage == Series.STAGE_OVER:
 		return   # a finished series replaces nothing (list() removes its save)
-	var kind := kind_of(String(s.cfg.get("mode", "local")))
+	var kind := kind_of(String(s.cfg.get("mode", "")))
 	for sv in list():
 		if String(sv["id"]) != s.save_id and kind_of(String(sv["mode"])) == kind:
 			delete(String(sv["id"]))
@@ -75,6 +75,9 @@ static func list() -> Array:
 		if not fn.ends_with(".json"):
 			continue
 		var d = JSON.parse_string(FileAccess.get_file_as_string("%s/%s" % [DIR, fn]))
+		if d is Dictionary and d.get("cfg") is Dictionary and String(d["cfg"].get("mode", "")) in Series.RETIRED_MODES:
+			DirAccess.remove_absolute("%s/%s" % [DIR, fn])   # a hot-seat save of an older build can never be resumed
+			continue
 		if not Series.is_valid_save(d):
 			continue
 		if d["stage"] == Series.STAGE_OVER:
@@ -82,7 +85,7 @@ static func list() -> Array:
 			continue
 		# How the series was played, so Resume can reopen it the same way (older bot saves are
 		# recognised by the "Bot" seat name).
-		var mode: String = String(d["cfg"].get("mode", "bot" if String(d["names"][1]) == "Bot" else "local"))
+		var mode: String = String(d["cfg"].get("mode", "bot" if String(d["names"][1]) == "Bot" else ""))
 		out.append({"id": d["save_id"], "names": d["names"], "scores": d["scores"],
 			"best_of": d["cfg"]["best_of"], "saved_at": d.get("saved_at", ""), "stage": d["stage"],
 			"mode": mode, "game_no": int(d.get("game_no", 0)), "kind": kind_of(mode)})

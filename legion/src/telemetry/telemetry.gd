@@ -14,7 +14,7 @@ extends Node
 ## Storage roots; tests point these at a scratch folder so they never touch real player files.
 static var DIR := "user://telemetry"
 static var SETTINGS_PATH := "user://ui_settings.cfg"
-const PRIVACY_NOTE := "Sends anonymous match statistics (draft picks, decks, cards played, game times and results) to help balance Legion, and keeps your own statistics with a one-way code made from your Steam account so they follow you to other computers. It also backs up the name, icon and decks you save. No Steam name, chat or Steam profile details are sent. Turning this off stops collection and syncing and deletes statistics not yet sent."
+const PRIVACY_NOTE := "Sends anonymous match statistics (draft picks, decks, cards played, game times and results) to help balance Legion, and keeps your own statistics and game history with a one-way code made from your Steam account so they follow you to other computers. It also backs up the name, icon and decks you save. No Steam name, chat or Steam profile details are sent. Turning this off stops collection and syncing and deletes statistics not yet sent."
 
 ## The running service, or null.
 static var instance: Telemetry = null
@@ -31,6 +31,8 @@ var uploader: TelemetryUploader
 var collector: TelemetryCollector
 ## Cloud copy of the player's own statistics (null without Steam or when inactive).
 var stats_sync: StatsSync
+## Cloud copy of the player's game history (null without Steam or when inactive; HistorySync).
+var history_sync: HistorySync
 ## Cloud copy of the player's profile and decks (null when inactive, sharing is off, or in automated runs).
 var cloud_profile: CloudProfile
 var http: TelemetryHttp
@@ -63,7 +65,7 @@ static func boot(parent: Node, cfg: TelemetryConfig = null, transport = null) ->
 	return t
 
 
-## Observe a Series run in this process (hot-seat or network host). A series against the bot is not
+## Observe a Series run in this process (the campaign or a network host). A series against the bot is not
 ## observed (G1, owner 7 Dec 2026: bot games are sent nowhere); it ends the observation of an earlier
 ## series as any new series does.
 static func attach_series(s: Series, mode: String, role: String) -> void:
@@ -188,6 +190,7 @@ func setup(cfg: TelemetryConfig, transport = null) -> void:
 					"steam_hash": steam_hash, "steam_link": "unverified" if steam_hash != "" else "none"}})
 			_mark_profile_sent()
 	_maybe_start_sync()
+	_maybe_start_history_sync()
 	_maybe_start_cloud_profile()
 
 
@@ -238,6 +241,33 @@ func _maybe_start_sync() -> void:
 	stats_sync.rng.randomize()
 
 
+## Starts the cloud copy of the game history (HistorySync, beside the statistics' copy: same Steam hash, same
+## conditions). Off without Steam, with sharing off, the kill switch (`history_sync.enabled`) or in automated runs.
+func _maybe_start_history_sync() -> void:
+	if history_sync != null or config == null or not config.active() or not bool(config.history_sync.get("enabled", true)):
+		return
+	if RunHistory.PATH == RunHistory.TEST_PATH or not share_enabled():
+		return
+	if steam_hash == "":
+		steam_hash = _steam_hash()
+		collector.steam_hash = steam_hash
+	if steam_hash == "":
+		return
+	history_sync = HistorySync.new(_transport, auth, config.firestore_base(), steam_hash,
+		(DIR if config.target == "live" else DIR.path_join(config.target)).path_join("stats_sync.cfg"))
+	history_sync.timeout_s = float(config.upload["http_timeout_s"])
+	history_sync.backoff_base_s = float(config.upload["backoff_base_s"])
+	history_sync.backoff_cap_s = float(config.upload["backoff_cap_s"])
+	history_sync.debounce_ms = int(float(config.history_sync.get("debounce_s", 4)) * 1000.0)
+	history_sync.rng.randomize()
+
+
+## The History page opened: fetch the cloud copy of the history again if it is a minute old.
+static func refresh_history() -> void:
+	if instance != null and is_instance_valid(instance) and instance.history_sync != null:
+		instance.history_sync.refresh()
+
+
 ## The Statistics dialog opened: fetch the cloud copy again if it is a minute old.
 static func refresh_stats() -> void:
 	if instance != null and is_instance_valid(instance) and instance.stats_sync != null:
@@ -262,6 +292,10 @@ func _process(delta: float) -> void:
 			stats_sync.tick()
 		elif collecting() and steam_hash == "":
 			_maybe_start_sync()           # Steam came up after start-up
+		if history_sync != null:
+			history_sync.tick()
+		elif collecting():
+			_maybe_start_history_sync()   # Steam came up after start-up
 
 
 func _apply_share() -> void:
@@ -272,6 +306,12 @@ func _apply_share() -> void:
 		stats_sync.enabled = on
 		if on:
 			stats_sync.reset()
+	if history_sync != null:
+		history_sync.enabled = on
+		if on:
+			history_sync.reset()
+	elif on and outbox != null:
+		_maybe_start_history_sync()
 	if cloud_profile != null:
 		cloud_profile.enabled = on
 		if on:

@@ -236,11 +236,18 @@ func fit_art_crop(room: float, floor_h: float) -> bool:
 
 ## The Gilt art strip: the card's art cover-fitted (its upper middle) in a rounded box with a thin gold line.
 class GiltArt extends ArtCrop:
+	## P2 (owner, 10 Dec 2026): the card's finish (CardCosmetics) on the strip, animated like on the card; null: none.
+	var finish_mat: ShaderMaterial = null
+
 	func _draw() -> void:
 		if tex == null or size.x < 8.0:
 			return
 		var r := Rect2(Vector2.ZERO, size)
 		var rg := ArtCrop.region(tex.get_size(), size)
+		if finish_mat != null:
+			finish_mat.set_shader_parameter("art_off", rg.position / tex.get_size())
+			finish_mat.set_shader_parameter("art_vis", rg.size / tex.get_size())
+			finish_mat.set_shader_parameter("aspect", size.x / maxf(size.y, 1.0))
 		var pts := UiSurface.round_rect_points(r, 3.0)
 		var uvs := PackedVector2Array()
 		for p in pts:
@@ -255,7 +262,12 @@ func _show_gilt(c: Dictionary) -> void:
 		var tex := CardArt.texture_for(c)
 		if tex != null:
 			sections.append("art")
-			add_child(GiltArt.new(tex, minf(art_crop_h, GILT_ART_H)))
+			var strip := GiltArt.new(tex, minf(art_crop_h, GILT_ART_H))
+			var fp := CardCosmetics.finish_params(c, 300.0)
+			if not fp.is_empty():
+				strip.finish_mat = CardCosmetics.new_material(CardCosmetics.FINISH_SHADER, fp, true)
+				strip.material = strip.finish_mat
+			add_child(strip)
 	sections.append("identity")
 	var nm := _gilt_name(String(c.get("name", "?")))
 	add_child(nm)

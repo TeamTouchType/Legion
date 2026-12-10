@@ -1,9 +1,9 @@
 extends "res://src/dev/f02_driver.gd"
 ## Development-only driver behind src/dev/fb1207d_series_shots.gd (owner's third list of 7 Dec 2026,
 ## design/ui-feedback-2026-12-07c.md):
-##  D2: a hot-seat draft series; seat 0 drafts its whole deck and locks in while the opponent has drafted only a
+##  D2: a two-seat draft series; seat 0 drafts its whole deck and locks in while the opponent has drafted only a
 ##      few cards: the wait plate shows the opponent's drafted-count gems.
-##  D5: a hot-seat starter series; seat 0 concedes game 1, opens the Remove a card reward and picks a copy: the
+##  D5: a two-seat starter series; seat 0 concedes game 1, opens the Remove a card reward and picks a copy: the
 ##      picked card glows (CardBrowser.SelGlow), no pulsing corners.
 ## Buttons and cards are pressed in code; the real pointer is never moved.
 
@@ -58,9 +58,8 @@ func _find(n: String) -> Node:
 func _draft() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen
@@ -107,9 +106,8 @@ func _draft() -> void:
 func _rewards() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen

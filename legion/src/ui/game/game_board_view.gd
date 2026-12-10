@@ -202,7 +202,7 @@ static func cover_uv(tex: Vector2, art: Vector2) -> Vector4:
 
 ## Seat `p`'s table and card back, {"table", "back"} (#33): my own seat (not spectating) is this player's choice
 ## (Customisation); any other seat is the series view's "cosmetics" (an online player's choice, a bot deck's, the
-## tutorial opponent's), else this player's choice (a hot-seat seat, an old save).
+## tutorial opponent's), else this player's choice (an old save).
 func cosmetics_of(p: int) -> Dictionary:
 	if p == gs.me() and not gs.is_spectator():
 		return Customisation.local_cosmetics()
@@ -608,9 +608,9 @@ func _controls_shown(have: bool) -> bool:
 	return have and not gs.is_spectator() and String(gs.view.get("stage", "")) == "game"
 
 
-## The viewer's settings key for the Trap prompts choice (per seat in hot-seat play).
+## The viewer's settings key for the Trap prompts choice (one per profile).
 func prompts_pref_key() -> String:
-	return DuelControls.pref_key(String(gs.view.get("mode", "")) == "local", gs.me())
+	return DuelControls.PREF_KEY
 
 
 ## True in the tutorial: its scripted lessons keep the default prompts and send no setting.

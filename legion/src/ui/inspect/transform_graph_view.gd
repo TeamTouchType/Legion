@@ -51,6 +51,10 @@ const KEY_PAN := 48.0
 const FIT_MARGIN := 40.0
 ## How far (px) the pointer may travel between a card's press and release for it to count as a click, not a pan.
 const CLICK_SLOP := 6.0
+## The arrow layer's custom rect (graph space): large enough that it always overlaps the view, so it is never culled.
+const EDGES_NEVER_CULLED := Rect2(-1.0e6, -1.0e6, 2.0e6, 2.0e6)
+## The custom (culling) rect given to the arrow layer (Rect2() before it is built).
+var edges_custom_rect := Rect2()
 ## Points an arrow is drawn with.
 const CURVE_SAMPLES := 48
 ## A hub graph: where along each spoke its label sits (0 hub .. 1 version), and the extra gap above the hub before
@@ -197,6 +201,11 @@ func _build(g: TransformGraph) -> void:
 	_edges.name = "Edges"
 	_edges.draw.connect(_draw_world)
 	_world.add_child(_edges)
+	# Owner, 10 Dec 2026: "I don't want the arrows to ever disappear, regardless of zoom". The renderer culls a canvas
+	# item whose drawn bounds miss the view; an effectively infinite custom rect means the arrow layer is never culled,
+	# however far in or out the graph is zoomed or panned (the canvas still clips it to the well).
+	RenderingServer.canvas_item_set_custom_rect(_edges.get_canvas_item(), true, EDGES_NEVER_CULLED)
+	edges_custom_rect = EDGES_NEVER_CULLED
 	positions = g.layout()
 	for id in g.nodes:
 		_add_card(int(id))

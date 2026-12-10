@@ -1,8 +1,8 @@
 # Legion
 
 A two-player roguelike deck-builder card game in **Godot 4.7.2 (GDScript)**, built from the
-specification in [`rules/`](rules/00-START-HERE.md). Play hot-seat, over LAN (dev harness) or
-over Steam (lobbies + friend invites).
+specification in [`rules/`](rules/00-START-HERE.md). Play against the bot, through the campaign or over
+Steam (lobbies + friend invites). LAN play stays in the code but is switched off (`NetSession.lan_enabled`).
 
 ## Run it
 
@@ -10,12 +10,11 @@ over Steam (lobbies + friend invites).
 | --- | --- |
 | Exported Windows build | `build/windows-playtest/Legion-playtest-<version>.exe` (re-export: see *Build* below; `build/` is git-ignored) |
 | From source | Open `legion/project.godot` in Godot 4.7.2, press Play (main scene `res://main.tscn`) |
-| Headless/CLI | `godot --path legion -- --local` (hot-seat), `-- --bot` (vs bot), `-- --host=24680`, `-- --join=127.0.0.1:24680` |
+| Headless/CLI | `godot --path legion -- --bot` (vs bot); `-- --host=24680` / `-- --join=127.0.0.1:24680` only while `NetSession.lan_enabled` is on |
 
 Main menu: **Play vs Bot** (you against the computer; the bot picks a random starter deck),
 **Host Steam lobby & invite a friend**, **Find lobbies** (public lobbies only),
-**Resume a saved series** (between-game saves), **Local hot-seat match** (optional privacy
-screen), **Deck builder** (unrestricted custom decks) and, under *Advanced*, **Host/Join LAN**.
+**Resume a saved series** (between-game saves) and **Deck builder** (unrestricted custom decks).
 Series length (best of 1/3/5/7) and deck mode (starter/custom decks or draft) are chosen on the menu.
 
 In a match: hover a card to read it (details panel and tooltip); click your card (or press Tab)
@@ -37,7 +36,7 @@ Extra command-line flags (after `--`): `--no-steam`, `--seed=N`, `--draft`, `--b
 - GodotSteam initialises Steam at engine startup, before the renderer, so the Steam overlay
   (invite dialog) works with D3D12 even when the exe is not launched through Steam.
 - The Steam client must be running and logged in before the game starts; otherwise the menu
-  says so and the hot-seat/LAN modes still work.
+  says so and the bot and campaign modes still work.
 - Host flow: *Host Steam lobby* creates a friends-only lobby and opens the Steam invite dialog.
   A friend who accepts joins automatically (running game: `join_requested`; not running:
   `+connect_lobby <id>` launch argument). Tick *List my lobby publicly* to make it searchable.
@@ -86,7 +85,7 @@ Do not pass `-d` headless: the debugger pauses on script errors.
 | Path | Contents |
 | --- | --- |
 | `legion/src/core/` | Deterministic rules authority: `game_core` → `effect_engine` → `effect_ops` → `special_ops` → `fusion_ops` → `battle_ops` → `summon_ops` → `match_engine`; `card_scripts` (all 183 cards as typed ops), `match_view` (per-player redaction), `series` (decks/draft/rewards/score) |
-| `legion/src/net/` | `net_session` (ENet/Steam transport, pause/reconnect, sequence numbers), `steam_bridge`, `local_host` (hot-seat) |
+| `legion/src/net/` | `net_session` (ENet/Steam transport, pause/reconnect, sequence numbers), `steam_bridge`, `local_host` (bot, campaign, tutorial) |
 | `legion/src/ui/` | Code-built UI: `main` (screen flow), `game_screen` (match coordinator), `card_widget`, `deck_builder`, `ui_style`, `zones`, `ui_layers` |
 | `legion/src/ui/game/` | Game screen components: board, hand, hover, selection, targeting, prompt banner, action row, sidebar, log, details, series overlay, reward panels, in-game menu, plus the board drawing classes |
 | `legion/src/ui/card/` | Card widget parts: geometry, layouts, painter, art, text layout, stat badges, chips, overlays, back |

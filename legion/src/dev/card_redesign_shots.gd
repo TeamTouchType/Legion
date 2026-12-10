@@ -95,8 +95,7 @@ func run() -> void:
 	await create_timer(0.6).timeout
 	await _shot("00c_settings_surfaces")
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 9})
@@ -106,7 +105,6 @@ func run() -> void:
 	gs = main.screen
 	me = m.active
 	var foe := 1 - me
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	await _frames(4)
 

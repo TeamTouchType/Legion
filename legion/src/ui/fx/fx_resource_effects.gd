@@ -134,8 +134,8 @@ func draw_opp(p: int, n: int) -> void:
 
 
 ## End of turn: the cards left in hand fly to the Spent pile (your own cards face up, the
-## opponent's as backs from their hand). The ghosts are independent of finish_all(): a hot-seat
-## seat switch right after the turn ends does not cut them off, and their destination follows the
+## opponent's as backs from their hand). The ghosts are independent of finish_all(): a view
+## that arrives right after the turn ends does not cut them off, and their destination follows the
 ## owner's Spent pile wherever it is drawn now.
 func discard(p: int, n: int) -> void:
 	if UIStyle.reduce_motion:
@@ -150,8 +150,6 @@ func discard(p: int, n: int) -> void:
 			ghosts.append([screen.hand_anchor(p) + Vector2(float(i) * 14.0 - 35.0, 0), _hidden_hand_view()])
 	var layer: Control = screen.fx_layer
 	var viewer: int = screen.me()
-	var total := UIStyle.dur(0.06) * float(ghosts.size()) + UIStyle.dur(0.45)
-	screen.fx_hold_until = maxi(screen.fx_hold_until, Time.get_ticks_msec() + int(total * 1000.0) + 120)
 	var i := 0
 	for gh in ghosts:
 		var v: Dictionary = gh[1]

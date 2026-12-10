@@ -19,6 +19,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	NetSession.lan_enabled = false   # the LAN switch is left off, as shipped
 	_wipe()
 	SeriesStore.DIR = _saved_dir
 	SteamBridge.fake_friends = []
@@ -341,8 +342,17 @@ func test_start_banner_emits_the_session_request() -> void:
 	assert_bool(fired[0]).is_true()
 
 
+func test_the_lan_panels_are_not_built_while_lan_is_switched_off() -> void:
+	# Owner, 10 Dec 2026: LAN stays in the code but no player can reach it; hot-seat is gone for good.
+	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
+	assert_bool(NetSession.lan_enabled).is_false()
+	for t in ["host_lan", "join_lan", "hotseat"]:
+		assert_object(mm._leaf_panel(t)).override_failure_message(t).is_null()
+
+
 func test_join_lan_reads_host_and_port() -> void:
-	# Join LAN left the menus (owner M9); its panel stays for dev drivers.
+	# Join LAN is not offered (owner M9, 10 Dec 2026): its panel exists only while the LAN switch is on.
+	NetSession.lan_enabled = true
 	var opts := SessionOptions.new()
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
 	var got := []
@@ -356,6 +366,7 @@ func test_join_lan_reads_host_and_port() -> void:
 
 
 func test_host_lan_shows_this_computer_and_hosts_on_the_port() -> void:
+	NetSession.lan_enabled = true
 	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
 	var got := []
 	mm.lan_host_requested.connect(func(port): got.append(port))

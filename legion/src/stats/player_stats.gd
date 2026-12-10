@@ -14,7 +14,7 @@ extends RefCounted
 ## merge is commutative, associative and idempotent (a CRDT): the order in which machines sync
 ## never changes the result.
 ##
-## Recording: StatsObserver watches a Series run here (hot-seat, network host) through the
+## Recording: StatsObserver watches a Series run here (the campaign, a network host) through the
 ## read-only `stats_observer` hooks, and a network client's views; it calls the record_* functions.
 ##
 ## Bot games (G1, owner 7 Dec 2026): not tracked or shown anywhere. record_duel / record_series refuse
@@ -36,8 +36,10 @@ const BEST_CARD_MIN_DUELS := 5
 ## Modes a stored row may carry ("bot" stays valid so older rows keep their mode; see the header).
 ## "campaign" (owner, 10 Dec 2026): campaign games count; bot practice does not.
 const MODES := ["bot", "local", "lan", "steam", "campaign"]
-## Modes never recorded nor counted (G1).
-const IGNORED_MODES := ["bot"]
+## Modes never recorded nor counted: "bot" (G1) and "local", the hot-seat of older builds (removed 10 Dec 2026). Stored
+## rows of these modes stay in the record (and in the cloud merge: they are valid MODES) but are left out of every
+## count. "local" is also what a row of an unknown mode is stored as, so it is never counted either.
+const IGNORED_MODES := ["bot", "local"]
 
 ## Automated runs (GdUnit, `-s` scripts, shot drivers) use TEST_PATH, like DeckStore, so they
 ## never touch the player's own record.
@@ -107,7 +109,7 @@ static func clear() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
-## One finished duel. `d`: mode (bot | local | lan | steam | campaign), won (true / false / null for hot-seat),
+## One finished duel. `d`: mode (lan | steam | campaign), won (true / false),
 ## turns, ms, tms (time of your own turns, ms), tn (your turns), deck (deck name),
 ## cards {id: copies} (your starting deck), plays {id: n}, summons, spells (spells and traps used),
 ## damage (dealt), best_hit.
@@ -125,7 +127,7 @@ static func record_duel(d: Dictionary) -> void:
 	save()
 
 
-## One finished series: `won` true / false, or null for hot-seat. A bot series is not recorded (G1).
+## One finished series: `won` true / false. A bot series is not recorded (G1).
 static func record_series(mode: String, won, score: Array) -> void:
 	if mode in IGNORED_MODES:
 		return
@@ -455,7 +457,7 @@ static func facts(data: Dictionary = {}) -> Array:
 	for x in duels:
 		by_mode[x["mode"]] = int(by_mode.get(x["mode"], 0)) + 1
 	var parts := []
-	for m in [["steam", "online"], ["lan", "LAN"], ["local", "hot-seat"], ["campaign", "campaign"]]:
+	for m in [["steam", "online"], ["lan", "LAN"], ["campaign", "campaign"]]:
 		if by_mode.has(m[0]):
 			parts.append("%d %s" % [by_mode[m[0]], m[1]])
 	out.append(_fact("Duels played", str(duels.size()), ", ".join(parts)))

@@ -99,8 +99,7 @@ func run() -> void:
 	root.add_child(main)
 	await _frames(6)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 9})          # Trial of the Warrior
@@ -110,7 +109,6 @@ func run() -> void:
 	gs = main.screen
 	me = m.active
 	var foe := 1 - me
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	await _frames(4)
 	var extra: Array = m.players[0]["extra"].map(func(u): return int(m.cards[u]["id"]))   # seat 0 picked it
@@ -184,7 +182,6 @@ func run() -> void:
 	host.broadcast()
 	await _frames(4)
 	_check("Counter Transmutation opens a response for its owner", m.pending.get("kind", "") == "trap_response" and int(m.pending["player"]) == foe)
-	main._shown_seat = foe
 	gs.attach(host.seats[foe])
 	await _frames(6)
 	await _shot("11_counter_transmutation_response")
@@ -205,7 +202,6 @@ func run() -> void:
 	await _frames(6)
 	var placed := m.power_cards(foe).filter(func(u): return int(m.cards[u]["id"]) == 166)
 	_check("Saboteurs' Guild was played from Spent", placed.size() == 1)
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	await _frames(4)
 

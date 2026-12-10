@@ -12,6 +12,11 @@
       "indexes": []
     },
     {
+      "collectionGroup": "player_history",
+      "fieldPath": "body",
+      "indexes": []
+    },
+    {
       "collectionGroup": "player_profiles",
       "fieldPath": "decks",
       "indexes": []

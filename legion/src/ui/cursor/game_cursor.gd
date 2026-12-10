@@ -68,10 +68,9 @@ func want_mode() -> StringName:
 
 
 ## Owner, 10 Dec 2026 (b #29): true while the game waits on the opponent: a choice of theirs is pending, or it is their
-## turn and nothing is asked of me. Never for a spectator, in hot-seat (the screen always shows the seat to act), or
-## once the game is over.
+## turn and nothing is asked of me. Never for a spectator or once the game is over.
 func opponent_deciding() -> bool:
-	if gs.is_spectator() or gs.is_hotseat() or gs.mv.is_empty() or String(gs.view.get("stage", "")) != "game":
+	if gs.is_spectator() or gs.mv.is_empty() or String(gs.view.get("stage", "")) != "game":
 		return false
 	if int(gs.mv.get("winner", -1)) != -1:
 		return false

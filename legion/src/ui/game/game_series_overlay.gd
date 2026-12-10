@@ -509,6 +509,8 @@ func render() -> void:
 	_page_tools()
 	if opening or key != _overlay_stage:
 		overlay.appear()
+		if not gs.is_spectator():
+			MasteryNotice.show_pending(gs, 0.5)   # card mastery reached in the game just played (never mid-game)
 	_overlay_stage = key
 	gs.hover.clear()
 	if gs.is_spectator():
@@ -529,7 +531,7 @@ func render() -> void:
 ## The post-game gem screen over the series result (owner, 9 Dec 2026, batch 4): an online series that ended pays
 ## the local seat its gems (SeriesGems.payout: 100 a game won, 40 a game lost) through PostGameScreen, shown once
 ## per series and seat (a payout already made, GemBank.was_paid, is not shown again). The series result stays under
-## it and shows when it fades out. Practice, hot-seat, the tutorial, spectators and the seat that left see nothing.
+## it and shows when it fades out. Practice, the tutorial, spectators and the seat that left see nothing.
 func open_post_game() -> PostGameScreen:
 	if post_game != null and is_instance_valid(post_game):
 		return null
@@ -660,7 +662,7 @@ func clear_board_interactions() -> void:
 
 ## P batch (owner, 18 Nov): true when seat `seat` shows a ready tick: the online opponent has pressed Ready
 ## up on the next-game screen, or (rewards v2) has finished choosing rewards. Never against the bot on
-## the next-game screen (it is ready at once) nor in hot-seat (one press counts for both).
+## the next-game screen (it is ready at once).
 func opponent_ready_tick(seat: int) -> bool:
 	if gs.is_spectator() or seat == gs.me():
 		return false
@@ -785,9 +787,9 @@ func series_panel(orbit: bool, gap: int = 22, scores_shown: bool = true) -> Seri
 	var names: Array = view.get("names", ["", ""])
 	for seat in [me, 1 - me]:
 		var other: int = 1 - int(seat)
-		# Owner, 10 Dec 2026: your own name, not "You" (the profile's: the chosen name or Steam's). Hot-seat and
-		# spectators keep the series' names.
-		var nm := PlayerProfile.display_name() if seat == me and not spec and not gs.is_hotseat() else String(names[seat])
+		# Owner, 10 Dec 2026: your own name, not "You" (the profile's: the chosen name or Steam's). Spectators
+		# keep the series' names.
+		var nm := PlayerProfile.display_name() if seat == me and not spec else String(names[seat])
 		var row := sp.add_player(nm, int(scores[seat]), int(scores[seat]) >= int(scores[other]))
 		row.lead = int(scores[seat]) > int(scores[other])
 		row.score_shown = scores_shown
@@ -858,8 +860,7 @@ func score_line(gap: int = 14) -> SeriesScoreLine:
 	var me := gs.me()
 	var names: Array = view.get("names", ["", ""])
 	var scores: Array = view.get("scores", [0, 0])
-	# Hot-seat: both players share the screen, so neither seat is "You" (design review 2).
-	var left := "You" if not gs.is_spectator() and not gs.is_hotseat() else String(names[me])
+	var left := "You" if not gs.is_spectator() else String(names[me])
 	return SeriesScoreLine.new([left, String(names[1 - me])], [int(scores[me]), int(scores[1 - me])], int(view.get("best_of", 3)), gap)
 
 
@@ -879,8 +880,7 @@ func last_game_line() -> String:
 # ---------------------------------------------------------------- who goes first (modal)
 
 ## Who-goes-first stage (G05 / G06): the loser's choice and Ready up. The next duel starts once the loser
-## has chosen and both seats have pressed Ready up (the bot presses at once; in hot-seat one press counts
-## for both). P batch: no result line nor "you lost, so you choose" text; an online opponent's readiness is
+## has chosen and both seats have pressed Ready up (the bot presses at once). P batch: no result line nor "you lost, so you choose" text; an online opponent's readiness is
 ## a tick beside their name.
 func _render_first() -> void:
 	var view := gs.view
@@ -949,10 +949,10 @@ func _render_first() -> void:
 
 ## The series result's head for `view` seen by seat `me`: {"kicker", "title", "you"}. The kicker is always
 ## "SERIES · BEST OF n". The title says who won: "Victory" / "Defeat" for a player against the bot or a remote player
-## ("you" true), "<Name> wins" in hot-seat (neither seat is "You") and for a spectator. After the post-game gem screen
+## ("you" true), "<Name> wins" for a spectator. After the post-game gem screen
 ## (an online series that paid this seat: a win or a loss) that screen has just shown the outcome full screen, so
 ## the title is "" (design reviews 1 and 2, 9 Dec 2026).
-static func result_head(view: Dictionary, me: int, spectator: bool, hotseat: bool) -> Dictionary:
+static func result_head(view: Dictionary, me: int, spectator: bool) -> Dictionary:
 	var names: Array = view.get("names", ["", ""])
 	var scores: Array = view.get("scores", [0, 0])
 	var w := 0 if int(scores[0]) > int(scores[1]) else 1
@@ -962,7 +962,7 @@ static func result_head(view: Dictionary, me: int, spectator: bool, hotseat: boo
 	var kicker := "SERIES · BEST OF %d" % int(view.get("best_of", 3))
 	if not spectator and SeriesGems.ends_with_gems(view):
 		return {"kicker": kicker, "title": "", "you": true}
-	if spectator or hotseat:
+	if spectator:
 		return {"kicker": kicker, "title": "%s wins" % String(names[w]), "you": false}
 	return {"kicker": kicker, "title": "Victory" if w == me else "Defeat", "you": true}
 
@@ -978,7 +978,7 @@ func _render_over() -> void:
 	var won: bool = w == gs.me() or spec
 	var box := overlay_box as VBoxContainer
 	box.add_theme_constant_override("separation", 16)
-	var head := GameSeriesOverlay.result_head(view, gs.me(), spec, gs.is_hotseat())
+	var head := GameSeriesOverlay.result_head(view, gs.me(), spec)
 	var e := Gilt.eyebrow(String(head["kicker"]), 13, Gilt.GOLD, 4.0)
 	e.name = "ResultKicker"
 	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

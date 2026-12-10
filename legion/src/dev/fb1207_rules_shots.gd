@@ -5,7 +5,7 @@ extends "res://src/dev/f02_driver.gd"
 ## Void Basilisk offered as its own Fusion material (O7) and Akiramari's two once-per-turn abilities (K5).
 ## Launched through its boot script, NOT headless:
 ##   godot --path legion -s res://src/dev/fb1207_rules_boot.gd -- <absolute dir> --fb1207-shots
-## Plays a hot-seat game through the real main scene, writes PNGs and `fb1207_rules_report.json`, quits.
+## Plays a two-seat game through the real main scene, writes PNGs and `fb1207_rules_report.json`, quits.
 
 const VOID_BASILISK := 67
 const ENERGY_DISPEL := 140
@@ -26,8 +26,7 @@ func run(main_node: Node, dir: String) -> void:
 	Sfx._muted = true   # in memory only
 	await _frames(5)
 	await _card_faces()
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

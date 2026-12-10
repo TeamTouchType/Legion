@@ -137,11 +137,20 @@ func test_choice_saves_a_checkpoint() -> void:
 	assert_int(hits[0]).is_equal(1)
 
 
-func test_old_hot_seat_save_without_mode_resumes_as_hot_seat() -> void:
+func test_old_save_without_mode_resumes_as_bot_only_when_the_second_seat_is_the_bot() -> void:
 	var s := Series.new()
 	s.setup({"seed": 5, "best_of": 3, "names": ["Ana", "Ben"]})
 	var d := s.to_save()
 	d["cfg"].erase("mode")
-	assert_str(String(Series.from_save(d.duplicate(true)).cfg["mode"])).is_equal("local")
+	assert_bool(Series.from_save(d.duplicate(true)).cfg.has("mode")).is_false()
 	d["names"] = ["Ana", "Bot"]
 	assert_str(String(Series.from_save(d.duplicate(true)).cfg["mode"])).is_equal("bot")
+
+
+func test_a_hot_seat_save_of_an_older_build_is_not_valid() -> void:
+	# Hot-seat (cfg mode "local") was removed on 10 Dec 2026: such a save is refused, not resumed.
+	var s := _at_first_stage()
+	var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_save()))
+	assert_bool(Series.is_valid_save(d)).is_true()
+	d["cfg"]["mode"] = "local"
+	assert_bool(Series.is_valid_save(d)).is_false()

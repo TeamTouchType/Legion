@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Local player statistics (Decks > Statistics): the store, the observer on the real series and
-## rules engine (network host, hot-seat, network client), the facts list and the modal. G1 (owner,
+## rules engine (network host, campaign, network client), the facts list and the modal. G1 (owner,
 ## 7 Dec 2026): games against the bot are recorded nowhere and stored ones count in no figure.
 
 
@@ -12,10 +12,10 @@ func after_test() -> void:
 	PlayerStats.clear()
 
 
-func _series(mode: String, role: String = "local") -> Series:
+func _series(mode: String) -> Series:
 	var s := Series.new()
 	s.setup({"seed": 11, "best_of": 3})
-	StatsObserver.attach(s, mode, role)
+	StatsObserver.attach(s, mode)
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	return s
@@ -37,7 +37,7 @@ func test_no_duels_means_no_facts() -> void:
 
 
 func test_host_duel_records_result_deck_and_damage() -> void:
-	var s := _series("lan", "host")
+	var s := _series("lan")
 	s.game.change_hp(1, -7, " (test)")
 	s.game.change_hp(1, -999, " (test)")
 	s._on_game_over()
@@ -56,7 +56,7 @@ func test_host_duel_records_result_deck_and_damage() -> void:
 
 
 func test_damage_to_the_local_seat_is_not_counted_as_dealt() -> void:
-	var s := _series("lan", "host")
+	var s := _series("lan")
 	s.game.change_hp(0, -5, " (test)")
 	s.game.change_hp(0, -999, " (test)")
 	s._on_game_over()
@@ -65,19 +65,33 @@ func test_damage_to_the_local_seat_is_not_counted_as_dealt() -> void:
 	assert_int(int(d["damage"])).is_equal(0)
 
 
-func test_hot_seat_counts_duels_but_no_win_loss() -> void:
-	var s := _series("local")
-	s.game.change_hp(1, -999, " (test)")
-	s._on_game_over()
-	var d: Dictionary = PlayerStats.load_data()["duels"][0]
-	assert_that(d["won"]).is_null()
+func test_a_hot_seat_series_is_never_recorded_and_its_stored_rows_count_in_no_figure() -> void:
+	# Arrange: hot-seat (mode "local") was removed on 10 Dec 2026; an older build stored its rows
+	var d := PlayerStats.empty()
+	d["duels"] = [
+		{"id": "00000000000000d1", "t": 100, "s": 1, "mode": "local", "won": null, "turns": 20, "ms": 60000, "best_hit": 70},
+		{"id": "00000000000000a1", "t": 102, "s": 2, "mode": "steam", "won": true, "turns": 8, "ms": 300000, "best_hit": 6}]
+	d["series"] = [{"id": "00000000000000d2", "t": 100, "s": 3, "mode": "local", "won": null, "score": [2, 1]}]
+	PlayerStats.replace(d)
+	PlayerStats.forget()
+	# Act
+	PlayerStats.record_duel({"mode": "local", "won": null, "turns": 9})
+	PlayerStats.record_series("local", null, [2, 0])
+	var data := PlayerStats.load_data()
 	var facts := PlayerStats.facts()
+	# Assert: the stored rows stay valid data (a cloud merge keeps them); nothing new was added; no figure counts them
+	assert_int(data["duels"].size()).is_equal(2)
+	assert_int(data["series"].size()).is_equal(1)
+	assert_str(String(data["duels"][0]["mode"])).is_equal("local")
+	assert_array(PlayerStats.counted(data["duels"])).has_size(1)
 	assert_str(String(_fact(facts, "Duels played")["value"])).is_equal("1")
-	assert_dict(_fact(facts, "Win rate")).is_empty()
+	assert_str(String(_fact(facts, "Duels played")["detail"])).is_equal("1 online")
+	assert_str(String(_fact(facts, "Longest duel")["value"])).is_equal("8 turns")
+	assert_bool(StatsObserver.recorded_mode("local")).is_false()
 
 
 func test_series_result_is_recorded_once_from_the_local_seat() -> void:
-	var s := _series("lan", "host")
+	var s := _series("lan")
 	for g in 2:
 		s.game.change_hp(1, -999, " (test)")
 		s._on_game_over()
@@ -94,7 +108,7 @@ func test_series_result_is_recorded_once_from_the_local_seat() -> void:
 
 
 func test_bot_look_ahead_copies_record_nothing() -> void:
-	var s := _series("lan", "host")
+	var s := _series("lan")
 	var sim: MatchEngine = s.game.clone_for_sim()
 	assert_object(sim.stats_observer).is_null()
 	sim.change_hp(1, -999, " (sim)")
@@ -107,17 +121,24 @@ func test_a_bot_series_records_no_duel_series_or_draft_pick() -> void:
 	# Arrange: a series against the bot, observed the way LocalHost does
 	var s := Series.new()
 	s.setup({"seed": 11, "best_of": 1})
-	StatsObserver.attach(s, "bot", "local")
-	# Assert: nothing watches it
-	assert_object(s.stats_observer).is_null()
-	assert_object(StatsObserver.current).is_null()
+	# Card collection (owner, 10 Dec 2026): a bot game counts towards card mastery, so an observer watches it, but
+	# it records no statistics.
+	CardCollection.PATH = "user://test_player_stats_bot_mastery.json"
+	CardCollection.reset_cache()
+	StatsObserver.attach(s, "bot")
+	assert_object(s.stats_observer).is_not_null()
+	assert_bool(StatsObserver.current.record_stats).is_false()
 	# Act: the game events a bot series would send, and a finished duel
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	assert_object(s.game).is_not_null()
 	s.game.change_hp(1, -999, " (test)")
 	s._on_game_over()
-	# Assert: nothing recorded
+	assert_int(CardCollection.mastery(int(s.decks[0][0]))["wins"]).is_equal(1)   # the won game counts for mastery
+	DirAccess.remove_absolute(CardCollection.PATH)
+	CardCollection.PATH = CardCollection.TEST_PATH
+	CardCollection.reset_cache()
+	# Assert: no statistics recorded
 	var data := PlayerStats.load_data()
 	assert_array(data["duels"]).is_empty()
 	assert_array(data["series"]).is_empty()
@@ -126,11 +147,11 @@ func test_a_bot_series_records_no_duel_series_or_draft_pick() -> void:
 
 
 func test_a_bot_series_stops_the_recording_of_the_series_before_it() -> void:
-	var lan := _series("lan", "host")
+	var lan := _series("lan")
 	assert_object(lan.stats_observer).is_not_null()
 	var bot := Series.new()
 	bot.setup({"seed": 12, "best_of": 1})
-	StatsObserver.attach(bot, "bot", "local")
+	StatsObserver.attach(bot, "bot")
 	assert_object(lan.stats_observer).is_null()
 
 
@@ -142,7 +163,7 @@ func test_record_functions_refuse_bot_results() -> void:
 	assert_array(PlayerStats.load_data()["series"]).is_empty()
 	assert_bool(StatsObserver.recorded_mode("bot")).is_false()
 	assert_bool(StatsObserver.recorded_mode("tutorial")).is_false()
-	for m in ["local", "lan", "steam"]:
+	for m in ["lan", "steam", "campaign"]:
 		assert_bool(StatsObserver.recorded_mode(m)).is_true()
 
 
@@ -194,7 +215,7 @@ func test_dialog_shows_no_bot_record() -> void:
 func test_tutorial_is_not_recorded() -> void:
 	var s := Series.new()
 	s.setup({"seed": 3, "best_of": 1})
-	StatsObserver.attach(s, "tutorial", "local")
+	StatsObserver.attach(s, "tutorial")
 	assert_object(s.stats_observer).is_null()
 
 
@@ -231,7 +252,6 @@ func test_facts_summarise_record_streaks_cards_and_decks() -> void:
 	var fast := a.duplicate(true)
 	fast.merge({"won": true, "turns": 4, "plays": {"61": 9}, "best_hit": 20}, true)
 	PlayerStats.record_duel(fast)
-	PlayerStats.record_duel({"mode": "local", "won": null, "turns": 20, "ms": 60000})
 	PlayerStats.record_series("steam", true, [2, 1])
 	PlayerStats.record_series("steam", false, [0, 2])
 	PlayerStats.record_draft_pick(33)
@@ -239,22 +259,22 @@ func test_facts_summarise_record_streaks_cards_and_decks() -> void:
 	PlayerStats.record_draft_done()
 	PlayerStats.forget()   # the facts come from the saved file
 	var f := PlayerStats.facts()
-	assert_str(String(_fact(f, "Duels played")["value"])).is_equal("8")
-	assert_str(String(_fact(f, "Duels played")["detail"])).is_equal("7 online, 1 hot-seat")
+	assert_str(String(_fact(f, "Duels played")["value"])).is_equal("7")
+	assert_str(String(_fact(f, "Duels played")["detail"])).is_equal("7 online")
 	assert_str(String(_fact(f, "Win rate")["value"])).is_equal("86%")
 	assert_str(String(_fact(f, "Online record")["value"])).is_equal("6 - 1")
 	assert_str(String(_fact(f, "Series won")["value"])).is_equal("1 of 2")
 	assert_str(String(_fact(f, "Best win streak")["value"])).is_equal("4")
 	assert_str(String(_fact(f, "Best win streak")["detail"])).is_equal("current streak 4")
 	assert_str(String(_fact(f, "Fastest win")["value"])).is_equal("4 turns")
-	assert_str(String(_fact(f, "Longest duel")["value"])).is_equal("20 turns")
+	assert_str(String(_fact(f, "Longest duel")["value"])).is_equal("8 turns")
 	assert_str(String(_fact(f, "Biggest single hit")["value"])).is_equal("20 damage")
 	assert_str(String(_fact(f, "Most played card")["value"])).is_equal(PlayerStats._name("33"))
 	assert_str(String(_fact(f, "Most played card")["detail"])).is_equal("played 18 times")
 	assert_str(String(_fact(f, "Your best card")["detail"])).is_equal("won 6 of 7 duels it was in your deck")
 	assert_str(String(_fact(f, "Favourite deck")["value"])).is_equal("Spirit, the Virtuous")
 	assert_str(String(_fact(f, "Most drafted card")["detail"])).is_equal("picked 2 times in 1 drafts")
-	assert_str(String(_fact(f, "Time in duels")["value"])).is_equal("1 h 11 min")
+	assert_str(String(_fact(f, "Time in duels")["value"])).is_equal("1 h 10 min")
 
 
 func test_shared_card_names_carry_their_type() -> void:
@@ -312,11 +332,11 @@ func test_empty_dialog_shows_only_no_duels_yet() -> void:
 
 func test_a_campaign_game_records_a_won_duel_for_the_player_seat() -> void:
 	# Arrange: a campaign room (one game, the player in seat 0 against the bot), observed as LocalHost does
-	var s := _series("campaign", "local")
+	var s := _series("campaign")
 	# Act: the player wins the room
 	s.game.change_hp(1, -999, " (test)")
 	s._on_game_over()
-	# Assert: one duel, mode campaign, counted as the player's win (not a hot-seat null result)
+	# Assert: one duel, mode campaign, counted as the player's win (a result, not a null)
 	var duels: Array = PlayerStats.load_data()["duels"]
 	assert_int(duels.size()).is_equal(1)
 	assert_str(String(duels[0]["mode"])).is_equal("campaign")
@@ -328,7 +348,7 @@ func test_a_campaign_room_adds_no_series_row() -> void:
 	# Arrange: a one-game campaign room
 	var s := Series.new()
 	s.setup({"seed": 11, "best_of": 1, "mode": "campaign"})
-	StatsObserver.attach(s, "campaign", "local")
+	StatsObserver.attach(s, "campaign")
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	# Act: the room is won, which also ends its one-game series

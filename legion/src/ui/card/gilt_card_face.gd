@@ -109,10 +109,6 @@ const BACK_HEAD_W := 0.93
 ## CA3: the body's line pitch (master units at scale 1; 6 Dec: 52); at or under 39 x 1.25 the font's own.
 const BACK_LEADING := 48.75
 
-## TextParagraph cache for the rules back: key -> {"paras": [...], "fs": px}.
-static var _back_cache := {}
-
-
 static func _m(pt: CardPainter) -> float:
 	return pt.ps.x / W
 
@@ -201,7 +197,9 @@ static func draw_front(pt: CardPainter, compact: bool = false) -> void:
 static func _art(pt: CardPainter, face: Rect2, rad: float, compact: bool) -> void:
 	var pts := CardGeometry.round_rect_pts(face, rad, corner_seg(rad))
 	var t := CardArt.texture_for(pt.view)
-	if t != null:
+	if pt.art_external:
+		pass   # P2 (10 Dec 2026): a finished card's art is drawn under the face by CardCosmeticLayers, with its finish.
+	elif t != null:
 		var ts := Vector2(t.get_size())
 		var kk := maxf(face.size.x / ts.x, face.size.y / ts.y)
 		var vis := face.size / (ts * kk)
@@ -859,196 +857,35 @@ static func set_card_name(ci: CanvasItem, r: Rect2, nm: String, cat: String, tex
 	return {"text": nm, "fs": fs, "xk": xk, "rect": b}
 
 
-## The rules back shown when a card flips on hover (giltlib rulesCard): the art faint under a dark wash,
-## the tinted border, the name, "Race · Type · Category", a small Gilt Rule and the rules sections (their
-## status names, categories, AP costs and races in bold and colour: CardKeywords, owner 7 Dec 2026). Owner,
-## 6 Dec 2026 (C3): no ATK / DEF badges on the back, and the text is set at the largest size that fits the
-## back (BACK_K_MAX for a short text, down to BACK_K_MIN for a long one).
+## The rules back shown when a card flips (CardRulesBack, owner 10 Dec 2026: ribbon headers): the art faint under
+## a dark wash, the tinted border, the name, "Race · Type · Category", a short divider and the rules sections, each
+## under a ribbon in its section's colour, the text with its keywords in bold and colour (CardKeywords). Owner, 6 Dec
+## 2026 (C3): no ATK / DEF badges on the back, and the text is set at the largest size that fits the back.
 static func draw_rules_back(pt: CardPainter) -> void:
-	var v := pt.view
-	var m := _m(pt)
-	var face := Rect2(Vector2.ZERO, pt.ps)
-	var rad := corner_radius(pt)
-	var pts := CardGeometry.round_rect_pts(face, rad, corner_seg(rad))
-	pt.ci.draw_colored_polygon(pts, BACK_FILL)
-	var t := CardArt.texture_for(v)
-	if t != null:
-		var ts := Vector2(t.get_size())
-		var kk := maxf(face.size.x / ts.x, face.size.y / ts.y)
-		var vis := face.size / (ts * kk)
-		var off := (Vector2.ONE - vis) / 2.0
-		var uvs := PackedVector2Array()
-		for p in pts:
-			uvs.append(off + (p / face.size) * vis)
-		pt.ci.draw_colored_polygon(pts, Color(0.9, 0.84, 0.78, 0.46), uvs, t)
-	_vgrad_in(pt, face, rad, [[0.0, 0.651], [0.6, 0.922], [1.0, 0.922]], BACK_FILL)
-	var cat := String(v.get("category", "unit"))
-	GiltDraw.tex(pt.ci, Gilt.part_for("border", cat), _rr(pt, BORDER.position.x, BORDER.position.y, BORDER.size.x, BORDER.size.y))
-	var plan := back_plan(v, pt.ps)
-	var content: Rect2 = plan["rect"]
-	var lay: Dictionary = plan["lay"]
-	# A text that does not fill the back even at BACK_K_MAX sits a little above the middle of it.
-	var y := content.position.y + maxf(0.0, content.size.y - float(lay["h"])) * BACK_SLACK_TOP
-	for item in lay["items"]:
-		var kind := String(item["kind"])
-		var tp: TextParagraph = item.get("tp")
-		match kind:
-			"name", "sub":
-				# CA1: one line each, shrunk then condensed to the box's width.
-				pt.text_squeezed(item["font"], String(item["text"]), Vector2(content.position.x, y), content.size.x,
-					int(item["fs"]), item["col"], float(item["xk"]), float(item["h"]))
-			"rule":
-				var hs := float(item["hs"])
-				GiltDraw.rule(pt.ci, Rect2(content.position.x, y, content.size.x, float(item["h"])), true, true, float(item["d"]), 24.0 * m * hs)
-			"head":
-				var ic := Gilt.icon(String(item["icon"]))
-				var isz := float(item["isz"])
-				if ic != null:
-					pt.ci.draw_texture_rect(ic, Rect2(Vector2(content.position.x, y + (float(item["h"]) - isz) / 2.0), Vector2(isz, isz)), false, item["col"])
-				pt.para(tp, Vector2(content.position.x + isz + float(item["igap"]), y), item["col"])
-			"text":
-				# Status names, categories, AP costs and races in bold and their colours (CardKeywords).
-				var marks: Array = item.get("marks", [])
-				if marks.is_empty() or pt.tracing:
-					pt.para(tp, Vector2(content.position.x, y), Gilt.PARCH)
-				else:
-					CardKeywords.draw(pt.ci, tp, Vector2(content.position.x, y), Gilt.PARCH, marks, pt.text_os)
-		y += float(item["h"]) + float(item["gap"])
+	CardRulesBack.draw(pt)
 
 
-## How the rules back of a face `ps` px is laid out: {"rect": content box (face space), "lay": the layout}.
-## The box runs from under the top of the border to above its foot (no ATK / DEF badges: owner, 6 Dec 2026);
-## a text that does not fit even at BACK_K_MIN gets a wider box reaching towards the border.
+## How the rules back of a face `ps` px is laid out: {"rect": content box (face space), "lay": the layout}
+## (CardRulesBack.plan).
 static func back_plan(v: Dictionary, ps: Vector2) -> Dictionary:
-	var m := ps.x / W
-	var out := {}
-	for b in BACK_BOXES:
-		var r := Rect2(float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m)
-		var lay := _back_layout(v, r.size.x, r.size.y, m)
-		out = {"rect": r, "lay": lay}
-		if float(lay["h"]) <= r.size.y + 0.5:
-			break
-	return out
+	return CardRulesBack.plan(v, ps)
 
 
-## "Warrior · Light · Unit" (units) or the category name.
+## "Warrior · Light · Unit" (units) or the category name (CardRulesBack.sub_line).
 static func sub_line(v: Dictionary) -> String:
-	var cat := String(v.get("category", ""))
-	var cname := String(UIStyle.CATEGORY_NAMES.get(cat, cat.capitalize())).replace(" Unit", "")
-	if cat == "basic_unit":
-		cname = "Unit"
-	var parts: Array = []
-	if String(v.get("race", "")) != "":
-		parts.append(String(v["race"]))
-	if is_unit(v) and String(v.get("type", "")) != "":
-		parts.append(String(v["type"]))
-	parts.append(cname)
-	return " · ".join(parts)
+	return CardRulesBack.sub_line(v)
 
 
-## Lays out the rules back for a content box `w` x `h` (px) at the largest type scale k (BACK_K_MIN ..
-## BACK_K_MAX) whose layout fits the box: a short text grows to fill the back, a long one shrinks (to
-## BACK_K_MIN at the least). The layout's "k" is the scale chosen. Cached by card and box size.
+## The rules back laid out for a content box `w` x `h` px at the largest scale that fits (CardRulesBack.layout_fit).
 static func _back_layout(v: Dictionary, w: float, h: float, m: float) -> Dictionary:
-	var key := hash([v.get("id"), v.get("name"), v.get("text_parts"), v.get("upgrades"), roundi(w), roundi(h)])
-	if _back_cache.has(key):
-		return _back_cache[key]
-	var sections := GiltRulesBlock.sections_of(v)
-	for u in CardStamps.entries(v):
-		sections.append({"title": CardStamps.name_of(String(u["key"])), "text": CardStamps.text_of(String(u["key"])),
-			"stamp": true})
-	var out := _layout_k(v, sections, w, m, BACK_K_MAX)
-	if float(out["h"]) > h:
-		# Bisect on the scale between a size that fits and one that does not (font sizes are whole px, so
-		# ~1% steps are as fine as the type gets).
-		var lo := BACK_K_MIN
-		var hi := BACK_K_MAX
-		var at1 := _layout_k(v, sections, w, m, 1.0)
-		if float(at1["h"]) <= h:
-			lo = 1.0
-			out = at1
-		else:
-			hi = 1.0
-			out = _layout_k(v, sections, w, m, BACK_K_MIN)
-		for _i in 7:
-			var mid := (lo + hi) / 2.0
-			var lay := _layout_k(v, sections, w, m, mid)
-			if float(lay["h"]) <= h:
-				lo = mid
-				out = lay
-			else:
-				hi = mid
-	if _back_cache.size() > 240:
-		_back_cache.clear()
-	_back_cache[key] = out
-	return out
+	return CardRulesBack.layout_fit(v, w, h, m)
 
 
-## The back laid out at type scale `k`: the rules at k, the name / race line at the damped head scale.
+## The rules back laid out at type scale `k` (CardRulesBack.layout_k).
 static func _layout_k(v: Dictionary, sections: Array, w: float, m: float, k: float) -> Dictionary:
-	var hk := k if k <= 1.0 else 1.0 + (k - 1.0) * BACK_HEAD_SHARE
-	var lay := _layout_at(v, sections, w, m * k, m, m * hk)
-	lay["k"] = k
-	return lay
+	return CardRulesBack.layout_k(v, sections, w, m, k)
 
 
-static func _para(text: String, font: Font, fs: int, w: float, align: HorizontalAlignment, line_sp: float = 0.0) -> TextParagraph:
-	var tp := TextParagraph.new()
-	tp.width = w
-	tp.alignment = align
-	tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-	tp.add_string(text, font, fs)
-	if line_sp > 0.0:
-		tp.line_spacing = line_sp
-	return tp
-
-
-## The back's items at body scale `s` (px per master unit) and head scale `hs` (the name, the race line, the
-## rule and the section titles; < 0: the same as `s`). Each item: kind, tp (TextParagraph), h, gap, and the font size "fs" of text.
+## The rules back's items at body scale `s` and head scale `hs` (CardRulesBack.layout_at).
 static func _layout_at(v: Dictionary, sections: Array, w: float, s: float, m: float, hs: float = -1.0) -> Dictionary:
-	if hs < 0.0:
-		hs = s
-	var items: Array = []
-	var total := 0.0
-	# CA1: the name on one line (shrunk to BACK_NAME_MIN of its size, then condensed), as on the front.
-	var nm_text := String(v.get("name", ""))
-	var nfont := Gilt.heading_font(0.0, 600)
-	var nfit := name_fit(nm_text, nfont, w * BACK_HEAD_W, 48.0 * hs, 48.0 * hs * BACK_NAME_MIN)
-	var name_fs := maxi(6, int(nfit[0]))
-	var name_h := nfont.get_height(name_fs)
-	# CA3: tighter header: the race line close under the name, the rule close under both.
-	var gap7 := 26.0 * hs
-	items.append({"kind": "name", "text": nm_text, "font": nfont, "xk": float(nfit[1]), "h": name_h, "gap": 1.0 * hs,
-		"col": NAME_COL, "fs": name_fs})
-	# The race / type / category line: one line as well.
-	var sub_text := sub_line(v)
-	var sfont := Gilt.font("l", 600, maxf(0.5, 4.4 * hs))
-	var sfit := name_fit(sub_text, sfont, w * BACK_HEAD_W, 37.0 * hs, 37.0 * hs * 0.8)
-	var sub_fs := maxi(5, int(sfit[0]))
-	items.append({"kind": "sub", "text": sub_text, "font": sfont, "xk": float(sfit[1]), "h": sfont.get_height(sub_fs),
-		"gap": gap7 * 0.4, "col": Gilt.MUTED, "fs": sub_fs})
-	items.append({"kind": "rule", "h": 26.0 * hs, "d": maxf(4.0, 20.0 * hs), "gap": 20.0 * s, "hs": hs / maxf(m, 1e-6)})
-	# Section titles (tracked italic capitals) grow with the head scale: at the body's scale they wrapped.
-	var head_fs := maxi(4, roundi(37.0 * hs))
-	var text_fs := maxi(4, roundi(39.0 * s))
-	var hf := Gilt.font("l", 700, maxf(0.5, 6.7 * hs))
-	var bf := Gilt.body_font()
-	var bold := Gilt.body_font(CardKeywords.BOLD)
-	for sec in sections:
-		var title := String(sec.get("title", ""))
-		if title != "":
-			var st := GiltRulesBlock.style_for(title) if not sec.get("stamp", false) else [Gilt.GOLD, "circle-arrow-up"]
-			var htp := _para(title.to_upper(), hf, head_fs, w - 48.0 * hs, HORIZONTAL_ALIGNMENT_LEFT)
-			# CA3: the trigger sits right on its text.
-			items.append({"kind": "head", "tp": htp, "h": htp.get_size().y, "gap": 3.0 * s, "col": st[0],
-				"icon": st[1], "isz": 33.0 * hs, "igap": 15.0 * hs, "fs": head_fs})
-		var txt := String(sec.get("text", ""))
-		if txt != "":
-			# CA3: the font's own leading (the 6 Dec extra line spacing is gone), so long texts get room.
-			# Owner (7 Dec 2026): the keywords in bold (shaped bold, so the lines wrap at their real width).
-			var marks := CardKeywords.spans(txt)
-			var ttp := CardKeywords.paragraph(txt, marks, bf, bold, text_fs, w, maxf(0.0, (BACK_LEADING - 39.0 * 1.25) * s))
-			items.append({"kind": "text", "tp": ttp, "h": ttp.get_size().y, "gap": 28.0 * s, "fs": text_fs, "marks": marks})
-	for it in items:
-		total += float(it["h"]) + float(it["gap"])
-	return {"items": items, "h": total}
+	return CardRulesBack.layout_at(v, sections, w, s, m, hs)

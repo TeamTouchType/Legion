@@ -169,10 +169,10 @@ func test_card_widget_back_follows_the_view_then_back_id() -> void:
 
 
 func test_cosmetics_of_falls_back_to_my_choice_without_a_seat_entry() -> void:
-	# Hot seat: neither seat has its own pair, both are this player's.
+	# No cosmetics in the config: neither seat has its own pair, both are this player's.
 	host = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 7, "best_of": 1, "deck_mode": "starter", "names": ["A", "B"], "mode": "local"})
+	host.start({"seed": 7, "best_of": 1, "deck_mode": "starter", "names": ["A", "B"]})
 	host.handle(0, {"t": "pick_starter", "index": 0})
 	host.handle(1, {"t": "pick_starter", "index": 1})
 	gs = auto_free(GameScreen.new())

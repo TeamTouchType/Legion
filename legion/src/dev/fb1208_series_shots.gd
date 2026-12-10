@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev-only windowed evidence of the owner's later feedback of 8 Dec 2026 on the draft and rewards pages. Run NOT headless:
 ##   godot --path legion -s res://src/dev/fb1208_series_shots.gd -- <absolute output dir> [draft|rewards] --fb1208-shots
-## Drives real hot-seat series through the main scene (src/dev/fb1208_series_driver.gd); development save paths.
+## Drives real two-seat series through the main scene (src/dev/fb1208_series_driver.gd); development save paths.
 
 var out_dir := ""
 

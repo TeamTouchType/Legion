@@ -46,8 +46,7 @@ func _run() -> void:
 	root.add_child(main)
 	await _wait(0.5)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(0.5)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -74,7 +73,6 @@ func _gs() -> GameScreen:
 
 
 func _show(p: int) -> void:
-	main._shown_seat = p
 	main.screen.attach(host.seats[p])
 
 

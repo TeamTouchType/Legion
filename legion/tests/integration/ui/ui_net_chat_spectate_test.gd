@@ -72,7 +72,7 @@ func _net() -> void:
 func test_offline_screen_has_no_chat_or_spectator_controls() -> void:
 	var lh: LocalHost = auto_free(LocalHost.new())
 	add_child(lh)
-	lh.start({"seed": 3, "best_of": 3, "deck_mode": "starter", "names": ["A", "B"], "mode": "local"})
+	lh.start({"seed": 3, "best_of": 3, "deck_mode": "starter", "names": ["A", "B"]})
 	var gs := await _screen(lh.seats[0])
 	assert_bool(gs.chat.button.visible).is_false()
 	assert_bool(gs.spectate.badge.visible).is_false()

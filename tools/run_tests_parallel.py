@@ -110,7 +110,9 @@ def main():
         args = [a.godot, "--headless", "--path", GAME, "-s", "res://addons/gdUnit4/bin/GdUnitCmdTool.gd"]
         for f in shard:
             args += ["-a", res_path(f)]
-        args += ["--ignoreHeadlessMode", "-c", "-rd", os.path.join(out, "reports%d" % i)]
+        # gdUnit reads an absolute -rd path ("/private/tmp/...") as res:// relative, so reports landed inside the game
+        # folder (legion/private/tmp/...). user:// is this shard's own HOME, under --out.
+        args += ["--ignoreHeadlessMode", "-c", "-rd", "user://reports"]
         log = open(os.path.join(out, "shard%d.log" % i), "w")
         procs.append((i, len(shard), subprocess.Popen(args, cwd=GAME, env=env, stdout=log, stderr=subprocess.STDOUT), log))
     print("%d test files in %d shards; logs in %s" % (len(files), len(procs), out))

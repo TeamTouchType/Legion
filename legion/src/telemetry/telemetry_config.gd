@@ -35,6 +35,8 @@ var upload: Dictionary = {"backoff_base_s": 5, "backoff_cap_s": 900, "idle_poll_
 var collect: Dictionary = {"max_events_per_game": 3000}
 ## Cloud copy of the player's own statistics (StatsSync): on/off and the write debounce.
 var stats_sync: Dictionary = {"enabled": true, "debounce_s": 4}
+## Cloud copy of the player's game history (HistorySync): on/off and the write debounce.
+var history_sync: Dictionary = {"enabled": true, "debounce_s": 4}
 ## Cloud copy of the player's profile and decks (CloudProfile, docs/cloud-profiles.md): on/off, the write
 ## debounce and the base collection (playtest and production share it; other environments get a prefix).
 var cloud_profile: Dictionary = {"enabled": true, "debounce_s": 5, "collection": "player_profiles"}
@@ -124,6 +126,7 @@ func apply_dict(d: Dictionary) -> void:
 	upload.merge(d.get("upload", {}), true)
 	collect.merge(d.get("collect", {}), true)
 	stats_sync.merge(d.get("stats_sync", {}), true)
+	history_sync.merge(d.get("history_sync", {}), true)
 	cloud_profile.merge(d.get("cloud_profile", {}), true)
 
 

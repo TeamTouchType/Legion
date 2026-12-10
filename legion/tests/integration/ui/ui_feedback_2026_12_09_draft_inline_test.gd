@@ -37,7 +37,7 @@ func _find(gs: GameScreen, n: String) -> Node:
 func _finished(bonus: bool = true) -> Array:
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
-	var cfg := {"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"], "mode": "local"}
+	var cfg := {"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"]}
 	if not bonus:
 		cfg["draft_bonus_cards"] = []
 	host.start(cfg)

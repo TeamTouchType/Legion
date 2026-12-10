@@ -123,12 +123,16 @@ test('an undecodable cloud copy is reported, not thrown', async () => {
 test('delete-stats erases the record and every link to it; purge-uid includes them', async () => {
   await seedStats('uS', SH, [{ id: 'a', t: 1, won: true }]);
   await db.collection('stats_links').doc('uT').set({ steam_hash: SH, linked_at: admin.firestore.Timestamp.now() });
-  assert.deepEqual(await deleteStats(db, SH), { stats_deleted: true, links_deleted: 2 });
+  await db.collection('player_history').doc(SH).set({ schema_version: 1, steam_hash: SH, uid: 'uS', rev: 1, enc: 'gzip64',
+    raw_len: 2, updated_at: admin.firestore.Timestamp.now(), body: 'e30=' });
+  assert.deepEqual(await deleteStats(db, SH), { stats_deleted: true, history_deleted: true, links_deleted: 2 });
   assert.equal((await db.collection('player_stats').doc(SH).get()).exists, false);
+  assert.equal((await db.collection('player_history').doc(SH).get()).exists, false);
   await seedStats('uC', SH, [{ id: 'a', t: 1, won: true }]);
   await seed(fx.submissions);
   const r = await purgeUid(db, 'uC', { cat: fx.catalog });
   assert.equal(r.stats_deleted, true);
+  assert.equal(r.history_deleted, false);
   assert.equal(r.links_deleted, 1);
   assert.equal((await db.collection('stats_links').doc('uC').get()).exists, false);
   assert.equal((await db.collection('player_stats').doc(SH).get()).exists, false);

@@ -23,8 +23,7 @@ func run(main_node: Node, dir: String) -> void:
 	DisplayServer.window_set_size(Vector2i(1600, 1000))
 	Sfx.set_muted(false)
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -300,7 +299,7 @@ func _steps() -> void:
 		await _click(_slot_rect(a, "unit", 0).get_center())
 		await _wait(0.3)
 		_check("F02-01 response lock: own card shows no actions", gs.action_row.stack == null)
-		# Hot-seat hands the screen to the responder at once; look from the waiting seat explicitly.
+		# Two-seat hands the screen to the responder at once; look from the waiting seat explicitly.
 		_view_seat(a)
 		await _wait(0.4)
 		_check("FB4-22 opponent-is-responding notice in the middle of the board", gs.prompt.wait_chip.visible and gs.prompt.wait_label.text.contains("responding"), gs.prompt.wait_label.text)
@@ -378,7 +377,7 @@ func _steps() -> void:
 ## FB4-15/16: a Fusion summon through Tag Team - S into the Dragon material's own zone. The zone is
 ## outlined as a whole (the card in it is not the target) and the prompts name the Fusion unit.
 func _fusion_zone_steps() -> void:
-	main._start_local({"seed": 77, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 77, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -637,7 +636,6 @@ func _key(k: int) -> void:
 
 
 func _view_seat(p: int) -> void:
-	main._shown_seat = p
 	main.screen.attach(host.seats[p])
 
 

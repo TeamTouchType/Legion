@@ -26,8 +26,7 @@ func run(main_node: Node, dir: String) -> void:
 	await _frames(20)
 	_check("L22 custom cursor installed and on", CursorSkin.is_enabled() and String(CursorSkin.applied().get(Input.CURSOR_ARROW, "")).begins_with("normal@"), str(CursorSkin.applied()))
 	await _menu_steps()
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

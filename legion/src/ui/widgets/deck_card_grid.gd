@@ -44,6 +44,10 @@ var tiles_by_id: Dictionary = {}
 var tile_size := Vector2(64, 96)
 ## Creates a tile (the builder makes its own subclass); default: a plain Tile.
 var tile_factory: Callable
+## Owner, 10 Dec 2026 (evening): the tiles wear the variant of their copy (sync's `variants`) and the player's chosen
+## border, with a small finish badge; copies past the ones owned (sync's `limits`) are dimmed with a lock. The deck
+## builder sets it; the draft's panel leaves plain cards.
+var cosmetics := false
 ## The floating rules back (null until attach_preview), the layer it floats on and the control it sits beside.
 var preview: CardWidget
 var preview_layer: Control
@@ -115,8 +119,10 @@ func header(key: String) -> GiltSection:
 
 # ------------------------------------------------------------ sync
 
-## Lays the grid out from `counts` (card id -> copies): one tile per copy, reused and reordered.
-func sync(counts: Dictionary) -> void:
+## Lays the grid out from `counts` (card id -> copies): one tile per copy, reused and reordered. With `cosmetics`,
+## `variants` (card id -> variant keys, one per copy in order) dresses each copy and `limits` (card id -> copies the
+## deck may hold) locks the copies past it.
+func sync(counts: Dictionary, variants: Dictionary = {}, limits: Dictionary = {}) -> void:
 	for id in tiles_by_id.keys():
 		var have: Array = tiles_by_id[id]
 		var want := int(counts.get(id, 0))
@@ -147,7 +153,13 @@ func sync(counts: Dictionary) -> void:
 			var have: Array = tiles_by_id[id]
 			while have.size() < int(counts[id]):
 				have.append(_make_tile(id))
-			for t in have:
+			for ci in have.size():
+				var t: Tile = have[ci]
+				if cosmetics:
+					var vkeys: Array = variants.get(id, [])
+					var vkey := String(vkeys[ci]) if ci < vkeys.size() else "common"
+					t.set_variant(vkey, OwnershipUi.variant_view(view_of(id), vkey, CardCollection.border_of(id)))
+					t.set_unowned(limits.has(id) and ci >= int(limits[id]))
 				if t.get_parent() != list:
 					if t.get_parent() != null:
 						t.get_parent().remove_child(t)
@@ -292,6 +304,48 @@ class Tile extends CardWidget:
 		if CardDB.is_disabled(card_id):
 			set_marks(false, false, true)
 		return self
+
+	## The variant this copy wears (cosmetics grids; "common" by default).
+	var variant := "common"
+
+	## Dresses the tile as variant `key` with card view `v` (rebinds only when it changed).
+	func set_variant(key: String, v: Dictionary) -> void:
+		var badge := get_node_or_null("FinishChip") as OwnershipUi.FinishChip
+		if key != variant or v.hash() != view.hash():
+			variant = key
+			var sz: Vector2 = size
+			setup(v, "mini")
+			card_id = int(v.get("id", card_id))
+			if sz != Vector2.ZERO:
+				GameUi.resize_card(self, sz)
+		if badge == null and key != "common":
+			badge = OwnershipUi.FinishChip.new(key, 14.0)
+			add_child(badge)
+		if badge != null:
+			badge.key = key
+			_place_badge()
+
+	## Copies past the ones owned: dimmed with the lock (the deck cannot be played until it is fixed).
+	func set_unowned(on: bool) -> void:
+		OwnershipUi.set_locked(self, on)
+
+	## True while the copy shows as not owned.
+	func unowned() -> bool:
+		return OwnershipUi.shows_locked(self)
+
+	func _place_badge() -> void:
+		var badge := get_node_or_null("FinishChip") as Control
+		if badge == null:
+			return
+		var px := clampf(size.x * 0.2, 12.0, 18.0)
+		badge.size = Vector2(px, px)
+		badge.custom_minimum_size = badge.size
+		# Top centre, over the art (the corners hold the cost, the Type and the stats).
+		badge.position = Vector2(roundf((size.x - px) / 2.0), roundf(size.y * 0.07))
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			_place_badge()
 
 	## A short warm flash when a copy lands (F24).
 	func flash() -> void:

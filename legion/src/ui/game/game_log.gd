@@ -156,7 +156,7 @@ func render() -> void:
 		_seq_shown = 0
 		_game = game_no
 		_separator("GAME %d" % game_no, "")
-		# Re-attaching (hot-seat seat swap, reconnect) must not re-parse the whole history.
+		# Re-attaching (reconnect) must not re-parse the whole history.
 		if entries.size() > LOG_BACKFILL and not _full:
 			_seq_shown = int(entries[entries.size() - LOG_BACKFILL - 1]["seq"])
 			label.append_text("[center][color=#d4af6a][url=show_all](%d earlier entries)[/url][/color][/center]\n" % (entries.size() - LOG_BACKFILL))

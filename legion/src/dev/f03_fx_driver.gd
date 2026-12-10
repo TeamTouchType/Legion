@@ -49,8 +49,7 @@ func _run() -> void:
 	if calm:
 		UIStyle.reduce_motion = true   # after main has loaded the saved settings
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(0.5)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -73,7 +72,6 @@ func _wait(sec: float) -> void:
 
 
 func _show(p: int) -> void:
-	main._shown_seat = p
 	main.screen.attach(host.seats[p])
 
 
@@ -359,7 +357,7 @@ func _mode_fpsset() -> void:
 ## A fresh series (fpsset stages several boards in one run).
 func _restart() -> void:
 	main.screen.skip_effects()
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(0.5)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

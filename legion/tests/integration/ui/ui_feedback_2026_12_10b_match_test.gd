@@ -233,7 +233,7 @@ func test_the_cursor_waits_while_the_opponent_decides() -> void:
 	gs.mv["active"] = gs.me()
 	gs.mv["pending"] = {"id": 4, "mine": false}
 	assert_bool(gs.cursor.opponent_deciding()).is_true()
-	# My turn, nothing pending: no timer; spectators and hot-seat never see it.
+	# My turn, nothing pending: no timer; spectators never see it.
 	gs.mv["pending"] = {}
 	assert_bool(gs.cursor.opponent_deciding()).is_false()
 	gs.mv["active"] = 1 - gs.me()

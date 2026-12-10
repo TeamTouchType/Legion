@@ -3,13 +3,18 @@ extends RefCounted
 ## The player's game history (owner, 10 Dec 2026 b, #13; designs run-history-campaign.png / run-history-duel.png): one
 ## record per campaign run that ended (won, lost or abandoned) and per duel series that ended (won, lost, or left by
 ## the player) against a person (LAN, Steam) or against the bot in the mode that pays gems (the bot picked its own
-## deck, SeriesGems.pays_view). Bot practice (the player chose the bot's deck), hot-seat, the tutorial and spectating
+## deck, SeriesGems.pays_view). Bot practice (the player chose the bot's deck), the tutorial and spectating
 ## are not recorded, as the statistics leave them out (StatsObserver.recorded_mode). The History screen
 ## (HistoryScreen) lists the records.
 ##
 ## Storage: a local file of its own (user://run_history.json; the TEST path in automated runs, like PlayerStats), the
 ## newest MAX_RUNS records kept, every field typed and bounded (`sanitize`). It is not part of PlayerStats, so the
 ## statistics' cloud copy and its schema are unchanged.
+## Cloud copy (owner, 10 Dec 2026 b: "Game history should sync to the cloud yes"): HistorySync keeps the records in a
+## document of their own, player_history/{Steam hash}, beside the statistics' (docs/telemetry/README.md "Cloud game
+## history"). Copies are merged, never overwritten (`merge`: the union by record id, the newer of a record kept on both,
+## the newest MAX_RUNS by date). Only `runs` is shared (`shared`); the open series stay on this computer. Like
+## PlayerStats, the file belongs to one Steam account (`account`, `use_account`), so two accounts never mix.
 ##
 ## Recording: campaign runs through record_campaign (main.gd at a run's end and the abandon paths, CampaignRun's
 ## abandon_saved, the in-game Abandon campaign); series through a Tracker that the game screen feeds every view (it
@@ -34,6 +39,13 @@ const MAX_PATH := 32
 const MAX_GAMES := 15
 const MAX_EVENTS := 12
 const MAX_OPEN := 12
+## The cloud copy leaves out opponents' names (another player's chosen name or Steam persona: the privacy note promises
+## no Steam names are sent). A record that came only from the cloud names its opponent OPPONENT; this computer's own
+## record, with the real name, wins over that copy (`_newer`). Owner question: set true to share the names.
+const SHARE_OPPONENT_NAMES := false
+const OPPONENT := "Opponent"
+## Records looked at when cleaning a list (a hostile cloud copy may hold far more; the newest are taken).
+const MAX_SCAN := 400
 const KIND_CAMPAIGN := "campaign"
 const KIND_SERIES := "series"
 const KINDS := [KIND_CAMPAIGN, KIND_SERIES]
@@ -68,7 +80,7 @@ static func _default_path() -> String:
 
 
 static func empty() -> Dictionary:
-	return {"version": VERSION, "runs": [], "open": {}}
+	return {"version": VERSION, "account": "", "runs": [], "open": {}}
 
 
 # ------------------------------------------------------------------ the store
@@ -95,12 +107,136 @@ static func forget() -> void:
 	revision += 1
 
 
-## Deletes the history (tests and dev drivers only; there is no player-facing reset).
+## Deletes the history and any other account's set-aside copy (tests and dev drivers only; there is no player-facing
+## reset).
 static func clear() -> void:
 	_cache = {}
 	revision += 1
-	if FileAccess.file_exists(PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	for p in [PATH] + _stash_files():
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+
+
+# ------------------------------------------------------------------ accounts and the cloud copy
+
+## Makes `hash` (a Steam-ID hash, "" for none) the owner of the active history, as PlayerStats.use_account: a history
+## that was never linked (every file before the cloud copy) is adopted by the first account; another account's is set
+## aside in its own file and this account's own (if this computer has one) becomes active.
+static func use_account(hash: String) -> void:
+	if hash == "":
+		return
+	var data := load_data()
+	var cur := String(data["account"])
+	if cur == hash:
+		return
+	if cur == "":
+		data["account"] = hash
+		save()
+		return
+	var f := FileAccess.open(stash_path(cur), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(data))
+		f.close()
+	var sp := stash_path(hash)
+	var other = JSON.parse_string(FileAccess.get_file_as_string(sp)) if FileAccess.file_exists(sp) else null
+	_cache = sanitize(other)
+	_cache["account"] = hash
+	if FileAccess.file_exists(sp):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(sp))
+	save()
+
+
+## Where account `hash`'s history waits while another account is active.
+static func stash_path(hash: String) -> String:
+	return "%s_%s.json" % [PATH.get_basename(), hash.substr(0, 32)]
+
+
+static func _stash_files() -> Array:
+	var out := []
+	var dir := PATH.get_base_dir()
+	var stem := PATH.get_file().get_basename() + "_"
+	var da := DirAccess.open(dir)
+	if da == null:
+		return out
+	for f in da.get_files():
+		if f.begins_with(stem) and f.ends_with(".json"):
+			out.append(dir.path_join(f))
+	return out
+
+
+## Combines two histories of the same player. Pure; commutative and idempotent for the shared part (`runs`). `a` is this
+## computer's: its account and open series are kept (less any series that `b` already recorded).
+static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out := empty()
+	out["account"] = String(a.get("account", "")) if String(a.get("account", "")) != "" else String(b.get("account", ""))
+	var by_id := {}
+	for src in [a.get("runs", []), b.get("runs", [])]:
+		for r in src:
+			if not (r is Dictionary) or not r.has("id"):
+				continue
+			var id := String(r["id"])
+			if not by_id.has(id) or _newer(r, by_id[id]):
+				by_id[id] = r
+	var rows: Array = by_id.values()
+	rows.sort_custom(_before)
+	while rows.size() > MAX_RUNS:
+		rows.pop_front()
+	out["runs"] = rows.map(func(r): return (r as Dictionary).duplicate(true))
+	var open: Dictionary = a.get("open", {})
+	for k in open:
+		if not by_id.has("s:" + String(k)):
+			out["open"][k] = (open[k] as Dictionary).duplicate(true) if open[k] is Dictionary else open[k]
+	return out
+
+
+## True when record `p` replaces record `q` of the same id: the later one; then the one that names its opponent (this
+## computer's own over the cloud's anonymous copy); then by content, so the choice never depends on which side it came
+## from.
+static func _newer(p: Dictionary, q: Dictionary) -> bool:
+	if int(p.get("t", 0)) != int(q.get("t", 0)):
+		return int(p.get("t", 0)) > int(q.get("t", 0))
+	if _named(p) != _named(q):
+		return _named(p)
+	return JSON.stringify(p, "", true) > JSON.stringify(q, "", true)
+
+
+static func _named(r: Dictionary) -> bool:
+	return String(r.get("kind", "")) == KIND_SERIES and not String(r.get("opp", "")) in ["", OPPONENT]
+
+
+## Oldest first; records of the same second by id.
+static func _before(p, q) -> bool:
+	if int(p["t"]) != int(q["t"]):
+		return int(p["t"]) < int(q["t"])
+	return String(p["id"]) < String(q["id"])
+
+
+## The part of a history shared between computers (the cloud copy): the records only, opponents unnamed (unless
+## SHARE_OPPONENT_NAMES).
+static func shared(data: Dictionary) -> Dictionary:
+	var rows: Array = []
+	for r in data.get("runs", []):
+		if r is Dictionary and String(r.get("kind", "")) == KIND_SERIES and not SHARE_OPPONENT_NAMES:
+			var c: Dictionary = r.duplicate(true)
+			c["opp"] = OPPONENT
+			c["title"] = "vs " + OPPONENT
+			rows.append(c)
+		else:
+			rows.append(r)
+	return {"version": VERSION, "runs": rows}
+
+
+## Stable signature of the shared part, whatever order its records are listed in.
+static func signature(data: Dictionary) -> String:
+	var rows: Array = (shared(data)["runs"] as Array).duplicate()
+	rows.sort_custom(func(p, q): return String(p.get("id", "")) < String(q.get("id", "")))
+	return JSON.stringify({"version": VERSION, "runs": rows}, "", true).sha256_text()
+
+
+## Replaces the active history (after a cloud merge) and saves it.
+static func replace(data: Dictionary) -> void:
+	_cache = sanitize(data)
+	save()
 
 
 ## Every record, newest first.
@@ -203,7 +339,7 @@ static func record_campaign(run: CampaignRun, result: String = "") -> bool:
 # ------------------------------------------------------------------ series
 
 ## True when series view `v` (Series.view_for of the local seat) is one the history records: a series against a person
-## (LAN, Steam) or against the bot when it pays this seat gems; never the campaign, the tutorial, hot-seat, a
+## (LAN, Steam) or against the bot when it pays this seat gems; never the campaign, the tutorial, a
 ## spectator or bot practice.
 static func records_series(v: Dictionary) -> bool:
 	if v.is_empty() or bool(v.get("spectator", false)) or v.has("campaign") or v.has("tutorial"):
@@ -397,10 +533,14 @@ static func sanitize(d) -> Dictionary:
 	var out := empty()
 	if not (d is Dictionary):
 		return out
+	out["account"] = _hex32(d.get("account", ""))
 	var rows: Array = []
 	var seen := {}
 	if d.get("runs") is Array:
-		for x in d["runs"]:
+		var src: Array = d["runs"]
+		if src.size() > MAX_SCAN:
+			src = src.slice(src.size() - MAX_SCAN)   # records are kept oldest first: the newest are at the end
+		for x in src:
 			var row := _record(x)
 			if not row.is_empty() and not seen.has(row["id"]):
 				seen[row["id"]] = true
@@ -504,6 +644,16 @@ static func _int(v, lo: int, hi: int) -> int:
 
 static func _text(v, n: int) -> String:
 	return String(v).substr(0, n) if v is String else ""
+
+
+## A Steam-ID hash (32 lowercase hex), else "".
+static func _hex32(v) -> String:
+	if not (v is String) or String(v).length() != 32:
+		return ""
+	for ch in String(v):
+		if not ch in "0123456789abcdef":
+			return ""
+	return String(v)
 
 
 # ------------------------------------------------------------------ the game screen's recorder

@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## emit_item.call(kind: String, doc_id: String, state: "open" | "ready", mode: String, body: Dictionary)
 ##
-## Who reports what: the process that runs the Series (hot-seat, bot, network host) reports both
+## Who reports what: the process that runs the Series (bot, campaign, network host) reports both
 ## seats' drafts, rewards, starting decks, game events and the series result. A network client
 ## only sends a small corroborating "gclient" report per duel (from its own views), which the
 ## admin tool compares with the host's report (verified / provisional / conflicted).
@@ -28,7 +28,7 @@ var profile_pid: String = ""
 var steam_hash: String = ""
 
 var series: Series
-var mode: String = ""                # local | bot | lan | steam
+var mode: String = ""                # local (the schema's label for a series run here: the campaign) | bot | lan | steam
 var role: String = ""                # local | host
 var resumed: bool = false
 var deck_src: Array = [{}, {}]
@@ -48,7 +48,7 @@ var client_deck: Array = []
 
 # ------------------------------------------------------------------ attach
 
-## Starts observing `s`. `p_mode`: local | bot | lan | steam; `p_role`: local | host.
+## Starts observing `s`. `p_mode`: bot | lan | steam, anything else (the campaign) is the schema's "local"; `p_role`: local | host.
 func attach(s: Series, p_mode: String, p_role: String) -> void:
 	if series != null and series != s:
 		detach()
@@ -94,10 +94,8 @@ func participant(seat: int) -> Dictionary:
 				me["steam_hash"] = steam_hash
 				me["steam_link"] = "unverified"
 			return me
-		if mode == "bot":
+		if mode in ["local", "bot"]:
 			return {"seat": 1, "kind": "bot", "link": "bot", "participant_id": "bot"}
-		if mode == "local":
-			return {"seat": 1, "kind": "human", "link": "guest", "participant_id": "guest_" + _sid()}
 		return {"seat": 1, "kind": "human", "link": "remote", "participant_id": null}
 	return {"seat": seat, "kind": "human", "link": "unknown", "participant_id": null}
 

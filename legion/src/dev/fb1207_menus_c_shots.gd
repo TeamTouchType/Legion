@@ -206,7 +206,7 @@ func run() -> void:
 	await _clear_host()
 	var lh := LocalHost.new()
 	root.add_child(lh)
-	lh.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"], "mode": "local"})
+	lh.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"]})
 	var gs := GameScreen.new()
 	gs.size = Vector2(1600, 1000)
 	host.add_child(gs)

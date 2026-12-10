@@ -163,10 +163,10 @@ func test_collection_go_to_basic_unit_shows_it_expected() -> void:
 # ---------------------------------------------------------------- D2
 
 func test_draft_wait_shows_opponents_drafted_cards_expected_as_gems() -> void:
-	# Arrange: a hot-seat draft; seat 1 drafts three cards, seat 0 drafts all and locks in.
+	# Arrange: a draft with both seats driven by the test; seat 1 drafts three cards, seat 0 drafts all and locks in.
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"], "mode": "local"})
+	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"]})
 	var gs: GameScreen = auto_free(GameScreen.new())
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)

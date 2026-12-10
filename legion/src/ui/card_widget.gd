@@ -144,6 +144,9 @@ var _zone_merged := false
 var _drawn_face_key := -1
 ## Hash of the view the tooltip text was built from (setup() skips rebuilding an unchanged one).
 var _tip_key := 0
+## P2 (owner, 10 Dec 2026): the finish and border layers (CardCosmeticLayers), made only for a view that has a
+## finish or a border ("finish", "art" / "alt_rarity", "border"); null for every plain card.
+var _cos: CardCosmeticLayers = null
 ## Owner, 10 Dec 2026 b (#33): the card back this card shows face down ("" = the player's chosen back): the board
 ## sets its owner's (GameBoardView.back_of). A view's own "card_back" (an FX ghost's) wins. Part of face_key.
 var back_id: String = "":
@@ -215,6 +218,8 @@ func _ready() -> void:
 	mouse_exited.connect(func():
 		_self_hover = false
 		_mouse_in = false
+		if _cos != null:
+			_cos.set_pointer(Vector2.INF, card_rect())
 		StatusTip.hide_for(self)
 		_flip_to(false)
 		request_face())
@@ -278,6 +283,8 @@ func set_marks(is_target: bool, is_selected: bool, is_dimmed: bool = false, soft
 	# self_modulate does not reach children: the face and the overlay take the same dim.
 	_face.self_modulate = self_modulate
 	_overlay.self_modulate = self_modulate
+	if _cos != null:
+		_cos.set_modulate(self_modulate)
 	_update_process()
 	request_face()
 
@@ -550,6 +557,8 @@ func _text_settle() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_update_status_tip(event.position)
+		if _cos != null and _cos.finish == "holo":
+			_cos.set_pointer(event.position, card_rect())
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if (event as InputEventMouseButton).double_click and not double_pressed.get_connections().is_empty():
@@ -682,6 +691,7 @@ func _draw_face() -> void:
 		pt.reset_transform()
 		pt.hover = pt.hover or (highlighted and _mouse_in)
 		_draw_empty_zone(pt, ls)
+		_sync_cosmetics(pt, false, false)
 		_overlay.queue_redraw()
 		return
 	_zone_merged = false
@@ -690,6 +700,8 @@ func _draw_face() -> void:
 	pt.s = maxf(0.2, pt.ps.x / _base().x)
 	pt.flip_sx = absf(cos(flip_t * PI))
 	pt.set_face_transform()
+	var front_now := false
+	var back_now := false
 	if is_set_back():
 		# The design's Set Card: the back lying on its side in the zone (B19, both players), with its name for its
 		# owner (owner, 7 Dec 2026, O13).
@@ -702,10 +714,33 @@ func _draw_face() -> void:
 		_draw_back()
 	elif flip_t >= 0.5 and _can_flip():
 		GiltCardFace.draw_rules_back(pt)
+		back_now = true
 	else:
+		pt.art_external = CardCosmeticLayers.wants_art(view, true)
 		GiltCardFace.draw_front(pt, size_kind in ["board", "power", "trap"])
+		pt.art_external = false
+		front_now = true
 	pt.reset_transform()
+	_sync_cosmetics(pt, front_now, back_now)
 	_overlay.queue_redraw()
+
+
+## P2: hands the face draw's snapshot to the finish / border layers (made on first need), or clears them. `front_now`
+## / `back_now`: the front / the rules back was just drawn (a card back or a face-down set card: neither).
+func _sync_cosmetics(pt: CardPainter, front_now: bool, back_now: bool) -> void:
+	if not (front_now or back_now) or not CardCosmetics.has_any(view):
+		if _cos != null:
+			_cos.clear()
+		return
+	if _cos == null:
+		_cos = CardCosmeticLayers.new(self)
+	_cos.ensure(_face, _overlay)
+	_cos.sync(pt, front_now, back_now)
+
+
+## P2: the finish / border layers of this card (null for a plain card). Tests and dev drivers.
+func cosmetic_layers() -> CardCosmeticLayers:
+	return _cos
 
 
 ## An empty zone (J31 follow-up): the static recess and mark are one ZoneMesh triangle list (one draw

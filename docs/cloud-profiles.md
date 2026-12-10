@@ -46,6 +46,9 @@ Fields (all required unless marked optional, nothing else allowed; `schema: 1`):
 | `decks` | string ≤ 200,000 | The deck list in `DeckStore`'s own shape: `[{name, cards: [ids], description, created}]`. |
 | `saved_at` | int | Client clock (ms) at upload. Informational only. |
 | `gems` | int, **optional** | The player's gem total (`GemBank`, 9 Dec 2026, batch 4), 0 to 1,000,000,000. Written only once the install has saved a total; documents without it (every build before the gem total) stay valid and read back as "no total". |
+| `gems_spent` | int, **optional** | Card collection (10 Dec 2026): the gems spent so far on this profile (`GemBank.spent`), 0 to 1,000,000,000. Written with `gems`; missing reads as 0. |
+| `collection_enc` | string, **optional** | `json` or `gzip64`, the encoding of `collection`. Present exactly when `collection` is. |
+| `collection` | string, **optional** | Card collection (10 Dec 2026, design/card-collection.md): `CardCollection.snapshot()` (owned copies with their uid, finish and art; mastery plays and wins per card; chosen borders), JSON, or base64 gzip JSON when longer than 300,000 characters; at most 300,000 characters. Written once a collection file exists. |
 | `updated_at` | timestamp | Server time (a `REQUEST_TIME` transform; the rules require `== request.time`). |
 
 ### Why one document, with the decks as a string
@@ -85,17 +88,18 @@ These are the only edits outside `src/net` and `src/telemetry`: one line each in
 | `decks.json` unreadable | Present | The bad file is kept as `decks.json.corrupt`, then the cloud decks are restored. An unreadable file never overwrites the cloud decks. |
 | Deleted every deck (`decks.json` holds `[]`) | Has decks | Local is kept: the empty list is pushed. Deleted decks do not come back. |
 | No gem total (`[progress] gems` never saved) | Has `gems` | The cloud total is restored locally (a new install). |
-| Gem total | Has a larger `gems` | The larger (cloud) total is kept locally; nothing is pushed. |
-| Gem total | Smaller `gems`, or none | The local total is kept and pushed. |
+| Gem total | Has `gems` | Merged (`CloudProfile.merge_gems`): earned = the larger of (total + spent) of the two copies, spent = the larger spent, total = earned - spent. Restored locally when it differs; pushed when the local copy is ahead. |
+| Card collection (or none) | Has `collection` | Merged both ways (`CardCollection.merge`): the union of copies by uid, the larger mastery plays and wins per card, the newer border choice. The union is pushed. |
+| Unreadable `card_collection.json` | Has `collection` | The bad file is kept as `card_collection.json.corrupt`; the cloud copies merge back in. |
 
-**Why the larger gem total wins.** Gems can only be earned so far (nothing spends them yet), so of two totals the
-larger one has seen every game the smaller one has, and more. Keeping the larger means a reinstall, a restored
-old settings file or a second launch on the same credential can never lose gems; the cost is that a total edited
-down by hand comes back. **Once gems can be spent this rule must change** (local wins, as for the profile, or a
-ledger of earnings and spends), or a spend made on one install would be undone by an older, larger backup.
+**The gem merge (card collection, 10 Dec 2026).** Until gems could be spent the larger total won. Now that copies
+are bought and spun, the backup also keeps the gems spent: of two copies the one that has seen more earning and the
+one that has seen more spending both count, so a purchase made offline (its push never sent) is never undone by an
+older, larger backup, and gems earned on another install still arrive. Builds before it wrote no `gems_spent`
+(read as 0), which gives the old rule.
 
 When something is restored, `Telemetry.cloud_profile_restored(parts)` fires (any of `"profile"`, `"decks"`,
-`"gems"`) so a screen that shows them can refresh. The gem counts of the menu bars follow `GemBank.revision`, so a
+`"gems"`, `"collection"`) so a screen that shows them can refresh. The gem counts of the menu bars follow `GemBank.revision`, so a
 restored total shows at once. No screen listens yet; see the open questions below.
 
 **Offline and failures.** The service never blocks and never shows an error.
@@ -123,7 +127,9 @@ At 20 players that is well under 1 % of the 50k reads and 20k writes allowed per
 `player_profiles/{uid}`, `dev_player_profiles/{uid}` and `test_player_profiles/{uid}`:
 - **get**: only `request.auth.uid == uid`.
 - **create, update**: only `request.auth.uid == uid`, and the complete shape above must be valid. That means:
-  - exactly the 15 fields, plus the optional `gems` (`profileOptional()`), an int from 0 to 1,000,000,000;
+  - exactly the 15 fields, plus the optional `gems` and `gems_spent` (`profileOptional()`), ints from 0 to
+    1,000,000,000, and the optional `collection` / `collection_enc` (both or neither; `json` | `gzip64`, 2 to
+    300,000 characters);
   - the types and sizes listed;
   - the icon pattern;
   - the hash is 32 hex characters, and the link agrees with it;
@@ -205,3 +211,7 @@ and stops after 3 tries per launch; the game is unaffected.
 6. **Gems and the rules deploy.** Until the rules with the optional `gems` field are deployed, a client that has
    gems gets a 403 on every push (the old rules allow no extra field) and stops after 3 tries per launch; its
    profile and decks are then not backed up either. Deploy the rules with this build.
+7. **Card collection and the rules deploy (10 Dec 2026).** The rules with `gems_spent` / `collection` /
+   `collection_enc` must be deployed with the build that writes them. Until then a push carrying them is refused
+   (403); the client then sends the older shape (no collection, no `gems_spent`) for the rest of that launch
+   (`CloudProfile.legacy_fields`), so the profile, decks and gem total stay backed up, only the collection is not.

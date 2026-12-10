@@ -71,6 +71,9 @@ var track_seen: bool = true
 ## Game history (owner, 10 Dec 2026 b, #13): the cards each seat played this game, card id -> plays (the live match
 ## only: look-ahead copies have track_seen false). Series.mvp_of reads it when the game ends; rules never do.
 var played: Array = [{}, {}]
+## Card collection (10 Dec 2026): the Extra Deck units each seat summoned from its Extra Deck this game, card id ->
+## summons (live match only). With `played` it is a seat's card mastery "plays" (MatchView "mastery_plays").
+var summoned_extra: Array = [{}, {}]
 
 
 ## Reports a committed rules event to the telemetry observer, if any. No effect on play.
@@ -80,6 +83,11 @@ func note(kind: String, data: Dictionary) -> void:
 		if pp == 0 or pp == 1:
 			var cid := int(cards[int(data["uid"])]["id"])
 			played[pp][cid] = int(played[pp].get(cid, 0)) + 1
+	elif kind == "summon" and track_seen and String(data.get("from", "")) == "extra" and cards.has(int(data.get("uid", -1))):
+		var sp := int(data.get("p", -1))
+		if sp == 0 or sp == 1:
+			var sid := int(cards[int(data["uid"])]["id"])
+			summoned_extra[sp][sid] = int(summoned_extra[sp].get(sid, 0)) + 1
 	if observer != null:
 		observer.on_core_event(self, kind, data)
 	if stats_observer != null:

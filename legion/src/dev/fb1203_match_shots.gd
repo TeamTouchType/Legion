@@ -5,7 +5,7 @@ extends "res://src/dev/f02_driver.gd"
 ## Field: no board hover or reticle behind it) and FB-12 (the rewards list order with its gap).
 ## Launched through its boot script, NOT headless:
 ##   godot --path legion -s res://src/dev/fb1203_match_boot.gd -- <absolute dir> --fb1203-shots
-## Plays a hot-seat game through the real main scene, writes PNGs and `fb1203_report.json`, quits.
+## Plays a two-seat game through the real main scene, writes PNGs and `fb1203_report.json`, quits.
 
 const INSTANT_GRATIFICATION := 228
 const MUMENS_BOUNTY := 150
@@ -22,8 +22,7 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

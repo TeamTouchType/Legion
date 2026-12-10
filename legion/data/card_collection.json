@@ -1,0 +1,15 @@
+{
+  "_doc": "Card collection tuning (design/card-collection.md). odds: finish chances of a spin (sum 1) and the separate alt art bonus chance (Extra Deck cards only). alt_rarity_of_finish: an alt art copy's rarity from its finish roll. prices: gems. free_categories: card categories every player owns without limit. tiers: card mastery, in order; a tier is reached when its plays and wins are met and every earlier tier is reached.",
+  "odds": {"common": 0.5, "foil": 0.3, "gilded": 0.15, "holo": 0.05, "alt": 0.1},
+  "alt_rarity_of_finish": {"common": "rare", "foil": "rare", "gilded": "super", "holo": "ultra"},
+  "prices": {"spin": 800, "buy": 150},
+  "free_categories": ["basic_unit"],
+  "tiers": [
+    {"tier": 1, "reward": "border_bronze", "label": "Bronze border", "plays": 1, "wins": 0},
+    {"tier": 2, "reward": "icon", "label": "Player icon", "plays": 3, "wins": 0},
+    {"tier": 3, "reward": "border_silver", "label": "Silver border", "plays": 5, "wins": 1},
+    {"tier": 4, "reward": "border_gold", "label": "Gold border", "plays": 10, "wins": 2},
+    {"tier": 5, "reward": "summon_anim", "label": "Summon animation", "plays": 15, "wins": 3},
+    {"tier": 6, "reward": "border_elemental", "label": "Elemental border", "plays": 20, "wins": 5}
+  ]
+}

@@ -63,8 +63,7 @@ func run() -> void:
 	root.add_child(main)
 	await _frames(6)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -73,7 +72,6 @@ func run() -> void:
 	m = host.series.game
 	gs = main.screen
 	me = m.active
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	await _frames(4)
 	# Stage: a protecting front unit with a buffed unit behind, a burning unit, spent / extra cards.

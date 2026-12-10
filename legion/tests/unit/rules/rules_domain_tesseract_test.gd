@@ -9,6 +9,7 @@ extends GdUnitTestSuite
 
 const TYPE_TESS := 236
 const RACE_TESS := 244
+const TACTICAL_ARRANGEMENTS := 169   # Power: "You can draw a card, then you can discard a card."
 const DELETED_VERSIONS := [237, 238, 239, 240, 241, 242, 243, 245, 246, 247, 248, 249, 250]
 
 const MAGE_WATER := 1              # Basic Mage (Water)
@@ -346,6 +347,44 @@ func test_mage_stops_both_players_setting_or_activating_spells() -> void:
 	assert_str(m.validate(1, {"t": "cast", "uid": theirs})).is_not_empty()
 	var trap := TB.card(m, 1, TRAP_HOLE)
 	assert_str(m.validate(1, {"t": "set", "uid": trap})).is_equal("")  # Traps are not Spells
+
+
+# @cards 244
+func test_dragon_also_stops_both_players_using_a_powers_effect() -> void:
+	# Owner, 10 Dec 2026: "anything that says it stops 'activating powers' that includes setting them to the field AND
+	# their effect" (a card that stops "activating a Power Effect" only stops the effect).
+	# Arrange: Tactical Arrangements (169, "You can draw a card, then you can discard a card") on both Fields, and an
+	# active Dragon line.
+	var m := TB.make()
+	var mine := TB.power(m, 0, TACTICAL_ARRANGEMENTS)
+	var theirs := TB.power(m, 1, TACTICAL_ARRANGEMENTS)
+	assert_str(m.validate(0, {"t": "ability", "uid": mine, "idx": 0})).is_equal("")   # before the Dragon line
+	_units(m, 0, [DRAGON_WATER, DRAGON_FIRE])
+	TB.power(m, 0, RACE_TESS)
+	# Act / Assert: neither player can use a Power's effect
+	assert_str(m.validate(0, {"t": "ability", "uid": mine, "idx": 0})).contains("cannot activate Powers")
+	TB.to_turn2(m)
+	assert_str(m.validate(1, {"t": "ability", "uid": theirs, "idx": 0})).contains("cannot activate Powers")
+
+
+# @cards 244 236
+func test_dragon_stops_a_powers_triggered_effect() -> void:
+	# Arrange: player 0's Type Tesseract with an active LIGHTNING line ("If your opponent activates a Spell, Trap or
+	# Power: your opponent takes -6 HP Damage"), and player 1's Race Tesseract with an active DRAGON line.
+	var m := TB.make()
+	_units(m, 0, [MAGE_LIGHTNING, DRAGON_LIGHTNING])
+	TB.power(m, 0, TYPE_TESS)
+	TB.to_turn2(m)
+	_units(m, 1, [DRAGON_WATER, DRAGON_FIRE])
+	TB.power(m, 1, RACE_TESS)
+	m.players[1]["ap"] = 5
+	var spell := TB.card(m, 1, WINGS)
+	var hp_before := CF.hp(m, 1)
+	# Act: player 1 activates a Spell (Lightning's trigger, a Power's effect, would answer it)
+	m.submit(1, {"t": "cast", "uid": spell})
+	_answer_all(m)
+	# Assert: the Power's triggered effect does not activate while Dragon stops Powers
+	assert_int(CF.hp(m, 1)).is_equal(hp_before)
 
 
 # @cards 244

@@ -38,6 +38,11 @@ signal card_hovered(id: int)
 signal filters_changed
 ## The page shown changed (paged grids).
 signal page_changed(page: int)
+## The buy chip under card `id` was pressed (owner, 10 Dec 2026, evening: copies are bought from the lists).
+signal buy_requested(id: int)
+## The player's collection changed (a copy bought or won anywhere): the owner refreshes its cells' counts. The
+## Collection's own grid ("owned" pips) refreshes itself.
+signal ownership_changed
 
 ## Playtest 2 Dec 2026 ("the card list sometimes lags on the search"): typing in the search field
 ## refreshes at once, then at most once per SEARCH_THROTTLE_MS while keys keep coming (the last
@@ -128,8 +133,10 @@ var pool: Array = []
 ## (special_filter). Owner D3 (6 Dec 2026): a form looks like every other card (no dark tint or frame);
 ## its footer reads "Transformed" by the Transform blossom. Set before build().
 var include_transform_only: bool = false
-## "owned" (the Collection: owned pips) or "deck" (the deck builder: copies in the deck) puts a CardPips
-## line in every cell's footer (needs footer_h); "" leaves the footers to the owner. Set before build().
+## "owned" (the Collection: owned pips) or "deck" (the deck builder: copies in the deck) puts a CardOwnFoot
+## line in every cell's footer (needs footer_h): the CardPips label and the buy chip; "" leaves the footers to the
+## owner. Owner, 10 Dec 2026 (evening): in these grids a card with no copy owned is locked (OwnershipUi: dimmed,
+## the lock badge; still inspectable) and the chip buys a copy (`buy_requested`). Set before build().
 var pips_mode: String = ""
 ## Rows per page; 0 scrolls the whole grid instead (set before build()).
 var paged_rows: int = 0
@@ -226,6 +233,34 @@ func _init(sortable: bool = false, footer_px: int = 0) -> void:
 func _ready() -> void:
 	if not _built:
 		build()
+	if pips_mode != "":
+		CardCollection.events().changed.connect(_on_collection_changed)
+
+
+func _exit_tree() -> void:
+	if CardCollection.events().changed.is_connected(_on_collection_changed):
+		CardCollection.events().changed.disconnect(_on_collection_changed)
+
+
+## The collection changed: the cells follow on the next frame (a purchase made here animates its own cell first).
+func _on_collection_changed() -> void:
+	if not is_inside_tree() or _ownership_queued:
+		return
+	_ownership_queued = true
+	_sync_ownership.call_deferred()
+
+
+var _ownership_queued := false
+
+
+func _sync_ownership() -> void:
+	_ownership_queued = false
+	if not is_inside_tree():
+		return
+	if pips_mode == "owned":
+		for id in _cells:
+			sync_owned(int(id))
+	ownership_changed.emit()
 
 
 ## Builds the filter row and one cell per catalogue card (once; filters only park cells).
@@ -637,6 +672,31 @@ func footer(id: int) -> Control:
 ## The pips line under card `id` (null without pips_mode).
 func pips(id: int) -> CardPips:
 	return _cells[id].get("pips") if _cells.has(id) else null
+
+
+## The footer line (label and buy chip) under card `id` (null without pips_mode).
+func own_foot(id: int) -> CardOwnFoot:
+	return _cells[id].get("own") if _cells.has(id) else null
+
+
+## Card `id`'s cell as owned now ("owned" pips: the Collection): the lock and the count line. The deck builder
+## keeps its own cells ("deck" pips: DeckBuilder._update_cell).
+func sync_owned(id: int, animate: bool = false) -> void:
+	var foot := own_foot(id)
+	if foot == null or pips_mode != "owned":
+		return
+	var w := cell_widget(id)
+	if is_transform_only(id):
+		foot.pips.set_form()
+		foot.set_state(false, false, false)
+		return
+	var free := CardCollection.is_free(id)
+	if free:
+		foot.pips.set_free()
+	else:
+		foot.pips.set_owned(CardCollection.owned_count(id))
+	foot.set_state(OwnershipUi.is_locked(id), false, not free and CardDB.is_collectible(id))
+	OwnershipUi.set_locked(w, OwnershipUi.is_locked(id), animate)
 
 
 ## Shows or hides a soft gold glow behind card `id` (an owner's mark, e.g. "in the deck").
@@ -1177,6 +1237,7 @@ func _make_cell(d: Dictionary) -> Control:
 		mark_disabled(w)
 	var foot: Control = null
 	var pp: CardPips = null
+	var own: CardOwnFoot = null
 	if footer_h > 0:
 		foot = Control.new()
 		foot.name = "Footer"
@@ -1184,19 +1245,31 @@ func _make_cell(d: Dictionary) -> Control:
 		c.footer = foot
 		c.add_child(foot)
 		if pips_mode != "":
-			pp = CardPips.new()
-			pp.name = "Pips"
-			pp.dots = false   # owner D1 (6 Dec 2026): "3 owned" alone, no diamonds
-			pp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			foot.add_child(pp)
+			own = CardOwnFoot.new()
+			own.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			own.buy_pressed.connect(func(): buy_requested.emit(id))
+			foot.add_child(own)
+			pp = own.pips
+			# The chip eases in while the pointer is anywhere on the cell (the card, the gap, the line itself).
+			c.mouse_entered.connect(func(): own.set_hover(true))
+			c.mouse_exited.connect(func(): own.set_hover(false))
+			var free := CardCollection.is_free(id)
 			if is_transform_only(id):
 				pp.set_form()
+				own.set_state(false, false, false)
 			elif pips_mode == "deck":
-				pp.set_in_deck(0, PlayerProfile.owned_count(id))
+				pp.set_in_deck(0, CardCollection.owned_count(id), free)
+				own.set_state(OwnershipUi.is_locked(id), false, not free and CardDB.is_collectible(id))
+			elif free:
+				pp.set_free()
+				own.set_state(false, false, false)
 			else:
-				pp.set_owned(PlayerProfile.owned_count(id))
+				pp.set_owned(CardCollection.owned_count(id))
+				own.set_state(OwnershipUi.is_locked(id), false, CardDB.is_collectible(id))
+			if OwnershipUi.is_locked(id):
+				OwnershipUi.set_locked(w, true)
 	c.set_card_size(Vector2(CARD_W, CARD_H) if fit_columns <= 0 else grid.card_size())
-	_cells[id] = {"cell": c, "widget": w, "glow": glow, "footer": foot, "pips": pp}
+	_cells[id] = {"cell": c, "widget": w, "glow": glow, "footer": foot, "pips": pp, "own": own}
 	return c
 
 
@@ -1323,8 +1396,13 @@ class GridCell extends Control:
 			footer.position = Vector2(0, pad + cs.y + 4.0)
 			footer.size = Vector2(cs.x + pad * 2.0, footer_h - 4.0)
 			var pp := footer.get_node_or_null("Pips") as CardPips
+			if pp == null:
+				pp = footer.get_node_or_null("OwnFoot/Pips") as CardPips
 			if pp != null:
 				pp.font_px = 14 if cs.x >= 240.0 else CardPips.FONT_PX
+			var own := footer.get_node_or_null("OwnFoot") as CardOwnFoot
+			if own != null:
+				own.relayout()
 
 	## The card size the cell holds.
 	func card_size() -> Vector2:

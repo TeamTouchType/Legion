@@ -43,8 +43,7 @@ const PILE_POPUP := 103
 const MODAL_PICKER := 104
 ## The network pause veil: over the series modal (it used to hide the veil between duels), under the menu.
 const PAUSE := 105
-## The in-game menu, settings, chat and spectator list (the tutorial plate and the hot-seat privacy
-## backdrop sit just under it).
+## The in-game menu, settings, chat and spectator list (the tutorial plate sits just under it).
 const GAME_MENU := 109
 ## The post-game gem screen (PostGameScreen, batch 4 of 9 Dec 2026): a full-window page over the finished game and
 ## its series result, the in-game menu and chat; its Settings (a cog section, CONFIRM_DIALOG) opens over it.

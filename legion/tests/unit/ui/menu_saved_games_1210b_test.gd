@@ -21,6 +21,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	NetSession.lan_enabled = false
 	_wipe()
 	SeriesStore.DIR = _saved_dir
 	PlayerProfile.path_override = ""
@@ -184,8 +185,8 @@ func test_series_store_keeps_one_save_per_kind() -> void:
 	var first := _save_series("bot", "2026-12-10T08:00:00")
 	var online := _save_series("steam", "2026-12-10T08:30:00", ["Ana", "Mira"])
 	# Act
-	var second := _save_series("local", "2026-12-10T09:00:00", ["Ana", "Ben"])
-	# Assert: the new local series replaced the bot one; the online series stays
+	var second := _save_series("bot", "2026-12-10T09:00:00", ["Ana", "Bot"])
+	# Assert: the new bot series replaced the older one; the online series stays
 	var ids := SeriesStore.list().map(func(sv): return String(sv["id"]))
 	assert_array(ids).contains_exactly_in_any_order([second, online])
 	assert_bool(ids.has(first)).is_false()
@@ -429,3 +430,41 @@ func test_a_new_series_asks_before_replacing_a_saved_one() -> void:
 	mm._start_or_replace(SavedGames.KIND_ONLINE, func(): started[0] += 1)
 	# Assert 2
 	assert_int(started[0]).is_equal(1)
+
+
+# ---------------------------------------------------------------- hot-seat and LAN gone (owner, 10 Dec 2026)
+
+func test_a_hot_seat_save_of_an_older_build_is_deleted_when_the_saves_are_listed() -> void:
+	# Arrange: a bot series, and a copy of it the way an older build wrote a hot-seat series (mode "local")
+	var bot := _save_series("bot", "2026-12-10T08:00:00")
+	var hot_id := "hotseat_save"
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s.json" % [SAVES, bot]))
+	d["save_id"] = hot_id
+	d["cfg"]["mode"] = "local"
+	d["saved_at"] = "2026-12-10T09:00:00"
+	var path := "%s/%s.json" % [SAVES, hot_id]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	assert_bool(FileAccess.file_exists(path)).is_true()
+	# Act
+	var games := SavedGames.entries()
+	# Assert: it is not offered, cannot be loaded and its file is gone; the bot series is untouched
+	assert_array(games.map(func(e): return String(e["id"]))).is_equal([bot])
+	assert_bool(FileAccess.file_exists(path)).is_false()
+	assert_object(SeriesStore.load_series(hot_id)).is_null()
+
+
+func test_a_lan_save_is_hidden_while_lan_is_switched_off_and_kept_on_disk() -> void:
+	# Arrange
+	var lan := _save_series("lan", "2026-12-10T09:00:00", ["Ana", "Mira"])
+	var bot := _save_series("bot", "2026-12-10T08:00:00")
+	assert_bool(NetSession.lan_enabled).is_false()
+	# Act / Assert: hidden, the file stays
+	assert_array(SavedGames.entries().map(func(e): return String(e["id"]))).is_equal([bot])
+	assert_bool(FileAccess.file_exists("%s/%s.json" % [SAVES, lan])).is_true()
+	# Act / Assert: back when LAN is switched on
+	NetSession.lan_enabled = true
+	var ids := SavedGames.entries().map(func(e): return String(e["id"]))
+	NetSession.lan_enabled = false
+	assert_array(ids).contains_exactly_in_any_order([lan, bot])

@@ -334,14 +334,18 @@ func test_rewards_record_offers_picks_and_deck_after() -> void:
 	assert_int(total).is_equal(s.decks[0].size())
 
 
-func test_hot_seat_seats_have_distinct_participants() -> void:
+func test_a_campaign_series_reports_the_profile_against_a_bot() -> void:
+	# The campaign runs here against bots and reports as the schema's "local" mode (hot-seat, which once shared that
+	# label with a "guest" second seat, was removed on 10 Dec 2026).
 	var c := _collector()
-	var s := _series(c, "local")
+	var s := _series(c, "campaign")
 	_start_starter_game(s)
-	var parts: Array = _game_item(s)["body"]["participants"]
+	var item := _game_item(s)
+	assert_str(String(item["mode"])).is_equal("local")
+	var parts: Array = item["body"]["participants"]
 	assert_str(String(parts[0]["participant_id"])).is_equal("pp_test")
-	assert_str(String(parts[1]["link"])).is_equal("guest")
-	assert_str(String(parts[1]["participant_id"])).is_not_equal("pp_test")
+	assert_str(String(parts[1]["kind"])).is_equal("bot")
+	assert_str(String(parts[1]["link"])).is_equal("bot")
 
 
 func test_bot_look_ahead_copies_report_nothing() -> void:

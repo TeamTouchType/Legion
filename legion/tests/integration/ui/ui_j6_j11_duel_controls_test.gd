@@ -154,11 +154,6 @@ func test_the_hand_keeps_clear_of_the_controls() -> void:
 		assert_float(r.end.x).is_less_equal(gs.play_area.end.x + 0.5)
 
 
-func test_hot_seat_keeps_one_choice_per_seat() -> void:
-	assert_str(DuelControls.pref_key(true, 0)).is_not_equal(DuelControls.pref_key(true, 1))
-	assert_str(DuelControls.pref_key(false, 1)).is_equal(DuelControls.PREF_KEY)
-
-
 func test_sacrifice_button_stays_latched_in_the_mode_and_a_second_click_ends_it() -> void:
 	_field_unit()
 	TB.unit(m, me, TB.FIRE, 1)

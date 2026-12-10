@@ -95,3 +95,27 @@ func test_main_menu_history_choice_asks_for_the_page() -> void:
 	m.history_requested.connect(func(): asked[0] = true)
 	m.profile_choice("history")
 	assert_bool(asked[0]).is_true()
+
+
+func test_records_merged_in_from_the_cloud_appear_while_the_page_is_open() -> void:
+	# HistorySync may merge another computer's records in while the page is open: the list and the lifetime box follow
+	# the stored history, and the record the player was looking at stays selected.
+	var old := RunHistory.PATH
+	RunHistory.PATH = "user://test_run_history_ui_live.json"
+	RunHistory.clear()
+	var sample: Array = HistoryFixtures.sample()
+	RunHistory.add(sample[0])
+	var hs := _screen([])
+	assert_int(hs.rows.size()).is_equal(1)
+	var cloud := RunHistory.empty()
+	cloud["runs"] = sample.slice(1)
+	RunHistory.replace(RunHistory.merge(RunHistory.load_data(), RunHistory.sanitize(cloud)))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(hs.rows.size()).is_equal(sample.size())
+	assert_str(String(hs.rows[hs.selected].record["id"])).is_equal(String(sample[0]["id"]))
+	assert_str(hs.lifetime_values[0].text).is_equal(str(sample.size()))
+	assert_bool(hs.lifetime_box.visible).is_true()
+	RunHistory.clear()
+	RunHistory.PATH = old
+	RunHistory.forget()

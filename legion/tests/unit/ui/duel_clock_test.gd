@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## The duel HUD clock (C2): game and turn time counting up with an injected clock, turn changes,
-## network pauses, the frozen final time, hot-seat seat switches sharing one clock, and the
+## network pauses, the frozen final time, a rebuilt screen sharing one clock, and the
 ## plaque's texts.
 
 var now: Array = [10_000]
@@ -88,7 +88,7 @@ func test_the_clock_freezes_when_the_game_is_won() -> void:
 	assert_bool(c.stopped()).is_true()
 
 
-func test_hot_seat_screens_share_the_clock_and_a_new_game_starts_at_zero() -> void:
+func test_rebuilt_screens_share_the_clock_and_a_new_game_starts_at_zero() -> void:
 	var a := _at(_view(1))
 	now[0] += 20_000
 	var b := _at(_view(1))

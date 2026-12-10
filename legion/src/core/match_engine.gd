@@ -52,6 +52,10 @@ func setup(decks: Array, first_player: int, seed_value: int, cfg: Dictionary = {
 		if cfg.has("names"):
 			players[p]["name"] = cfg["names"][p]
 		var ups: Array = _deck_upgrades_cfg(cfg, p)
+		# Card collection (10 Dec 2026): seat p's card looks (finish / alt art / border) by card id, cfg "looks".
+		var looks: Dictionary = (cfg["looks"][p] if cfg.get("looks") is Array and p < (cfg["looks"] as Array).size()
+			and cfg["looks"][p] is Dictionary else {})
+		var nth := {}
 		# L23: a transformation-only form never starts a game as its own card (an older saved deck or
 		# series may list one): it is its base card, which can transform into it.
 		# 2026-11-10: a disabled card (CardDB.DISABLED) is left out: the deck plays without it.
@@ -63,6 +67,11 @@ func setup(decks: Array, first_player: int, seed_value: int, cfg: Dictionary = {
 				continue
 			var uid := _create_instance(id, p)
 			cards[uid]["upgrades"] = CardUpgrades.normalise(id, ups[i] if i < ups.size() else [])
+			if not looks.is_empty():
+				var look := CardCollection.look_of(looks, id, int(nth.get(id, 0)))
+				nth[id] = int(nth.get(id, 0)) + 1
+				if not look.is_empty():
+					cards[uid]["look"] = look
 			if CardDB.is_extra_category(CardDB.get_def(id)["category"]):
 				cards[uid]["zone"] = "extra"
 				players[p]["extra"].append(uid)
@@ -583,6 +592,12 @@ func validate(p: int, cmd: Dictionary) -> String:
 				# Domain Tesseract - Race, Beast line: "Both players cannot activate Unit Effects." (A Transform is a Summon.)
 				var why_db := domain_lock_reason(p, "unit_effects")
 				if why_db != "": return why_db
+			elif inst["zone"] == "power":
+				# Domain Tesseract - Race, Dragon line: "Both players cannot activate Powers." Owner, 10 Dec 2026: "anything
+				# that says it stops 'activating powers' that includes setting them to the field AND their effect" (a card
+				# that stops "activating a Power Effect" only stops the effect).
+				var why_dpa := domain_lock_reason(p, "powers")
+				if why_dpa != "": return why_dpa
 			return _ability_check(p, uid, idx, abs[idx])
 		"stance":
 			if inst["ctl"] != p or inst["zone"] != "unit": return "Not your unit."

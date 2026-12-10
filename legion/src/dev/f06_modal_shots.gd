@@ -4,7 +4,7 @@ extends SceneTree
 ## With a second size, the window is resized at the end and the rewards modal, the in-game menu,
 ## a confirmation and the inspector are shot again at that size (prefix "big_").
 ## Opens each modal and popover in turn (menu settings, lobby list, deck select, in-game menu,
-## settings, confirm, inspector, pile browser, pause veil, privacy screen, rewards) and saves a
+## settings, confirm, inspector, pile browser, pause veil, rewards) and saves a
 ## screenshot of each. Quits itself (and after a 200 s safety limit).
 
 var out_dir: String = ""
@@ -94,8 +94,7 @@ func run() -> void:
 	await _frames(2)
 	# A local series: deck select.
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(10)
 	host = main.local_host
 	gs = main.screen
@@ -104,7 +103,6 @@ func run() -> void:
 	host.handle(1, {"t": "pick_starter", "index": 3})
 	await _frames(6)
 	var me: int = host.series.game.active
-	main._shown_seat = me
 	gs.attach(host.seats[me])
 	await create_timer(3.0).timeout
 	await _shot("05_board_prompt")
@@ -140,12 +138,6 @@ func run() -> void:
 	await _shot("11_pause_veil")
 	gs.view["net"] = real_net
 	gs.overlays.render_pause()
-	# Hot-seat privacy screen.
-	main._sessions.show_privacy(1 - me)
-	await _shot("12_privacy")
-	if main._sessions.privacy_overlay != null:
-		main._sessions.privacy_overlay.queue_free()
-		main._sessions.privacy_overlay = null
 	await _frames(2)
 	# Rewards after a concession.
 	host.handle(me, {"t": "concede"})

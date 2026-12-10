@@ -128,10 +128,10 @@ func test_mm2_the_collection_screens_bar_has_the_cog() -> void:
 	var bar := CollectionUi.frame(host, CollectionUi.TAB_DECKS)
 	assert_object(bar.cog).is_not_null()
 	for id in ["settings", "customisation", "stats", "credits"]:
-		var p: Control = MenuCog.build_section(id, SessionOptions.new(), host)
+		var p: Control = MenuCog.build_section(id, host)
 		assert_object(p).override_failure_message(id).is_not_null()
 		p.free()
-	assert_object(MenuCog.build_section("nope", SessionOptions.new(), host)).is_null()
+	assert_object(MenuCog.build_section("nope", host)).is_null()
 
 
 # ---------------------------------------------------------------- MM3

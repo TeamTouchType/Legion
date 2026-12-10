@@ -9,7 +9,7 @@ extends RefCounted
 ## AP curve buckets: 0, 1, 2, 3, 4+.
 const CURVE_N := 5
 ## Mode names of a recorded duel.
-const MODE_NAMES := {"bot": "Bot", "local": "Hot-seat", "lan": "LAN", "steam": "Online"}
+const MODE_NAMES := {"bot": "Bot", "lan": "LAN", "steam": "Online"}
 
 
 ## {main, extra} copies.
@@ -224,7 +224,7 @@ static func by_deck(data: Dictionary = {}) -> Dictionary:
 	for x in duels:
 		var nm := String(x.get("deck", ""))
 		# G1 (owner, 7 Dec 2026): games against the bot count in no record (older stored ones are kept).
-		if nm == "" or String(x.get("mode", "")) == "bot":
+		if nm == "" or String(x.get("mode", "")) in PlayerStats.IGNORED_MODES:
 			continue
 		if not out.has(nm):
 			out[nm] = {"w": 0, "l": 0, "last": 0, "recent": []}

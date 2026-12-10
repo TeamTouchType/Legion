@@ -14,6 +14,9 @@ extends Control
 ## deck builder. A structure deck is read only: Copy opens a copy in the builder. Every deck operation of
 ## the old builder lives here or in the builder: new, open, rename, copy, delete.
 ## Emits `closed` (Back), `collection_requested` (COLLECTION tab) and `open_requested` (the builder).
+## Owner, 10 Dec 2026 (evening; card collection): a saved deck holding cards not owned often enough is incomplete: its
+## tile wears the INCOMPLETE badge and "N missing", and the panel lists the missing cards (MissingStrip) with a buy
+## chip each and Buy missing for the lot (buy_missing / buy_one), then the deck is complete again in place.
 
 ## Back crumb.
 signal closed
@@ -130,6 +133,8 @@ func _ready() -> void:
 	panel.new_pressed.connect(func(): _open("", [], "new"))
 	panel.rename_handler = func(n: String) -> bool: return rename_selected(n)
 	panel.description_committed.connect(func(n: String, t: String): set_description(n, t))
+	panel.missing.buy_pressed.connect(func(): buy_missing())
+	panel.missing.buy_one.connect(func(id: int): buy_one(id))
 	row.add_child(panel)
 	refresh()
 	if _focus_next != "":
@@ -183,7 +188,8 @@ func my_decks() -> Array:
 	for i in all.size():
 		var d: Dictionary = all[i]
 		out.append({"name": String(d["name"]), "cards": d["cards"], "description": String(d.get("description", "")),
-			"created": int(d.get("created", 0)), "structure": false, "theme": "", "index": i})
+			"created": int(d.get("created", 0)), "structure": false, "theme": "", "index": i,
+			"variants": d.get("variants", {})})
 	return out
 
 
@@ -410,7 +416,7 @@ func copy_selected() -> void:
 		open_selected()
 		return
 	var n := free_name(String(selected["name"]) + " (copy)")
-	DeckStore.save_deck(n, selected["cards"], String(selected.get("description", "")))
+	DeckStore.save_deck(n, selected["cards"], String(selected.get("description", "")), 0, selected.get("variants", {}))
 	Sfx.play("confirm")
 	refresh()
 	for d in shown_decks():
@@ -472,6 +478,51 @@ func ask_delete() -> void:
 		_overlay.queue_free()
 	_overlay = ConfirmDialog.open(self, "Delete deck", "Delete \"%s\"? This cannot be undone." % n, "Delete",
 		func(): delete_deck(n), "Cancel", "Decks", "danger")
+
+
+## Buys every copy the selected saved deck lacks (the panel's Buy missing), while the gems last; the tiles and the
+## panel follow. Returns the copies bought (0: refused, the button shakes).
+func buy_missing() -> int:
+	if selected.is_empty() or bool(selected["structure"]):
+		return 0
+	var before := GemBank.total()
+	var bought := 0
+	for p in DeckStore.deck_problems(selected["cards"]):
+		for i in int(p["need"]) - int(p["have"]):
+			if CardCollection.buy_copy(int(p["id"])).is_empty():
+				break
+			bought += 1
+	_after_buy(bought, before, panel.missing.buy_button)
+	return bought
+
+
+## Buys one copy of card `id` (its chip in the panel's missing list). Returns true when bought.
+func buy_one(id: int) -> bool:
+	var before := GemBank.total()
+	var ok := not CardCollection.buy_copy(id).is_empty()
+	var row := panel.missing.list.get_node_or_null("Row%d" % id)
+	_after_buy(1 if ok else 0, before, row.get_node_or_null("BuyChip") if row != null else null)
+	return ok
+
+
+## After a purchase from the panel: the sound, the gem count rolling down, the gems flying to the deck, then the
+## tiles and the panel as they are now. Nothing bought: the deny sound and a shake of `src`.
+func _after_buy(bought: int, before: int, src: Control) -> void:
+	if bought <= 0:
+		Sfx.play("deny")
+		OwnershipUi.shake(src)
+		return
+	Sfx.play(OwnershipUi.BUY_SFX)
+	var counter := OwnershipUi.gem_counter(self)
+	if counter != null and counter.has_method("count_from"):
+		counter.call("count_from", before)
+	var t := tile(String(selected["name"]))
+	if t != null:
+		OwnershipUi.fly_gems(self, t)
+	refresh()
+	var nt := tile(String(selected.get("name", "")))
+	if nt != null:
+		nt.pulse()
 
 
 ## Deletes saved deck `n` at once (the confirmation's action).
@@ -643,6 +694,8 @@ class DeckPanel extends GiltPanel:
 	var edit_button: GiltButton
 	var copy_button: GiltButton
 	var delete_button: GiltButton
+	## The cards an incomplete saved deck lacks, with their buy chips and Buy missing (hidden when complete).
+	var missing: MissingStrip
 
 	func _init() -> void:
 		super._init(Vector4(24, 26, 24, 22))
@@ -682,6 +735,8 @@ class DeckPanel extends GiltPanel:
 				description_committed.emit(String(deck["name"]), t)
 			return true
 		_body.add_child(_desc_edit)
+		missing = MissingStrip.new(true)
+		_body.add_child(missing)
 		_body.add_child(_spacer("FanGap", 0, FAN_SHARE))
 		_fan = Control.new()
 		_fan.name = "KeyCards"
@@ -770,6 +825,9 @@ class DeckPanel extends GiltPanel:
 		if games > 0:
 			_boxes.add_child(Box.new("Record", "%d – %d" % [int(st["w"]), int(st["l"])]))
 		_charts.set_cards(cards)
+		missing.show_problems([] if structure else DeckStore.deck_problems(cards))
+		# An incomplete deck shows what it lacks where its composition was (the panel keeps its height).
+		_charts.visible = not missing.visible
 		edit_button.text = "Copy deck" if structure else "Edit deck"
 		copy_button.visible = not structure
 		delete_button.visible = not structure

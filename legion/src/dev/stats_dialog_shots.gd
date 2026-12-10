@@ -43,7 +43,7 @@ func _seed() -> void:
 			var id: int = ids[rng.randi_range(20, 80)]
 			cards[str(id)] = int(cards.get(str(id), 0)) + 1
 		var plays := {str(ids[33]): rng.randi_range(1, 4), str(ids[rng.randi_range(20, 80)]): 1}
-		PlayerStats.record_duel({"mode": ["steam", "steam", "bot", "lan", "local"][i % 5],
+		PlayerStats.record_duel({"mode": ["steam", "steam", "bot", "lan", "campaign"][i % 5],
 			"won": null if i % 5 == 4 else rng.randf() < 0.6, "turns": rng.randi_range(4, 19),
 			"ms": rng.randi_range(240000, 900000), "deck": ["Deck 3 - Spirit Bomb", "Ashen Host", "Draft deck"][i % 3],
 			"cards": cards, "plays": plays, "summons": rng.randi_range(2, 7), "spells": rng.randi_range(0, 4),

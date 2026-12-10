@@ -19,10 +19,10 @@ func after_test() -> void:
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
 
 
-## A hot-seat series at the rewards stage after game 1, its first Unit copy holding Vitality; returns [series, index].
+## A series at the rewards stage after game 1, its first Unit copy holding Vitality; returns [series, index].
 func _series_with_upgraded_unit() -> Array:
 	var s := Series.new()
-	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"]})
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(0, {"t": "concede"})

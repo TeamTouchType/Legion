@@ -2,7 +2,7 @@ extends "res://src/dev/f02_driver.gd"
 ## Development-only windowed evidence for owner feedback of 18 Nov 2026, items B1-B9
 ## (design/owner-feedback-2026-11-18.md). Launched with
 ##   godot --path legion -- --pbatchb-shots=<absolute dir>
-## A hot-seat draft series: seat 1 is still drafting (the right pane lists its picks) when its confirm
+## A two-seat draft series: seat 1 is still drafting (the right pane lists its picks) when its confirm
 ## starts the game, and the pane must turn into card details (B3). Then, on a staged board: the Spent
 ## pile list with a row's coloured tooltip (B1), the hover preview with nothing selected and a selected
 ## card that stays while another is hovered (B4), an empty zone click that deselects (B5), the Chat and
@@ -23,7 +23,6 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	await _frames(5)
-	main._privacy = false
 	await _draft_to_game()
 	await _board()
 	await _menus()
@@ -33,7 +32,7 @@ func run(main_node: Node, dir: String) -> void:
 # ---------------------------------------------------------------- B3
 
 func _draft_to_game() -> void:
-	main._start_local({"seed": 4242, "best_of": 1, "deck_mode": "draft", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 1, "deck_mode": "draft", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen
@@ -67,7 +66,7 @@ func _draft_to_game() -> void:
 # ---------------------------------------------------------------- B1 B2 B4 B5 B6
 
 func _board() -> void:
-	main._start_local({"seed": 4242, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 7})

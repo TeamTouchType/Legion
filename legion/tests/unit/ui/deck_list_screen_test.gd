@@ -127,13 +127,13 @@ func test_record_and_games_come_from_the_duels_by_deck_name() -> void:
 	var data := {"duels": [
 		{"deck": "Alpha", "won": true, "mode": "steam", "turns": 9, "t": 100},
 		{"deck": "Alpha", "won": false, "mode": "lan", "turns": 7, "t": 300},
-		{"deck": "Alpha", "won": null, "mode": "local", "turns": 5, "t": 200},
+		{"deck": "Alpha", "won": null, "mode": "local", "turns": 5, "t": 200},   # a hot-seat row of an older build: not counted
 		{"deck": "Other", "won": true, "mode": "bot", "turns": 3, "t": 50}]}
 	var st := DeckFacts.by_deck(data)
 	assert_int(int(st["Alpha"]["w"])).is_equal(1)
 	assert_int(int(st["Alpha"]["l"])).is_equal(1)
 	assert_int(int(st["Alpha"]["last"])).is_equal(300)
-	assert_array((st["Alpha"]["recent"] as Array).map(func(g): return int(g["t"]))).is_equal([300, 200, 100])
+	assert_array((st["Alpha"]["recent"] as Array).map(func(g): return int(g["t"]))).is_equal([300, 100])
 
 
 # ---------------------------------------------------------------- owner feedback 6 Dec 2026

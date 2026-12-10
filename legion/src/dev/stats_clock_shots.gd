@@ -49,7 +49,7 @@ func _seed() -> void:
 			var id: int = ids[rng.randi_range(20, 80)]
 			cards[str(id)] = int(cards.get(str(id), 0)) + 1
 		var tn := rng.randi_range(3, 9)
-		PlayerStats.record_duel({"mode": ["steam", "steam", "bot", "lan", "local"][i % 5],
+		PlayerStats.record_duel({"mode": ["steam", "steam", "bot", "lan", "campaign"][i % 5],
 			"won": null if i % 5 == 4 else rng.randf() < 0.6, "turns": tn * 2,
 			"ms": rng.randi_range(240000, 900000), "tms": tn * rng.randi_range(25000, 70000), "tn": tn,
 			"deck": ["Moving Ocean", "Rotmaw's Doom", "Draft deck"][i % 3],
@@ -101,9 +101,8 @@ func run() -> void:
 	_check("List refreshes after a merge", texts.has(str(int(before) + 1)))
 	d.close()
 	await create_timer(0.3).timeout
-	# ---- Duel clock in the turn panel (hot-seat starter duel).
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	# ---- Duel clock in the turn panel (two-seat starter duel).
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	for i in 8:
 		await process_frame
 	var host: LocalHost = main.local_host

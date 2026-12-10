@@ -2,7 +2,7 @@ extends "res://src/dev/f02_driver.gd"
 ## Development-only windowed evidence for rewards v2, card upgrades and the draft bonus card (owner,
 ## 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md). Launched with
 ##   godot --path legion -- --rewardsv2-shots=<absolute dir>
-## A hot-seat draft best-of-3 through the real main scene: the draft-complete pane with the bonus
+## A two-seat draft best-of-3 through the real main scene: the draft-complete pane with the bonus
 ## card slot, its choice and the bonus taken; the stamps on a card gallery (every size, active and
 ## used) and in the hand; then the rewards screen with every reward's pane, the upgrade roll, the
 ## out-of-reach rewards, the deck popup with stamps and the finished wait, at 1600x900 and 1280x720.
@@ -25,8 +25,7 @@ func run(main_node: Node, dir: String) -> void:
 	await _frames(5)
 	main._clear_screens()
 	await _wait(0.4)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 5, "deck_mode": "draft", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 5, "deck_mode": "draft", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen

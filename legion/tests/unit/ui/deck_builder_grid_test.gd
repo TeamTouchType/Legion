@@ -14,10 +14,14 @@ func before_test() -> void:
 	_had_file = FileAccess.file_exists(DeckStore.PATH)
 	_backup = FileAccess.get_file_as_string(DeckStore.PATH) if _had_file else ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DeckStore.PATH))
+	# Card collection (10 Dec 2026): a custom deck holds only copies owned; these tests own three of every card.
+	CollectionFx.begin()
+	CollectionFx.own_every(3)
 
 
 func after_test() -> void:
 	CardInspector.close_all()
+	CollectionFx.end()
 	if _had_file:
 		var f := FileAccess.open(DeckStore.PATH, FileAccess.WRITE)
 		f.store_string(_backup)
@@ -299,7 +303,8 @@ func test_main_and_extra_sections_and_catalogue_mark() -> void:
 	assert_bool(db._sections["extra"]["box"].visible).is_true()
 	assert_str((db._sections["extra"]["value"] as Label).text).is_equal("3")
 	assert_int(db.browser.pips(extra).lit).is_equal(3)
-	assert_str(db.cell_count_text(extra)).is_equal("3 in deck")
+	# Card collection (10 Dec 2026): copies in the deck of the copies owned (three each here).
+	assert_str(db.cell_count_text(extra)).is_equal("3/3 in deck")
 	assert_object(db.deck_widget(extra).get_parent()).is_equal(db._sections["extra"]["list"])
 
 
@@ -333,9 +338,11 @@ func test_catalogue_sorted_uses_index_not_id() -> void:
 
 ## F16: Add becomes unavailable at 99 combined or 15 Extra; nothing goes past the caps.
 func test_caps_block_add_through_availability() -> void:
-	var db := _builder()
 	var main := _first(false)
 	var extra := _first(true)
+	CollectionFx.own([extra], 20)   # enough copies that the caps, not the copies owned, stop the adds
+	CollectionFx.own([main], 100)
+	var db := _builder()
 	assert_int(db.add_card(extra, 20)).is_equal(15)
 	db.show_preview(extra)
 	assert_bool(db.can_add_shown()).is_false()

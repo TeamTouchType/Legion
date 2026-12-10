@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --path . -s res://src/dev/l_menus_shots.gd -- <abs out dir> [WxH] [--steps=a,b,..]
 ##       [--table=<id>] [--prefix=<name>] --no-steam
 ## Steps (default: all but board): menu, options, popup, tooltip, builder, tutorial, gallery, board.
-## `board` stages a hot-seat game through the real launcher on table `--table` (saved first through
+## `board` stages a two-seat game through the real launcher on table `--table` (saved first through
 ## Customisation, so the game reads it like a player's choice). Saves JPG q88 (at most 1600 px wide)
 ## and prints PASS / FAIL lines; quits with the number of failures.
 ## Scripted runs use the TEST stores (decks, saves, the "has played" flag and the customisation file).
@@ -365,15 +365,14 @@ func _tutorial() -> void:
 	await _wait(1.0)
 
 
-## A hot-seat game on table `table_id` (saved through Customisation first when it exists).
+## A two-seat game on table `table_id` (saved through Customisation first when it exists).
 func _board() -> void:
 	if table_id != "":
 		_check("customisation uses the TEST path", Customisation.settings_path() == Customisation.TEST_PATH, Customisation.settings_path())
 		Customisation.set_table(table_id)
 		_check("table saved", Customisation.table_id() == table_id, Customisation.table_id())
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(0.6)
 	var host: LocalHost = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

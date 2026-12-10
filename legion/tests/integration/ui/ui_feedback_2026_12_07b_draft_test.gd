@@ -24,11 +24,11 @@ func after_test() -> void:
 
 func _new_series() -> Series:
 	var s := Series.new()
-	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"]})
 	return s
 
 
-## A hot-seat series at the rewards stage after game 1 (seat 1 won).
+## A series at the rewards stage after game 1 (seat 1 won).
 func _series_at_rewards() -> Series:
 	var s := _new_series()
 	s.submit(0, {"t": "pick_starter", "index": 0})

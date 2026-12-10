@@ -29,12 +29,6 @@ const MAX_BATCH_TIME := 3.0
 const TRANSIENT_HOLD := 0.55
 ## Owner (7 Dec): the flourish that follows a Power's card_play.
 const POWER_CUE := "power_play"
-## K4: a batch with a strike or a Spell/Trap spotlight holds a hot-seat hand-over (GameScreen.fx_hold_until,
-## SessionLauncher._check_hotseat) until its last effect has started plus this many seconds (before
-## UIStyle.dur scaling). After a Trap prompt the strike plays just as the screen would go back to the
-## attacker; without the hold the hand-over cut it (and the Trap's spotlight) at once.
-const HANDOVER_TAIL := 0.6
-const HANDOVER_TAGS := ["attack", "direct", "lethal", "spotlight"]
 ## L8: the status events FxStatus shows (applied, stopped by a ward, paying out, wearing off).
 const STATUS_FX := ["status", "status_blocked", "status_tick", "status_expire"]
 
@@ -618,22 +612,6 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 	for s in last_plan:
 		plan_end = maxf(plan_end, float(s["t"]))
 	_stall_at = Time.get_ticks_msec() + int((plan_end / speed + SPOT_HOLD * 2.0 + STALL_GRACE) * 1000.0)
-	_hold_handover()
-
-
-## K4: holds a hot-seat hand-over while this batch's strike or spotlight plays (see HANDOVER_TAIL).
-func _hold_handover() -> void:
-	if screen == null:
-		return
-	var keep := false
-	var end := 0.0
-	for s in last_plan:
-		var tag := String(s["tag"])
-		keep = keep or tag in HANDOVER_TAGS
-		var length := SPOT_HOLD if tag == "spotlight" else 0.0
-		end = maxf(end, float(s["t"]) + (length + HANDOVER_TAIL) * UIStyle.dur(1.0))
-	if keep:
-		screen.fx_hold_until = maxi(screen.fx_hold_until, Time.get_ticks_msec() + int(end * 1000.0))
 
 
 ## The strike call for a killing blow `lethal` (mode "direct" or "unit").

@@ -13,6 +13,9 @@ rules_version = '2';
 //   player_stats/{hash}               the player's own statistics, readable and writable only by a
 //                                     uid whose link names `hash`; strict fields, bounded body,
 //                                     revision +1 on every update; never listed or deleted.
+//   player_history/{hash}             the player's game history (10 Dec 2026 b), the same rules as
+//                                     player_stats: a document of its own so that builds which do
+//                                     not know it can never overwrite it.
 //   player_profiles/{uid}             cloud profiles (9 Dec 2026, docs/cloud-profiles.md): the
 //   dev_player_profiles/{uid}         player's chosen name, icon and saved decks, one document per
 //   test_player_profiles/{uid}        anonymous uid; get / create / update only by that uid, strict
@@ -137,6 +140,18 @@ service cloud.firestore {
       allow list, delete: if false;
     }
 
+    // ---- cloud game history (owner, 10 Dec 2026 b; docs/telemetry/README.md "Cloud game history")
+    // The History screen's records, keyed and claimed exactly like the statistics (same link, same
+    // document shape: validStats), in a sibling collection so a statistics write never replaces it.
+    match /player_history/{hash} {
+      allow get: if anonymous() && steamHash(hash) && linkedTo(hash);
+      allow create: if anonymous() && steamHash(hash) && linkedAfter(hash)
+        && validStats(hash) && request.resource.data.rev == 1;
+      allow update: if anonymous() && steamHash(hash) && linkedAfter(hash)
+        && validStats(hash) && request.resource.data.rev == resource.data.rev + 1;
+      allow list, delete: if false;
+    }
+
     // ---- cloud profiles (9 Dec 2026, docs/cloud-profiles.md)
     // The whole document is replaced on every write (no partial updates), so create and update
     // validate the same complete shape. display_name is the player's chosen name ('' = the default;
@@ -149,8 +164,11 @@ service cloud.firestore {
 
     // Optional fields: a document may carry them or not (older clients never write them, and their documents
     // stay valid). gems (9 Dec 2026, batch 4): the player's gem total, a whole number from 0 to 1e9.
+    // Card collection (10 Dec 2026, design/card-collection.md): gems_spent, the gems spent so far (0 to 1e9), and
+    // collection / collection_enc, the owned card copies and card mastery as JSON or base64 gzip JSON (both or
+    // neither; at most 300000 characters, so with the decks the document stays far below Firestore's 1 MiB).
     function profileOptional() {
-      return ['gems'];
+      return ['gems', 'gems_spent', 'collection_enc', 'collection'];
     }
 
     function ownProfile(uid) {
@@ -162,6 +180,10 @@ service cloud.firestore {
       return d.keys().hasOnly(profileFields().concat(profileOptional()))
         && d.keys().hasAll(profileFields())
         && (!('gems' in d) || (d.gems is int && d.gems >= 0 && d.gems <= 1000000000))
+        && (!('gems_spent' in d) || (d.gems_spent is int && d.gems_spent >= 0 && d.gems_spent <= 1000000000))
+        && (('collection' in d) == ('collection_enc' in d))
+        && (!('collection' in d) || (d.collection_enc is string && d.collection_enc in ['json', 'gzip64']
+          && d.collection is string && d.collection.size() >= 2 && d.collection.size() <= 300000))
         && d.schema is int && d.schema == 1
         && d.uid is string && d.uid == uid
         && d.env is string && d.env in envList

@@ -1,7 +1,8 @@
 class_name GiltRulesBlock
 extends VBoxContainer
-## The card's rules as titled sections (giltlib `secTree` / rulesBlock): each section has a coloured
-## icon and an italic uppercase header ("ON SUMMON", "ONCE PER TURN") and its text in EB Garamond.
+## The card's rules as titled sections (giltlib `secTree` / rulesBlock): each section's title sits on a ribbon in its
+## section's colour with its icon, in spaced italic capitals ("ON SUMMON", "ONCE PER TURN"; GiltRibbonHeader, owner
+## 10 Dec 2026: the same design as the card's rules back), its text in EB Garamond under it.
 ## Built from CardText's rule sections ([{title, text}]); keeps the card's wording verbatim.
 ## `fs` is the body size (side panel 13.5, card details 15, flip back ~10.5).
 ## Owner D8 (7 Dec 2026): the text's keywords (statuses, categories, AP costs, races, Types, stat and HP changes)
@@ -53,20 +54,11 @@ func set_sections(sections: Array) -> void:
 		var title := String(s.get("title", ""))
 		var txt := String(s.get("text", ""))
 		var sec := VBoxContainer.new()
-		sec.add_theme_constant_override("separation", int(round(fs * 0.3)))
+		sec.add_theme_constant_override("separation", int(round(fs * 0.35)))
 		sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if title != "":
-			var st := style_for(title)
-			var h := HBoxContainer.new()
-			h.add_theme_constant_override("separation", 5)
-			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var ic := Gilt.icon_rect(String(st[1]), fs * 0.95, st[0])
-			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(ic)
-			var hl := Gilt.eyebrow(title.to_upper(), int(round(fs * 0.95)), st[0], fs * 0.17)
-			hl.add_theme_font_override("font", Gilt.font("l", 700, fs * 0.17))
-			h.add_child(hl)
-			sec.add_child(h)
+			# Owner, 10 Dec 2026: the title on a ribbon, as on the card's rules back (GiltRibbonHeader).
+			sec.add_child(GiltRibbonHeader.new(title, fs, bool(s.get("stamp", false))))
 		if txt != "":
 			var b := RichTextLabel.new()
 			b.bbcode_enabled = true

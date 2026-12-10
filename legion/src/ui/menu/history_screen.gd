@@ -60,6 +60,9 @@ var _fixed := false
 var _saved := {}
 var _leaving := false
 var _modal: GiltModal
+## RunHistory.revision last shown: a cloud merge (HistorySync) while the page is open refreshes it in place.
+var _seen_rev := -1
+var _count_tw: Tween
 
 
 ## The page over records `list` (empty: the stored history).
@@ -101,6 +104,26 @@ func _ready() -> void:
 	_layout()
 	_fill(true)
 	_count_up()
+	_seen_rev = RunHistory.revision
+	Telemetry.refresh_history()
+
+
+## Follows the stored history while the page is open (records merged in from the cloud copy appear in place, the
+## selected record kept). Pages over records passed in (tests, dev drivers) never change.
+func _process(_delta: float) -> void:
+	if _fixed or RunHistory.revision == _seen_rev:
+		return
+	_seen_rev = RunHistory.revision
+	var fresh := RunHistory.runs()
+	if fresh.map(func(r): return r["id"]) == records.map(func(r): return r["id"]):
+		return
+	records = fresh
+	if _count_tw != null and _count_tw.is_valid():
+		_count_tw.kill()
+	var figs := lifetime_figures(RunHistory.lifetime(records))
+	for i in mini(figs.size(), lifetime_values.size()):
+		lifetime_values[i].text = String(figs[i][0])
+	_fill(false)
 
 
 ## Lays the column and the panel out for the current size (wider windows widen the detail panel).
@@ -296,6 +319,7 @@ func _count_up() -> void:
 	if UIStyle.reduce_motion or records.is_empty() or not is_inside_tree():
 		return
 	var tw := create_tween().set_parallel(true)
+	_count_tw = tw
 	for val in lifetime_values:
 		var final := val.text
 		if not StatsDialog.counts_up(final.replace(",", "")):

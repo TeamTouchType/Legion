@@ -3,7 +3,8 @@ extends RefCounted
 ## Highlighted words of a card's rules text (owner, 7 Dec 2026): on the rules back, status names, card
 ## categories, AP costs, races and Types (Fire, Physical...) are set in bold and in their own colour, so the
 ## words a rule turns on stand out of the sentence. Owner D9 (7 Dec 2026): signed stat changes ("+4 ATK", "-8 DEF",
-## "+6 ATK/DEF"; in bold only since 10 Dec 2026, no stat colour) and HP changes ("Heal +10 HP" green, "-6 HP Damage" red) too.
+## "+6 ATK/DEF"; in bold only since 10 Dec 2026, no stat colour) and HP changes (the "+10 HP" of "Heal +10 HP" green, the "-6 HP" of "-6 HP Damage" red; owner, 10 Dec 2026: the
+## words Heal and Damage plain) too.
 ## The card details pane and the Card Details modal show the same highlighting as BBCode (bbcode(), owner D8).
 ##
 ##   var marks := CardKeywords.spans("Apply 1 Poison to a Dragon Unit; that Spell costs -1 AP.")
@@ -24,7 +25,8 @@ const KIND_TYPE := "type"
 ## "DEF". Owner, 10 Dec 2026: "ATK/DEF in card effect descriptions should not be red/blue, just bold": a stat mark is
 ## `plain` (bold, in the text's own colour).
 const KIND_STAT := "stat"
-## A signed HP change; key "heal" ("Heal +10 HP", "+4 HP") or "damage" ("-6 HP Damage", "-4 HP").
+## A signed HP change, the sign, number and "HP" only (owner, 10 Dec 2026: the words "Heal" and "Damage" around it
+## stay plain); key "heal" ("+10 HP" of "Heal +10 HP": a plus) or "damage" ("-6 HP" of "-6 HP Damage": a minus).
 const KIND_HP := "hp"
 
 ## Category words and the category key whose colour they take (Gilt.CATEGORY_COLORS).
@@ -61,9 +63,11 @@ static func _regex() -> RegEx:
 		var types: Array = CardDB.ELEMENTS.duplicate()
 		types.sort_custom(func(a, b): return String(a).length() > String(b).length())
 		# Stat and HP changes need a sign ("20 ATK or less" is a threshold, not a change) and come first, so "+1 AP"
-		# stays an AP cost and "-6 HP Damage" is one mark.
+		# stays an AP cost.
 		var stat := "(?<stat>(?<![\\w.])[+-]\\d+ ?(?:ATK(?:/DEF| and DEF)?|DEF(?:/ATK| and ATK)?)\\b)"
-		var hp := "(?<hp>(?:\\bHeal )?(?<![\\w.])[+-]\\d+ ?HP\\b(?: Damage\\b)?)"
+		# Owner, 10 Dec 2026: "the words damage and heal should not be highlighted in a colour, just the number and sign
+		# and HP": the mark is the signed number and "HP" only ("-10 HP" of "-10 HP Damage", "+4 HP" of "Heal +4 HP").
+		var hp := "(?<hp>(?<![\\w.])[+-]\\d+ ?HP\\b)"
 		_re = RegEx.new()
 		_re.compile(stat + "|" + hp + "|" + "(?<cat2>\\b%s\\b)|(?<ap>(?<![\\w.])[+-]?\\d+ ?AP\\b|\\bAP\\b)|(?<cat>\\b(?:%s)s?\\b)|(?<race>\\b(?:%s)s?\\b)|(?<type>\\b(?:%s)\\b)|(?<status>\\b(?:%s)(?:s|d|ed)?\\b)"
 			% [compound, cats, races, "|".join(types), "|".join(statuses)])
@@ -163,7 +167,12 @@ static func paragraph(text: String, marks: Array, font: Font, bold: Font, fs: in
 	for mk in marks:
 		if int(mk["from"]) > at:
 			tp.add_string(text.substr(at, int(mk["from"]) - at), font, fs)
-		tp.add_string(text.substr(int(mk["from"]), int(mk["to"]) - int(mk["from"])), bold, fs)
+		var word := text.substr(int(mk["from"]), int(mk["to"]) - int(mk["from"]))
+		if String(mk["kind"]) in [KIND_HP, KIND_AP, KIND_STAT]:
+			# "-10 HP", "+1 AP", "+4 ATK" never break between the number and its unit (a no-break space: the same
+			# length, so the marks' offsets still hold).
+			word = word.replace(" ", "\u00a0")
+		tp.add_string(word, bold, fs)
 		at = int(mk["to"])
 	if at < text.length() or text == "":
 		tp.add_string(text.substr(at), font, fs)

@@ -8,7 +8,7 @@ extends SceneTree
 ## screen: victory +50 and defeat +120 at rest, mid-claim (gems in flight, the count mid-way) and landed; Settings
 ##         from the cog; the victory at 1600x1000, 1920x1080, 1280x800, 2560x1080, 2560x1440 and 3440x1440 (in flight
 ##         at the wide ones); a best-of-1 defeat ("You VS Briar", no kicker) and the reduce-motion count.
-## results: practice (versus bot) series won and lost, and hot-seat, ending on the series result (no gem screen).
+## results: practice (versus bot) series won and lost, ending on the series result (no gem screen).
 ## mp:     a LAN series in one process (host and guest NetSessions over ENet, the screen on the guest's seat): the
 ##         guest wins 2-0, sees the post-game screen (+200), claims, and the series result shows after it.
 ## Uses its own profile file (never the player's gems) and the development saves.
@@ -263,7 +263,7 @@ func _screens() -> void:
 
 
 ## Series results with no gem screen before them (design review 2, section 4): practice against the bot won and lost,
-## and hot-seat. Each is a best-of-3 LocalHost series (both seats driven here), the screen on seat 0.
+## and two-seat. Each is a best-of-3 LocalHost series (both seats driven here), the screen on seat 0.
 func _results() -> void:
 	if not " ".join(OS.get_cmdline_user_args()).contains("shots"):
 		_check("results: run with --post-game-shots (main.tscn would apply the saved window mode)", false)
@@ -273,8 +273,7 @@ func _results() -> void:
 	root.add_child(main)
 	current_scene = main
 	await _wait(0.5)
-	for case in [["bot", 0, "23_practice_series_won", "Victory"], ["bot", 1, "24_practice_series_lost", "Defeat"],
-			["local", 1, "25_hotseat_series_result", "Briar wins"]]:
+	for case in [["bot", 0, "23_practice_series_won", "Victory"], ["bot", 1, "24_practice_series_lost", "Defeat"]]:
 		var lh := LocalHost.new()
 		main.add_child(lh)
 		var names := ["Aster", "Bot"] if case[0] == "bot" else ["Aster", "Briar"]

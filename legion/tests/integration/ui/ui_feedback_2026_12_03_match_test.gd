@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Owner feedback of 3 Dec 2026, batch 2 (design/owner-feedback-2026-12-03.md), on the real GameScreen
-## bound to a hot-seat local host:
+## bound to a local host:
 ## FB-11 the turn the local player cannot enter the Battle Phase (Instant Gratification): the Battle
 ##       capsule is struck out in red and the phase button has a red rim; neither otherwise.
 ## FB-12 the rewards list: Draft, Remove, Duplicate, Upgrade, Add, a gap, then the basic-unit rewards.
@@ -22,7 +22,7 @@ func before_test() -> void:
 	UIStyle.reduce_motion = true
 	host = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	host.start({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"]})
 	host.handle(0, {"t": "pick_starter", "index": 0})
 	host.handle(1, {"t": "pick_starter", "index": 1})
 	m = host.series.game

@@ -28,7 +28,7 @@ func after_test() -> void:
 func _screen(draft: bool = false) -> GameScreen:
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 5, "best_of": 3, "deck_mode": "draft" if draft else "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	host.start({"seed": 5, "best_of": 3, "deck_mode": "draft" if draft else "starter", "names": ["Ann", "Bea"]})
 	if not draft:
 		host.handle(0, {"t": "pick_starter", "index": 0})
 		host.handle(1, {"t": "pick_starter", "index": 1})

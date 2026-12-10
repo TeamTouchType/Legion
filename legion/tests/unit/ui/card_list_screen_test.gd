@@ -143,9 +143,11 @@ func test_decks_tab_asks_for_the_deck_list_once() -> void:
 
 func test_foot_counts_the_collectable_cards() -> void:
 	var s := _screen()
-	assert_str(s.collected_label.text).is_equal("%d of %d cards collected" % [PlayerProfile.COLLECTED, CardDB.collectible().size()])
+	# Card collection (10 Dec 2026): the cards the player has (a copy owned, or free) of the collectable cards.
+	assert_str(s.collected_label.text).is_equal("%d of %d cards collected" % [CardListScreen.collected_count(), CardDB.collectible().size()])
 	var id := int(s.browser.visible_ids()[0])
-	assert_str(s.browser.pips(id).text).is_equal("%d owned" % PlayerProfile.owned_count(id))
+	var n := CardCollection.owned_count(id)
+	assert_str(s.browser.pips(id).text).is_equal("×%d" % n if n > 0 else "")
 	assert_bool(s.browser.pips(id).dots).is_false()   # D1: the text alone
 
 

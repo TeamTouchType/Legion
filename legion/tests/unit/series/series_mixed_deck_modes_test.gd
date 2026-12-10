@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## i.e one player can draft one player can use a standard deck, not just the host decides for both"). A series
 ## set up with `deck_modes` gives each seat its own deck stage: the deck seat chooses a deck while the drafting
 ## seat drafts; the locked-in deck seat sees only the drafting seat's progress; the game starts once both are
-## ready. Without `deck_modes` both seats follow `deck_mode` as before (hot-seat, bot, campaign).
+## ready. Without `deck_modes` both seats follow `deck_mode` as before (bot, campaign).
 
 const DECK_SEAT := 0
 const DRAFT_SEAT := 1

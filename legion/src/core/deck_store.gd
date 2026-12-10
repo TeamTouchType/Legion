@@ -21,6 +21,12 @@ extends RefCounted
 ## built or used: editing (`add_block_reason`), saving (`validate`) and the start-of-series
 ## check (Series `custom_deck` calls `validate`). Loading never trims a deck: an oversized save
 ## from before the cap is listed and opened intact, can only shrink, and saves again once legal.
+##
+## Card collection (owner, 10 Dec 2026, design/card-collection.md): a deck also stores which owned variant each copy
+## of a card uses, `"variants": {"<id>": [variant key, ...]}` (CardCollection.variant_key; one key per copy, in deck
+## order; a deck saved before it, or a copy without a key, uses Common). A custom deck may hold a card at most
+## CardCollection.deck_limit times (the copies owned; Basic Units are free): deck_problems lists what breaks that and
+## play_block_reason refuses to start such a deck. Loading never drops cards over it; the deck shows as incomplete.
 
 ## The player's saved decks. Automated runs (GdUnit, `-s` dev scripts and `--*-shots` drivers) use
 ## TEST_PATH instead, so a test can never overwrite or delete the player's real decks. Parallel
@@ -64,8 +70,10 @@ static func list() -> Array:
 		var c := int(e.get("created", 0)) if (e.get("created") is float or e.get("created") is int) else 0
 		legacy = legacy or c <= 0
 		# L23: a deck saved with a transformation-only form (Symbiote Larva / Siphonophore) lists its base card.
-		out.append({"name": String(e.get("name", "Deck")), "cards": CardDB.sanitize_deck(e.get("cards", [])),
-			"description": clean_description(e.get("description", "")), "created": c})
+		var cards := CardDB.sanitize_deck(e.get("cards", []) if e.get("cards") is Array else [])
+		out.append({"name": String(e.get("name", "Deck")), "cards": cards,
+			"description": clean_description(e.get("description", "")), "created": c,
+			"variants": clean_variants(e.get("variants", {}), cards)})
 	if legacy:
 		_date_legacy(out)
 	return out
@@ -101,14 +109,21 @@ static func _next_created(decks: Array) -> int:
 ## under that name ("" for a new deck); a String replaces it (trimmed to MAX_DESCRIPTION). `created` 0 keeps
 ## the created time the deck already has under that name (a new name: now); above 0 sets it (a rename
 ## carries the old deck's time over).
-static func save_deck(name: String, cards: Array, description: Variant = null, created: int = 0) -> void:
+## `variants` null keeps the variant choices the deck already has under that name (trimmed to `cards`); a Dictionary
+## replaces them (see the header).
+static func save_deck(name: String, cards: Array, description: Variant = null, created: int = 0,
+		variants: Variant = null) -> void:
 	var all := list()
 	var desc := ""
 	var when := 0
+	var vars: Variant = {}
 	for e in all:
 		if e["name"] == name:
 			desc = String(e["description"])
 			when = int(e["created"])
+			vars = e.get("variants", {})
+	if variants != null:
+		vars = variants
 	if description != null:
 		desc = clean_description(description)
 	if created > 0:
@@ -116,13 +131,19 @@ static func save_deck(name: String, cards: Array, description: Variant = null, c
 	if when <= 0:
 		when = _next_created(all)
 	var decks := all.filter(func(e): return e["name"] != name)
-	decks.append({"name": name, "cards": cards.map(func(i): return int(i)), "description": desc, "created": when})
+	var ids := cards.map(func(i): return int(i))
+	var d := {"name": name, "cards": ids, "description": desc, "created": when}
+	var vclean := clean_variants(vars, ids)
+	if not vclean.is_empty():
+		d["variants"] = vclean
+	decks.append(d)
 	_write(decks)
 
 
 ## Renames saved deck `from` to `to` keeping its created time; `cards` / `description` (null: the deck's
 ## own) are saved with it. False when `from` does not exist or `to` is empty or taken by another deck.
-static func rename_deck(from: String, to: String, cards: Variant = null, description: Variant = null) -> bool:
+static func rename_deck(from: String, to: String, cards: Variant = null, description: Variant = null,
+		variants: Variant = null) -> bool:
 	var all := list()
 	var e: Dictionary = {}
 	for x in all:
@@ -132,7 +153,7 @@ static func rename_deck(from: String, to: String, cards: Variant = null, descrip
 		return false
 	delete_deck(from)
 	save_deck(to, e["cards"] if cards == null else cards, e["description"] if description == null else description,
-		int(e["created"]))
+		int(e["created"]), e.get("variants", {}) if variants == null else variants)
 	return true
 
 
@@ -257,4 +278,82 @@ static func validate(cards: Array) -> String:
 		return "This deck has %d cards; a deck holds at most %d. Remove cards first." % [total, MAX_CARDS]
 	if c["extra"] > MAX_EXTRA:
 		return "This deck has %d Extra Deck cards; at most %d are allowed. Remove some first." % [c["extra"], MAX_EXTRA]
+	return ""
+
+
+# ---------------------------------------------------------------------------------- card collection (10 Dec 2026)
+
+## A deck's variant choices as stored: {"<id>": [variant key, ...]} for ids in `cards` only, each list at most as long
+## as the card's count in `cards`, unknown keys read as "common"; empty lists and lists of only "common" dropped.
+static func clean_variants(v: Variant, cards: Array) -> Dictionary:
+	var out := {}
+	if not (v is Dictionary):
+		return out
+	var counts := {}
+	for i in cards:
+		counts[int(i)] = int(counts.get(int(i), 0)) + 1
+	for k in v:
+		var ks := str(k)
+		if not ks.is_valid_int() or not counts.has(int(ks)) or not (v[k] is Array):
+			continue
+		var keys: Array = []
+		for x in (v[k] as Array):
+			if keys.size() >= int(counts[int(ks)]):
+				break
+			keys.append(String(x) if (x is String and CardCollection.is_variant_key(String(x))) else "common")
+		if keys.any(func(x): return x != "common"):
+			out[str(int(ks))] = keys
+	return out
+
+
+## The variant keys deck `deck` ({cards, variants}) shows for card `id`, one per copy in deck order, resolved against
+## the copies owned (CardCollection.resolve_variants).
+static func variants_for(deck: Dictionary, id: int) -> Array:
+	var n := 0
+	for i in deck.get("cards", []):
+		if int(i) == id:
+			n += 1
+	var want: Variant = (deck.get("variants", {}) as Dictionary).get(str(id), []) if deck.get("variants") is Dictionary else []
+	return CardCollection.resolve_variants(id, n, want if want is Array else [])
+
+
+## What stops custom deck `deck` (a deck dictionary with "cards", or a card id list) being played for want of copies:
+## [{"id", "name", "kind": "unowned" (none owned) | "too_many" (fewer owned than the deck holds), "have", "need"}] in
+## catalogue order; [] when every card is owned often enough. Free cards (Basic Units), disabled cards (played
+## without) and unknown ids are skipped.
+static func deck_problems(deck: Variant) -> Array:
+	var cards: Array = deck if deck is Array else ((deck as Dictionary).get("cards", []) if deck is Dictionary else [])
+	var counts := {}
+	for i in CardDB.sanitize_deck(cards):
+		var id := int(i)
+		if CardDB.has(id) and not CardDB.is_disabled(id) and not CardCollection.is_free(id):
+			counts[id] = int(counts.get(id, 0)) + 1
+	var out := []
+	for id in CardDB.sort_ids(counts.keys()):
+		var have := CardCollection.owned_count(int(id))
+		var need := int(counts[id])
+		if have < need:
+			out.append({"id": int(id), "name": String(CardDB.get_def(int(id))["name"]),
+				"kind": "unowned" if have == 0 else "too_many", "have": have, "need": need})
+	return out
+
+
+## The copies deck `deck` lacks in total (sum of need - have over deck_problems).
+static func missing_copies(deck: Variant) -> int:
+	var n := 0
+	for p in deck_problems(deck):
+		n += int(p["need"]) - int(p["have"])
+	return n
+
+
+## Why custom deck `deck` ({cards, ...} or an id list) cannot start a game, or "" when it can: the size caps (validate)
+## or cards not owned often enough (deck_problems). Structure, draft, campaign and bot decks never ask this.
+static func play_block_reason(deck: Variant) -> String:
+	var cards: Array = deck if deck is Array else ((deck as Dictionary).get("cards", []) if deck is Dictionary else [])
+	var err := validate(cards)
+	if err != "":
+		return err
+	var n := missing_copies(cards)
+	if n > 0:
+		return "Incomplete: %d card%s not owned." % [n, "" if n == 1 else "s"]
 	return ""

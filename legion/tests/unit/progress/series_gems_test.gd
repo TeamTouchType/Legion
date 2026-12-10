@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## games are banked on every way out (no Claim, quitting mid-series, Save and quit), the game a leaver walked out of
 ## excepted, and never paid twice. Owner, 10 Dec 2026, batch b (#6, #19): the paying series is now the one versus the
 ## bot whose deck the bot picked (the player's seat only); a series against a friend (LAN, Steam), a bot series where
-## the player chose the bot's deck, hot-seat, the tutorial and the campaign pay nothing.
+## the player chose the bot's deck, the tutorial and the campaign pay nothing.
 
 const PATH := "user://test_series_gems.cfg"
 
@@ -122,10 +122,10 @@ func test_a_single_game_has_no_kicker_and_reads_you_vs_the_opponent() -> void:
 	assert_int(a["gems"]).is_equal(40)
 
 
-func test_friends_hot_seat_the_tutorial_and_the_campaign_pay_nothing() -> void:
+func test_friends_the_tutorial_and_the_campaign_pay_nothing() -> void:
 	# Owner, 10 Dec 2026, batch b (#6): "games you play against a friend from the join/host lobby screens should not
 	# award you gems".
-	for mode in ["lan", "steam", "local", "tutorial", "campaign", ""]:
+	for mode in ["lan", "steam", "tutorial", "campaign", ""]:
 		var s := _series(mode)
 		_game(s, 0)
 		_game(s, 0)
@@ -323,7 +323,7 @@ func test_a_series_paid_whole_by_the_older_key_owes_nothing() -> void:
 
 
 func test_banking_pays_nothing_where_the_series_pays_nothing() -> void:
-	for mode in ["lan", "steam", "local", "tutorial", ""]:
+	for mode in ["lan", "steam", "tutorial", ""]:
 		var s := _series(mode)
 		_game(s, 0)
 		assert_int(SeriesGems.bank(s.view_for(0))).is_equal(0)

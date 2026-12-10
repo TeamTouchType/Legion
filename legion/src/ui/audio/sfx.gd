@@ -72,6 +72,13 @@ const NAMES: PackedStringArray = [
 	"gem_purchase",
 	# Owner (10 Dec 2026 b, #35): the gems rattling into the pouch when the player continues from the success screen.
 	"gem_pouch",
+	# Owner (10 Dec 2026, evening; design/card-collection.md): the Treasure Spin. spin_tick is the short ding the spin
+	# screen plays by hand each time a new card crosses the pointer (play_pitched); the rest are its set pieces.
+	"spin_tick", "spin_start", "spin_land", "reveal_common", "reveal_foil", "reveal_gilded", "reveal_holo", "reveal_alt",
+	# The Customise Card screen (10 Dec 2026, evening): buying a copy (coins into a card), equipping a border.
+	"card_buy", "border_equip",
+	# A card reaching a new mastery tier (an achievement flourish; MasteryNotice, at the end of a game).
+	"mastery_tier",
 ]
 ## F22 / F25: UI sounds. One user action makes exactly one UI sound: within one frame only the request
 ## with the highest priority plays (a later, higher one stops the earlier voice, a lower or equal one is
@@ -81,11 +88,15 @@ const UI_PRIORITY := {
 	"select": 0, "click_secondary": 1, "click_primary": 2,
 	"tab": 2, "toggle_on": 2, "toggle_off": 2, "panel_open": 3, "panel_close": 3,
 	"deck_add": 3, "deck_remove": 3, "cancel": 3, "confirm": 3, "reward_pick": 3, "reward_reveal": 4, "deny": 4, "back": 5,
-	"slider_tick": 1, "dropdown_select": 2, "customise_select": 3, "draft_pick": 3, "sacrifice_mode_on": 4, "sacrifice_mode_off": 4,
+	"slider_tick": 1, "dropdown_select": 2, "customise_select": 3, "card_buy": 3, "border_equip": 3, "draft_pick": 3, "sacrifice_mode_on": 4, "sacrifice_mode_off": 4,
 }
 ## Cues that borrow another cue's file until their own asset exists (asset_path). The owner's chosen
 ## take for a name replaces the borrowed one as soon as `<name>.wav` / `.ogg` lands in DIR.
-const FALLBACKS := {"dropdown_select": "select", "draft_hover": "card_hover"}
+const FALLBACKS := {"dropdown_select": "select", "draft_hover": "card_hover",
+	# The Treasure Spin's cues borrow the nearest existing sound until their own files land.
+	"spin_tick": "slider_tick", "spin_start": "card_shuffle", "spin_land": "card_slam", "reveal_common": "card_flip",
+	"reveal_foil": "reward_reveal", "reveal_gilded": "draft_reveal", "reveal_holo": "gem_purchase", "reveal_alt": "spirit_shimmer",
+	"card_buy": "reward_pick", "border_equip": "customise_select"}
 ## Owner, 8 Dec 2026: a unit moving zone (Nimble) sounds for the player watching it: the zone-pick cue the mover hears
 ## when they choose the zone.
 const MOVE_SFX := "zone_pick"
@@ -197,6 +208,19 @@ static func play_from(name: String, volume_db: float, from_sec: float) -> void:
 	if name == "" or not NAMES.has(name):
 		return
 	_start(name, volume_db, 0.0, true, from_sec)
+
+
+## Plays sound `name` at exactly `pitch` (no jitter), outside the game-sound rate limiter: the caller paces it
+## itself (the spin screen's manual tick plays once per card crossing the pointer, owner 10 Dec 2026). True when a
+## voice started (false when muted, silent, unknown or every voice is busy).
+static func play_pitched(name: String, volume_db: float, pitch: float) -> bool:
+	if name == "" or not NAMES.has(name):
+		return false
+	var v := _start(name, volume_db, 0.0, false)
+	if v == null:
+		return false
+	v.pitch_scale = clampf(pitch, 0.25, 4.0)
+	return true
 
 
 ## F22 / F25: the coalescing decision for UI sound `name` requested in process frame `frame`: PLAY (first

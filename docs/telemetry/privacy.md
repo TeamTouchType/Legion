@@ -9,12 +9,13 @@ listed at the end.
 ## Player-facing text (Settings, under "Share anonymous gameplay statistics", on by default)
 
 > Sends anonymous match statistics (draft picks, decks, cards played, game times and results) to
-> help balance Legion, and keeps your own statistics with a one-way code made from your Steam account
-> so they follow you to other computers. It also backs up the name, icon and decks you save. No Steam
+> help balance Legion, and keeps your own statistics and game history with a one-way code made from
+> your Steam account so they follow you to other computers. It also backs up the name, icon and decks you save. No Steam
 > name, chat or Steam profile details are sent. Turning this off stops collection and syncing and
 > deletes statistics not yet sent.
 
-(`Telemetry.PRIVACY_NOTE`, updated 20 Oct 2026 for C1 and C2, and 9 Dec 2026 for cloud profiles.)
+(`Telemetry.PRIVACY_NOTE`, updated 20 Oct 2026 for C1 and C2, 9 Dec 2026 for cloud profiles, and 10 Dec 2026 for the
+game history.)
 
 ## What is collected
 
@@ -22,7 +23,7 @@ listed at the end.
   activated, duel and series results, turn counts, HP and AP totals, and (since 20 Oct 2026) how
   long each duel and each turn took, and the name of a structure deck played (fixed game content;
   custom deck names are not sent in match statistics).
-- The player's own statistics (see "Cloud statistics" below).
+- The player's own statistics and game history (see "Cloud statistics" and "Cloud game history" below).
 - Identifiers: a random Firebase anonymous id for this installation, a random profile id, random
   series/duel/session ids, and, when Steam is running, a salted one-way hash of the Steam ID.
 - Technical: game build, card-data version, operating system family (for example "Windows"),
@@ -53,6 +54,16 @@ multiplayer game log.
 - Without Steam, with the setting off, or offline, statistics stay on this computer only (the
   Statistics window says so). Turning the setting off stops syncing; the cloud copy stays until the
   owner deletes it (`delete-stats <hash>` or `delete-uid <uid>` in the admin tool).
+
+## Cloud game history (10 Dec 2026)
+
+- What: the records of the History screen: each campaign run and duel series the player finished or abandoned (result,
+  date, time played, gems, the final deck's card ids and upgrades, the campaign's seed, floors, HP and path, the
+  series' mode, score and per-game HP, turns, most played card and rewards), including the names the player gave their
+  own decks. Opponents are NOT named in the cloud copy ("Opponent"): their name is another player's chosen name or
+  Steam persona. The local file on this computer keeps it.
+- Where and who: as the cloud statistics above (one document per salted Steam-ID hash, unverified claim, the same
+  setting, the same fallbacks to this computer only). The owner erases it with `delete-stats <hash>` or `delete-uid`.
 
 ## Player control
 

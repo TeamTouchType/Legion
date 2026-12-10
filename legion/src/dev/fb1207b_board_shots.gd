@@ -4,7 +4,7 @@ extends "res://src/dev/f02_driver.gd"
 ## turned along the Trap / Spell zone, B25 the lighter grey of an unpayable cost gem, B28 / B29 no border change
 ## on select / hover). Launched through its boot script, NOT headless:
 ##   godot --path legion -s res://src/dev/fb1207b_board_boot.gd -- <absolute dir> --fb1207b-board-shots [--size=WxH] [--tag=x]
-## Stages the busy board of fb1207_board_shots.gd in a hot-seat game through the real main scene, writes PNGs
+## Stages the busy board of fb1207_board_shots.gd in a two-seat game through the real main scene, writes PNGs
 ## named <tag>_<step>.png (and zoomed crops) and a JSON report of the hand geometry, quits.
 
 var tag := "after"
@@ -29,8 +29,7 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["The Ashen Court", "Fergus"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["The Ashen Court", "Fergus"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

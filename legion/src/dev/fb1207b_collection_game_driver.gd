@@ -1,6 +1,6 @@
 extends "res://src/dev/f02_driver.gd"
 ## Development-only driver behind src/dev/fb1207b_collection_game_shots.gd (owner's second list of 7 Dec 2026,
-## B1 and B7 in the Add a card reward): a hot-seat starter series through the real main scene; Ana concedes
+## B1 and B7 in the Add a card reward): a two-seat starter series through the real main scene; Ana concedes
 ## game 1 and the rewards' Add a card list's Filters popup is shot at rest, with one and two Types lit and a
 ## cost gem added. The toggles are pressed in code (the shared Mac's real pointer must not hover anything).
 
@@ -16,9 +16,8 @@ func run(main_node: Node, dir: String) -> void:
 	await _frames(5)
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen

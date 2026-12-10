@@ -95,7 +95,6 @@ func run() -> void:
 	root.add_child(main)
 	await _frames(10)
 	main._auto_started = true
-	main._privacy = false
 	await _online()
 	await _draft()
 	await _single()
@@ -196,7 +195,7 @@ func _online() -> void:
 
 # ---------------------------------------------------------------- local draft (L3)
 func _draft() -> void:
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "Ben"]})
 	await _wait(func(): return _gs() != null and not _gs().view.is_empty(), 5.0)
 	await _sleep(1.0)
 	var gs := _gs()
@@ -210,7 +209,7 @@ func _draft() -> void:
 
 # ---------------------------------------------------------------- a single game (L26: no scoreboard)
 func _single() -> void:
-	main._start_local({"seed": 5151, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 5151, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(func(): return _gs() != null and not _gs().view.is_empty(), 5.0)
 	var gs := _gs()
 	gs.send({"t": "pick_starter", "index": 0})

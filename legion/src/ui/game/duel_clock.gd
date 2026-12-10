@@ -5,8 +5,8 @@ extends RefCounted
 ## engine never sees it (the authoritative turn and game times for statistics are measured by the
 ## telemetry collector and StatsObserver on the process that runs the series).
 ##
-## One clock per game, keyed by series and game number, shared through `clocks` so a hot-seat
-## seat switch (a new GameScreen attach) keeps counting. It stops while a network duel is paused
+## One clock per game, keyed by series and game number, shared through `clocks` so a rebuilt
+## screen (a new GameScreen attach) keeps counting. It stops while a network duel is paused
 ## for a disconnect and freezes when the game is won. `now_ms` is injectable for tests.
 
 ## Clocks by game key (static: every screen of this process shares them).
@@ -23,7 +23,7 @@ var paused_total := 0
 var turn_paused := 0
 var paused_since := -1
 var frozen_at := -1
-## L18: the hourglass the clock view draws (kept with the clock, so a hot-seat seat switch keeps its sand).
+## L18: the hourglass the clock view draws (kept with the clock, so a rebuilt screen keeps its sand).
 var glass := Glass.new()
 
 

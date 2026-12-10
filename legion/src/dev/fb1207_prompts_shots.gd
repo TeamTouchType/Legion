@@ -3,7 +3,7 @@ extends "res://src/dev/f02_driver.gd"
 ## (design/ui-feedback-2026-12-07.md: F5, F8, F11, O5, O6, O9, O16, O17, O19, MM7 for the in-game primary
 ## buttons). Launched through its boot script, NOT headless:
 ##   godot --path legion -s res://src/dev/fb1207_prompts_boot.gd -- <absolute dir> shots --fb1207-shots
-## Plays a hot-seat game through the real main scene, writes 1600x1000 PNGs and `prompts_report.json`.
+## Plays a two-seat game through the real main scene, writes 1600x1000 PNGs and `prompts_report.json`.
 
 const PREMONITION := 235
 const NOBLE_ARTHUR := 222      # Arcane, 1 Rune
@@ -17,8 +17,7 @@ func run(main_node: Node, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Sfx._muted = true
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court of the Long Night"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court of the Long Night"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -190,7 +189,7 @@ func _steps() -> void:
 	if m.active == o and m.phase in [MatchEngine.PHASE_MAIN1, MatchEngine.PHASE_MAIN2]:
 		host.handle(o, {"t": "cast", "uid": opp_uid})
 	await _wait(1.5)
-	# Hot-seat hands the screen to the deciding player; hold it on the waiting seat for this shot.
+	# Two-seat hands the screen to the deciding player; hold it on the waiting seat for this shot.
 	main._sessions.local_host = null
 	_view_seat(a)
 	await _wait(0.3)

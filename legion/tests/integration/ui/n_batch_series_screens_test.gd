@@ -20,7 +20,7 @@ func after_test() -> void:
 
 func _series(deck_mode: String = "starter") -> Series:
 	var s := Series.new()
-	s.setup({"seed": 22, "best_of": 7, "deck_mode": deck_mode, "names": ["Ann", "Bea"], "mode": "local"})
+	s.setup({"seed": 22, "best_of": 7, "deck_mode": deck_mode, "names": ["Ann", "Bea"]})
 	return s
 
 

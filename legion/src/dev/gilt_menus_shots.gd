@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --path legion -s res://src/dev/gilt_menus_shots.gd -- <absolute output dir> [only]
 ## Writes one 1600x1000 PNG per screen and state: the main menu with and without a saved series, each
 ## sub-level, every content panel (settings, customisation, statistics with data and empty, host game,
-## join game, bot, hot-seat, LAN host / join, tutorial, credits, saved series), the table preview and
+## join game, bot, tutorial, credits, saved series), the table preview and
 ## a confirm dialog. Uses its own saves / statistics files (never the player's).
 
 const SAVES := "user://gilt_menus_shots_saves"
@@ -116,9 +116,9 @@ func run() -> void:
 	# Play.
 	mm.pick("@play")
 	await _shot("10_play")
-	for t in ["host_online", "bot", "hotseat", "host_lan", "join_lan", "tutorial"]:
+	for t in ["host_online", "bot", "tutorial"]:
 		mm.pick(t)
-		await _shot("1%d_%s" % [["host_online", "bot", "hotseat", "host_lan", "join_lan", "tutorial"].find(t) + 1, t])
+		await _shot("1%d_%s" % [["host_online", "bot", "tutorial"].find(t) + 1, t])
 	mm.step_back()
 	var lp := LobbyListPanel.new()
 	host.add_child(lp)

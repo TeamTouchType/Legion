@@ -24,7 +24,7 @@
 //   node tools/legion-admin.js player-stats [<steam hash>] [--json]   players' own cloud statistics
 //        (C1; self-reported under an unverified Steam link): one summary line per player (bot games
 //        left out), or one player's decoded record as stored. Reads one document per player.
-//   node tools/legion-admin.js delete-stats <steam hash> [--confirm]   erase one player's cloud stats.
+//   node tools/legion-admin.js delete-stats <steam hash> [--confirm]   erase one player's cloud stats and game history.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -143,7 +143,8 @@ async function playerStats(firestore, hash = null) {
   return snap.docs.map((d) => summarize(d.id, d.data(), decodeStats(d.data()))).sort((a, b) => b.duels - a.duels);
 }
 
-/** Erases one player's cloud statistics and every link that names it. Returns the counts. */
+/** Erases one player's cloud statistics, their cloud game history (player_history, 10 Dec 2026 b) and every link that
+ * names the hash. Returns the counts. */
 async function deleteStats(firestore, hash) {
   if (!HASH_RE.test(hash)) throw new Error('not a 32-hex Steam hash');
   const links = await firestore.collection('stats_links').where('steam_hash', '==', hash).get();
@@ -152,8 +153,11 @@ async function deleteStats(firestore, hash) {
   const ref = firestore.collection('player_stats').doc(hash);
   const had = (await ref.get()).exists;
   batch.delete(ref);
+  const href = firestore.collection('player_history').doc(hash);
+  const hadHistory = (await href.get()).exists;
+  batch.delete(href);
   await batch.commit();
-  return { stats_deleted: had, links_deleted: links.size };
+  return { stats_deleted: had, history_deleted: hadHistory, links_deleted: links.size };
 }
 
 /**
@@ -165,7 +169,7 @@ async function deleteStats(firestore, hash) {
 async function purgeUid(firestore, uid, { auth = null, cat = catalog() } = {}) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error('not a Firebase uid');
   const out = { submissions: await deleteUid(firestore, uid, true), auth_deleted: false, aggregates_deleted: 0, rebuilt: [],
-    stats_deleted: false, links_deleted: 0, profiles_deleted: 0 };
+    stats_deleted: false, history_deleted: false, links_deleted: 0, profiles_deleted: 0 };
   // Cloud profiles (chosen name, icon and decks), in every environment's collection.
   for (const c of PROFILE_COLLECTIONS) {
     const ref = firestore.collection(c).doc(uid);
@@ -176,6 +180,7 @@ async function purgeUid(firestore, uid, { auth = null, cat = catalog() } = {}) {
   if (link.exists && HASH_RE.test(String(link.data().steam_hash))) {
     const r = await deleteStats(firestore, String(link.data().steam_hash));
     out.stats_deleted = r.stats_deleted;
+    out.history_deleted = r.history_deleted;
     out.links_deleted = r.links_deleted;
   }
   if ((await firestore.collection('stats_links').doc(uid).get()).exists) {
@@ -243,7 +248,7 @@ async function main() {
     if (!uid) throw new Error('usage: delete-uid <uid> [--confirm]');
     if (!o.confirm) { console.log(`${await deleteUid(firestore, uid, false)} submission(s) of ${uid} (add --confirm to erase everything for this uid)`); return; }
     const r = await purgeUid(firestore, uid, { auth: require('firebase-admin').auth() });
-    console.log(`deleted ${r.submissions} submission(s), auth account ${r.auth_deleted ? 'deleted' : 'not found'}, ${r.aggregates_deleted} filtered aggregate(s), cloud statistics ${r.stats_deleted ? 'deleted' : 'none'} (${r.links_deleted} link(s)); rebuilt ${r.rebuilt.join(', ') || 'nothing'}. Also delete local tools/out/*.json copies.`);
+    console.log(`deleted ${r.submissions} submission(s), auth account ${r.auth_deleted ? 'deleted' : 'not found'}, ${r.aggregates_deleted} filtered aggregate(s), cloud statistics ${r.stats_deleted ? 'deleted' : 'none'}, game history ${r.history_deleted ? 'deleted' : 'none'} (${r.links_deleted} link(s)); rebuilt ${r.rebuilt.join(', ') || 'nothing'}. Also delete local tools/out/*.json copies.`);
   } else if (cmd === 'player-stats') {
     const r = await playerStats(firestore, o._[1] || null);
     if (o.json || o._[1]) { console.log(JSON.stringify(r, null, 1)); return; }

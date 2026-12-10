@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev-only windowed evidence of the draft area's owner feedback of 7 Dec 2026 (design/ui-feedback-2026-12-07.md:
 ## RW1, RW2, O2, O12, O24, O25, O27, O28, DR1). Run NOT headless:
 ##   godot --path legion -s res://src/dev/fb1207_draft_shots.gd -- <absolute output dir> [starter|draft]
-## Drives real hot-seat series through the main scene (src/dev/fb1207_draft_driver.gd) and writes one PNG per
+## Drives real two-seat series through the main scene (src/dev/fb1207_draft_driver.gd) and writes one PNG per
 ## screen and state.
 
 var out_dir := ""

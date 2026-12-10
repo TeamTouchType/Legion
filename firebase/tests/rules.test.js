@@ -411,6 +411,107 @@ test('REST: the Godot sync protocol (link, read, create, precondition update, lo
 });
 
 
+// ------------------------------------------------------------------ cloud game history (10 Dec 2026 b)
+// player_history/{hash}: the History screen's records, claimed through the same stats_links/{uid}
+// link and with the same document shape as player_stats, in a collection of its own so a statistics
+// write (from any build, old or new) never replaces it.
+
+test('history: the linked uid creates, reads and updates its history with rev + 1', async () => {
+  await linkAs(alice(), 'alice', H1);
+  const ref = doc(alice(), `player_history/${H1}`);
+  await assertSucceeds(setDoc(ref, stats('alice', H1)));
+  await assertSucceeds(getDoc(ref));
+  await assertSucceeds(setDoc(ref, stats('alice', H1, { rev: 2 })));
+  // A second computer (another uid) claims the same hash and continues the history.
+  await linkAs(bob(), 'bob', H1);
+  await assertSucceeds(getDoc(doc(bob(), `player_history/${H1}`)));
+  await assertSucceeds(setDoc(doc(bob(), `player_history/${H1}`), stats('bob', H1, { rev: 3 })));
+});
+
+test('history: it is independent of the statistics document (own revisions, never replaced by it)', async () => {
+  await linkAs(alice(), 'alice', H1);
+  await assertSucceeds(setDoc(doc(alice(), `player_stats/${H1}`), stats('alice', H1)));
+  await assertSucceeds(setDoc(doc(alice(), `player_stats/${H1}`), stats('alice', H1, { rev: 2 })));
+  // The history starts at rev 1 whatever the statistics' revision is.
+  await assertFails(setDoc(doc(alice(), `player_history/${H1}`), stats('alice', H1, { rev: 3 })));
+  await assertSucceeds(setDoc(doc(alice(), `player_history/${H1}`), stats('alice', H1, { body: 'HISTORY' })));
+  await assertSucceeds(setDoc(doc(alice(), `player_stats/${H1}`), stats('alice', H1, { rev: 3 })));
+  const h = await assertSucceeds(getDoc(doc(alice(), `player_history/${H1}`)));
+  assert.equal(h.data().body, 'HISTORY');
+  assert.equal(h.data().rev, 1);
+  // A statistics document cannot carry the history as an extra field (old clients would drop it).
+  await assertFails(setDoc(doc(alice(), `player_stats/${H1}`), stats('alice', H1, { rev: 4, history: 'x' })));
+});
+
+test('history: unlinked, wrongly linked, non-anonymous and unauthenticated callers can neither read nor write', async () => {
+  await linkAs(alice(), 'alice', H1);
+  await assertSucceeds(setDoc(doc(alice(), `player_history/${H1}`), stats('alice', H1)));
+  await assertFails(getDoc(doc(bob(), `player_history/${H1}`)));
+  await assertFails(setDoc(doc(bob(), `player_history/${H1}`), stats('bob', H1, { rev: 2 })));
+  await linkAs(bob(), 'bob', H2);
+  await assertFails(getDoc(doc(bob(), `player_history/${H1}`)));
+  await assertFails(setDoc(doc(bob(), `player_history/${H1}`), stats('bob', H1, { rev: 2 })));
+  await assertFails(getDoc(doc(anon(), `player_history/${H1}`)));
+  await assertFails(setDoc(doc(anon(), `player_history/${H2}`), stats('x', H2)));
+  await assertFails(getDoc(doc(carol(), `player_history/${H1}`)));
+});
+
+test('history: spoofed paths and fields, schema, revision and size are enforced', async () => {
+  await linkAs(alice(), 'alice', H1);
+  const ref = doc(alice(), `player_history/${H1}`);
+  await assertFails(setDoc(ref, stats('bob', H1)));                          // uid field is not the caller
+  await assertFails(setDoc(ref, stats('alice', H2)));                        // body hash differs from the path
+  await assertFails(setDoc(doc(alice(), `player_history/${H2}`), stats('alice', H2)));   // path hash not linked
+  await assertFails(setDoc(doc(alice(), 'player_history/76561198000000042'), stats('alice', '76561198000000042')));
+  await assertFails(setDoc(doc(alice(), `player_history/${H1}/x/y`), stats('alice', H1)));
+  await assertFails(setDoc(ref, stats('alice', H1, { rev: 2 })));            // create must be rev 1
+  await assertFails(setDoc(ref, stats('alice', H1, { schema_version: 2 })));
+  await assertFails(setDoc(ref, stats('alice', H1, { enc: 'zip' })));
+  await assertFails(setDoc(ref, stats('alice', H1, { updated_at: new Date() })));
+  await assertFails(setDoc(ref, stats('alice', H1, { body: { runs: [] } })));
+  await assertFails(setDoc(ref, stats('alice', H1, { open: {} })));
+  await assertFails(setDoc(ref, stats('alice', H1, { body: 'x'.repeat(200001) })));
+  await assertSucceeds(setDoc(ref, stats('alice', H1, { body: 'x'.repeat(200000) })));
+  await assertFails(setDoc(ref, stats('alice', H1, { rev: 1 })));
+  await assertFails(setDoc(ref, stats('alice', H1, { rev: 3 })));
+  await assertFails(updateDoc(ref, { body: 'xx' }));
+  await assertSucceeds(setDoc(ref, stats('alice', H1, { rev: 2 })));
+});
+
+test('history: never listed, queried or deleted by any client', async () => {
+  await linkAs(alice(), 'alice', H1);
+  await assertSucceeds(setDoc(doc(alice(), `player_history/${H1}`), stats('alice', H1)));
+  await assertFails(getDocs(collection(alice(), 'player_history')));
+  await assertFails(getDocs(collection(bob(), 'player_history')));
+  await assertFails(deleteDoc(doc(alice(), `player_history/${H1}`)));
+  await assertFails(getDocs(collectionGroup(alice(), 'player_history')));
+});
+
+test('REST: the Godot history sync protocol (read, create, precondition update, lost race)', async () => {
+  const a = await signUp();
+  const root = `projects/${PROJECT}/databases/(default)/documents`;
+  const linkW = { writes: [{ update: { name: `${root}/stats_links/${a.localId}`, fields: { steam_hash: { stringValue: H1 } } },
+    updateTransforms: [{ fieldPath: 'linked_at', setToServerValue: 'REQUEST_TIME' }] }] };
+  assert.equal((await commit(a.idToken, linkW)).status, 200);
+  const url = `http://${FS_HOST}/v1/${root}/player_history/${H1}`;
+  const auth = { headers: { Authorization: `Bearer ${a.idToken}` } };
+  assert.equal((await fetch(url, auth)).status, 404);
+  const fields = (rev) => ({ schema_version: { integerValue: '1' }, steam_hash: { stringValue: H1 }, uid: { stringValue: a.localId },
+    rev: { integerValue: String(rev) }, enc: { stringValue: 'gzip64' }, raw_len: { integerValue: '50' }, body: { stringValue: 'H4sIAAAA' } });
+  const write = (rev, pre) => ({ writes: [{ update: { name: `${root}/player_history/${H1}`, fields: fields(rev) },
+    updateTransforms: [{ fieldPath: 'updated_at', setToServerValue: 'REQUEST_TIME' }], currentDocument: pre }] });
+  const created = await commit(a.idToken, write(1, { exists: false }));
+  assert.equal(created.status, 200, JSON.stringify(created.json));
+  const t1 = created.json.writeResults[0].updateTime;
+  const second = await commit(a.idToken, write(2, { updateTime: t1 }));
+  assert.equal(second.status, 200, JSON.stringify(second.json));
+  const stale = await commit(a.idToken, write(3, { updateTime: t1 }));
+  assert.notEqual(stale.status, 200);
+  assert.ok(['FAILED_PRECONDITION', 'ABORTED', 'ALREADY_EXISTS'].includes(stale.json.error && stale.json.error.status) || stale.status === 409);
+  const b = await signUp();
+  assert.equal((await fetch(url, { headers: { Authorization: `Bearer ${b.idToken}` } })).status, 403);
+});
+
 // ------------------------------------------------------------------ cloud profiles (9 Dec 2026)
 // {player_profiles | dev_player_profiles | test_player_profiles}/{uid}: the player's chosen name, icon
 // and decks. Only the owner uid may get, create or update; the environment must match the collection.
@@ -487,6 +588,24 @@ test('profiles: the gem total is optional, a whole number from 0 to 1e9 (9 Dec 2
   await assertFails(setDoc(p, profile('alice', { gems: 12.5 })));
   await assertFails(setDoc(p, profile('alice', { gems: '316' })));
   await assertFails(setDoc(p, profile('alice', { coins: 5 })));           // still nothing else
+});
+
+test('profiles: the card collection and gems spent are optional and bounded (10 Dec 2026)', async () => {
+  const p = doc(alice(), 'player_profiles/alice');
+  const col = '{"copies":[{"uid":"a1","id":7,"finish":"holo"}],"mastery":{},"borders":{},"won":[]}';
+  await assertSucceeds(setDoc(p, profile('alice', { gems: 200, gems_spent: 800 })));
+  await assertSucceeds(setDoc(p, profile('alice', { collection_enc: 'json', collection: col })));
+  await assertSucceeds(setDoc(p, profile('alice', { gems: 50, gems_spent: 0, collection_enc: 'gzip64', collection: 'x'.repeat(300000),
+    decks: 'x'.repeat(200000), decks_enc: 'gzip64' })));                     // both bodies at their caps
+  await assertFails(setDoc(p, profile('alice', { gems_spent: -1 })));
+  await assertFails(setDoc(p, profile('alice', { gems_spent: 1000000001 })));
+  await assertFails(setDoc(p, profile('alice', { gems_spent: '800' })));
+  await assertFails(setDoc(p, profile('alice', { collection: col })));                       // needs its encoding
+  await assertFails(setDoc(p, profile('alice', { collection_enc: 'json' })));                // and the reverse
+  await assertFails(setDoc(p, profile('alice', { collection_enc: 'xml', collection: col })));
+  await assertFails(setDoc(p, profile('alice', { collection_enc: 'json', collection: 'x'.repeat(300001) })));
+  await assertFails(setDoc(p, profile('alice', { collection_enc: 'json', collection: '' })));
+  await assertFails(setDoc(p, profile('alice', { collection_enc: 'json', collection: { copies: [] } })));
 });
 
 test('profiles: never listed, queried or deleted by any client', async () => {

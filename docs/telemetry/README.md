@@ -21,7 +21,7 @@ Godot client (legion/src/telemetry)                     Firestore rldb-b5593 (de
 - **Trust.** Classification as verified, provisional, conflicted, local or abandoned, and all aggregation, run
   only in the owner's admin tool (`firebase/tools/legion-admin.js`) with Google IAM credentials. A client cannot
   write canonical games or aggregates, or declare anything verified.
-- **Who reports.** The process that runs the `Series` (hot-seat, bot, network host) reports both seats: drafts,
+- **Who reports.** The process that runs the `Series` (campaign, bot, network host) reports both seats: drafts,
   rewards, starting decks, events, results. A network client sends only a `gclient` corroboration report per duel,
   built from its own views.
 
@@ -149,6 +149,9 @@ godot --headless --path . -s res://src/dev/telemetry_tool.gd -- --purge
   share one commit), with exactly the 8 fields of [schema-v1.md §2b](schema-v1.md), `steam_hash` equal to the path,
   `uid` equal to the caller, `updated_at == request.time` and a body of 2 to 200,000 characters; **list, delete**
   denied.
+- `player_history/{hash}` (cloud game history, 10 Dec 2026 b): exactly the `player_stats/{hash}` rules (same link,
+  same 8 fields, rev 1 then + 1, body ≤ 200,000), its own document; list and delete denied. **Not yet deployed** (see
+  "Cloud game history").
 - `player_profiles/{uid}`, `dev_player_profiles/{uid}`, `test_player_profiles/{uid}` (cloud profiles, 9 Dec 2026):
   get / create / update only by that uid with a strict 15-field shape; list and delete denied. See
   [../cloud-profiles.md](../cloud-profiles.md). Not yet deployed as of 9 Dec 2026.
@@ -169,8 +172,9 @@ Install once with `cd firebase && npm install`. Java 21 must be on PATH for the 
 - Fixture metric tests (no emulator): `node --test tools/test/*.test.js` (`timing.test.js` covers schema v2).
 - Players' cloud statistics: `node tools/legion-admin.js player-stats` (one summary line per player: duels, W-L, average
   duel and turn; one read per player document) or `player-stats <hash>` (the decoded record). These are
-  self-reported under an unverified link. `delete-stats <hash> [--confirm]` erases one record and every link to it;
-  `delete-uid --confirm` now also erases the record that uid's link names.
+  self-reported under an unverified link. `delete-stats <hash> [--confirm]` erases one record, the player's cloud
+  game history (`player_history/<hash>`, 10 Dec 2026 b) and every link to it; `delete-uid --confirm` now also erases
+  the record and history that uid's link names.
 - Deploy: `firebase deploy --only firestore:rules,firestore:indexes --project rldb-b5593`
 - **Admin credentials** (choice: IAM via Application Default Credentials, *not* an allowlisted email/password
   account). Run `gcloud auth application-default login` with the owner Google account, or set
@@ -185,8 +189,8 @@ Install once with `cd firebase && npm install`. Java 21 must be on PATH for the 
     are gone, and writes `aggregates/{env}__default`.
   - The run is idempotent: aggregates are always recomputed from the full canonical set, never incremented.
   - Defaults are human network duels, verified plus provisional (provisional is flagged and filterable), with
-    conflicted, abandoned, bot and hot-seat duels excluded. Pass `--modes=bot,local --statuses=local` for local
-    play.
+    conflicted, abandoned, bot and local (campaign, and hot-seat of older builds) duels excluded. Pass
+    `--modes=bot,local --statuses=local` for local play.
 - Deletion: `node tools/legion-admin.js delete-uid <uid>` lists the documents; add `--confirm` to erase the uid:
   its submissions, its anonymous Auth account, every filtered aggregate naming it, then a rebuild of every
   environment's canonical games and default aggregate. Delete local `tools/out/*.json` copies by hand.
@@ -233,7 +237,7 @@ That totals about 88 KB of body, roughly 100 KB stored with overhead. A network 
 - One anonymous Firebase uid per installation (per target), reused across launches through the stored refresh
   token. It is per install, not per human: a reinstall or second device is a new profile, and the metrics say
   "profiles", not "players".
-- Hot-seat: seat 0 is the profile; seat 1 is an unlinked guest (`guest_<series id>`). Bots are `kind: "bot"`.
+- Local play: seat 0 is the profile; seat 1 is a bot (`kind: "bot"`). Hot-seat (removed 10 Dec 2026) gave seat 1 an unlinked guest (`guest_<series id>`) in older builds' records.
 - The Steam hash is computed once Steam is up. Until 20 Oct 2026 the service booted before `SteamBridge.init()`, so
   `steam_hash` was always empty in released records; it now boots after Steam and also picks up a Steam client that
   starts later.
@@ -275,6 +279,57 @@ The player's own statistics (Decks > Statistics, `PlayerStats`) follow their Ste
   submissions); the owner erases it with `delete-stats <hash>` or `delete-uid <uid>`.
 - Dev tool: `telemetry_tool.gd -- --stats-sync --telemetry-emulator --machine=a --fake-steam=<id> [--duels=n] [--wipe]`
   simulates one computer (its own identity, settings and stats file).
+
+## Cloud game history (owner, 10 Dec 2026 b: "Game history should sync to the cloud yes") — NOT DEPLOYED
+
+The History screen's records (`RunHistory`, `user://run_history.json`, the newest 100) follow the player's Steam
+account to any computer, the same way as the statistics.
+
+- **Where: a document of its own, `player_history/{hash}`** (format: [schema-v1.md §2c](schema-v1.md)), not a field of
+  `player_stats/{hash}`. Every released build writes `player_stats` as a full replacement built from what it knows
+  (`PlayerStats.shared`: duels, series, devices; `sanitize` and `merge` drop any other key, and the rules allow no
+  extra field). A history kept in that body would be erased by the next write of any older build on any of the
+  player's computers, and would compete with the duel rows for the 200,000-character cap. Older builds never touch
+  `player_history`.
+- **Identity, protocol, failures: the statistics'.** `HistorySync` (`legion/src/stats/history_sync.gd`, ticked by the
+  Telemetry node beside `StatsSync`) uses the same unverified Steam-hash link (`stats_links/{uid}`; the link file
+  `stats_sync.cfg` is shared, so one link write serves both), reads at start-up and when the History page opens (at
+  most once a minute), merges, and writes with an `updateTime` precondition; a lost race re-reads and merges. Offline,
+  408, 429 and 5xx back off; three refusals stop it for that run. Never blocks, never shows an error. The History page
+  follows the stored history while open, so merged records appear in place.
+- **Merge** (`RunHistory.merge`, a CRDT): the union by record id; of two copies of one record the later `t` wins, then
+  the one naming its opponent, then by content; the newest 100 by date are kept. Commutative and idempotent. The open
+  series (time and rewards of a series not finished yet) and the file's account stay on the computer.
+- **Never loses local records**: the local file is the queue; offline or refused, the records stay and go up at the
+  next try. A cloud copy is untrusted: decoded within 2 MiB, at most 400 records looked at, every field typed and
+  bounded (`RunHistory.sanitize`); an unreadable copy is never merged or written over.
+- **Accounts**: like the statistics, the history file belongs to one Steam account (`RunHistory.use_account`). A file
+  from before this change has no account and is adopted by the first account; another account's history is set aside
+  in `run_history_<hash>.json`.
+- **Privacy**: opponents are not named in the cloud copy ("Opponent"; their name is another player's chosen name or
+  Steam persona, and the privacy note promises no Steam names). This computer's own record keeps the name and wins
+  over the anonymous copy. Switch: `RunHistory.SHARE_OPPONENT_NAMES`. The Settings note now says "your own statistics
+  and game history".
+- **Off**: without Steam, with sharing off, with `history_sync.enabled: false` in `legion/data/telemetry_config.json`
+  (this feature only), or in any automated run (`RunHistory.TEST_PATH` is never synced).
+- **Quota**: about 2 reads per launch and per History page refresh, 1 write per recorded run or series.
+- **Tests**: `legion/tests/unit/stats/history_sync_test.gd` (fake transport), `legion/tests/integration/ui/
+  ui_history_screen_test.gd` (live refresh), `firebase/tests/rules.test.js` ("history:" tests and the REST protocol),
+  `firebase/tests/admin.test.js` (erasure).
+
+**Owner step: deploy the rules (NOT DEPLOYED; nothing was deployed by the agent).** Until then every client's read of
+`player_history` gets a 403 and the history sync stops after 3 tries per launch; the local history, the statistics and
+the game are unaffected. From the repository root, logged in to the Firebase CLI as the owner:
+
+```
+cd firebase
+npm install          # once; the emulator tests need Java 21 on PATH
+npm test             # unit + rules emulator tests (includes the "history:" tests)
+firebase deploy --only firestore:rules,firestore:indexes --project rldb-b5593
+```
+
+The rules change only adds the `player_history/{hash}` match (and a comment); the index file adds a body exemption for
+`player_history`. Every existing rule is unchanged.
 
 ## Retention
 

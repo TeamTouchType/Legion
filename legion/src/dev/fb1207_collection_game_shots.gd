@@ -5,7 +5,7 @@ extends SceneTree
 ## Warrior = Fire Warriors only) and a card of it right-clicked (Card Details outside a battle: base ATK).
 ## Run NOT headless:
 ##   godot --path legion -s res://src/dev/fb1207_collection_game_shots.gd -- <absolute output dir>
-## Drives a real hot-seat starter series through the main scene (src/dev/fb1207_collection_game_driver.gd).
+## Drives a real two-seat starter series through the main scene (src/dev/fb1207_collection_game_driver.gd).
 
 var out_dir := ""
 

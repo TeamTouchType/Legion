@@ -76,7 +76,7 @@ func test_the_player_choosing_the_bots_deck_leaves_the_bot_waiting() -> void:
 
 
 func test_other_series_keep_the_strongest_structure_deck_at_once() -> void:
-	for mode in ["lan", "steam", "local", ""]:
+	for mode in ["lan", "steam", ""]:
 		var s := _series(mode)
 		var bot := _drafter()
 		var cmd := bot.series_command(s)

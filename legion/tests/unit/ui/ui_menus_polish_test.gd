@@ -46,13 +46,12 @@ func test_settings_form_volume_shows_its_value() -> void:
 	assert_str(val.text).is_equal(str(roundi(Music.get_volume() * 100.0)))
 
 
-func test_settings_form_extra_toggles_and_share_note() -> void:
-	var f: SettingsForm = auto_free(SettingsForm.new(Callable(), [{"key": "privacy", "text": "Privacy screen", "on": true, "toggled": func(_on): pass}]))
-	var cb: BaseButton = f.controls["privacy"]
+func test_settings_form_share_toggle_and_note() -> void:
+	var f: SettingsForm = auto_free(SettingsForm.new())
+	var cb: BaseButton = f.controls["share"]
 	assert_bool(cb is GiltCheck).is_true()
-	assert_bool(cb.button_pressed).is_true()
-	assert_str(String(cb.get_meta(Sfx.BUTTON_META))).is_equal("toggle_on")
-	# The extra toggles sit under Gameplay, with the statistics sharing.
+	assert_bool(f.controls.has("privacy")).is_false()   # the hot-seat privacy screen is gone (10 Dec 2026)
+	# The statistics sharing sits under Gameplay.
 	assert_bool(f.right.is_ancestor_of(cb)).is_true()
 	# M batch (10 Nov): the privacy note lives in the info icon's tooltip beside the toggle.
 	assert_object(f.find_child("ShareNote", true, false)).is_null()
@@ -307,23 +306,3 @@ func test_ambient_motes_rest_under_reduce_motion() -> void:
 	assert_vector(m.mote_state(0, 1.0)["pos"]).is_not_equal(m.mote_state(0, 4.0)["pos"])
 	UIStyle.reduce_motion = true
 	assert_vector(m.mote_state(0, 1.0)["pos"]).is_equal(m.mote_state(0, 4.0)["pos"])
-
-
-# ---------------------------------------------------------------- privacy screen (#68)
-
-## Regression: the hand-over screen sat under the coin flip and game-end layers, so a coin flip
-## played over the "Pass to" plate and its veil showed the board layout through it.
-func test_privacy_backdrop_covers_the_board_fx_layers() -> void:
-	var b: PrivacyBackdrop = auto_free(PrivacyBackdrop.new())
-	for layer in [UiLayers.COIN_FLIP, UiLayers.GAME_END, UiLayers.PILE_POPUP, UiLayers.FX]:
-		assert_int(b.z_index).is_greater(layer)
-	assert_int(b.z_index).is_less(UiLayers.GAME_MENU)
-	assert_int(b.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
-
-
-func test_privacy_sigil_rests_under_reduce_motion() -> void:
-	var b: PrivacyBackdrop = auto_free(PrivacyBackdrop.new())
-	b.clock = func() -> float: return 30.0
-	assert_float(b.sigil_angle()).is_greater(0.0)
-	UIStyle.reduce_motion = true
-	assert_float(b.sigil_angle()).is_equal(0.0)

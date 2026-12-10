@@ -4,7 +4,7 @@ extends "res://src/dev/f02_driver.gd"
 ## NOT headless:
 ##   godot --path legion -s res://src/dev/fb1207_board_boot.gd -- <absolute dir> --fb1207-board-shots [--size=WxH] [--tag=x]
 ## Stages a busy board (units, set cards, Powers, tall Draw / Spent / Exhaust piles, a full hand both sides) in a
-## hot-seat game through the real main scene, writes PNGs named <tag>_<step>.png and a JSON report, quits.
+## two-seat game through the real main scene, writes PNGs named <tag>_<step>.png and a JSON report, quits.
 
 var tag := "after"
 var win := Vector2i(1600, 1000)
@@ -28,8 +28,7 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["The Ashen Court", "Fergus"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["The Ashen Court", "Fergus"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

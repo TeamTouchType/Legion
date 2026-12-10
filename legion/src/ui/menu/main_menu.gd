@@ -22,8 +22,8 @@ extends Control
 ##   Host Game and Versus Bot (the series set-up panel), Join Game (the friends list) and Tutorial (the
 ##   lessons). Each has the small wordmark, a crumb to the page above and the page title.
 ##
-## Hot-seat, Host LAN and Join LAN are no longer offered (owner M9); their panels are still built by
-## `_leaf_panel` for tests and dev drivers. Edits the shared SessionOptions; everything that leaves the
+## Host LAN and Join LAN are not offered and `_leaf_panel` builds nothing for them while NetSession.lan_enabled is
+## false (owner, 10 Dec 2026; hot-seat is gone for good). Edits the shared SessionOptions; everything that leaves the
 ## menu is a signal handled by Main.
 ##
 ## Esc (Main forwards it to step_back) closes the cog menu or the shown panel, else goes up one page.
@@ -34,11 +34,9 @@ signal bot_requested
 signal campaign_new_requested(code: String)
 ## Campaign: resume the saved run.
 signal campaign_resume_requested
-## Emitted when a hot-seat game is chosen (dev drivers and tests only since M9).
-signal hotseat_requested
-## Emitted to host a LAN game on a port (dev drivers and tests only since M9).
+## Emitted to host a LAN game on a port (only while NetSession.lan_enabled).
 signal lan_host_requested(port: int)
-## Emitted to join a LAN game (dev drivers and tests only since M9).
+## Emitted to join a LAN game (only while NetSession.lan_enabled).
 signal lan_join_requested(host: String, port: int)
 ## Emitted to start the lobby's series (Start series; enabled once a guest has joined and is ready).
 signal steam_host_requested
@@ -161,7 +159,7 @@ const ONLINE_ART := Vector2(274, 274)
 const LEAF_RECTS := {
 	"settings": Rect2(620, 160, 920, 680), "credits": Rect2(620, 160, 920, 680),
 	"customisation": Rect2(620, 70, 920, 860), "stats": Rect2(620, 150, 920, 700),
-	"host_online": Rect2(410, 192, 780, 647), "bot": Rect2(410, 192, 780, 647), "hotseat": Rect2(700, 150, 780, 700),
+	"host_online": Rect2(410, 192, 780, 647), "bot": Rect2(410, 192, 780, 647),
 	"host_lan": Rect2(700, 150, 780, 700), "tutorial": Rect2(410, 192, 780, 675), "join_lan": Rect2(700, 300, 780, 400),
 	# Owner (9 Dec 2026): the new-campaign panel is small (its height fits its content).
 	"campaign": Rect2(520, 330, 560, 200), "campaign_saved": Rect2(500, 330, 600, 220),
@@ -172,16 +170,16 @@ const OPTIONS_PANEL_W := 920.0
 const OPTIONS_LEAVES := ["settings", "customisation", "credits"]
 ## Each panel's eyebrow: [section, context]. Owner, 9 Dec 2026, batch 4 (design review m7): one head pattern for
 ## every menu modal and panel, the title alone (no kicker): the title already says what the panel is. Only the
-## unused LAN / hot-seat panels (dev drivers and tests) keep theirs.
+## switched-off LAN panels keep theirs.
 const LEAF_TAGS := {
-	"hotseat": ["Play", "This screen"], "host_lan": ["Play", "LAN"], "join_lan": ["Play", "LAN"],
+	"host_lan": ["Play", "LAN"], "join_lan": ["Play", "LAN"],
 	"saves": ["", ""], "settings": ["", ""], "customisation": ["", ""], "credits": ["", ""],
 	"host_online": ["", ""], "bot": ["", ""], "tutorial": ["", ""], "campaign": ["", ""],
 }
 ## Batch 4 (design review M8): a page's panel is titled by what it does, never by the page's own title above it
 ## (Versus Bot > "New series", Host Game > "Lobby", Tutorial > "Lessons", Campaign > "New campaign").
 const LEAF_TITLES := {
-	"bot": "New series", "hotseat": "Hot-seat", "host_lan": "Host LAN", "join_lan": "Join LAN",
+	"bot": "New series", "host_lan": "Host LAN", "join_lan": "Join LAN",
 	"host_online": "Lobby", "tutorial": "Lessons", "saves": "Saved games", "settings": "Settings",
 	"customisation": "Customisation", "credits": "Credits", "campaign": "New campaign",
 }
@@ -842,9 +840,9 @@ func set_lobby(state: Dictionary) -> void:
 		var connected := bool(state.get("connected", false))
 		var hn := String(state.get("host_name", ""))
 		if connected:
-			lobby_host_seat.set_player(hn if hn != "" else "Host", "Host  ·  %s" % PlayerProfile.RANK_SHORT, state.get("host_avatar"), "user")
+			lobby_host_seat.set_player(hn if hn != "" else "Host", "Host  ·  %s" % PlayerProfile.RANK_SHORT, PlayerProfile.seat_avatar(String(state.get("host_icon", "")), state.get("host_avatar")), "user")
 		else:
-			lobby_host_seat.set_player(hn if hn != "" else "Host", "Connecting…", state.get("host_avatar"), "loader", true)
+			lobby_host_seat.set_player(hn if hn != "" else "Host", "Connecting…", PlayerProfile.seat_avatar(String(state.get("host_icon", "")), state.get("host_avatar")), "loader", true)
 		if bool(state.get("spectator", false)):
 			var gn := String(state.get("guest_name", ""))
 			# #53: a saved series' seat names its saved opponent while they are away.
@@ -877,7 +875,7 @@ func set_lobby(state: Dictionary) -> void:
 			_rows_decks.select(DeckModePicker.index_of(held))
 	if bool(state.get("guest_joined", false)):
 		var gname := String(state.get("guest_name", ""))
-		lobby_seat.set_player(gname if gname != "" else "Guest", "Guest  ·  %s" % PlayerProfile.RANK_SHORT, state.get("guest_avatar"), "user")
+		lobby_seat.set_player(gname if gname != "" else "Guest", "Guest  ·  %s" % PlayerProfile.RANK_SHORT, PlayerProfile.seat_avatar(String(state.get("guest_icon", "")), state.get("guest_avatar")), "user")
 		lobby_seat.clickable = false
 	elif lobby_resuming():
 		lobby_seat.set_player(_resume_opponent(), RESUME_INVITE, null, "user-plus", true)   # #53: the saved opponent
@@ -1242,17 +1240,9 @@ func _leaf_panel(target: String) -> Control:
 			_gate_start(_footer_start(leaf, BOT_START_TEXT, func():
 				_start_or_replace(SavedGames.KIND_SERIES, bot_requested.emit), false, true))
 			MainMenu.fit_page_leaf(leaf)
-		"hotseat":
-			leaf = _leaf(target)
-			leaf.body.add_theme_constant_override("separation", 22)
-			_series_rows(leaf.body)
-			var names: Array = _options.series.get("names", ["Player 1", "Player 2"])
-			leaf.body.add_child(_seats(GiltSeat.new(String(names[0]), "", null, "user"), GiltSeat.new(String(names[1]), "", null, "user")))
-			var pv := _check("Privacy screen", _options.privacy, func(on): _options.privacy = on)
-			pv.name = "Privacy"
-			leaf.footer.add_child(pv)
-			_footer_start(leaf, "Start series", hotseat_requested.emit)
 		"host_lan":
+			if not NetSession.lan_enabled:
+				return null
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 22)
 			_series_rows(leaf.body)
@@ -1272,6 +1262,8 @@ func _leaf_panel(target: String) -> Control:
 			leaf.body.add_child(_field("Address and port", row))
 			_footer_start(leaf, "Host series", func(): lan_host_requested.emit(int(port.text) if port.text.is_valid_int() else SessionOptions.DEFAULT_LAN_PORT))
 		"join_lan":
+			if not NetSession.lan_enabled:
+				return null
 			leaf = _leaf(target)
 			var addr := GiltField.new(SessionOptions.DEFAULT_LAN_ADDR.replace("127.0.0.1", "192.168.1.20"), "wifi", 600.0)
 			addr.name = "Address"
@@ -1350,7 +1342,7 @@ func _leaf_panel(target: String) -> Control:
 			# Batch 4 (design review M5): no footer Close; the × closes it. The panel fits its rows, centred (#21).
 			leaf.centre(true)
 		"settings", "customisation", "credits", "stats":
-			return MenuCog.build_section(target, _options, self)
+			return MenuCog.build_section(target, self)
 		_:
 			return null
 	return leaf
@@ -1397,7 +1389,7 @@ func _series_rows(v: VBoxContainer, decks_label: String = "Decks", unchosen: boo
 	if unchosen:
 		opts["deck_mode"] = ""
 	elif not (String(opts.get("deck_mode", "")) in Series.DECK_MODES):
-		opts["deck_mode"] = "starter"   # the dev-only panels (hot-seat, Host LAN) show and keep a choice
+		opts["deck_mode"] = "starter"   # the (switched-off) Host LAN panel shows and keeps a choice
 	# J26 (owner, 22 Oct): the draft composition is fixed; a stale count from before J26 is dropped.
 	opts.erase("draft_quota")
 	var labels: Array = []

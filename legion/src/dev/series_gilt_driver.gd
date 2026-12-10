@@ -1,6 +1,6 @@
 extends "res://src/dev/f02_driver.gd"
-## Development-only driver behind src/dev/series_gilt_shots.gd: plays a hot-seat starter series (deck
-## choice, coin flip, game end, every reward screen, the next game, the series result) and a hot-seat draft
+## Development-only driver behind src/dev/series_gilt_shots.gd: plays a two-seat starter series (deck
+## choice, coin flip, game end, every reward screen, the next game, the series result) and a two-seat draft
 ## series (offers, basic units, bonus card, complete, waiting) through the real main scene, pushing real
 ## pointer events where a hover matters, and saves one 1600 x 1000 screenshot per state.
 
@@ -55,9 +55,8 @@ func _centre(c: Control) -> Vector2:
 func _starter() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen
@@ -241,9 +240,8 @@ func _starter() -> void:
 func _draft() -> void:
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen

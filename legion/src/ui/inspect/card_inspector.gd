@@ -36,7 +36,9 @@ var _card: Dictionary = {}
 var _on_closed: Callable = Callable()
 var _closing: bool = false
 ## Context: "owned" (bool: show the owned pips line), "add" (Callable(id) -> bool: Add To Deck),
-## "count" (Callable(id) -> int: copies in the deck being built), "deck_name" (String).
+## "count" (Callable(id) -> int: copies in the deck being built), "deck_name" (String), "buy" (Callable(id) -> bool:
+## Buy a copy, with its gem price, first in the footer; owner, 10 Dec 2026, evening: shown for a card that can be bought),
+## "customise" (Callable(id): the Customise button, next to Buy, for a collectible card; the card list).
 var _opts: Dictionary = {}
 var _modal: GiltModal
 var _card_box: Control
@@ -48,6 +50,11 @@ var _graph_btn: GiltButton
 var graph_view: TransformGraphView
 var _scroll: SmoothScroll
 var _add: GiltButton
+## Buy a copy (the "buy" context) and its gem price beside it.
+var _buy: GiltButton
+## Customise (the "customise" context: Callable(id), the card list): opens the card's Customise Card screen.
+var _customise: GiltButton
+var _price: OwnershipUi.PriceTag
 ## Owner, 9 Dec 2026: the card's ID ("ID: 234"), small, at the very bottom left of the modal.
 var _id_label: Label
 ## The pointer is over the big card (its hover halo shows: it opens the art).
@@ -306,19 +313,35 @@ func _refresh_context() -> void:
 			_pips.suffix = ""
 		elif _opts.has("count"):
 			var n: int = int((_opts["count"] as Callable).call(id))
-			_pips.set_owned(PlayerProfile.owned_count(id))
+			if CardCollection.is_free(id):
+				_pips.set_free()
+			else:
+				_pips.set_owned(CardCollection.owned_count(id))
 			var dn := String(_opts.get("deck_name", ""))
 			_pips.suffix = ("  ·  %d in %s" % [n, dn]) if n > 0 and dn != "" else (("  ·  %d in deck" % n) if n > 0 else "")
 		else:
 			# Owner, 8 Dec 2026: the card list's details do not name the decks holding the card (was usage_suffix).
-			_pips.set_owned(PlayerProfile.owned_count(id))
+			if CardCollection.is_free(id):
+				_pips.set_free()
+			else:
+				_pips.set_owned(CardCollection.owned_count(id))
 			_pips.suffix = ""
 		_pips.queue_redraw()
 	var chain := id >= 0 and TransformGraph.in_chain(id)
 	_graph_btn.visible = chain
 	# The button sits at the bottom right (owner, 9 Dec 2026), so a lone footer button is not centred here.
 	_modal.center_single = not chain
-	_modal.footer.visible = chain or _add != null
+	var buyable := _buy != null and id >= 0 and not is_live(_card) and not CardBrowser.is_transform_only(id) \
+		and CardDB.is_collectible(id) and not CardCollection.is_free(id)
+	if _buy != null:
+		_buy.visible = buyable
+		_price.visible = buyable
+		_price.queue_redraw()
+	var customisable := _customise != null and id >= 0 and not is_live(_card) and CardDB.is_collectible(id) \
+		and not CardBrowser.is_transform_only(id)
+	if _customise != null:
+		_customise.visible = customisable
+	_modal.footer.visible = chain or _add != null or buyable or customisable
 	if _add != null:
 		var can: bool = id >= 0 and not CardBrowser.is_transform_only(id)
 		if _opts.has("can_add"):
@@ -429,6 +452,7 @@ func _build() -> void:
 	_pips.name = "Pips"
 	_pips.font_px = 14
 	_pips.custom_minimum_size = Vector2(CARD_SIZE.x, 20)
+	_pips.dots = false   # card collection (10 Dec 2026): copies are not capped at three; the count says it
 	_pips.visible = false
 	col.add_child(_pips)
 	_scroll = SmoothScroll.new()
@@ -445,6 +469,25 @@ func _build() -> void:
 	_scroll.add_child(info)
 	_details = CardInfo.new(17.0)
 	info.add_child(_details)
+	if _opts.has("buy"):
+		# Owner, 10 Dec 2026 (evening): copies are bought from the card lists; the price, then Buy a copy, first.
+		_price = OwnershipUi.PriceTag.new()
+		_price.name = "BuyPrice"
+		_price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_modal.footer.add_child(_price)
+		_buy = GiltButton.new("Buy a copy", "secondary")
+		_buy.name = "BuyCopy"
+		_buy.height = 54.0
+		_buy.set_meta(Sfx.BUTTON_META, "none")   # the purchase plays its own sound
+		_buy.pressed.connect(_on_buy)
+		_modal.footer.add_child(_buy)
+	if _opts.has("customise"):
+		# Owner, 10 Dec 2026 (evening): a card's Customise Card screen (CustomiseCardScreen) opens from its details.
+		_customise = GiltButton.new("Customise", "secondary", "wand-sparkles")
+		_customise.name = "Customise"
+		_customise.height = 54.0
+		_customise.pressed.connect(_on_customise)
+		_modal.footer.add_child(_customise)
 	if _opts.has("add"):
 		_add = GiltButton.new("Add to deck", "primary")
 		_add.name = "AddToDeck"
@@ -474,6 +517,42 @@ func _set_card_hover(on: bool) -> void:
 ## True while the pointer rests on the big card and it shows its hover halo.
 func card_hovered() -> bool:
 	return _card_hover
+
+
+## Buy a copy (the "buy" context): the screen buys it (gems, sound, its grid card); the big card flashes and the
+## owned line pops. Refused (not enough gems): the button shakes.
+func _on_buy() -> void:
+	var id := int(_card.get("id", -1))
+	if id < 0 or not _opts.has("buy"):
+		return
+	var ok := bool((_opts["buy"] as Callable).call(id))
+	_refresh_context()
+	if not ok:
+		OwnershipUi.shake(_buy)
+		return
+	if not UIStyle.reduce_motion and is_inside_tree():
+		_card_widget.fx_flash = 0.8
+		_card_widget.create_tween().tween_property(_card_widget, "fx_flash", 0.0, UIStyle.dur(0.5))
+		_pips.pivot_offset = _pips.size / 2.0
+		_pips.scale = Vector2(1.12, 1.12)
+		_pips.create_tween().tween_property(_pips, "scale", Vector2.ONE, UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Buy a copy (null without the "buy" context).
+func buy_button() -> GiltButton:
+	return _buy
+
+
+## Customise (null without the "customise" context).
+func customise_button() -> GiltButton:
+	return _customise
+
+
+func _on_customise() -> void:
+	var id := int(_card.get("id", -1)) if _card.get("id") != null else -1
+	if id < 0 or not _opts.has("customise"):
+		return
+	(_opts["customise"] as Callable).call(id)
 
 
 func _on_add() -> void:

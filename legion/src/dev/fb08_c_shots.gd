@@ -41,8 +41,7 @@ func _check(name: String, ok: bool, detail: String = "") -> void:
 
 
 func _fresh() -> GameScreen:
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(0.6)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
@@ -60,7 +59,6 @@ func _fresh() -> GameScreen:
 
 
 func _show(gs: GameScreen) -> void:
-	main._shown_seat = m.active
 	host.broadcast()
 	gs.attach(host.seats[m.active])
 	await _wait(0.8)

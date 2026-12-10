@@ -50,9 +50,6 @@ var hover_layer: Control
 var arrow: ArrowLayer
 ## Red screen-edge pulse on the struck plate's side for a big hit (D4, HpVial.big_hit).
 var hit_vignette: HpVial.HitVignette
-## Hot-seat: the seat switch waits until this time (msec) so an animation that belongs to the
-## current seat (end-of-turn discard) finishes on its own screen.
-var fx_hold_until: int = 0
 ## Commands sent by this screen (dev/QA: proves hover and previews send nothing).
 var debug_sent: int = 0
 
@@ -130,10 +127,10 @@ var _phase_jump_until: int = 0
 ## How long a pressed phase change waits for its answer before the normal queue applies again (ms).
 const PHASE_JUMP_MS := 4000
 var _held_gen: int = 0
-## Series whose game-1 coin flip has been shown (static: hot-seat seats share it).
+## Series whose game-1 coin flip has been shown (static: it survives a screen being rebuilt for the same series).
 static var _coin_shown: Dictionary = {}
 ## L1: games (series key # game number) whose opening shuffle and call to battle have played (static,
-## like _coin_shown, so hot-seat seats hear them once).
+## like _coin_shown, so a rebuilt screen does not repeat them).
 static var _start_heard: Dictionary = {}
 ## The game-1 coin flip while it plays (null otherwise).
 var _coin: CoinFlip
@@ -337,7 +334,6 @@ func _on_view(v: Dictionary) -> void:
 				overlays.clear_board_interactions()
 			for old in fx.views.take_overflow():
 				_apply_view(old, true)   # far behind: the oldest are shown at once, without their effects
-			_hold_seat()
 			return
 	_apply_view(v)
 
@@ -390,11 +386,6 @@ func _flush_views() -> void:
 		_apply_view(fx.views.pop(), true)
 
 
-## L4: a hot-seat hand-over waits while effects play or views wait (SessionLauncher._check_hotseat).
-func _hold_seat() -> void:
-	fx_hold_until = maxi(fx_hold_until, Time.get_ticks_msec() + 150)
-
-
 ## Renders view `v` and plays its new events (none when `quiet`: shown at once, effects skipped).
 func _apply_view(v: Dictionary, quiet: bool = false) -> void:
 	# F06-02: battle music while a game is in progress, menu music between games.
@@ -438,8 +429,6 @@ func _apply_view(v: Dictionary, quiet: bool = false) -> void:
 	_maybe_opening_deal()
 	if not events.is_empty():
 		fx.play(events, prev_mv)
-		if fx.gating():
-			_hold_seat()
 
 
 ## Shows the spotlight over the board as it was before the Spell/Trap (a Spell cast from your
@@ -716,11 +705,6 @@ func hover_blocked() -> bool:
 		or overlays.pause_dim.visible or mv.is_empty() or inspect.is_open() or details.method_picker_open() or over_side_popover()
 
 
-## True for a hot-seat series (both players at this screen).
-func is_hotseat() -> bool:
-	return String(view.get("mode", "")) == "local"
-
-
 ## True in a networked (LAN / Steam) series.
 func is_network() -> bool:
 	return view.has("net")
@@ -818,8 +802,6 @@ func _process(_d: float) -> void:
 	if fx != null:
 		if not fx.views.is_empty() or not _held.is_empty():
 			_pump()
-		if not fx.views.is_empty() or not _held.is_empty() or fx.gating():
-			_hold_seat()
 	if not is_visible_in_tree():
 		return
 	targeting.update_arrow()

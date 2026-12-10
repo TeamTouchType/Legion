@@ -11,11 +11,18 @@ extends RefCounted
 ## without Steam is AVATAR_CARD). An empty name is the default: the Steam persona, else "Player".
 ## Saved in the [profile] section of the same settings file as Customisation (its TEST path in automated
 ## runs, so a test never renames the player). Presentation and seat names only: never telemetry.
+##
+## Owner, 10 Dec 2026 (evening; design/card-collection.md): card mastery tier 2 unlocks the card's art as a player
+## icon ("card:<id>", the same id as the portraits): card_icon_choices() lists the unlocked ones after the portraits
+## (CardCollection.icon_unlocked). The crop centres on each card's focal point (data/card_icons.json; default the
+## centre of the upper third), carried to GiltAvatar as texture meta. The icon id travels to an online opponent with
+## the seat's cosmetics (Customisation.local_cosmetics "icon"), so they see it on the lobby seat.
 
 ## Placeholder rank line under the player's name.
 const RANK_TEXT := "Rank IV · Gilded"
 const RANK_SHORT := "Rank IV"
-## Placeholder card-collection progress (owned of collectable); the total comes from CardDB.
+## Placeholder card-collection progress from before the collection (the Collection now counts the cards owned:
+## CardListScreen.collected_count); kept for older callers.
 const COLLECTED := 148
 ## Card used for the default avatar portrait without Steam (a warrior's face, cropped to the top of the art).
 const AVATAR_CARD := 20
@@ -90,8 +97,16 @@ static func clean_name(n: String) -> String:
 	return s.substr(0, NAME_MAX).strip_edges()
 
 
-## The icon ids offered, in picker order: the Steam avatar (while Steam is up), then the portraits.
+## The icon ids offered, in picker order: the Steam avatar (while Steam is up), the portraits, then the card icons
+## mastery unlocked (card_icon_choices).
 static func icon_choices() -> Array[String]:
+	var out: Array[String] = base_icon_choices()
+	out.append_array(card_icon_choices())
+	return out
+
+
+## The icons every player has: the Steam avatar (while Steam is up), then the portraits.
+static func base_icon_choices() -> Array[String]:
 	var out: Array[String] = []
 	if SteamBridge.available():
 		out.append(STEAM_ICON)
@@ -99,6 +114,48 @@ static func icon_choices() -> Array[String]:
 		if CardArt.has_art(int(id)):
 			out.append(portrait_icon(int(id)))
 	return out
+
+
+## The card icons unlocked by mastery (tier 2), in catalogue order, the portraits' cards left out (they are offered
+## anyway): "card:<id>" each.
+static func card_icon_choices() -> Array[String]:
+	var out: Array[String] = []
+	var ids := CardCollection.unlocked_icon_ids().filter(func(i): return not PORTRAITS.has(int(i)) and CardArt.has_art(int(i)))
+	for id in CardDB.sort_ids(ids):
+		out.append(portrait_icon(int(id)))
+	return out
+
+
+## The card id of icon `id` ("card:<id>"; -1 for the Steam avatar or anything else).
+static func icon_card(id: String) -> int:
+	var tail := id.get_slice(":", 1) if id.begins_with("card:") else ""
+	return int(tail) if tail.is_valid_int() else -1
+
+
+static var _icon_data: Variant = null
+
+
+## Where the crop of card `card_id`'s art centres (fractions of the art) and how far it zooms in:
+## {"focus": Vector2, "zoom": float} from data/card_icons.json.
+static func icon_crop(card_id: int) -> Dictionary:
+	if not (_icon_data is Dictionary):
+		var d: Variant = null
+		if FileAccess.file_exists(ICON_DATA):
+			d = JSON.parse_string(FileAccess.get_file_as_string(ICON_DATA))
+		_icon_data = d if d is Dictionary else {}
+	var data: Dictionary = _icon_data
+	var df: Variant = data.get("default_focus", [0.5, 0.3])
+	var f: Variant = (data.get("focus", {}) as Dictionary).get(str(card_id), df) if data.get("focus") is Dictionary else df
+	var focus := Vector2(0.5, 0.3)
+	if f is Array and (f as Array).size() == 2:
+		focus = Vector2(clampf(float(f[0]), 0.0, 1.0), clampf(float(f[1]), 0.0, 1.0))
+	var z: Variant = (data.get("zoom", {}) as Dictionary).get(str(card_id), data.get("default_zoom", GiltAvatar.DEFAULT_ZOOM)) \
+		if data.get("zoom") is Dictionary else GiltAvatar.DEFAULT_ZOOM
+	return {"focus": focus, "zoom": clampf(float(z), 1.0, 4.0) if (z is float or z is int) else GiltAvatar.DEFAULT_ZOOM}
+
+
+## The icon crop data (per-card focal points).
+const ICON_DATA := "res://data/card_icons.json"
 
 
 ## The icon id of portrait card `card_id`.
@@ -131,9 +188,27 @@ static func icon_texture(id: String) -> Texture2D:
 		if t != null:
 			t.set_meta(GiltAvatar.ZOOM_META, 1.0)
 		return t
-	var card := int(id.get_slice(":", 1)) if id.begins_with("card:") else AVATAR_CARD
+	var card := icon_card(id)
+	if card < 0:
+		card = AVATAR_CARD
 	var p := CardArt.path_for(card)
-	return load(p) if ResourceLoader.exists(p) else null
+	if not ResourceLoader.exists(p):
+		return null
+	var t: Texture2D = load(p)
+	var crop := icon_crop(card)
+	t.set_meta(GiltAvatar.FOCUS_META, crop["focus"])
+	t.set_meta(GiltAvatar.ZOOM_META, crop["zoom"])
+	return t
+
+
+## The avatar of a lobby seat whose player chose icon `icon` (NetSession.lobby_state "host_icon" / "guest_icon"): a
+## card icon's art, else `steam_avatar` (their Steam avatar, or null).
+static func seat_avatar(icon: String, steam_avatar: Variant) -> Texture2D:
+	if icon_card(icon) > 0:
+		var t := icon_texture(icon)
+		if t != null:
+			return t
+	return steam_avatar as Texture2D
 
 
 ## Saves the player's name (`n` cleaned; "" or the default name itself = the default) and icon `icon`
@@ -151,7 +226,6 @@ static func save(n: String, icon: String) -> void:
 	revision += 1
 
 
-## Placeholder "x owned" count for a card in the collection views (until a collection exists every
-## collectable card counts as owned three times, the deck copy limit).
-static func owned_count(_card_id: int) -> int:
-	return 3
+## The copies of card `card_id` the player owns (CardCollection; it was a placeholder 3 before the collection).
+static func owned_count(card_id: int) -> int:
+	return CardCollection.owned_count(card_id)

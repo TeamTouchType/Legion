@@ -382,7 +382,7 @@ func set_cta(on: bool) -> void:
 func turn_eyebrow_text(active: int) -> String:
 	if active == gs.me() and not gs.is_spectator():
 		return "YOUR TURN"
-	if not gs.is_spectator() and not gs.is_hotseat():
+	if not gs.is_spectator():
 		return "OPPONENT'S TURN"
 	return ("%s turn" % GameCore.possessive(String(gs.pv(active)["name"]))).to_upper()
 

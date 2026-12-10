@@ -2,7 +2,7 @@ extends SceneTree
 ## Development-only evidence driver for the H1 final polish pass (release batch 20 Oct 2026: WP-9
 ## motion and sound, WP-10 polish tail, leftovers). Run windowed from legion/:
 ##   godot --path . -s res://src/dev/h1_polish_c_shots.gd -- --no-steam --out=<abs dir> [--size=1600x900] [--calm]
-## Stages one hot-seat series through the real engine and LocalHost and saves one PNG per state:
+## Stages one two-seat series through the real engine and LocalHost and saves one PNG per state:
 ## the deck choice with a hovered tile, the board at rest (table dust), a hovered hand card, a status
 ## tip, the inspector mid-flight and landed, the pile browser mid-deal and settled, the game end
 ## title, the rewards reveal mid-way and settled with a hovered tile, and the statistics count-up.
@@ -50,8 +50,7 @@ func _run() -> void:
 	DisplayServer.window_set_size(want)
 	await _wait(0.4)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._sessions.start_scripted({"seed": 9, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _wait(1.2)
 	host = main.local_host
 	gs = main.screen
@@ -185,7 +184,7 @@ func _game_end_and_rewards() -> void:
 
 func _stats() -> void:
 	var facts := [
-		{"label": "Duels played", "value": "24", "detail": "18 vs bot, 6 hot-seat"},
+		{"label": "Duels played", "value": "24", "detail": "18 online, 6 campaign"},
 		{"label": "Win rate", "value": "63%", "detail": "15 won, 9 lost"},
 		{"label": "Record vs bot", "value": "12 - 6", "detail": ""},
 		{"label": "Series won", "value": "4 of 6", "detail": ""},
@@ -213,7 +212,6 @@ func _wait(sec: float) -> void:
 
 
 func _show(p: int) -> void:
-	main._shown_seat = p
 	main.screen.attach(host.seats[p])
 
 

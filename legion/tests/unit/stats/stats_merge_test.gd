@@ -186,7 +186,7 @@ func test_observer_records_own_turn_time_with_an_injected_clock() -> void:
 	var now := [1000]
 	var s := Series.new()
 	s.setup({"seed": 11, "best_of": 3})
-	StatsObserver.attach(s, "lan", "host")
+	StatsObserver.attach(s, "lan")
 	(s.stats_observer as StatsObserver).now_ms = func() -> int: return now[0]
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})

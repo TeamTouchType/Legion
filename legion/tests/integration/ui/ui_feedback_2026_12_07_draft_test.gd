@@ -28,10 +28,10 @@ func after_test() -> void:
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
 
 
-## A hot-seat series at the rewards stage after game 1 (seat 1 won), before any screen sees it.
+## A series at the rewards stage after game 1 (seat 1 won), before any screen sees it.
 func _series_at_rewards() -> Series:
 	var s := Series.new()
-	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	s.setup({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"]})
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(0, {"t": "concede"})
@@ -67,7 +67,7 @@ func _find(gs: GameScreen, n: String) -> Node:
 func _complete_draft() -> Array:
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"], "mode": "local"})
+	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"]})
 	var gs: GameScreen = auto_free(GameScreen.new())
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)
@@ -184,7 +184,7 @@ func test_rw1_with_motion_the_banners_leave_before_the_draft_is_sent() -> void:
 func test_rw2_the_ready_up_wait_is_its_real_height_from_the_first_frame() -> void:
 	# Arrange: Ann won game 1, both finished rewards, Ann pressed Ready up (Bea has not).
 	var s := Series.new()
-	s.setup({"seed": 22, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	s.setup({"seed": 22, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"]})
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(1, {"t": "concede"})
@@ -210,7 +210,7 @@ func test_rw2_the_ready_up_wait_is_its_real_height_from_the_first_frame() -> voi
 func test_o2_series_result_is_centred_on_the_whole_window() -> void:
 	# Arrange: Bea wins games 1 and 2 (Ann concedes); a window wider than the design.
 	var s := Series.new()
-	s.setup({"seed": 22, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	s.setup({"seed": 22, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"]})
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(0, {"t": "concede"})
@@ -367,7 +367,7 @@ func test_drafting_has_the_deck_builders_chart_button_for_the_composition() -> v
 	# Owner (7 Dec 2026): while drafting, the deck view's chart button brings up the draft's composition charts.
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"], "mode": "local"})
+	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"]})
 	var gs: GameScreen = auto_free(GameScreen.new())
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)

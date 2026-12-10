@@ -5,7 +5,7 @@ extends "res://src/dev/f02_driver.gd"
 ## 1. Deck builder: Draw Virus is greyed "Disabled" in the catalogue, cannot be added, and shows greyed
 ##    in a deck that still holds it; the new cards (192-196) sit with their kinds, with their new art.
 ## 2. Card library: The Great Leviathan (transformation-only) in the inspector.
-## 3. A hot-seat match: Edwin (Burn, ATK above base) and Divine Serpent - Soul (Head, Body and Tail on the
+## 3. A two-seat match: Edwin (Burn, ATK above base) and Divine Serpent - Soul (Head, Body and Tail on the
 ##    Field) show a Transform button; Edwin transforms into Avatar, Soul into The Great Leviathan.
 ## Writes PNG screenshots and `carddb1110_report.json`, then quits.
 
@@ -23,7 +23,6 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true   # in memory only
 	await _frames(5)
-	main._privacy = false
 	await _deck_builder()
 	await _library()
 	await _match()
@@ -85,7 +84,7 @@ func _library() -> void:
 
 
 func _match() -> void:
-	main._start_local({"seed": 4242, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
+	main._start_scripted({"seed": 4242, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 7})

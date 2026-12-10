@@ -27,6 +27,15 @@ extends Node
 ## ordered, normalised board space); the host relays it only to the spectators that player allowed
 ## and that are watching them. Bandwidth: ~12 B payload + RPC/transport overhead, under 1 KB/s.
 
+## THE LAN SWITCH (the one place). LAN play over ENet (Host LAN / Join LAN panels, `--host=` / `--join=`, resuming a
+## saved LAN series) is switched off for players (owner, 10 Dec 2026: "lan we may put back so keep it in but
+## inaccessible"). All the LAN code stays, and Steam uses the same session, so only the ways in are guarded: the
+## main menu's two LAN panels (MainMenu._leaf_panel), Main's LAN starters, `_resume` and the command line, and
+## SavedGames (which hides the saves of a LAN series; they stay on disk). Set to true to bring LAN back, nothing else
+## needs to change. It does not gate this class or SessionLauncher, so the network-layer tests drive them directly;
+## tests of the menu's LAN panels switch it on in before() and off again in after().
+static var lan_enabled := false
+
 signal lobbies_found(lobbies: Array)
 signal session_status(text: String)
 ## A chat entry arrived (or was sent here): {"from", "role": "player" | "spectator" | "system" |
@@ -151,6 +160,9 @@ var guest_deck_mode := ""
 ## Host: the guest's table and card back ({"table", "back"}, Customisation.valid_cosmetics; owner, 10 Dec 2026 b, #33),
 ## from their _c2s_cosmetics; {} until it arrives. Reset when the guest leaves the lobby.
 var guest_cosmetics: Dictionary = {}
+## Host: the guest's chosen player icon ("card:<id>", "steam" or ""; CloudProfile.clean_icon), sent with their cosmetics
+## (owner, 10 Dec 2026, evening: card icons unlocked by mastery show on the opponent's lobby seat). Reset with them.
+var guest_icon := ""
 ## Guest: this player's deck mode for the lobby ("" until chosen); sent to the host whenever its lobby view differs.
 var my_lobby_deck_mode := ""
 ## Host: the lobby holds a saved series to resume (#53, owner 10 Dec 2026 (b): `series` is the save; its Best of and
@@ -303,7 +315,7 @@ func _start_series(cfg: Dictionary, hold: bool = false) -> void:
 func _attach_series() -> void:
 	series.checkpoint.connect(func(): SeriesStore.save(series))
 	Telemetry.attach_series(series, String(series.cfg.get("mode", "lan")), "host")
-	StatsObserver.attach(series, String(series.cfg.get("mode", "lan")), "host")
+	StatsObserver.attach(series, String(series.cfg.get("mode", "lan")))
 
 
 # ---------------------------------------------------------------- lobby (owner, 6 Dec 2026)
@@ -478,7 +490,8 @@ func _resume_lobby_series() -> String:
 ## What a lobby screen shows (host or guest): {"role": "host" | "guest", "in_lobby", "best_of",
 ## "deck_mode" (the host's), "deck_modes" ([host, guest]: each player's own), "host_name", "guest_name", "guest_joined", "guest_ready", "can_start", "connected" (a
 ## guest has the host's lobby view), "closed" (the host closed it), "spectator", "lobby_id",
-## "host_avatar", "guest_avatar" (Steam avatars, null without Steam), "resume" (#53: a saved series' lobby), "scores"
+## "host_avatar", "guest_avatar" (Steam avatars, null without Steam), "host_icon", "guest_icon" (each player's chosen
+## icon id: a card icon shows instead of the Steam avatar), "resume" (#53: a saved series' lobby), "scores"
 ## (its score, [0, 0] otherwise)}.
 func lobby_state() -> Dictionary:
 	if is_host:
@@ -490,6 +503,7 @@ func lobby_state() -> Dictionary:
 			"guest_joined": remote_peer != 0, "guest_ready": guest_ready and remote_peer != 0, "can_start": lobby_can_start(),
 			"connected": true, "closed": false, "spectator": false, "lobby_id": lobby_id,
 			"host_avatar": SteamBridge.avatar_of(SteamBridge.my_id()), "guest_avatar": SteamBridge.avatar_of(gid) if gid != 0 else null,
+			"host_icon": PlayerProfile.icon_id(), "guest_icon": guest_icon if remote_peer != 0 else "",
 			"resume": resume_lobby, "scores": series.scores.duplicate() if resume_lobby and series != null else [0, 0]}
 	var v := local_seat.last_view
 	var lob: Dictionary = v.get("lobby", {}) if String(v.get("stage", "")) == LOBBY_STAGE else {}
@@ -507,7 +521,16 @@ func lobby_state() -> Dictionary:
 		"closed": lobby_closed, "spectator": is_spectator, "lobby_id": lobby_id,
 		"host_avatar": SteamBridge.avatar_of(host_id) if host_id != 0 else null,
 		"guest_avatar": SteamBridge.avatar_of(SteamBridge.my_id()) if not is_spectator else null,
+		"host_icon": lobby_icon(lob, HOST_SEAT), "guest_icon": lobby_icon(lob, CLIENT_SEAT) if is_spectator else PlayerProfile.icon_id(),
 		"resume": bool(lob.get("resume", false)), "scores": (v.get("scores", [0, 0]) as Array).duplicate() if not lob.is_empty() else [0, 0]}
+
+
+## Seat `seat`'s player icon in lobby view part `lob` ("icons": [host, guest]), cleaned (CloudProfile.clean_icon); "".
+static func lobby_icon(lob: Dictionary, seat: int) -> String:
+	var icons: Variant = lob.get("icons", [])
+	if not (icons is Array) or (icons as Array).size() != 2:
+		return ""
+	return CloudProfile.clean_icon((icons as Array)[seat])
 
 
 ## `n` as shown on a seat (Steam persona names with their first letter capitalised).
@@ -525,6 +548,7 @@ func lobby_view(seat: int) -> Dictionary:
 		"deck_ready": [false, false], "series_log": [],
 		"lobby": {"ready": guest_ready and remote_peer != 0, "guest": remote_peer != 0,
 			"ids": [host_id, client_steam_id if remote_peer != 0 else 0], "deck_modes": lobby_deck_modes(),
+			"icons": [PlayerProfile.icon_id(), guest_icon if remote_peer != 0 else ""],
 			"resume": resume_lobby}}
 
 
@@ -769,6 +793,7 @@ func _free_lobby_seat() -> void:
 		opponent_ever_joined = false
 		guest_ready = false
 		guest_cosmetics = {}
+		guest_icon = ""
 		_status("Your guest left the lobby.")
 		_broadcast()
 		return
@@ -781,6 +806,7 @@ func _free_lobby_seat() -> void:
 	guest_ready = false
 	guest_deck_mode = ""
 	guest_cosmetics = {}
+	guest_icon = ""
 	_status("Your guest left the lobby.")
 	_broadcast()
 
@@ -794,7 +820,9 @@ func _on_connected() -> void:
 	var player_name: String = PlayerProfile.display_name() if transport == "steam" and SteamBridge.available() else "Guest"
 	_c2s_hello.rpc_id(1, _token, player_name, _client_log_seq())
 	# Owner, 10 Dec 2026 b (#33): this player's table and card back, so the host's board shows them on our half.
-	_c2s_cosmetics.rpc_id(1, Customisation.local_cosmetics())
+	var cos := Customisation.local_cosmetics()
+	cos["icon"] = PlayerProfile.icon_id()   # the player icon for the host's lobby seat (card collection, 10 Dec 2026)
+	_c2s_cosmetics.rpc_id(1, cos)
 
 
 func _on_connection_failed() -> void:
@@ -980,10 +1008,13 @@ func guest_cosmetics_from(sender: int, c: Variant) -> bool:
 	if sender != remote_peer or remote_peer == 0:
 		return false
 	var valid := Customisation.valid_cosmetics(c)
-	if valid == guest_cosmetics:
+	var icon := CloudProfile.clean_icon((c as Dictionary).get("icon", "")) if c is Dictionary else ""
+	if valid == guest_cosmetics and icon == guest_icon:
 		return false
-	guest_cosmetics = valid
-	series.set_seat_cosmetics(CLIENT_SEAT, valid)
+	guest_icon = icon
+	if valid != guest_cosmetics:
+		guest_cosmetics = valid
+		series.set_seat_cosmetics(CLIENT_SEAT, valid)
 	_broadcast()
 	return true
 
@@ -1048,6 +1079,12 @@ static func sanitize_command(cmd: Dictionary) -> String:
 		elif k == "cards":
 			if not (v is Array):
 				return "Malformed command."
+		elif k == "looks":
+			# Card collection (10 Dec 2026): a custom deck's copy cosmetics; replaced by its validated copy
+			# (CardCollection.clean_looks: unknown values fall back to default, sizes bounded).
+			if not (v is Dictionary) or (v as Dictionary).size() > CardCollection.MAX_LOOK_IDS:
+				return "Malformed command."
+			cmd[k] = CardCollection.clean_looks(v)
 		else:
 			return "Unknown command field."
 	return ""

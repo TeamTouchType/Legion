@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev-only windowed evidence of owner notes D2 (draft wait: the opponent's drafted-count gems) and D5 (card
 ## rewards: the selected card glows) of 7 Dec 2026 (third list, design/ui-feedback-2026-12-07c.md). Run NOT headless:
 ##   godot --path legion -s res://src/dev/fb1207d_series_shots.gd -- <absolute output dir> [draft|rewards] --fb1207d-shots
-## Drives real hot-seat series through the main scene (src/dev/fb1207d_series_driver.gd); development save paths.
+## Drives real two-seat series through the main scene (src/dev/fb1207d_series_driver.gd); development save paths.
 
 var out_dir := ""
 

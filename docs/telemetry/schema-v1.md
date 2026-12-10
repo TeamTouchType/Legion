@@ -25,7 +25,7 @@ Path: `users/{uid}/submissions/{docId}`. Created once, never updated or deleted 
 | `env` | string | `dev`, `playtest`, `production` or `test`, stamped when the record is queued (never re-labelled later) |
 | `build` | string ≤ 48 | `telemetry_config.json` build, plus `-editor` in editor runs |
 | `content_hash` | 64 hex | SHA-256 of `legion/data/cards.json` (card data and rules content version) |
-| `mode` | string | `local` (hot-seat), `bot`, `lan`, `steam`, or `none` (session/profile). The tutorial is not collected |
+| `mode` | string | `local` (a series run in this process that is neither bot practice nor online: the campaign; hot-seat until 10 Dec 2026, when it was removed), `bot`, `lan`, `steam`, or `none` (session/profile). The tutorial is not collected |
 | `uid` | string | Firebase anonymous uid; must equal the path uid and the auth uid |
 | `created_at` | int | Client time (ms) when the record was first queued; kept across retries and restarts |
 | `seq` | int | Per-install monotonic record sequence |
@@ -41,7 +41,7 @@ plus `ids`, `mode` and `flags` = {tutorial, bot, local, network}.
 |---|---|---|
 | uid | Firebase uid | One per install and target (live or emulator). Stored as a refresh token in `user://telemetry/credential.cfg` |
 | participant_id | `pp_<32 hex>` | Gameplay identity of this install's profile, kept separate from the auth uid. The admin tool keys players by the submitting uid (`u:<uid>`) |
-| guest participant | `guest_<series id>` | Second hot-seat seat. Unlinked, different per series |
+| guest participant | `guest_<series id>` | Second hot-seat seat of builds before 10 Dec 2026 (hot-seat was removed). Unlinked, different per series; no longer sent |
 | bot | `bot` | The bot seat (`kind: "bot"`), never a human uid |
 | session_id | 32 hex | One per application launch |
 | series_id | 32 hex | `Series.telemetry_ids.series`, random, saved with the series (`telemetry_series_id`), sent in views |
@@ -84,11 +84,30 @@ submissions above. They are self-reported and never feed the competitive metrics
 
 Shared record (decoded body): {version: 2, duels: [row], series: [row], devices: {device id: {draft_picks: {card id: n},
 drafts_completed}}}. A duel row is {id (16 hex), t (unix s), s (order within the second), mode, won (bool or null for
-hot-seat), turns, ms (duel time), tms (time of your own turns), tn (your turns), deck (deck name ≤ 40), cards (your
+hot-seat rows of older builds), turns, ms (duel time), tms (time of your own turns), tn (your turns), deck (deck name ≤ 40), cards (your
 starting deck {id: copies}), plays {id: n}, summons, spells, damage, best_hit}; a series row is {id, t, s, mode, won,
 score}. At most 500 duels and 300 series (the newest), 16 device counter sets and 160 cards per map; the client
 trims the oldest rows until the encoded body fits. Merge rules: rows are a grow-only set by id; each device's
 counters have one writer and merge by maximum (a CRDT), so the order of syncing never changes the result.
+
+## 2c. Cloud game history (10 Dec 2026 b; not a submission; rules NOT DEPLOYED yet)
+
+`player_history/{steam_hash}`: the History screen's records (`RunHistory`), claimed through the same
+`stats_links/{uid}` link and with exactly the same 8 fields and limits as `player_stats` above (its own `rev` sequence,
+`schema_version` 1). A document of its own, not a field of `player_stats`: every released build replaces the whole
+statistics document with what it knows, so a history kept there would be erased by the next write of an older build.
+
+Shared history (decoded body): {version: 1, runs: [record]}, oldest first, at most 100 (the newest by `t`). A record is
+RunHistory's (`legion/src/stats/run_history.gd`, header): {id (≤ 80 chars: `c:<seed>:<start>` for a campaign run,
+`s:<series key>` for a duel series), kind (`campaign` | `series`), result (`victory` | `defeat` | `abandoned`), t (unix
+s, the end), secs (played), title, gems, deck [card id] (≤ 120), upgrades [[key]]; campaign: seed, floor, floors, hp,
+max_hp, elites, path [room kind] (≤ 32), boss, foe; series: opp, mode, best_of, score [you, them], art, deck_name,
+games [{won, hp [you, them], turns, mvp, events [reward kind], forfeit}] (≤ 15)}. Opponents are not named in the cloud
+copy (`opp` = "Opponent", `title` = "vs Opponent"; the local file keeps the name). The open series (time played and
+rewards of a series not finished yet) and the file's account stay on the computer. Merge rules: the union by `id`; of
+two copies of one record the later `t` wins, then the one naming its opponent, then by content (a CRDT); the newest
+100 kept. A body is trimmed oldest first until it fits 200,000 characters; a client reads at most 2 MiB decoded and
+400 records of a body, typing and bounding every field.
 
 ## 3. Bodies
 
@@ -113,7 +132,7 @@ Drafts are separate from prebuilt and custom decks: those only appear as the dec
 actions: [{kind: "type", category, offered}, {kind: "add", selected, index}, {kind: "remove", card},
 {kind: "basic", to_type, to_race}, {kind: "finish"}], deck_after: {id: copies}}.
 
-### game (authority report: hot-seat, bot or network host; covers both seats)
+### game (authority report: campaign, bot or network host; covers both seats)
 - `game`: {game_id, series_id, duel_index, best_of, deck_mode, started_at, ended_at, active_ms, paused_ms, turns,
   first_player, start_hp, base_ap, base_draw, outcome: `completed` | `abandoned`, decisive, winner, loser,
   reason: `lethal` | `concede` | `forfeit` | `disconnect_claim` | `other` | `abandoned`, final_hp: [hp0, hp1],

@@ -20,7 +20,7 @@ func before_test() -> void:
 	UIStyle.reduce_motion = true
 	host = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 11, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"], "mode": "local"})
+	host.start({"seed": 11, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Ben"]})
 	host.handle(0, {"t": "pick_starter", "index": 0})
 	host.handle(1, {"t": "pick_starter", "index": 1})
 	m = host.series.game

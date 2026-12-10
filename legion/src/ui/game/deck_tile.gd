@@ -37,6 +37,7 @@ func _init(d: Dictionary = {}, st: Dictionary = {}, p_blocked: String = "") -> v
 	super(d, st)
 	title = String(d.get("name", ""))
 	blocked = p_blocked
+	tooltip_text = p_blocked   # why the deck cannot be chosen (its counts line says it short: "3 missing")
 	foot_h = FOOT_H
 	var foot := CenterContainer.new()
 	foot.name = "Foot"

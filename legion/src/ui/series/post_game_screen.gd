@@ -269,6 +269,7 @@ func _ready() -> void:
 	_show_count()
 	_intro()
 	Sfx.play("reward_reveal")
+	MasteryNotice.show_pending(self, 1.0)   # card mastery reached (a beat after the title)
 
 
 func _build_stage(look: Dictionary) -> void:

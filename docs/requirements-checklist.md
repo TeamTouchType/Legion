@@ -82,7 +82,7 @@ outside this repo.
 | C-03 Damage Conversion = Magic Cylinder condition; C-04 fatigue damage | Done | decision + turn tests |
 | Reworded card texts shown in game (MC, DC, Chains, Options, Yamata) | Done | `tools/import_cards.py` TEXT_CORRECTIONS |
 | 60 s host claim of the current game only (P-02/P-06) | Done | `test_host_can_claim_current_game_only_after_wait`, QA series suite |
-| Between-game series save/resume (hot-seat, LAN, Steam host), seat bound to original player | Done | series save tests, QA `qa_net_series_test.gd` |
+| Between-game series save/resume (LAN, Steam host; hot-seat removed 10 Dec 2026), seat bound to original player | Done | series save tests, QA `qa_net_series_test.gd` |
 | Custom deck builder (unrestricted) + starter + draft routes | Done | deck builder tests, ui-v2/deckbuilder |
 | I-01 board layout from reference image, seat-relative | Done | ui-v3, independent UX review: MEETS |
 | I-02 legal actions on hovered card; details inspection-only; keyboard fallback | Done | ui-v3 02a/02a2/02b/02c/02d |

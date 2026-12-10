@@ -198,14 +198,6 @@ func test_a_view_of_the_next_game_is_shown_at_once_and_clears_the_queue() -> voi
 	assert_int(int(gs.view["game_no"])).is_equal(int(nxt["game_no"]))
 
 
-func test_hot_seat_hand_over_waits_for_the_queue() -> void:
-	var b := _board()
-	_attack(b, 0)
-	_attack(b, 1)
-	await get_tree().process_frame
-	assert_int(gs.fx_hold_until).is_greater(Time.get_ticks_msec())
-
-
 ## J9 with the queue: a killing blow that waits behind another attack still locks the board the moment
 ## it is made, and its kill then plays and holds the result back.
 func test_a_queued_killing_blow_locks_the_board_at_once() -> void:

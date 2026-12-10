@@ -1,0 +1,10 @@
+{
+  "_doc": "Player icons cropped from card art (design/card-collection.md: mastery tier 2 unlocks a card's art as a profile icon). The icon is a round crop of the art. focus: per card id, where the crop centres on the art as [x, y] fractions (0,0 top left .. 1,1 bottom right); a card not listed uses default_focus (centre, upper third: most faces and heads sit there). zoom: per card id, how far in the crop goes (1.0 = the art's full width; default_zoom otherwise).",
+  "default_focus": [0.5, 0.3],
+  "default_zoom": 1.6,
+  "focus": {
+    "20": [0.5, 0.22], "16": [0.5, 0.22], "30": [0.5, 0.22], "13": [0.5, 0.22], "99": [0.5, 0.22], "68": [0.5, 0.22],
+    "24": [0.5, 0.22], "38": [0.5, 0.22], "96": [0.5, 0.22], "224": [0.5, 0.22], "223": [0.5, 0.22], "97": [0.5, 0.22]
+  },
+  "zoom": {}
+}

@@ -492,7 +492,7 @@ func bot_deck_pick() -> bool:
 ## Owner, 10 Dec 2026 b (#33): seat `p`'s table and card back, {"table", "back"} (presentation only; the board draws
 ## the opponent's table on its top half and their back on their cards). The seat's own choice from cfg "cosmetics"
 ## ([seat 0, seat 1]: an online player's, sent in their hello; the tutorial opponent's), else for the bot seat of a
-## bot or campaign series its deck's combination (DeckCosmetics), else {} (a hot-seat seat: the viewer's own choice).
+## bot or campaign series its deck's combination (DeckCosmetics), else {} (the viewer's own choice).
 func seat_cosmetics(p: int) -> Dictionary:
 	var cos = cfg.get("cosmetics", null)
 	if cos is Array and p >= 0 and p < (cos as Array).size():
@@ -515,6 +515,28 @@ func set_seat_cosmetics(p: int, c) -> void:
 	cfg["cosmetics"] = cos
 
 
+## Card collection (10 Dec 2026, design/card-collection.md): seat `p`'s card looks by card id (CardCollection.deck_looks
+## shape: finish / alt art per copy and the chosen border), sent with a custom deck ("custom_deck" "looks") and kept in
+## cfg "looks" ([seat 0, seat 1]) so a saved series keeps them. {} (default cards) for Structure, draft, campaign and
+## bot decks.
+func seat_looks(p: int) -> Dictionary:
+	var lk = cfg.get("looks", null)
+	if lk is Array and p >= 0 and p < (lk as Array).size() and lk[p] is Dictionary:
+		return lk[p]
+	return {}
+
+
+## Sets seat `p`'s card looks (validated with CardCollection.clean_looks: anything unknown falls back to default).
+func set_seat_looks(p: int, looks: Variant) -> void:
+	if p < 0 or p > 1:
+		return
+	var lk = cfg.get("looks", null)
+	if not (lk is Array) or (lk as Array).size() != 2:
+		lk = [{}, {}]
+	lk[p] = CardCollection.clean_looks(looks)
+	cfg["looks"] = lk
+
+
 ## `d` with string keys (JSON object keys are strings).
 static func _str_keys(d: Dictionary) -> Dictionary:
 	var out := {}
@@ -528,8 +550,14 @@ func at_checkpoint() -> bool:
 	return stage in [STAGE_REWARDS, STAGE_FIRST, STAGE_OVER]
 
 
+## Series modes older builds saved that this build can no longer play: "local" is hot-seat (two people at one screen),
+## removed on 10 Dec 2026. Such a save is not valid (is_valid_save), and SeriesStore.list() deletes its file.
+const RETIRED_MODES := ["local"]
+
+
 ## True when `d` (parsed JSON) looks like a to_save() checkpoint this version can restore. Saves
-## are only ever written between games, so any other stage (e.g. a hand-edited "game") is refused.
+## are only ever written between games, so any other stage (e.g. a hand-edited "game") is refused, and
+## so is a save of a retired mode (RETIRED_MODES).
 static func is_valid_save(d) -> bool:
 	if not (d is Dictionary):
 		return false
@@ -538,6 +566,8 @@ static func is_valid_save(d) -> bool:
 		if not d.has(k):
 			return false
 	if not (d["cfg"] is Dictionary) or not d["cfg"].has("best_of"):
+		return false
+	if String(d["cfg"].get("mode", "")) in RETIRED_MODES:
 		return false
 	if not (d["names"] is Array) or d["names"].size() != 2 or not (d["scores"] is Array) or d["scores"].size() != 2:
 		return false
@@ -552,10 +582,9 @@ static func from_save(d: Dictionary) -> Series:
 	CardDB.ensure_loaded()
 	s.cfg = d["cfg"]
 	s.names = d["names"]
-	if not s.cfg.has("mode"):
-		# Saves from before cfg.mode: the same fallback as SeriesStore.list (a "Bot" seat name
-		# means vs bot), so a resumed hot-seat series keeps its one-press Start (G05).
-		s.cfg["mode"] = "bot" if String(s.names[1]) == "Bot" else "local"
+	if not s.cfg.has("mode") and String(s.names[1]) == "Bot":
+		# Saves from before cfg.mode: the same fallback as SeriesStore.list (a "Bot" seat name means vs bot).
+		s.cfg["mode"] = "bot"
 	s.stage = d["stage"]
 	s.decks = d["decks"].map(func(dk): return CardDB.sanitize_deck(dk))   # L23: no transformation-only cards
 	# Rewards v2: a save from before deck upgrades has none (every copy plain).
@@ -655,6 +684,7 @@ func _deck_command(p: int, cmd: Dictionary) -> String:
 			if i < 0 or i >= starters.size():
 				return "No such starter deck."
 			_set_deck(p, starters[i]["main"] + starters[i]["extra"])
+			set_seat_looks(p, {})            # card collection: a Structure deck shows default cards
 			deck_names[p] = starters[i]["name"]
 			deck_ready[p] = true
 			note("deck_locked", {"p": p, "source": "prebuilt", "name": deck_names[p]})
@@ -682,6 +712,7 @@ func _deck_command(p: int, cmd: Dictionary) -> String:
 			if cap_err != "":
 				return cap_err
 			_set_deck(p, CardDB.sanitize_deck(ids))   # L23: base cards only; Main/Extra placement follows category at game start
+			set_seat_looks(p, cmd.get("looks", {}))   # card collection: the owner's copy cosmetics, validated
 			deck_names[p] = String(cmd.get("name", "Custom deck")).substr(0, 40)
 			deck_ready[p] = true
 			note("deck_locked", {"p": p, "source": "custom", "name": ""})
@@ -935,7 +966,8 @@ func _start_game() -> void:
 	for p in 2:
 		_normalise_upgrades(p)            # defensive: a deck set from outside the Series still lines up
 	game.setup(decks.duplicate(true), first_player, rng.randi(), {"names": names, "start_hp": int(cfg["start_hp"]), "hidden_response_windows": cfg.get("hidden_response_windows", false), "fatigue_damage": int(cfg.get("fatigue_damage", 2)),
-		"upgrades": deck_upgrades.duplicate(true)})   # rewards v2: parallel to the decks
+		"upgrades": deck_upgrades.duplicate(true),   # rewards v2: parallel to the decks
+		"looks": [seat_looks(0), seat_looks(1)]})    # card collection: each seat's card cosmetics
 	for p in 2:
 		if trap_prompts[p] != "":
 			game.players[p]["trap_prompts"] = trap_prompts[p]   # J6: the seat's setting carries over

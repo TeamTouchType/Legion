@@ -9,6 +9,9 @@ extends BaseButton
 ## eased (at once under Reduce motion). `dimmed`: a veil over the art and a dim name (a deck that cannot be
 ## chosen there). pulse(): a gold flash of the line (the deck just saved, B4).
 ## Emits `pressed` (BaseButton) and `double_clicked`.
+## Owner, 10 Dec 2026 (evening; card collection): a saved deck holding cards not owned often enough is incomplete
+## (DeckStore.deck_problems): an ember INCOMPLETE badge sits on its cover and the counts line reads "N missing".
+## Structure decks are the game's and never incomplete.
 
 signal double_clicked
 
@@ -57,6 +60,8 @@ var _pulse_tw: Tween
 var _info: VBoxContainer
 var _name: Label
 var _desc: Label
+## Copies the deck lacks (0: complete, or a structure deck).
+var missing := 0
 
 
 func _init(d: Dictionary = {}, st: Dictionary = {}) -> void:
@@ -67,6 +72,8 @@ func _init(d: Dictionary = {}, st: Dictionary = {}) -> void:
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var cards: Array = d.get("cards", [])
+	if not bool(d.get("structure", false)):
+		missing = DeckStore.missing_copies(cards)
 	var show := DeckFacts.showcase(cards, 1)
 	if not show.is_empty():
 		_art_id = int(show[0])
@@ -100,7 +107,10 @@ func _init(d: Dictionary = {}, st: Dictionary = {}) -> void:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_info.add_child(sp)
-	_info.add_child(Meta.new(cards, st))
+	var meta := Meta.new(cards, st)
+	if meta.warn == "" and missing > 0:
+		meta.warn = "%d missing" % missing
+	_info.add_child(meta)
 	mouse_entered.connect(func(): _ease_hover(1.0))
 	mouse_exited.connect(func(): _ease_hover(0.0))
 
@@ -130,6 +140,11 @@ func cover_id() -> int:
 ## The cover's art (null: none).
 func cover_art() -> Texture2D:
 	return _art
+
+
+## True when the deck shows as incomplete (its INCOMPLETE badge).
+func incomplete() -> bool:
+	return missing > 0
 
 
 ## The description excerpt as shown ("" when none).
@@ -229,6 +244,8 @@ func _draw() -> void:
 		var gl := Color(0.788, 0.631, 0.369, 0.32)
 		GiltDraw.hline(self, mid, Vector2(1, fy + 0.5), gl, Color(gl, 0.0))
 		GiltDraw.hline(self, mid, Vector2(size.x - 1, fy + 0.5), gl, Color(gl, 0.0))
+	if missing > 0:
+		_draw_incomplete()
 	var edge := Gilt.LINE.lerp(Color(Gilt.GOLD_HI, 0.7), _hover * (0.4 if dimmed and not selected else 1.0))
 	var w := 1.0
 	if selected:
@@ -238,6 +255,23 @@ func _draw() -> void:
 		edge = edge.lerp(Gilt.GOLD_L, _pulse)
 	GiltDraw.box(self, r, Color.TRANSPARENT, edge, 4.0, w)
 	GiltDraw.ornaments(self, r, 7.0)
+
+
+## The INCOMPLETE badge at the cover's top left: a dark pill with an ember line, the lock and the word.
+func _draw_incomplete() -> void:
+	var f := Gilt.label_font(2.5, 700)
+	var fs := 11
+	var tw := f.get_string_size("INCOMPLETE", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var r := Rect2(10, 10, 10 + 12 + 6 + tw + 10, 24)
+	var ember := Color("f07a6a")
+	GiltDraw.shadow(self, r, Color(0, 0, 0, 0.5), 8.0, 2.0, 12.0)
+	GiltDraw.box(self, r, Color(0.07, 0.035, 0.03, 0.9), Color(ember, 0.75), 12.0)
+	var ic := Gilt.icon("lock")
+	if ic != null:
+		draw_texture_rect(ic, Rect2(r.position.x + 10, r.position.y + 6, 12, 12), false, ember)
+	var asc := f.get_ascent(fs)
+	draw_string(f, Vector2(r.position.x + 28, r.position.y + (r.size.y + asc - f.get_descent(fs)) / 2.0), "INCOMPLETE",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ember)
 
 
 ## The counts line of a tile: "12 main  3 extra" and, at the right, the record (crossed swords) or why

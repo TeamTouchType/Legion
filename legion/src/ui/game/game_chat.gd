@@ -12,7 +12,7 @@ extends RefCounted
 ## lines leave the history and they raise no badge, preview or sound. Mute is local to this screen
 ## and never sent anywhere.
 ##
-## Online only: the button is hidden for bot, hot-seat and tutorial games (their seat client is
+## Online only: the button is hidden for bot and tutorial games (their seat client is
 ## not a NetSeat). Messages go through NetSession.send_chat; the history is the session's memory
 ## (nothing is written anywhere). Text is rendered with add_text, never parsed as markup.
 

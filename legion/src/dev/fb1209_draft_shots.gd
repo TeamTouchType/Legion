@@ -123,7 +123,7 @@ func run() -> void:
 	await _frames(4)
 	var h: LocalHost = LocalHost.new()
 	root.add_child(h)
-	h.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["You", "Bot"], "mode": "local"})
+	h.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["You", "Bot"]})
 	var gs := GameScreen.new()
 	gs.size = Vector2(1600, 1000)
 	root.add_child(gs)

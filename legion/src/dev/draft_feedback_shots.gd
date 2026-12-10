@@ -5,7 +5,7 @@ extends SceneTree
 ## Change basic units opened from it, the cog's in-game menu, the locked-in wait, and a rewards page's top
 ## bar. Run NOT headless:
 ##   godot --path legion -s res://src/dev/draft_feedback_shots.gd -- <absolute output dir>
-## Drives a real hot-seat draft series through the main scene (src/dev/draft_feedback_driver.gd).
+## Drives a real two-seat draft series through the main scene (src/dev/draft_feedback_driver.gd).
 
 var out_dir := ""
 

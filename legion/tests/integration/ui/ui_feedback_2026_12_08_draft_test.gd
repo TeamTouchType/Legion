@@ -38,7 +38,7 @@ func _find(gs: GameScreen, n: String) -> Node:
 func _draft(picks: int, choose_basic: bool = false) -> Array:
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"], "mode": "local"})
+	host.start({"seed": 33, "best_of": 3, "deck_mode": "draft", "names": ["Ann", "Bea"]})
 	var gs: GameScreen = auto_free(GameScreen.new())
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)

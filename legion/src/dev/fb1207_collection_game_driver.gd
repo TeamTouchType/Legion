@@ -1,6 +1,6 @@
 extends "res://src/dev/f02_driver.gd"
 ## Development-only driver behind src/dev/fb1207_collection_game_shots.gd (owner feedback 7 Dec 2026, G4,
-## G7, G8): a hot-seat starter series through the real main scene; game 1 stages big piles and opens the
+## G7, G8): a two-seat starter series through the real main scene; game 1 stages big piles and opens the
 ## pile browser, then the rewards' Add a card list is filtered by two groups and a card is inspected.
 
 
@@ -15,9 +15,8 @@ func run(main_node: Node, dir: String) -> void:
 	await _frames(5)
 	main._clear_screens()
 	await _wait(0.3)
-	main._privacy = false
 	GameScreen._coin_shown.clear()
-	main._start_local({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
+	main._start_scripted({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
 	gs = main.screen

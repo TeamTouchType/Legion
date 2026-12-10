@@ -284,8 +284,10 @@ func _deck_page() -> void:
 		# B8: in the Decks page's remembered sort; a tile's key is its place in the deck file (stable across sorts).
 		for d in custom_decks(saved, stats):
 			var cards: Array = d["cards"]
+			# Card collection (10 Dec 2026): a deck holding cards not owned often enough cannot be played; the deck's
+			# copy cosmetics travel with it ("looks").
 			_add_tile(grid, "c%d" % int(d["index"]), d, summaries(cards), stats.get(String(d["name"]), {}),
-				{"t": "custom_deck", "cards": cards, "name": d["name"]}, DeckStore.validate(cards), locked, lock_name)
+				custom_command(d), DeckStore.play_block_reason(d), locked, lock_name)
 	_series_side(frame, locked)
 
 
@@ -309,8 +311,19 @@ static func custom_decks(saved: Array, stats: Dictionary) -> Array:
 	for i in saved.size():
 		var d: Dictionary = saved[i]
 		decks.append({"name": String(d["name"]), "cards": d["cards"], "description": String(d.get("description", "")),
-			"created": int(d.get("created", 0)), "structure": false, "theme": "", "index": i})
+			"created": int(d.get("created", 0)), "structure": false, "theme": "", "index": i,
+			"variants": d.get("variants", {})})
 	return DeckListScreen.sort_decks(decks, DeckStore.sort_mode(), stats)
+
+
+## The "custom_deck" command that locks saved deck `d` (custom_decks entry) in: its cards, name and its copies'
+## looks (CardCollection.deck_looks: finishes, alt art and the player's chosen borders, shown to both seats).
+static func custom_command(d: Dictionary) -> Dictionary:
+	var cmd := {"t": "custom_deck", "cards": d["cards"], "name": d["name"]}
+	var looks := CardCollection.deck_looks(d)
+	if not looks.is_empty():
+		cmd["looks"] = looks
+	return cmd
 
 
 ## Card summaries of card ids `cards` (unknown ids left out): the View full list modal's cards.

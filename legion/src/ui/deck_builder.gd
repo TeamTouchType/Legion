@@ -23,6 +23,18 @@ extends Control
 ## description, a name or description still being typed included) and the deck as last loaded or saved: an
 ## edit undone, or an untouched copy, leaves nothing to ask about.
 ## The deck list (DeckListScreen) holds the deck operations around editing: new, copy, delete, rename.
+##
+## Card collection (owner, 10 Dec 2026, evening; design/card-collection.md): a custom deck holds a card at most as many
+## times as copies are owned (CardCollection.deck_limit; Basic Units are free). A card with no copy is locked in the
+## list (dimmed, the lock; still inspectable); each card's line reads "×2" (owned), "1/2 in deck", in pale gold once
+## every copy is in, and its buy chip (the gem price) buys a copy on the spot (on an owned card it eases in on hover
+## and stays out once every copy is in the deck). Adding past the copies owned is refused with the deny sound, a shake
+## and the reason, the chip pulsing. Each copy in the deck wears one of the player's variants (`variants`: card id ->
+## keys, one per copy, kept in variant order; saved with the deck, DeckStore "variants"): adding a card of which more
+## than one variant has a copy not yet in the deck opens the VariantPicker (one: it is added directly); the deck's
+## small cards wear their variant with a finish badge and a click removes that very copy. A deck saved before
+## (or copied) that holds more copies than are owned opens intact: the extra copies show locked, "Buy missing" under
+## the deck buys them all, and the deck saves as it is (it cannot start a game until complete: DeckStore).
 
 ## Back (to the deck list).
 signal closed
@@ -50,6 +62,8 @@ const ROW_PREVIEW := DeckCardGrid.PREVIEW
 
 ## card id -> copies in the working deck
 var counts: Dictionary = {}
+## card id -> the variant key of each copy (CardCollection variant keys), in variant order; as long as counts[id].
+var variants: Dictionary = {}
 ## The deck's name: the editor field of the name's DeckInlineEdit (its text is the name at rest too).
 var deck_name_edit: LineEdit
 ## True while the working deck differs from the deck as last loaded or saved (DS2, owner 7 Dec 2026: a
@@ -109,6 +123,12 @@ var _overlay: ConfirmDialog
 var _fx_layer: Control
 var _ghosts: Array = []
 var _leaving := false
+## The variant picker while it is open (null otherwise).
+var _picker: VariantPicker
+## The removed copies' variant keys the undo toast would put back (card id -> keys, last removed last).
+var _undo_keys: Dictionary = {}
+## The strip under the deck naming the copies the deck lacks, with Buy missing (hidden when complete).
+var _missing: MissingStrip
 
 
 func _ready() -> void:
@@ -179,19 +199,97 @@ static func dominant_types(cards: Array, n: int = 3) -> Array:
 func add_block_reason(id: int) -> String:
 	if CardBrowser.is_transform_only(id):
 		return TRANSFORM_ONLY_REASON
+	var own := own_block_reason(id)
+	if own != "":
+		return own
 	return DeckStore.add_block_reason(_main_n, _extra_n, id)
+
+
+## Why the copies owned stop one more copy of `id` joining the deck ("" when they do not): none owned, or every
+## owned copy already in (owner, 10 Dec 2026, evening).
+func own_block_reason(id: int) -> String:
+	if not CardDB.has(id) or CardCollection.is_free(id):
+		return ""
+	var have := CardCollection.owned_count(id)
+	if have <= 0:
+		return NOT_OWNED_REASON
+	if int(counts.get(id, 0)) >= have:
+		return ALL_IN_REASON % have if have > 1 else ONE_IN_REASON
+	return ""
+
+
+## own_block_reason(): no copy owned, every copy (several, one) already in.
+const NOT_OWNED_REASON := "Buy a copy to add this card."
+const ALL_IN_REASON := "All %d copies you own are in the deck."
+const ONE_IN_REASON := "The one copy you own is in the deck."
+
+
+## The variants of card `id` with a copy not yet in the deck: [{"key", "owned", "free" (-1: unlimited)}] in variant
+## order. A free card's Common is always there (unlimited).
+func free_variants(id: int) -> Array:
+	var used := {}
+	for k in variants.get(id, []):
+		used[k] = int(used.get(k, 0)) + 1
+	var out := []
+	var free_card := CardCollection.is_free(id)
+	for v in CardCollection.variants(id):
+		var k := String(v["key"])
+		if free_card and k == "common":
+			out.append({"key": k, "owned": int(v["count"]), "free": -1})
+			continue
+		var left := int(v["count"]) - int(used.get(k, 0))
+		if left > 0:
+			out.append({"key": k, "owned": int(v["count"]), "free": left})
+	return out
+
+
+## The keys of `keys` in variant order (Common first, then Foil, Gilded, Holographic, the alt arts).
+static func sorted_variants(keys: Array) -> Array:
+	var order := CardCollection.variant_order()
+	var out := keys.duplicate()
+	out.sort_custom(func(a, b): return order.find(String(a)) < order.find(String(b)))
+	return out
+
+
+## The deck's variant choices as DeckStore saves them ({"<id>": [keys]}).
+func variants_map() -> Dictionary:
+	var out := {}
+	for id in variants:
+		if int(counts.get(id, 0)) > 0:
+			out[str(id)] = (variants[id] as Array).duplicate()
+	return out
+
+
+## The copies a deck may hold of each card in it (card id -> limit; free cards left out): the deck grid locks the rest.
+func _limits() -> Dictionary:
+	var out := {}
+	for id in counts:
+		if not CardCollection.is_free(int(id)):
+			out[id] = CardCollection.owned_count(int(id))
+	return out
 
 
 ## add_block_reason() of a transformation-only form (never shown: the card's look says it).
 const TRANSFORM_ONLY_REASON := "A transformed form is not put in a deck."
 
 
-## Adds up to `n` copies of card `id`, stopping at the deck caps. Returns the copies added.
-func add_card(id: int, n: int = 1) -> int:
+## Adds up to `n` copies of card `id`, stopping at the deck caps and the copies owned. Each copy takes variant `key`
+## while one of it is free, else the first free variant. Returns the copies added.
+func add_card(id: int, n: int = 1, key: String = "") -> int:
 	var added := 0
 	for i in n:
 		if add_block_reason(id) != "":
 			break
+		var free := free_variants(id)
+		var k := "common"
+		if not free.is_empty():
+			k = String(free[0]["key"])
+			for f in free:
+				if String(f["key"]) == key:
+					k = key
+		var keys: Array = variants.get(id, [])
+		keys.append(k)
+		variants[id] = sorted_variants(keys)
 		counts[id] = int(counts.get(id, 0)) + 1
 		if DeckStore.is_extra(id):
 			_extra_n += 1
@@ -204,13 +302,20 @@ func add_card(id: int, n: int = 1) -> int:
 	return added
 
 
-## Removes one copy of card `id` (no-op when absent; never goes below zero).
-func remove_card(id: int) -> bool:
+## Removes one copy of card `id` (no-op when absent; never goes below zero): the copy at `index` among its copies
+## (variant order; -1: the last one).
+func remove_card(id: int, index: int = -1) -> bool:
 	if int(counts.get(id, 0)) <= 0:
 		return false
+	var keys: Array = variants.get(id, [])
+	var at := index if index >= 0 and index < keys.size() else keys.size() - 1
+	if at >= 0 and at < keys.size():
+		_last_removed_key = String(keys[at])
+		keys.remove_at(at)
 	counts[id] = int(counts[id]) - 1
 	if int(counts[id]) <= 0:
 		counts.erase(id)
+		variants.erase(id)
 	_recount()
 	_refresh_deck()
 	_update_cell(id)
@@ -222,9 +327,14 @@ func set_filters(query: String) -> void:
 	browser.set_query(query)
 
 
+## The variant key of the copy remove_card() took out last.
+var _last_removed_key := "common"
+
+
 ## Starts an empty, unnamed deck.
 func new_deck() -> void:
 	counts = {}
+	variants = {}
 	_title.set_value("")
 	_desc_edit.set_value("")
 	_loaded_name = ""
@@ -233,13 +343,18 @@ func new_deck() -> void:
 	dirty = false
 
 
-## Replaces the working deck with `cards` under `name`, described by `description` (not dirty). Never
-## trims: a deck saved before the caps opens intact and can only shrink until it is legal again.
-func load_cards(name: String, cards: Array, description: String = "") -> void:
+## Replaces the working deck with `cards` under `name`, described by `description`, its copies wearing `vmap`
+## (DeckStore "variants"; resolved against the copies owned) (not dirty). Never trims: a deck saved before the caps
+## (or holding more copies than are owned) opens intact and can only shrink until it is legal again.
+func load_cards(name: String, cards: Array, description: String = "", vmap: Dictionary = {}) -> void:
 	counts = {}
+	variants = {}
 	for id in cards:
 		if CardDB.has(int(id)):
 			counts[int(id)] = int(counts.get(int(id), 0)) + 1
+	var deck := {"cards": cards, "variants": vmap}
+	for id in counts:
+		variants[id] = sorted_variants(DeckStore.variants_for(deck, int(id)))
 	_title.set_value(name)
 	_desc_edit.set_value(description)
 	_loaded_name = name
@@ -252,7 +367,7 @@ func load_cards(name: String, cards: Array, description: String = "") -> void:
 func open_saved(n: String) -> bool:
 	for dk in DeckStore.list():
 		if dk["name"] == n:
-			load_cards(n, dk["cards"], String(dk.get("description", "")))
+			load_cards(n, dk["cards"], String(dk.get("description", "")), dk.get("variants", {}))
 			return true
 	return false
 
@@ -268,7 +383,8 @@ func start_copy(n: String, cards: Array) -> void:
 ## The working deck as compared for unsaved changes: name (trimmed), cards (sorted ids), description; a
 ## name or description still being typed counts as typed.
 func _state() -> Dictionary:
-	return {"name": deck_name_edit.text.strip_edges(), "cards": counts_to_cards(counts), "description": _desc.text}
+	return {"name": deck_name_edit.text.strip_edges(), "cards": counts_to_cards(counts), "description": _desc.text,
+		"variants": DeckStore.clean_variants(variants_map(), counts_to_cards(counts))}
 
 
 ## True when leaving now would lose something: the working deck differs from what was loaded or saved.
@@ -298,7 +414,7 @@ func save() -> bool:
 	if err != "":
 		_say(err, true)
 		return false
-	DeckStore.save_deck(n, cards, _desc.text)
+	DeckStore.save_deck(n, cards, _desc.text, 0, variants_map())
 	_loaded_name = n
 	_title.set_value(n)
 	_clear_name_error()
@@ -325,7 +441,7 @@ func rename_loaded() -> bool:
 	if err != "":
 		_say(err, true)
 		return false
-	DeckStore.rename_deck(_loaded_name, n, counts_to_cards(counts), _desc.text)
+	DeckStore.rename_deck(_loaded_name, n, counts_to_cards(counts), _desc.text, variants_map())
 	_say("Renamed \"%s\" to \"%s\"." % [_loaded_name, n])
 	_loaded_name = n
 	_title.set_value(n)
@@ -501,11 +617,19 @@ func inspect_card(id: int, from_widget: Control = null) -> CardInspector:
 		"can_add": func(cid: int) -> bool: return add_block_reason(cid) == "",
 		"count": func(cid: int) -> int: return int(counts.get(cid, 0)),
 		"deck_name": deck_name_edit.text.strip_edges(),
+		"buy": func(cid: int) -> bool:
+			var top := CardInspector.topmost()
+			return not buy_card(cid, top.card_widget() if top != null else null).is_empty(),
 	})
 
 
 func _add_from_details(id: int) -> bool:
 	_show(id)
+	if add_block_reason(id) == "" and free_variants(id).size() > 1:
+		# The variant picker takes over from the details (it never opens under them).
+		CardInspector.close_all()
+		open_variant_picker(id)
+		return true
 	return ui_add()
 
 
@@ -536,38 +660,138 @@ func ui_add(from: Rect2 = Rect2()) -> bool:
 		Sfx.play("deny")
 		_shake(browser.cell(_preview_id))
 		_say(add_block_reason(_preview_id))
+		if own_block_reason(_preview_id) != "":
+			_nudge_chip(_preview_id)
 		return false
 	if from.size == Vector2.ZERO:
 		var w := browser.cell_widget(_preview_id)
 		if w != null and w.is_visible_in_tree():
 			from = CardInspector.source_rect(w)
 	var id := _preview_id
-	add_card(id)
-	Sfx.play("deck_add", 0.0, 0.04)
-	_pop(_cell_tag(id))
-	_queue_fly(id, from)
+	var free := free_variants(id)
+	if free.size() > 1:
+		open_variant_picker(id, free)
+		return true
+	_add_copy(id, String(free[0]["key"]) if not free.is_empty() else "", from)
 	return true
 
 
-## Remove (- or a deck-row click) one copy of the shown card, with sound.
-func ui_remove() -> bool:
+## Adds one copy of `id` in variant `key` with the add sound and the fly from `from` (F24).
+func _add_copy(id: int, key: String, from: Rect2) -> void:
+	add_card(id, 1, key)
+	Sfx.play("deck_add", 0.0, 0.04)
+	_pop(_cell_tag(id))
+	_queue_fly(id, from, key)
+
+
+## Opens the variant picker for card `id` over its variants with a free copy `opts` (free_variants); the picked one is
+## added, flying from its card in the picker. Returns the picker.
+func open_variant_picker(id: int, opts: Array = []) -> VariantPicker:
+	if _picker != null and is_instance_valid(_picker):
+		_picker.queue_free()
+	_picker = VariantPicker.create(id, opts if not opts.is_empty() else free_variants(id))
+	_picker.picked.connect(func(key: String, r: Rect2):
+		if add_block_reason(id) == "":
+			_add_copy(id, key, r))
+	_picker.closed.connect(func(): _picker = null)
+	_picker.open(self)
+	return _picker
+
+
+## The variant picker while it is open (null otherwise).
+func variant_picker() -> VariantPicker:
+	return _picker if _picker != null and is_instance_valid(_picker) and _picker.is_open() else null
+
+
+## Draws the eye to card `id`'s buy chip (adding was refused for want of copies): it pops.
+func _nudge_chip(id: int) -> void:
+	var foot := browser.own_foot(id)
+	if foot == null or UIStyle.reduce_motion or not foot.chip.is_visible_in_tree():
+		return
+	var c := foot.chip
+	c.pivot_offset = c.size / 2.0
+	c.scale = Vector2(1.25, 1.25)
+	c.create_tween().tween_property(c, "scale", Vector2.ONE, UIStyle.dur(0.35)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Buys a copy of card `id` (its buy chip, Buy a copy in the details): OwnershipUi.buy, the gems flying to its card
+## (or `target`), then its line and the deck's locks follow. Returns the new copy ({} when nothing was bought).
+func buy_card(id: int, target: Control = null) -> Dictionary:
+	var foot := browser.own_foot(id)
+	var w := browser.cell_widget(id)
+	if target == null and w != null and w.is_visible_in_tree():
+		target = w
+	var copy := OwnershipUi.buy(id, self, target, foot.chip if foot != null else null)
+	if not copy.is_empty():
+		_update_cell(id, true)
+		_refresh_deck()
+		_pop(_cell_tag(id))
+	return copy
+
+
+## Buys every copy the deck lacks (Buy missing under the deck), one purchase each while the gems last. Returns the
+## copies bought.
+func buy_missing() -> int:
+	var bought := 0
+	var before := GemBank.total()
+	for p in DeckStore.deck_problems(counts_to_cards(counts)):
+		var id := int(p["id"])
+		for i in int(p["need"]) - int(p["have"]):
+			if CardCollection.buy_copy(id).is_empty():
+				break
+			bought += 1
+			_update_cell(id, true)
+	if bought > 0:
+		Sfx.play(OwnershipUi.BUY_SFX)
+		var counter := OwnershipUi.gem_counter(self)
+		if counter != null and counter.has_method("count_from"):
+			counter.call("count_from", before)
+		if _missing != null:
+			OwnershipUi.fly_gems(self, _deck_scroll)
+		_refresh_deck()
+	else:
+		Sfx.play("deny")
+		if _missing != null:
+			OwnershipUi.shake(_missing.buy_button)
+	return bought
+
+
+## The strip under the deck naming the copies it lacks (hidden while the deck is complete).
+func missing_strip() -> MissingStrip:
+	return _missing
+
+
+## Remove (- or a deck-row click) one copy of the shown card, with sound: the copy at `index` among its copies (a
+## deck card's click: that very copy), else the last.
+func ui_remove(index: int = -1) -> bool:
 	if _preview_id < 0 or int(counts.get(_preview_id, 0)) <= 0:
 		Sfx.play("deny")
 		return false
 	var id := _preview_id
-	remove_card(id)
+	remove_card(id, index)
 	Sfx.play("deck_remove", 0.0, 0.04)
 	_pop(_cell_tag(id))
 	if undo_toast != null:
+		if undo_toast.card_id != id or not undo_toast.visible:
+			_undo_keys = {}
+		var ks: Array = _undo_keys.get(id, [])
+		ks.append(_last_removed_key)
+		_undo_keys[id] = ks
 		undo_toast.show_removed(id, String(CardDB.get_def(id).get("name", "")))
 	return true
 
 
-## Undo (the toast's button, or Cmd/Ctrl+Z while it shows): puts back the `n` copies of card `id` the toast names.
+## Undo (the toast's button, or Cmd/Ctrl+Z while it shows): puts back the `n` copies of card `id` the toast names, in
+## the variants they wore.
 func undo_remove(id: int, n: int) -> void:
 	if id < 0 or n <= 0:
 		return
-	var back := add_card(id, n)
+	var keys: Array = _undo_keys.get(id, [])
+	var back := 0
+	for i in n:
+		var k := String(keys[keys.size() - 1 - i]) if i < keys.size() else ""
+		back += add_card(id, 1, k)
+	_undo_keys.erase(id)
 	if undo_toast != null:
 		undo_toast.dismiss()
 	if back > 0:
@@ -661,6 +885,11 @@ func _build_catalogue(row: HBoxContainer) -> void:
 	browser.click_sound = false
 	browser.card_clicked.connect(_on_catalogue_clicked)
 	browser.card_hovered.connect(_on_hover)
+	browser.buy_requested.connect(func(id): buy_card(id))
+	browser.ownership_changed.connect(func():
+		for id in browser._cells:
+			_update_cell(int(id))
+		_refresh_deck())
 	row.add_child(browser)
 	browser.build()
 
@@ -748,6 +977,7 @@ func _build_deck(row: HBoxContainer) -> void:
 	_deck_scroll.add_child(pad)
 	_grid = DeckCardGrid.new(TILE_COLS, TILE_GAP)
 	_grid.tile_factory = func(): return DeckCardTile.new()
+	_grid.cosmetics = true
 	_grid.tile_entered.connect(func(t): _on_hover((t as DeckCardTile).card_id))
 	_grid.tile_pressed.connect(func(t): _on_tile_clicked((t as DeckCardTile).card_id, t))
 	_grid.tile_right_pressed.connect(func(t): inspect_card((t as DeckCardTile).card_id, t))
@@ -772,6 +1002,10 @@ func _build_deck(row: HBoxContainer) -> void:
 	stack.add_child(cc)
 	_empty_note = CollectionUi.empty_state("layers", "The deck is empty")
 	cc.add_child(_empty_note)
+	# The copies the deck lacks (an older deck, a copied structure deck), with Buy missing.
+	_missing = MissingStrip.new()
+	_missing.buy_pressed.connect(func(): buy_missing())
+	v.add_child(_missing)
 	# Save Deck.
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -839,18 +1073,27 @@ func _on_hover(id: int) -> void:
 		_show(id)
 
 
-func _update_cell(id: int) -> void:
+## Card `id`'s line in the list: copies in the deck of those owned, its buy chip (out for a locked card and once every
+## owned copy is in) and its lock. `animate`: a purchase (the lock lifts with a flash).
+func _update_cell(id: int, animate: bool = false) -> void:
 	var p := _cell_tag(id)
 	if p == null:
 		return
-	p.set_in_deck(int(counts.get(id, 0)), PlayerProfile.owned_count(id))
+	var free := CardCollection.is_free(id)
+	var have := CardCollection.owned_count(id)
+	var n := int(counts.get(id, 0))
+	p.set_in_deck(n, have, free)
+	var foot := browser.own_foot(id)
+	if foot != null:
+		foot.set_state(OwnershipUi.is_locked(id), not free and have > 0 and n >= have, not free and CardDB.is_collectible(id))
+	OwnershipUi.set_locked(browser.cell_widget(id), OwnershipUi.is_locked(id), animate)
 
 
-## A deck-card click: selects the card and removes one copy (the remove sound replaces the select).
-func _on_tile_clicked(id: int, _t: DeckCardTile = null) -> void:
+## A deck-card click: selects the card and removes that copy (the remove sound replaces the select).
+func _on_tile_clicked(id: int, t: DeckCardTile = null) -> void:
 	_select(id)
 	browser.reveal(id)
-	ui_remove()
+	ui_remove(deck_tiles_of(id).find(t) if t != null else -1)
 	if not counts.has(id):
 		_row_preview.visible = false
 
@@ -864,7 +1107,9 @@ func _on_catalogue_clicked(id: int) -> void:
 ## Syncs the persistent Main / Extra grids (DeckCardGrid) with `counts`: one card per copy, reused and only
 ## reordered (canonical catalogue order, F17; copies side by side), so hover and scroll survive every edit.
 func _refresh_deck() -> void:
-	_grid.sync(counts)
+	_grid.sync(counts, variants, _limits())
+	if _missing != null:
+		_missing.show_problems(DeckStore.deck_problems(counts_to_cards(counts)))
 	var total: int = _grid.total("main") + _grid.total("extra")
 	_count_label.text = str(total)
 	_stats.set_cards(counts_to_cards(counts))
@@ -903,25 +1148,36 @@ func _shake(c: Control) -> void:
 
 
 ## Waits one frame (the new / moved row gets its layout), then flies a ghost from `from` to it.
-func _queue_fly(id: int, from: Rect2) -> void:
+## `key`: the variant of the copy added (the ghost wears it and lands on that copy's card).
+func _queue_fly(id: int, from: Rect2, key: String = "") -> void:
 	if UIStyle.reduce_motion or from.size == Vector2.ZERO or not is_inside_tree():
 		_reveal_row(id)
 		return
-	var go := _fly_to_row.bind(id, from)
+	var go := _fly_to_row.bind(id, from, key)
 	if not get_tree().process_frame.is_connected(go):   # the same card added twice in one frame flies once
 		get_tree().process_frame.connect(go, CONNECT_ONE_SHOT)
 
 
-func _fly_to_row(id: int, from: Rect2) -> void:
+func _fly_to_row(id: int, from: Rect2, key: String = "") -> void:
 	var tiles := deck_tiles_of(id)
 	if not is_inside_tree() or tiles.is_empty():
 		return
 	_reveal_row(id)
-	var r: Control = tiles.back()
+	var r: Control = _landing_tile(id, key)
 	var to := r.get_global_rect()
 	var clip := _deck_scroll.get_global_rect()
 	to.position.y = clampf(to.position.y, clip.position.y, clip.end.y - to.size.y)
-	_fly(id, from, to)
+	_fly(id, from, to, key)
+
+
+## The deck card a new copy of `id` in variant `key` lands on: the last copy wearing it (else the last copy).
+func _landing_tile(id: int, key: String) -> Control:
+	var tiles := deck_tiles_of(id)
+	if tiles.is_empty():
+		return null
+	var keys: Array = variants.get(id, [])
+	var at := keys.rfind(key) if key != "" else -1
+	return tiles[at] if at >= 0 and at < tiles.size() else tiles.back()
 
 
 ## Scrolls the deck's cards so the last copy of card `id` is in view.
@@ -941,7 +1197,7 @@ func _reveal_row(id: int) -> void:
 
 
 ## A non-interactive card flying from `from` into the deck card rect `to` (global rects), shrinking and fading.
-func _fly(id: int, from: Rect2, to: Rect2) -> void:
+func _fly(id: int, from: Rect2, to: Rect2, key: String = "") -> void:
 	if UIStyle.reduce_motion or not is_inside_tree():
 		return
 	ghost_count()
@@ -949,7 +1205,10 @@ func _fly(id: int, from: Rect2, to: Rect2) -> void:
 		var old: Control = _ghosts.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
-	var g := CardWidget.new().setup(MatchView.summary_view(_summary(id)), "mini")
+	var gv := MatchView.summary_view(_summary(id))
+	if key != "":
+		gv = OwnershipUi.variant_view(gv, key, CardCollection.border_of(id))
+	var g := CardWidget.new().setup(gv, "mini")
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.auto_hover = false
 	GameUi.resize_card(g, from.size)
@@ -967,9 +1226,9 @@ func _fly(id: int, from: Rect2, to: Rect2) -> void:
 	tw.tween_property(g, "scale", Vector2(k, k), t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(g, "modulate:a", 0.0, t).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.finished.connect(func():
-		var tiles := deck_tiles_of(id)
-		if not tiles.is_empty():
-			(tiles.back() as DeckCardTile).flash()
+		var land := _landing_tile(id, key)
+		if land != null:
+			(land as DeckCardTile).flash()
 		g.queue_free())
 
 
@@ -1080,6 +1339,9 @@ func _input(event: InputEvent) -> void:
 		if _overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion():
 			_overlay.close()
 			return
+		if variant_picker() != null:
+			_picker.close()
+			return
 		if _title.is_editing():
 			_title.cancel()
 			return
@@ -1110,7 +1372,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _modal_open() -> bool:
-	return _overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion()
+	return (_overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion()) \
+		or variant_picker() != null
 
 
 ## Asks `text` in the shared ConfirmDialog; `on_yes` runs when `yes_text` is pressed. Every question

@@ -54,8 +54,7 @@ func _run() -> void:
 	root.size = want
 	await _wait(0.4)
 	main._auto_started = true
-	main._privacy = false
-	main._sessions.start_local({"seed": 9, "best_of": best_of, "deck_mode": "starter", "names": names})
+	main._sessions.start_scripted({"seed": 9, "best_of": best_of, "deck_mode": "starter", "names": names})
 	await _wait(0.5)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})

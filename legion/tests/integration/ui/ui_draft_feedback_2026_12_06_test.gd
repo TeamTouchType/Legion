@@ -23,7 +23,7 @@ func after_test() -> void:
 func _screen(deck_mode: String = "draft") -> Array:
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
-	host.start({"seed": 33, "best_of": 3, "deck_mode": deck_mode, "names": ["Ann", "Bea"], "mode": "local"})
+	host.start({"seed": 33, "best_of": 3, "deck_mode": deck_mode, "names": ["Ann", "Bea"]})
 	var gs: GameScreen = auto_free(GameScreen.new())
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)

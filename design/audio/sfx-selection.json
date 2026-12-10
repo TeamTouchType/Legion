@@ -114,5 +114,15 @@
  "draft_hover": {"take": "owner.mp3", "why": "Owner's pick by ear, 2026-11-09 (M batch, ElevenLabs flow 'Legion sound options 9 Nov')."},
  "clock_tick": {"take": "a1.mp3", "why": "Owner's pick (10 Dec 2026) of 7 takes: the pocket watch, four crisp ticks in 2 s."},
  "gem_pouch": {"take": "bag1.mp3", "why": "Owner's pick (10 Dec 2026 batch b #35): the coin bag rattle, for continuing after the gem purchase success screen."},
- "gem_purchase": {"take": "layer_j4_f1.mp3", "why": "Owner's pick (10 Dec 2026 batch b #35): jingle4 and fanfare1 layered (ffmpeg amix, -3 dB, limited), bright and rising."}
+ "gem_purchase": {"take": "layer_j4_f1.mp3", "why": "Owner's pick (10 Dec 2026 batch b #35): jingle4 and fanfare1 layered (ffmpeg amix, -3 dB, limited), bright and rising."},
+ "spin_tick": {"take": "take2.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "spin_start": {"take": "take4.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "reveal_common": {"take": "take2.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "reveal_foil": {"take": "take2.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "reveal_gilded": {"take": "take3.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "reveal_holo": {"take": "take1.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "reveal_alt": {"take": "take2.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "card_buy": {"take": "take3.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "border_equip": {"take": "take1.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "mastery_tier": {"take": "take1.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."}
 }

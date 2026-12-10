@@ -1,7 +1,7 @@
 class_name SavedGames
 extends RefCounted
 ## What the player can continue (owner, 10 Dec 2026 (b), #52-#54): at most one series on this computer (against the
-## bot, hot-seat), one campaign run and one multiplayer series this player hosts (SeriesStore keeps one save per
+## bot), one campaign run and one multiplayer series this player hosts (SeriesStore keeps one save per
 ## kind). The main menu's Continue, the box under its cards and the Saved games list all read entries() here.
 ##
 ## An entry is a Dictionary with "kind" (KIND_SERIES, KIND_CAMPAIGN or KIND_ONLINE) and "saved_at" (ISO, local
@@ -22,7 +22,9 @@ static func entries() -> Array:
 	var out: Array = []
 	var seen := {}
 	for sv in SeriesStore.list():
-		var k := String(sv.get("kind", SeriesStore.kind_of(String(sv.get("mode", "local")))))
+		if String(sv.get("mode", "")) == "lan" and not NetSession.lan_enabled:
+			continue   # a LAN series of an older build stays on disk, out of sight, until LAN comes back
+		var k := String(sv.get("kind", SeriesStore.kind_of(String(sv.get("mode", "")))))
 		if seen.has(k):
 			continue
 		seen[k] = true

@@ -247,7 +247,7 @@ func test_cogs_no_longer_offer_customisation_or_statistics() -> void:
 	# Their panels are still built (the profile chooser opens them).
 	var host := _host()
 	for id in ["customisation", "stats"]:
-		var p: Control = MenuCog.build_section(id, SessionOptions.new(), host)
+		var p: Control = MenuCog.build_section(id, host)
 		assert_object(p).override_failure_message(id).is_not_null()
 		p.free()
 
@@ -386,7 +386,7 @@ func test_menu_modals_have_no_bottom_close_and_no_kicker() -> void:
 	# Design review M5, m7: the × closes Credits, Customisation, Settings and Statistics; titles alone
 	var host := _host()
 	for id in ["settings", "credits", "customisation", "stats"]:
-		var p: Control = MenuCog.build_section(id, SessionOptions.new(), host)
+		var p: Control = MenuCog.build_section(id, host)
 		var leaf: MenuLeaf = p.leaf if p is StatsDialog else p
 		assert_object(leaf.footer.find_child("Close", false, false)).override_failure_message(id).is_null()
 		assert_bool(leaf.eyebrow_label.visible).override_failure_message(id).is_false()
@@ -394,7 +394,7 @@ func test_menu_modals_have_no_bottom_close_and_no_kicker() -> void:
 
 
 func test_customisation_footer_is_preview_table_alone_centred() -> void:
-	var leaf := MenuCog.build_section("customisation", SessionOptions.new(), _host()) as MenuLeaf
+	var leaf := MenuCog.build_section("customisation", _host()) as MenuLeaf
 	leaf.open(_host())
 	var buttons := leaf.footer.get_children().filter(func(c): return c is GiltButton and (c as Control).visible)
 	assert_int(buttons.size()).is_equal(1)
@@ -501,8 +501,8 @@ func test_saved_series_row_shows_numbers_only_no_bot_line_and_a_short_date() -> 
 
 
 func test_saved_series_info_line_keeps_the_mode_when_the_names_do_not_say_it() -> void:
-	var sv := {"mode": "local", "best_of": 3, "game_no": 0}
-	assert_str(SavedSeriesList.info_line(sv)).is_equal("Hot-seat  ·  Best of 3  ·  Game 1")
+	var sv := {"mode": "steam", "best_of": 3, "game_no": 0}
+	assert_str(SavedSeriesList.info_line(sv)).is_equal("Online  ·  Best of 3  ·  Game 1")
 	assert_str(SavedSeriesList.when_text("not a date")).is_equal("not a date")
 
 
@@ -522,10 +522,14 @@ func test_saved_series_modal_is_centred() -> void:
 
 
 func test_join_game_friends_panel_has_a_centred_title_and_shrinks_when_empty() -> void:
-	# Arrange: no friends (Steam off)
+	# Arrange: no friends, Steam off (forced: GodotSteam connects when the machine's Steam client accepts it, and then
+	# the panel would list that account's real online friends).
 	SteamBridge.fake_friends = []
+	var was_ok := SteamBridge._ok
+	SteamBridge._ok = false
 	# Act
 	var fp: FriendsPanel = auto_free(FriendsPanel.new(func(_f): pass))
+	SteamBridge._ok = was_ok
 	# Assert
 	var t := fp.find_child("HeadTitle", true, false) as Label
 	assert_str(t.text).is_equal("Friends")

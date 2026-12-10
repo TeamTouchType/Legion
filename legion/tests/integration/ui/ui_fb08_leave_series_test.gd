@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Playtest feedback 08, G01 and G05 on a real match screen. G01: leaving between duels offers
 ## Save / Forfeit / Keep playing, and saving leaves the series resumable without forfeiting it.
-## G05: Ready up (was Start next duel; hot-seat: one press for both players; vs the bot: never blocked).
+## G05: Ready up (was Start next duel; vs the bot: never blocked).
 
 const DIR := "user://test_saves_fb08"
 
@@ -18,9 +18,9 @@ func after_test() -> void:
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
 
 
-## A hot-seat series on a screen showing seat 0, played to `stage` ("decks", "game", "rewards",
+## A series on a screen showing seat 0, played to `stage` ("decks", "game", "rewards",
 ## "first_player"). Returns [screen, host].
-func _screen(stage: String, mode: String = "local") -> Array:
+func _screen(stage: String, mode: String = "") -> Array:
 	var host: LocalHost = auto_free(LocalHost.new())
 	add_child(host)
 	host.start({"seed": 31, "best_of": 3, "deck_mode": "starter", "names": ["A", "B"], "mode": mode})
@@ -177,21 +177,12 @@ func test_suspend_mid_duel_is_refused_and_forfeits_nothing() -> void:
 	assert_int(host.series.forfeit_by).is_equal(-1)
 
 
-func test_hotseat_start_press_starts_the_duel_for_both() -> void:
-	var r: Array = await _screen("first_player")
-	var host: LocalHost = r[1]
-	host.handle(1, {"t": "first_player", "who": 1})
-	host.handle(1, {"t": "start_duel"})
-	assert_str(host.series.stage).is_equal(Series.STAGE_GAME)
-	assert_int(host.series.game.active).is_equal(1)
-
-
 func test_bot_mode_needs_each_seat_and_the_bot_readies_itself() -> void:
 	var r: Array = await _screen("first_player", "bot")
 	var host: LocalHost = r[1]
 	host.handle(1, {"t": "first_player", "who": 0})
 	host.handle(0, {"t": "start_duel"})
-	assert_str(host.series.stage).is_equal(Series.STAGE_FIRST)      # not hot-seat: seat 1 must press
+	assert_str(host.series.stage).is_equal(Series.STAGE_FIRST)      # seat 1 must press too
 	var brain := BotBrain.new(1)
 	assert_dict(brain.series_command(host.series)).is_equal({"t": "start_duel"})
 	host.handle(1, brain.series_command(host.series))

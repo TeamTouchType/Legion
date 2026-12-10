@@ -72,12 +72,8 @@ func section_open() -> bool:
 func open_section(id: String) -> void:
 	if section_open():
 		section.close()
-	var opts: SessionOptions = null
-	var scene := get_tree().current_scene if is_inside_tree() else null
-	if scene != null and scene.get("options") is SessionOptions:
-		opts = scene.get("options")
 	var host := SectionHost.new()
-	var panel := MenuCog.build_section(id, opts if opts != null else SessionOptions.new(), host)
+	var panel := MenuCog.build_section(id, host)
 	if panel == null:
 		host.free()
 		return
@@ -94,18 +90,16 @@ func _screen() -> Control:
 	return n as Control
 
 
-## The panel of cog section `target` (null for an unknown one): Settings (the device settings and the
-## hot-seat privacy switch of `opts`), Customisation (tables and card backs; Preview table opens over
+## The panel of cog section `target` (null for an unknown one): Settings (the device settings),
+## Customisation (tables and card backs; Preview table opens over
 ## `preview_host`), Statistics (a StatsDialog) and Credits. Shared by the main menu (its cog, and its profile
 ## chooser's Customisation and Statistics) and the standalone cog.
-static func build_section(target: String, opts: SessionOptions, preview_host: Node) -> Control:
+static func build_section(target: String, preview_host: Node) -> Control:
 	var leaf: MenuLeaf
 	match target:
 		"settings":
 			leaf = MainMenu._leaf(target)
-			# Batch 4 (design review m9): a short label; the hot-seat context shows where it applies.
-			var form := SettingsForm.new(Callable(), [{"key": "privacy", "text": "Privacy screen",
-					"on": opts.privacy, "toggled": func(on): opts.privacy = on, "default": true}])
+			var form := SettingsForm.new()
 			form.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			leaf.body.add_child(form)
 			leaf.add_footer_spacer()

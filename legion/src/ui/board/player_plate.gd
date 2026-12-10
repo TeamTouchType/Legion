@@ -261,7 +261,7 @@ func update_from(pv: Dictionary, active: bool, mine: bool, label_suffix: String,
 		fit_name()
 	turn_mark.on = active
 	# HP and AP animate from the previous values (HpVial.set_hp / ApGemRow.set_values); a different
-	# player on this plate (hot-seat seat switch, new match) snaps instead.
+	# player on this plate (a new match) snaps instead.
 	var who := String(pv["name"])
 	var snap := who != _who
 	_who = who

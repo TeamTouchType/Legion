@@ -22,10 +22,10 @@ func after_test() -> void:
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
 
 
-## A hot-seat series at the who-goes-first stage after game 1, which seat 0 lost (seat 0 chooses).
+## A series at the who-goes-first stage after game 1, which seat 0 lost (seat 0 chooses).
 func _series_after_game_one() -> Series:
 	var s := Series.new()
-	s.setup({"seed": 14, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"], "mode": "local"})
+	s.setup({"seed": 14, "best_of": 3, "deck_mode": "starter", "names": ["Ann", "Bea"]})
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(s.game.active, {"t": "concede"}) if s.game.active == 0 else s.submit(0, {"t": "concede"})
@@ -48,7 +48,8 @@ func _setup(first: int) -> Array:
 	for i in 4:
 		await await_idle_frame()
 	host.handle(0, {"t": "first_player", "who": first})
-	host.handle(0, {"t": "start_duel"})   # hot-seat: one press starts it for both seats
+	host.handle(0, {"t": "start_duel"})
+	host.handle(1, {"t": "start_duel"})   # both seats press Ready up
 	assert_str(s.stage).is_equal(Series.STAGE_GAME)
 	assert_int(s.game_no).is_equal(2)
 	await await_idle_frame()

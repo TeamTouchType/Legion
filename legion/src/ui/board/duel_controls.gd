@@ -12,8 +12,8 @@ extends Control
 ## - J6 "Trap Prompts" (bell medallion, struck through when off, and a topaz state lamp): each click
 ##   cycles Usable -> Always -> Off. Usable (the default): asked only when one of their Traps can
 ##   respond (the pause shows that one can). Always: asked whenever they hold a face-down card some
-##   Trap could answer from, so a pause gives nothing away. Off: never asked, their Traps stay down. The choice is the viewer's own: saved in the UI settings file (per seat in hot-seat
-##   play) and sent to the authority as the seat's setting, never shown to the opponent.
+##   Trap could answer from, so a pause gives nothing away. Off: never asked, their Traps stay down. The choice is the viewer's own: saved in the UI settings file
+##   and sent to the authority as the seat's setting, never shown to the opponent.
 
 ## The Sacrifice Unit button was pressed (L5: it toggles sacrifice mode).
 signal sacrifice_pressed
@@ -196,12 +196,6 @@ func _on_prompts_pressed() -> void:
 ## Where the choice is saved: the UI settings file, or a test file in automated runs.
 static func settings_path() -> String:
 	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else UIStyle.SETTINGS_PATH
-
-
-## The settings key of the viewer: one per profile, one per seat in hot-seat play (two people
-## share the screen and each keeps their own choice).
-static func pref_key(hotseat: bool, seat: int) -> String:
-	return "%s_seat%d" % [PREF_KEY, seat] if hotseat else PREF_KEY
 
 
 ## Choices read or saved this session (settings path + key -> mode): the board asks on every

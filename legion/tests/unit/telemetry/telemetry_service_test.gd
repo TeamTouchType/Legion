@@ -78,20 +78,20 @@ func test_turning_sharing_off_stops_collection_and_deletes_the_unsent_queue() ->
 	assert_bool(t.uploader.enabled).is_false()
 	var s := Series.new()
 	s.setup({"seed": 3})
-	Telemetry.attach_series(s, "local", "local")
+	Telemetry.attach_series(s, "campaign", "local")
 	assert_object(s.observer).is_null()
 	Telemetry.set_share_enabled(true)
 	Telemetry.instance = null
 
 
 func test_a_series_against_the_bot_is_never_observed_or_sent() -> void:
-	# Arrange (G1, owner 7 Dec 2026): sharing on, a hot-seat series observed first
+	# Arrange (G1, owner 7 Dec 2026): sharing on, a campaign series observed first
 	var t := _service()
 	Telemetry.instance = t
 	var before := t.outbox.size()
 	var hot := Series.new()
-	hot.setup({"seed": 3, "mode": "local"})
-	Telemetry.attach_series(hot, "local", "local")
+	hot.setup({"seed": 3})
+	Telemetry.attach_series(hot, "campaign", "local")
 	assert_object(hot.observer).is_same(t.collector)
 	# Act: a bot series starts
 	var bot := Series.new()
@@ -105,7 +105,7 @@ func test_a_series_against_the_bot_is_never_observed_or_sent() -> void:
 	assert_object(t.collector.series).is_null()
 	assert_int(t.outbox.size()).is_equal(before)
 	assert_bool(Telemetry.reported_mode("bot")).is_false()
-	for m in ["local", "lan", "steam"]:
+	for m in ["campaign", "lan", "steam"]:
 		assert_bool(Telemetry.reported_mode(m)).is_true()
 	Telemetry.instance = null
 

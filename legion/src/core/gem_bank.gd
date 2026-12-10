@@ -4,7 +4,7 @@ extends RefCounted
 ## yet, just start counting them where the current placeholder gem count is"). Gems are earned by series against the
 ## bot whose deck the bot picked (per game, paid at the end of the series; SeriesGems), by campaign runs (per room,
 ## paid when the run ends) and, for now, by the gem shop's packs (GemShop: an instant award, no payment yet); games
-## against a friend (LAN, Steam), hot-seat and the tutorial pay none (owner, 10 Dec 2026, batch b). Amounts:
+## against a friend (LAN, Steam) and the tutorial pay none (owner, 10 Dec 2026, batch b). Amounts:
 ## mode_config.json "gems" (see amount()).
 ##
 ## Saved in the [progress] section of the same settings file as the profile (PlayerProfile.settings_path(), its
@@ -12,6 +12,7 @@ extends RefCounted
 
 const SECTION := "progress"
 const KEY := "gems"
+const SPENT_KEY := "spent"
 
 ## Bumped by every change; CloudProfile and the top bars watch it.
 static var revision: int = 0
@@ -47,6 +48,38 @@ static func add(n: int) -> int:
 		return _total
 	set_total(_total + n)
 	return _total
+
+
+## Spends `n` gems (card collection, 10 Dec 2026: buying and spinning card copies) and saves, adding `n` to spent()
+## in the same write. False (nothing spent) when `n` <= 0 or fewer than `n` gems are banked.
+static func spend(n: int) -> bool:
+	_load()
+	if n <= 0 or _total < n:
+		return false
+	set_total_spent(_total - n, spent() + n)
+	return true
+
+
+## Gems spent on this install over all time ([progress] spent; 0 before anything was spent). With total() it gives
+## the gems ever earned, so the cloud backup can merge two copies without bringing spent gems back (CloudProfile).
+static func spent() -> int:
+	var cf := ConfigFile.new()
+	if cf.load(PlayerProfile.settings_path()) != OK:
+		return 0
+	var v = cf.get_value(SECTION, SPENT_KEY, 0)
+	return maxi(0, int(v)) if (v is int or v is float) else 0
+
+
+## Sets the total and the spent counter in one write (a purchase; a cloud restore).
+static func set_total_spent(total_n: int, spent_n: int) -> void:
+	_load()
+	_total = maxi(0, total_n)
+	var cf := ConfigFile.new()
+	cf.load(PlayerProfile.settings_path())
+	cf.set_value(SECTION, KEY, _total)
+	cf.set_value(SECTION, SPENT_KEY, maxi(0, spent_n))
+	cf.save(PlayerProfile.settings_path())
+	revision += 1
 
 
 ## Sets the total (clamped at 0) and saves; used by add() and when the cloud copy restores a larger total.

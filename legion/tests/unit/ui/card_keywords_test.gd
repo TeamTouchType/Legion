@@ -141,7 +141,9 @@ func test_atk_def_change_marks_each_stat_as_its_own_word() -> void:
 	])
 
 
-func test_heal_and_damage_are_marked_green_and_red() -> void:
+## Owner, 10 Dec 2026: "the words damage and heal should not be highlighted in a colour, just the number and sign and
+## HP": only "-10 HP" is red and "+10 HP" green; "Damage" and "Heal" stay plain body text.
+func test_heal_and_damage_mark_only_the_signed_hp_green_and_red() -> void:
 	# Arrange: real card wording.
 	var text := "On Summon: Your opponent takes -10 HP Damage, then Heal +10 HP."
 	# Act
@@ -149,9 +151,12 @@ func test_heal_and_damage_are_marked_green_and_red() -> void:
 	var w := _words(text)
 	# Assert
 	assert_array(w).contains_exactly([
-		["-10 HP Damage", "hp", "damage"],
-		["Heal +10 HP", "hp", "heal"],
+		["-10 HP", "hp", "damage"],
+		["+10 HP", "hp", "heal"],
 	])
+	var bb := CardKeywords.bbcode(text, false)
+	assert_str(bb).contains("[/b] Damage")
+	assert_str(bb).contains("then Heal [b]")
 	assert_object(marks[0]["col"]).is_equal(CardKeywords.DAMAGE_COLOR)
 	assert_object(marks[1]["col"]).is_equal(CardKeywords.HEAL_COLOR)
 
@@ -164,8 +169,8 @@ func test_ap_costs_stay_ap_beside_stat_and_hp_changes() -> void:
 	# Assert
 	assert_array(w).contains_exactly([
 		["-1 AP", "ap", "ap"],
-		["Heal +10 HP", "hp", "heal"],
-		["-10 HP Damage", "hp", "damage"],
+		["+10 HP", "hp", "heal"],
+		["-10 HP", "hp", "damage"],
 		["-2 AP", "ap", "ap"],
 	])
 

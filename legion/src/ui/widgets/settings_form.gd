@@ -6,8 +6,7 @@ extends HBoxContainer
 ##   Sound      music and sound effects: a GiltSlider, the value in Cinzel and a speaker icon that
 ##              mutes (struck speaker while muted); then "Mute when the game is in the background"
 ##   Interface  reduced motion, fast animations, the custom cursor
-##   Gameplay   any `extra` toggles of the caller (the hot-seat privacy screen), then sharing the
-##              anonymous statistics with its info icon (the privacy note in the icon's tooltip)
+##   Gameplay   sharing the anonymous statistics with its info icon (the privacy note in the icon's tooltip)
 ## Owner ruling (5 Dec): only settings that exist are shown (no resolution, turn timer, card text size).
 ## Values are read from and written through UIStyle, Music, Sfx, CursorSkin and Telemetry; nothing else
 ## is kept. `reset_defaults()` puts every option back to its default (DEFAULTS, from each system's
@@ -27,8 +26,7 @@ const SPEAKER_PX := 16.0
 const FONT := 16
 ## Volume steps that play a tick while dragging (10%).
 const TICK_STEP := 0.1
-## The default of every option the form resets (Defaults button). The extra toggles carry their own
-## "default" key. "share" is deliberately absent: a reset never turns statistics sharing back on.
+## The default of every option the form resets (Defaults button). "share" is deliberately absent: a reset never turns statistics sharing back on.
 const DEFAULTS := {
 	"window_mode": UIStyle.DEFAULT_WINDOW_MODE, "aa": UIStyle.DEFAULT_AA,
 	"music": Music.DEFAULT_VOLUME, "music_mute": false, "sfx": Sfx.DEFAULT_VOLUME, "sfx_mute": false,
@@ -36,24 +34,21 @@ const DEFAULTS := {
 }
 
 ## The controls by key (window_mode, aa, music, music_mute, sfx, sfx_mute, mute_unfocused,
-## reduce_motion, fast_anim, custom_cursor, share, share_info and the keys of `extra`), for drivers
-## and tests.
+## reduce_motion, fast_anim, custom_cursor, share, share_info), for drivers and tests.
 var controls: Dictionary = {}
 ## The two columns.
 var left: VBoxContainer
 var right: VBoxContainer
 
 var _on_reduce_motion: Callable
-var _extra: Array = []
 var _values: Dictionary = {}
 
 
 ## `on_reduce_motion(on)` runs after the reduced-motion option is saved (the game screen settles its
-## effects). `extra`: more toggles, each {key, text, on, toggled: Callable(bool), default (optional)}.
-func _init(on_reduce_motion: Callable = Callable(), extra: Array = []) -> void:
+## effects).
+func _init(on_reduce_motion: Callable = Callable()) -> void:
 	name = "SettingsForm"
 	_on_reduce_motion = on_reduce_motion
-	_extra = extra
 	UIStyle.load_settings()
 	Sfx.load_settings()
 	add_theme_constant_override("separation", COL_GAP)
@@ -87,8 +82,6 @@ func _init(on_reduce_motion: Callable = Callable(), extra: Array = []) -> void:
 	_gap(right)
 	# Gameplay
 	_section(right, "Gameplay")
-	for e in extra:
-		_toggle(right, String(e["key"]), String(e["text"]), bool(e["on"]), e["toggled"])
 	var share_row := HBoxContainer.new()
 	share_row.name = "Row_share"
 	share_row.add_theme_constant_override("separation", 10)
@@ -219,7 +212,7 @@ static func toggle_sound(cb: BaseButton) -> void:
 	cb.toggled.connect(func(on: bool): cb.set_meta(Sfx.BUTTON_META, "toggle_on" if on else "toggle_off"))
 
 
-## Puts every option back to its default (DEFAULTS and each extra toggle's "default"), through the
+## Puts every option back to its default (DEFAULTS), through the
 ## same setters the controls use. The statistics-sharing consent is left as it is.
 func reset_defaults() -> void:
 	var wm_i := UIStyle.WINDOW_MODES.map(func(e): return e[0]).find(DEFAULTS["window_mode"])
@@ -235,9 +228,6 @@ func reset_defaults() -> void:
 		(controls[k + "_mute"] as BaseButton).button_pressed = bool(DEFAULTS[k + "_mute"])
 	for k in ["mute_unfocused", "reduce_motion", "fast_anim", "custom_cursor"]:
 		(controls[k] as BaseButton).button_pressed = bool(DEFAULTS[k])
-	for e in _extra:
-		if e.has("default") and controls.has(String(e["key"])):
-			(controls[String(e["key"])] as BaseButton).button_pressed = bool(e["default"])
 
 
 ## The house dropdown look for an OptionButton (kept for the card browser's filters).

@@ -64,7 +64,8 @@ func test_forms_look_like_every_other_card() -> void:
 	for id in s.browser.visible_ids():
 		var w := s.browser.cell_widget(int(id))
 		assert_object(w.get_node_or_null("TransformOnlyMark")).is_null()
-		if not CardDB.is_disabled(int(id)):
+		# A card with no copy owned is dimmed with its lock (card collection, 10 Dec 2026); a form never is.
+		if not CardDB.is_disabled(int(id)) and not OwnershipUi.is_locked(int(id)):
 			assert_that(w.modulate).override_failure_message("card %d" % int(id)).is_equal(Color.WHITE)
 		var form: bool = s.browser.pips(int(id)).mode == "form"
 		assert_bool(form).override_failure_message("card %d" % int(id)).is_equal(not CardDB.is_collectible(int(id)))

@@ -1,5 +1,5 @@
 extends SceneTree
-## Windowed performance probe: a hot-seat series with the real GameScreen, driven by a
+## Windowed performance probe: a series whose two seats the probe drives, with the real GameScreen, driven by a
 ## simple bot so animations play, recording frame times. Not a unit test.
 ##   godot --path legion --resolution 1600x1000 -s res://tests/perf/perf_run.gd
 ## Prints average/95th/99th-percentile frame time and the slowest frame.
@@ -35,7 +35,7 @@ func _run() -> void:
 	var sent := 0
 	var last := Time.get_ticks_usec()
 	while sent < COMMANDS and host.series.stage != Series.STAGE_OVER:
-		var p := host.acting_seat()
+		var p := _acting_seat()
 		if screen.client != host.seats[p]:
 			screen.attach(host.seats[p])
 		var cmd := _decide(p)
@@ -105,3 +105,21 @@ func _decide(p: int) -> Dictionary:
 					cmd[k] = a[k]
 			return cmd
 	return {}
+
+
+## The seat whose input the series is currently waiting on.
+func _acting_seat() -> int:
+	var series := host.series
+	match series.stage:
+		Series.STAGE_GAME:
+			var m := series.game
+			if not m.pending.is_empty():
+				return m.pending["player"]
+			return m.active
+		Series.STAGE_FIRST:
+			return series.last_loser
+		Series.STAGE_DECKS:
+			return 0 if not series.deck_ready[0] else 1
+		Series.STAGE_REWARDS:
+			return 0 if not series.rewards[0]["done"] else 1
+	return 0

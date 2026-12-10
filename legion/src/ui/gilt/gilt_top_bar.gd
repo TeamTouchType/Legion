@@ -179,8 +179,32 @@ class GemCount extends HBoxContainer:
 		label.text = GemBank.text(GemBank.total())
 
 	func _process(_dt: float) -> void:
-		if _rev != GemBank.revision:
+		if _rev != GemBank.revision and not counting():
 			refresh()
+
+	var _count_tw: Tween
+
+	## Counts the shown total from `prev` to the current total over `sec` (a purchase spending gems: the Customise
+	## Card screen, 10 Dec 2026); the gem dips as it starts. Under Reduce motion the total shows at once.
+	func count_from(prev: int, sec: float = 0.6) -> void:
+		if _count_tw != null and _count_tw.is_valid():
+			_count_tw.kill()
+		_rev = GemBank.revision
+		var to := GemBank.total()
+		if UIStyle.reduce_motion or sec <= 0.0 or not is_inside_tree():
+			label.text = GemBank.text(to)
+			return
+		gem.pivot_offset = gem.size / 2.0
+		_count_tw = create_tween().set_parallel(true)
+		_count_tw.tween_method(func(v: float): label.text = GemBank.text(int(round(v))), float(prev), float(to),
+			UIStyle.dur(sec)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		gem.scale = Vector2.ONE * 0.82
+		_count_tw.tween_property(gem, "scale", Vector2.ONE, UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_count_tw.chain().tween_callback(func(): _rev = -1)
+
+	## True while count_from() is running.
+	func counting() -> bool:
+		return _count_tw != null and _count_tw.is_valid() and _count_tw.is_running()
 
 
 func set_title(t: String) -> void:

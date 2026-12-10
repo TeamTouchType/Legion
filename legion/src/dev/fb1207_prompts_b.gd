@@ -2,7 +2,7 @@ extends "res://src/dev/f02_driver.gd"
 ## Development-only windowed evidence for the prompts area of the owner's second list of 7 Dec 2026
 ## (design/ui-feedback-2026-12-07b.md: B18, B21, B22, B23, B24). Launched through its boot script, NOT headless:
 ##   godot --path legion -s res://src/dev/fb1207_prompts_boot.gd -- <absolute dir> b --fb1207-shots
-## Plays a hot-seat game through the real main scene, writes 1600x1000 PNGs and `prompts_b_report.json`.
+## Plays a two-seat game through the real main scene, writes 1600x1000 PNGs and `prompts_b_report.json`.
 
 const SANDWORM := 171          # Spirit, cost 1
 const SORCERERS_FORCEFIELD := 46
@@ -14,8 +14,7 @@ func run(main_node: Node, dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	Sfx._muted = true
 	await _frames(5)
-	main._privacy = false
-	main._start_local({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Bram"]})
+	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "Bram"]})
 	await _frames(8)
 	host = main.local_host
 	host.handle(0, {"t": "pick_starter", "index": 1})
