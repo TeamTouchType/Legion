@@ -30,6 +30,8 @@ const VERDICT_COLORS := {"good": Color("5fd068"), "bad": Color("e5534b"), "neutr
 var client: SeatClient
 ## Latest redacted series view.
 var view: Dictionary = {}
+## Records this screen's series in the game history (owner, 10 Dec 2026 b, #13; RunHistory.Tracker).
+var history_tracker := RunHistory.Tracker.new()
 ## Match view (may be the finished game between games).
 var mv: Dictionary = {}
 ## Match view before the latest update.
@@ -112,6 +114,8 @@ var appendix: GameAppendix
 var spectate: GameSpectate
 ## L5: sacrifice mode (the Sacrifice button toggles it).
 var sacrifice: GameSacrificeMode
+## Owner, 10 Dec 2026 (b #5): the dev window (backtick, developer build only).
+var dev: GameDevWindow
 
 var _fx_seq: int = -1
 var _fx_game: int = -99
@@ -164,6 +168,7 @@ func _init() -> void:
 	appendix = GameAppendix.new(self)
 	spectate = GameSpectate.new(self)
 	sacrifice = GameSacrificeMode.new(self)
+	dev = GameDevWindow.new(self)
 
 
 ## Owner, 10 Dec 2026: an online series' finished games are banked as gems on every way out (leaving, quitting, Save
@@ -171,6 +176,7 @@ func _init() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		SeriesGems.bank(view)
+		history_tracker.close()   # the game history (owner, 10 Dec 2026 b, #13): a series left by its player
 
 
 func _ready() -> void:
@@ -298,6 +304,7 @@ func _relayout() -> void:
 	menu.layout_popups(w)
 	chat.layout(w)
 	appendix.layout(w)
+	dev.place()
 	spectate.layout(w)
 	hand.layout([], true)
 	board.place_opp_hand()
@@ -316,6 +323,7 @@ func _on_status(text: String) -> void:
 ## queued, never cut short, and the board never runs ahead of them. A view of another game is shown at
 ## once, with whatever still waits shown first without its effects.
 func _on_view(v: Dictionary) -> void:
+	history_tracker.see(v)
 	if FxPlayer.sequence_views and not mv.is_empty():
 		if int(v.get("game_no", -1)) != int(view.get("game_no", -1)):
 			_flush_views()
@@ -652,6 +660,7 @@ func render_all() -> void:
 		else:
 			details.render_pile_list()
 	inspect.refresh()
+	dev.refresh()
 
 
 ## My seat index in the match.
@@ -674,6 +683,7 @@ func pending() -> Dictionary:
 ## Sends a command through the seat client (hides the toast).
 func send(cmd: Dictionary) -> void:
 	debug_sent += 1
+	history_tracker.sent(cmd)
 	prompt.hide_toast()
 	if client != null:
 		client.send(cmd)
@@ -724,7 +734,7 @@ func is_spectator() -> bool:
 ## A2: true while the mouse is over the chat box or the Spectators list (no board hover there).
 func over_side_popover() -> bool:
 	var m := get_local_mouse_position()
-	for p in [chat.panel, spectate.panel, chat.peek, appendix.panel]:   # J17: the new-message preview too
+	for p in [chat.panel, spectate.panel, chat.peek, appendix.panel, dev.panel]:   # J17: the new-message preview too
 		if p != null and p.visible and Rect2(p.position, p.size).has_point(m):
 			return true
 	return false
@@ -763,6 +773,11 @@ func _input(event: InputEvent) -> void:
 	if game_ending() and is_visible_in_tree() and _ending_blocks(event):
 		get_viewport().set_input_as_handled()   # J9: the kill plays out; no click, key or skip reaches anything
 		return
+	if is_visible_in_tree() and dev.handle_input(event):
+		get_viewport().set_input_as_handled()   # b #5: backtick toggles the dev window (dev build), Esc closes it
+		return
+	if event is InputEventKey and dev.typing():
+		return   # b #5: typing a card name in the dev window; no key is a game shortcut
 	if event is InputEventKey and event.pressed and not event.echo and is_visible_in_tree() and appendix.is_open() and (event as InputEventKey).keycode == KEY_ESCAPE:
 		appendix.close_box()   # B6: Esc closes the appendix first
 		get_viewport().set_input_as_handled()

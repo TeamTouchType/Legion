@@ -14,13 +14,6 @@
   "source_text": "This card is not discarded at the end of your turn. At the start of your turn: reduce Retain by 1."
  },
  {
-  "id": "reveal",
-  "key": "reveal",
-  "name": "Reveal",
-  "source_class": "debuff",
-  "source_text": "This card is face up."
- },
- {
   "id": "shield",
   "key": "eternal",
   "name": "Shield",

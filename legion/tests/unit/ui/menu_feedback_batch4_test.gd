@@ -197,7 +197,7 @@ func test_campaign_panel_without_close_still_goes_back_on_esc() -> void:
 func test_profile_chooser_offers_profile_customisation_and_statistics() -> void:
 	var mm := _menu()
 	var pm := mm.open_profile_menu()
-	assert_array(pm.rows.map(func(r): return r.label)).is_equal(["Profile", "Customisation", "Statistics"])
+	assert_array(pm.rows.map(func(r): return r.label)).is_equal(["Profile", "Customisation", "History", "Statistics"])   # owner, 10 Dec 2026 (b) #13: History above Statistics
 	assert_str(pm.title_label.text).is_equal(PlayerProfile.display_name())
 	assert_bool(pm.close_button.visible).is_false()
 
@@ -225,7 +225,7 @@ func test_profile_chooser_customisation_and_statistics_open_centred_over_the_dim
 		assert_bool(mm.dialog_open()).override_failure_message(id).is_false()
 		assert_str(mm._menu_leaf).is_equal(id)
 		assert_bool(mm._scrim.visible).override_failure_message(id).is_true()
-		assert_vector(mm._menu_center.position).is_equal(MainMenu.COG_SHIFT)
+		assert_vector(mm._menu_center.position).is_equal(Vector2.ZERO)   # #21: the section centres itself (MenuLeaf.centre)
 		# Esc returns to the menu.
 		mm.step_back()
 		assert_str(mm._menu_leaf).is_equal("")
@@ -346,6 +346,12 @@ func test_versus_bot_draft_moves_the_selection_and_closes_up_the_panel() -> void
 	var check := leaf.find_child("ChooseBotDeck", true, false) as Control
 	assert_bool(leaf.body.is_ancestor_of(check)).is_true()
 	assert_float(_centre_x(start)).is_equal_approx(_centre_x(leaf.panel), 1.0)
+	# Owner, 10 Dec 2026, batch b (#18): nothing is preselected; Custom decks shows the check
+	assert_bool(check.visible).is_false()
+	mm._rows_decks.buttons[0].pressed.emit()
+	await await_idle_frame()
+	await await_idle_frame()
+	assert_bool(check.visible).is_true()
 	var h := leaf.rect.size.y
 	# Act: the player clicks the Draft tile
 	mm._rows_decks.buttons[1].pressed.emit()
@@ -396,10 +402,12 @@ func test_customisation_footer_is_preview_table_alone_centred() -> void:
 	assert_bool(leaf.footer_centred()).is_true()
 
 
-func test_cog_has_no_quit_at_the_top_level_but_keeps_it_on_the_pages() -> void:
+func test_cog_has_quit_at_the_top_level_and_on_the_pages() -> void:
+	# Owner, 10 Dec 2026 (b), #37: "Add the quit to desktop option to the settings pop-up on the main menu" (batch 4
+	# had left it out at the top level).
 	var mm := _menu()
 	mm.toggle_cog_menu()
-	assert_array(mm.cog_menu.rows.map(func(r): return r.id)).not_contains(["quit"])
+	assert_array(mm.cog_menu.rows.map(func(r): return r.id)).contains(["quit"])
 	mm.toggle_cog_menu()
 	mm.pick("@play")
 	mm.toggle_cog_menu()

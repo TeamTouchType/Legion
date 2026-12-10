@@ -8,12 +8,25 @@ extends Control
 
 ## Coin radius in pixels.
 const R := 64.0
-## Seconds of spin.
+## Seconds of spin: the whole coin_flip cue (1.7 s; its rings fade out by 1.64 s), so the coin lands as it ends.
 const SPIN_TIME := 1.7
+## Owner, 10 Dec 2026 (b #31): the spin starts fast and slows down with the cue (its rings fade out over the spin):
+## the progress is an ease out of this power (4: the first instant spins four times the average speed, the last
+## creeps to rest). Was a cubic ease over 9 half turns, which read as too slow at the start.
+const SPIN_EASE := 4.0
 ## Seconds the result stays after landing.
 const HOLD_TIME := 1.5
 ## Half turns of spin; the coin lands on the winner's face (see _face).
-const HALF_TURNS := 9
+const HALF_TURNS := 13
+## Above this spin (radians a frame at 60 fps) faint copies of the coin trail it (motion blur), up to BLUR_MAX.
+const BLUR_FROM := 0.35
+const BLUR_MAX := 4
+## Owner, 10 Dec 2026 (b #8): the game-start cue plays as the board loads in and the coin flips once it has played:
+## the coin waits the cue's length (Sfx.length_of) less START_TAIL (its reverb tail), at most START_MAX seconds (a
+## longer take never holds the game up); no file, no wait.
+const START_CUE := "game_start"
+const START_TAIL := 0.15
+const START_MAX := 4.0
 ## Peak opacity of the dark pool behind the coin and of its gold glow.
 const POOL_ALPHA := 0.75
 const GLOW_ALPHA := 0.95
@@ -40,6 +53,10 @@ var names: Array = ["", ""]
 var winner_is_me: bool = false
 ## Spin angle, 0 .. HALF_TURNS * PI.
 var phase: float = 0.0: set = _set_phase
+## Spin speed now (radians a second; the motion blur reads it).
+var spin_v: float = 0.0
+## Seconds the coin waits for the game-start cue before it shows (set by play()).
+var lead: float = 0.0
 ## Height the coin is thrown above the table in pixels.
 var lift: float = 0.0: set = _set_lift
 ## Opacity of the result line under the coin.
@@ -96,7 +113,28 @@ func _set_land(v: float) -> void:
 	queue_redraw()
 
 
-## Starts the flip centred in this control's rect. `seat` is the first player's seat (its crest).
+## b #31: the spin's progress (0..1) at time fraction `t` (0..1): an ease out of power SPIN_EASE.
+static func spin_progress(t: float) -> float:
+	return 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), SPIN_EASE)
+
+
+## b #31: the spin's speed at time fraction `t`, as a multiple of its average speed (SPIN_EASE at the start, 0 at rest).
+static func spin_rate(t: float) -> float:
+	return SPIN_EASE * pow(1.0 - clampf(t, 0.0, 1.0), SPIN_EASE - 1.0)
+
+
+## b #8: seconds the coin waits for a game-start cue `cue_len` seconds long.
+static func lead_for(cue_len: float) -> float:
+	return clampf(cue_len - START_TAIL, 0.0, START_MAX)
+
+
+func _spin_to(t: float) -> void:
+	spin_v = float(HALF_TURNS) * PI * spin_rate(t) / SPIN_TIME
+	phase = float(HALF_TURNS) * PI * spin_progress(t)
+
+
+## Starts the flip centred in this control's rect. `seat` is the first player's seat (its crest). The game-start cue
+## plays first and the coin flips when it has played (b #8).
 func play(winner_name: String, other_name: String, me_first: bool, seat: int = 0) -> void:
 	names = [winner_name, other_name]
 	winner_is_me = me_first
@@ -108,23 +146,30 @@ func play(winner_name: String, other_name: String, me_first: bool, seat: int = 0
 	_place_result()
 	resized.connect(_place_result)
 	var tw := create_tween()
+	# b #8: the call to battle first, as the board loads in; the coin shows once it has played.
+	modulate.a = 0.0
+	lead = lead_for(Sfx.length_of(START_CUE))
+	Sfx.play(START_CUE, 0.0, 0.0)
+	if lead > 0.0:
+		tw.tween_interval(lead)
 	if UIStyle.reduce_motion:
-		phase = float(HALF_TURNS) * PI
-		result_a = 1.0
-		backdrop_a = 1.0
-		Sfx.play("game_start", 0.0, 0.0)   # L1: reduced motion shows the result at once
+		tw.tween_callback(func():
+			phase = float(HALF_TURNS) * PI
+			result_a = 1.0
+			backdrop_a = 1.0
+			modulate.a = 1.0)   # L1: reduced motion shows the result at once
 		tw.tween_interval(HOLD_TIME + 0.6)
 	else:
-		modulate.a = 0.0
 		backdrop_a = 0.0
-		Sfx.play("coin_flip", 0.0, 0.0)   # L1: the flick and the spinning ring
-		tw.tween_property(self, "modulate:a", 1.0, 0.2)
+		tw.tween_callback(func(): Sfx.play("coin_flip", 0.0, 0.0))   # L1: the flick and the spinning ring
+		# b #31: it shows at full spin at once (a short fade) and slows down with the cue.
+		tw.tween_property(self, "modulate:a", 1.0, 0.1)
 		tw.parallel().tween_property(self, "backdrop_a", 1.0, 0.35)
-		tw.parallel().tween_property(self, "phase", float(HALF_TURNS) * PI, SPIN_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_method(_spin_to, 0.0, 1.0, SPIN_TIME)
 		tw.parallel().tween_method(func(t: float): lift = sin(t * PI) * 70.0, 0.0, 1.0, SPIN_TIME * 0.8).set_trans(Tween.TRANS_SINE)
 		tw.tween_callback(func():
-			Sfx.play("game_start", 0.0, 0.0)   # L1: the call to battle as the result lands
-			Sfx.play("impact", -8.0, 0.0)
+			spin_v = 0.0
+			Sfx.play("impact", -8.0, 0.0)   # b #8: game_start now plays before the flip, not as it lands
 			_land_title())
 		# Landing: a small bounce, a ring of light and the result plate.
 		tw.tween_method(func(t: float): lift = sin(t * PI) * 12.0, 0.0, 1.0, 0.16)
@@ -220,6 +265,13 @@ func _draw() -> void:
 	var seat := first_seat if face == 0 else 1 - first_seat
 	var metal := SUN_METAL if seat == 0 else MOON_METAL
 	var dark := metal.darkened(0.45)
+	# b #31: motion blur while it spins fast: faint copies at the angles it swept through this frame.
+	var sweep := minf(spin_v / 60.0, PI)
+	var ghosts := clampi(int(sweep / BLUR_FROM), 0, BLUR_MAX) if not UIStyle.reduce_motion else 0
+	for j in range(ghosts, 0, -1):
+		var gx := absf(cos(phase - sweep * float(j) / float(ghosts + 1)))
+		draw_set_transform(c, 0.0, Vector2(maxf(gx, 0.04), 1.0))
+		draw_circle(Vector2.ZERO, R, Color(metal, 0.3 * (1.0 - float(j) / float(ghosts + 1))))
 	draw_set_transform(c, 0.0, Vector2(maxf(sx, 0.04), 1.0))
 	draw_circle(Vector2.ZERO, R + 6.0, Color(0, 0, 0, 0.35))
 	draw_circle(Vector2.ZERO, R + 4.0, dark.darkened(0.4))

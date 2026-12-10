@@ -15,7 +15,7 @@ A single-player run: draft a small deck, then fight across a map of 12 floors to
 | 6 | Clicking a room goes straight to it; every fight is a combat against a deck picked at random for now. | Each fight's encounter is a Structure deck drawn from the run's seed; the bot (v2) plays it. |
 | 7 | Combat gives 200 gold, an elite 400; the boss ends the run with the victory screen. Each combat gives a card from the deck. | `campaign.gold`; the card: 1 of 3 cards of the beaten deck (owner's answer: choose 1 of 3), offered first on the rewards page. |
 | 8 | After a combat, the rewards page with only Draft a card and Remove a card, 100 gold each. | `campaign.combat_rewards`, `campaign.reward_costs`. |
-| 9 | A rest: Duplicate and Upgrade (200 each) and Heal (300, half max HP). | `campaign.rest_rewards`, `heal_share` 0.5; the Heal pane shows the HP now and after. |
+| 9 | A rest: Duplicate and Upgrade (200 each) and Heal (300, half max HP). | Superseded 10 Dec 2026 (b): the rest site, see "Rest site and boss / elite intro" below. |
 | 10 | A ? room: "Reward unlocked" and 200 gold (more kinds later). | `CampaignEventScreen.reward_unlocked`. |
 | 11 | HP lost persists between games; HP above 60 does not. | The fight starts at the run's HP; the run keeps the HP the fight ends on, never above `max_hp` 60. |
 | 12 | Gold persists between rooms. | The rewards' points are the run's gold; Finish keeps what is left. |
@@ -180,3 +180,49 @@ floor track's end (20 px, centred on the track, the pill a little longer). The c
   absent, and every paid reward costing more than the gold left, or with nothing to apply to), they finish by
   themselves and the map shows; there is no "Rewards chosen" page.
 - **Your draft** (opening draft): three cards to a row, larger.
+
+## Rest site and boss / elite intro (owner feedback, 10 Dec 2026, batch b, #7 and #10)
+
+### Rest site (#10; design `rest.png`)
+
+"Instead of just healing you and moving on they should let you do what's on the designs."
+
+- A rest room is still a Series (`CampaignRun.series_config("rest")`), but its rewards page is the rest site
+  (`RestSiteView`, drawn by `GameRewardPanels` in place of the rewards' three columns): the campfire forest (the design's
+  own backdrop, `assets/art/campaign/rest_bg.webp`) under the campaign top bar (the road's title, the floor track, HP
+  and gold, map, deck, appendix, menu), "REST SITE" between the gold rules, three medallions and Finish.
+- **Heal** restores `campaign.rest_heal` (20) HP, never past the max; **Duplicate** copies a card of the deck (with its
+  upgrades); **Upgrade** upgrades one. Prices: `campaign.rest_costs` (Heal 30, Duplicate 60, Upgrade 150).
+- **Once each per visit** (Series campaign `once_each`; refused with `Series.ALREADY_TAKEN`). Upgrade counts as taken
+  as soon as its gold is spent (the seals rolled).
+- Medallion states: ready (breathing glow; hover lights the glow and lifts the ring; a press dips it); locked (the gold
+  is short: dimmed, lock badge, price in red); spent (tick badge); none (nothing to apply it to: "Full health", "No card
+  to upgrade"). Heal's line says what it would restore now ("Restore 18 HP" at 42 / 60).
+- Duplicate and Upgrade open the rewards page's own pickers (the deck grid; the upgrade's seals) over the dimmed camp,
+  with Back (nothing spent) and the action; the upgrade roll has no Back (a seal must be taken).
+- Taking one: its sound (heal, deck_add, buff), a gold burst and the tick on the medallion; the top bar's gold counts
+  down with the gold spent drifting from it, HP counts up.
+- A rest never goes straight back to the map any more (it did with too little gold); Finish ends it. Leaving from the
+  in-game menu (Save and leave) is unchanged.
+- Opening: the band and title settle, the medallions rise one by one, Finish fades in (the reward chime); the fire's
+  glow flickers and sparks rise. Reduce motion: fades only, no sparks.
+
+### Boss / elite intro (#7)
+
+"If you click a boss or an elite on the campaign, before taking you straight to the fight we should transition to a
+intermediary screen where a cutout of the opponent animates in, says something in a text bubble at the bottom of the
+screen then waits a second after the text has animated in and then sends you to the battle screen (there should also be
+a small ish skip button)."
+
+- `CampaignIntroScreen` (Main `_show_campaign_intro`, from `_enter_room` for the kinds in `data/campaign_intros.json`
+  "kinds": elite, boss): the dark with a glow in the kind's colour (elite red, boss fire), embers, a vignette; the
+  cutout rises and settles with a halo hugging its outline (card_slam; the boss adds boom); the speech bubble rises
+  at the bottom with the enemy deck's name on its plate; the line types in (a soft slider_tick every two letters);
+  `HOLD` (1 s) after the line is complete, the fight. Skip (small, bottom right; Esc) goes to the fight at once; a
+  click / Enter / Space shows the line whole (the hold starts then). Reduce motion: fades only, the line whole, the
+  hold plus the typing time.
+- The cutouts (`~/Pictures/legion/card-cutouts`, 7) are in `assets/art/campaign/cutouts/` (trimmed, 1000 px high;
+  `tools/gen_campaign_rest_intro_art.py`). For now each room draws a cutout and a line of its kind from the run's seed
+  (`CampaignIntro.for_room`, `derive("intro:<room>")`), so a room always shows the same. The hook for aligning them
+  with the decks later: `campaign_intros.json` "decks" (deck id -> cutout) and "deck_lines" (deck id -> lines).
+- The timeline runs on the screen's own clock (`advance(dt)`), so tests and screenshots drive it exactly.

@@ -25,6 +25,10 @@ signal closed
 const MODAL_SIZE := Vector2(1140, 768)   # E2: 740 before, room for the 2:3 card
 const CARD_SIZE := Vector2(320.9, 481.35)   # E2 (owner, 7 Dec 2026): cards a bit taller, 2:3
 
+## The transform pink (Gilt.SECTION_STYLE's Transform caption, the Transformation Graph's arrows): the Transformations
+## button's border and icon.
+const TRANSFORM_PINK := TransformGraphView.EDGE_COLOR
+
 ## Inspectors currently open, oldest first (the last one is on top).
 static var _stack: Array = []
 
@@ -169,7 +173,22 @@ func open_transformations() -> TransformGraphView:
 		return graph_view
 	var id := int(_card.get("id", -1)) if _card.get("id") != null else -1
 	graph_view = TransformGraphView.open(self, id)
+	if graph_view != null:
+		graph_view.card_chosen.connect(show_form)
 	return graph_view
+
+
+## Shows card `id`'s details in place of the current card (owner, 10 Dec 2026 (b): a click on a card of the
+## Transformation Graph opens that card's details). The view is of the same kind as the one shown: a catalogue
+## summary in the card list and deck builder, otherwise the card's definition (a form is not a live card).
+func show_form(id: int) -> void:
+	if _closing or not CardDB.has(id):
+		return
+	if int(_card.get("id", -1)) == id and _card.get("id") != null:
+		return
+	var uid := card_uid()
+	var v := MatchView.summary_view(Series.card_summary(id)) if uid <= -1000 and uid > -2000 else MatchView.def_view(id)
+	show_card(v)
 
 
 ## The modal (eyebrow, title, close button, footer).
@@ -436,6 +455,8 @@ func _build() -> void:
 	# Owner, 9 Dec 2026: the Transformation Graph's button, last in the footer (bottom right).
 	_graph_btn = GiltButton.new("Transformations", "secondary", "refresh-cw")
 	_graph_btn.name = "Transformations"
+	# Owner, 10 Dec 2026 (b): its border in the transform pink (the graph's arrows, the Transform rules caption).
+	_graph_btn.accent = TRANSFORM_PINK
 	_graph_btn.visible = false
 	_graph_btn.pressed.connect(func(): open_transformations())
 	_modal.footer.add_child(_graph_btn)

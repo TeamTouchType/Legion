@@ -141,4 +141,6 @@ func test_series_panels_have_no_draft_summary() -> void:
 			assert_bool((l as Label).text.to_upper().contains("EACH PLAYER DRAFTS")).override_failure_message(t).is_false()
 	# The draft count keeps its default: no stale quota is ever sent.
 	assert_bool(opts.series.has("draft_quota")).is_false()
-	assert_str(String(opts.series["deck_mode"])).is_equal("draft")
+	# Owner, 10 Dec 2026, batch b (#18): the lobby and Versus Bot open with nothing preselected; the dev-only panels
+	# built after them (hot-seat, Host LAN) show Custom decks.
+	assert_str(String(opts.series["deck_mode"])).is_equal("starter")

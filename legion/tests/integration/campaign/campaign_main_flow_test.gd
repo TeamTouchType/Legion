@@ -231,7 +231,7 @@ func test_leaving_a_rest_saves_it_with_what_was_bought() -> void:
 	assert_int(saved.just_done).is_equal(id)
 	assert_int(saved.hp).is_equal(hp)
 	assert_int(saved.gold).is_equal(gold)
-	assert_int(gold).is_equal(500 - int(run.cfg["reward_costs"]["heal"]))
+	assert_int(gold).is_equal(500 - int(run.cfg["rest_costs"]["heal"]))   # the rest site's price (10 Dec 2026 b)
 
 
 ## Owner, 10 Dec 2026: the opening draft's Your draft box shows larger cards, three to a row (a series draft keeps four).

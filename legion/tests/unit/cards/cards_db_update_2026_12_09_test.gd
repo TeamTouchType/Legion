@@ -180,6 +180,7 @@ func test_c093_bastion_wyrm_gains_shield() -> void:
 # @cards 145
 func test_c145_trigonam_burns_only_your_units_and_burns_to_heal() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	var tg := TB.special(m, 0, TRIGONAM, 0)
@@ -254,7 +255,7 @@ func test_c055_spy_choose_one_reveal_or_infiltrate() -> void:
 	TB.set_card(m, 1, SACRED_OFFERINGS, 0)
 	var hp: int = m.players[0]["hp"]
 	assert_str(TB.ability(m, spy)).is_equal("")
-	assert_array(_labels(m)).contains(["Apply Reveal to a Spell or Trap", "Apply 1 Infiltrate to your unit"])
+	assert_array(_labels(m)).contains(["Reveal a Spell or Trap", "Apply 1 Infiltrate to your unit"])
 	assert_str(TB.choose(m, ["Infiltrate"])).is_equal("")
 	assert_str(TB.choose_uids(m, [mine])).is_equal("")
 	_answer_all(m)

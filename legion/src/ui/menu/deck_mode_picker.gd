@@ -6,7 +6,11 @@ extends HBoxContainer
 ## glow, a 1.5 px pale-gold edge and the round gold check badge in its corner; the other is a dark well
 ## with a thin gold line. Each tile has its name in Cinzel and an italic line under it.
 ##
-##   var dm := DeckModePicker.new(0)          # 0 Custom decks, 1 Draft
+## Owner, 10 Dec 2026, batch b (#18): the lobby and Versus Bot preselect nothing (`-1`): until a tile is picked both
+## are dark wells whose gold edge breathes slowly (`pending`; still under Reduce motion), and the panel's start button
+## waits for the choice.
+##
+##   var dm := DeckModePicker.new(0)          # 0 Custom decks, 1 Draft, -1 none chosen yet
 ##   dm.chosen.connect(func(i): ...)
 
 ## Emitted when the player picks tile `index` (not when set from code).
@@ -19,6 +23,7 @@ const MODES := [["Custom decks", "Bring one of your saved decks", "stack"], ["Dr
 
 ## The two tiles (Custom decks, Draft).
 var buttons: Array[Tile] = []
+## The chosen tile (-1: none yet).
 var selected := 0
 
 
@@ -38,11 +43,22 @@ func _init(p_selected: int = 0) -> void:
 	select(p_selected)
 
 
-## Marks tile `i` chosen without emitting `chosen`.
+## Marks tile `i` chosen without emitting `chosen` (-1: none; both tiles breathe until one is picked).
 func select(i: int) -> void:
-	selected = clampi(i, 0, buttons.size() - 1)
+	selected = clampi(i, -1, buttons.size() - 1)
 	for k in buttons.size():
 		buttons[k].chosen = k == selected
+		buttons[k].pending = selected == -1
+
+
+## The picker's index of deck mode `mode` ("starter" 0, "draft" 1, anything else -1: not chosen).
+static func index_of(mode: String) -> int:
+	return ["starter", "draft"].find(mode)
+
+
+## The deck mode of picker index `i` ("" for -1).
+static func mode_of(i: int) -> String:
+	return ["starter", "draft"][i] if i >= 0 and i < 2 else ""
 
 
 static var _back: Texture2D
@@ -63,6 +79,13 @@ class Tile extends BaseButton:
 		set(v):
 			chosen = v
 			queue_redraw()
+	## Nothing is chosen yet: the edge breathes (PENDING_S a cycle) to ask for a pick.
+	var pending := false:
+		set(v):
+			pending = v
+			set_process(v and not UIStyle.reduce_motion)
+			queue_redraw()
+	const PENDING_S := 2.4
 	var _k := 0.0
 	var _tw: Tween
 
@@ -71,6 +94,7 @@ class Tile extends BaseButton:
 		sub = p_sub
 		art = p_art
 		custom_minimum_size = Vector2(240, DeckModePicker.TILE_H)
+		set_process(false)
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		set_meta(Sfx.BUTTON_META, "click_secondary")
@@ -78,6 +102,15 @@ class Tile extends BaseButton:
 		mouse_exited.connect(func(): _anim(1.0 if has_focus() else 0.0))
 		focus_entered.connect(func(): _anim(1.0))
 		focus_exited.connect(func(): _anim(1.0 if is_hovered() else 0.0))
+
+	func _process(_dt: float) -> void:
+		queue_redraw()
+
+	## The pending breath 0..1 (a constant 0.5 under Reduce motion).
+	func _breath() -> float:
+		if UIStyle.reduce_motion:
+			return 0.5
+		return 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 1000.0 * TAU / PENDING_S)
 
 	func _anim(to: float) -> void:
 		if _tw != null and _tw.is_valid():
@@ -112,6 +145,8 @@ class Tile extends BaseButton:
 		draw_string(lf, Vector2(0, sy + lf.get_ascent(14)), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14,
 			Gilt.PARCH if chosen else Gilt.DIM.lerp(Gilt.MUTED, k))
 		var edge := Color(Gilt.GOLD_HI) if chosen else Gilt.LINE.lerp(Color(Gilt.GOLD, 0.7), k)
+		if pending and not chosen and not disabled:
+			edge = Gilt.LINE.lerp(Color(Gilt.GOLD, 0.75), maxf(k, 0.2 + 0.5 * _breath()))
 		GiltDraw.box(self, r, Color.TRANSPARENT, edge, 4.0, 1.5 if chosen else 1.0)
 		if chosen:
 			_badge(Vector2(25, 25))

@@ -1,0 +1,37 @@
+{
+ "_comment": "The boss / elite intro (owner, 10 Dec 2026 b, #7): before an elite or boss fight the opponent's cutout animates in and says a line in a speech bubble. For now (owner: 'for now use a random cutout ... with some random text and we will align these to the actual decks later') each room draws a cutout and a line from the run's seed, so a room always shows the same. Later: 'decks' maps a campaign deck id (data/campaign_decks.json) to its cutout key, and 'deck_lines' to its own lines; a deck listed there uses them instead of the random draw. 'cutouts': key -> image under res://assets/art/campaign/cutouts/ and the card it was cut from (tools/gen_campaign_rest_intro_art.py). 'kinds': the room kinds that show the intro.",
+ "kinds": ["elite", "boss"],
+ "cutouts": {
+  "13": {"file": "13.webp", "card": 13},
+  "37": {"file": "37.webp", "card": 37},
+  "boom": {"file": "boom.webp", "card": 175},
+  "drako": {"file": "drako.webp", "card": 185},
+  "leah": {"file": "leah.webp", "card": 224},
+  "tiger_mage": {"file": "tiger_mage.webp", "card": 223},
+  "tyde": {"file": "tyde.webp", "card": 172}
+ },
+ "decks": {},
+ "deck_lines": {},
+ "lines": {
+  "elite": [
+   "You walk the Road as if you own it. Allow me to correct that.",
+   "Another wanderer with a borrowed legion. How quaint.",
+   "I have burned better maps than yours.",
+   "Turn back now and I may let you keep your cards.",
+   "The Road narrows here. Only one of us walks on.",
+   "Your legion looks tired. Mine is not.",
+   "They said you were coming. They did not say you were this small.",
+   "Draw, traveller. Let us see what the Road has made of you."
+  ],
+  "boss": [
+   "So the Cartographer's last line ends with you. Fitting.",
+   "Every road on that map leads here. Every one of them ends here.",
+   "I drew this Road. I can just as easily erase you from it.",
+   "You climbed every floor only to kneel before me. Kneel, then.",
+   "Your legion is a rumour. Mine is a kingdom.",
+   "Many have stood where you stand. None of their names survived.",
+   "Come, then. Show me the deck that thinks it can end me.",
+   "The map ends here, traveller. So does your story."
+  ]
+ }
+}

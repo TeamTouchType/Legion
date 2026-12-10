@@ -3,9 +3,9 @@ extends Control
 ## The chrome of a main-menu page (owner designs play.png, online.png, host-game.png, join-game.png,
 ## 6 Dec 2026): the menu painting under an even veil and a centred vignette (GiltBackdrop "menu_page"),
 ## the small LEGION wordmark at the top left with the back crumb under it ("< MAIN MENU", "< PLAY",
-## "< ONLINE"), the gilded page title with a Gilt Rule centred at the top, and the identity foot at the
-## bottom left ("Logged in as Fergus · v0.9.4"). The page's own content goes into `content` (full rect, positioned in design pixels).
-## Owner MM2 (7 Dec 2026): the gem count and the settings cog sit at the top right exactly where the main
+## "< ONLINE"), the gilded page title with a Gilt Rule centred at the top, the identity foot at the
+## bottom left ("Logged in as Fergus") and the build version at the bottom right (#36, owner 10 Dec 2026 (b)). The page's own content goes into `content` (full rect, positioned in design pixels).
+## Owner MM2 (7 Dec 2026): the gem count and the menu button (#38: the burger, was the cog) sit at the top right exactly where the main
 ## menu's top bar has them (`cog`; the main menu sets its handler so a section opens over the page).
 ## Owner, 9 Dec 2026, batch 4: the crumb's label is a bit bigger (GiltTopBar.BACK_PX) and the count is the
 ## player's gems (GiltTopBar.gems()).
@@ -109,6 +109,7 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	_seat_account()
 	foot = MainMenu.identity_block()
 	add_child(foot)
+	add_child(MainMenu.version_label(FOOT_POS.y))   # #36: the version at the bottom right
 	_seat_foot.call_deferred()
 	_seat_foot()
 

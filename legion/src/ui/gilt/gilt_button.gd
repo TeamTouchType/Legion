@@ -64,6 +64,18 @@ var text_color := Color(0, 0, 0, 0):
 	set(v):
 		text_color = v
 		queue_redraw()
+## Secondary only: an accent for the border, the hover wash and the icon (alpha 0 = the house gold). The Card
+## Details modal's Transformations button wears the transform pink (owner, 10 Dec 2026 (b)).
+var accent := Color(0, 0, 0, 0):
+	set(v):
+		accent = v
+		queue_redraw()
+## Secondary / danger: the box's corner radius (px; height / 2 makes a pill). The deck builder's undo toast sets
+## its Undo button's ends round, concentric with the toast's (owner, 10 Dec 2026 (b) #47).
+var corner := 3.0:
+	set(v):
+		corner = v
+		queue_redraw()
 ## Smallest width (px) the button keeps whatever its label (a fixed-width primary, equal tiles).
 var min_width := 0.0:
 	set(v):
@@ -221,11 +233,20 @@ func _draw() -> void:
 		"secondary", "danger":
 			var edge := Gilt.LINE if kind == "secondary" else Color(0.91, 0.34, 0.29, 0.55)
 			var edge_hi := Color(Gilt.GOLD_HI, 0.85) if kind == "secondary" else Color(1.0, 0.54, 0.48, 0.9)
-			GiltDraw.box(self, r, Color(0.051, 0.043, 0.039, 0.8 * a), Color.TRANSPARENT, 3.0)
+			var tinted := kind == "secondary" and accent.a > 0.0
+			if tinted:
+				edge = Color(accent, 0.7)
+				edge_hi = Color(accent.lightened(0.25), 1.0)
+			GiltDraw.box(self, r, Color(0.051, 0.043, 0.039, 0.8 * a), Color.TRANSPARENT, corner)
 			if _hover_k > 0.0 or _down:
-				_gold_wash(r, 0.12 * _hover_k + (0.06 if _down else 0.0), 0.02, a,
-					Color(0.91, 0.34, 0.29) if kind == "danger" else Gilt.GOLD)
-			GiltDraw.box(self, r, Color.TRANSPARENT, Color(edge, edge.a * a).lerp(Color(edge_hi, edge_hi.a * a), _hover_k), 3.0)
+				var wash := Color(0.91, 0.34, 0.29) if kind == "danger" else (Color(accent, 1.0) if tinted else Gilt.GOLD)
+				var a0 := 0.12 * _hover_k + (0.06 if _down else 0.0)
+				if corner > 3.5:
+					# A rounded box takes the wash as one even tint (the gradient's quad would show past its ends).
+					GiltDraw.box(self, r, Color(wash, (a0 + 0.02) * 0.5 * a), Color.TRANSPARENT, corner)
+				else:
+					_gold_wash(r, a0, 0.02, a, wash)
+			GiltDraw.box(self, r, Color.TRANSPARENT, Color(edge, edge.a * a).lerp(Color(edge_hi, edge_hi.a * a), _hover_k), corner)
 	_draw_label(r, a)
 
 
@@ -267,7 +288,10 @@ func _draw_label(r: Rect2, a: float) -> void:
 		var ic := Gilt.icon(icon_name)
 		if ic != null:
 			var icol := Gilt.GOLD if kind != "danger" else Color("e8564a")
-			icol = icol.lerp(Gilt.GOLD_L, _hover_k * 0.5)
+			if kind == "secondary" and accent.a > 0.0:
+				icol = Color(accent, 1.0).lerp(accent.lightened(0.3), _hover_k * 0.5)
+			else:
+				icol = icol.lerp(Gilt.GOLD_L, _hover_k * 0.5)
 			icol.a *= a
 			draw_texture_rect(ic, Rect2(Vector2(x, (r.size.y - ipx) / 2.0 + dy), Vector2(ipx, ipx)), false, icol)
 		x += ipx + gap

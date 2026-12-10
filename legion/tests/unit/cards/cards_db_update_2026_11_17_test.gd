@@ -104,6 +104,7 @@ func test_c029_the_sweeper_transforms_once_it_has_had_eternal() -> void:
 # @cards 202,203
 func test_c202_burning_soul_becomes_zadus_at_16_burn() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var soul := TB.unit(m, 0, BURNING_SOUL, 0)
 	var idx := _transform_idx(m, soul)
 	m.apply_status(soul, "burn", 15)
@@ -113,7 +114,7 @@ func test_c202_burning_soul_becomes_zadus_at_16_burn() -> void:
 	_answer_all(m)
 	assert_int(int(m.cards[soul]["id"])).is_equal(ZADUS)
 	# 2026-11-18: Zadus's On Summon is 10 Damage to the opponent, then Heal 10.
-	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP + 10)
+	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP - 20 + 10)
 	assert_int(int(m.players[1]["hp"])).is_equal(GameCore.START_HP - 10)
 
 

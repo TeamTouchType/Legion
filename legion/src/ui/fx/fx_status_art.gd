@@ -125,11 +125,10 @@ func _draw() -> void:
 		"medic": _medic(k)
 		"rune": _rune(k)
 		"retain": _retain(k)
-		"reveal": _reveal(k)
 		"infiltrate": _infiltrate(k)
 
 
-# ---------------------------------------------------------------- the fifteen looks
+# ---------------------------------------------------------------- the fourteen looks
 
 ## Dark-green goo drips down from the card's top edge (thick at the lip, a heavy bead at each tip),
 ## bubbles rise and pop, a sickly tint settles.
@@ -562,46 +561,6 @@ func _retain(k: float) -> void:
 	draw_rect(Rect2(body.position, Vector2(body.size.x, body.size.y * 0.35)), Color(1.0, 0.75, 0.5, 0.6 * env))
 	draw_circle(body.get_center() + Vector2(0, -h * 0.05), w * 0.09, Color(0.15, 0.06, 0.02, env), true, -1.0, true)
 	draw_rect(Rect2(body.get_center().x - w * 0.035, body.get_center().y - h * 0.02, w * 0.07, h * 0.2), Color(0.15, 0.06, 0.02, env))
-
-
-## An eye opens over the card and radiates.
-func _reveal(k: float) -> void:
-	var u := _u()
-	var s := size
-	var env := _env(0.08, 0.75)
-	var c := Vector2(s.x / 2.0, s.y * 0.42)
-	var open := 1.0 - pow(1.0 - _ss(0.08, 0.42, t), 3.0)
-	var w := s.x * 0.48 * k
-	var h := w * 0.48 * open
-	var lid_top := PackedVector2Array()
-	var lid_bot := PackedVector2Array()
-	for j in 25:
-		var f := float(j) / 24.0
-		var x := lerpf(-w, w, f)
-		var y := h * (1.0 - pow(x / w, 2.0))
-		lid_top.append(c + Vector2(x, -y))
-		lid_bot.append(c + Vector2(x, y))
-	if glow:
-		_soft(c, s.x * 0.85 * k, Color(1.0, 0.4, 0.75, 0.45 * env))
-		for i in 14:
-			var a := float(i) * TAU / 14.0
-			var d := Vector2(cos(a), sin(a) * 0.75)
-			var r0 := w * 1.05
-			var r1 := w * (1.2 + 0.4 * open)
-			draw_line(c + d * r0, c + d * r1, Color(1.0, 0.75, 0.9, 0.75 * env * open), maxf(1.0, u * 1.3), true)
-		return
-	var eye := PackedVector2Array(lid_top)
-	var rev := lid_bot.duplicate()
-	rev.reverse()
-	eye.append_array(rev)
-	if h > 0.5:
-		draw_colored_polygon(eye, Color(0.98, 0.94, 0.96, 0.95 * env))
-		var ir := minf(h * 0.95, w * 0.42)
-		draw_circle(c, ir, Color(0.8, 0.15, 0.5, 0.95 * env), true, -1.0, true)
-		draw_circle(c, ir * 0.48, Color(0.08, 0.0, 0.05, env), true, -1.0, true)
-		draw_circle(c + Vector2(-ir * 0.3, -ir * 0.3), ir * 0.2, Color(1, 1, 1, 0.9 * env), true, -1.0, true)
-	draw_polyline(lid_top, Color(0.25, 0.02, 0.15, env), maxf(1.0, u * 2.2), true)
-	draw_polyline(lid_bot, Color(0.25, 0.02, 0.15, env), maxf(1.0, u * 1.6), true)
 
 
 ## Shadow tendrils curl in from the card's edges, tapering to fine points.

@@ -17,10 +17,13 @@ class StatusSheetTest(unittest.TestCase):
     def test_status_texts_are_imported_verbatim_with_internal_keys(self):
         with open(os.path.join(ic.SRC, ic.STATUS_SOURCE), encoding="utf-8-sig", newline="") as fh:
             sheet = list(csv.DictReader(fh))
+        # 2026-12-10 (b) #9: Reveal is no longer a status; the sheet's row is left out (STATUS_REMOVED).
+        sheet = [r for r in sheet if r["id"] not in ic.STATUS_REMOVED]
         for legacy in (True, False):
             got = ic.build_statuses(legacy)
             self.assertEqual([s["source_text"] for s in got], [r["description"] for r in sheet])
             self.assertEqual([s["name"] for s in got], [r["name"] for r in sheet])
+            self.assertNotIn("reveal", [s["key"] for s in got])
         keys = {s["id"]: s["key"] for s in ic.build_statuses()}
         self.assertEqual(keys["shield"], "eternal")
         with open(os.path.join(ic.OUT, "status_source.json"), encoding="utf-8") as fh:

@@ -206,7 +206,7 @@ func test_c029_sweeper_reveals_a_spell_or_trap_in_its_column() -> void:
 	TB.summon(m, 0, 29, 0)
 	assert_array(_opts(m)).contains_exactly_in_any_order([-1, own_set, foe_set])
 	TB.choose_uids(m, [foe_set])
-	assert_int(m.status_count(foe_set, "reveal")).is_equal(1)
+	assert_bool(m.is_revealed(foe_set)).is_true()
 
 
 func test_c059_abysslord_destroys_a_spell_or_trap_without_reveal() -> void:
@@ -250,12 +250,13 @@ func test_c030_accio_skip_sends_nothing_and_retains_nothing() -> void:
 # 6 HP instead of burning every unit.
 func test_c036_dante_heals_on_summon_and_gains_two_atk_per_own_burn() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	var foe := TB.unit(m, 1, BEAST_WATER, 0)
 	var dante := TB.special(m, 0, 36, 0)
 	for u in [ally, foe, dante]:
 		assert_int(m.status_count(u, "burn")).is_equal(0)
-	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP + 6)
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - 20 + 6)
 	m.apply_status(dante, "burn", 6)
 	assert_int(m.atk_of(dante)).is_equal(16 + 6 * 2)                # 16 ATK since 2026-11-18
 
@@ -529,8 +530,8 @@ func test_c063_last_foundation_reveals_spells_traps_and_gains_eternal_even_when_
 	var foe_set := TB.set_card(m, 0, SACRED_OFFERINGS, 2)
 	var lf := TB.special(m, 1, 63, 0)                              # 2026-12-03: Eternal at the start of its own turn
 	TB.choose(m, ["Yes"])                                          # 2026-11-03: the Reveal is optional
-	assert_int(m.status_count(own_set, "reveal")).is_equal(1)
-	assert_int(m.status_count(foe_set, "reveal")).is_equal(1)
+	assert_bool(m.is_revealed(own_set)).is_true()
+	assert_bool(m.is_revealed(foe_set)).is_true()
 	m.apply_status(lf, "nimble", 1)                              # a Buff no longer blocks Eternal
 	var before := m.status_count(lf, "eternal")
 	TB.to_turn2(m)
@@ -565,7 +566,7 @@ func test_c172_tyde_sacrificed_no_longer_destroys_anything() -> void:
 	var m := TB.make()
 	var tyde := TB.unit(m, 0, 172, 0)
 	var foe_set := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
-	m.apply_status(foe_set, "reveal", 1)
+	m.reveal_card(foe_set)
 	assert_str(m.submit(0, {"t": "sacrifice", "uid": tyde})).is_empty()
 	assert_bool(m.pending.is_empty()).is_true()
 	assert_str(m.cards[foe_set]["zone"]).is_equal("backrow")

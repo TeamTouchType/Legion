@@ -4,7 +4,8 @@ extends RefCounted
 ## who goes first. Split out of BotBrain (8 Dec 2026) so the play logic and the deck building can grow
 ## apart. Owner, 8 Dec 2026 ("an oppressive bot"): every deck decision is made by one deck score
 ## (BotDeckScore), built from public card data and the bot's own memory of the opponent's cards
-## (Series.seen_cards[me]); it never reads the opponent's deck or draft.
+## (Series.seen_cards[me]); it never reads the opponent's deck or draft (one exception: a Versus Bot series matches
+## the player's deck's strength once, before the series starts, matched_starter).
 ##
 ## Draft (a small state machine: series_command returns one command per call): it opens every
 ## category that still has picks and no offer yet (draft_category; a human can do the same on the
@@ -53,6 +54,12 @@ func series_command(s: Series) -> Dictionary:
 				return _draft_command(s)
 			if s.bot_deck_pick():
 				return {}   # J24: the player chooses this seat's deck (LocalHost "bot_deck")
+			if matches_opponent(s, me):
+				# Owner, 10 Dec 2026, batch b (#19): versus the bot, it brings a deck of comparable strength to the
+				# player's, so it waits for the player's deck and then matches it.
+				if not s.deck_ready[1 - me]:
+					return {}
+				return {"t": "pick_starter", "index": matched_starter(s.starters, s.decks[1 - me])}
 			return {"t": "pick_starter", "index": best_starter(s.starters)}
 		Series.STAGE_REWARDS:
 			var r: Dictionary = s.rewards[me]
@@ -82,6 +89,50 @@ func best_starter(starters: Array) -> int:
 			best_v = v
 			best = i
 	return best
+
+
+## Owner, 10 Dec 2026, batch b (#19): "if they don't pick that option we should make sure the bot picks a matching
+## deck". In a Versus Bot series (cfg mode "bot") where the player brings a deck, the bot picks the Structure deck whose
+## score (BotDeckScore) is closest to the player's deck's: a fair, paying match (SeriesGems). A draft is matched by
+## drafting (seat_deck_mode). This is the one place the drafter reads the opponent's deck, and only as one number for
+## matchmaking before the series starts; the play and the draft never see it. Only the bot's seat (1) of the series
+## matches (a test driving both seats with bots never waits on itself).
+static func matches_opponent(s: Series, seat: int) -> bool:
+	return String(s.cfg.get("mode", "")) == "bot" and not s.is_campaign() and seat == 1
+
+
+## Structure decks whose score is within this fraction of the player's deck's score count as a match (the bot picks
+## one of them at random, so the same deck does not always meet the same bot deck); with none that close, the closest.
+const MATCH_TOLERANCE := 0.06
+
+
+## Index of the Structure deck in `starters` of comparable strength to `target` (a deck's card ids): one within
+## MATCH_TOLERANCE of its score (by the rng), else the closest. The very same deck list is skipped when another
+## exists (a Structure deck the player chose is not mirrored).
+func matched_starter(starters: Array, target: Array) -> int:
+	if starters.is_empty():
+		return 0
+	var want := BotDeckScore.score(target)
+	var sorted_target := target.duplicate()
+	sorted_target.sort()
+	var close: Array[int] = []
+	var best := -1
+	var best_d := INF
+	for i in starters.size():
+		var ids: Array = starters[i]["main"] + starters[i]["extra"]
+		var sorted_ids := ids.duplicate()
+		sorted_ids.sort()
+		if sorted_ids == sorted_target and starters.size() > 1:
+			continue
+		var d := absf(BotDeckScore.score(ids) - want)
+		if d <= absf(want) * MATCH_TOLERANCE:
+			close.append(i)
+		if d < best_d:
+			best_d = d
+			best = i
+	if not close.is_empty():
+		return close[rng.randi_range(0, close.size() - 1)]
+	return maxi(0, best)
 
 
 # ---------------------------------------------------------------- draft

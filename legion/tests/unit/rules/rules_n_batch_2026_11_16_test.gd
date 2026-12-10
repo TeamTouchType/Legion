@@ -26,33 +26,49 @@ func test_c195_trap_hole_of_spikes_is_not_offered_without_a_target() -> void:
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
 
 
+## Owner, 10 Dec 2026 (b) #42: a Power's cost reduction is a regular Ongoing effect, not an activated Power Effect, so
+## Hot Stove ("If your opponent activates a Power Effect") does not answer a card played for less. Until then
+## (2026-11-16) a lowered cost opened an "activate" window for each Power that lowered it.
+## Plays card `uid` of player p (summon, or cast with `cmd`), answering every prompt that is not a Trap response;
+## returns true when Hot Stove was offered on the way.
+func _stove_offered_while(m: MatchEngine, p: int, cmd: Dictionary) -> bool:
+	assert_str(m.submit(p, cmd)).is_equal("")
+	for i in 8:
+		if m.pending.is_empty():
+			return false
+		if TB.pend_kind(m) == "trap_response" and CF.labels(m).any(func(l): return String(l).contains("Hot Stove")):
+			return true
+		_first(m)
+	return false
+
+
 # @cards 139,153
-func test_c153_hot_stove_answers_magical_council_lowering_a_spells_cost() -> void:
+func test_c153_hot_stove_does_not_answer_magical_council_lowering_a_spells_cost() -> void:
 	var m := TB.make()
 	var council := TB.power(m, 0, MAGICAL_COUNCIL, 0)
 	TB.set_card(m, 1, HOT_STOVE, 0)
-	TB.cast(m, 0, DELAYED_GRATIFICATION)
-	for i in 4:
-		if TB.pend_kind(m) == "trap_response":
-			break
-		_first(m)
-	assert_str(TB.pend_kind(m)).is_equal("trap_response")
-	assert_str(TB.choose(m, ["Hot Stove"])).is_equal("")
-	for i in 4:
-		if m.pending.is_empty():
-			break
-		_first(m)
-	assert_bool(m.on_field(council)).is_false()
-	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP - 4)
-
-
-# @cards 139
-func test_c139_no_hot_stove_window_when_the_council_saves_nothing() -> void:
-	var m := TB.make()
-	TB.power(m, 0, MAGICAL_COUNCIL, 0)
 	var spell := TB.card(m, 0, DELAYED_GRATIFICATION)
-	m.cards[spell]["cost_p"] = -1                         # already free: the Council lowers nothing
-	assert_array(m.discount_powers(spell)).is_empty()
+	assert_int(m.current_cost(spell)).is_less(int(CardDB.get_def(DELAYED_GRATIFICATION)["cost"]))   # it is cheaper
+	m.players[0]["ap"] = 5
+	assert_bool(_stove_offered_while(m, 0, {"t": "cast", "uid": spell})).is_false()
+	assert_bool(m.on_field(council)).is_true()
+	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP)
+
+
+# @cards 178,153
+func test_c178_a_unit_summoned_for_less_by_reinforcements_does_not_offer_hot_stove() -> void:
+	var m := TB.make()
+	var reinf := TB.power(m, 0, REINFORCEMENTS, 0)
+	var stove := TB.set_card(m, 1, HOT_STOVE, 0)
+	var unit := TB.card(m, 0, SOLOMON_CAPTAIN)
+	assert_int(m.current_cost(unit)).is_equal(2)                    # 3 - 1: Reinforcements lowers it
+	m.players[0]["ap"] = 5
+	assert_bool(_stove_offered_while(m, 0, {"t": "summon", "uid": unit})).is_false()
+	assert_str(CF.zone(m, unit)).is_equal("unit")
+	assert_int(CF.ap(m, 0)).is_equal(3)                             # paid the lowered cost
+	assert_bool(m.on_field(reinf)).is_true()
+	assert_str(CF.zone(m, stove)).is_equal("backrow")
+	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP)
 
 
 # @cards 178

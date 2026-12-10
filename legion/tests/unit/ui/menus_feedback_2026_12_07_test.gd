@@ -300,7 +300,7 @@ func test_hg1_hg2_host_panel_has_no_title_rule_and_says_start_battle() -> void:
 	assert_bool(leaf.rule.visible).is_false()
 	var start := mm.page_view.find_child("Start", true, false) as GiltButton
 	assert_str(start.text).is_equal(MainMenu.HOST_START_TEXT)
-	assert_str(MainMenu.HOST_START_TEXT).is_equal("Start series")   # batch 4 (N3): as Versus Bot's
+	assert_str(MainMenu.HOST_START_TEXT).is_equal("Start duel")   # owner, 10 Dec 2026, batch b (#28): "start duel"
 
 
 # ---------------------------------------------------------------- O30

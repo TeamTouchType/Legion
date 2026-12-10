@@ -38,6 +38,9 @@ func test_every_rules_back_fits_its_box_at_every_size() -> void:
 ## C3: a back not at the largest scale fills its box: its text runs at least FILL of the way down (whole-px
 ## font steps and line breaks leave the rest).
 const FILL := 0.75
+## A text with the owner's explicit line breaks (10 Dec 2026 b #55, the Domain Tesseracts' bullet lists): each
+## forced break rounds a line up, so the next whole font step overflows sooner; such a back fills at least this.
+const FILL_LINES := 0.65
 
 
 func test_every_rules_back_fills_its_box() -> void:
@@ -50,7 +53,8 @@ func test_every_rules_back_fills_its_box() -> void:
 			assert_float(box.size.y).is_greater_equal(_content(w).y - 0.01)
 			if float(plan["lay"]["k"]) >= GiltCardFace.BACK_K_MAX:
 				continue
-			if float(plan["lay"]["h"]) < box.size.y * FILL:
+			var fill := FILL_LINES if _has_line_breaks(d) else FILL
+			if float(plan["lay"]["h"]) < box.size.y * fill:
 				thin.append("%s @%d: %.0f%%" % [d["name"], int(w), 100.0 * float(plan["lay"]["h"]) / box.size.y])
 	assert_array(thin).override_failure_message("rules back leaves room:\n%s" % "\n".join(thin.slice(0, 12))).is_empty()
 
@@ -92,3 +96,11 @@ func test_rules_back_keeps_the_card_wording_verbatim() -> void:
 			if String(it["kind"]) == "text":
 				shown.append(it)
 		assert_int(shown.size()).is_equal((v.get("text_parts", []) as Array).size())
+
+
+## True when any of the card's texts holds an explicit line break (the sheet's "\n", #55).
+func _has_line_breaks(d: Dictionary) -> bool:
+	for k in ["condition", "on_summon", "on_field", "start_turn", "once_per_turn", "ongoing", "on_destruction", "transform"]:
+		if String(d.get(k, "")).contains("\n"):
+			return true
+	return false

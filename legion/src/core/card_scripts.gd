@@ -93,6 +93,11 @@ static func st(target, s: String, n = 1) -> Dictionary:
 	return {"op": "status", "target": target, "s": s, "n": n}
 
 
+## Reveal the target set Spells/Traps (owner, 10 Dec 2026 b #9: not a status; EffectOps._op_reveal).
+static func rv(target) -> Dictionary:
+	return {"op": "reveal", "target": target}
+
+
 ## Status on "the Unit that Destroyed it": skipped when the destroyer was not a unit on the Field.
 static func by_unit_st(s: String, n) -> Dictionary:
 	return {"op": "status", "target": "event.by", "s": s, "n": n, "unit_only": true}
@@ -189,7 +194,7 @@ const SHORT_LABELS := {
 	"Lose 1 AP: Heal 10 HP": "Heal 10 (1 AP)",
 	"Exhaust the unit this protects: +1 Shield and +1 AP": "Exhaust Ward",
 	"Apply 10 Burn, 4 Poison or 1 Curse to a unit": "Afflict",
-	"Apply Reveal to a Spell or Trap": "Apply Reveal",
+	"Reveal a Spell or Trap": "Reveal",   # #9 (10 Dec 2026 b): Reveal is no status ("Apply Reveal" before)
 	"Apply 1 Debilitate to a unit in this column": "Apply Debilitate",
 	"Draw a card, then discard a card": "Draw & Discard",
 	"Apply 1 Debilitate to a unit": "Apply Debilitate",
@@ -207,7 +212,7 @@ const SHORT_LABELS := {
 	"Apply 1 Pierce and 1 Infiltrate to this unit": "Pierce, Infiltrate",
 	"Take 10 Damage: add a card from Draw to Hand": "Search (10 HP)",
 	"Draw a card": "Draw",
-	"Destroy a card with Reveal": "Break Revealed",
+	"Destroy a Revealed card": "Break Revealed",
 	"Add a Water unit from Draw to Hand": "Find Water Unit",
 	"Destroy the unit protecting this: +1 Shield and +1 AP": "Sacrifice Guard",
 	"Apply 1 Cleanse or 6 Burn to a unit": "Cleanse or Burn",
@@ -217,7 +222,7 @@ const SHORT_LABELS := {
 	"Apply 4 Medic to this unit": "Gain Medic",
 	"Apply 1 Cleanse to a unit": "Apply Cleanse",
 	# 2026-11-24 sheet (changed cards).
-	"Lose 1 AP: destroy a Spell or Trap with Reveal": "Break Spell/Trap",
+	"Lose 1 AP: destroy a Revealed Spell or Trap": "Break Spell/Trap",
 	"One of your opponent's units loses 4 ATK": "Weaken Foe",
 	"Apply 1 Curse or 1 Debilitate to a unit with the same Type": "Curse/Debilitate",
 	"Apply 1 Debilitate and 4 Poison to a unit in this column": "Debilitate, Poison",
@@ -250,8 +255,11 @@ const SHORT_LABELS := {
 	"Transform this Power": "Transform",
 	"Lose 1 AP: apply 2 Rune to this unit": "Gain Rune (1 AP)",
 	"Add an Earth unit from Draw to Hand": "Find Earth Unit",
-	"Apply Reveal to all Spells and Traps": "Reveal All",
-	"Take 10 Damage: a unit gains +10 ATK": "Empower (10 HP)",
+	# 2026-12-10 (b) sheet: the Domain Tesseract lines (the deleted versions' abilities, named by their line).
+	"Fire: deal 6 Damage, heal 6 HP": "Fire Drain",
+	"Light: Reveal all Spells and Traps": "Reveal All",
+	"Physical: move a card to the top of Draw": "Top of Draw",
+	"God: take 10 Damage, a unit gains +10 ATK": "Empower (10 HP)",
 }
 
 
@@ -504,7 +512,7 @@ static func _build() -> Dictionary:
 	# 2026-12-09 sheet: no On Summon; once per turn 1 Nimble to itself, then by its row: Front Row, Reveal one of the
 	# opponent's set Spells/Traps; Back Row, 1 Infiltrate to itself.
 	t[24] = {"abilities": [abil("Apply 1 Nimble to this unit, then Reveal or Infiltrate by row", [st("self", "nimble"),
-		{"op": "if", "cond": {"self_front": true}, "then": [ch({"kind": "facedown", "side": "opp"}, "u", false, "Apply Reveal to one of your opponent's Spells or Traps."), st("$u", "reveal")]},
+		{"op": "if", "cond": {"self_front": true}, "then": [ch({"kind": "facedown", "side": "opp"}, "u", false, "Reveal one of your opponent's Spells or Traps."), rv("$u")]},
 		{"op": "if", "cond": {"self_front": false}, "then": [st("self", "infiltrate")]}])]}
 	t[25] = {"on": [trig("summoned", [all_({"kind": "unit", "basic": true, "unprotected": true}), {"op": "destroy", "target": "$all"}])]}
 	# Tag Team - C, 2026-11-24: its On Destruction is gone. 2026-12-03 sheet: the search is optional ("you can add").
@@ -514,9 +522,9 @@ static func _build() -> Dictionary:
 		need("u"), {"op": "summon", "target": "$u", "place": "orig", "stance": "choose"}])]}
 	t[28] = {"on": [trig("summoned", [ch({"kind": "spent", "side": "self", "race": "Beast", "cost_max": 1}, "u", true, "Summon a 1-cost or lower Beast from Spent into this column?"),
 		need("u"), {"op": "summon", "target": "$u", "place": "column", "stance": "choose"}])]}
-	t[29] = {"on": [trig("summoned", [ch({"kind": "backrow", "spell_trap": true, "column": true, "revealed": false}, "u", true, "Apply Reveal to a Spell or Trap in this column?"), st("$u", "reveal")])],
+	t[29] = {"on": [trig("summoned", [ch({"kind": "backrow", "spell_trap": true, "column": true, "revealed": false}, "u", true, "Reveal a Spell or Trap in this column?"), rv("$u")])],
 		# 2026-11-24: a Spell/Trap with Reveal (was a Trap).
-		"abilities": [abil("Lose 1 AP: destroy a Spell or Trap with Reveal", [ch({"kind": "backrow", "spell_trap": true, "has_status": "reveal"}, "u"), {"op": "destroy", "target": "$u"}], true, {"ap": 1}),
+		"abilities": [abil("Lose 1 AP: destroy a Revealed Spell or Trap", [ch({"kind": "backrow", "spell_trap": true, "revealed": true}, "u"), {"op": "destroy", "target": "$u"}], true, {"ap": 1}),
 		transform_abil({"self_mark": "eternal_applied"})]}
 	# 2026-11-24: On Summon an optional Retain on a unit in your Hand (no Draw-to-Spent cost any more).
 	t[30] = {"on": [trig("summoned", [ch({"kind": "hand", "side": "self", "unit_card": true}, "h", true, "Apply 1 Retain to a unit in your Hand?"), st("$h", "retain")]),
@@ -559,8 +567,8 @@ static func _build() -> Dictionary:
 		"abilities": [transform_abil({"self_lantern": true})]}
 	# 2026-11-10: On Summon Reveal a Spell/Trap (was destroy a revealed card); -4 per adjacent unit; Unaffected
 	# by Trap Effects (was no Buffs / gains); once per turn destroy a card with Reveal.
-	t[38] = {"flags": ["trap_immune"], "on": [trig("summoned", [ch({"kind": "backrow", "not_has_status": "reveal"}, "u", true, "Apply Reveal to a Spell or Trap?"), st("$u", "reveal")])],
-		"abilities": [abil("Destroy a card with Reveal", [ch({"kind": "field_card", "has_status": "reveal"}, "u", false, "Destroy a card with Reveal."), {"op": "destroy", "target": "$u"}])],
+	t[38] = {"flags": ["trap_immune"], "on": [trig("summoned", [ch({"kind": "backrow", "revealed": false}, "u", true, "Reveal a Spell or Trap?"), rv("$u")])],
+		"abilities": [abil("Destroy a Revealed card", [ch({"kind": "field_card", "revealed": true}, "u", false, "Destroy a Revealed card."), {"op": "destroy", "target": "$u"}])],
 		"aura": [{"to": "self", "atk": {"count": {"kind": "unit", "side": "self", "adjacent": true}, "mul": -4}, "def": {"count": {"kind": "unit", "side": "self", "adjacent": true}, "mul": -4}}]}
 	t[39] = {"flags": ["battle_immune_high_atk"]}   # 2026-11-24: a Unit with 22 ATK or more (HIGH_ATK_IMMUNE; was 30)
 	# 2026-11-24: Debilitate (was Paralyse). 2026-12-08 sheet: 1 Debilitate (was 2).
@@ -609,7 +617,7 @@ static func _build() -> Dictionary:
 			trig("destroyed", [ch({"kind": "unit", "side": "self"}, "u", true, "Move a unit to an adjacent zone?"), need("u"), {"op": "move_unit", "target": "$u", "to": "adjacent"}])]}
 	# 2026-11-17 (design/card-database-update-2026-11-17.md): On Summon you can destroy a card with Reveal; its guard (warrior_guard) now exhausts it.
 	# 2026-11-24: On Summon you can apply Reveal to a Spell/Trap in this Column (was destroy a card with Reveal).
-	t[73] = {"flags": ["warrior_guard"], "on": [trig("summoned", [ch({"kind": "backrow", "spell_trap": true, "column": true, "revealed": false}, "u", true, "Apply Reveal to a Spell or Trap in this column?"), st("$u", "reveal")])]}
+	t[73] = {"flags": ["warrior_guard"], "on": [trig("summoned", [ch({"kind": "backrow", "spell_trap": true, "column": true, "revealed": false}, "u", true, "Reveal a Spell or Trap in this column?"), rv("$u")])]}
 	t[74] = {"on": [tributed_apply("rune")]}   # 2026-11-24: you can apply 1 Rune (was a mandatory Infiltrate)
 	# 2026-11-10: Transform into Avatar of the Flame Spirit (14). 2026-12-03b sheet (owner, FB-15): "If your
 	# 'Tyrant's Lantern' affects this Unit" (was: has Burn and ATK above its base).
@@ -829,7 +837,7 @@ static func _build() -> Dictionary:
 	t[89] = {"abilities": [abil("Fusion Summon (Field)", [{"op": "fusion", "sources": ["field"]}], true)]}
 	# 2026-12-09 sheet: "take -2 HP Damage to choose one: apply Reveal to a Spell or Trap; apply 1 Infiltrate to your Unit."
 	t[55] = {"abilities": [abil("Take 2 Damage: Reveal a Spell or Trap, or Infiltrate your unit", [{"op": "mode", "options": [
-		{"label": "Apply Reveal to a Spell or Trap", "ops": [ch({"kind": "facedown"}, "u", false, "Apply Reveal to a Spell or Trap."), st("$u", "reveal")]},
+		{"label": "Reveal a Spell or Trap", "ops": [ch({"kind": "facedown"}, "u", false, "Reveal a Spell or Trap."), rv("$u")]},
 		{"label": "Apply 1 Infiltrate to your unit", "ops": [ch({"kind": "unit", "side": "self"}, "v", false, "Apply 1 Infiltrate to your unit."), st("$v", "infiltrate")]}]}], true, {"hp": 2})]}
 	# 2026-11-18: the once-per-turn Paralyse costs taking 2 HP Damage.
 	t[90] = {"abilities": [abil("Take 2 Damage: apply 1 Paralyse to a unit", [ch({"kind": "unit"}, "u"), st("$u", "paralyse")], true, {"hp": 2})]}
@@ -927,10 +935,10 @@ static func _build() -> Dictionary:
 	# 2026-11-24: On Summon you can apply Reveal to your opponent's set Spells/Traps (was every one, mandatory); On
 	# Destruction you can Destroy a Power (was 1 Paralyse to every unit).
 	# 2026-12-03 sheet: "Apply Reveal to your opponent's Spells and Traps" is mandatory again (no "You can").
-	t[56] = {"fusion": [{"stat_min": 20}, {"type": "Lightning"}], "on": [trig("summoned", [all_({"kind": "facedown", "side": "opp"}), st("$all", "reveal")]),
+	t[56] = {"fusion": [{"stat_min": 20}, {"type": "Lightning"}], "on": [trig("summoned", [all_({"kind": "facedown", "side": "opp"}), rv("$all")]),
 		# 2026-12-09 sheet: On Leave "If this Unit is Destroyed: you must apply Reveal to your Spells and Traps." (was: you
 		# can Destroy a Power).
-		trig("destroyed", [all_({"kind": "facedown", "side": "self"}), st("$all", "reveal")])]}
+		trig("destroyed", [all_({"kind": "facedown", "side": "self"}), rv("$all")])]}
 	# 2026-11-03: the On Summon is gone; a second once-per-turn ability targets one unit.
 	# 2026-12-08 sheet: "You can change the Stance of your opponent's Unprotected Units." moved to On Summon (optional,
 	# asked only while there is one); once per turn only the Infiltrate and Nimble remain.
@@ -1058,7 +1066,7 @@ static func _build() -> Dictionary:
 	# ------------------------------------------------------------ Arcane
 	# 2026-11-24: On Summon 8 Burn to a unit you control (chosen; itself included); On Destruction 8 Burn (was 4).
 	t[98] = {"on": [trig("summoned", [ch({"kind": "unit", "side": "self"}, "u", false, "Apply 8 Burn to a unit you control."), st("$u", "burn", 8)]), trig("destroyed", [by_unit_st("burn", 8)])],
-		"abilities": [abil("Apply Reveal to a Spell or Trap", [ch({"kind": "facedown"}, "u"), st("$u", "reveal")])]}
+		"abilities": [abil("Reveal a Spell or Trap", [ch({"kind": "facedown"}, "u"), rv("$u")])]}
 	# 2026-12-09 sheet: On Summon 1 Curse and 5 Poison on itself (was Curse only).
 	t[62] = {"on": [trig("summoned", [st("self", "curse"), st("self", "poison", 5)]), trig("destroyed", [ch({"kind": "unit"}, "u", true, "Apply 1 Curse to a unit?"), st("$u", "curse")])],
 		"abilities": [abil("Apply 1 Debilitate to a unit in this column", [ch({"kind": "unit", "column": true}, "u"), st("$u", "debilitate")])]}
@@ -1066,8 +1074,8 @@ static func _build() -> Dictionary:
 	# the Field); a once-per-turn Freaky Funday switch; On Destroy its controller exhausts a card of
 	# their own choice from their own Spent (mandatory while it holds another card).
 	# 2026-12-03 sheet: the Eternal comes at the start of your turn (was the end of your turn).
-	t[63] = {"on": [trig("summoned", [{"op": "confirm", "prompt": "Apply Reveal to all Spells and Traps?", "cond": {"count": {"kind": "backrow", "spell_trap": true}, "min": 1}},
-			all_({"kind": "backrow", "spell_trap": true}), st("$all", "reveal")]),
+	t[63] = {"on": [trig("summoned", [{"op": "confirm", "prompt": "Reveal all Spells and Traps?", "cond": {"count": {"kind": "backrow", "spell_trap": true}, "min": 1}},
+			all_({"kind": "backrow", "spell_trap": true}), rv("$all")]),
 		trig("start_turn", [st("self", "eternal")], "own_turn", "start of turn"),
 		trig("destroyed", [ch({"kind": "spent", "side": "self", "not_self": true}, "u", false, "Exhaust a card from your Spent."), {"op": "move", "target": "$u", "to": "exhaust"}])],
 		"abilities": [abil("Switch ATK/DEF of all units until end of turn", [{"op": "swap_all"}])]}
@@ -1168,7 +1176,7 @@ static func _build() -> Dictionary:
 
 	_build_2026_11_24_new(t)   # the 22 new cards of the 24 Nov 2026 sheet (ids 210-231)
 	_build_2026_12_03_new(t)   # the 3 new cards of the 3 Dec 2026 sheet (ids 233-235)
-	_build_2026_12_09_domain(t)   # the Domain Tesseract family of the 9 Dec 2026 batch 4 sheet (ids 236-250)
+	_build_2026_12_09_domain(t)   # Domain Tesseract - Type (236) and - Race (244); 10 Dec 2026 (b) sheet
 	return t
 
 
@@ -1182,9 +1190,7 @@ static func _build_2026_11_24_new(t: Dictionary) -> void:
 	t[210] = {"flags": ["old_way"]}
 	# Prophecy of FATE: On Play, with 3 other copies (by id) of it under your control, you win (owner ruling); once
 	# per turn 1 Curse, Debilitate, Infiltrate or Pierce to a unit.
-	# 2026-12-08 sheet: "1 Curse, Reveal, 1 Infiltrate or 1 Pierce" (Reveal replaces Debilitate). Reveal on a Unit (always
-	# face up) is still a Debuff: Cleanse blocks it, it counts as a Debuff, and the unit becomes "a card with Reveal"
-	# (e.g. for 38's "Destroy a card with Reveal").
+	# 2026-12-08 sheet: "1 Curse, Reveal, 1 Infiltrate or 1 Pierce" (Reveal replaced Debilitate; gone again 9 Dec).
 	var others := {"count": {"kind": "power", "side": "self", "card_id": 211, "not_self": true}, "min": 3}
 	var prophecy := trig("played", [{"op": "require", "cond": others}, {"op": "win_game", "reason": "fulfils the Prophecy of FATE"}], "self", "On Play")
 	prophecy["filter"] = others
@@ -1333,79 +1339,85 @@ static func _build_2026_12_03_new(t: Dictionary) -> void:
 	t[235] = {"spell": [{"op": "declare_name", "as": "nm", "prompt": "Declare a card name."}, {"op": "premonition", "var": "nm", "n": -2, "hp": -10}]}
 
 
-## Domain Tesseract (9 Dec 2026 batch 4 sheet): every version's condition, "If you have 2 or more X Units and only X
-## Units" (GameCore.domain_cond_met).
+## Domain Tesseract: each sub-effect's condition, "If you have 2 or more Units of the following Types [Races] and only
+## Units of that Type [Race]" (GameCore.domain_cond_met).
 const DOMAIN_MIN_UNITS := 2
 
 
-## The `domain` entry of a Domain Tesseract version: its condition (`by` "type" or "race", value `x`, DOMAIN_MIN_UNITS)
-## plus what its effect needs (`extra`: "locks", "opp_units_min", "leave_damage", "tribute_type" / "tribute_ap").
-static func domain_of(by: String, x: String, extra: Dictionary = {}) -> Dictionary:
-	var dom := {by: x, "min": DOMAIN_MIN_UNITS}
+## A sub-effect of a Domain Tesseract (2026-12-10 b): its line's tag `key` ("WATER", "GOD": "● WATER: ..." in the card's
+## Ongoing text), its condition (`by` "type" or "race", value `x`, DOMAIN_MIN_UNITS) plus what its effect needs
+## (`extra`: "locks", "opp_units_min", "leave_damage", "tribute_type" / "tribute_ap").
+static func domain_sub(key: String, by: String, x: String, extra: Dictionary = {}) -> Dictionary:
+	var dom := {"key": key, by: x, "min": DOMAIN_MIN_UNITS}
 	dom.merge(extra)
 	return dom
 
 
-## The Domain Tesseract family (ids 236-250; texts in data/cards.json). Tests: tests/unit/rules/rules_domain_tesseract_test.gd.
-## Bases 236 (Type) and 244 (Race), 1 AP Powers: "If the condition of one of this Power's versions is met: you can
-## Transform this Power into that version." An on-card Transform action (Setup / Recovery Phase, as every Transform
-## action), usable while at least one version's condition holds; with several the player picks (MatchEngine._op_transform).
-## The old "only one Domain Tesseract" activation restriction is gone (owner): a player may have several.
-## Versions (no cost of their own): each has `domain` (its condition and parameters). A version exists only while its
-## condition holds: "If this Power's condition is not met: Transform this Power into" its base is MANDATORY (owner) and
-## happens as soon as the board settles without it (EffectEngine.run -> GameCore.enforce_domains); its On Leave makes it
-## its base again wherever it goes (GameCore._domain_revert_on_leave). So a version on the Field is an active one and
-## its effects only read that (GameCore.domain_on).
+## An ability or trigger of a Domain Tesseract usable only while its sub-effect `key` is active (EffectEngine "domain").
+static func domain_gated(e: Dictionary, key: String, field: String = "cond") -> Dictionary:
+	var c: Dictionary = e.get(field, {}).duplicate()
+	c["domain"] = key
+	e[field] = c
+	return e
+
+
+## The Domain Tesseracts (texts in data/cards.json). Tests: tests/unit/rules/rules_domain_tesseract_test.gd.
+## 2026-12-10 (b) (owner's "Changes (8)" sheet): Domain Tesseract - Type (236) and - Race (244), 1 AP Powers, have one
+## Ongoing text: "If you have 2 or more Units of the following Types [Races] and only Units of that Type [Race], then
+## the following Effect becomes active:" and one line per Type [Race]. Their 13 versions (237-243, 245-250) are deleted
+## and so is the Transform. Each line is a sub-effect (`domains`), active while its condition holds for the Power's
+## controller (GameCore.domain_active_subs, read live); its "Once per turn" part is an ability offered only then. The
+## effects are the deleted versions' (9 Dec batch 4 and the owner's rulings of 9 Dec), unchanged except as noted.
+## Several Tesseracts may be in play (no "only one" restriction since 9 Dec batch 4); each applies on its own.
 static func _build_2026_12_09_domain(t: Dictionary) -> void:
-	var base_transform := {"label": TRANSFORM_POWER_LABEL, "ops": [{"op": "transform", "then": []}], "opt": false, "cost": {},
-		"transform": true, "cond": {"domain_any": true}}
-	t[236] = {"abilities": [base_transform.duplicate(true)]}
-	t[244] = {"abilities": [base_transform.duplicate(true)]}
-	# Water: "If your opponent has 3 or more Units: your opponent cannot Summon Units." Every Summon (normal, special,
-	# Fusion, Arcane, Spirit, and a Unit's Transform, which is a Summon); GameCore.domain_lock_reason "summon".
-	t[237] = {"domain": domain_of("type", "Water", {"locks": ["summon"], "opp_units_min": 3})}
-	# Fire, once per turn (owner, 9 Dec 2026: moved from the start of the turn): "Your opponent takes -6 HP Damage,
-	# then Heal +6 HP."
-	var fire := abil("Deal 6 Damage, heal 6", [hp("opp", -6), hp("self", 6)])
-	fire["cond"] = {"domain_met": true}
-	t[238] = {"domain": domain_of("type", "Fire"), "abilities": [fire]}
-	# Earth: "If you Tribute an Earth Unit: gain +1 AP." (SummonOps._op_tribute; a Tribute, not a Sacrifice).
-	t[239] = {"domain": domain_of("type", "Earth", {"tribute_type": "Earth", "tribute_ap": 1})}
-	# Lightning: "If your opponent activates a Spell, Trap or Power: your opponent takes -6 HP Damage." A Spell cast or
-	# activated from a set zone, a Trap activated, a Power played (activated) from Hand or by an effect, and (owner,
-	# 9 Dec 2026) a Power's ability activated (its "effect_activated", which only a Power counts here: a Spell's own
-	# activation already fires "spell_activated").
+	# ● FIRE: "Once per turn: you can make your opponent take -6 HP Damage, then you Heal +6 HP."
+	var fire := domain_gated(abil("Fire: deal 6 Damage, heal 6 HP", [hp("opp", -6), hp("self", 6)]), "FIRE")
+	# ● LIGHTNING: "If your opponent activates a Spell, Trap or Power: your opponent takes -6 HP Damage." A Spell cast or
+	# activated from a set zone, a Trap activated, a Power played (activated) from Hand or by an effect, and (owner, 9 Dec
+	# 2026) a Power's ability activated (its "effect_activated", which only a Power counts here: a Spell's own activation
+	# already fires "spell_activated").
 	var lightning := []
 	for ev in ["spell_activated", "trap_activated", "power_played"]:
 		var lt := trig(ev, [hp("opp", -6)], "any", "your opponent activated a Spell, Trap or Power")
 		lt["filter"] = {"event_by_opp": true}
-		lightning.append(lt)
+		lightning.append(domain_gated(lt, "LIGHTNING", "filter"))
 	var lp := trig("effect_activated", [hp("opp", -6)], "any", "your opponent activated a Power's ability")
 	lp["filter"] = {"and": [{"event_by_opp": true}, {"event_card_category": "power"}, {"event_ability": true}]}
-	lightning.append(lp)
-	t[240] = {"domain": domain_of("type", "Lightning"), "on": lightning}
-	# Physical, once per turn (owner, 9 Dec 2026: moved from the start of the turn): "You can move a card from Draw or
-	# Spent to the top of Draw." Offered while the controller has a card in Draw or Spent.
-	var physical := abil("Move a card to the top of Draw", [ch({"kind": "spent_or_draw", "side": "self"}, "c", false,
+	lightning.append(domain_gated(lp, "LIGHTNING", "filter"))
+	# ● LIGHT: "Once per turn: you can Reveal all Spells and Traps." (both sides; offered while one is not Revealed).
+	var light := abil("Light: Reveal all Spells and Traps", [all_({"kind": "backrow", "spell_trap": true}), rv("$all")])
+	light["cond"] = {"count": {"kind": "backrow", "spell_trap": true, "revealed": false}, "min": 1}
+	domain_gated(light, "LIGHT")
+	# ● PHYSICAL: "Once per turn: you can move a card from Draw or Spent to the top of Draw." Offered while its controller
+	# has a card in Draw or Spent.
+	var physical := abil("Physical: move a card to the top of Draw", [ch({"kind": "spent_or_draw", "side": "self"}, "c", false,
 		"Choose a card to put on top of your Draw."), {"op": "move", "target": "$c", "to": "draw_top"}])
-	physical["cond"] = {"domain_met": true, "count": {"kind": "spent_or_draw", "side": "self"}, "min": 1}
-	t[241] = {"domain": domain_of("type", "Physical"), "abilities": [physical]}
-	# Light, once per turn: "You can apply Reveal to all Spells and Traps." (both sides; offered while one is unrevealed).
-	var light := abil("Apply Reveal to all Spells and Traps", [all_({"kind": "backrow", "spell_trap": true}), st("$all", "reveal")])
-	light["cond"] = {"domain_met": true, "count": {"kind": "backrow", "spell_trap": true, "revealed": false}, "min": 1}
-	t[242] = {"domain": domain_of("type", "Light"), "abilities": [light]}
-	# Dark: "If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves the Field: your opponent
-	# takes -3 HP Damage." (GameCore.move_to_pile / domain_leave_damage).
-	t[243] = {"domain": domain_of("type", "Dark", {"leave_damage": 3})}
-	# Race versions: both players are locked out (GameCore.domain_lock_reason).
-	t[245] = {"domain": domain_of("race", "Mage", {"locks": ["spells"]})}          # cannot Set or activate Spells
-	t[246] = {"domain": domain_of("race", "Dragon", {"locks": ["powers"]})}        # cannot Set or activate (play) Powers
-	t[247] = {"domain": domain_of("race", "Warrior", {"locks": ["traps"]})}        # cannot Set or activate Traps
-	t[248] = {"domain": domain_of("race", "Beast", {"locks": ["unit_effects"]})}   # cannot activate Unit Effects
-	t[249] = {"domain": domain_of("race", "Monster", {"locks": ["tribute"]})}      # cannot Tribute Units
-	# God, once per turn: "You can take -10 HP Damage to make a Unit gain +10 ATK." (no duration: while on the Field).
-	var god := abil("Take 10 Damage: a unit gains +10 ATK", [ch({"kind": "unit"}, "u", false, "Choose a unit to gain +10 ATK."),
-		{"op": "stat", "target": "$u", "atk": 10}], true, {"hp": 10})
-	god["cond"] = {"domain_met": true}
-	t[250] = {"domain": domain_of("race", "God"), "abilities": [god]}
+	physical["cond"] = {"count": {"kind": "spent_or_draw", "side": "self"}, "min": 1}
+	domain_gated(physical, "PHYSICAL")
+	t[236] = {"domains": [
+		# ● WATER: "If your opponent has 3 or more Units: your opponent cannot Summon Units." Every Summon (normal,
+		# special, Fusion, Arcane, Spirit, and a Unit's Transform, which is a Summon); GameCore.domain_lock_reason.
+		domain_sub("WATER", "type", "Water", {"locks": ["summon"], "opp_units_min": 3}),
+		domain_sub("FIRE", "type", "Fire"),
+		# ● EARTH: "If you Tribute an Earth Unit: gain +1 AP." (SummonOps._op_tribute; a Tribute, not a Sacrifice).
+		domain_sub("EARTH", "type", "Earth", {"tribute_type": "Earth", "tribute_ap": 1}),
+		domain_sub("LIGHTNING", "type", "Lightning"),
+		domain_sub("LIGHT", "type", "Light"),
+		# ● DARK: "If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves the Field: your
+		# opponent takes -3 HP Damage." (GameCore.move_to_pile / domain_leave_damage).
+		domain_sub("DARK", "type", "Dark", {"leave_damage": 3}),
+		domain_sub("PHYSICAL", "type", "Physical"),
+	], "abilities": [fire, light, physical], "on": lightning}
+	# ● GOD: "Once per turn: you can take -10 HP Damage to make a Unit gain +10 ATK." (no duration: while on the Field).
+	var god := domain_gated(abil("God: take 10 Damage, a unit gains +10 ATK", [ch({"kind": "unit"}, "u", false, "Choose a unit to gain +10 ATK."),
+		{"op": "stat", "target": "$u", "atk": 10}], true, {"hp": 10}), "GOD")
+	# The Race lines lock both players (GameCore.domain_lock_reason).
+	t[244] = {"domains": [
+		domain_sub("MAGE", "race", "Mage", {"locks": ["spells"]}),            # cannot set or activate Spells
+		domain_sub("DRAGON", "race", "Dragon", {"locks": ["powers"]}),        # cannot activate (play) Powers
+		domain_sub("WARRIOR", "race", "Warrior", {"locks": ["traps"]}),       # cannot set or activate Traps
+		domain_sub("BEAST", "race", "Beast", {"locks": ["unit_effects"]}),    # cannot activate Unit Effects
+		domain_sub("MONSTER", "race", "Monster", {"locks": ["tribute"]}),     # cannot Tribute Units
+		domain_sub("GOD", "race", "God"),
+	], "abilities": [god]}
 

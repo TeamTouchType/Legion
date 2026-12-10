@@ -44,6 +44,13 @@ var title: String = "Deck"
 var count: int = 0
 ## Clicks open the pile (my own piles only).
 var clickable: bool = false
+## Owner, 10 Dec 2026 b (#33): the back the pile's cards show ("" = the player's chosen back; the opponent's piles
+## show the opponent's, GameBoardView.apply_cosmetics).
+var back_id: String = "":
+	set(v):
+		if v != back_id:
+			back_id = v
+			queue_redraw()
 ## The pale blue "can act" glow (an Arcane / Spirit summon or a Fusion is available from it).
 var ready_mark: bool = false
 ## Selected (the card's pulsing corner brackets alone, CardOverlays.selected_mark; B28: no border change) while
@@ -223,8 +230,8 @@ func _draw() -> void:
 			var r := Rect2(top.position * f, size)
 			var gilt := EDGE_GILT_LO.lerp(EDGE_GILT_HI, f)
 			draw_colored_polygon(CardGeometry.round_rect_pts(r, trad, seg), EDGE_SEAM if i % 2 == 1 else gilt)
-		if CardBack.texture() != null:
-			GiltCardFace.draw_back_in(self, top, trad)
+		if CardBack.texture(back_id) != null:
+			GiltCardFace.draw_back_in(self, top, trad, 0.6, back_id)
 		else:
 			GiltDraw.box(self, top, Color("0f0c0b"), Color(0.831, 0.686, 0.416, 0.6), trad)
 		if _hover and clickable:

@@ -111,7 +111,7 @@ func run() -> void:
 	_check("every enabled card shown", b.visible_count() == _default_count())
 	_check("first card previewed", cl.shown_id() == int(b.visible_ids()[0]))
 	_check("title reads Card list", cl.header.title.text.to_lower() == "card list")
-	_check("sort reads Sort", b.sort_opt.get_item_text(b.sort_opt.selected) == "Sort")
+	_check("sort reads Default", b.sort_opt.get_item_text(b.sort_opt.selected) == "Default")
 	await _shot("01_catalogue")
 
 	# Hover and select a unit card in the second row.

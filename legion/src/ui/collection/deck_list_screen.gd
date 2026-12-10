@@ -27,6 +27,8 @@ const PANEL_W := 372
 ## Deck tiles (D11: four to a row; DL5, owner 7 Dec 2026: square, height = width) and the gap between them.
 const TILE := Vector2(262, 262)
 const TILE_GAP := 20
+## Room over the first row of tiles inside the list's clip (the card lists' HOVER_ROOM + CELL_PAD): #40.
+const TILE_TOP := CardBrowser.HOVER_ROOM + CardBrowser.CELL_PAD
 ## Tiles per grid row (the arrow keys move a row up or down by this).
 const COLS := 4
 ## The sort menu's labels in order (B8; keys and labels in DeckStore.SORTS).
@@ -47,7 +49,7 @@ var tab := "mine"
 var seg_mine: GiltButton
 var seg_structure: GiltButton
 var search: GiltSearch
-var sort_select: GiltSelect
+var sort_select: OptionButton
 var grid: HFlowContainer
 var panel: DeckPanel
 ## The selected deck: {name, cards, structure: bool, theme} ({} when none).
@@ -88,7 +90,8 @@ func _ready() -> void:
 	var left := VBoxContainer.new()
 	left.name = "Left"
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 28)
+	# #40 (owner, 10 Dec 2026 b): the tile list's clip edge FILTER_GAP under the row, as on the card lists.
+	left.add_theme_constant_override("separation", CardBrowser.FILTER_GAP)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(left)
 	_build_filters(left)
@@ -102,7 +105,9 @@ func _ready() -> void:
 	area.scroll.theme = CollectionUi.scroll_theme()
 	stack.add_child(area)
 	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_top", 2)
+	# The tiles rest where the card lists' cards do (HOVER_ROOM + CELL_PAD under the clip edge): switching tabs
+	# moves nothing; the room also holds a top-row tile's selection glow.
+	pad.add_theme_constant_override("margin_top", TILE_TOP)
 	pad.add_theme_constant_override("margin_bottom", 12)
 	area.set_content(pad)
 	grid = HFlowContainer.new()
@@ -159,13 +164,8 @@ func _build_filters(left: VBoxContainer) -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	f.add_child(sp)
-	var cap := Gilt.eyebrow("Sort", 14, Gilt.DIM, 1.0)
-	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	f.add_child(cap)
-	sort_select = GiltSelect.new(190.0)
-	sort_select.name = "Sort"
-	for s in SORTS:
-		sort_select.add_item(s)
+	# #44 (owner, 10 Dec 2026 b): the card lists' Sort box (its glyph, face and chevron; no "Sort" caption).
+	sort_select = CardBrowser.sort_box(SORTS)
 	sort_select.select(maxi(0, DeckStore.sort_keys().find(DeckStore.sort_mode())))
 	sort_select.item_selected.connect(func(i: int):
 		DeckStore.set_sort_mode(String(DeckStore.sort_keys()[clampi(i, 0, SORTS.size() - 1)]))
@@ -616,6 +616,16 @@ class DeckPanel extends GiltPanel:
 	const FAN_SPLAY := [[Vector2(-92, 20), -10.5], [Vector2(92, -1), 10.5], [Vector2(0, -5), 0.0]]
 	## Seconds of the splay.
 	const SPLAY_TIME := 0.22
+	## Owner, 10 Dec 2026 (b) #45 ("a bit more spacing between the elements - card art/stats/spread charts, just a
+	## little so there is less dead space at the bottom"): the room the panel has left over is shared out between
+	## the gaps over the fan, between the fan and the boxes, between the boxes and the charts, and under the charts
+	## (in these shares), so a short description spreads the elements and a three-line one still fits.
+	const FAN_SHARE := 1.0
+	const BOXES_SHARE := 1.5
+	const CHARTS_SHARE := 1.5
+	const FOOT_SHARE := 2.0
+	## The least gap over the charts (on top of the body's 10 px separation), as before #45.
+	const CHARTS_GAP := 4
 
 	var deck: Dictionary = {}
 	## Called with a confirmed name: true when the deck was renamed (the screen's rename_selected).
@@ -672,6 +682,7 @@ class DeckPanel extends GiltPanel:
 				description_committed.emit(String(deck["name"]), t)
 			return true
 		_body.add_child(_desc_edit)
+		_body.add_child(_spacer("FanGap", 0, FAN_SHARE))
 		_fan = Control.new()
 		_fan.name = "KeyCards"
 		_fan.custom_minimum_size = Vector2(0, 220)
@@ -681,22 +692,17 @@ class DeckPanel extends GiltPanel:
 		_fan.mouse_entered.connect(func(): set_splayed(true))
 		_fan.mouse_exited.connect(func(): set_splayed(false))
 		_body.add_child(_fan)
+		_body.add_child(_spacer("BoxesGap", 0, BOXES_SHARE))
 		_boxes = GridContainer.new()
 		_boxes.columns = 2
 		_boxes.add_theme_constant_override("h_separation", 8)
 		_boxes.add_theme_constant_override("v_separation", 8)
 		_boxes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_body.add_child(_boxes)
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 4
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_body.add_child(gap)
+		_body.add_child(_spacer("ChartsGap", CHARTS_GAP, CHARTS_SHARE))
 		_charts = DeckCompositionCharts.new()
 		_body.add_child(_charts)
-		var sp := Control.new()
-		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_body.add_child(sp)
+		_body.add_child(_spacer("FootGap", 0, FOOT_SHARE))
 		edit_button = GiltButton.new("Edit deck", "primary")
 		edit_button.name = "EditDeck"
 		edit_button.custom_minimum_size.x = 324
@@ -724,6 +730,17 @@ class DeckPanel extends GiltPanel:
 		delete_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		delete_button.pressed.connect(func(): delete_pressed.emit())
 		acts.add_child(delete_button)
+
+	## A gap in the body at least `h` px tall (the body's separation adds 10 more around it) taking `share` of the
+	## panel's spare height.
+	static func _spacer(n: String, h: int, share: float) -> Control:
+		var c := Control.new()
+		c.name = n
+		c.custom_minimum_size.y = h
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		c.size_flags_stretch_ratio = share
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return c
 
 	## Shows deck `d` ({} with `no_decks`: the empty state) and its statistics `st`. A description still being
 	## edited for the deck shown before is saved first (nothing typed is lost); an open rename is dropped.

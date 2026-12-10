@@ -58,7 +58,7 @@ func test_plan_b_over_network_resolves_depth_first_heals_last_and_client_view_ma
 	var i_heal := TB.log_index(m, "(Plan B, 2 destroyed)")
 	assert_bool(i_fire >= 0 and i_fire < i_fate and i_fate < i_phys and i_phys < i_earth and i_earth < i_heal) \
 		.override_failure_message("order fire=%d fate=%d phys=%d earth=%d heal=%d" % [i_fire, i_fate, i_phys, i_earth, i_heal]).is_true()
-	assert_int(m.players[0]["hp"]).is_equal(80)
+	assert_int(m.players[0]["hp"]).is_equal(60)   # owner, 10 Dec 2026 (b) #12: the Plan B heal stops at the 60 max
 	assert_int(m.players[1]["hp"]).is_equal(60)
 	assert_str(m.cards[c2]["zone"]).is_equal("spent")
 	assert_str(m.cards[h2]["zone"]).is_equal("spent")

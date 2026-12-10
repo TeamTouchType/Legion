@@ -109,9 +109,10 @@ func test_duel_menu_puts_return_concede_and_quit_in_red_under_the_divider() -> v
 	var gs := await _series_screen("game")
 	# Act
 	gs.menu.refresh_items()
-	# Assert: Settings above; Return to menu, Concede game and Quit to desktop red at the bottom.
-	assert_array(_shown(gs)).is_equal(["settings", "return", "concede", "quit"])
-	assert_array(_red(gs)).is_equal(["return", "concede", "quit"])
+	# Assert: Settings above; Main menu, Quit and Concede game red at the bottom, in that order (owner, 10 Dec 2026,
+	# b #49: Main menu, Quit, then Concede game or Abandon campaign).
+	assert_array(_shown(gs)).is_equal(["settings", "return", "quit", "concede"])
+	assert_array(_red(gs)).is_equal(["return", "quit", "concede"])
 	assert_bool(_split_by_divider(gs)).is_true()
 	# The ember red of the Danger family (FieldButton / GiltButton "danger").
 	assert_str(GiltDropdown.Row.DANGER.to_html(false)).is_equal("e8564a")
@@ -165,7 +166,7 @@ func test_campaign_duel_is_red_with_abandon_campaign_last() -> void:
 	assert_str(gs.menu.item("abandon").label).is_equal("Abandon campaign")
 	# Design review M10 (batch 4): the main menu's and the campaign map's words.
 	assert_str(gs.menu.item("return").label).is_equal("Main menu")
-	assert_str(gs.menu.item("quit").label).is_equal("Quit")
+	assert_str(gs.menu.item("quit").label).is_equal("Quit to desktop")   # 10 Dec 2026 b #49
 
 
 func test_campaign_stages_that_save_are_plain_with_abandon_campaign_last_in_red() -> void:
@@ -218,9 +219,9 @@ func test_down_key_focuses_the_first_row_and_enter_presses_it() -> void:
 	assert_bool(gs.menu.nav_key(KEY_DOWN)).is_true()
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(gs.menu.item("settings"))
 	assert_bool(gs.menu.nav_key(KEY_UP)).is_true()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(gs.menu.item("concede"))   # b #49: the last row
+	gs.menu.nav_key(KEY_UP)   # the row above Concede game
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(gs.menu.item("quit"))
-	gs.menu.nav_key(KEY_UP)   # the row above Quit
-	assert_object(get_viewport().gui_get_focus_owner()).is_same(gs.menu.item("concede"))
 	gs.menu.close_menu()
 
 
@@ -330,11 +331,25 @@ func test_leave_room_is_refused_outside_a_campaign_rooms_rewards() -> void:
 	assert_str(host.series.stage).is_equal(Series.STAGE_GAME)
 
 
-func test_concede_line_only_when_the_series_goes_on() -> void:
-	assert_str(GameMenu.concede_text({"best_of": 1, "scores": [0, 0], "you": 0})).is_equal("")
-	assert_str(GameMenu.concede_text({"best_of": 3, "scores": [0, 0], "you": 0})).is_equal("The series goes on.")
-	assert_str(GameMenu.concede_text({"best_of": 3, "scores": [1, 1], "you": 0})).is_equal("")   # decides it
-	assert_str(GameMenu.concede_text({"best_of": 5, "scores": [0, 1], "you": 1})).is_equal("The series goes on.")
+func test_concede_dialog_is_its_title_alone() -> void:
+	# Arrange: game 1 of a best of 3 (conceding it leaves the series undecided).
+	var gs := await _series_screen("game")
+	# Act
+	gs.menu._confirm_concede()
+	var d := gs.menu.dialog()
+	# Assert: owner, 10 Dec 2026 (b #50): no "The series goes on." line under the question.
+	assert_str(d.modal.title_label.text).is_equal("Concede this game?")
+	assert_bool((d.find_child("Message", true, false) as Label).visible).is_false()
+	assert_array(_texts(d)).is_equal(["Concede", "Keep playing"])
+	gs.menu.close_dialog()
+
+
+func test_menu_order_is_main_menu_quit_then_concede_or_abandon_everywhere() -> void:
+	# Owner, 10 Dec 2026 (b #49): whatever the situation, Main menu, Quit, then Concede game / Abandon campaign.
+	for safe in [true, false]:
+		var flat: Array = (GameMenu.row_order(safe)[0] as Array) + (GameMenu.row_order(safe)[1] as Array)
+		var keys := flat.filter(func(k): return k in ["return", "quit", "concede", "abandon"])
+		assert_array(keys).override_failure_message(str(safe)).is_equal(["return", "quit", "concede", "abandon"])
 
 
 # ---------------------------------------------------------------- leave_plan per situation

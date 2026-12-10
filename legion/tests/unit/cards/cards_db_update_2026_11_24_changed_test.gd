@@ -313,9 +313,9 @@ func test_c073_mans_best_friend_reveals_a_spell_trap_in_its_column() -> void:
 	assert_bool(CF.labels(m).has("Skip")).is_true()
 	TB.choose_uids(m, [here])
 	_answer_all(m)
-	assert_int(m.status_count(here, "reveal")).is_equal(1)
+	assert_bool(m.is_revealed(here)).is_true()
 	assert_str(CF.zone(m, here)).is_equal("backrow")
-	assert_int(m.status_count(there, "reveal")).is_equal(0)
+	assert_bool(m.is_revealed(there)).is_false()
 
 
 # @cards 29
@@ -323,8 +323,8 @@ func test_c029_sweeper_destroys_a_revealed_spell() -> void:
 	var m := TB.make()
 	var sw := TB.unit(m, 0, SWEEPER, 0)
 	var spell := TB.set_card(m, 1, RUNE_STONE, 1)
-	m.cards[spell]["st"]["reveal"] = 1
-	assert_str(TB.ability(m, sw, _abil(m, sw, "Lose 1 AP: destroy a Spell or Trap with Reveal"))).is_equal("")
+	m.cards[spell]["revealed"] = true
+	assert_str(TB.ability(m, sw, _abil(m, sw, "Lose 1 AP: destroy a Revealed Spell or Trap"))).is_equal("")
 	TB.choose_uids(m, [spell])
 	_answer_all(m)
 	assert_str(CF.zone(m, spell)).is_equal("spent")
@@ -701,8 +701,8 @@ func test_c056_razeon_reveals_only_the_opponents() -> void:
 	TB.special(m, 0, RAZEON, 0)
 	assert_str(TB.pend_kind(m)).is_not_equal("confirm")
 	_answer_all(m)
-	assert_int(m.status_count(theirs, "reveal")).is_equal(1)
-	assert_int(m.status_count(mine, "reveal")).is_equal(0)
+	assert_bool(m.is_revealed(theirs)).is_true()
+	assert_bool(m.is_revealed(mine)).is_false()
 
 
 # @cards 56
@@ -842,10 +842,11 @@ func test_c201_heretic_retains_a_hand_card_at_its_cost() -> void:
 # @cards 22
 func test_c022_zorath_heals_8_on_destruction() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var z := TB.unit(m, 0, ZORATH, 0)
 	TB.kill(m, z)
 	_answer_all(m)
-	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP + 8)
+	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP - 20 + 8)
 
 
 # @cards 23

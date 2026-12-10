@@ -332,3 +332,59 @@ static func connected(m: Dictionary) -> bool:
 		if int(r["tier"]) > 0 and parents(m, id).is_empty():
 			return false
 	return true
+
+
+## The rooms reachable going on from room `from` along the links (`from` itself not included); -1 (the start, before
+## the first floor): every room. Owner, 10 Dec 2026 (b, #27): a room the player can no longer reach is greyed.
+static func ahead(m: Dictionary, from: int) -> Dictionary:
+	var out := {}
+	if from == -1:
+		for r in m["rooms"]:
+			out[int(r["id"])] = true
+		return out
+	var todo: Array = (m["rooms"][from]["links"] as Array).duplicate()
+	while not todo.is_empty():
+		var id := int(todo.pop_back())
+		if out.has(id):
+			continue
+		out[id] = true
+		todo.append_array(m["rooms"][id]["links"])
+	return out
+
+
+## The rooms that lead to room `to` along the links (`to` itself not included).
+static func behind(m: Dictionary, to: int) -> Dictionary:
+	var into := {}
+	for r in m["rooms"]:
+		for l in r["links"]:
+			if not into.has(int(l)):
+				into[int(l)] = []
+			into[int(l)].append(int(r["id"]))
+	var out := {}
+	var todo: Array = (into.get(to, []) as Array).duplicate()
+	while not todo.is_empty():
+		var id := int(todo.pop_back())
+		if out.has(id):
+			continue
+		out[id] = true
+		todo.append_array(into.get(id, []))
+	return out
+
+
+## The rooms on some route from room `from` (-1: the start) to the boss that passes through room `via` (owner, 10 Dec
+## 2026, b #22: hovering a room keeps only those routes lit): `from`, the rooms between it and `via`, `via` and every
+## room after `via` (each leads on to the boss: no dead ends). Empty when `via` cannot be reached from `from`.
+static func through(m: Dictionary, from: int, via: int) -> Dictionary:
+	var out := {}
+	if via != from and not ahead(m, from).has(via):
+		return out
+	out[from] = true
+	out[via] = true
+	var mid := behind(m, via)
+	var reach := ahead(m, from)
+	for id in mid:
+		if reach.has(id):
+			out[id] = true
+	for id in ahead(m, via):
+		out[id] = true
+	return out

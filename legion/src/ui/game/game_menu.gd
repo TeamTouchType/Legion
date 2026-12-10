@@ -9,7 +9,8 @@ extends RefCounted
 ## Owner, 9 Dec 2026 (second pass): colour by consequence. Main menu and Quit are plain rows at the top when leaving
 ## loses nothing or saves (`leave_is_safe`), and join the red group only when leaving forfeits a duel or abandons a
 ## series or a campaign. Batch 4 (design review M10): the words of the main menu's and the campaign map's menus,
-## "Main menu" and "Quit" (were "Return to menu" and "Quit to desktop").
+## "Main menu" and "Quit to desktop" (owner, 10 Dec 2026 b #49: "Main Menu, Quit to Desktop, and Concede Game or
+## Abandon Campaign", the label the campaign map uses too, #32).
 ##
 ## Owner, 9 Dec 2026: the menu wears the look of the main menu's cog dropdown and the campaign map's menu
 ## (GiltDropdown: the dark grained panel, the gold notch under its button, Lucide icon + Cinzel rows lit by the
@@ -44,7 +45,7 @@ const MENU_ICON := "settings"
 ## The in-game menu's rows: [key, label, icon]. Their order on screen is `row_order` (it depends on the situation).
 const MENU_ITEMS := [["settings", "Settings", "settings"], ["spectators", "View lobby", "users"],
 	["stop", "Stop watching", "eye-off"], ["return", "Main menu", "log-out"], ["concede", "Concede game", "flag"],
-	["quit", "Quit", "x"], ["abandon", "Abandon campaign", "flag"]]
+	["quit", "Quit to desktop", "x"], ["abandon", "Abandon campaign", "flag"]]
 ## Rows that are always red (each forfeits or ends something); Main menu and Quit are red only when
 ## leaving does (LEAVE_ITEMS, `leave_is_safe`).
 const DANGER_ITEMS := ["concede", "abandon"]
@@ -190,7 +191,7 @@ func over_top_button(at: Vector2) -> bool:
 func build_popups() -> void:
 	# In-game menu (Menu button / Esc): the seed (campaign), Settings (View lobby, Stop watching), then the red group
 	# under a divider. Owner, 9 Dec 2026: the cog dropdown's look (GiltDropdown); a row is red only when using it
-	# forfeits or abandons something (row_order). J13 (owner, 22 Oct): Concede game comes below Main menu.
+	# forfeits or abandons something (row_order). Owner, 10 Dec 2026 (b): Main menu, Quit, then Concede game / Abandon.
 	# L13 (owner, 5 Nov): a click anywhere off the open menu closes it (with its close cue and
 	# motion). A transparent catcher under the menu takes that click, so it never reaches the board.
 	# M1 (owner, 9 Nov): GUI input picks controls by tree order, not z_index, so the catcher must come
@@ -494,13 +495,14 @@ func refresh_items() -> void:
 
 
 ## The menu's rows top to bottom as [plain keys, red keys] (owner, 9 Dec 2026: colour by consequence). `safe` (see
-## `leave_is_safe`): Main menu and Quit sit with Settings; otherwise they lead the red group, around
-## Concede game (J13). Abandon campaign is always last.
+## `leave_is_safe`): Main menu and Quit sit with Settings; otherwise they lead the red group. Owner, 10 Dec 2026 (b,
+## #49): Main menu, Quit, then Concede game or Abandon campaign, always in that order (Quit was between Main menu
+## and Concede game's J13 place). Abandon campaign is always last.
 static func row_order(safe: bool) -> Array:
 	var top := ["settings", "spectators", "stop"]
 	if safe:
 		return [top + LEAVE_ITEMS, ["concede", "abandon"]]
-	return [top, ["return", "concede", "quit", "abandon"]]
+	return [top, ["return", "quit", "concede", "abandon"]]
 
 
 ## True when Main menu / Quit lose nothing here: they leave at once or offer a save (leave_plan has
@@ -876,6 +878,7 @@ func confirm_abandon_run() -> void:
 
 ## Deletes the campaign run's save (CampaignRun.delete_save, the map's abandon path) and leaves.
 func _abandon_run(quit: bool) -> void:
+	RunHistory.record_campaign(CampaignRun.load_saved(), "abandoned")   # the game history (owner, 10 Dec 2026 b, #13)
 	CampaignRun.delete_save()
 	_leave(quit, "")
 
@@ -943,20 +946,10 @@ func close_dialog() -> bool:
 	return false
 
 
-## Concede game: the title asks; the one line says the series goes on, only when it does (not in a single game,
-## nor when this loss decides the series).
+## Concede game: the title asks, nothing more (owner, 10 Dec 2026, b #50: no "The series goes on." line; the
+## scoreboard already shows where the series stands).
 func _confirm_concede() -> void:
-	_dialog("Concede this game?", concede_text(gs.view), "Concede", func(): gs.send({"t": "concede"}), "Concede", "danger")
-
-
-## The concede dialog's line for `view`: "The series goes on." when losing this game leaves it undecided, else "".
-static func concede_text(view: Dictionary) -> String:
-	var best := int(view.get("best_of", 1))
-	if best <= 1:
-		return ""
-	var scores: Array = view.get("scores", [0, 0])
-	var opp := 1 - int(view.get("you", 0))
-	return "The series goes on." if int(scores[opp]) + 1 < floori(best / 2.0) + 1 else ""
+	_dialog("Concede this game?", "", "Concede", func(): gs.send({"t": "concede"}), "Concede", "danger")
 
 
 ## Music and sound-effect volume sliders with mute boxes (game settings and main menu).

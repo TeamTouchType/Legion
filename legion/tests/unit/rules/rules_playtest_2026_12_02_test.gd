@@ -297,12 +297,13 @@ func test_an_optional_single_option_mode_still_asks() -> void:
 
 func test_a_single_option_mode_applies_it_without_asking() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var src := TB.unit(m, 0, MAGE, 0)
 	m.push_frame(m.make_frame(src, 0, [{"op": "mode", "options": [
 		{"label": "Heal 1 HP", "ops": [{"op": "hp", "who": "self", "n": 1}]}]}], "test"))
 	m.run()
 	assert_bool(m.pending.is_empty()).is_true()
-	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP + 1)
+	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 20 + 1)
 
 
 # @cards 201

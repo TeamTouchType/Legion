@@ -103,7 +103,8 @@ func test_new_cards_are_implemented_and_offerable() -> void:
 		assert_bool(CardScripts.is_implemented(id)).override_failure_message(str(id)).is_true()
 		assert_str(CardScripts.support_status(id)).override_failure_message(str(id)).is_equal("full")
 		assert_bool(Series.is_offerable(id)).override_failure_message(str(id)).is_true()
-	assert_int(CardDB.all().size()).is_equal(252)                # 2026-12-03 sheet: 233-235; 9 Dec batch 4: 236-250; 10 Dec: 251-252
+	# 2026-12-03 sheet: 233-235; 9 Dec batch 4: 236-250; 10 Dec: 251-252; 10 Dec (b): the 13 Tesseract versions deleted.
+	assert_int(CardDB.all().size()).is_equal(239)
 
 
 # ------------------------------------------------------------ 210 The Old Way

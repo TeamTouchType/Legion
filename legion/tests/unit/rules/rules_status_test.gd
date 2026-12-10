@@ -50,8 +50,9 @@ func test_medic_heals_at_start_of_controllers_turn_then_decrements() -> void:
 	var m := TB.make()
 	var u := TB.unit(m, 1, TB.WATER, 0)
 	m.apply_status(u, "medic", 3)
+	m.players[1]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	TB.to_turn2(m)
-	assert_int(m.players[1]["hp"]).is_equal(63)
+	assert_int(m.players[1]["hp"]).is_equal(GameCore.START_HP - 20 + 3)
 	assert_int(m.status_count(u, "medic")).is_equal(2)
 
 

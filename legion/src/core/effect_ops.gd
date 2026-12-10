@@ -220,15 +220,21 @@ func _op_status(f: Dictionary, op: Dictionary) -> int:
 		if op.get("unit_only", false) and not unit_on_field(u):
 			continue                      # e.g. "the Unit that Destroyed it" when a Power/Trap did
 		if on_field(u) or cards[u]["zone"] == "hand":
-			var was_hidden: bool = op["s"] == "reveal" and cards[u]["zone"] == "backrow" and not is_face_up(u)
 			if apply_status(u, op["s"], n, status_batch(f)) > 0 and op["s"] == "rune":
 				runes = true
-			if was_hidden and is_face_up(u):
-				_queue_revealed(f, u)
 	# 2026-11-17 Energy Capture: applying a Rune opens a response window for the opponent.
 	if runes:
 		_splice(f, [{"op": "window", "event": {"name": "rune_applied", "player": f["ctl"],
 			"text": "%s applies a Rune" % pname(f["ctl"])}}])
+	return R.CONT
+
+
+## Owner, 10 Dec 2026 (b) #9: Reveal (no longer a status): every target that is a set Spell/Trap is turned face up
+## (GameCore.reveal_card); each one that was face down opens its "st_revealed" window (_queue_revealed).
+func _op_reveal(f: Dictionary, op: Dictionary) -> int:
+	for u in refs(f, op["target"]):
+		if reveal_card(u):
+			_queue_revealed(f, u)
 	return R.CONT
 
 

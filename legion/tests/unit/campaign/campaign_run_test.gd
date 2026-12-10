@@ -252,36 +252,141 @@ func test_beating_the_boss_wins_without_rewards() -> void:
 	assert_str(run.state).is_equal("won")
 
 
-func test_a_rest_offers_duplicate_upgrade_and_heal_for_half_max_hp() -> void:
+# ---------------------------------------------------------------- the rest site (owner, 10 Dec 2026 b, #10)
+
+## The rest's gold costs and heal (data/mode_config.json campaign "rest_costs", "rest_heal").
+func _rest_cost(key: String) -> int:
+	return int((CampaignRun.settings()["rest_costs"] as Dictionary)[key])
+
+
+## A rest room of a run at `hp` HP with `gold`.
+func _rest(hp: int, gold: int) -> Array:
 	var run := _run_on_map()
-	run.hp = 20
-	run.gold = 700
+	run.hp = hp
+	run.gold = gold
 	run.current = 0
-	var s := _series(run.series_config("rest", 0))
+	return [run, _series(run.series_config("rest", 0))]
+
+
+func test_rest_costs_and_heal_come_from_mode_config() -> void:
+	# Arrange / act
+	var s: Series = _rest(20, 700)[1]
+	# Assert: the design's prices (Heal 30, Duplicate 60, Upgrade 150) and "Restore 20 HP", from the data.
+	for k in ["heal", "duplicate", "upgrade"]:
+		assert_int(int(s.reward_costs()[k])).override_failure_message(k).is_equal(_rest_cost(k))
+	assert_int(_rest_cost("heal")).is_equal(30)
+	assert_int(_rest_cost("duplicate")).is_equal(60)
+	assert_int(_rest_cost("upgrade")).is_equal(150)
+	assert_int(int(s.campaign["heal"])).is_equal(int(CampaignRun.settings()["rest_heal"]))
+	assert_int(int(s.campaign["heal"])).is_equal(20)
+
+
+func test_a_rest_offers_heal_duplicate_and_upgrade_and_carries_the_result_into_the_run() -> void:
+	# Arrange
+	var pair := _rest(20, 700)
+	var run: CampaignRun = pair[0]
+	var s: Series = pair[1]
 	assert_str(s.stage).is_equal(Series.STAGE_REWARDS)
 	assert_object(s.game).is_null()
 	assert_str(s.submit(0, {"t": "reward_type", "category": "unit"})).is_equal("That reward is not offered here.")
+	# Act: Heal, Duplicate (a 38), Upgrade (the first upgradable copy) and its first seal.
 	assert_str(s.submit(0, {"t": "reward_heal"})).is_empty()
-	assert_int(s.campaign_hp).is_equal(50)
-	assert_int(int(s.rewards[0]["left"])).is_equal(400)
+	assert_int(s.campaign_hp).is_equal(40)
+	assert_int(int(s.rewards[0]["left"])).is_equal(700 - _rest_cost("heal"))
 	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 4})).is_empty()
-	assert_int(int(s.rewards[0]["left"])).is_equal(200)
-	assert_str(s.submit(0, {"t": "reward_heal"})).is_equal(Series.NOT_ENOUGH_POINTS)
+	assert_int(int(s.rewards[0]["left"])).is_equal(700 - _rest_cost("heal") - _rest_cost("duplicate"))
+	var ui := -1
+	for i in s.decks[0].size():
+		if not CardUpgrades.available(int(s.decks[0][i]), s.deck_upgrades[0][i]).is_empty():
+			ui = i
+			break
+	assert_int(ui).is_not_equal(-1)
+	assert_str(s.submit(0, {"t": "reward_upgrade", "deck_index": ui})).is_empty()
+	var key := String(s.rewards[0]["upgrade_offer"][0])
+	assert_str(s.submit(0, {"t": "reward_upgrade_pick", "index": 0})).is_empty()
 	s.submit(0, {"t": "reward_finish"})
 	run.finish_series(s)
-	assert_int(run.hp).is_equal(50)
-	assert_int(run.gold).is_equal(200)
+	# Assert: HP, gold, the copy added and the upgrade on its card carry into the run.
+	var left := 700 - _rest_cost("heal") - _rest_cost("duplicate") - _rest_cost("upgrade")
+	assert_int(run.hp).is_equal(40)
+	assert_int(run.gold).is_equal(left)
 	assert_int(run.deck.count(38)).is_equal(3)
+	assert_bool(key in (run.upgrades[ui] as Array)).is_true()
+
+
+func test_each_rest_reward_is_taken_once_per_visit() -> void:
+	# Arrange
+	var s: Series = _rest(10, 1000)[1]
+	# Act / assert: each one once; the second is refused and spends nothing.
+	assert_str(s.submit(0, {"t": "reward_heal"})).is_empty()
+	assert_str(s.submit(0, {"t": "reward_heal"})).is_equal(Series.ALREADY_TAKEN)
+	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 0})).is_empty()
+	var left := int(s.rewards[0]["left"])
+	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 1})).is_equal(Series.ALREADY_TAKEN)
+	assert_int(int(s.rewards[0]["left"])).is_equal(left)
+	assert_int(s.campaign_hp).is_equal(30)
+	assert_array(s.rewards[0]["used"]).is_equal(["heal", "duplicate"])
+	assert_array(s.view_for(0)["rewards"]["used"]).is_equal(["heal", "duplicate"])
+	assert_str(String(s.view_for(0)["rewards"]["room"])).is_equal("rest")
+
+
+func test_a_rest_upgrade_counts_as_taken_once_its_gold_is_spent() -> void:
+	# Arrange
+	var s: Series = _rest(60, 1000)[1]
+	var ui := -1
+	for i in s.decks[0].size():
+		if not CardUpgrades.available(int(s.decks[0][i]), s.deck_upgrades[0][i]).is_empty():
+			ui = i
+			break
+	# Act: the card chosen (the gold spent, the seals rolled), then one seal taken.
+	s.submit(0, {"t": "reward_upgrade", "deck_index": ui})
+	assert_array(s.rewards[0]["used"]).is_equal(["upgrade"])
+	s.submit(0, {"t": "reward_upgrade_pick", "index": 0})
+	# Assert: no second upgrade.
+	assert_str(s.submit(0, {"t": "reward_upgrade", "deck_index": ui})).is_equal(Series.ALREADY_TAKEN)
+
+
+func test_a_rest_reward_the_gold_cannot_pay_is_refused() -> void:
+	# Arrange: 80 gold (Heal or Duplicate, not Upgrade).
+	var s: Series = _rest(30, 80)[1]
+	# Act / assert: Upgrade refused; after Duplicate (20 left) Heal is too.
+	assert_str(s.submit(0, {"t": "reward_upgrade", "deck_index": 0})).is_equal(Series.NOT_ENOUGH_POINTS)
+	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 0})).is_empty()
+	assert_str(s.submit(0, {"t": "reward_heal"})).is_equal(Series.NOT_ENOUGH_POINTS)
+	assert_int(int(s.rewards[0]["left"])).is_equal(80 - _rest_cost("duplicate"))
+	assert_array(s.rewards[0]["used"]).is_equal(["duplicate"])
 
 
 func test_heal_stops_at_max_hp() -> void:
-	var run := _run_on_map()
-	run.hp = 55
-	run.gold = 300
-	run.current = 0
-	var s := _series(run.series_config("rest", 0))
+	# Arrange: 55 of 60.
+	var s: Series = _rest(55, 300)[1]
+	# Act
 	s.submit(0, {"t": "reward_heal"})
+	# Assert: never past the max.
 	assert_int(s.campaign_hp).is_equal(60)
+
+
+func test_heal_at_full_hp_is_refused_and_not_counted_as_taken() -> void:
+	# Arrange
+	var s: Series = _rest(60, 300)[1]
+	# Act / assert
+	assert_str(s.submit(0, {"t": "reward_heal"})).is_equal("You are at full HP.")
+	assert_int(int(s.rewards[0]["left"])).is_equal(300)
+	assert_array(s.rewards[0].get("used", [])).is_empty()
+
+
+func test_a_fights_rewards_are_not_once_per_visit() -> void:
+	# Arrange: a won fight's rewards with plenty of gold.
+	var run := _run_on_map()
+	run.gold = 1000
+	var room: int = run.reachable()[0]
+	run.enter(room)
+	var s := _series(run.series_config("combat", room))
+	s.submit(1, {"t": "concede"})
+	assert_str(s.stage).is_equal(Series.STAGE_REWARDS)
+	# Act / assert: Remove a card twice.
+	assert_str(s.submit(0, {"t": "reward_remove", "deck_index": 0})).is_empty()
+	assert_str(s.submit(0, {"t": "reward_remove", "deck_index": 0})).is_empty()
 
 
 func test_an_unknown_room_pays_two_hundred_and_moves_the_player_there() -> void:

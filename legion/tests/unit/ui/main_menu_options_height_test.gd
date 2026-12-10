@@ -19,7 +19,10 @@ func test_every_options_leaf_opens_at_its_design_rect() -> void:
 	assert_float(s.panel_size.x).is_equal(920.0)
 	assert_float(s.panel_pos.x).is_equal(620.0)
 	assert_float(s.panel_size.y).is_less_equal(680.0)
-	assert_float(s.panel_pos.y + s.panel_size.y * 0.5).is_equal_approx(160.0 + 680.0 * 0.5, 1.0)
+	# Owner, 10 Dec 2026 (b) #21: Settings is centred on the screen it opens over (MenuLeaf.centre), so its middle
+	# is the 1600x1000 frame's middle (was the design rect's middle, 160 + 680 / 2 = 500: the same height).
+	assert_bool(s.centred).is_true()
+	assert_float(s.panel.position.y + s.panel_size.y * 0.5).is_equal_approx(500.0, 1.0)
 
 
 func test_credits_scroll_fills_the_panel() -> void:

@@ -202,8 +202,8 @@ func test_c056_razeon_reveal_is_mandatory_again() -> void:
 	var own_set := TB.set_card(m, 0, SACRED_OFFERINGS, 1)
 	TB.special(m, 0, RAZEON, 0)
 	assert_bool(m.pending.is_empty()).is_true()                  # no "Yes/No"
-	assert_int(m.status_count(foe_set, "reveal")).is_equal(1)
-	assert_int(m.status_count(own_set, "reveal")).is_equal(0)
+	assert_bool(m.is_revealed(foe_set)).is_true()
+	assert_bool(m.is_revealed(own_set)).is_false()
 
 
 # ------------------------------------------------------------ 45 / 46 / 47 / 48: the opponent has 3 or more Units

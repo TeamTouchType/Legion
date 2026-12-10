@@ -87,10 +87,12 @@ const FIELD_KINDS := ["board", "power", "trap"]
 
 
 ## Anonymous-or-identified card widget used by every ghost: click-through, no hover, no tooltip.
-func _ghost(view: Dictionary, kind: String, rotated: bool = false) -> CardWidget:
+func _ghost(view: Dictionary, kind: String, rotated: bool = false, owner: int = -1) -> CardWidget:
 	var g := CardWidget.new()
 	g.show_tooltip = false
 	g.auto_hover = false
+	if owner >= 0:
+		g.back_id = _fx.back_of(owner)   # #33: face down, the owner's card back
 	g.setup(view, kind, "", rotated)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Owner 7 Dec (O32): a field card's ghost is as large as the field draws its card (GameScreen.field_scale).
@@ -181,7 +183,7 @@ func destroy(e: Dictionary, prev_mv: Dictionary) -> void:
 	if view.has("hidden") and view.size() == 1 and zone != "backrow":
 		return
 	var rot: bool = zone == "backrow" or (zone == "unit" and String(view.get("stance", "atk")) == "def")
-	var g := _ghost(view, Zones.KIND[zone], rot)
+	var g := _ghost(view, Zones.KIND[zone], rot, p)
 	var rest := rect.get_center()
 	g.position = _fx.fx_pos(rest - g.size / 2.0)
 	_fx.add_node(g)
@@ -219,7 +221,7 @@ func hold_ghost(e: Dictionary, prev_mv: Dictionary) -> CardWidget:
 		return null
 	var rect: Rect2 = _fx.screen.fx_slot_global_rect(int(at["p"]), zone, int(at["slot"]))
 	var rot: bool = zone == "backrow" or (zone == "unit" and String(view.get("stance", "atk")) == "def")
-	var g := _ghost(view, Zones.KIND[zone], rot)
+	var g := _ghost(view, Zones.KIND[zone], rot, int(at["p"]))
 	g.position = _fx.fx_pos(rect.get_center() - g.size / 2.0)
 	_fx.add_node(g)
 	return g
@@ -247,7 +249,7 @@ func sacrifice(e: Dictionary, prev_mv: Dictionary) -> void:
 	var slot := int(at["slot"])
 	var rect: Rect2 = _fx.screen.fx_slot_global_rect(p, "unit", slot)
 	var view := ghost_view(e, prev_mv)
-	var g := _ghost(view, "board", String(e.get("stance", view.get("stance", "atk"))) == "def")
+	var g := _ghost(view, "board", String(e.get("stance", view.get("stance", "atk"))) == "def", p)
 	var c := rect.get_center()
 	g.position = _fx.fx_pos(c - g.size / 2.0)
 	_fx.add_node(g)
@@ -340,7 +342,7 @@ func exhaust(e: Dictionary, prev_mv: Dictionary) -> void:
 			origin_g = sr.get_center()
 	var origin := inv * origin_g
 	var dest := inv * _origin(p, "exhaust")
-	var c := _ghost(view, "big")
+	var c := _ghost(view, "big", false, p)
 	c.z_index = UiLayers.SPOTLIGHT_CARD
 	_fx.add_node(c, layer)
 	var home := centre - c.size / 2.0
@@ -441,7 +443,7 @@ func material(e: Dictionary, prev_mv: Dictionary, gather: Vector2) -> void:
 		if sr.size != Vector2.ZERO:
 			origin_g = sr.get_center()
 	var pile_g := _origin(p, dest)
-	var g := _ghost(view, "board")
+	var g := _ghost(view, "board", false, p)
 	_fx.add_node(g)
 	var tw := _fx.new_tween()
 	if UIStyle.reduce_motion:

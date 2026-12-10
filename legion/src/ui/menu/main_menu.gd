@@ -9,9 +9,10 @@ extends Control
 ##   THE ORDER" under it and a symmetrical rule (MM3), the items Continue (only while a series or a
 ##   campaign run is saved: it resumes the newest; owner, 9 Dec 2026: an item like Play, no longer a
 ##   banner), Play, Collection and Quit (no sub lines; MM4 larger, MM6 Collection), the identity foot, and on the right three fanned cards (they splay on hover, MM5)
-##   and, while a series is saved, the Current Series panel (clicking it lists every saved series). The
-##   cog opens a small dropdown: Settings, Credits, Quit; each opens its panel centred over the dimmed
-##   menu. Every page has the same gem count and cog at the top right (MM2): a section chosen there opens
+##   and, while a game can be continued, the saved game box (owner, 10 Dec 2026 (b), #52-#54: the most recently
+##   played series, campaign run or multiplayer series; clicking it opens Saved games, the list of them all). The
+##   menu button (#38: the burger, was the cog) opens a small dropdown: Settings, Credits, Quit (#37: on the top
+##   level too); each opens its panel centred over the dimmed menu (#21: centred on the screen). Every page has the same gem count and cog at the top right (MM2): a section chosen there opens
 ##   over the page. Clicking the profile (avatar and name) opens the profile chooser (owner, 9 Dec 2026,
 ##   batch 4: ProfileMenu: Profile, Customisation, Statistics), whose rows open the profile dialog (the
 ##   player's name and icon, ProfileDialog), the Customisation panel and the Statistics panel, each centred
@@ -66,16 +67,23 @@ signal card_list_requested
 signal tutorial_requested(lesson: int)
 ## Emitted when the series length or deck mode changes.
 signal series_options_changed
+## Emitted to open the game history page (the profile chooser's History, owner 10 Dec 2026 b, #13).
+signal history_requested
+## Emitted when the gem count at the top right is clicked (owner, 10 Dec 2026, batch b, #35: the gem shop).
+signal gem_shop_requested
 
 ## The top level's items [label, target] (owner M2-M4: no Options, Decks and Collection merged into
-## Decks). "resume" is Continue, shown only while a series or a campaign run is saved.
+## Decks). "resume" is Continue, shown only while a game can be continued (SavedGames); #53: it reads "Continue
+## series" or "Continue campaign" while there is one, "Continue" (opening Saved games) while there are several.
 ## Owner MM6 (7 Dec 2026): the Decks item reads "Collection" (it still opens the deck list, whose tabs are
 ## the cards and the decks). Owner (9 Dec 2026): Continue is an item like Play, just above it.
 const ROOT_ITEMS := [["Continue", "resume"], ["Play", "@play"], ["Collection", "decks"], ["Quit", "quit"]]
 ## The cog's dropdown (owner M5): [label, target, icon] (MenuCog's, shared with every menu screen's cog).
 ## Owner (8 Dec 2026): the main menu's cog also offers Quit (the other screens' cogs do not).
 ## Owner, 9 Dec 2026, batch 4: Customisation and Statistics left the cog for the profile chooser (ProfileMenu).
-const COG_ITEMS := MenuCog.ITEMS + [["Quit", "quit", "log-out"]]
+## Owner, 10 Dec 2026 (b), #37: Quit on the top level too; its icon is the other menus' Quit (the in-game menu's and
+## the campaign map's).
+const COG_ITEMS := MenuCog.ITEMS + [["Quit", "quit", "x"]]
 ## The sections shown centred over the dimmed top level: the cog's and the profile chooser's (batch 4), and the
 ## saved series list (design review N2: a modal like the others, not a panel pinned over the card fan).
 const CENTRED_SECTIONS := ["settings", "credits", "customisation", "stats", "saves"]
@@ -105,6 +113,11 @@ const FOOT_POS := Vector2(120, 948)
 ## The identity foot's text ("Logged in as ... · v0.8.10"; owner B12, 7 Dec 2026: a bit bigger, was 13).
 const IDENTITY_PX := 15
 const STATUS_POS := Vector2(120, 918)
+## #36 (owner, 10 Dec 2026 (b)): the build version at the bottom right, its right edge at the top bar's right inset
+## (the menu button's edge), on the identity foot's last line.
+const VERSION_RIGHT := 48.0
+## The top bar's tooltips (#17).
+const PROFILE_TIP := "Profile"
 const PAGE_STATUS_POS := Vector2(56, 900)
 const SERIES_POS := Vector2(850, 740)
 
@@ -152,13 +165,10 @@ const LEAF_RECTS := {
 	"host_lan": Rect2(700, 150, 780, 700), "tutorial": Rect2(410, 192, 780, 675), "join_lan": Rect2(700, 300, 780, 400),
 	# Owner (9 Dec 2026): the new-campaign panel is small (its height fits its content).
 	"campaign": Rect2(520, 330, 560, 200), "campaign_saved": Rect2(500, 330, 600, 220),
-	# Centred once moved by COG_SHIFT (x 410 .. 1190); its height fits its rows about y 500 (design review N2).
+	# Saved games: 780 wide, its height fits its rows (at most 700), centred on the screen (#21).
 	"saves": Rect2(690, 150, 780, 700),
 }
 const OPTIONS_PANEL_W := 920.0
-## The cog's sections open centred over the dimmed top level (their design rects sit at x 620, beside
-## the old side nav; the 112 px title would run under them): the content area moves by this much.
-const COG_SHIFT := Vector2(-280, 0)
 const OPTIONS_LEAVES := ["settings", "customisation", "credits"]
 ## Each panel's eyebrow: [section, context]. Owner, 9 Dec 2026, batch 4 (design review m7): one head pattern for
 ## every menu modal and panel, the title alone (no kicker): the title already says what the panel is. Only the
@@ -172,7 +182,7 @@ const LEAF_TAGS := {
 ## (Versus Bot > "New series", Host Game > "Lobby", Tutorial > "Lessons", Campaign > "New campaign").
 const LEAF_TITLES := {
 	"bot": "New series", "hotseat": "Hot-seat", "host_lan": "Host LAN", "join_lan": "Join LAN",
-	"host_online": "Lobby", "tutorial": "Lessons", "saves": "Saved Series", "settings": "Settings",
+	"host_online": "Lobby", "tutorial": "Lessons", "saves": "Saved games", "settings": "Settings",
 	"customisation": "Customisation", "credits": "Credits", "campaign": "New campaign",
 }
 ## Third-party asset credits shown under Credits (data/credits.json).
@@ -185,8 +195,25 @@ const CREDITS_LEADING := 5
 const CREDITS_LINE_GAP := 4
 const CREDITS_HEAD_GAP := 20
 ## The host's start button on the Host Game screen (owner HG2, 7 Dec 2026; was "Host lobby").
-## Batch 4 (design review N3): "Start series", as Versus Bot's: both start a best-of series.
-const HOST_START_TEXT := "Start series"
+## Batch 4 (design review N3): as Versus Bot's. Owner, 10 Dec 2026, batch b (#28): "the pre-game lobby for
+## multiplayer/verse bot should say start duel not battle".
+const HOST_START_TEXT := "Start duel"
+## Versus Bot's start button (#28, as the lobby's).
+const BOT_START_TEXT := "Start duel"
+## The no-gems warning under "Choose the bot's deck" (owner, 10 Dec 2026, batch b, #19): its icon and colour.
+const NO_GEMS_ICON := "triangle-alert"
+const NO_GEMS_COLOR := Color("f09a6a")
+## #53 (owner, 10 Dec 2026 (b)): the lobby of a saved multiplayer series starts it again with this.
+const RESUME_START_TEXT := "Resume series"
+## #53: a friend who joins the lobby of a saved series that is not theirs watches (the series is that friend's
+## opponent's); the foot says why (%s: the saved opponent).
+const RESUME_SPECTATOR_TEXT := "This lobby resumes a saved series with %s. You can watch."
+## #53: starting a new series while one of its kind is saved replaces it (one series, one campaign, one multiplayer
+## series at a time): asked first.
+const REPLACE_TITLE := "Replace saved series?"
+## #53: the saved opponent's seat in the resume lobby (a click invites), and the score's size between the seats.
+const RESUME_INVITE := "Invite"
+const RESUME_SCORE_PX := 26
 ## The lobby's Decks field: each player's own choice (owner, 10 Dec 2026).
 const LOBBY_DECKS_LABEL := "Your deck"
 ## Page panels drawn without the rule under their title (owner HG1, 7 Dec 2026: the Host Game modal; the
@@ -232,6 +259,8 @@ var lobby_host_seat: GiltSeat
 var lobby_seat: GiltSeat
 var lobby_button: GiltButton
 var lobby_state: Dictionary = {}
+## #53: the saved multiplayer series (a SeriesStore.list() entry) the Host Game screen resumes, else {}.
+var lobby_resume: Dictionary = {}
 
 var _options: SessionOptions
 var _menu_leaf: String = ""
@@ -298,6 +327,7 @@ func _build() -> void:
 	var last := (foot.get_child(foot.get_child_count() - 1) as Control).get_combined_minimum_size().y
 	foot.position = FOOT_POS - Vector2(0, foot.get_combined_minimum_size().y - last)
 	_root_view.add_child(foot)
+	_root_view.add_child(MainMenu.version_label(FOOT_POS.y))
 	_page_holder = _full("Pages")
 	add_child(_page_holder)
 	_scrim = ColorRect.new()
@@ -347,10 +377,21 @@ static func _full(n: String) -> Control:
 func _top_bar() -> GiltTopBar:
 	var tb := GiltTopBar.new("", "", true)
 	tb.back_button.visible = false
+	MainMenu.shop_link(tb.right_box, gem_shop_requested.emit)
 	cog = tb.cog
 	cog.handler = func(): toggle_cog_menu(cog)
 	tb.left_box.add_child(_profile_button())
 	return tb
+
+
+## Makes the gem count under `holder` (GiltTopBar.GemCount "Gems") open the gem shop: `fn` runs on its click (owner,
+## 10 Dec 2026, batch b, #35: "Clicking on gems in the top right of the main menu should allow buying gems").
+static func shop_link(holder: Node, fn: Callable) -> void:
+	var g := holder.find_child("Gems", true, false) as GiltTopBar.GemCount
+	if g == null:
+		return
+	g.clickable = true
+	g.pressed.connect(fn)
 
 
 ## The top bar's profile block as a button (owner, 9 Dec 2026): hovered or focused, the name and the
@@ -360,6 +401,7 @@ func _profile_button() -> HBoxContainer:
 	prof.mouse_filter = Control.MOUSE_FILTER_STOP
 	prof.focus_mode = Control.FOCUS_ALL
 	prof.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	prof.tooltip_text = PROFILE_TIP   # #17
 	var nm := prof.find_child("PlayerName", true, false) as Label
 	var av := prof.get_node("Avatar") as GiltAvatar
 	var light := func(on: bool) -> void:
@@ -388,13 +430,16 @@ func open_profile_menu() -> ProfileMenu:
 	return m
 
 
-## The profile chooser's row `id`: "profile" opens the profile dialog; "customisation" and "stats" show their
-## panels centred over the dimmed menu (as the cog's sections are). Closing any of them returns to the menu.
+## The profile chooser's row `id`: "profile" opens the profile dialog; "history" asks Main for the game history page;
+## "customisation" and "stats" show their panels centred over the dimmed menu (as the cog's sections are). Closing any
+## of them returns to the menu.
 func profile_choice(id: String) -> void:
 	if dialog_open():
 		_dialog.close()
 	if id == "profile":
 		open_profile()
+	elif id == "history":
+		history_requested.emit()   # owner, 10 Dec 2026 (b), #13: the game history page (Main shows it)
 	elif id in CENTRED_SECTIONS:
 		pick(id)
 
@@ -462,27 +507,42 @@ static func profile_block() -> HBoxContainer:
 	return prof
 
 
-## The identity foot of the top level and of every page (play.png "Logged in as Fergus · v0.9.4"):
-## with Steam up, who is logged in and the build version on one line; without Steam, why it is off and
-## the version (F1, owner feedback 20 Oct). The persona is read live, never stored.
+## The identity foot of the top level and of every page: with Steam up, who is logged in ("Logged in as Fergus");
+## without Steam, why it is off (F1, owner feedback 20 Oct). The persona is read live, never stored. The build
+## version is no longer part of it (#36, owner 10 Dec 2026 (b): version_label, at the bottom right).
 static func identity_block() -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "IdentityBlock"
 	box.add_theme_constant_override("separation", 4)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ver := "v%s" % SteamBridge.build_version()
 	if SteamBridge.available():
-		var who := Gilt.eyebrow("Logged in as %s  ·  %s" % [SteamBridge.persona(), ver], IDENTITY_PX, Gilt.DIM, 2.0)
+		var who := Gilt.eyebrow("Logged in as %s" % SteamBridge.persona(), IDENTITY_PX, Gilt.DIM, 2.0)
 		who.name = "LoggedIn"
 		box.add_child(who)
 		return box
 	var msg := Gilt.eyebrow(SteamBridge.describe(), IDENTITY_PX, Gilt.DIM, 1.0)
 	msg.name = "SteamState"
 	box.add_child(msg)
-	var v := Gilt.eyebrow(ver, IDENTITY_PX, Gilt.DIM, 2.0)
-	v.name = "BuildVersion"
-	box.add_child(v)
 	return box
+
+
+## The build version ("v0.8.18") at the bottom right of the main menu and its pages (#36): its right edge
+## VERSION_RIGHT in from the screen's right edge, on the identity foot's last line (`foot_y`: that line's top, as the
+## foot is placed: from the top of the screen).
+static func version_label(foot_y: float) -> Label:
+	var v := Gilt.eyebrow("v%s" % SteamBridge.build_version(), IDENTITY_PX, Gilt.DIM, 2.0)
+	v.name = "BuildVersion"
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.anchor_left = 1.0
+	v.anchor_right = 1.0
+	v.anchor_top = 0.0
+	v.anchor_bottom = 0.0
+	v.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	v.offset_right = -VERSION_RIGHT
+	v.offset_left = -VERSION_RIGHT - 240.0
+	v.offset_top = foot_y
+	v.offset_bottom = foot_y + v.get_combined_minimum_size().y
+	return v
 
 
 # ---------------------------------------------------------------- the top level
@@ -491,10 +551,10 @@ static func identity_block() -> VBoxContainer:
 func _build_root() -> void:
 	_free_children(_menu_list)
 	_free_children(_showcase)
-	var saves := SeriesStore.list()
+	var games := SavedGames.entries()
 	continue_button = null
 	series_panel = null
-	for it in root_items(saves):
+	for it in root_items(games):
 		var target := String(it[1])
 		var mi := MenuItem.new(String(it[0]), ITEM_PX, false)
 		mi.custom_minimum_size.x = MENU_W
@@ -502,24 +562,28 @@ func _build_root() -> void:
 		_menu_list.add_child(mi)
 		if target == "resume":
 			continue_button = mi
-	var newest := String(saves[0]["id"]) if not saves.is_empty() else ""
-	card_fan = MenuCardFan.new(MenuCardFan.showcase_ids(newest))
+	card_fan = MenuCardFan.new(MenuCardFan.showcase_ids())
 	card_fan.paused_when = modal_open
 	_showcase.add_child(card_fan)
-	if not saves.is_empty():
-		series_panel = MenuSeriesPanel.new(saves[0], saves.size())
+	if not games.is_empty():
+		# #52, #54: the most recently played game, the others stacked behind it; a click lists them all.
+		series_panel = MenuSeriesPanel.new(games[0], games.size())
 		series_panel.position = SERIES_POS
 		series_panel.pressed.connect(func(): pick("saves"))
 		_showcase.add_child(series_panel)
 	_showcase.visible = showcase_shown()
 
 
-## The top level's items for `saves`: Tutorial first for a profile that has not played (F04-09), then
-## Continue while a series or a campaign run is saved (just above Play), Play, Collection and Quit.
-func root_items(saves: Array) -> Array:
+## The top level's items for `games` (SavedGames.entries()): Tutorial first for a profile that has not played
+## (F04-09), then Continue while a game can be continued (just above Play; #53: "Continue series" / "Continue
+## campaign" for one game, "Continue" for several), Play, Collection and Quit.
+func root_items(games: Array) -> Array:
 	var items: Array = []
 	for it in ROOT_ITEMS:
-		if it[1] == "resume" and saves.is_empty() and not CampaignRun.has_saved():
+		if it[1] == "resume":
+			if games.is_empty():
+				continue
+			items.append([SavedGames.continue_label(games), "resume"])
 			continue
 		items.append(it)
 	if not PlayerProgress.has_played():
@@ -574,7 +638,7 @@ func toggle_cog_menu(from: Control = null) -> void:
 ## The cog's rows here: on a page, COG_ITEMS (with Quit); at the top level Quit is left out (design review m5,
 ## batch 4: the menu list right there already has Quit).
 func cog_items() -> Array:
-	return COG_ITEMS if page != "" else MenuCog.ITEMS
+	return COG_ITEMS
 
 
 ## True while the cog's dropdown is open.
@@ -589,7 +653,8 @@ func open_settings() -> void:
 
 # ---------------------------------------------------------------- navigation
 
-## Chooses menu target `target`: "@<page>" opens a page, "resume" continues the newest saved series,
+## Chooses menu target `target`: "@<page>" opens a page, "resume" continues the one game that can be continued (or,
+## with several, lists them: Saved games, #53),
 ## "decks" / "quit" / "cards" / "builder" / "play_tutorial" act, "invite" hosts and invites, any other
 ## target shows its content panel (at the top level for the cog's sections and the saved series).
 func pick(target: String) -> void:
@@ -610,14 +675,13 @@ func pick(target: String) -> void:
 		"play_tutorial":
 			tutorial_requested.emit(0)
 		"resume":
-			var saves := SeriesStore.list()
-			# Continue resumes the newest save: a series or the campaign run (owner, 8 Dec 2026).
-			var run := CampaignRun.saved_summary()
-			if not run.is_empty() and (saves.is_empty() or String(run.get("saved_at", "")) >= String(saves[0].get("saved_at", ""))):
-				campaign_resume_requested.emit()
-				return
-			if not saves.is_empty():
-				resume_requested.emit(String(saves[0]["id"]), String(saves[0].get("mode", SavedSeriesList.DEFAULT_MODE)))
+			# #53 (owner, 10 Dec 2026 (b)): one game goes straight back to it; several open Saved games.
+			var games := SavedGames.entries()
+			if games.size() == 1:
+				var g: Dictionary = games[0]
+				resume_game(String(g.get("id", "")), String(g.get("mode", SavedSeriesList.CAMPAIGN_MODE)))
+			elif games.size() > 1:
+				pick("saves")
 		"invite":
 			steam_invite_requested.emit()
 		"host_online":
@@ -636,6 +700,71 @@ func pick(target: String) -> void:
 			_menu_leaf = target
 			_mark_active()
 			_set_center(panel, is_cog_section(target))
+
+
+## Continues saved game `id` played in mode `mode` (#53): the campaign run (mode SavedSeriesList.CAMPAIGN_MODE), a
+## multiplayer series hosted over Steam (its lobby, open_resume_lobby) or any other series (Main reopens it the way
+## it was played: resume_requested).
+func resume_game(id: String, mode: String) -> void:
+	if mode == SavedSeriesList.CAMPAIGN_MODE:
+		campaign_resume_requested.emit()
+	elif mode == "steam":
+		open_resume_lobby(id)
+	else:
+		resume_requested.emit(id, mode)
+
+
+## Deletes saved game `id` (mode `mode`) from Saved games: a series asks Main (delete_save_requested: it confirms);
+## the campaign run asks "Abandon campaign?" (its gems so far are still paid).
+func delete_game(id: String, mode: String) -> void:
+	if mode == SavedSeriesList.CAMPAIGN_MODE:
+		confirm_abandon_campaign()
+	else:
+		delete_save_requested.emit(id)
+
+
+## #53 (owner, 10 Dec 2026 (b)): resuming the multiplayer series saved as `id` opens its lobby (the Host Game screen as
+## the host): Best of and the decks show the saved series and are locked, the opponent's seat names the saved
+## opponent, the score stands between the seats; only inviting is open. Main opens the lobby with the saved series
+## (lobby_opened, lobby_resume_id); once the saved opponent has joined and is ready, Resume series carries on.
+func open_resume_lobby(id: String) -> void:
+	var sv := {}
+	for s in SeriesStore.list():
+		if String(s["id"]) == id:
+			sv = (s as Dictionary).duplicate()
+	if sv.is_empty():
+		status_label.text = "That save could not be read."
+		return
+	sv["deck_modes"] = MainMenu.saved_deck_modes(id)
+	if page == "host":
+		_end_lobby()
+		page = ""
+	lobby_role = "host"
+	lobby_resume = sv
+	open_page("host")
+	_mark_active()
+
+
+## The deck modes [host, guest] of saved series `id` (its per-seat choice, else its one deck mode for both).
+static func saved_deck_modes(id: String) -> Array:
+	var cfg = MenuSeriesPanel.read_save(id).get("cfg", {})
+	if not (cfg is Dictionary):
+		return ["starter", "starter"]
+	var dm = cfg.get("deck_modes", null)
+	if dm is Array and dm.size() == 2:
+		return [str(dm[0]), str(dm[1])]
+	var m := String(cfg.get("deck_mode", "starter"))
+	return [m, m]
+
+
+## True while the shown lobby resumes a saved multiplayer series (#53).
+func lobby_resuming() -> bool:
+	return page == "host" and not lobby_resume.is_empty()
+
+
+## The id of the saved series the shown lobby resumes ("" for a new series).
+func lobby_resume_id() -> String:
+	return String(lobby_resume.get("id", "")) if lobby_resuming() else ""
 
 
 ## Shows page `p` (a PAGES key); "" returns to the top level.
@@ -693,6 +822,7 @@ func _end_lobby() -> void:
 	var role := lobby_role
 	lobby_role = "host"
 	lobby_state = {}
+	lobby_resume = {}
 	lobby_host_seat = null
 	lobby_seat = null
 	lobby_button = null
@@ -717,20 +847,41 @@ func set_lobby(state: Dictionary) -> void:
 			lobby_host_seat.set_player(hn if hn != "" else "Host", "Connecting…", state.get("host_avatar"), "loader", true)
 		if bool(state.get("spectator", false)):
 			var gn := String(state.get("guest_name", ""))
-			lobby_seat.set_player(gn if bool(state.get("guest_joined", false)) else "Open Seat", "", null, "user", not bool(state.get("guest_joined", false)))
+			# #53: a saved series' seat names its saved opponent while they are away.
+			var seat_name := gn if bool(state.get("guest_joined", false)) or (bool(state.get("resume", false)) and gn != "") else "Open Seat"
+			lobby_seat.set_player(seat_name, "", null, "user", not bool(state.get("guest_joined", false)))
 		lobby_seat.ready_mark = connected and ready_now
 		lock_series_rows(int(state.get("best_of", 0)), connected)
+		# #53: a saved series' lobby: the guest's deck is the save's, locked; the score stands between the seats.
+		var resuming := bool(state.get("resume", false)) and connected
+		if resuming and _rows_decks != null and is_instance_valid(_rows_decks):
+			var gm: Array = state.get("deck_modes", [])
+			_rows_decks.select(DeckModePicker.index_of(str(gm[1]) if gm.size() == 2 else ""))
+		_set_lobby_score(state.get("scores", []) if resuming else [])
+		if resuming and bool(state.get("spectator", false)):
+			status_label.text = RESUME_SPECTATOR_TEXT % String(state.get("guest_name", ""))
 		# Owner, 10 Dec 2026: Decks is the guest's own choice, live until they ready up.
-		_lock_deck_picker(not connected or ready_now or bool(state.get("spectator", false)))
+		_lock_deck_picker(resuming or not connected or ready_now or bool(state.get("spectator", false)))
 		_sync_seat_decks()
 		lobby_button.text = "Unready" if ready_now else "Ready up"
-		lobby_button.disabled = not connected or bool(state.get("spectator", false))
+		# #18: Ready up waits for the guest's own deck or draft (#53: a saved series has it already).
+		var chosen := resuming or String(_options.series.get("deck_mode", "")) in Series.DECK_MODES
+		lobby_button.disabled = not connected or bool(state.get("spectator", false)) or not (chosen or ready_now)
 		return
 	var steam := bool(state.get("steam", true))
+	# The lobby keeps the host's choice when this screen is built again (a start that failed): the picker shows it.
+	var held := str((state.get("deck_modes", []) as Array)[0]) if (state.get("deck_modes", []) as Array).size() == 2 else ""
+	if held in Series.DECK_MODES and not (String(_options.series.get("deck_mode", "")) in Series.DECK_MODES):
+		_options.series["deck_mode"] = held
+		if _rows_decks != null and is_instance_valid(_rows_decks):
+			_rows_decks.select(DeckModePicker.index_of(held))
 	if bool(state.get("guest_joined", false)):
 		var gname := String(state.get("guest_name", ""))
 		lobby_seat.set_player(gname if gname != "" else "Guest", "Guest  ·  %s" % PlayerProfile.RANK_SHORT, state.get("guest_avatar"), "user")
 		lobby_seat.clickable = false
+	elif lobby_resuming():
+		lobby_seat.set_player(_resume_opponent(), RESUME_INVITE, null, "user-plus", true)   # #53: the saved opponent
+		lobby_seat.clickable = steam
 	else:
 		lobby_seat.set_player("Open Seat", "Invite a friend", null, "user-plus", true)
 		lobby_seat.clickable = steam
@@ -777,26 +928,81 @@ func _sync_seat_decks() -> void:
 	if lobby_seat == null or not is_instance_valid(lobby_seat) or lobby_host_seat == null or not is_instance_valid(lobby_host_seat):
 		return
 	var dm: Array = lobby_state.get("deck_modes", [])
-	var mine := String(_options.series.get("deck_mode", "starter"))
+	var mine := String(_options.series.get("deck_mode", ""))
 	var host_mode := str(dm[0]) if dm.size() == 2 else ""
 	var guest_mode := str(dm[1]) if dm.size() == 2 else ""
 	var guest_in := bool(lobby_state.get("guest_joined", false))
+	if lobby_role == "host" and lobby_resuming():
+		# #53: the saved series' decks, the absent opponent's too.
+		var sm: Array = lobby_resume.get("deck_modes", [])
+		lobby_host_seat.deck_art = MainMenu.deck_art_of(str(sm[0]) if sm.size() == 2 else "", true)
+		lobby_seat.deck_art = MainMenu.deck_art_of(str(sm[1]) if sm.size() == 2 else "", true)
+		return
 	if lobby_role == "guest":
-		if bool(lobby_state.get("spectator", false)):
+		if bool(lobby_state.get("spectator", false)) or bool(lobby_state.get("resume", false)):
 			mine = guest_mode
-		lobby_host_seat.deck_art = MainMenu.deck_art_of(host_mode) if bool(lobby_state.get("connected", false)) else ""
-		lobby_seat.deck_art = MainMenu.deck_art_of(mine) if (guest_in or not bool(lobby_state.get("spectator", false))) else ""
+		lobby_host_seat.deck_art = MainMenu.deck_art_of(host_mode, true) if bool(lobby_state.get("connected", false)) else ""
+		lobby_seat.deck_art = MainMenu.deck_art_of(mine, true) if (guest_in or not bool(lobby_state.get("spectator", false))) else ""
 	else:
-		lobby_host_seat.deck_art = MainMenu.deck_art_of(mine)
-		lobby_seat.deck_art = MainMenu.deck_art_of(guest_mode) if guest_in else ""
+		lobby_host_seat.deck_art = MainMenu.deck_art_of(mine, true)
+		lobby_seat.deck_art = MainMenu.deck_art_of(guest_mode, true) if guest_in else ""
 
 
-## The seat picture of deck mode `mode` ("starter" -> "stack", "draft" -> "draft", else "").
-static func deck_art_of(mode: String) -> String:
+## #53: the resume lobby's look (host): Best of and the decks locked on the saved series' (the other options faded),
+## the opponent's seat names the saved opponent (still the open seat: a click opens Steam's invite dialog), and the
+## score stands between the seats in place of "VS".
+func _show_resume_lobby(leaf: MenuLeaf) -> void:
+	lock_series_rows(int(lobby_resume.get("best_of", 3)), true)
+	var dm: Array = lobby_resume.get("deck_modes", [])
+	if _rows_decks != null and is_instance_valid(_rows_decks):
+		_rows_decks.select(DeckModePicker.index_of(str(dm[0]) if dm.size() == 2 else ""))
+	_lock_deck_picker(true)
+	lobby_seat.set_player(_resume_opponent(), RESUME_INVITE, null, "user-plus", true)
+	_set_lobby_score(lobby_resume.get("scores", []), leaf)
+
+
+## The saved opponent of the resumed series (as seats show names).
+func _resume_opponent() -> String:
+	var names: Array = lobby_resume.get("names", [])
+	return SteamBridge.display_name(String(names[1])) if names.size() > 1 else "Open Seat"
+
+
+## #53: the lobby's "VS" shows `scores` ([host, guest]) as "1 — 0", or "VS" again when empty. `leaf` is the lobby
+## panel (the shown page's when null).
+func _set_lobby_score(scores: Array, leaf: MenuLeaf = null) -> void:
+	var holder: Node = leaf if leaf != null else page_view
+	var seats := holder.find_child("Seats", true, false) if holder != null else null
+	if seats == null or seats.get_child_count() < 2 or not (seats.get_child(1) is Label):
+		return
+	var vs := seats.get_child(1) as Label
+	vs.name = "Versus"
+	if scores.size() == 2:
+		vs.text = "%d — %d" % [int(scores[0]), int(scores[1])]
+		vs.add_theme_font_size_override("font_size", RESUME_SCORE_PX)
+		vs.add_theme_color_override("font_color", Gilt.GOLD_L)
+	else:
+		vs.text = "VS"
+		vs.remove_theme_font_size_override("font_size")
+		vs.remove_theme_color_override("font_color")
+
+
+## #53: starts a new series of kind `kind` (SavedGames.KIND_SERIES, KIND_ONLINE) by running `fn`; while one of that kind
+## is saved it asks first ("Replace saved series?"): the new series replaces it once it is saved (SeriesStore keeps one
+## per kind).
+func _start_or_replace(kind: String, fn: Callable) -> void:
+	if SavedGames.of_kind(SavedGames.entries(), kind).is_empty():
+		fn.call()
+		return
+	ConfirmDialog.open(self, REPLACE_TITLE, "", "Replace", fn, "Keep series", "Series", "danger")
+
+
+## The seat picture of deck mode `mode` ("starter" -> "stack", "draft" -> "draft", else "" or, for a `seated` player
+## who has not chosen yet, "pending": owner, 10 Dec 2026, batch b, #18).
+static func deck_art_of(mode: String, seated: bool = false) -> String:
 	match mode:
 		"starter": return "stack"
 		"draft": return "draft"
-	return ""
+	return "pending" if seated else ""
 
 
 ## Goes up one page (the crumb); at the top level closes the shown panel.
@@ -879,15 +1085,16 @@ func _mark_active() -> void:
 		_scrim_tw.tween_callback(func(): _scrim.visible = false)
 
 
-## Shows top-level content panel `panel` (or clears the area when null), moved by COG_SHIFT when
-## `centred`. The panel opens with the Gilt modal's fade and settle; the one it replaces fades out
-## where it stood.
-func _set_center(panel: Control, centred: bool = false) -> void:
+## Shows top-level content panel `panel` (or clears the area when null). The cog's sections (`centred`) centre
+## themselves on the screen (#21, owner 10 Dec 2026 (b): MenuLeaf.centre; they were moved by a fixed shift from
+## their design rects, and measured before the game's theme applied). The panel opens with the Gilt modal's fade and
+## settle; the one it replaces fades out where it stood.
+func _set_center(panel: Control, _centred: bool = false) -> void:
 	var had := false
 	for ch in _menu_center.get_children():
 		had = true
 		_retire(ch as Control)
-	_menu_center.position = COG_SHIFT if centred else Vector2.ZERO
+	_menu_center.position = Vector2.ZERO   # #21: a centred section centres itself on the screen (MenuLeaf.centre)
 	if panel == null:
 		if had:
 			Sfx.play("panel_close")
@@ -937,6 +1144,7 @@ func _build_page(p: String) -> MenuPage:
 	var view := MenuPage.new(String(PAGES[p][0]), crumb_text(p))
 	view.back_pressed.connect(back_out)
 	view.cog.handler = func(): toggle_cog_menu(view.cog)
+	MainMenu.shop_link(view, gem_shop_requested.emit)
 	banners.clear()
 	match p:
 		"play":
@@ -1024,12 +1232,15 @@ func _leaf_panel(target: String) -> Control:
 			# Versus Bot (owner M8): the Host Game panel's look (host-game.png) with the bot's seat.
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 22)
-			_series_rows(leaf.body)
+			# Owner, 10 Dec 2026, batch b (#18): the player's own deck or draft, nothing preselected; the bot matches it.
+			_series_rows(leaf.body, LOBBY_DECKS_LABEL, true)
 			leaf.body.add_child(_seats(_you_seat(), GiltSeat.new("Bot", "", null, "swords")))
 			_bot_deck_box(leaf)
-			# Batch 4: Start series centred, as the lobby's; the check sits in the body and the panel
-			# fits its content (it closes up when the check hides for a draft).
-			_footer_start(leaf, "Start series", bot_requested.emit, false, true)
+			# Batch 4: centred, as the lobby's; the check sits in the body and the panel fits its content (it closes
+			# up when the check hides for a draft). Disabled until a deck or draft is chosen (#18).
+			# #53: one series at a time: a saved one is replaced (asked first).
+			_gate_start(_footer_start(leaf, BOT_START_TEXT, func():
+				_start_or_replace(SavedGames.KIND_SERIES, bot_requested.emit), false, true))
 			MainMenu.fit_page_leaf(leaf)
 		"hotseat":
 			leaf = _leaf(target)
@@ -1082,8 +1293,9 @@ func _leaf_panel(target: String) -> Control:
 			# button at the top is the only way out (no Cancel).
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 22)
-			# Owner, 10 Dec 2026: each player picks their own deck or draft (the seats show both choices).
-			_series_rows(leaf.body, LOBBY_DECKS_LABEL)
+			# Owner, 10 Dec 2026: each player picks their own deck or draft (the seats show both choices); batch b
+			# (#18): nothing is preselected, for the host or the guest.
+			_series_rows(leaf.body, LOBBY_DECKS_LABEL, true)
 			if lobby_role == "guest":
 				lobby_host_seat = GiltSeat.new("Host", "Connecting…", null, "loader", true)
 				lobby_host_seat.name = "HostSeat"
@@ -1101,7 +1313,14 @@ func _leaf_panel(target: String) -> Control:
 				lobby_seat.clickable = true
 				lobby_seat.pressed.connect(pick.bind("invite"))
 				leaf.body.add_child(_seats(lobby_host_seat, lobby_seat))
-				lobby_button = _footer_start(leaf, HOST_START_TEXT, steam_host_requested.emit, false, true)
+				if not lobby_resume.is_empty():
+					# #53: a saved multiplayer series: its settings locked, its opponent's seat, Resume series.
+					lobby_button = _footer_start(leaf, RESUME_START_TEXT, steam_host_requested.emit, false, true)
+					_show_resume_lobby(leaf)
+				else:
+					# #53: one multiplayer series at a time: a saved one is replaced (asked first).
+					lobby_button = _footer_start(leaf, HOST_START_TEXT, func():
+						_start_or_replace(SavedGames.KIND_ONLINE, steam_host_requested.emit), false, true)
 			lobby_button.disabled = true
 			_sync_seat_decks()
 			MainMenu.fit_page_leaf(leaf)
@@ -1123,27 +1342,13 @@ func _leaf_panel(target: String) -> Control:
 		"campaign":
 			leaf = _campaign_panel(target)
 		"saves":
+			# Saved games (#53, owner 10 Dec 2026 (b); was Saved Series): the series, the campaign run and the
+			# multiplayer series that can be continued, the most recently played first.
 			leaf = _leaf(target)
 			leaf.body.add_theme_constant_override("separation", 10)
-			var saves := SeriesStore.list()
-			SavedSeriesList.add_to(leaf.body, saves, resume_requested.emit, delete_save_requested.emit)
-			# Batch 4 (design review M5): no footer Close; the × closes it.
-			# The list fits its saves (at most SavedSeriesList.MAX_SHOWN rows).
-			var n := clampi(saves.size(), 1, SavedSeriesList.MAX_SHOWN)
-			var r: Rect2 = LEAF_RECTS["saves"]
-			r.size.y = minf(r.size.y, 133.0 + n * SavedSeriesList.ROW_H + (n - 1) * 10.0 + 28.0 + 48.0)
-			r.size.y = minf(r.size.y, ceilf(leaf.panel.get_combined_minimum_size().y))   # no footer: fit the rows
-			r.position.y = roundf(500.0 - r.size.y / 2.0)
-			leaf.set_rect(r)
-			# Once in the tree the rows measure with the game's theme: fit and centre again then.
-			var fit := func() -> void:
-				if not is_instance_valid(leaf):
-					return
-				var fr := leaf.rect
-				fr.size.y = minf(LEAF_RECTS["saves"].size.y, ceilf(leaf.panel.get_combined_minimum_size().y))
-				fr.position.y = roundf(500.0 - fr.size.y / 2.0)
-				leaf.set_rect(fr)
-			leaf.tree_entered.connect(fit.call_deferred, CONNECT_ONE_SHOT)
+			SavedSeriesList.add_to(leaf.body, SavedGames.entries(), resume_game, delete_game)
+			# Batch 4 (design review M5): no footer Close; the × closes it. The panel fits its rows, centred (#21).
+			leaf.centre(true)
 		"settings", "customisation", "credits", "stats":
 			return MenuCog.build_section(target, _options, self)
 		_:
@@ -1185,8 +1390,14 @@ static func _field(label: String, ctl: Control) -> VBoxContainer:
 
 ## The Best of and Decks pickers shared by every "start a series" panel (host-game.png): one segment
 ## per series length (SessionOptions.BEST_OF_CHOICES, numbers only) and the two deck mode tiles.
-func _series_rows(v: VBoxContainer, decks_label: String = "Decks") -> void:
+## `unchosen` (owner, 10 Dec 2026, batch b, #18: the lobby and Versus Bot "should not preselect one of these options by
+## default"): the panel opens with no deck mode chosen (SessionOptions' "deck_mode" ""), until a tile is picked.
+func _series_rows(v: VBoxContainer, decks_label: String = "Decks", unchosen: bool = false) -> void:
 	var opts := _options.series
+	if unchosen:
+		opts["deck_mode"] = ""
+	elif not (String(opts.get("deck_mode", "")) in Series.DECK_MODES):
+		opts["deck_mode"] = "starter"   # the dev-only panels (hot-seat, Host LAN) show and keep a choice
 	# J26 (owner, 22 Oct): the draft composition is fixed; a stale count from before J26 is dropped.
 	opts.erase("draft_quota")
 	var labels: Array = []
@@ -1203,13 +1414,27 @@ func _series_rows(v: VBoxContainer, decks_label: String = "Decks") -> void:
 		series_options_changed.emit())
 	v.add_child(_field("Best of", bo))
 	_rows_best_of = bo
-	var dm := DeckModePicker.new(0 if String(opts["deck_mode"]) == "starter" else 1)
+	var dm := DeckModePicker.new(DeckModePicker.index_of(String(opts.get("deck_mode", ""))) if unchosen else \
+		(0 if String(opts.get("deck_mode", "starter")) != "draft" else 1))
 	_rows_decks = dm
 	dm.chosen.connect(func(i):
-		opts["deck_mode"] = "starter" if i == 0 else "draft"
+		opts["deck_mode"] = DeckModePicker.mode_of(i)
 		series_options_changed.emit()
-		_sync_seat_decks())
+		_sync_seat_decks()
+		if page == "host" and lobby_role == "guest" and not lobby_state.is_empty():
+			set_lobby(lobby_state))   # Ready up follows the guest's choice at once
 	v.add_child(_field(decks_label, dm))
+
+
+## Keeps start button `b` disabled while no deck mode is chosen (#18; Versus Bot: the lobby's buttons follow the lobby
+## state, set_lobby).
+func _gate_start(b: GiltButton) -> void:
+	var sync := func():
+		if is_instance_valid(b):
+			b.disabled = not (String(_options.series.get("deck_mode", "")) in Series.DECK_MODES)
+	series_options_changed.connect(sync)
+	b.tree_exiting.connect(func(): if series_options_changed.is_connected(sync): series_options_changed.disconnect(sync))
+	sync.call()
 
 
 ## Two seat cards with "VS" between them (host-game.png's lobby preview).
@@ -1355,6 +1580,13 @@ func confirm_abandon_campaign() -> ConfirmDialog:
 func abandon_campaign() -> void:
 	CampaignRun.abandon_saved()   # its gems so far are still paid (owner, 10 Dec 2026)
 	_build_root()
+	if _menu_leaf == "saves":
+		# #53: abandoned from Saved games: the list without it (closed when nothing is left).
+		if SavedGames.entries().is_empty():
+			step_back()
+		else:
+			_set_center(_leaf_panel("saves"), true)
+		return
 	if page != "campaign" or _campaign_leaf == null or not is_instance_valid(_campaign_leaf):
 		return
 	var old := _campaign_leaf
@@ -1422,17 +1654,51 @@ static func _run_stat(icon: String, value: String) -> HBoxContainer:
 ## J24: the "Choose the bot's deck" toggle of Versus Bot, shown while Custom decks is chosen (a draft
 ## has no deck to choose) and remembered for this viewer (SessionOptions). Batch 4 (owner, 9 Dec 2026): under the
 ## seats, in the body (the footer's Start series stays centred), and the panel fits it (design review M9).
+## Owner, 10 Dec 2026, batch b (#19): while the check is on, the row also shows the owner's warning "You will not earn
+## gems from this duel" (SeriesGems.NO_GEMS_WARNING) in ember with the alert icon, right of the check, fading in; the
+## series then pays nothing (SeriesGems.pays_view). Shown only once Custom decks is chosen (#18: nothing preselected).
 func _bot_deck_box(leaf: MenuLeaf) -> GiltCheck:
-	var cb := _check("Choose the bot's deck", _options.choose_bot_deck, func(on: bool): _options.set_choose_bot_deck(on))
+	var row := HBoxContainer.new()
+	row.name = "BotDeckRow"
+	row.add_theme_constant_override("separation", 18)
+	var warn := HBoxContainer.new()
+	warn.name = "NoGemsWarning"
+	warn.add_theme_constant_override("separation", 8)
+	warn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	warn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	warn.alignment = BoxContainer.ALIGNMENT_END
+	var wi := Gilt.icon_rect(NO_GEMS_ICON, 16.0, NO_GEMS_COLOR)
+	wi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	warn.add_child(wi)
+	var wl := Gilt.eyebrow(SeriesGems.NO_GEMS_WARNING, 16, NO_GEMS_COLOR, 0.5)
+	wl.name = "Text"
+	wl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	warn.add_child(wl)
+	var show_warn := func(on: bool, animate: bool):
+		if not is_instance_valid(warn):
+			return
+		warn.visible = on
+		if on and animate and not UIStyle.reduce_motion:
+			warn.modulate.a = 0.0
+			warn.create_tween().tween_property(warn, "modulate:a", 1.0, UIStyle.dur(0.2))
+		else:
+			warn.modulate.a = 1.0
+	var cb := _check("Choose the bot's deck", _options.choose_bot_deck, func(on: bool):
+		_options.set_choose_bot_deck(on)
+		show_warn.call(on, true))
 	cb.name = "ChooseBotDeck"
 	cb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	row.add_child(cb)
+	row.add_child(warn)
+	show_warn.call(_options.choose_bot_deck, false)
 	var sync := func():
 		if is_instance_valid(cb):
-			cb.visible = String(_options.series.get("deck_mode", "starter")) == "starter"
+			cb.visible = String(_options.series.get("deck_mode", "")) == "starter"
+			row.visible = cb.visible
 	series_options_changed.connect(sync)
 	cb.tree_exiting.connect(func(): if series_options_changed.is_connected(sync): series_options_changed.disconnect(sync))
 	sync.call()
-	leaf.body.add_child(cb)
+	leaf.body.add_child(row)
 	# Design review M9: the panel closes up when the check hides (a draft) and opens again when it shows.
 	cb.visibility_changed.connect(func(): MainMenu.fit_page_leaf.call_deferred(leaf))
 	return cb

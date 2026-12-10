@@ -231,13 +231,14 @@ func test_c161_neva_gets_eternal_on_summon() -> void:
 # @cards 203
 func test_c203_zadus_drains_10_on_summon_and_costs_10_on_destruction() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var z := TB.special(m, 0, ZADUS, 0)
 	_answer_all(m)
 	assert_int(int(m.players[1]["hp"])).is_equal(GameCore.START_HP - 10)
-	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP + 10)
+	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP - 20 + 10)
 	TB.kill(m, z)
 	_answer_all(m)
-	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP)
+	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP - 20)
 	assert_int(int(m.players[1]["hp"])).is_equal(GameCore.START_HP - 10)   # no longer damages the opponent
 
 
@@ -365,10 +366,11 @@ func test_c207_aurics_disciple_applies_4_medic_to_itself() -> void:
 # @cards 36
 func test_c036_dante_heals_6_on_summon_and_burns_no_one() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var other := TB.unit(m, 1, MAGE, 0)
 	var dante := TB.special(m, 0, DANTE, 0)
 	_answer_all(m)
-	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP + 6)
+	assert_int(int(m.players[0]["hp"])).is_equal(GameCore.START_HP - 20 + 6)
 	assert_int(m.status_count(other, "burn")).is_equal(0)
 	assert_int(m.status_count(dante, "burn")).is_equal(0)
 

@@ -68,6 +68,10 @@ const NAMES: PackedStringArray = [
 	"power_play",
 	# Owner (10 Dec 2026): a ticking clock after 15 s without a click on the player's turn (IdleClock).
 	"clock_tick",
+	# Owner (10 Dec 2026 b, #35): the gem shop's purchase success (a rising jingle into a fanfare chord; owner's pick).
+	"gem_purchase",
+	# Owner (10 Dec 2026 b, #35): the gems rattling into the pouch when the player continues from the success screen.
+	"gem_pouch",
 ]
 ## F22 / F25: UI sounds. One user action makes exactly one UI sound: within one frame only the request
 ## with the highest priority plays (a later, higher one stops the earlier voice, a lower or equal one is
@@ -440,6 +444,8 @@ static func for_fx(e: Dictionary, me: int) -> String:
 	match String(e.get("k", "")):
 		"draw":
 			return "card_draw"
+		"reveal":    # #9 (10 Dec 2026 b): a set Spell/Trap turned face up by an effect (no longer a status)
+			return "status_reveal"
 		"shuffle":   # M batch: cards shuffled into a deck (Spent recycled into Draw)
 			return "card_shuffle"
 		"play":

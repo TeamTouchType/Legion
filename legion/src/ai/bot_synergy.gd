@@ -36,6 +36,8 @@ const EFFECT_MIN := -25.0
 const EFFECT_MAX := 32.0
 ## Worth of a Spell, Trap or Power before its effect (it takes a play like any card).
 const NONUNIT_BASE := 2.0
+## A Domain Tesseract line that locks something (cannot Summon / Tribute / set or activate ...): its worth as an effect.
+const DOMAIN_LOCK := 6.0
 
 ## Effect estimate per phrase: [regex, value, per_number]. With per_number the value is multiplied
 ## by the first number captured (e.g. "apply 4 Burn"). Values in stat points (see the class notes).
@@ -230,6 +232,19 @@ static func _build(id: int) -> Dictionary:
 	if status == "partial":
 		eff *= PARTIAL
 	p["effect"] = clampf(eff, EFFECT_MIN, EFFECT_MAX)
+	# 2026-12-10 (b): a Domain Tesseract (236 Type, 244 Race) lists one effect per Type / Race ("● FIRE: ...") and only
+	# the line of the Type (Race) its controller's whole board shares is active: worth its best line, every turn,
+	# scaled by how one-Type (one-Race) the deck is (BotDeckScore._synergy, want "mono_type" / "mono_race").
+	var doms: Array = CardScripts.get_entry(id).get("domains", [])
+	if not doms.is_empty():
+		var best := 0.0
+		for line in field.split("\n"):
+			if line.begins_with("● "):
+				best = maxf(best, _effect(line) + (DOMAIN_LOCK if line.contains("cannot") else 0.0))
+		p["effect"] = clampf(REPEAT * best, EFFECT_MIN, EFFECT_MAX)
+		field = ""                        # its line's Types / Races are not wants; the mono share is
+		all_text = cond
+		p["wants"]["mono_type" if (doms[0] as Dictionary).has("type") else "mono_race"] = 1.0
 	if unit:
 		p["value"] = p["atk"] + DEF_W * p["def"] + p["effect"]
 	else:

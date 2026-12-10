@@ -93,10 +93,6 @@ func run() -> void:
 				_flush_triggers()
 			continue
 		if stack.is_empty():
-			# 2026-12-09 batch 4 (Domain Tesseract): once everything has resolved, a version whose condition no
-			# longer holds transforms back into its base (mandatory). Checked when the board settles, not between
-			# the steps of one effect (a Fusion's materials leave before its unit lands).
-			enforce_domains()
 			break
 		var f: Dictionary = stack.back()
 		if f["pc"] >= f["ops"].size():
@@ -389,7 +385,7 @@ func _matches(f: Dictionary, uid: int, sel: Dictionary) -> bool:
 				# 2026-11-10 (Solomon, the Tyrannical): the front-row unit protecting the source.
 				if not unit_on_field(src) or (protector_of(src) == uid) != want: return false
 			"revealed":
-				if (status_count(uid, "reveal") > 0) != want: return false
+				if is_revealed(uid) != want: return false   # #9: a state of the card, not a status
 			"face_down":
 				if is_face_up(uid) == want: return false
 			"column":
@@ -630,17 +626,14 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 			"self_status_min":
 				# 2026-11-17 (Soul of Burning Revenge): at least v.n of status v.s on the frame's card.
 				if not cards.has(f["src"]) or status_count(f["src"], String(v["s"])) < int(v["n"]): return false
-			"domain_met":
-				# 2026-12-09 batch 4: the frame's card is a Domain Tesseract version on the Field whose condition holds.
-				if domain_met(int(f["src"])) != bool(v): return false
-			"domain_any":
-				# A Domain Tesseract base: at least one of its versions' conditions holds for its controller now.
-				if (cards.has(f["src"]) and not transform_choices(int(f["src"])).is_empty()) != bool(v): return false
+			"domain":
+				# 2026-12-10 (b): the frame's card is a Domain Tesseract whose sub-effect v ("FIRE", "GOD"...) is active.
+				if not domain_active(int(f["src"]), String(v)): return false
 			"event_ability":
 				# The event is a card's ability being activated (MatchEngine._push_ability), not a card being played.
 				if bool(f["event"].get("ability", false)) != bool(v): return false
 			"event_card_category":
-				# The event's card is of this category ("power": a Power's ability activated, Lightning 240).
+				# The event's card is of this category ("power": a Power's ability activated, Domain Tesseract - Type LIGHTNING).
 				var ecc: int = int(f["event"].get("card", -1))
 				if not cards.has(ecc) or category(ecc) != String(v): return false
 			"event_by_opp":
@@ -710,7 +703,7 @@ func emit(event_name: String, ev: Dictionary) -> void:
 
 func _listener_ok(uid: int, t: Dictionary, ev: Dictionary) -> bool:
 	var scope: String = t.get("scope", "self")
-	# 2026-12-09 batch 4, Domain Tesseract - Beast (248): "Both players cannot activate Unit Effects": no Unit's
+	# Domain Tesseract - Race, BEAST (2026-12-09; 10 Dec b: a sub-effect of 244): "Both players cannot activate Unit Effects": no Unit's
 	# triggered effect is activated (On Summon, On Leave, start of turn...) while one is on the Field.
 	if is_unit(uid) and not domain_lockers("unit_effects").is_empty():
 		return false
@@ -1100,7 +1093,7 @@ func _trap_eligible(uid: int, p: int, ev: Dictionary) -> bool:
 		return false
 	if is_debilitated(uid):
 		return false
-	# 2026-12-09 batch 4, Domain Tesseract - Warrior (247): "Both players cannot Set or activate Traps."
+	# Domain Tesseract - Race, WARRIOR (a sub-effect of 244): "Both players cannot set or activate Traps."
 	if category(uid) == "trap" and not domain_lockers("traps").is_empty():
 		return false
 	var f := make_frame(uid, p, [], "")

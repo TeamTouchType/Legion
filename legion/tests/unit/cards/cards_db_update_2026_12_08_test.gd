@@ -409,7 +409,7 @@ func test_c211_prophecy_offers_reveal_instead_of_debilitate() -> void:
 	assert_str(TB.choose(m, ["1 Curse"])).is_equal("")
 	_answer_all(m)
 	assert_int(m.status_count(foe, "curse")).is_equal(1)
-	assert_int(m.status_count(foe, "reveal")).is_equal(0)
+	assert_bool(m.is_revealed(foe)).is_false()
 	assert_bool(m.has_any_debuff(foe)).is_true()
 
 
@@ -465,12 +465,12 @@ func test_c235_drawing_a_basic_of_the_declared_name_and_type_is_the_declared_car
 
 ## Card sheet of 9 Dec 2026 (b): multi-target and reverse transforms in the data.
 func test_batch4_tesseract_and_alasdair_transform_data() -> void:
-	assert_array(CardDB.transform_targets(236)).is_equal([237, 238, 239, 240, 241, 242, 243])
-	assert_array(CardDB.transform_targets(244)).is_equal([245, 246, 247, 248, 249, 250])
-	assert_array(CardDB.transform_targets(237)).is_equal([236])
-	assert_int(CardDB.transforms_from(237)).is_equal(236)
+	# 10 Dec 2026 (b): the Tesseract versions are deleted; the bases no longer transform (rules_domain_tesseract_test.gd).
+	assert_array(CardDB.transform_targets(236)).is_empty()
+	assert_array(CardDB.transform_targets(244)).is_empty()
+	assert_bool(CardDB.has(237)).is_false()
 	assert_bool(CardDB.is_collectible(236)).is_true()
-	assert_bool(CardDB.is_collectible(237)).is_false()
+	assert_bool(CardDB.is_collectible(244)).is_true()
 	assert_str(String(CardDB.get_def(236).get("condition", ""))).is_equal("")
 	assert_str(String(CardDB.get_def(244).get("condition", ""))).is_equal("")
 	assert_int(CardDB.transforms_into(15)).is_equal(40)

@@ -1,17 +1,31 @@
 class_name MenuSeriesPanel
 extends BaseButton
-## The main menu's Current Series panel (main-menu.png, 560 x 150 at 850, 740): the newest saved
-## series between games. "CURRENT SERIES · BEST OF THREE" and the next game's number, both sides'
-## names with their win pips (one per win needed) and decks, and the score between them. More than
-## one save stacks faint panel edges behind it. Clicking it lists every saved series (resume / delete).
+## The main menu's saved game box (main-menu.png, 560 x 150 at 850, 740), under the card fan: the most recently
+## played of the games that can be continued (owner, 10 Dec 2026 (b), #52 and #54; SavedGames.entries()):
+## - a series ("CURRENT SERIES · BEST OF 3", or "ONLINE SERIES" for a multiplayer one this player hosts) with the next
+##   game's number, both sides' names with their win pips (one per win needed) and decks, and the score between them;
+## - a campaign run ("CURRENT CAMPAIGN" and its seed code, the route's name, then its floor, HP and gold as icons and
+##   figures, as on the Campaign page).
+## More than one game to continue stacks faint panel edges behind it. Clicking it lists them all (Saved games).
 
 const SIZE := Vector2(560, 150)
 const PAD := Vector2(32, 24)
 
-## The save shown (a SeriesStore.list() entry) and its deck names [yours, theirs].
+## The eyebrow of each kind of game.
+const KIND_WORDS := {SavedGames.KIND_SERIES: "CURRENT SERIES", SavedGames.KIND_ONLINE: "ONLINE SERIES",
+	SavedGames.KIND_CAMPAIGN: "CURRENT CAMPAIGN"}
+## A campaign's figures: [icon, size, gap after the icon, gap after the figure].
+const STAT_ICON_PX := 18.0
+const STAT_PX := 18
+const STAT_GAP := 36.0
+
+## The game shown (a SavedGames.entries() entry; a SeriesStore.list() entry without "kind" is a series) and, for a
+## series, its deck names [yours, theirs].
 var save: Dictionary = {}
 var deck_names: Array = ["", ""]
-## How many saves exist (edges stack behind the panel when more than one).
+## The kind of game shown (SavedGames.KIND_*).
+var kind := SavedGames.KIND_SERIES
+## How many games can be continued (edges stack behind the panel when more than one).
 var stack := 1
 var _hover := 0.0
 var _tw: Tween
@@ -20,7 +34,9 @@ var _tw: Tween
 func _init(p_save: Dictionary = {}, p_stack: int = 1) -> void:
 	save = p_save
 	stack = p_stack
-	deck_names = MenuSeriesPanel.deck_names_of(String(p_save.get("id", "")))
+	kind = String(p_save.get("kind", SeriesStore.kind_of(String(p_save.get("mode", "local")))))
+	if kind != SavedGames.KIND_CAMPAIGN:
+		deck_names = MenuSeriesPanel.deck_names_of(String(p_save.get("id", "")))
 	custom_minimum_size = SIZE
 	size = SIZE
 	focus_mode = Control.FOCUS_NONE
@@ -92,13 +108,17 @@ func _draw() -> void:
 		GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.18 * _hover), 16.0, 0.0, 4.0)
 	GiltDraw.panel(self, r, Gilt.PANEL_FILL, 0.14, Gilt.LINE.lerp(Color(Gilt.GOLD_HI, 0.8), _hover), 4.0)
 	GiltDraw.ornaments(self, r, 10.0)
+	if kind == SavedGames.KIND_CAMPAIGN:
+		_draw_campaign()
+		return
 	var best_of := int(save.get("best_of", 3))
 	var scores: Array = save.get("scores", [0, 0])
 	var names: Array = save.get("names", ["", ""])
 	var lf := Gilt.label_font(4.0)
 	var lf1 := Gilt.label_font(1.0)
 	var y := PAD.y + lf.get_ascent(14)
-	draw_string(lf, Vector2(PAD.x, y), "CURRENT SERIES  ·  " + length_words(best_of), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Gilt.GOLD)
+	draw_string(lf, Vector2(PAD.x, y), "%s  ·  %s" % [KIND_WORDS.get(kind, KIND_WORDS[SavedGames.KIND_SERIES]), length_words(best_of)],
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Gilt.GOLD)
 	var game := "Game %d" % (int(save.get("game_no", 0)) + 1)
 	draw_string(lf1, Vector2(PAD.x, PAD.y + lf1.get_ascent(15)), game, HORIZONTAL_ALIGNMENT_RIGHT, size.x - PAD.x * 2.0, 15, Gilt.MUTED)
 	# Score row.
@@ -132,3 +152,37 @@ func _draw() -> void:
 	var score := "%d — %d" % [int(scores[0]) if scores.size() > 0 else 0, int(scores[1]) if scores.size() > 1 else 0]
 	var sy := row_y + 8.0 + sf.get_ascent(36) - 6.0
 	GiltDraw.text(self, sf, Vector2(0, sy), score, 36, Gilt.GOLD_L, 0.85, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+
+
+## The figures of a campaign run: [[icon, text], ...] (floor, HP, gold), as the Campaign page shows them.
+static func campaign_stats(run: Dictionary) -> Array:
+	return [["crown", "%d / %d" % [int(run.get("floor", 0)), int(run.get("floors", 0))]],
+		["heart", "%d / %d" % [int(run.get("hp", 0)), int(run.get("max_hp", 0))]],
+		["coins", GemBank.text(int(run.get("gold", 0)))]]
+
+
+## A campaign run: "CURRENT CAMPAIGN" and the seed code (where a series shows the next game), the route's name, then
+## its floor, HP and gold.
+func _draw_campaign() -> void:
+	var lf := Gilt.label_font(4.0)
+	var lf1 := Gilt.label_font(1.0)
+	draw_string(lf, Vector2(PAD.x, PAD.y + lf.get_ascent(14)), String(KIND_WORDS[SavedGames.KIND_CAMPAIGN]),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Gilt.GOLD)
+	var code := CampaignRun.pretty_code(String(save.get("seed", "")))
+	draw_string(lf1, Vector2(PAD.x, PAD.y + lf1.get_ascent(15)), code, HORIZONTAL_ALIGNMENT_RIGHT, size.x - PAD.x * 2.0, 15, Gilt.MUTED)
+	var hf := Gilt.heading_font(1.5)
+	var row_y := PAD.y + 20.0 + 14.0
+	var fit := MenuSeriesPanel.fit_text(hf, String(save.get("title", CampaignRun.TITLE)), 22, size.x - PAD.x * 2.0)
+	GiltDraw.text(self, hf, Vector2(PAD.x, row_y + hf.get_ascent(22)), fit[0], fit[1], Gilt.IVORY, 0.85)
+	var sf := Gilt.heading_font(2.0)
+	var y := row_y + hf.get_height(22) + 14.0
+	var x := PAD.x
+	for st in MenuSeriesPanel.campaign_stats(save):
+		var ic := Gilt.icon(String(st[0]))
+		if ic != null:
+			draw_texture_rect(ic, Rect2(Vector2(x, y), Vector2(STAT_ICON_PX, STAT_ICON_PX)), false, Gilt.GOLD)
+		x += STAT_ICON_PX + 8.0
+		var t := String(st[1])
+		var ty := y + (STAT_ICON_PX - (sf.get_ascent(STAT_PX) + sf.get_descent(STAT_PX))) / 2.0 + sf.get_ascent(STAT_PX)
+		GiltDraw.text(self, sf, Vector2(x, ty), t, STAT_PX, Gilt.IVORY, 0.85)
+		x += sf.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, STAT_PX).x + STAT_GAP

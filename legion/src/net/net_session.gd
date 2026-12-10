@@ -145,10 +145,17 @@ var guest_ready := false
 ## Guest: the host closed the lobby before starting the series.
 var lobby_closed := false
 ## Host: the guest's own deck mode in the lobby ("starter" | "draft"; owner, 10 Dec 2026: each player picks their own
-## deck or draft). Reset when the guest leaves.
-var guest_deck_mode := "starter"
+## deck or draft; "" until the guest chooses: owner, 10 Dec 2026, batch b, #18, nothing is preselected). Reset when
+## the guest leaves.
+var guest_deck_mode := ""
+## Host: the guest's table and card back ({"table", "back"}, Customisation.valid_cosmetics; owner, 10 Dec 2026 b, #33),
+## from their _c2s_cosmetics; {} until it arrives. Reset when the guest leaves the lobby.
+var guest_cosmetics: Dictionary = {}
 ## Guest: this player's deck mode for the lobby ("" until chosen); sent to the host whenever its lobby view differs.
 var my_lobby_deck_mode := ""
+## Host: the lobby holds a saved series to resume (#53, owner 10 Dec 2026 (b): `series` is the save; its Best of and
+## decks are locked, the saved opponent alone can be seated, start_lobby_series carries it on).
+var resume_lobby := false
 
 ## Player-facing text for a host that saved and left (shown to the client).
 const HOST_SAVED_MESSAGE := "The host saved this series and left. When they resume it, join their game again to continue. Use Menu to return to the main menu."
@@ -261,6 +268,7 @@ func _start_series(cfg: Dictionary, hold: bool = false) -> void:
 		series = Series.new()
 		var lc := cfg.duplicate(true)
 		lc["names"] = [cfg.get("host_name", "Host"), WAITING_NAME]
+		lc["cosmetics"] = [Customisation.local_cosmetics(), guest_cosmetics.duplicate()]   # #33
 		series.setup(lc)
 		return
 	if cfg.has("resume"):
@@ -270,11 +278,23 @@ func _start_series(cfg: Dictionary, hold: bool = false) -> void:
 		series.cfg.erase("public_lobby")   # saved before Q1
 		client_steam_id = series.seat_ids[CLIENT_SEAT]
 		_resume_token = series.client_token
+		series.set_seat_cosmetics(HOST_SEAT, Customisation.local_cosmetics())   # #33: the host's choice of today
 		opponent_ever_joined = false
+		if hold:
+			# #53 (owner, 10 Dec 2026 (b)): the saved series' lobby. Its settings are the save's and cannot change;
+			# only the saved opponent can take seat 1 (anyone else watches); Resume series carries the series on.
+			in_lobby = true
+			resume_lobby = true
+			guest_ready = false
+			_cfg["best_of"] = int(series.cfg.get("best_of", 3))
+			_cfg["deck_mode"] = series.seat_deck_mode(HOST_SEAT)
+			guest_deck_mode = series.seat_deck_mode(CLIENT_SEAT)
+			return
 	else:
 		series = Series.new()
 		var c := cfg.duplicate(true)
 		c["names"] = [cfg.get("host_name", "Host"), WAITING_NAME]
+		c["cosmetics"] = [Customisation.local_cosmetics(), guest_cosmetics.duplicate()]   # #33
 		series.setup(c)
 	_attach_series()
 
@@ -292,8 +312,8 @@ func _attach_series() -> void:
 ## them at once (presence, Steam lobby data, the guest's lobby view). A real change of Best of un-readies the
 ## guest, so they confirm it; the host's deck mode is the host's own (owner, 10 Dec 2026) and keeps them ready.
 func set_lobby_config(cfg: Dictionary) -> void:
-	if not (is_host and in_lobby):
-		return
+	if not (is_host and in_lobby) or resume_lobby:
+		return   # #53: a saved series keeps its settings
 	var changed := false
 	var unready := false
 	for k in ["best_of", "deck_mode"]:
@@ -311,9 +331,15 @@ func set_lobby_config(cfg: Dictionary) -> void:
 	_broadcast()
 
 
-## The lobby's per-seat deck modes: [the host's, the guest's].
+## The lobby's per-seat deck modes: [the host's, the guest's]; "" for a player who has not chosen yet (#18).
 func lobby_deck_modes() -> Array:
-	return [String(_cfg.get("deck_mode", "starter")), guest_deck_mode]
+	return [host_deck_mode(), guest_deck_mode]
+
+
+## Host: the host's own deck mode in the lobby ("" until chosen: the menu opens the lobby with nothing preselected).
+func host_deck_mode() -> String:
+	var m := String(_cfg.get("deck_mode", ""))
+	return m if m in Series.DECK_MODES else ""
 
 
 ## Guest in the lobby: picks this player's own deck mode (`mode` in Series.DECK_MODES) and tells the host (now if
@@ -332,6 +358,8 @@ func _send_lobby_deck_mode() -> void:
 	if api.multiplayer_peer == null or api.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		return
 	var lob: Dictionary = local_seat.last_view.get("lobby", {})
+	if bool(lob.get("resume", false)):
+		return   # #53: a saved series' decks are the save's
 	var dm: Array = lob.get("deck_modes", [])
 	if dm.size() == 2 and str(dm[CLIENT_SEAT]) == my_lobby_deck_mode:
 		return
@@ -340,8 +368,8 @@ func _send_lobby_deck_mode() -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c2s_lobby_deck(mode: Variant) -> void:
-	if not (is_host and in_lobby):
-		return
+	if not (is_host and in_lobby) or resume_lobby:
+		return   # #53: a saved series keeps each player's deck mode
 	if api.get_remote_sender_id() != remote_peer or remote_peer == 0:
 		return   # only the seated guest picks the guest seat's deck mode
 	if not (mode is String) or not (String(mode) in Series.DECK_MODES):
@@ -368,6 +396,8 @@ func _c2s_lobby_ready(on: Variant) -> void:
 	if api.get_remote_sender_id() != remote_peer or remote_peer == 0:
 		return   # only the seated guest readies; spectators and strangers are ignored
 	var want: bool = on if on is bool else false   # never trust the client's types
+	if want and guest_deck_mode == "" and not resume_lobby:
+		return   # owner, 10 Dec 2026, batch b (#18): a guest readies only once they have chosen a deck or draft
 	if want == guest_ready:
 		return
 	guest_ready = want
@@ -375,9 +405,15 @@ func _c2s_lobby_ready(on: Variant) -> void:
 	_broadcast()
 
 
-## Host: true when the lobby may start (a guest has joined and is ready).
+## Host: true when the lobby may start (a guest has joined and is ready, and both players have chosen their deck or
+## draft: owner, 10 Dec 2026, batch b, #18).
 func lobby_can_start() -> bool:
-	return is_host and in_lobby and remote_peer != 0 and guest_ready
+	return is_host and in_lobby and remote_peer != 0 and guest_ready and lobby_decks_chosen()
+
+
+## Host: both players have chosen their deck or draft (#18); a saved series' lobby (#53) has its decks already.
+func lobby_decks_chosen() -> bool:
+	return resume_lobby or (host_deck_mode() != "" and guest_deck_mode != "")
 
 
 ## Host: starts the held series with the lobby's settings of this moment and the joined guest in seat
@@ -389,6 +425,12 @@ func start_lobby_series() -> String:
 		return "No one has joined yet."
 	if not guest_ready:
 		return "Your guest is not ready."
+	if host_deck_mode() == "" and not resume_lobby:
+		return "Choose your deck first."
+	if guest_deck_mode == "" and not resume_lobby:
+		return "Your guest has not chosen a deck yet."
+	if resume_lobby:
+		return _resume_lobby_series()
 	var names := [String(series.names[HOST_SEAT]), String(series.names[CLIENT_SEAT])]
 	in_lobby = false
 	guest_ready = false
@@ -396,6 +438,7 @@ func start_lobby_series() -> String:
 	var c := _cfg.duplicate(true)
 	c["names"] = names
 	c["deck_modes"] = lobby_deck_modes()   # each player's own deck or draft (owner, 10 Dec 2026)
+	c["cosmetics"] = [Customisation.local_cosmetics(), guest_cosmetics.duplicate()]   # #33: each player's table and back
 	series.setup(c)
 	series.client_token = client_token
 	series.seat_ids[CLIENT_SEAT] = client_steam_id
@@ -412,20 +455,42 @@ func start_lobby_series() -> String:
 	return ""
 
 
+## Host (#53): carries the saved series of a resume lobby on with its saved opponent, from where it was saved: both
+## players get its view (the next game's deck choice, the rewards...) and it is saved at its checkpoints again.
+func _resume_lobby_series() -> String:
+	in_lobby = false
+	resume_lobby = false
+	guest_ready = false
+	series.client_token = client_token
+	series.seat_ids[CLIENT_SEAT] = client_steam_id
+	_attach_series()
+	_log_sent[CLIENT_SEAT] = 0
+	_log_game_sent[CLIENT_SEAT] = -1
+	for pid in spectators.keys():
+		spectators[pid]["log_sent"] = 0
+		spectators[pid]["log_game"] = -1
+	_status("Series resumed.")
+	_broadcast()
+	lobby_changed.emit()
+	return ""
+
+
 ## What a lobby screen shows (host or guest): {"role": "host" | "guest", "in_lobby", "best_of",
 ## "deck_mode" (the host's), "deck_modes" ([host, guest]: each player's own), "host_name", "guest_name", "guest_joined", "guest_ready", "can_start", "connected" (a
 ## guest has the host's lobby view), "closed" (the host closed it), "spectator", "lobby_id",
-## "host_avatar", "guest_avatar" (Steam avatars, null without Steam)}.
+## "host_avatar", "guest_avatar" (Steam avatars, null without Steam), "resume" (#53: a saved series' lobby), "scores"
+## (its score, [0, 0] otherwise)}.
 func lobby_state() -> Dictionary:
 	if is_host:
 		var gid := client_steam_id
 		return {"role": "host", "in_lobby": in_lobby, "best_of": int(_cfg.get("best_of", 3)),
-			"deck_mode": String(_cfg.get("deck_mode", "starter")), "deck_modes": lobby_deck_modes(),
+			"deck_mode": host_deck_mode(), "deck_modes": lobby_deck_modes(),
 			"host_name": _display(String(series.names[HOST_SEAT])) if series != null else "",
 			"guest_name": _display(String(series.names[CLIENT_SEAT])) if series != null and remote_peer != 0 else "",
 			"guest_joined": remote_peer != 0, "guest_ready": guest_ready and remote_peer != 0, "can_start": lobby_can_start(),
 			"connected": true, "closed": false, "spectator": false, "lobby_id": lobby_id,
-			"host_avatar": SteamBridge.avatar_of(SteamBridge.my_id()), "guest_avatar": SteamBridge.avatar_of(gid) if gid != 0 else null}
+			"host_avatar": SteamBridge.avatar_of(SteamBridge.my_id()), "guest_avatar": SteamBridge.avatar_of(gid) if gid != 0 else null,
+			"resume": resume_lobby, "scores": series.scores.duplicate() if resume_lobby and series != null else [0, 0]}
 	var v := local_seat.last_view
 	var lob: Dictionary = v.get("lobby", {}) if String(v.get("stage", "")) == LOBBY_STAGE else {}
 	var names: Array = v.get("names", ["", ""]) if not lob.is_empty() else ["", ""]
@@ -441,7 +506,8 @@ func lobby_state() -> Dictionary:
 		"guest_ready": bool(lob.get("ready", false)), "can_start": false, "connected": not lob.is_empty(),
 		"closed": lobby_closed, "spectator": is_spectator, "lobby_id": lobby_id,
 		"host_avatar": SteamBridge.avatar_of(host_id) if host_id != 0 else null,
-		"guest_avatar": SteamBridge.avatar_of(SteamBridge.my_id()) if not is_spectator else null}
+		"guest_avatar": SteamBridge.avatar_of(SteamBridge.my_id()) if not is_spectator else null,
+		"resume": bool(lob.get("resume", false)), "scores": (v.get("scores", [0, 0]) as Array).duplicate() if not lob.is_empty() else [0, 0]}
 
 
 ## `n` as shown on a seat (Steam persona names with their first letter capitalised).
@@ -454,10 +520,12 @@ static func _display(n: String) -> String:
 func lobby_view(seat: int) -> Dictionary:
 	var host_id := SteamBridge.my_id() if transport == "steam" else 0
 	return {"you": seat, "stage": LOBBY_STAGE, "best_of": int(_cfg.get("best_of", 3)),
-		"deck_mode": String(_cfg.get("deck_mode", "starter")), "names": series.names.duplicate(),
-		"scores": [0, 0], "game_no": 0, "history": [], "deck_ready": [false, false], "series_log": [],
+		"deck_mode": host_deck_mode(), "names": series.names.duplicate(),
+		"scores": series.scores.duplicate() if resume_lobby else [0, 0], "game_no": 0, "history": [],
+		"deck_ready": [false, false], "series_log": [],
 		"lobby": {"ready": guest_ready and remote_peer != 0, "guest": remote_peer != 0,
-			"ids": [host_id, client_steam_id if remote_peer != 0 else 0], "deck_modes": lobby_deck_modes()}}
+			"ids": [host_id, client_steam_id if remote_peer != 0 else 0], "deck_modes": lobby_deck_modes(),
+			"resume": resume_lobby}}
 
 
 ## Host (Steam): the lobby data friends' games read (the game tag, the host and the settings).
@@ -468,7 +536,7 @@ func _publish_lobby_data() -> void:
 	s.setLobbyData(lobby_id, SteamBridge.LOBBY_GAME_KEY, SteamBridge.LOBBY_GAME_VALUE)
 	s.setLobbyData(lobby_id, "host_name", PlayerProfile.display_name())   # the chosen name (owner, 9 Dec 2026)
 	s.setLobbyData(lobby_id, LOBBY_BEST_OF_KEY, str(int(_cfg.get("best_of", 3))))
-	s.setLobbyData(lobby_id, LOBBY_DECKS_KEY, String(_cfg.get("deck_mode", "starter")))
+	s.setLobbyData(lobby_id, LOBBY_DECKS_KEY, host_deck_mode())
 
 
 # ---------------------------------------------------------------- hosting (transports)
@@ -694,6 +762,16 @@ func _on_peer_disconnected(id: int) -> void:
 ## Host in the lobby: the guest left before the start, so the seat is open to anyone again (a new
 ## first bind) and nothing is paused.
 func _free_lobby_seat() -> void:
+	if resume_lobby:
+		# #53: a saved series' seat stays the saved opponent's (their Steam id and LAN token, their name and deck).
+		client_token = ""
+		series.client_token = _resume_token
+		opponent_ever_joined = false
+		guest_ready = false
+		guest_cosmetics = {}
+		_status("Your guest left the lobby.")
+		_broadcast()
+		return
 	client_token = ""
 	client_steam_id = 0
 	series.client_token = ""
@@ -701,7 +779,8 @@ func _free_lobby_seat() -> void:
 	series.names[CLIENT_SEAT] = WAITING_NAME
 	opponent_ever_joined = false
 	guest_ready = false
-	guest_deck_mode = "starter"
+	guest_deck_mode = ""
+	guest_cosmetics = {}
 	_status("Your guest left the lobby.")
 	_broadcast()
 
@@ -714,6 +793,8 @@ func _on_connected() -> void:
 	# The guest's chosen name, else the Steam persona (owner, 9 Dec 2026).
 	var player_name: String = PlayerProfile.display_name() if transport == "steam" and SteamBridge.available() else "Guest"
 	_c2s_hello.rpc_id(1, _token, player_name, _client_log_seq())
+	# Owner, 10 Dec 2026 b (#33): this player's table and card back, so the host's board shows them on our half.
+	_c2s_cosmetics.rpc_id(1, Customisation.local_cosmetics())
 
 
 func _on_connection_failed() -> void:
@@ -884,6 +965,29 @@ func _c2s_hello(token: String, player_name: String, have_log_seq: int) -> void:
 	_broadcast()
 
 
+## Host: the seated guest's table and card back (#33; sent right after their hello). Only ids this version knows
+## are kept (never trusts the client's types); a spectator's or stranger's is ignored.
+@rpc("any_peer", "call_remote", "reliable")
+func _c2s_cosmetics(c: Variant) -> void:
+	guest_cosmetics_from(api.get_remote_sender_id(), c)
+
+
+## Host: takes `c` as the guest's table and card back when `sender` is the seated guest's peer (#33; see
+## _c2s_cosmetics), into the lobby and the series, and tells everyone. Returns true when it was taken.
+func guest_cosmetics_from(sender: int, c: Variant) -> bool:
+	if not is_host or series == null:
+		return false
+	if sender != remote_peer or remote_peer == 0:
+		return false
+	var valid := Customisation.valid_cosmetics(c)
+	if valid == guest_cosmetics:
+		return false
+	guest_cosmetics = valid
+	series.set_seat_cosmetics(CLIENT_SEAT, valid)
+	_broadcast()
+	return true
+
+
 @rpc("any_peer", "call_remote", "reliable")
 func _c2s_command(seq: int, cmd: Dictionary) -> void:
 	if not is_host:
@@ -1052,6 +1156,10 @@ func _apply(seat: int, seq: int, cmd: Dictionary) -> void:
 		return
 	if String(cmd.get("t", "")) == "suspend":
 		_suspend(seat, seq)
+		return
+	if DevCommands.is_dev(cmd):
+		last_seq[seat] = seq
+		_error(seat, DevCommands.OFF)   # owner, 10 Dec 2026 (b #5): no dev commands in network play, from any seat
 		return
 	# Forfeiting is always possible (the in-game menu's Return to menu / Quit while the opponent
 	# is disconnected); everything else waits for the reconnection.

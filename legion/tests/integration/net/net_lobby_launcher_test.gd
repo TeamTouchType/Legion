@@ -95,6 +95,8 @@ func test_the_start_brings_both_to_a_game_screen_with_content() -> void:
 	guest_l.lobby_series_started.connect(func(): started[0] += 1)
 	assert_str(host_l.start_lobby_series()).is_equal("Your guest is not ready.")
 	assert_object(host_l.screen).is_null()
+	guest_l.net.set_lobby_deck_mode("starter")   # owner, 10 Dec 2026, batch b (#18): the guest chooses before readying
+	assert_bool(await _wait(func(): return host_l.net.guest_deck_mode == "starter")).is_true()
 	guest_l.net.set_lobby_ready(true)
 	assert_bool(await _wait(func(): return host_l.net.lobby_can_start())).is_true()
 	# Act

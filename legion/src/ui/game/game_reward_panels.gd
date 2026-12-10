@@ -131,6 +131,10 @@ var _confirm: GiltButton
 var _grid_cells: Dictionary = {}
 var _offer_shown_sig := 0
 var _claim_shown_sig := 0
+## The rest site (owner, 10 Dec 2026 b, #10; RestSiteView): the picker open over the medallions ("", "duplicate",
+## "upgrade"), and what outlives the page's rebuilds (the entrance played, the HP, gold and rewards last shown).
+var rest_pick := ""
+var rest_memo: Dictionary = {}
 
 
 func _init(screen: GameScreen) -> void:
@@ -209,7 +213,8 @@ static func nothing_left(r: Dictionary, deck: Array) -> bool:
 ## no free Claim reward left and every paid reward costs more than the gold left, or has nothing to apply to) and no
 ## offer waiting.
 static func skip_to_map(r: Dictionary, deck: Array) -> bool:
-	return r.has("kinds") and nothing_left(r, deck)
+	# A rest site always shows (owner, 10 Dec 2026 b, #10): its medallions, locked or spent, and Finish.
+	return r.has("kinds") and String(r.get("room", "")) != "rest" and nothing_left(r, deck)
 
 
 ## Sends reward_finish once for rewards view `r` (a re-render before the Series moves on sends nothing more).
@@ -359,6 +364,8 @@ func _frame() -> Vector2:
 
 ## Fills the page with the rewards stage. Returns true (the page keeps its full size).
 func render() -> bool:
+	if RestSiteView.is_rest(gs.view):
+		return _render_rest()
 	var ov := gs.overlays
 	var r: Dictionary = gs.view["rewards"]
 	if r["taken"].is_empty():
@@ -448,6 +455,61 @@ func render() -> bool:
 	return true
 
 
+# ------------------------------------------------------------------ the rest site
+
+## A rest room's rewards as the rest site (RestSiteView) over the whole page, under the top bar.
+func _render_rest() -> bool:
+	var ov := gs.overlays
+	var c: Dictionary = gs.view.get("campaign", {})
+	var sig := hash([c.get("seed", ""), c.get("floor", 0), gs.view.get("save_id", "")])
+	if int(rest_memo.get("sig", 0)) != sig:
+		rest_memo = {"sig": sig}
+		rest_pick = ""
+	_confirm = null
+	_grid_cells = {}
+	ov.overlay.top_bar.visible = true
+	ov.overlay.set_top(CampaignRun.TITLE)   # the road's title, as the map's bar (design rest.png)
+	var view := RestSiteView.new(self, gs.view["rewards"], _deck(), _frame())
+	ov.overlay_box.add_child(view)
+	return true
+
+
+## Takes rest reward `cmd` (Heal) with the reward's own sound.
+func take_rest(cmd: Dictionary) -> void:
+	_take(cmd)
+
+
+## Opens the rest's Duplicate or Upgrade picker (`key`) over the medallions.
+func open_rest_pick(key: String) -> void:
+	rest_pick = key
+	rest_memo["pick_fresh"] = true
+	mode = key
+	_reset_choices()
+	gs.overlays.refresh()
+
+
+## Back from a rest picker to the medallions (nothing spent).
+func close_rest_pick() -> void:
+	rest_pick = ""
+	mode = ""
+	_reset_choices()
+	gs.overlays.refresh()
+
+
+## The rewards page's own picker for the rest: the deck grid of `key` ("duplicate" / "upgrade"), or the upgrade's roll
+## once paid (`roll`).
+func rest_pane(key: String, roll: bool, r: Dictionary, deck: Array) -> Control:
+	mode = key
+	if roll:
+		return _upgrade_roll(r, deck)
+	return _deck_pane(key, deck, r)
+
+
+## The open picker's action button (null when none).
+func confirm_button() -> GiltButton:
+	return _confirm if _confirm != null and is_instance_valid(_confirm) else null
+
+
 ## The centre's title: the open reward's name ("Draft a card"), the drafted category's offer ("Choose a Unit")
 ## or the roll ("Choose an upgrade").
 func _centre_title(r: Dictionary) -> String:
@@ -516,8 +578,14 @@ func folding() -> bool:
 	return _collapsing or _taking
 
 
-func _preview_spend(n: int) -> void:
-	if _pips != null and is_instance_valid(_pips):
+## Shows what reward costing `n` gold would leave (0: none); `release` (the pointer left a row) clears it after the
+## purse's hold instead of at once.
+func _preview_spend(n: int, release: bool = false) -> void:
+	if _pips == null or not is_instance_valid(_pips):
+		return
+	if release and n == 0:
+		_pips.release_spend()
+	else:
 		_pips.spend = n
 
 
@@ -561,7 +629,9 @@ func _list_panel(r: Dictionary, deck: Array) -> GiltPanel:
 		if pk != "" and not row.selected:
 			row.disabled = true
 		row.pressed.connect(func(): choose_mode(key))
-		row.hovered.connect(func(on: bool): _preview_spend(cost_of(key, r) if on and not row.disabled and pk == "" and key != mode else 0))
+		# Batch b #51: leaving a row clears its preview a moment later (GoldPurse.release_spend), so moving to the next
+		# row does not flicker.
+		row.hovered.connect(func(on: bool): _preview_spend(cost_of(key, r) if on and not row.disabled and pk == "" and key != mode else 0, not on))
 		v.add_child(row)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1587,8 +1657,9 @@ static func _hp_figure(hp: int, top: int, col: Color, nm: String) -> VBoxContain
 	return v
 
 
-## The campaign's right panel (a run has no series score): the run's HP and floor as icons with figures, and the
-## rewards chosen in this room as cards.
+## The campaign's right panel (a run has no series score): the run's HP as an icon with its figures, and the rewards
+## chosen in this room as cards. The floor is the top bar's floor track (owner, 10 Dec 2026, batch b #24), not repeated
+## here.
 func _campaign_side(r: Dictionary) -> Control:
 	var panel := GiltPanel.new(Vector4(28, 28, 28, 28), true)
 	panel.name = "RunPanel"
@@ -1596,14 +1667,11 @@ func _campaign_side(r: Dictionary) -> Control:
 	v.add_theme_constant_override("separation", 16)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(v)
-	var c: Dictionary = gs.view.get("campaign", {})
 	var stats := HBoxContainer.new()
 	stats.name = "RunStats"
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats.add_theme_constant_override("separation", 26)
 	stats.add_child(MainMenu._run_stat("heart", "%d / %d" % [int(r.get("hp", 0)), int(r.get("max_hp", 60))]))
-	if int(c.get("floors", 0)) > 0:
-		stats.add_child(MainMenu._run_stat("crown", "%d / %d" % [int(c.get("floor", 0)), int(c.get("floors", 0))]))
 	v.add_child(stats)
 	var taken: Array = r.get("taken", [])
 	var cards := taken.filter(func(t): return not String(t).begins_with("Healed"))

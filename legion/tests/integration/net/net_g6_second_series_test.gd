@@ -70,6 +70,8 @@ func _lobby_series(h: SessionLauncher, g: SessionLauncher, port: int) -> void:
 	assert_str(h.open_host_lobby_enet(port, CFG.duplicate(true))).is_empty()
 	assert_str(g.join_lobby_enet("127.0.0.1", port)).is_empty()
 	assert_bool(await _wait(func(): return g.net.in_lobby and h.net.remote_peer != 0)).is_true()
+	g.net.set_lobby_deck_mode("starter")   # owner, 10 Dec 2026, batch b (#18): the guest chooses before readying
+	assert_bool(await _wait(func(): return h.net.guest_deck_mode == "starter")).is_true()
 	g.net.set_lobby_ready(true)
 	assert_bool(await _wait(func(): return h.net.lobby_can_start())).is_true()
 	assert_str(h.start_lobby_series()).is_empty()

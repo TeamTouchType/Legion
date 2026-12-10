@@ -77,16 +77,16 @@ func test_six_cards_per_row_fill_the_page() -> void:
 	assert_float(sixth.end.x).is_between(1600.0 - CollectionUi.LEFT - 12.0, 1600.0 - CollectionUi.LEFT + 1.0)
 
 
-func test_tabs_read_cards_and_decks_and_sort_reads_sort() -> void:
+func test_tabs_read_cards_and_decks_and_sort_reads_default() -> void:
 	# 2026-12-03 batch 2 (owner FB-3); Gilt redesign 5 Dec 2026 (owner answer 6); owner DL1 (7 Dec 2026): the
 	# card list is the CARDS tab of the top bar, beside DECKS.
 	var s := _screen()
 	assert_str(CollectionUi.tab_text(s.header, CollectionUi.TAB_COLLECTION)).is_equal("CARDS")
 	assert_str(CollectionUi.tab_text(s.header, CollectionUi.TAB_DECKS)).is_equal("DECKS")
 	assert_bool(s.header.tabs[CollectionUi.TAB_COLLECTION].active).is_true()
-	assert_str(s.browser.sort_opt.get_item_text(0)).is_equal("Sort")
+	assert_str(s.browser.sort_opt.get_item_text(0)).is_equal("Default")   # #43 (10 Dec 2026 b): was "Sort"
 	assert_str(String(s.browser.sort_opt.get_item_metadata(0))).is_equal("index")
-	assert_str(s.browser.sort_opt.get_item_text(s.browser.sort_opt.selected)).is_equal("Sort")
+	assert_str(s.browser.sort_opt.get_item_text(s.browser.sort_opt.selected)).is_equal("Default")
 
 
 func test_go_to_a_disabled_card_ticks_disabled() -> void:

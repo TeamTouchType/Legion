@@ -81,13 +81,14 @@ func test_p23_magic_cylinder_ignores_an_attacker_in_another_column() -> void:
 
 func test_c03_damage_conversion_answers_a_direct_attack_from_its_column() -> void:
 	var m := _battle()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	TB.set_card(m, 0, 47, 0)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 10)
 	TB.unit(m, 1, TB.WATER, 4)                            # 2026-12-03: the attacker's side needs 3+ Units
 	TB.unit(m, 1, TB.WATER, 5)
 	TB.attack(m, a, -1)
 	TB.choose(m, ["Activate Dimensional Conversion"])
-	assert_int(m.players[0]["hp"]).is_equal(60 + 10 - 10)  # healed 10, then took the direct 10
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - 20 + 10 - 10)  # healed 10, then took the direct 10
 
 
 # P-26: Nimble moves only in Main Phases.
@@ -156,6 +157,7 @@ func test_s04_magic_cylinder_cost_change_is_not_reversed_by_snunday() -> void:
 # P-20: Plan B destroys in selected order, each chain fully resolved, healing last.
 func test_p20_plan_b_resolves_each_destruction_chain_before_the_next() -> void:
 	var m := _battle()
+	m.players[0]["hp"] = GameCore.START_HP - 30                      # #12: room to heal (never above the max)
 	TB.set_card(m, 0, 163, 2)                             # Plan B
 	TB.set_card(m, 0, 87, 1)                              # Shared Fate
 	var d1 := TB.unit(m, 0, TB.WATER, 0)
@@ -173,7 +175,7 @@ func test_p20_plan_b_resolves_each_destruction_chain_before_the_next() -> void:
 	var i_d1 := TB.log_index(m, "Basic Mage is destroyed")
 	var i_heal := TB.log_index(m, "(Plan B, 2 destroyed)")
 	assert_bool(i_sym < i_fate and i_fate < i_d1 and i_d1 < i_heal).is_true()
-	assert_int(m.players[0]["hp"]).is_equal(80)
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - 30 + 20)
 
 
 # P-24: triggered effects (On Summon) are effect activations the opponent may answer.

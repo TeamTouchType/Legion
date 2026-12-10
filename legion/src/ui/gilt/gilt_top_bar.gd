@@ -98,13 +98,25 @@ static func gems() -> GemCount:
 
 ## The gem count of the menu bars: the red gem art, then the total in Cinzel. It follows GemBank.revision, so a
 ## claim (a series or a campaign run paid out) shows at once on every bar.
+## A `clickable` count (owner, 10 Dec 2026, batch b, #35: the main menu's gems open the gem shop) takes clicks and
+## Enter / Space and emits `pressed`; hovered or focused, the count lights in pale gold and the gem brightens.
 class GemCount extends HBoxContainer:
+	signal pressed
 	## The count's label.
 	var label: Label
+	var gem: TextureRect
+	var clickable := false:
+		set(v):
+			clickable = v
+			mouse_filter = Control.MOUSE_FILTER_STOP if v else Control.MOUSE_FILTER_IGNORE
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if v else Control.CURSOR_ARROW
+			focus_mode = Control.FOCUS_ALL if v else Control.FOCUS_NONE
 	var _rev := -1
+	var _tw: Tween
 
 	func _init() -> void:
 		name = "Gems"
+		tooltip_text = "Gems"   # owner, 10 Dec 2026 (b), #17: the top bar's icons name themselves (shown once it takes the mouse)
 		add_theme_constant_override("separation", 8)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ic := TextureRect.new()
@@ -116,11 +128,48 @@ class GemCount extends HBoxContainer:
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(ic)
+		gem = ic
 		label = Gilt.heading("", GiltTopBar.GEM_TEXT_PX, Gilt.IVORY, 2.0, false)
 		label.name = "Count"
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		add_child(label)
+		mouse_entered.connect(func(): _light(true))
+		mouse_exited.connect(func(): _light(has_focus()))
+		focus_entered.connect(func(): _light(true))
+		focus_exited.connect(func(): _light(false))
 		refresh()
+
+	func _light(on: bool) -> void:
+		if not clickable:
+			return
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
+		gem.pivot_offset = gem.size / 2.0
+		_tw = create_tween()
+		_tw.tween_method(_set_lit, hover_k, 1.0 if on else 0.0, UIStyle.dur(0.12 if on else 0.18))
+
+	## Hover / focus light 0..1.
+	var hover_k := 0.0
+
+	func _set_lit(k: float) -> void:
+		hover_k = k
+		label.add_theme_color_override("font_color", Gilt.IVORY.lerp(Gilt.GOLD_L, k))
+		gem.modulate = Color.WHITE.lerp(Color(1.25, 1.18, 1.18), k)
+		gem.scale = Vector2.ONE * (1.0 + 0.1 * k)
+
+	func _gui_input(e: InputEvent) -> void:
+		if not clickable:
+			return
+		var mb := e as InputEventMouseButton
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			if Rect2(Vector2.ZERO, size).has_point(mb.position):
+				Sfx.play("click_primary")
+				pressed.emit()
+			accept_event()
+		elif e.is_action_pressed("ui_accept"):
+			Sfx.play("click_primary")
+			pressed.emit()
+			accept_event()
 
 	## Shows the current total (a no-op while GemBank.revision is unchanged).
 	func refresh() -> void:

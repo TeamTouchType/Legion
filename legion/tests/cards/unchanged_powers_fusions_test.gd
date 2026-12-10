@@ -99,10 +99,11 @@ func test_c166_saboteurs_guild_does_not_discount_spells() -> void:
 
 func test_c167_shamans_brew_heals_and_is_once_per_turn() -> void:
 	var m := CF.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var brew := TB.power(m, 0, 167)
 	TB.ability(m, brew)
 	TB.choose(m, ["Heal 4 HP"])
-	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP + 4)
+	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 20 + 4)
 	assert_int(CF.hp(m, 1)).is_equal(GameCore.START_HP)
 	assert_str(TB.ability(m, brew)).is_equal("Already used this turn.")
 

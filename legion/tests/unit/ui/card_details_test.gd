@@ -196,3 +196,17 @@ func test_fusion_unit_has_no_separate_fusion_tag() -> void:
 			break
 	assert_bool(p.all_text().contains("Fusion Unit")).is_true()
 	assert_int(tags.size()).is_equal(3)                   # Fusion Unit, race, type
+
+
+## Owner, 10 Dec 2026 (b): "\n" in the sheet is a new line in the game. A rules text in lines (Domain Tesseract - Type's
+## "●" list, which also says "Once per turn" inside its lines) stays one block with its line breaks; the card's hover
+## tooltip keeps them too; no text shows a literal "\n".
+func test_multi_line_rules_keep_their_line_breaks() -> void:
+	var v := {"text_parts": MatchView.rules_parts(CardDB.get_def(236)), "name": "Domain Tesseract - Type"}
+	var secs := CollectionUi.rule_sections(v)
+	assert_int(secs.size()).is_equal(1)
+	assert_int(String(secs[0]["text"]).count("\n")).is_equal(7)
+	assert_bool(String(secs[0]["text"]).contains("\n● FIRE: Once per turn")).is_true()
+	assert_int(CardText.tooltip_for(v).count("● ")).is_equal(7)
+	for d in CardDB.all():
+		assert_bool(String(d["description"]).contains("\\n")).override_failure_message(str(d["id"])).is_false()

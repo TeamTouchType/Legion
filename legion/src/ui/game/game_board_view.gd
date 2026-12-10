@@ -81,6 +81,20 @@ var _room: Rect2 = Rect2()
 var table_edge: TableEdge
 ## Darkening over the table art (the design's vignette and the sidebar's rail shade); never shakes.
 var shade: FieldShade
+## Owner, 10 Dec 2026 b (#33): "the top half should be whatever option your opponent has picked, and the bottom half
+## yours", split at the field's centre line: the table ids drawn [top (the opponent's), bottom (mine)] ("" before the
+## first render) and each side's card back [top, bottom] (on its piles, set cards, hand and ghosts).
+var table_ids: Array = ["", ""]
+var side_backs: Array = ["", ""]
+## The art's shader (assets/shaders/canvas_board_table_split.gdshader): both halves, their veils and the seam.
+var split_mat: ShaderMaterial
+## Half-height (px at board scale 1) of the soft crossfade between the two tables, centred on the centre line.
+const SEAM_SOFT := 64.0
+## How much the very seam darkens (a soft shadow along the join, fading out over the crossfade).
+const SEAM_DIP := 0.28
+const SPLIT_SHADER := "res://assets/shaders/canvas_board_table_split.gdshader"
+## The window size of the last layout (the art is re-placed when a table changes).
+var _win := Vector2.ZERO
 
 
 func _init(screen: GameScreen) -> void:
@@ -108,6 +122,16 @@ func build_table() -> void:
 	if art != null:
 		art.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		art.stretch_mode = TextureRect.STRETCH_SCALE
+		# #33: one shader draws both halves with their own veils, so the full-screen veil rects of
+		# UIStyle.table_background stand down (same pixels for one table, one layer instead of three).
+		split_mat = ShaderMaterial.new()
+		split_mat.shader = load(SPLIT_SHADER)
+		art.material = split_mat
+		for ch in table.get_children():
+			if ch is ColorRect:
+				(ch as ColorRect).visible = false
+		var mine := Customisation.table_id()
+		set_tables(mine, mine)
 	table_edge = TableEdge.new()
 	table.add_child(table_edge)
 	table.move_child(table_edge, 1)
@@ -127,6 +151,92 @@ func _table_art() -> TextureRect:
 	if table == null or table.get_child_count() == 0:
 		return null
 	return table.get_child(0) as TextureRect
+
+
+## #33: draws table `top_id` on the field's top half (the opponent's) and `bottom_id` on the bottom half (mine),
+## each under its own veil, recede and loss of colour (Customisation.TABLES; an unknown id is the default table).
+## The same id twice is the single table of before. Nothing happens when they are already drawn.
+func set_tables(top_id: String, bottom_id: String) -> void:
+	var tb := Customisation.table(bottom_id)
+	var tt := Customisation.table(top_id)
+	var want := [String(tt["id"]), String(tb["id"])]
+	if want == table_ids:
+		return
+	table_ids = want
+	var art := _table_art()
+	if art == null or split_mat == null:
+		return
+	art.texture = UIStyle.background_texture(String(tb["path"]))
+	table.name = "Table_" + String(tb["id"])
+	var split: bool = want[0] != want[1]
+	split_mat.set_shader_parameter("split", split)
+	split_mat.set_shader_parameter("top_tex", UIStyle.background_texture(String(tt["path"])) if split else null)
+	split_mat.set_shader_parameter("desat", Vector2(float(tt.get("desat", 0.0)), float(tb.get("desat", 0.0))))
+	split_mat.set_shader_parameter("keep", Vector2(table_keep(tt), table_keep(tb)))
+	split_mat.set_shader_parameter("dip", SEAM_DIP if split else 0.0)
+	if _win != Vector2.ZERO:
+		_place_art()
+
+
+## The brightness a table keeps in the match: under its veil and then its recede (both black, 0..1).
+static func table_keep(t: Dictionary) -> float:
+	return (1.0 - float(t.get("veil", 0.0))) * (1.0 - float(t.get("recede", 0.0)))
+
+
+## The seam in the art's UV space for an art rect `ar` and a centre line at window y `mid_y` with a crossfade
+## `soft` px either side: Vector2(seam v, half-band v).
+static func seam_uv(ar: Rect2, mid_y: float, soft: float) -> Vector2:
+	if ar.size.y <= 0.0:
+		return Vector2(0.5, 0.0)
+	return Vector2((mid_y - ar.position.y) / ar.size.y, soft / ar.size.y)
+
+
+## The sub-rect (offset, scale in UV) of a `tex`-sized texture that covers an `art`-sized rect without stretching
+## (centred), as a vec4 for the shader's top_uv: the opponent's art fills the same rect as mine.
+static func cover_uv(tex: Vector2, art: Vector2) -> Vector4:
+	var reg := CardBack.cover_region(tex, art)
+	if tex.x <= 0.0 or tex.y <= 0.0:
+		return Vector4(0.0, 0.0, 1.0, 1.0)
+	return Vector4(reg.position.x / tex.x, reg.position.y / tex.y, reg.size.x / tex.x, reg.size.y / tex.y)
+
+
+## Seat `p`'s table and card back, {"table", "back"} (#33): my own seat (not spectating) is this player's choice
+## (Customisation); any other seat is the series view's "cosmetics" (an online player's choice, a bot deck's, the
+## tutorial opponent's), else this player's choice (a hot-seat seat, an old save).
+func cosmetics_of(p: int) -> Dictionary:
+	if p == gs.me() and not gs.is_spectator():
+		return Customisation.local_cosmetics()
+	var cos = gs.view.get("cosmetics", null)
+	if cos is Array and p >= 0 and p < (cos as Array).size():
+		var c := Customisation.valid_cosmetics(cos[p])
+		if not c.is_empty():
+			return c
+	return Customisation.local_cosmetics()
+
+
+## The card back player `p`'s face-down cards show (#33).
+func back_of(p: int) -> String:
+	return String(cosmetics_of(p)["back"])
+
+
+## Draws the current seats' tables and backs (#33): the opponent's on the top half, mine on the bottom.
+func apply_cosmetics() -> void:
+	var p := gs.me()
+	var top := cosmetics_of(1 - p)
+	var bottom := cosmetics_of(p)
+	set_tables(String(top["table"]), String(bottom["table"]))
+	var backs := [String(top["back"]), String(bottom["back"])]
+	if backs == side_backs:
+		return
+	side_backs = backs
+	for side in 2:
+		for zt in PILE_ZONES:
+			var ps: PileStack = piles[side].get(zt[0])
+			if ps != null:
+				ps.back_id = backs[side]
+	if opp_hand_box != null:
+		opp_hand_box.back_id = backs[0]
+	_own_backs_key = ""   # the spectator's view of the bottom player's hand redraws in the new back
 
 
 ## The room the table art fills in a `w` x `h` window: the whole window (owner, 8 Dec 2026: "fill the whole screen
@@ -198,6 +308,7 @@ func _make_slot(side: int, zone: String, slot: int) -> void:
 	bg.show_tooltip = false
 	bg.setup(null, Zones.KIND[zone], label)
 	bg.pressed.connect(gs.selection.on_widget_pressed)
+	bg.double_pressed.connect(gs.selection.on_widget_double)   # b #25: an empty zone's double click is one click
 	bg.right_pressed.connect(gs.selection.on_widget_right)
 	zone_node.add_child(bg)
 	var holder := Control.new()
@@ -210,6 +321,7 @@ func _make_slot(side: int, zone: String, slot: int) -> void:
 	w.visible = false
 	CardShadow.attach(w, 10.0, 4.0, Color(0, 0, 0, 0.7))
 	w.pressed.connect(gs.selection.on_widget_pressed)
+	w.double_pressed.connect(gs.selection.on_widget_double)   # b #25
 	w.right_pressed.connect(gs.selection.on_widget_right)
 	holder.add_child(w)
 	zone_node.add_child(ring)   # above the card: a zone pick outlines the whole zone
@@ -280,19 +392,8 @@ func layout(w: float, h: float) -> void:
 	_k = FieldGeo.board_scale(w, h)
 	_o = FieldGeo.board_origin(w, h)
 	_room = FieldGeo.field_room(w, h)
-	table.position = Vector2.ZERO
-	table.size = Vector2(w, h)
-	var art := _table_art()
-	if art != null:
-		var free := free_room(w, h)
-		var ar := art_rect(free, art.texture.get_size() if art.texture != null else Vector2.ZERO)
-		art.position = ar.position
-		art.size = ar.size
-		table_edge.art = ar
-		table_edge.room = free
-		table_edge.position = Vector2.ZERO
-		table_edge.size = Vector2(w, h)
-		table_edge.queue_redraw()
+	_win = Vector2(w, h)
+	_place_art()
 	shade.position = Vector2.ZERO
 	shade.size = Vector2(w, h)
 	shade.rail_x = w - (1600.0 - FieldGeo.RAIL_X)
@@ -331,6 +432,34 @@ func layout(w: float, h: float) -> void:
 	deco.top_edge = _o.y + FieldGeo.ROW["ot"] * _k
 	deco.bottom_edge = _o.y + (FieldGeo.ROW["mt"] + TRAP_H) * _k
 	deco.queue_redraw()
+
+
+## Places the table art over the window (D15: art_rect of the free room) and the seam between the two tables on the
+## field's centre line (#33). Called by layout and when a table changes.
+func _place_art() -> void:
+	var w := _win.x
+	var h := _win.y
+	table.position = Vector2.ZERO
+	table.size = Vector2(w, h)
+	var art := _table_art()
+	if art == null:
+		return
+	var free := free_room(w, h)
+	var ar := art_rect(free, art.texture.get_size() if art.texture != null else Vector2.ZERO)
+	art.position = ar.position
+	art.size = ar.size
+	table_edge.art = ar
+	table_edge.room = free
+	table_edge.position = Vector2.ZERO
+	table_edge.size = Vector2(w, h)
+	table_edge.queue_redraw()
+	if split_mat != null:
+		var su := seam_uv(ar, field_center().y, SEAM_SOFT * _k)
+		split_mat.set_shader_parameter("seam", su.x)
+		split_mat.set_shader_parameter("soft", su.y)
+		var top_tex = split_mat.get_shader_parameter("top_tex")
+		if top_tex is Texture2D:
+			split_mat.set_shader_parameter("top_uv", cover_uv((top_tex as Texture2D).get_size(), ar.size))
 
 
 ## A board-local rect (scale 1, FieldGeo) on screen: placed at the board's origin and scaled by its scale.
@@ -420,6 +549,7 @@ func render() -> void:
 	var p := gs.me()
 	var o := 1 - p
 	gs.sacrifice.sync()   # L5: the mode ends once it can no longer apply
+	apply_cosmetics()     # #33: before the slots, so face-down cards paint in their owner's back
 	var targeting := gs.selection.board_targeting()
 	src_uid = gs.targeting.source_uid() if targeting else -1
 	ready_uids = _compute_ready()
@@ -578,6 +708,7 @@ func _render_hidden_own_hand(have: bool) -> void:
 	var top := FieldGeo.hand_top(gs.size.y)
 	for i in shown:
 		var b := CardWidget.new().setup({"hidden": true, "zone": "hand"}, "mini")
+		b.back_id = side_backs[1]   # #33: the bottom player's own back
 		b.show_tooltip = false
 		b.auto_hover = false
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -634,6 +765,7 @@ func _set_slot(side: int, zone: String, slot: int, pidx: int, have: bool, target
 		cv = gs.pv(pidx)[Zones.KEY[zone]][slot]
 	var hsh := hash(cv) if cv != null else 0
 	var bg: CardWidget = it["bg"]
+	w.back_id = side_backs[side]   # #33: a face-down card shows its owner's back (repaints only on a change)
 	if it["hash"] != hsh or it["pidx"] != pidx:
 		# Defense units and every Trap/Spell-zone card are the 2:3 card turned sideways.
 		var rot: bool = cv != null and (zone == "backrow" or (zone == "unit" and cv.get("stance", "atk") == "def"))

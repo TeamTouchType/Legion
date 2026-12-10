@@ -115,11 +115,11 @@ func _list() -> void:
 	await _wait(0.5)
 	await _shot("b2-tiles-with-descriptions.png")
 	# B8: the sort menu open, then Recently created chosen.
-	s.sort_select._show_popup()
+	s.sort_select.show_popup()
 	await _wait(0.4)
 	await _shot("b8-sort-menu.png")
-	s.sort_select.popup.hide()
-	s.sort_select._on_index(DeckStore.sort_keys().find(DeckStore.SORT_CREATED))
+	s.sort_select.get_popup().hide()
+	s.set_sort(DeckStore.SORT_CREATED)
 	await _wait(0.4)
 	await _shot("b8-sorted-recently-created.png")
 	# B6: the pointer over the title (warm text, lit pencil), then a click on the description opens its editor.

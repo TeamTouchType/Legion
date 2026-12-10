@@ -1,6 +1,7 @@
 class_name MenuCog
 extends GiltIconButton
-## The settings cog of every menu screen's top bar (owner MM2, 7 Dec 2026): the main menu, its pages (Play,
+## The menu button of every menu screen's top bar (owner, 10 Dec 2026 (b), #38: the three-line menu "burger", gilt
+## menu.svg, in place of the settings cog; its tooltip names it, #17). Formerly the settings cog (owner MM2, 7 Dec 2026): the main menu, its pages (Play,
 ## Online, Host Game, Join Game, Versus Bot, Tutorial) and the Gilt sub-screens with a GiltTopBar (cards,
 ## decks, deck builder). It opens the small cog dropdown (ITEMS: Settings, Credits; owner, 9 Dec 2026, batch 4:
 ## Customisation and Statistics moved to the main menu's profile chooser, ProfileMenu). The main menu routes the choice through its own content area (`handler`); anywhere else the
@@ -14,12 +15,13 @@ extends GiltIconButton
 ## The cog's dropdown (owner M5; batch 4: no Customisation or Statistics, they open from the profile): [label,
 ## target, icon].
 const ITEMS := [["Settings", "settings", "settings"], ["Credits", "credits", "scroll"]]
-## Icon size of the cog (the main menu's).
+## Icon size of the button (the main menu's).
 const PX := 20.0
+## The button's icon (#38: the burger; was "settings") and its tooltip (#17).
+const ICON := "menu"
+const TIP := "Menu"
 ## Extra click / hover area around the 28 px cog (owner B11): it looks the same, takes 56 x 64.
 const HIT := Vector2(14, 18)
-## Where the cog's sections sit: the menu's design rects moved by the main menu's COG_SHIFT (centred).
-const SHIFT := Vector2(-280, 0)
 
 ## When valid, a press calls this instead of opening the cog's own dropdown (the main menu).
 var handler: Callable = Callable()
@@ -30,8 +32,9 @@ var section: SectionHost
 
 
 func _init() -> void:
-	super("settings", PX)
+	super(ICON, PX)
 	name = "SettingsGear"
+	tooltip_text = TIP
 	hit_margin = HIT
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pressed.connect(_on_pressed)
@@ -112,7 +115,7 @@ static func build_section(target: String, opts: SessionOptions, preview_host: No
 			leaf.footer.add_child(d)
 			# No footer Close (owner, 9 Dec 2026, batch 4: "settings bottom close button should be removed"): the
 			# head's round close button (and Esc) close it, as the in-game Settings plate; Defaults, alone, is centred.
-			# Design review m10: the panel fits its rows (no dead space above Defaults), about the same centre.
+			# Design review m10: the panel fits its rows (no dead space above Defaults); #21: centred on its screen.
 			MenuCog.fit_leaf(leaf)
 		"customisation":
 			leaf = MainMenu._leaf(target)
@@ -120,6 +123,7 @@ static func build_section(target: String, opts: SessionOptions, preview_host: No
 			cp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			leaf.body.add_child(cp)
 			MainMenu._fit_customisation(leaf, cp)
+			leaf.centre()
 			# Batch 4 (design review M5): the × closes it; Preview table, alone, is centred.
 			var pv := GiltButton.new("Preview table", "secondary", "eye")
 			pv.name = "PreviewTable"
@@ -130,25 +134,26 @@ static func build_section(target: String, opts: SessionOptions, preview_host: No
 			var cv := MainMenu.credits_view()
 			cv.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			leaf.body.add_child(cv)
+			leaf.centre()
 			# Batch 4 (design review M5): no footer; the × closes it.
 		"stats":
 			var sd := StatsDialog.make()
 			sd.leaf.set_eyebrow("")   # it was Decks > Statistics; a menu section (owner M5; batch 4: from the profile)
+			sd.leaf.centre()   # #21: centred on the screen it opens over
 			return sd
 		_:
 			return null
 	return leaf
 
 
-## Fits `leaf`'s height to its content, keeping its centre (no taller than its design rect).
+## Fits `leaf`'s height to its content (no taller than its design rect) and centres it on the screen it opens over
+## (#21: measured once laid out with that screen's theme, MenuLeaf.centre).
 static func fit_leaf(leaf: MenuLeaf) -> void:
-	var r := leaf.rect
-	var h := minf(r.size.y, ceilf(leaf.panel.get_combined_minimum_size().y))
-	leaf.set_rect(Rect2(r.position.x, roundf(r.get_center().y - h / 2.0), r.size.x, h))
+	leaf.centre(true)
 
 
 ## A cog section over a screen that is not the main menu: the dim scrim (it takes every click), the
-## panel at its design rect moved to the centre, Esc / close / Close to leave; fades in and out.
+## panel centred on the screen (#21), Esc / close / Close to leave; fades in and out.
 class SectionHost extends Control:
 	## The section was closed (the host frees itself after its fade).
 	signal closed
@@ -177,7 +182,6 @@ class SectionHost extends Control:
 		holder.name = "Holder"
 		holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.position = MenuCog.SHIFT
 		add_child(holder)
 		if p.has_signal(&"close_requested"):
 			p.connect(&"close_requested", close)

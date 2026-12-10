@@ -136,3 +136,30 @@ func test_rewards_stay_while_something_is_affordable() -> void:
 	# Assert
 	assert_str(host.series.stage).is_equal(Series.STAGE_REWARDS)
 	assert_object(gs).is_not_null()
+
+
+## Owner, 10 Dec 2026, batch b: the floor track stays at the top bar's left on the rewards page (#24; the right panel
+## no longer repeats the floor), every top-bar icon has a tooltip (#17) and the menu is the burger (#38).
+func test_the_rewards_bar_keeps_the_floor_track_and_every_icon_has_a_tooltip() -> void:
+	# Arrange / act
+	var gs := await _rewards_screen()
+	await await_idle_frame()
+	var page: SeriesPage = gs.overlays.overlay
+	# Assert: the floor track in the bar's left box, on the room's floor.
+	var track := page.top_bar.left_box.get_node_or_null("FloorTrack") as CampaignMapScreen.FloorTrack
+	assert_object(track).is_not_null()
+	var c: Dictionary = gs.view["campaign"]
+	assert_int(track.floors).is_equal(int(c["floors"]))
+	assert_int(track.at).is_equal(int(c["floor"]))
+	assert_str(track.tooltip_text).is_equal("Floor %d of %d" % [int(c["floor"]), int(c["floors"])])
+	# Nothing else repeats the floor: the run panel shows the HP alone.
+	var stats := gs.overlays.overlay_box.find_child("RunStats", true, false) as Control
+	assert_int(stats.get_child_count()).is_equal(1)
+	# Tooltips on the map, deck, appendix and menu icons.
+	var tips := (page.tools.get_children() + [page.cog]).map(func(n): return String((n as Control).tooltip_text))
+	assert_array(tips).is_equal(["Map", "Deck", "Appendix", "Menu"])
+	assert_str(page.cog.icon_name).is_equal("menu")
+	# A re-render keeps one track.
+	gs.overlays.refresh()
+	await await_idle_frame()
+	assert_int(page.top_bar.left_box.get_children().filter(func(n): return n.name == "FloorTrack" and not n.is_queued_for_deletion()).size()).is_equal(1)

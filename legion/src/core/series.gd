@@ -49,6 +49,8 @@ const REWARD_COST_KEYS := {"reward_type": "draft", "reward_choose": "add", "rewa
 	"reward_heal": "heal"}
 ## Refusal of a reward costing more than the points left.
 const NOT_ENOUGH_POINTS := "Not enough reward points."
+## A campaign rest site's rewards are each taken once per visit (owner, 10 Dec 2026 b, #10: campaign "once_each").
+const ALREADY_TAKEN := "Already done at this rest."
 ## Draft bonus cards (Fusion Configuration, Rune Stone) when mode_config `draft_bonus_cards` is absent.
 const DRAFT_BONUS_DEFAULT := [82, 83]
 
@@ -275,6 +277,10 @@ func _log(text: String) -> void:
 ## a valid `deck_modes` override ([seat 0, seat 1], each in DECK_MODES) is kept and `deck_mode` becomes its
 ## summary ("draft" when either seat drafts); anything else is dropped and both seats follow `deck_mode`.
 func _normalise_deck_modes() -> void:
+	# A config without a chosen mode (a menu panel or lobby before the player chose; owner, 10 Dec 2026, batch b, #18:
+	# nothing is preselected) is a deck series; the menus never start one like that.
+	if not (str(cfg.get("deck_mode", "")) in DECK_MODES):
+		cfg["deck_mode"] = "starter"
 	var dm = cfg.get("deck_modes", null)
 	if dm == null:
 		return
@@ -327,9 +333,13 @@ func _setup_campaign(c: Dictionary) -> void:
 			deck_names = [String(c.get("deck_name", "")), String(c.get("enemy_name", ""))]
 			first_player = rng.randi_range(0, 1)
 			_start_game()
-			game.players[0]["hp"] = campaign_hp
+			# Owner, 10 Dec 2026 (b) #12: the run's max HP is the player's maximum in the fight (a Heal never goes past
+			# it); the enemy's is its starting HP.
+			game.players[0]["max_hp"] = int(c.get("max_hp", cfg.get("start_hp", 60)))
+			game.players[0]["hp"] = mini(campaign_hp, int(game.players[0]["max_hp"]))
 			if c.has("enemy_hp"):
 				game.players[1]["hp"] = int(c["enemy_hp"])   # elites 80, bosses 120 (owner, 9 Dec 2026, batch 4)
+				game.players[1]["max_hp"] = int(c["enemy_hp"])
 		"rest":
 			var dk2: Array = c.get("decks", [[], []])
 			var ups2: Array = c.get("upgrades", [[], []])
@@ -479,6 +489,32 @@ func bot_deck_pick() -> bool:
 	return String(cfg.get("mode", "")) == "bot" and String(cfg.get("deck_mode", "")) == "starter" and bool(cfg.get("bot_deck_pick", false))
 
 
+## Owner, 10 Dec 2026 b (#33): seat `p`'s table and card back, {"table", "back"} (presentation only; the board draws
+## the opponent's table on its top half and their back on their cards). The seat's own choice from cfg "cosmetics"
+## ([seat 0, seat 1]: an online player's, sent in their hello; the tutorial opponent's), else for the bot seat of a
+## bot or campaign series its deck's combination (DeckCosmetics), else {} (a hot-seat seat: the viewer's own choice).
+func seat_cosmetics(p: int) -> Dictionary:
+	var cos = cfg.get("cosmetics", null)
+	if cos is Array and p >= 0 and p < (cos as Array).size():
+		var c := DeckCosmetics.sanitize(cos[p])
+		if not c.is_empty():
+			return c
+	if p == 1 and String(cfg.get("mode", "")) in ["bot", "campaign"]:
+		return DeckCosmetics.for_deck(String(deck_names[1]), decks[1])
+	return {}
+
+
+## Sets seat `p`'s table and card back (cfg "cosmetics", so a save keeps them); anything malformed clears it.
+func set_seat_cosmetics(p: int, c) -> void:
+	if p < 0 or p > 1:
+		return
+	var cos = cfg.get("cosmetics", null)
+	if not (cos is Array) or (cos as Array).size() != 2:
+		cos = [{}, {}]
+	cos[p] = DeckCosmetics.sanitize(c)
+	cfg["cosmetics"] = cos
+
+
 ## `d` with string keys (JSON object keys are strings).
 static func _str_keys(d: Dictionary) -> Dictionary:
 	var out := {}
@@ -591,7 +627,8 @@ func forfeit(p: int, reason: String) -> void:
 	note("forfeit", {"p": p})
 	if game != null and game.winner == -1:
 		game.end_game(1 - p, reason)
-		history.append({"game": game_no, "winner": 1 - p, "turns": game.turn, "hp": [game.players[0]["hp"], game.players[1]["hp"]], "forfeit": true})
+		history.append({"game": game_no, "winner": 1 - p, "turns": game.turn, "hp": [game.players[0]["hp"], game.players[1]["hp"]], "forfeit": true,
+			"mvp": mvp_of(game)})
 		remember_seen()
 	stage = STAGE_OVER
 	note("series_over", {})
@@ -892,6 +929,7 @@ func _start_game() -> void:
 	game_no += 1
 	stage = STAGE_GAME
 	game = MatchEngine.new()
+	game.dev_commands = DevMode.enabled() and not (String(cfg.get("mode", "")) in ["lan", "steam"])   # b #5: not online
 	telemetry_ids["game"] = new_telemetry_id()
 	note("game_create", {})
 	for p in 2:
@@ -925,6 +963,30 @@ static func merged_seen(known: Dictionary, ever: Dictionary) -> Dictionary:
 	return out
 
 
+## Each seat's most valuable card of game `m` (owner, 10 Dec 2026 b, #13, the game history's MVP): the card it played
+## most often (GameCore.played), the dearer card on a tie, then the lower id; -1 for a seat that played nothing. Saved
+## in the game's history entry ("mvp": [seat 0, seat 1]); entries from before it have none.
+static func mvp_of(m: GameCore) -> Array:
+	var out := [-1, -1]
+	if m == null:
+		return out
+	for p in 2:
+		var best := -1
+		var best_n := 0
+		var best_cost := -1
+		var plays: Dictionary = m.played[p] if p < m.played.size() else {}
+		for id in plays:
+			var n := int(plays[id])
+			var c = CardDB.get_def(int(id)).get("cost", null) if CardDB.has(int(id)) else null
+			var cost := int(c) if (c is int or c is float) else 0
+			if n > best_n or (n == best_n and (cost > best_cost or (cost == best_cost and int(id) < best))):
+				best = int(id)
+				best_n = n
+				best_cost = cost
+		out[p] = best
+	return out
+
+
 func _on_game_over() -> void:
 	var w: int = game.winner
 	if w == -1:
@@ -932,7 +994,8 @@ func _on_game_over() -> void:
 	note("game_over", {})
 	scores[w] += 1
 	last_loser = 1 - w
-	history.append({"game": game_no, "winner": w, "turns": game.turn, "hp": [game.players[0]["hp"], game.players[1]["hp"]]})
+	history.append({"game": game_no, "winner": w, "turns": game.turn, "hp": [game.players[0]["hp"], game.players[1]["hp"]],
+		"mvp": mvp_of(game)})
 	remember_seen()
 	_log("Game %d: %s wins. Score %d-%d." % [game_no, names[w], scores[0], scores[1]])
 	if is_campaign():
@@ -1025,6 +1088,9 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 		var key := campaign_reward_of(t)
 		if key != "" and not (key in campaign.get("rewards", [])):
 			return "That reward is not offered here."
+		# A rest site (owner, 10 Dec 2026 b, #10): Heal, Duplicate and Upgrade once each per visit.
+		if key != "" and bool(campaign.get("once_each", false)) and key in r.get("used", []):
+			return ALREADY_TAKEN
 	var cost := 0
 	if REWARD_COST_KEYS.has(t):
 		cost = int(reward_costs()[REWARD_COST_KEYS[t]])
@@ -1147,6 +1213,8 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 				r["left"] = 0
 		_:
 			return "Choose a reward."
+	if is_campaign() and bool(campaign.get("once_each", false)) and campaign_reward_of(t) in campaign.get("rewards", []):
+		r["used"] = (r.get("used", []) as Array) + [campaign_reward_of(t)]
 	r["left"] = int(r["left"]) - cost
 	r["pending"] = String(r["pending_kind"]) != ""
 	if is_campaign():
@@ -1327,7 +1395,8 @@ func view_for(p: int) -> Dictionary:
 		"deck_modes": [seat_deck_mode(0), seat_deck_mode(1)],
 		"deck_ready": deck_ready.duplicate(), "deck_name": deck_names[p], "forfeit_by": forfeit_by,
 		"save_id": save_id, "at_checkpoint": at_checkpoint(), "tel_ids": telemetry_ids.duplicate(),
-		"mode": String(cfg.get("mode", "")), "bot_deck_pick": bot_deck_pick()}
+		"mode": String(cfg.get("mode", "")), "bot_deck_pick": bot_deck_pick(),
+		"cosmetics": [seat_cosmetics(0), seat_cosmetics(1)]}
 	if is_campaign() and p == 0:
 		# The run's HP and gold for the rewards page and the in-game menu (the player's own seat only).
 		v["campaign"] = {"kind": String(campaign.get("kind", "")), "hp": campaign_hp, "max_hp": int(campaign.get("max_hp", 60)),
@@ -1370,6 +1439,9 @@ func view_for(p: int) -> Dictionary:
 				v["rewards"]["hp"] = campaign_hp
 				v["rewards"]["max_hp"] = int(campaign.get("max_hp", 60))
 				v["rewards"]["heal"] = int(campaign.get("heal", 30))
+				# A rest site (owner, 10 Dec 2026 b, #10): its room kind and the rewards already taken this visit.
+				v["rewards"]["room"] = String(campaign.get("room_kind", ""))
+				v["rewards"]["used"] = (r.get("used", []) as Array).duplicate()
 		STAGE_FIRST:
 			v["next"] = {"first_chosen": first_chosen, "first_player": first_player if first_chosen else -1,
 				"you_ready": duel_ready[p], "opponent_ready": duel_ready[1 - p]}
@@ -1396,7 +1468,8 @@ func spectator_view(orient: int, as_seat: int = -1) -> Dictionary:
 		"history": history.duplicate(true), "last_loser": last_loser, "deck_mode": cfg["deck_mode"],
 		"deck_modes": [seat_deck_mode(0), seat_deck_mode(1)],
 		"deck_ready": deck_ready.duplicate(), "forfeit_by": forfeit_by, "save_id": save_id,
-		"at_checkpoint": at_checkpoint(), "mode": String(cfg.get("mode", "")), "spectator": true}
+		"at_checkpoint": at_checkpoint(), "mode": String(cfg.get("mode", "")), "spectator": true,
+		"cosmetics": [seat_cosmetics(0), seat_cosmetics(1)]}
 	if game != null:
 		v["match"] = MatchView.build_spectator(game, orient, as_seat)
 	match stage:

@@ -206,9 +206,10 @@ func test_menu_offers_quit_plain_and_abandon_red() -> void:
 	var s := _screen(_run())
 	# Act
 	var dd := s._open_menu(s.find_child("MenuButton", true, false))
-	# Assert: the seed line, Settings (owner, 10 Dec 2026), Main menu, Quit (both keep the run: plain), Abandon campaign
-	# (ends it: red).
-	assert_array(dd.rows.map(func(r): return String(r.label)).slice(1)).is_equal(["Settings", "Main menu", "Quit", "Abandon campaign"])
+	# Assert: the seed line, Settings (owner, 10 Dec 2026), Main menu, Quit to desktop (batch b #32; both keep the run:
+	# plain), Abandon campaign (ends it: red).
+	assert_array(dd.rows.map(func(r): return String(r.label)).slice(1)).is_equal(["Settings", "Main menu", "Quit to desktop",
+		"Abandon campaign"])
 	assert_array(dd.rows.map(func(r): return r.danger)).is_equal([false, false, false, false, true])
 	dd.close()
 
@@ -379,9 +380,10 @@ func test_a_new_run_shows_the_draft_node_first_with_the_marker_on_it_and_every_r
 	assert_object(s.marker.position).is_equal(s.marker_spot(CampaignMapScreen.DRAFT_ID))
 	for id in s.rooms:
 		assert_bool((s.rooms[id] as CampaignMapScreen.MapRoom).reachable).override_failure_message("room %d open" % id).is_false()
-	# Its card is the player's card back, with the draft's badge; the deck icon is there but dimmed (no deck yet).
+	# Its card is the player's card back, with the draft's badge; the deck icon is there and works (batch b #26: it
+	# opens the empty deck).
 	assert_object((d.card as TextureRect).texture).is_same(CardBack.texture())
-	assert_bool((s.find_child("DeckButton", true, false) as BaseButton).disabled).is_true()
+	assert_bool((s.find_child("DeckButton", true, false) as BaseButton).disabled).is_false()
 
 
 func test_clicking_the_draft_node_asks_for_the_draft_and_first_floor_rooms_ask_for_nothing() -> void:
@@ -450,18 +452,19 @@ func _peek(back: String) -> CampaignMapScreen:
 	return s
 
 
-func test_peek_puts_its_way_back_left_of_hp_and_gold_and_keeps_the_settings_cog_top_right() -> void:
+func test_peek_puts_its_way_back_between_gold_and_deck_and_keeps_the_menu_top_right() -> void:
 	for back in ["rewards", "draft"]:
 		# Arrange / act
 		var s := _peek(back)
 		# Assert
 		var row := s.find_child("RunStats", true, false) as HBoxContainer
 		var names := row.get_children().map(func(c): return String(c.name))
-		assert_array(names).is_equal(["RewardsButton", "StatHP", "StatGold", "DeckButton", "MenuButton"])
-		# An icon, no text (owner, 10 Dec 2026): the gift for the rewards.
+		# Batch b #11: the way back between the gold and the deck (third in from the left).
+		assert_array(names).is_equal(["StatHP", "StatGold", "RewardsButton", "DeckButton", "MenuButton"])
+		# An icon, no text (owner, 10 Dec 2026): the gift for the rewards, the three cards for the draft (batch b #23).
 		var btn := s.find_child("RewardsButton", true, false) as GiltIconButton
 		assert_object(btn).is_not_null()
-		assert_str(btn.icon_name).is_equal("hand" if back == "draft" else "gift")
+		assert_str(btn.icon_name).is_equal(CampaignMapScreen.DRAFT_ICON if back == "draft" else "gift")
 		# The cog opens Settings at once (no map menu while only viewing).
 		s.menu_cog.pressed.emit()
 		assert_object(s.menu_cog.section).is_not_null()

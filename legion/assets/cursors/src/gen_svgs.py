@@ -371,5 +371,66 @@ PTR = """    <linearGradient id="fing" x1="0" y1="0" x2="1" y2="0">
       <stop offset="1" stop-color="#7a4d15"/>
     </linearGradient>
 """
+# ------------------------------------------------------------------ wait (arrow + stopwatch), animated
+# Owner, 10 Dec 2026 (b #29): while the opponent is choosing the cursor is an animated timer: the gilded arrow (it
+# still points: cards can be read and inspected) with a gold stopwatch whose hand sweeps round, a soft gold wake
+# behind it. WAIT_FRAMES frames, wait_0 .. wait_N-1, the hand a 1/N turn further on each (CursorSkin.ANIMATED).
+WAIT_FRAMES = 12
+
+
+def stopwatch(cx, cy, r, frame, n):
+    s = []
+    # crown: the stem and its button on top, two small lugs either side
+    s.append('  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="1.0" fill="%s" stroke="%s" stroke-width="3.0"/>' % (cx - 2.2, cy - r - 6.4, 4.4, 5.4, INK, INK))
+    s.append('  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="1.4" fill="%s" stroke="%s" stroke-width="3.0"/>' % (cx - 4.2, cy - r - 9.2, 8.4, 3.6, INK, INK))
+    s.append('  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="1.0" fill="url(#gold)"/>' % (cx - 2.2, cy - r - 6.4, 4.4, 5.4))
+    s.append('  <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="1.4" fill="url(#gold)"/>' % (cx - 4.2, cy - r - 9.2, 8.4, 3.6))
+    for side in (-1, 1):
+        a = math.radians(-90 + side * 42)
+        lx, ly = cx + math.cos(a) * (r + 1.6), cy + math.sin(a) * (r + 1.6)
+        s.append('  <circle cx="%.2f" cy="%.2f" r="2.3" fill="%s"/>' % (lx, ly, INK))
+        s.append('  <circle cx="%.2f" cy="%.2f" r="1.5" fill="url(#gold)"/>' % (lx, ly))
+    # case: ink rim, gold ring, enamel face
+    s.append('  <circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s"/>' % (cx, cy, r + 1.7, INK))
+    s.append('  <circle cx="%.2f" cy="%.2f" r="%.2f" fill="url(#gold)"/>' % (cx, cy, r))
+    s.append('  <circle cx="%.2f" cy="%.2f" r="%.2f" fill="url(#dial)"/>' % (cx, cy, r - 2.4))
+    s.append('  <path d="M%.2f,%.2f A%.2f,%.2f 0 0 1 %.2f,%.2f" fill="none" stroke="#fff3c4" stroke-width="0.8" stroke-opacity="0.7"/>' % (cx - r * 0.8, cy - r * 0.45, r - 0.6, r - 0.6, cx + r * 0.1, cy - r + 0.7))
+    # the wake: a quarter-turn wedge of light trailing the hand, fading back
+    ang = -90.0 + 360.0 * frame / n
+    rr = r - 3.4
+    steps = 6
+    for k in range(steps):
+        a0 = math.radians(ang - 90.0 * (k + 1) / steps)
+        a1 = math.radians(ang - 90.0 * k / steps)
+        p0 = (cx + math.cos(a0) * rr, cy + math.sin(a0) * rr)
+        p1 = (cx + math.cos(a1) * rr, cy + math.sin(a1) * rr)
+        s.append('  <path d="M%.2f,%.2f L%.2f,%.2f A%.2f,%.2f 0 0 1 %.2f,%.2f Z" fill="#ffd77a" fill-opacity="%.2f"/>' % (cx, cy, p0[0], p0[1], rr, rr, p1[0], p1[1], 0.42 * (1.0 - k / steps)))
+    # ticks: four bold at the quarters, eight fine
+    for i in range(12):
+        a = math.radians(i * 30)
+        bold = i % 3 == 0
+        r0 = r - (6.2 if bold else 4.9)
+        r1 = r - 3.4
+        s.append('  <path d="M%.2f,%.2f L%.2f,%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round" stroke-opacity="%.2f"/>' % (cx + math.cos(a) * r0, cy + math.sin(a) * r0, cx + math.cos(a) * r1, cy + math.sin(a) * r1, "#f2cf7a", 1.4 if bold else 0.8, 1.0 if bold else 0.7))
+    # the hand, with an ink outline, and its sapphire pin
+    a = math.radians(ang)
+    hx, hy = cx + math.cos(a) * (r - 3.6), cy + math.sin(a) * (r - 3.6)
+    tx, ty = cx - math.cos(a) * 2.6, cy - math.sin(a) * 2.6
+    s.append('  <path d="M%.2f,%.2f L%.2f,%.2f" stroke="%s" stroke-width="3.6" stroke-linecap="round"/>' % (tx, ty, hx, hy, INK))
+    s.append('  <path d="M%.2f,%.2f L%.2f,%.2f" stroke="#fff3c4" stroke-width="1.7" stroke-linecap="round"/>' % (tx, ty, hx, hy))
+    s.append(bezel_gem(cx, cy, 2.1, "sapphire"))
+    return "\n".join(s)
+
+
+DIAL = """    <radialGradient id="dial" cx="0.42" cy="0.36" r="0.75">
+      <stop offset="0" stop-color="#3a2a1c"/>
+      <stop offset="0.7" stop-color="#1c130c"/>
+      <stop offset="1" stop-color="#0c0806"/>
+    </radialGradient>
+"""
+for i in range(WAIT_FRAMES):
+    write("wait_%d" % i, "(3,3) at the tip", "The gilded arrow with a gold stopwatch, its hand sweeping: the opponent is\n       choosing (frame %d of %d)." % (i + 1, WAIT_FRAMES),
+          arrow(gem=False) + "\n" + stopwatch(44.0, 46.0, 12.6, i, WAIT_FRAMES), DIAL)
+
 write("pointer", "(23,3) at the fingertip", "A gilded gauntlet pointing: articulated finger plates, curled\n       knuckle plates, a riveted back and a flared cuff with a sapphire.", pointer(), PTR)
 print("ok")

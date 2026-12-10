@@ -22,7 +22,8 @@ const BASES_2026_11_18 := [209, 204, 205, 206, 208]
 ## 2026-11-24 (owner): Shameful Regret (232) is the transformation-only form of Obsessive Gratification (229).
 const TRANSFORMED_2026_11_24 := [232]
 const TRANSFORMED_2026_12_07 := [15]   # Alasdair the Invoker (from Alasdair the Inventor, 40)
-## 2026-12-09 (b): the Domain Tesseract versions (from Domain Tesseract - Type 236 / Race 244).
+## 2026-12-09 (b): the Domain Tesseract versions (from Domain Tesseract - Type 236 / Race 244). 10 Dec 2026 (b): deleted
+## from the card database (CardDB.RETIRED), so none is a card at all now.
 const TRANSFORMED_2026_12_09 := [237, 238, 239, 240, 241, 242, 243, 245, 246, 247, 248, 249, 250]
 
 
@@ -33,9 +34,10 @@ func test_only_the_transformed_forms_are_not_collectible() -> void:
 	assert_bool(CardDB.is_collectible(-5)).is_false()
 	var ids := CardDB.collectible().map(func(d): return int(d["id"]))
 	assert_int(ids.size()).is_equal(CardDB.all().size() - 2 - TRANSFORMED_2026_11_10.size() - TRANSFORMED_2026_11_17.size()
-		- TRANSFORMED_2026_11_18.size() - TRANSFORMED_2026_11_24.size() - TRANSFORMED_2026_12_07.size()
-		- TRANSFORMED_2026_12_09.size())
+		- TRANSFORMED_2026_11_18.size() - TRANSFORMED_2026_11_24.size() - TRANSFORMED_2026_12_07.size())
 	assert_array(ids).not_contains(TRANSFORMED_2026_12_09)
+	for id in TRANSFORMED_2026_12_09:
+		assert_bool(CardDB.has(id)).is_false()
 	assert_array(ids).contains([236, 244])
 	assert_array(ids).not_contains([LARVA, SIPHONOPHORE])
 	assert_array(ids).not_contains(TRANSFORMED_2026_11_10)

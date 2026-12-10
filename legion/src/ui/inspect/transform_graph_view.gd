@@ -5,7 +5,10 @@ extends Control
 ## name, the round close button) holding a dark well with every form of the card's chain as a real card face,
 ## joined by curved pink arrows, each with a pill naming its trigger (TransformGraph). A THIS CARD pin sits
 ## over the card the details were opened for; hovering a card turns it to its rules (CardWidget's hover
-## flip) inside a gold hover ring. Dragging pans and the wheel zooms the graph (arrow keys and +/- too).
+## flip) inside a gold hover ring. Dragging pans and the wheel zooms the graph (arrow keys and +/- too), in until
+## one card fills the well (owner, 10 Dec 2026 (b)). A left or right click on a card (a press and release that did
+## not drag) opens that card's details: `card_chosen` is emitted and the graph closes over the Card Details modal,
+## which then shows that card (owner, 10 Dec 2026 (b)).
 ## Close with the button, Esc, or a click outside the panel. Display only: reads CardDB, never game state.
 ##
 ## Show, don't tell (CLAUDE.md): the design's caption ("Drag to pan, scroll to zoom...") and its "· 3 FORMS"
@@ -15,6 +18,8 @@ extends Control
 
 ## Emitted once when the screen closes.
 signal closed
+## Emitted when a card of the graph is clicked (left or right), just before the screen closes: its card id.
+signal card_chosen(id: int)
 
 ## The modal (the design's 1520 x 880 panel on the 1600 x 1000 frame).
 const MODAL_SIZE := Vector2(1520, 880)
@@ -35,12 +40,17 @@ const HOVER_GLOW_SIZE := Vector2(380, 440)
 ## The THIS CARD pin: size and gap above its card.
 const TAG_SIZE := Vector2(100, 24)
 const TAG_GAP := 12.0
-## Zoom limits, the wheel's step, the keyboard pan step and the margin kept round the graph when fitted.
+## Zoom limits, the wheel's step, the keyboard pan step and the margin kept round the graph when fitted. Owner, 10 Dec
+## 2026 (b): zooming in goes on until one card fills the well (max_zoom: the zoom where a card exactly fits), never stopping
+## short of ZOOM_MAX (1.75, the old limit, which stopped with a card at about half the well's height).
 const ZOOM_MIN := 0.5
 const ZOOM_MAX := 1.75
+const FILL_K := 1.0
 const ZOOM_STEP := 1.12
 const KEY_PAN := 48.0
 const FIT_MARGIN := 40.0
+## How far (px) the pointer may travel between a card's press and release for it to count as a click, not a pan.
+const CLICK_SLOP := 6.0
 ## Points an arrow is drawn with.
 const CURVE_SAMPLES := 48
 ## A hub graph: where along each spoke its label sits (0 hub .. 1 version), and the extra gap above the hub before
@@ -65,6 +75,13 @@ var hover_id: int = -1
 var _modal: GiltModal
 var _canvas: Control
 var _world: Control
+## The arrows, card shadows and hover ring, under the cards. A Node2D, not the world Control itself: a Control is
+## culled by its own rect (the world's is empty at its top-left), so zoomed in with the graph's origin off the well
+## every arrow vanished though it crossed the view (owner, 10 Dec 2026 (b)). A Node2D is culled by what it draws.
+var _edges: Node2D
+## The card a left press landed on (-1: none) and how far the pointer has travelled since (a click or a pan).
+var _press_id: int = -1
+var _press_travel: float = 0.0
 var _closing := false
 var _dragging := false
 ## The player panned or zoomed: a resize no longer refits the graph.
@@ -106,6 +123,11 @@ func canvas() -> Control:
 ## The pan / zoom layer holding the cards, arrows and pills (its position is the pan, its scale the zoom).
 func world() -> Control:
 	return _world
+
+
+## The layer the arrows are drawn on (first child of the world, under the cards).
+func edge_layer() -> Node2D:
+	return _edges
 
 
 ## The zoom (1 = the design's size).
@@ -170,8 +192,11 @@ func _build(g: TransformGraph) -> void:
 	_world = Control.new()
 	_world.name = "Graph"
 	_world.mouse_filter = Control.MOUSE_FILTER_PASS
-	_world.draw.connect(_draw_world)
 	_canvas.add_child(_world)
+	_edges = Node2D.new()
+	_edges.name = "Edges"
+	_edges.draw.connect(_draw_world)
+	_world.add_child(_edges)
 	positions = g.layout()
 	for id in g.nodes:
 		_add_card(int(id))
@@ -227,16 +252,23 @@ func _add_card(id: int) -> void:
 	w.setup(face, "big")
 	w.flip_on_hover = true
 	w.mouse_filter = Control.MOUSE_FILTER_PASS
-	w.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	w.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND   # a click opens its details
 	w.mouse_entered.connect(func(): _set_hover(id))
 	w.mouse_exited.connect(func():
 		if hover_id == id:
 			_set_hover(-1))
-	# A drag that starts on a card pans too (the card takes the press; the motion reaches the canvas).
+	# A drag that starts on a card pans too (the card takes the press; the motion and the release reach the canvas,
+	# which tells a click from a pan). A right press opens the card at once.
 	w.gui_input.connect(func(ev: InputEvent) -> void:
 		var mb := ev as InputEventMouseButton
-		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			_begin_drag())
+		if mb == null or not mb.pressed:
+			return
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_begin_drag()
+			_press_id = id
+			_press_travel = 0.0
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			choose(id))
 	_world.add_child(w)
 	GameUi.resize_card(w, graph.card)
 	w.position = positions[id]
@@ -300,10 +332,22 @@ func fit() -> void:
 	_world.position = ((_canvas.size - b.size * k) / 2.0 - b.position * k).round()
 
 
-## Zooms by `factor` about canvas point `at` (clamped to ZOOM_MIN..ZOOM_MAX).
+## The zoom at which one card exactly fits the well (its height, or its width in a narrow well); 0 before layout.
+func fill_zoom() -> float:
+	if _canvas == null or _canvas.size.x <= 0.0 or graph.card.x <= 0.0:
+		return 0.0
+	return minf(_canvas.size.x / graph.card.x, _canvas.size.y / graph.card.y)
+
+
+## The deepest zoom: a card filling the well (times FILL_K), at least ZOOM_MAX.
+func max_zoom() -> float:
+	return maxf(ZOOM_MAX, fill_zoom() * FILL_K)
+
+
+## Zooms by `factor` about canvas point `at` (clamped to ZOOM_MIN..max_zoom()).
 func zoom_at(at: Vector2, factor: float) -> void:
 	var k0 := _world.scale.x
-	var k1 := clampf(k0 * factor, ZOOM_MIN, ZOOM_MAX)
+	var k1 := clampf(k0 * factor, ZOOM_MIN, max_zoom())
 	if is_equal_approx(k0, k1):
 		return
 	var g := (at - _world.position) / k0
@@ -316,6 +360,16 @@ func zoom_at(at: Vector2, factor: float) -> void:
 func pan(d: Vector2) -> void:
 	_world.position += d
 	_moved = true
+
+
+## Opens card `id`'s details: emits card_chosen and closes the graph (once; nothing while closing).
+func choose(id: int) -> void:
+	if _closing or not cards.has(id):
+		return
+	_press_id = -1
+	Sfx.play("select")
+	card_chosen.emit(id)
+	close()
 
 
 func _on_canvas_resized() -> void:
@@ -333,10 +387,15 @@ func _on_canvas_input(ev: InputEvent) -> void:
 	if mb != null:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
+				_press_id = -1   # a press on the well itself (a card's press never reaches here)
 				_begin_drag()
 			else:
 				_dragging = false
 				_canvas.mouse_default_cursor_shape = Control.CURSOR_ARROW
+				var id := _press_id
+				_press_id = -1
+				if id != -1 and _press_travel <= CLICK_SLOP:
+					choose(id)
 			_canvas.accept_event()
 		elif mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var f := ZOOM_STEP if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP
@@ -346,7 +405,9 @@ func _on_canvas_input(ev: InputEvent) -> void:
 	var mm := ev as InputEventMouseMotion
 	if mm != null and _dragging:
 		if mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			pan(mm.relative)
+			_press_travel += mm.relative.length()
+			if _press_id == -1 or _press_travel > CLICK_SLOP:
+				pan(mm.relative)
 		else:
 			_dragging = false
 			_canvas.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -375,7 +436,7 @@ func _set_hover(id: int) -> void:
 	if id == hover_id:
 		return
 	hover_id = id
-	_world.queue_redraw()
+	_edges.queue_redraw()
 
 
 func _appear() -> void:
@@ -435,17 +496,17 @@ func _draw_world() -> void:
 	var rad := GiltCardFace.radius_for(graph.card.x)
 	if hover_id != -1 and positions.has(hover_id):
 		var c := Rect2(positions[hover_id], graph.card).get_center()
-		_world.draw_texture_rect(_glow_tex, Rect2(c - HOVER_GLOW_SIZE / 2.0, HOVER_GLOW_SIZE), false)
+		_edges.draw_texture_rect(_glow_tex, Rect2(c - HOVER_GLOW_SIZE / 2.0, HOVER_GLOW_SIZE), false)
 	for id in positions:
-		GiltDraw.shadow(_world, Rect2(positions[id], graph.card), Color(0, 0, 0, 0.7), 26.0, 12.0, rad)
+		GiltDraw.shadow(_edges, Rect2(positions[id], graph.card), Color(0, 0, 0, 0.7), 26.0, 12.0, rad)
 	for i in graph.edges.size():
 		var e: Dictionary = graph.edges[i]
 		var hot := hover_id != -1 and (int(e["from"]) == hover_id or int(e["to"]) == hover_id)
 		_draw_edge(edge_curve(i), hot, bool(e.get("both", false)))
 	if hover_id != -1 and positions.has(hover_id):
 		var rr := Rect2(positions[hover_id], graph.card).grow(RING_GROW)
-		GiltDraw.shadow(_world, rr, RING_GLOW, 18.0, 0.0, 14.0)
-		GiltDraw.box(_world, rr, Color.TRANSPARENT, RING_COLOR, 14.0, 2.0)
+		GiltDraw.shadow(_edges, rr, RING_GLOW, 18.0, 0.0, 14.0)
+		GiltDraw.box(_edges, rr, Color.TRANSPARENT, RING_COLOR, 14.0, 2.0)
 
 
 ## One arrow: the curve stopped short of its head, then the head (with a soft pink glow); `hot` adds a wider
@@ -470,18 +531,18 @@ func _draw_edge(q: PackedVector2Array, hot: bool, both: bool = false) -> void:
 		var t0 := q[0]
 		var b0 := t0 - back_dir * head
 		var s0 := Vector2(-back_dir.y, back_dir.x) * head * 0.5
-		_world.draw_colored_polygon(PackedVector2Array([t0, b0 + s0, b0 - s0]), EDGE_COLOR)
+		_edges.draw_colored_polygon(PackedVector2Array([t0, b0 + s0, b0 - s0]), EDGE_COLOR)
 	if hot:
-		_world.draw_polyline(cut, Color(EDGE_COLOR, 0.14), 8.0, true)
-		_world.draw_polyline(cut, Color(EDGE_COLOR, 0.3), 4.5, true)
+		_edges.draw_polyline(cut, Color(EDGE_COLOR, 0.14), 8.0, true)
+		_edges.draw_polyline(cut, Color(EDGE_COLOR, 0.3), 4.5, true)
 	else:
-		_world.draw_polyline(cut, Color(EDGE_COLOR, 0.12), 5.0, true)
-	_world.draw_polyline(cut, EDGE_COLOR, EDGE_W, true)
+		_edges.draw_polyline(cut, Color(EDGE_COLOR, 0.12), 5.0, true)
+	_edges.draw_polyline(cut, EDGE_COLOR, EDGE_W, true)
 	var side := Vector2(-dir.y, dir.x) * head * 0.5
 	var tri := PackedVector2Array([tip, base + side, base - side])
 	var glow := PackedVector2Array([tip + dir * 2.0, base + side * 1.35 - dir * 1.5, base - side * 1.35 - dir * 1.5])
-	_world.draw_colored_polygon(glow, Color(EDGE_COLOR, 0.3))
-	_world.draw_colored_polygon(tri, EDGE_COLOR)
+	_edges.draw_colored_polygon(glow, Color(EDGE_COLOR, 0.3))
+	_edges.draw_colored_polygon(tri, EDGE_COLOR)
 
 
 ## The trigger pill on an arrow (the design's Condition Pill): a dark rounded pill with a thin pink line, the

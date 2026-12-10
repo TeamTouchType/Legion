@@ -583,7 +583,7 @@ static func _best_card(rated: Array) -> Dictionary:
 
 ## Card name; names shared by several cards (Basic Mage of each Type) carry their Type.
 static func _name(id: String) -> String:
-	var i := int(id)
+	var i := CardDB.current_id(int(id))   # a deleted card (2026-12-10 b) is named as its replacement
 	if not CardDB.has(i):
 		return "Card %s" % id
 	var d: Dictionary = CardDB.get_def(i)

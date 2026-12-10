@@ -16,6 +16,8 @@ extends Control
 ##
 ## Owner, 10 Dec 2026 (each lobby player picks their own deck or draft): `deck_art` ("stack" a deck, "draft" a
 ## draft, "" none) draws that choice's picture (the Decks tiles' illustration, small) before the ready badge.
+## Owner, 10 Dec 2026, batch b (#18: nothing preselected): "pending" draws an empty dashed card slot with a question
+## mark instead, for a seated player who has not chosen yet.
 
 ## Emitted when a clickable seat is clicked (or activated from the keyboard).
 signal pressed
@@ -46,7 +48,7 @@ var ready_mark := false:
 	set(v):
 		ready_mark = v
 		queue_redraw()
-## The seat's deck choice picture: "stack" (a deck), "draft" or "" (none shown).
+## The seat's deck choice picture: "stack" (a deck), "draft", "pending" (not chosen yet) or "" (none shown).
 var deck_art := "":
 	set(v):
 		deck_art = v
@@ -161,12 +163,15 @@ func _draw() -> void:
 		var aw := 220.0 * DECK_ART_SCALE
 		var ah := 118.0 * DECK_ART_SCALE
 		var o := Vector2(size.x - right - aw, (size.y - ah) / 2.0).round()
-		draw_set_transform(o, 0.0, Vector2(DECK_ART_SCALE, DECK_ART_SCALE))
-		if deck_art == "draft":
-			DeckModePicker.draw_draft(self, Vector2.ZERO)
+		if deck_art == "pending":
+			_pending_slot(Rect2(o, Vector2(aw, ah)))
 		else:
-			DeckModePicker.draw_stack(self, Vector2.ZERO)
-		draw_set_transform(Vector2.ZERO)
+			draw_set_transform(o, 0.0, Vector2(DECK_ART_SCALE, DECK_ART_SCALE))
+			if deck_art == "draft":
+				DeckModePicker.draw_draft(self, Vector2.ZERO)
+			else:
+				DeckModePicker.draw_stack(self, Vector2.ZERO)
+			draw_set_transform(Vector2.ZERO)
 		right += aw + DECK_ART_GAP
 	var hf := Gilt.heading_font(1.0)
 	var lf := Gilt.label_font(1.0)
@@ -193,6 +198,18 @@ func _ready_badge(c: Vector2) -> void:
 	var ic := Gilt.icon("check")
 	if ic != null:
 		draw_texture_rect(ic, Rect2(c - Vector2(7, 7), Vector2(14, 14)), false, Gilt.GOOD)
+
+
+## The not-chosen deck picture in `area` (the deck art's footprint): one card's dashed slot, centred, with the
+## question-mark icon in dim gold.
+func _pending_slot(area: Rect2) -> void:
+	var cs := Vector2(24, 34)
+	var r := Rect2((area.get_center() - cs / 2.0).round(), cs)
+	GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.6), Color.TRANSPARENT, 3.0)
+	_dashed(r.grow(-0.5), Color(Gilt.GOLD, 0.45))
+	var ic := Gilt.icon("circle-help")
+	if ic != null:
+		draw_texture_rect(ic, Rect2(r.get_center() - Vector2(7, 7), Vector2(14, 14)), false, Color(Gilt.GOLD, 0.7))
 
 
 ## The hover's gold wash, fading to the right (the lit segment's linear-gradient).

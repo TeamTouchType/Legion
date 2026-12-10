@@ -3,7 +3,8 @@ extends RefCounted
 ## The player's cosmetic choices (owner feedback 5 Nov, L25 / L28 / L31): the table the game is
 ## played on and the card back. Chosen in Options > Customisation; the table is read when a game screen
 ## builds its board (it cannot be changed during a game). Presentation only: nothing here reaches
-## the rules engine, the network or telemetry.
+## the rules engine or telemetry; online, the choice (local_cosmetics) is sent to the host so the opponent's board
+## shows this table on its top half (owner, 10 Dec 2026 b, #33).
 ##
 ## Saved in the [customise] section of user://ui_settings.cfg (the file UIStyle and Telemetry also
 ## write; each keeps the other sections). Automated runs (GdUnit, `-s` scripts, `--*-shots`
@@ -37,8 +38,9 @@ const TABLES := [
 const DEFAULT_TABLE := "ruins"
 ## The card backs, in picker order (L31); `short` is the name under the picker tile. How each one
 ## is drawn (palette, painted centre) lives in CardBack.STYLES under the same id. A local display
-## choice: it dresses every face-down card on this screen (both players'), is never sent over the
-## network and never reveals anything.
+## choice dresses this player's own face-down cards; owner, 10 Dec 2026 b (#33): the opponent's cards show the
+## opponent's back (local_cosmetics is sent in an online series; a bot has its deck's, DeckCosmetics). A back
+## never reveals anything.
 const CARD_BACKS := [
 	{"id": "violet", "name": "Violet Sigil", "short": "Violet", "blurb": "The house back: a gold sigil on deep violet"},
 	{"id": "wyrm", "name": "Crimson Wyrm", "short": "Wyrm", "blurb": "A coiled dragon crest on oxblood lacquer"},
@@ -200,6 +202,21 @@ static func refresh_card_backs() -> void:
 			(n as CardWidget).request_face()
 		elif n is PileStack:
 			(n as PileStack).queue_redraw()
+
+
+## Owner, 10 Dec 2026 b (#33): this player's choice as a seat's cosmetics, {"table", "back"} (Series.seat_cosmetics):
+## sent to the host in an online series so the opponent sees this table on their top half and this back on these
+## cards.
+static func local_cosmetics() -> Dictionary:
+	return {"table": table_id(), "back": card_back_id()}
+
+
+## `c` (a seat's {"table", "back"} from the network or a save) with only ids this version knows, {} otherwise.
+static func valid_cosmetics(c) -> Dictionary:
+	var s := DeckCosmetics.sanitize(c)
+	if s.is_empty() or not has_table(String(s["table"])) or not has_card_back(String(s["back"])):
+		return {}
+	return s
 
 
 ## The entry of CARD_BACKS for `id` (the chosen back when `id` is ""; the default for an unknown id).

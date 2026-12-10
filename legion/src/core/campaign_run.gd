@@ -102,6 +102,7 @@ func _store_banked() -> void:
 static func abandon_saved() -> int:
 	var run := load_saved()
 	var n := run.bank_gems() if run != null else 0
+	RunHistory.record_campaign(run, "abandoned")   # the game history (owner, 10 Dec 2026 b, #13)
 	delete_save()
 	return n
 ## The map (CampaignMap.generate) and the room the player stands on (-1: before the first floor).
@@ -115,6 +116,16 @@ var just_done: int = -1
 var current: int = -1
 ## The campaign settings (data/mode_config.json "campaign").
 var cfg: Dictionary = {}
+## Game history (owner, 10 Dec 2026 b, #13; RunHistory): when the run began (Unix seconds; 0 for a run saved before
+## it) and the seconds played in earlier sessions (saved); `_clock_ms` is when this session's share began.
+var started_at: int = 0
+var play_secs: int = 0
+var _clock_ms: int = Time.get_ticks_msec()
+
+
+## Seconds the run has been played: the earlier sessions' and this one's so far.
+func played_secs() -> int:
+	return play_secs + maxi(0, Time.get_ticks_msec() - _clock_ms) / 1000
 
 
 ## A new run from seed code `code` (a random one when empty or unreadable).
@@ -128,6 +139,7 @@ static func create(code: String = "") -> CampaignRun:
 	run.max_hp = int(run.cfg.get("max_hp", 60))
 	run.hp = run.max_hp
 	run.gold = int(run.cfg.get("start_gold", 0))
+	run.started_at = int(Time.get_unix_time_from_system())
 	CardDB.ensure_loaded()
 	run.map = CampaignMap.generate(run.derive("map"), run.cfg.get("map", {}), Series.load_starters(),
 		CampaignDecks.load_all(decks_path))
@@ -290,7 +302,15 @@ func series_config(kind: String, room_id: int = -1) -> Dictionary:
 			c["decks"] = [deck.duplicate(), []]
 			c["upgrades"] = [upgrades.duplicate(true), []]
 			c["rewards"] = (cfg.get("rest_rewards", ["duplicate", "upgrade", "heal"]) as Array).duplicate()
-			c["heal"] = int(round(float(max_hp) * float(cfg.get("heal_share", 0.5))))
+			# The rest site (owner, 10 Dec 2026 b, #10; design rest.png): Heal restores "rest_heal" HP (never past the max),
+			# Duplicate and Upgrade copy or upgrade a card of the deck; each costs its "rest_costs" gold and is taken once
+			# per visit ("once_each").
+			var costs: Dictionary = (cfg.get("reward_costs", {}) as Dictionary).duplicate()
+			costs.merge(cfg.get("rest_costs", {}) as Dictionary, true)
+			costs.erase("_note")
+			base["reward_costs"] = costs
+			c["heal"] = int(cfg.get("rest_heal", 20))
+			c["once_each"] = true
 			c["room_kind"] = "rest"
 			if room_id >= 0:
 				c["floor"] = int(room(room_id)["tier"]) + 1
@@ -410,7 +430,8 @@ func _arrive(id: int) -> void:
 func to_save() -> Dictionary:
 	return {"version": SAVE_VERSION, "seed_code": seed_code, "state": state, "deck": deck, "upgrades": upgrades, "hp": hp,
 		"max_hp": max_hp, "gold": gold, "gems": gems, "gems_banked": gems_banked, "map": map, "position": position, "visited": visited, "just_done": just_done,
-		"current": current, "saved_at": Time.get_datetime_string_from_system()}
+		"current": current, "saved_at": Time.get_datetime_string_from_system(), "started_at": started_at,
+		"play_secs": played_secs()}
 
 
 ## A run from save `d`, or null when it is not one this version can read.
@@ -424,8 +445,8 @@ static func from_save(d) -> CampaignRun:
 	run.state = String(d.get("state", "map"))
 	run.deck = (d.get("deck", []) as Array).map(func(i): return int(i))
 	run.upgrades = d.get("upgrades", [])
-	run.hp = int(d.get("hp", 60))
 	run.max_hp = int(d.get("max_hp", 60))
+	run.hp = clampi(int(d.get("hp", 60)), 0, run.max_hp)   # #12 (owner, 10 Dec 2026 b): never above the max
 	run.gold = int(d.get("gold", 0))
 	run.gems = maxi(0, int(d.get("gems", 0)))       # version 1: no gems yet
 	run.gems_banked = clampi(int(d.get("gems_banked", 0)), 0, run.gems)   # before 10 Dec 2026: none banked mid-run
@@ -434,6 +455,8 @@ static func from_save(d) -> CampaignRun:
 	run.visited = (d.get("visited", []) as Array).map(func(i): return int(i))
 	run.just_done = int(d.get("just_done", -1))
 	run.current = -1                 # a room left unfinished is played again from the map
+	run.started_at = maxi(0, int(d.get("started_at", 0)))   # before 10 Dec 2026 (b): not kept
+	run.play_secs = maxi(0, int(d.get("play_secs", 0)))
 	return run
 
 

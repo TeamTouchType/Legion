@@ -311,12 +311,13 @@ func test_c144_stone_guardian_can_be_destroyed_by_lightning_in_battle() -> void:
 # Superseded by 9 Dec sheet: On Summon 8 Burn to your own Units only; once per turn 6 Burn to your Units to Heal 10.
 func test_c145_trigonam_burns_all_and_buys_hp() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var foe := TB.unit(m, 1, TB.WATER, 0)
 	var tg := TB.special(m, 0, 145, 0)
 	assert_int(m.status_count(foe, "burn")).is_equal(0)
 	assert_int(m.status_count(tg, "burn")).is_equal(8)
 	TB.ability(m, tg)
-	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP + 10)
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - 20 + 10)
 
 
 # 2026-11-03: the 5 Medic On Summon is gone. 2026-12-03: the search is gone too (no prompt on Summon).

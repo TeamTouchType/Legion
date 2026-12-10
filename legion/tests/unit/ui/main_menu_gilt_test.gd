@@ -80,7 +80,7 @@ func test_every_destination_is_reachable() -> void:
 	var cog := MainMenu.COG_ITEMS.map(func(it): return String(it[1]))
 	assert_array(cog).is_equal(["settings", "credits", "quit"])
 	var prof := ProfileMenu.ITEMS.map(func(it): return String(it[1]))
-	assert_array(prof).is_equal(["profile", "customisation", "stats"])
+	assert_array(prof).is_equal(["profile", "customisation", "history", "stats"])   # owner, 10 Dec 2026 (b) #13: History above Statistics
 
 
 func test_items_have_no_sub_lines() -> void:
@@ -249,13 +249,13 @@ func test_banner_lifts_and_lights_while_hot() -> void:
 # ---------------------------------------------------------------- the cog menu (owner M5)
 
 func test_cog_opens_a_dropdown_with_settings_and_credits() -> void:
-	# Owner, 9 Dec 2026, batch 4: Customisation and Statistics moved to the profile chooser; Quit is not in the
-	# top level's cog (the menu list beside it has Quit; design review m5), only in the pages' cogs.
+	# Owner, 9 Dec 2026, batch 4: Customisation and Statistics moved to the profile chooser. Owner, 10 Dec 2026
+	# (b), #37: the top level's menu has Quit too (it was left out in batch 4, design review m5).
 	var mm := _menu()
 	mm.cog.pressed.emit()
 	assert_bool(mm.cog_menu_open()).is_true()
 	var ids := mm.cog_menu.rows.map(func(r): return r.id)
-	assert_array(ids).is_equal(["settings", "credits"])
+	assert_array(ids).is_equal(["settings", "credits", "quit"])
 	# Esc closes the dropdown first; the menu stays where it was.
 	mm.step_back()
 	assert_bool(mm.cog_menu_open()).is_false()
@@ -271,7 +271,7 @@ func test_cog_items_open_their_sections_over_the_dimmed_menu() -> void:
 		assert_bool(mm.cog_menu_open()).override_failure_message(id).is_false()
 		assert_str(mm._menu_leaf).is_equal(id)
 		assert_bool(mm._scrim.visible).override_failure_message(id).is_true()
-		assert_vector(mm._menu_center.position).is_equal(MainMenu.COG_SHIFT)
+		assert_vector(mm._menu_center.position).is_equal(Vector2.ZERO)   # #21: the section centres itself (MenuLeaf.centre)
 		assert_int(mm._menu_center.get_child_count()).override_failure_message(id).is_equal(1)
 		mm.step_back()
 		assert_str(mm._menu_leaf).is_equal("")
@@ -299,10 +299,16 @@ func test_series_pickers_edit_the_session_options() -> void:
 	assert_array(length.buttons.map(func(b): return b.text)).is_equal(["1", "3", "5", "7", "9", "11"])
 	length.buttons[SessionOptions.BEST_OF_CHOICES.find(11)].pressed.emit()
 	assert_int(int(opts.series["best_of"])).is_equal(11)
-	# Custom decks / Draft only (owner: no Structure decks option), as two picture tiles.
+	# Custom decks / Draft only (owner: no Structure decks option), as two picture tiles; nothing preselected (owner,
+	# 10 Dec 2026, batch b, #18) and the bot's deck box waits for Custom decks.
 	assert_int(decks.buttons.size()).is_equal(2)
-	assert_bool(decks.buttons[0].chosen).is_true()
+	assert_int(decks.selected).is_equal(-1)
+	assert_bool(decks.buttons[0].chosen).is_false()
+	assert_bool(decks.buttons[1].chosen).is_false()
+	assert_str(String(opts.series["deck_mode"])).is_equal("")
 	var bot_deck := p.find_child("ChooseBotDeck", true, false) as Control
+	assert_bool(bot_deck.visible).is_false()
+	decks.buttons[0].pressed.emit()
 	assert_bool(bot_deck.visible).is_true()
 	decks.buttons[1].pressed.emit()
 	assert_str(String(opts.series["deck_mode"])).is_equal("draft")
@@ -323,7 +329,15 @@ func test_start_banner_emits_the_session_request() -> void:
 	var fired := [false]
 	mm.bot_requested.connect(func(): fired[0] = true)
 	var p: Control = auto_free(mm._leaf_panel("bot"))
-	(p.find_child("Start", true, false) as BaseButton).pressed.emit()
+	var start := p.find_child("Start", true, false) as GiltButton
+	# #18: disabled until a deck or draft is chosen; #28: "Start duel"
+	assert_str(start.text).is_equal("Start duel")
+	assert_bool(start.disabled).is_true()
+	start.pressed.emit()
+	assert_bool(fired[0]).is_false()
+	(p.find_child("DeckMode", true, false) as DeckModePicker).buttons[1].pressed.emit()
+	assert_bool(start.disabled).is_false()
+	start.pressed.emit()
 	assert_bool(fired[0]).is_true()
 
 
@@ -495,8 +509,8 @@ func test_guest_screen_shows_the_hosts_best_of_read_only_and_keeps_its_own_deck_
 	var dm := mm.page_view.find_child("DeckMode", true, false) as DeckModePicker
 	for t in dm.buttons:
 		assert_bool(t.disabled).is_true()   # nothing to choose for until the host's lobby arrives
-	# Act 2: the host's lobby: Best of 7, the host drafts
-	mm.set_lobby(_guest_state(true, 7, "draft", false))
+	# Act 2: the host's lobby: Best of 7, the host drafts (the guest has not chosen yet)
+	mm.set_lobby(_guest_state(true, 7, "draft", false, ""))
 	var bo := mm.page_view.find_child("SeriesLength", true, false) as GiltSegments
 	# Assert 2: Best of shown and locked (nothing takes clicks); Decks is the guest's own (owner, 10 Dec 2026):
 	# their choice, live; the host seated with the host's draft pictured; Ready up enabled
@@ -504,19 +518,20 @@ func test_guest_screen_shows_the_hosts_best_of_read_only_and_keeps_its_own_deck_
 	for i in bo.buttons.size():
 		assert_int(bo.buttons[i].mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 		assert_bool(bo.buttons[i].disabled).is_equal(i != bo.selected)
-	assert_int(dm.selected).is_equal(0)
+	assert_int(dm.selected).is_equal(-1)   # owner, 10 Dec 2026, batch b (#18): nothing preselected
 	for t in dm.buttons:
 		assert_int(t.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
 		assert_bool(t.disabled).is_false()
+		assert_bool(t.pending).is_true()
 	assert_str(host_seat.title).is_equal("Mira")
 	assert_bool(host_seat.open).is_false()
 	assert_str(host_seat.deck_art).is_equal("draft")
-	assert_bool(ready_btn.disabled).is_false()
+	assert_bool(ready_btn.disabled).is_true()   # Ready up waits for the guest's own choice
 	# Act 3: the host changes to Best of 3, Custom decks
-	mm.set_lobby(_guest_state(true, 3, "starter", false))
+	mm.set_lobby(_guest_state(true, 3, "starter", false, ""))
 	# Assert 3: Best of followed; the guest's own deck choice and options were never touched
 	assert_int(bo.selected).is_equal(SessionOptions.BEST_OF_CHOICES.find(3))
-	assert_int(dm.selected).is_equal(0)
+	assert_int(dm.selected).is_equal(-1)
 	assert_str(host_seat.deck_art).is_equal("stack")
 	assert_int(options_changed[0]).is_equal(0)
 
@@ -529,16 +544,20 @@ func test_guest_picks_their_own_deck_mode_until_ready() -> void:
 	var options_changed := [0]
 	mm.series_options_changed.connect(func(): options_changed[0] += 1)
 	mm.open_guest_lobby()
-	mm.set_lobby(_guest_state(true, 3, "starter", false))
+	mm.set_lobby(_guest_state(true, 3, "starter", false, ""))
 	var dm := mm.page_view.find_child("DeckMode", true, false) as DeckModePicker
 	var you := mm.page_view.find_child("YouSeat", true, false) as GiltSeat
-	assert_str(you.deck_art).is_equal("stack")
+	var ready_btn := mm.page_view.find_child("ReadyUp", true, false) as GiltButton
+	# Assert 0 (#18): nothing chosen: the seat shows the empty slot, Ready up waits
+	assert_str(you.deck_art).is_equal("pending")
+	assert_bool(ready_btn.disabled).is_true()
 	# Act 1: the guest picks Draft
 	dm.buttons[1].pressed.emit()
-	# Assert 1: their option (Main sends it to the host), their seat pictures it at once
+	# Assert 1: their option (Main sends it to the host), their seat pictures it at once, Ready up opens
 	assert_str(String(opts.series["deck_mode"])).is_equal("draft")
 	assert_int(options_changed[0]).is_equal(1)
 	assert_str(you.deck_art).is_equal("draft")
+	assert_bool(ready_btn.disabled).is_false()
 	# Act 2: the host's echo, then they ready up
 	mm.set_lobby(_guest_state(true, 3, "starter", false, "draft"))
 	assert_str(you.deck_art).is_equal("draft")
@@ -557,10 +576,15 @@ func test_host_lobby_seats_picture_each_players_own_deck_choice() -> void:
 	mm.pick("@host")
 	var host_seat := mm.page_view.find_child("YouSeat", true, false) as GiltSeat
 	var seat := mm.page_view.find_child("OpenSeat", true, false) as GiltSeat
-	# Assert 1: the host's own choice; the open seat none
-	assert_str(host_seat.deck_art).is_equal("stack")
+	# Assert 1: the host has not chosen yet (#18: the empty slot); the open seat none
+	assert_str(host_seat.deck_art).is_equal("pending")
 	assert_str(seat.deck_art).is_empty()
-	# Act 2: a guest who drafts joins
+	# Act 1b: a guest who has not chosen joins: their seat shows the empty slot too
+	var st := _host_state(true, false, "")
+	st["deck_modes"] = ["", ""]
+	mm.set_lobby(st)
+	assert_str(seat.deck_art).is_equal("pending")
+	# Act 2: the guest picks Draft
 	mm.set_lobby(_host_state(true, false, "draft"))
 	# Assert 2
 	assert_str(seat.deck_art).is_equal("draft")
@@ -582,6 +606,7 @@ func test_guest_ready_up_toggles_and_marks_their_seat() -> void:
 	var btn := mm.page_view.find_child("ReadyUp", true, false) as GiltButton
 	var you := mm.page_view.find_child("YouSeat", true, false) as GiltSeat
 	assert_str(btn.text).is_equal("Ready up")
+	(mm.page_view.find_child("DeckMode", true, false) as DeckModePicker).buttons[0].pressed.emit()   # #18
 	# Act 1
 	btn.pressed.emit()
 	mm.set_lobby(_guest_state(true, 3, "starter", true))   # the host's echo

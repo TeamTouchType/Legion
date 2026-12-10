@@ -232,7 +232,8 @@ func test_p16_series_page_has_a_cog_and_no_crumb_or_best_of() -> void:
 	page.set_top("Draft")
 	await await_idle_frame()
 	assert_bool(page.cog.is_visible_in_tree()).is_true()
-	assert_str(page.cog.icon_name).is_equal("settings")
+	# Owner, 10 Dec 2026, batch b #38: the menu button is a burger (it opens the in-game menu).
+	assert_str(page.cog.icon_name).is_equal("menu")
 	assert_bool(page.top_bar.back_button.is_visible_in_tree()).is_false()
 	assert_object(page.find_child("BestOf", true, false)).is_null()
 	var hit := [0]

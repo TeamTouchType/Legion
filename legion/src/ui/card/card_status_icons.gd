@@ -40,7 +40,7 @@ const KIND_RUNE := 0
 ## One source for every place a status is shown in its own colour.
 const ACCENT := {
 	"poison": Color("8fe04a"), "burn": Color("ff8a3a"), "paralyse": Color("ffe14a"), "curse": Color("c58af0"),
-	"blind": Color("b4b4cc"), "debilitate": Color("d8ccb2"), "reveal": Color("ff8ac8"), "eternal": Color("ffd86a"),
+	"blind": Color("b4b4cc"), "debilitate": Color("d8ccb2"), "eternal": Color("ffd86a"),
 	"cleanse": Color("c4e8ff"), "medic": Color("6fe89a"), "nimble": Color("6ff0e0"), "pierce": Color("dfe8f2"),
 	"infiltrate": Color("a8a8ff"), "retain": Color("ffb07a"), "rune": Color("7ab8ff"),
 }
@@ -60,10 +60,7 @@ static func entries(view: Dictionary) -> Array:
 	var runes := int(view.get("runes", 0))
 	if runes > 0:
 		out.append({"key": "rune", "n": runes, "k": KIND_RUNE, "label": label_for("rune", runes)})
-	var backrow: bool = view.get("zone", "") == "backrow"
 	for s in CardDB.STATUS_ORDER:
-		if backrow and s == "reveal":
-			continue   # a backrow card shows face up or face down by itself; no Reveal icon there
 		var n := int(view.get("statuses", {}).get(s, 0))
 		if n > 0:
 			out.append({"key": s, "n": n, "k": KIND_BUFF if CardDB.is_buff(s) else KIND_DEBUFF, "label": label_for(s, n)})

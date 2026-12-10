@@ -33,9 +33,9 @@ func test_art_is_found_by_card_id() -> void:
 
 
 ## Cards released before their art (owner, 9 Dec 2026: "Release without art" for the Domain Tesseracts; 10 Dec 2026:
-## Impale 251 and Crush 252, new on the sheet without art). Remove an id
-## once its art is imported; the test below then holds it to having art like every other card.
-const ART_PENDING := [236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252]
+## Impale 251 and Crush 252, new on the sheet without art; 10 Dec 2026 (b): the Tesseract versions 237-243 and 245-250
+## are deleted). Remove an id once its art is imported; the test below then holds it to having art like every other card.
+const ART_PENDING := [236, 244, 251, 252]
 
 
 func test_every_card_in_the_database_has_art() -> void:
@@ -76,9 +76,11 @@ func test_entries_put_runes_first_then_the_status_order_with_names() -> void:
 	assert_array(e.map(func(x): return x["k"])).is_equal([CardStatusIcons.KIND_RUNE, CardStatusIcons.KIND_BUFF, CardStatusIcons.KIND_DEBUFF])
 
 
-func test_a_backrow_card_shows_no_reveal_icon() -> void:
-	var v := {"zone": "backrow", "statuses": {"reveal": 1, "burn": 1}, "runes": 0}
-	assert_array(CardStatusIcons.entries(v).map(func(x): return x["key"])).is_equal(["burn"])
+## Owner, 10 Dec 2026 (b) #9: Reveal is no status: never an icon, on any card (an old view that still carries it).
+func test_reveal_never_shows_as_a_status_icon() -> void:
+	for zone in ["backrow", "unit"]:
+		var v := {"zone": zone, "statuses": {"reveal": 1, "burn": 1}, "runes": 0}
+		assert_array(CardStatusIcons.entries(v).map(func(x): return x["key"])).is_equal(["burn"])
 
 
 func test_every_status_has_an_icon() -> void:

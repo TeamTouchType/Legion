@@ -64,9 +64,12 @@ func test_a_light_unit_beats_a_dark_unit_by_type_advantage() -> void:
 func test_hp_changes_are_logged_as_damage_and_healing() -> void:
 	var m := TB.make()
 	m.change_hp(1, -6, "")
+	m.players[0]["hp"] = 50                                          # #12: a Heal never passes the max
 	m.change_hp(0, 4, "")
+	m.change_hp(0, 20, "")
 	assert_str(TB.log_text(m)).contains("Player 2 takes 6 Damage (HP 54).")
-	assert_str(TB.log_text(m)).contains("Player 1 heals 4 HP (HP 64).")
+	assert_str(TB.log_text(m)).contains("Player 1 heals 4 HP (HP 54).")
+	assert_str(TB.log_text(m)).contains("Player 1 heals 6 HP (HP 60).")   # only what was missing
 	assert_str(TB.log_text(m)).not_contains("loses 6 HP")
 
 
@@ -117,7 +120,7 @@ func test_c010_tag_team_w_destroyed_no_longer_destroys_spell_traps_in_its_column
 	var ttw := TB.unit(m, 0, 10, 0)
 	var own_set := TB.set_card(m, 0, SACRED_OFFERINGS, 0)
 	var foe_set := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
-	m.apply_status(foe_set, "reveal", 1)
+	m.reveal_card(foe_set)
 	var other := TB.set_card(m, 1, SACRED_OFFERINGS, 1)
 	TB.kill(m, ttw)
 	assert_str(CF.zone(m, own_set)).is_equal("backrow")
@@ -142,7 +145,7 @@ func test_c011_tag_team_j_destroyed_with_no_power_does_nothing() -> void:
 	var m := TB.make()
 	var ttj := TB.unit(m, 0, 11, 0)
 	var revealed := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
-	m.apply_status(revealed, "reveal", 1)                    # the old "destroy all Reveal" is gone
+	m.reveal_card(revealed)                    # the old "destroy all Reveal" is gone
 	TB.kill(m, ttj)
 	assert_bool(m.pending.is_empty()).is_true()
 	assert_str(CF.zone(m, revealed)).is_equal("backrow")
@@ -154,7 +157,7 @@ func test_c023_auric_can_destroy_a_revealed_spell_trap_now() -> void:
 	var m := TB.make()
 	var auric := TB.unit(m, 0, 23, 0)
 	var revealed := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
-	m.apply_status(revealed, "reveal", 1)
+	m.reveal_card(revealed)
 	TB.ability(m, auric)
 	TB.choose(m, ["Destroy a Spell or Trap"])
 	assert_array(CF.offered(m)).contains_exactly([revealed])
@@ -169,7 +172,7 @@ func test_c026_tag_team_c_destroyed_no_longer_takes_your_spell_traps() -> void:
 	var brine := TB.unit(m, 0, 26, 0)
 	var hidden := TB.set_card(m, 0, MAGIC_CYLINDER, 0)
 	var revealed := TB.set_card(m, 0, SACRED_OFFERINGS, 1)
-	m.apply_status(revealed, "reveal", 1)
+	m.reveal_card(revealed)
 	var foe := TB.set_card(m, 1, MAGIC_CYLINDER, 0)
 	TB.kill(m, brine)
 	assert_str(CF.zone(m, hidden)).is_equal("backrow")
@@ -290,12 +293,13 @@ func test_divine_serpent_without_two_adjacent_serpents_does_nothing() -> void:
 
 func test_c154_sneaky_snunday_no_longer_reverses_damage_or_healing() -> void:
 	var m := TB.make()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var brew := TB.power(m, 0, 167, 0)                       # Shaman's Snunday Brew
 	TB.cast(m, 0, 154)
 	assert_bool(m.reversal_active()).is_true()
 	TB.ability(m, brew)
 	TB.choose(m, ["Heal 4 HP"])
-	assert_int(CF.hp(m, 0)).is_equal(64)
+	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 20 + 4)
 
 
 func test_c154_sneaky_snunday_still_reverses_stat_gains() -> void:
@@ -310,6 +314,7 @@ func test_c154_sneaky_snunday_still_reverses_stat_gains() -> void:
 # @cards 154,163
 func test_plan_b_healing_is_not_reversed_by_sneaky_snunday() -> void:
 	var m := CF.p1_main()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var plan := TB.set_card(m, 0, 163, 0)
 	var mine := TB.unit(m, 0, MAGE_WATER, 1)
 	m.reversal_turn = m.turn
@@ -321,7 +326,7 @@ func test_plan_b_healing_is_not_reversed_by_sneaky_snunday() -> void:
 	assert_str(TB.pend_kind(m)).is_equal("trap_response")
 	TB.choose(m, ["Activate Plan B"])
 	TB.choose_uids(m, [mine])
-	assert_int(CF.hp(m, 0)).is_equal(60 + 10 - 4)
+	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 20 + 10 - 4)
 	assert_str(CF.zone(m, plan)).is_equal("spent")
 	assert_str(CF.zone(m, u)).is_equal("unit")
 

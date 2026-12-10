@@ -66,7 +66,7 @@ func test_b1_hot_stove_ignores_unit_abilities_and_summons() -> void:
 	TB.to_turn2(m)
 	TB.set_card(m, RESPONDER, HOT_STOVE, 0)
 	var other := TB.set_card(m, RESPONDER, 45, 1)
-	m.cards[other]["st"]["reveal"] = 1
+	m.cards[other]["revealed"] = true
 	var sw := TB.unit(m, SUMMONER, SWEEPER, 3)
 	assert_str(TB.ability(m, sw)).is_empty()
 	var seen := false

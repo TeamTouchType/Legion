@@ -22,7 +22,12 @@ func _lobby(cfg: Dictionary = LOBBY_CFG) -> void:
 		.override_failure_message("the client never received the host's lobby view").is_true()
 
 
+## The guest readies (`on`); a guest who has not chosen a deck or draft picks Custom decks first (owner, 10 Dec 2026,
+## batch b, #18: nothing is preselected and a guest readies only once chosen).
 func _ready_up(on: bool = true) -> void:
+	if on and client.my_lobby_deck_mode == "":
+		client.set_lobby_deck_mode("starter")
+		assert_bool(await _wait(func(): return host.guest_deck_mode == "starter")).is_true()
 	client.set_lobby_ready(on)
 	assert_bool(await _wait(func(): return host.guest_ready == on and bool(client.lobby_state()["guest_ready"]) == on)) \
 		.override_failure_message("the guest's ready (%s) never reached both sides" % on).is_true()
@@ -217,7 +222,46 @@ func test_a_guest_leaving_resets_the_open_seats_deck_mode() -> void:
 	assert_bool(await _wait(func(): return host.guest_deck_mode == "draft")).is_true()
 	client.close()
 	assert_bool(await _wait(func(): return host.remote_peer == 0)).is_true()
-	assert_str(host.guest_deck_mode).is_equal("starter")
+	assert_str(host.guest_deck_mode).is_equal("")   # #18: the next guest chooses afresh
+
+
+func test_no_deck_mode_is_preselected_and_both_must_choose_before_the_start() -> void:
+	# Owner, 10 Dec 2026, batch b (#18): "each player should pick their own deck method ... we should not preselect one
+	# of these options by default". Arrange: the host opens the lobby without a choice; the guest joins.
+	var cfg := LOBBY_CFG.duplicate(true)
+	cfg["deck_mode"] = ""
+	await _lobby(cfg)
+	# Assert 1: nobody has chosen, on either side
+	assert_array(host.lobby_state()["deck_modes"]).is_equal(["", ""])
+	assert_bool(await _wait(func(): return (client.lobby_state()["deck_modes"] as Array) == ["", ""])).is_true()
+	# Act 2: the guest tries to ready up before choosing: the host refuses it
+	client.set_lobby_ready(true)
+	await _wait(func(): return host.guest_ready, 20)
+	assert_bool(host.guest_ready).is_false()
+	# Act 3: the guest chooses Draft and readies; the host has still not chosen
+	client.set_lobby_deck_mode("draft")
+	assert_bool(await _wait(func(): return host.guest_deck_mode == "draft")).is_true()
+	client.set_lobby_ready(true)
+	assert_bool(await _wait(func(): return host.guest_ready)).is_true()
+	assert_bool(host.lobby_can_start()).is_false()
+	assert_str(host.start_lobby_series()).is_equal("Choose your deck first.")
+	# Act 4: the host chooses Custom decks: the start opens, the guest stays ready
+	host.set_lobby_config({"best_of": 3, "deck_mode": "starter"})
+	assert_bool(host.guest_ready).is_true()
+	assert_bool(host.lobby_can_start()).is_true()
+	assert_bool(await _wait(func(): return (client.lobby_state()["deck_modes"] as Array) == ["starter", "draft"])).is_true()
+	assert_str(host.start_lobby_series()).is_empty()
+	assert_array(host.series.cfg["deck_modes"]).is_equal(["starter", "draft"])
+
+
+func test_a_guest_who_has_not_chosen_cannot_be_started() -> void:
+	# The host chose; the guest joined but never picked (a stale ready from an older client is refused too).
+	await _lobby()
+	assert_str(host.guest_deck_mode).is_equal("")
+	host.guest_ready = true   # as if a ready got through
+	assert_bool(host.lobby_can_start()).is_false()
+	assert_str(host.start_lobby_series()).is_equal("Your guest has not chosen a deck yet.")
+	assert_bool(host.in_lobby).is_true()
 
 
 func test_the_guest_leaving_frees_the_seat_and_regates_the_start() -> void:
@@ -269,12 +313,23 @@ func test_closing_the_host_resets_presence_to_online() -> void:
 	assert_str(String(SteamBridge.presence["state"])).is_equal("online")
 
 
-func test_a_resumed_series_never_waits_in_a_lobby() -> void:
-	# A saved Steam / LAN series resumes as before even if asked to hold.
+func test_a_resumed_series_asked_to_hold_waits_in_its_own_lobby() -> void:
+	# Owner, 10 Dec 2026 (b), #53: a saved multiplayer series resumes through a lobby holding that series (it used to
+	# skip the lobby); net_resume_lobby_test covers the lobby itself.
 	var s := Series.new()
 	s.setup({"seed": 3, "best_of": 3, "deck_mode": "starter", "names": ["Host", "Guest"]})
 	assert_str(host.host_enet(port(), {"resume": s}, true)).is_empty()
+	assert_bool(host.in_lobby).is_true()
+	assert_bool(host.resume_lobby).is_true()
+	assert_object(host.series).is_same(s)
+
+
+func test_a_resumed_series_not_asked_to_hold_starts_at_once() -> void:
+	var s := Series.new()
+	s.setup({"seed": 3, "best_of": 3, "deck_mode": "starter", "names": ["Host", "Guest"]})
+	assert_str(host.host_enet(port(), {"resume": s})).is_empty()
 	assert_bool(host.in_lobby).is_false()
+	assert_bool(host.resume_lobby).is_false()
 
 
 func test_invite_goes_through_the_invite_handler_with_the_lobby() -> void:

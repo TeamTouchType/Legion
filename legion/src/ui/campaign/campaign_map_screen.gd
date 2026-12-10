@@ -13,8 +13,9 @@ extends Control
 ## (MapLayout.art_rect; owner, 9 Dec 2026, second round).
 ##
 ## Returning from a room: the room just done catches fire for a moment and is left a dark grey card (owner: "the
-## card image of room you just completed should animate set on fire for a second or two and turn dark grey"); the
-## rooms left behind are faded at once.
+## card image of room you just completed should animate set on fire for a second or two and turn dark grey"); a ? or
+## rest room flips over to its done back instead (owner, 10 Dec 2026, batch b #14). The rooms left behind and the rooms
+## no longer in reach are greyed (batch b #27); hovering a room greys every room off the routes through it (#22).
 ##
 ## The start (owner, 10 Dec 2026: "When you start a campaign you should go to the map before the draft to let you see
 ## it, then there should be an option that's first where your player starts, the first tier of enemies/room should not
@@ -64,6 +65,29 @@ const BADGE := 34.0
 const TOKEN := 84.0
 ## The card backs of the rooms with no enemy deck (owner, 9 Dec 2026, batch 4).
 const BACK_ART := {"unknown": "res://assets/art/campaign/question_back.png", "rest": "res://assets/art/campaign/rest_back.png"}
+## Their backs once done (owner, 10 Dec 2026, batch b #14: "complete" and "rest-complete"): leaving one of these rooms
+## flips its card over to this back (no burn), and a visited one shows it from then on.
+const DONE_ART := {"unknown": "res://assets/art/campaign/question_complete.png",
+	"rest": "res://assets/art/campaign/rest_complete.png"}
+## The flip (owner, 10 Dec 2026, batch b #14): seconds for the whole turn, the lift and the swell at its middle, and
+## how dark the card is when edge-on.
+const FLIP_S := 0.55
+const FLIP_LIFT := 10.0
+const FLIP_SWELL := 0.1
+const FLIP_SHADE := 0.55
+## The draft's icon (owner, 10 Dec 2026, batch b #23: "a three-card icon for both instead of the hand or the stack"):
+## the Draft node's badge, the peek's way back to the draft and the lobby's Draft option all show three cards.
+const DRAFT_ICON := "cards-fan"
+## The menu's icon on the bar (owner, 10 Dec 2026, batch b #38: a burger in place of the settings cog).
+const MENU_ICON := "menu"
+## A room greyed (owner, 10 Dec 2026, batch b #27 and #22): left behind, out of reach from where the player stands, or
+## off every route through the hovered room; its card this opaque, its threads faded (MapThreads). The fade of a
+## hover eases over FOCUS_S.
+const GREY_A := 0.38
+const FOCUS_S := 0.18
+## The boss's hover (batch b #15): its ring of fire's reach out from the card's edge and the rect's extra margin.
+const FIRE_REACH := 30.0
+const FIRE_MARGIN := 8.0
 ## The map art (its torn edges transparent) and the wooden table behind it (owner, 10 Dec 2026).
 const MAP_ART := "res://assets/art/campaign/map_parchment.webp"
 const TABLE_ART := "res://assets/art/campaign/wood_table.webp"
@@ -84,6 +108,8 @@ const HOVER_LINE := Color("fff1c8")
 ## purple (the ? card's violet); it shows on a room that can be entered too, in place of its blue glow.
 const HOVER_DANGER := Color("ff5a4a")
 const HOVER_UNKNOWN := Color("c49bff")
+## A rest's hover outline (owner, 10 Dec 2026, batch b #15): orange, the campfire's.
+const HOVER_REST := Color("ff9a3c")
 const HOVER_LIFT := 4.0
 ## The pause before the room just done starts to burn (owner, 9 Dec 2026, batch 4).
 const BURN_DELAY := 0.5
@@ -113,7 +139,7 @@ const UNKNOWN_LINE := Color("b98af0")
 const BOSS_LINE := Color("e0605a")
 ## The badge icon of each kind of room (Lucide).
 const KIND_ICON := {"combat": "swords", "elite": "skull", "unknown": "circle-help", "rest": "flame-kindling",
-	"boss": "skull-crossbones", "draft": "layers"}
+	"boss": "skull-crossbones", "draft": DRAFT_ICON}
 ## The boss's mark is bigger than the other kinds' (owner, 9 Dec 2026: "For the boss use a bigger skull and crossbones
 ## icon"; the crown also means Power and floor progress): its room badge, the icon's share of a badge (the others
 ## KIND_ICON_K), the legend's glyph inside the usual circle, the hovered preview's icon and the floor track's end mark.
@@ -169,6 +195,14 @@ var _pressing := false
 var dragged := false
 var _pan_tw: Tween
 var _burn_shader: Shader
+var _fire_shader: Shader
+## The greying of each room (id -> 0..1, -1: the start) as drawn, and where it is easing to (#22 / #27).
+var _dim: Dictionary = {}
+var _dim_to: Dictionary = {}
+## The rooms on a route through the hovered room (CampaignMap.through), empty while none is hovered.
+var _focus: Dictionary = {}
+## The room whose routes are lit (-2: none).
+var focus_id := -2
 
 
 func _init(p_run: CampaignRun) -> void:
@@ -180,6 +214,7 @@ func _init(p_run: CampaignRun) -> void:
 
 func _ready() -> void:
 	_burn_shader = load("res://src/ui/campaign/burn.gdshader")
+	_fire_shader = load("res://src/ui/campaign/canvas_campaign_fire_ring.gdshader")
 	add_child(_backdrop())
 	stage = Control.new()
 	stage.name = "Stage"
@@ -332,11 +367,12 @@ static func card_size(kind: String) -> Vector2:
 	return CARD
 
 
-## The hover outline's colour for a room of `kind` (HOVER_LINE for combats and rests).
+## The hover outline's colour for a room of `kind` (HOVER_LINE for combats; the boss's is its ring of fire).
 static func hover_line(kind: String) -> Color:
 	match kind:
 		"elite", "boss": return HOVER_DANGER
 		"unknown": return HOVER_UNKNOWN
+		"rest": return HOVER_REST
 	return HOVER_LINE
 
 
@@ -389,6 +425,9 @@ func _draft_node() -> MapRoom:
 ## of it tilts together. The card face takes the burn material (the room just done burns, then stays charred).
 func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 	var kind := String(r["kind"])
+	if kind == "boss":
+		node.add_child(_fire_ring(sz))
+		node.fire = node.get_child(node.get_child_count() - 1) as ColorRect
 	var tilt := Control.new()
 	tilt.name = "Card"
 	tilt.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -417,7 +456,9 @@ func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 		# The ? and rest rooms (owner, 9 Dec 2026, batch 4): their own card backs, the "?" and the campfire drawn in.
 		var art := TextureRect.new()
 		art.name = "Art"
-		art.texture = load(String(BACK_ART[kind]))
+		node.back_tex = load(String(BACK_ART[kind]))
+		node.done_tex = load(String(DONE_ART[kind]))
+		art.texture = node.back_tex
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		art.size = sz
@@ -454,6 +495,28 @@ func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 	tilt.add_child(b)
 
 
+## The boss's ring of fire (owner, 10 Dec 2026, batch b #15), behind its card: a ColorRect the card grown by FIRE_REACH
+## and FIRE_MARGIN, drawing canvas_campaign_fire_ring.gdshader; hidden until the boss is hovered (MapRoom._set_hover_k).
+func _fire_ring(sz: Vector2) -> ColorRect:
+	var m := FIRE_REACH + FIRE_MARGIN
+	var ring := ColorRect.new()
+	ring.name = "FireRing"
+	ring.color = Color.WHITE
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.position = Vector2(PAD, PAD) - Vector2(m, m)
+	ring.size = sz + Vector2(m, m) * 2.0
+	var mat := ShaderMaterial.new()
+	mat.shader = _fire_shader
+	mat.set_shader_parameter("rect_size", ring.size)
+	mat.set_shader_parameter("card_size", sz)
+	mat.set_shader_parameter("corner", GiltCardFace.radius_for(sz.x))
+	mat.set_shader_parameter("reach", FIRE_REACH)
+	mat.set_shader_parameter("intensity", 0.0)
+	ring.material = mat
+	ring.visible = false
+	return ring
+
+
 # ---------------------------------------------------------------- the HUD
 
 func _hud() -> void:
@@ -472,40 +535,39 @@ func _hud() -> void:
 	bar.right_box.add_theme_constant_override("separation", SeriesPage.TOOL_GAP)
 	stage.add_child(bar)
 	top_bar = bar
-	var track := FloorTrack.new(run.floors(), run.floor_no())
-	track.name = "FloorTrack"
-	track.custom_minimum_size = FloorTrack.min_size(run.floors())
-	bar.left_box.add_child(track)
+	bar.left_box.add_child(FloorTrack.make(run.floors(), run.floor_no()))
 	var right := bar.right_box
 	right.name = "RunStats"
+	right.add_child(BarStat.new("heart", str(peek_hp if peek and peek_hp >= 0 else run.hp), "HP", Color("e0605a"), "Health"))
+	right.add_child(BarStat.new("coins", GemBank.text(peek_gold if peek and peek_gold >= 0 else run.gold), "Gold", Gilt.GOLD_L,
+		"Gold"))
 	if peek:
-		# Peek: the way back (an icon, owner 10 Dec 2026) left of the HP and gold.
+		# Peek: the way back (an icon, owner 10 Dec 2026), between the gold and the deck (owner, 10 Dec 2026, batch b
+		# #11: "third one in from the left, like the map icon is on the draft/reward screen", where the map sits just
+		# before the deck). The draft's is the three cards (batch b #23).
 		var draft := peek_back == "draft"
-		var back := GiltIconButton.new("hand" if draft else "gift", SeriesPage.COG_PX)
+		var back := GiltIconButton.new(DRAFT_ICON if draft else "gift", SeriesPage.COG_PX)
 		back.name = "RewardsButton"
 		back.tooltip_text = "Draft" if draft else "Rewards"
 		back.color = Gilt.GOLD_L
 		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		back.pressed.connect(func(): peek_closed.emit())
 		right.add_child(back)
-	right.add_child(BarStat.new("heart", str(peek_hp if peek and peek_hp >= 0 else run.hp), "HP", Color("e0605a")))
-	right.add_child(BarStat.new("coins", GemBank.text(peek_gold if peek and peek_gold >= 0 else run.gold), "Gold", Gilt.GOLD_L))
 	# The deck (owner, 10 Dec 2026: "move the view deck button to always be up there like appendix"): shown in peek too
-	# (the room's live deck); before the opening draft there is none yet, so it is dimmed.
+	# (the room's live deck). Before the opening draft it opens an empty deck (owner, 10 Dec 2026, batch b #26: "show
+	# the deck icon even when empty before drafting, bringing up an empty modal").
 	var deck_btn := GiltIconButton.new("layers", SeriesPage.COG_PX)
 	deck_btn.name = "DeckButton"
 	deck_btn.tooltip_text = "Deck"
 	deck_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	deck_btn.disabled = run.deck.is_empty()
-	if deck_btn.disabled:
-		deck_btn.modulate.a = 0.35
-		deck_btn.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	deck_btn.pressed.connect(show_deck)
 	right.add_child(deck_btn)
-	# The main menu's cog (owner, 9 Dec 2026), opening this map's own menu; in peek (owner, 10 Dec 2026: "we should
-	# still have the settings button top right") it opens Settings, as the post-game screen's cog.
+	# The map's menu (owner, 9 Dec 2026), its icon a burger (owner, 10 Dec 2026, batch b #38); in peek (owner, 10 Dec
+	# 2026: "we should still have the settings button top right") it opens Settings, as the post-game screen's cog.
 	var cog := MenuCog.new()
 	cog.name = "MenuButton"
+	cog.icon_name = MENU_ICON
+	cog.tooltip_text = "Settings" if peek else "Menu"
 	menu_cog = cog
 	if peek:
 		cog.handler = func(): cog.open_section("settings")
@@ -571,11 +633,11 @@ func _open_menu(from: Control) -> GiltDropdown:
 
 
 ## The map menu's rows for a run of seed code `code` (GiltDropdown items): the seed (a line), Settings, Main menu, Quit
-## and Abandon campaign (red); the icons of the cog's Settings and the in-game menu's Return to menu, Quit to desktop
+## to desktop (owner, 10 Dec 2026, batch b #32) and Abandon campaign (red); the icons of the cog's Settings and the in-game menu's Return to menu, Quit to desktop
 ## and Abandon campaign.
 static func menu_items(code: String) -> Array:
 	return [[CampaignRun.pretty_code(code), "seed", "shuffle", "plain", "Seed"], ["Settings", "settings", "settings"],
-		["Main menu", "leave", "log-out"], ["Quit", "quit", "x"], ["Abandon campaign", "abandon", "flag", "danger"]]
+		["Main menu", "leave", "log-out"], ["Quit to desktop", "quit", "x"], ["Abandon campaign", "abandon", "flag", "danger"]]
 
 
 ## Opens the Settings section over the map (MenuCog.open_section: the main menu cog's Settings, centred over the dimmed
@@ -592,11 +654,34 @@ func open_settings() -> MenuCog.SectionHost:
 const DECK_MODAL := Vector2(1400, 880)
 
 
+## The empty deck modal's size (before the opening draft; owner, 10 Dec 2026, batch b #26).
+const EMPTY_DECK_MODAL := Vector2(560, 360)
+
+
 ## The run's deck in a modal (each copy, with its upgrades): the shared deck layout (DeckView, as the series' View
-## deck; design review M13, owner 9 Dec 2026, batch 4).
+## deck; design review M13, owner 9 Dec 2026, batch 4). Before the opening draft (owner, 10 Dec 2026, batch b #26) a
+## smaller modal with the empty state (the draft's three cards in the gold ring) and, while the Draft node can be
+## entered, a Draft button that goes to the draft.
 func show_deck() -> GiltModal:
+	Sfx.play("select")
+	if run.deck.is_empty():
+		return _empty_deck()
 	return DeckView.open_modal(self, DeckView.run_cards(run.deck, run.upgrades), "Your deck", "Deck · %d" % run.deck.size(),
 		DECK_MODAL)
+
+
+func _empty_deck() -> GiltModal:
+	var m := GiltModal.new("Deck · 0", "Your deck", EMPTY_DECK_MODAL)
+	m.name = "DeckModal"
+	m.scrim_closes = true
+	var go := func():
+		m.close()
+		_on_draft_pressed()
+	var es := CollectionUi.empty_state(DRAFT_ICON, "No cards yet", "Draft" if draft_open() else "", go if draft_open() else Callable())
+	es.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	m.body.add_child(es)
+	m.open(self)
+	return m
 
 
 # ---------------------------------------------------------------- panning
@@ -688,7 +773,8 @@ func _modal_open() -> bool:
 
 # ---------------------------------------------------------------- state
 
-## Shows every room's state: entered (dark grey, ticked), passed (faded), reachable (glowing, clickable).
+## Shows every room's state: entered (dark grey and ticked; a ? or rest room its done back), passed (greyed),
+## out of reach (greyed the same, owner 10 Dec 2026 batch b #27), reachable (glowing, clickable).
 func refresh() -> void:
 	var can := run.reachable()
 	for id in rooms:
@@ -697,6 +783,7 @@ func refresh() -> void:
 		node.peeked = peek
 		node.visited = id in run.visited and id != run.just_done
 		node.passed = run.is_passed(id)
+		node.off_route = out_of_reach(id)
 		node.apply()
 	if draft_node != null:
 		# The Draft node: the only room that can be entered while the run is in its draft, then done (ticked, grey).
@@ -705,7 +792,87 @@ func refresh() -> void:
 		draft_node.visited = not run.drafting()
 		draft_node.passed = false
 		draft_node.apply()
-	threads.queue_redraw()
+	_update_dims(false)
+
+
+## The rooms still ahead of the player: where they stand (-1: the start) and every room they can go on to.
+func live_rooms() -> Dictionary:
+	var live := CampaignMap.ahead(run.map, run.position)
+	live[run.position] = true
+	return live
+
+
+## True for a room the player can no longer reach (owner, 10 Dec 2026, batch b #27: "invalid paths slightly greyed like
+## paths behind you"): not visited, and not where they stand or ahead of it. The rooms left behind are among them.
+func out_of_reach(id: int) -> bool:
+	if id == DRAFT_ID or id in run.visited or id == run.position:
+		return false
+	return not CampaignMap.ahead(run.map, run.position).has(id)
+
+
+## How greyed room `id` should be (0..1): 1 when out of reach (#27) or, while a room is hovered, off every route from
+## the player to the boss through it (#22: the same grey); the road taken never greys.
+func dim_target(id: int) -> float:
+	if id == DRAFT_ID or id in run.visited:
+		return 0.0
+	if out_of_reach(id):
+		return 1.0
+	if focus_id != -2 and not _focus.has(id):
+		return 1.0
+	return 0.0
+
+
+## How faded the thread from `a` to `b` is drawn (0..1): the road taken never; else as its most greyed end.
+func thread_fade(a: int, b: int, taken: bool) -> float:
+	if taken:
+		return 0.0
+	return maxf(float(_dim.get(a, 0.0)), float(_dim.get(b, 0.0)))
+
+
+## Lights only the routes from the player to the boss through room `id` (owner, 10 Dec 2026, batch b #22); -2 (or a room
+## out of reach) lights every route again. The grey eases in over FOCUS_S.
+func set_focus(id: int) -> void:
+	if id != -2 and not live_rooms().has(id):
+		id = -2
+	focus_id = id
+	_focus = CampaignMap.through(run.map, run.position, id) if id != -2 else {}
+	_update_dims(true)
+
+
+## Sets every room's (and the start's) grey target; at once unless `animate` (then _process eases them).
+func _update_dims(animate: bool) -> void:
+	_dim_to[DRAFT_ID] = 0.0
+	for id in rooms:
+		_dim_to[id] = dim_target(id)
+	var at_once := not animate or UIStyle.reduce_motion or not is_inside_tree()
+	for id in _dim_to:
+		if at_once or not _dim.has(id):
+			_dim[id] = _dim_to[id]
+	_apply_dims()
+	set_process(not at_once and _dims_moving())
+
+
+func _dims_moving() -> bool:
+	for id in _dim_to:
+		if not is_equal_approx(float(_dim.get(id, 0.0)), float(_dim_to[id])):
+			return true
+	return false
+
+
+func _apply_dims() -> void:
+	for id in rooms:
+		(rooms[id] as MapRoom).set_dim(float(_dim.get(id, 0.0)))
+	if threads != null:
+		threads.queue_redraw()
+
+
+func _process(delta: float) -> void:
+	var step := delta / maxf(UIStyle.dur(FOCUS_S), 0.001)
+	for id in _dim_to:
+		_dim[id] = move_toward(float(_dim.get(id, 0.0)), float(_dim_to[id]), step)
+	_apply_dims()
+	if not _dims_moving():
+		set_process(false)
 
 
 ## True while the Draft node can be clicked: the run is in its opening draft (and the map is not only being viewed).
@@ -713,7 +880,8 @@ func draft_open() -> bool:
 	return run.drafting() and not peek
 
 
-## After a room: the room just done burns (then stays dark grey), the run forgets it was just done and is saved.
+## After a room: the room just done burns (then stays dark grey), the run forgets it was just done and is saved. A ? or
+## rest room flips over to its done back instead (owner, 10 Dec 2026, batch b #14).
 func _after_room() -> void:
 	var id := run.just_done
 	if id == -1 or not rooms.has(id):
@@ -721,13 +889,19 @@ func _after_room() -> void:
 	var node: MapRoom = rooms[id]
 	run.just_done = -1
 	run.save()
-	node.burn(BURN_S)
+	if node.done_tex != null:
+		node.flip(FLIP_S)
+	else:
+		node.burn(BURN_S)
 
 
 func _on_room_hovered(id: int, on: bool) -> void:
 	if not on:
 		preview.visible = false
+		if focus_id == id:
+			set_focus(-2)
 		return
+	set_focus(id)
 	(preview as EncounterPreview).show_room(run, id)
 	# Its foot on the Deck button's line and its right edge on the HUD's, whatever its size.
 	preview.position = Vector2(PREVIEW_RIGHT - preview.size.x, PREVIEW_FOOT - preview.size.y)
@@ -737,7 +911,10 @@ func _on_room_hovered(id: int, on: bool) -> void:
 func _on_draft_hovered(_id: int, on: bool) -> void:
 	if not on:
 		preview.visible = false
+		if focus_id == DRAFT_ID:
+			set_focus(-2)
 		return
+	set_focus(DRAFT_ID)
 	(preview as EncounterPreview).show_draft(run)
 	preview.position = Vector2(PREVIEW_RIGHT - preview.size.x, PREVIEW_FOOT - preview.size.y)
 	preview.visible = true
@@ -851,6 +1028,17 @@ class MapRoom extends Control:
 	var peeked := false
 	var visited := false
 	var passed := false
+	## True when the player can no longer reach the room (CampaignMapScreen.out_of_reach; batch b #27).
+	var off_route := false
+	## A ? or rest room's card back, and the back it shows once done (batch b #14); null for the other rooms.
+	var back_tex: Texture2D
+	var done_tex: Texture2D
+	## The boss's ring of fire (batch b #15), null for the other rooms.
+	var fire: ColorRect
+	## 0..1: how greyed the room is drawn (CampaignMapScreen's dims: out of reach, or off the hovered routes).
+	var dim := 0.0
+	## True while the card turns over (the flip of batch b #14).
+	var flipping := false
 	## Where the room rests on the map (the hover lifts it from here).
 	var home := Vector2.ZERO
 	var _hover := false
@@ -905,17 +1093,29 @@ class MapRoom extends Control:
 		var motion := 0.0 if UIStyle.reduce_motion else k
 		scale = Vector2.ONE * (1.0 + CampaignMapScreen.HOVER_GROW * motion)
 		position = home - Vector2(0, CampaignMapScreen.HOVER_LIFT * motion)
+		if fire != null:
+			fire.visible = k > 0.0
+			var fm := fire.material as ShaderMaterial
+			fm.set_shader_parameter("intensity", k)
+			fm.set_shader_parameter("animate", 0.0 if UIStyle.reduce_motion else 1.0)
 		queue_redraw()
+
+	## Greys the room by `k` (0..1): its card fades to CampaignMapScreen.GREY_A.
+	func set_dim(k: float) -> void:
+		dim = k
+		modulate = Color(1, 1, 1, lerpf(1.0, CampaignMapScreen.GREY_A, k))
 
 	func apply() -> void:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if reachable and not peeked else Control.CURSOR_ARROW
 		var mat := (card as CanvasItem).material as ShaderMaterial if card != null else null
 		if mat != null:
-			mat.set_shader_parameter("char_amt", 1.0 if visited else 0.0)
+			# A ? or rest room once done shows its done back in full colour (batch b #14); the others char.
+			mat.set_shader_parameter("char_amt", 1.0 if visited and done_tex == null else 0.0)
+		if done_tex != null and card is TextureRect and not flipping:
+			(card as TextureRect).texture = done_tex if visited else back_tex
 		var glyph := _glyph()
 		if glyph != null:
 			glyph.modulate = CampaignMapScreen.CHARRED_MARK if visited else Color.WHITE
-		modulate = Color(1, 1, 1, 0.38) if passed else Color.WHITE
 		if frame != null:
 			frame.ticked = visited
 			frame.queue_redraw()
@@ -971,6 +1171,41 @@ class MapRoom extends Control:
 		tw.tween_interval(1.0)
 		tw.tween_callback(embers.queue_free)
 
+	## A ? or rest room just done turns over to its done back (owner, 10 Dec 2026, batch b #14: "flip the current card
+	## to its complete version instead of burning it"), BURN_DELAY after the map shows: the card lifts and swells a
+	## little as it turns edge-on (shaded), the back swaps at the middle, and it settles. The card_flip sound. At once
+	## under reduced motion.
+	func flip(secs: float) -> void:
+		if not UIStyle.reduce_motion and is_inside_tree():
+			await get_tree().create_timer(CampaignMapScreen.BURN_DELAY).timeout
+			if not is_inside_tree():
+				return
+		Sfx.play("card_flip")
+		if UIStyle.reduce_motion or tilt == null or not is_inside_tree():
+			visited = true
+			apply()
+			return
+		flipping = true
+		set_process(true)   # the shadow follows the turning card (_draw)
+		var half := secs / 2.0
+		var lift := Vector2(0, -CampaignMapScreen.FLIP_LIFT)
+		var rest_pos := tilt.position
+		var swell := 1.0 + CampaignMapScreen.FLIP_SWELL
+		var shade := Color(CampaignMapScreen.FLIP_SHADE, CampaignMapScreen.FLIP_SHADE, CampaignMapScreen.FLIP_SHADE)
+		var tw := create_tween()
+		tw.tween_property(tilt, "scale", Vector2(0.0, swell), half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(tilt, "position", rest_pos + lift, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(tilt, "modulate", shade, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func():
+			flipping = false
+			visited = true
+			apply()
+			set_process(true))
+		tw.tween_property(tilt, "scale", Vector2.ONE, half).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(tilt, "position", rest_pos, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(tilt, "modulate", Color.WHITE, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(apply)
+
 	## The game's "can act" glow (UIStyle.READY, breathing with CardOverlays.ready_pulse) round a card `sz` (corner
 	## `rad`) centred at `at`, tilted `rot`: drawn REACH_GLOW_K bolder. Leaves the draw transform as it found it.
 	func _reach_glow(at: Vector2, rot: float, sz: Vector2, rad: float) -> void:
@@ -1019,12 +1254,18 @@ class MapRoom extends Control:
 		draw_set_transform(Vector2(c.PAD, c.PAD) + sz / 2.0, rot, Vector2.ONE)
 		var local := Rect2(-sz / 2.0, sz)
 		var rad := GiltCardFace.radius_for(sz.x) if not (kind in c.BACK_ART or kind == c.DRAFT_KIND) else 4.0
-		GiltDraw.box(self, Rect2(local.position + Vector2(3, 8), local.size), Color(0, 0, 0, 0.6), Color.TRANSPARENT, rad)
+		# The card's shadow on the map (as narrow as the card while it turns over, batch b #14).
+		var fs := tilt.scale if tilt != null else Vector2.ONE
+		if fs.x > 0.02:
+			GiltDraw.box(self, Rect2(-sz * fs / 2.0 + Vector2(3, 8), sz * fs), Color(0, 0, 0, 0.6), Color.TRANSPARENT, rad)
 		# Elites, the boss and ? rooms wear their own colour under the pointer (batch 4), in place of the blue glow of a
 		# room that can be entered; a combat that can be entered keeps its blue glow alone (the lift and grow are the
 		# cue), so the two never stack into a double border.
-		var coloured := kind in ["elite", "boss", "unknown"]
+		# Owner, 10 Dec 2026, batch b #15: a rest's is orange; the boss's is its ring of fire (FireRing), not a line.
+		var coloured := kind in ["elite", "boss", "unknown", "rest"]
 		var line_k := _hover_k if (not reachable or coloured) else 0.0
+		if kind == "boss" and fire != null:
+			line_k = 0.0
 		if reachable and not (coloured and _hover_k >= 0.5):
 			_reach_glow(Vector2(c.PAD, c.PAD) + sz / 2.0, rot, sz, rad)
 			draw_set_transform(Vector2(c.PAD, c.PAD) + sz / 2.0, rot, Vector2.ONE)
@@ -1115,27 +1356,28 @@ class MapThreads extends Control:
 			taken["%d>%d" % [path[i - 1], path[i]]] = true
 		# The start: threads from the marker's start spot to the first floor.
 		for id in CampaignMap.floor_ids(run.map, 0):
-			_thread(map_screen.room_centre(-1), map_screen.room_centre(id), taken.has("-1>%d" % id), run.position != -1 and not taken.has("-1>%d" % id))
+			var t0 := taken.has("-1>%d" % id)
+			_thread(map_screen.room_centre(-1), map_screen.room_centre(id), t0, map_screen.thread_fade(-1, id, t0))
 		for r in run.map["rooms"]:
 			for to in r["links"]:
-				var key := "%d>%d" % [int(r["id"]), int(to)]
-				var faded := run.is_passed(int(r["id"])) or run.is_passed(int(to))
-				_thread(map_screen.room_centre(int(r["id"])), map_screen.room_centre(int(to)), taken.has(key), faded and not taken.has(key))
+				var t := taken.has("%d>%d" % [int(r["id"]), int(to)])
+				_thread(map_screen.room_centre(int(r["id"])), map_screen.room_centre(int(to)), t,
+					map_screen.thread_fade(int(r["id"]), int(to), t))
 
-	func _thread(a: Vector2, b: Vector2, is_taken: bool, faded: bool) -> void:
+	## One thread; `fade` 0..1 greys it (owner, 10 Dec 2026, batch b #27 / #22: the threads left behind, out of reach
+	## and off the hovered routes all share this one look).
+	func _thread(a: Vector2, b: Vector2, is_taken: bool, fade: float) -> void:
 		var pts := curve(a, b)
-		draw_polyline(_shift(pts, Vector2(3, 5)), Color(0, 0, 0, 0.3 if not faded else 0.1), 3.0, true)
+		draw_polyline(_shift(pts, Vector2(3, 5)), Color(0, 0, 0, lerpf(0.3, 0.1, fade)), 3.0, true)
 		var ink := CampaignMapScreen.THREAD_INK
-		if faded:
-			ink.a *= 0.35
+		ink.a *= lerpf(1.0, 0.35, fade)
 		if is_taken:
 			draw_polyline(pts, CampaignMapScreen.THREAD_GLOW, 9.0, true)
 			draw_polyline(pts, ink, 5.5, true)
 			draw_polyline(pts, CampaignMapScreen.THREAD_TAKEN, 3.2, true)
 		else:
 			var col := CampaignMapScreen.THREAD_FUTURE
-			if faded:
-				col.a = 0.25
+			col.a = lerpf(col.a, 0.25, fade)
 			draw_polyline(pts, ink, 4.8, true)
 			draw_polyline(pts, col, 2.8, true)
 
@@ -1200,12 +1442,14 @@ class MapMarker extends Control:
 
 ## A figure of the top bar (owner, 10 Dec 2026: in the band, as the menu bars' gem count, GiltTopBar.GemCount): the
 ## icon and the number, no pill. The units ("HP", "Gold") are not shown: the heart and the coin say it (UI text rule);
-## `unit` names it (StatHP, StatGold).
+## `unit` names it (StatHP, StatGold); `tip` is its tooltip (owner, 10 Dec 2026, batch b #17: every top-bar icon has one).
 class BarStat extends HBoxContainer:
-	func _init(icon: String, value: String, unit: String, col: Color) -> void:
+	func _init(icon: String, value: String, unit: String, col: Color, tip: String = "") -> void:
 		name = "Stat" + unit
 		add_theme_constant_override("separation", 8)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tooltip_text = tip
+		# Under the pointer for its tooltip; the clicks go on through.
+		mouse_filter = Control.MOUSE_FILTER_PASS if tip != "" else Control.MOUSE_FILTER_IGNORE
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var ic := Gilt.icon_rect(icon, 18.0, col)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1222,6 +1466,21 @@ class BarStat extends HBoxContainer:
 class FloorTrack extends Control:
 	var floors := 12
 	var at := 0
+
+	## The track for `n` floors standing on floor `current` (0: before the first), sized to hold its pill, with its
+	## tooltip (owner, 10 Dec 2026, batch b #17); the map's bar and the campaign's draft and rewards bars (batch b #24).
+	static func make(n: int, current: int) -> FloorTrack:
+		var t := FloorTrack.new(n, current)
+		t.name = "FloorTrack"
+		t.custom_minimum_size = min_size(n)
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t.tooltip_text = tip(n, current)
+		t.mouse_filter = Control.MOUSE_FILTER_PASS
+		return t
+
+	## The track's tooltip: "Floor 3 of 12"; before the first floor, the floors to come ("12 floors").
+	static func tip(n: int, current: int) -> String:
+		return "Floor %d of %d" % [current, n] if current > 0 else "%d floors" % n
 
 	## The least size that holds the track's pill for `n` floors (it is drawn centred in its rect).
 	static func min_size(n: int) -> Vector2:
@@ -1261,7 +1520,8 @@ class EncounterPreview extends PanelContainer:
 	const PAD := 18.0
 	var _kind: Label
 	var _title: Label
-	var _chips: HBoxContainer
+	## The reward chips; they wrap onto a second line rather than widen the panel (a rest's three).
+	var _chips: HFlowContainer
 	var _icon: TextureRect
 
 	func _init() -> void:
@@ -1294,8 +1554,11 @@ class EncounterPreview extends PanelContainer:
 		_title.custom_minimum_size.x = WIDTH - PAD * 2.0
 		v.add_child(_title)
 		v.add_child(GiltSection.new("Rewards", 11))
-		_chips = HBoxContainer.new()
-		_chips.add_theme_constant_override("separation", 8)
+		_chips = HFlowContainer.new()
+		_chips.name = "Chips"
+		_chips.custom_minimum_size.x = WIDTH - PAD * 2.0
+		_chips.add_theme_constant_override("h_separation", 8)
+		_chips.add_theme_constant_override("v_separation", 8)
 		v.add_child(_chips)
 
 	func show_room(run: CampaignRun, id: int) -> void:
@@ -1326,7 +1589,11 @@ class EncounterPreview extends PanelContainer:
 			"combat", "elite":
 				_chips.add_child(_chip("layers", "A card"))
 			"rest":
+				# The rest site's choices (owner, 10 Dec 2026, batch b #10): Heal, Duplicate and Upgrade, with the rewards
+				# page's icons.
 				_chips.add_child(_chip("heart", "Heal"))
+				_chips.add_child(_chip(GameRewardPanels.icon_of("duplicate"), "Duplicate"))
+				_chips.add_child(_chip(GameRewardPanels.icon_of("upgrade"), "Upgrade"))
 			"boss":
 				_chips.add_child(_chip("trophy", "Victory"))
 		reset_size()

@@ -3,12 +3,21 @@ extends GdUnitTestSuite
 ## (CardStatusIcons.badge), large enough to read on a field card, and the status tooltip repeats the
 ## badge with the name in its accent colour (StatusTip).
 
+## Owner, 10 Dec 2026 (b) #9: Reveal is not a status (no badge, look or sound of its own as a status).
 const ALL := ["rune", "retain", "eternal", "pierce", "cleanse", "medic", "infiltrate", "nimble",
-	"reveal", "burn", "paralyse", "curse", "poison", "blind", "debilitate"]
+	"burn", "paralyse", "curse", "poison", "blind", "debilitate"]
 
 
 func after_test() -> void:
 	StatusTip.hide_all()
+
+
+## Owner, 10 Dec 2026 (b) #9: Reveal has no badge, icon or accent any more.
+func test_reveal_has_no_status_art() -> void:
+	assert_object(CardStatusIcons.badge("reveal")).is_null()
+	assert_object(CardStatusIcons.texture("reveal")).is_null()
+	assert_bool(CardStatusIcons.ACCENT.has("reveal")).is_false()
+	assert_bool(UIStyle.STATUS_SHORT.has("reveal")).is_false()
 
 
 func test_every_status_has_an_enamelled_badge() -> void:

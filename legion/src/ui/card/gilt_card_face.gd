@@ -733,19 +733,19 @@ static func _status_chips(pt: CardPainter, compact: bool) -> void:
 
 ## Face-down card (opponent hand, piles, face-down field cards): the chosen card back cover-fitted in the
 ## rounded face with a thin gold line (giltlib Pile Card / Opp Hand Card).
-static func draw_card_back(pt: CardPainter) -> void:
-	draw_back_in(pt.ci, Rect2(Vector2.ZERO, pt.ps), corner_radius(pt))
+static func draw_card_back(pt: CardPainter, back: String = "") -> void:
+	draw_back_in(pt.ci, Rect2(Vector2.ZERO, pt.ps), corner_radius(pt), 0.6, back)
 
 
 ## The card back in `r` on any canvas item (piles, the opponent's hand fan): the chosen back cover-fitted in
 ## the card's rounded outline (corner `rad`; < 0: radius_for the rect's width), the inner shadow and a thin
-## gold line of alpha `line_a`.
-static func draw_back_in(ci: CanvasItem, r: Rect2, rad: float = -1.0, line_a: float = 0.6) -> void:
+## gold line of alpha `line_a`. `back`: the back's id ("" = the player's chosen back; #33, the opponent's own).
+static func draw_back_in(ci: CanvasItem, r: Rect2, rad: float = -1.0, line_a: float = 0.6, back: String = "") -> void:
 	if rad < 0.0:
 		rad = radius_for(minf(r.size.x, r.size.y))
 	var seg := corner_seg(rad)
 	ci.draw_colored_polygon(CardGeometry.round_rect_pts(r, rad, seg), Color("0f0c0b"))
-	cover_rounded(ci, CardBack.texture(), r, rad, CardBack.style().get("tint", Color.WHITE))
+	cover_rounded(ci, CardBack.texture(back), r, rad, CardBack.style(back).get("tint", Color.WHITE))
 	tex_rounded(ci, Gilt.part("inner_shadow"), r, rad, Color(1, 1, 1, 0.8))
 	ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(r.grow(-0.5), maxf(0.5, rad - 0.5), seg)),
 		Color(0.831, 0.686, 0.416, line_a), 1.0, true)
@@ -775,14 +775,14 @@ static func cover_rounded(ci: CanvasItem, tex: Texture2D, r: Rect2, rad: float, 
 ## reads. `xf`: the canvas transform the caller draws under (the card's lift scale), kept by the name's squeeze.
 ## Returns the name's layout ({} without a name): {"text", "fs", "xk", "rect": the banner}.
 static func draw_set_card(ci: CanvasItem, r: Rect2, v: Dictionary = {}, text_os: float = 0.0,
-		xf: Transform2D = Transform2D.IDENTITY) -> Dictionary:
+		xf: Transform2D = Transform2D.IDENTITY, back: String = "") -> Dictionary:
 	var rad := radius_for(minf(r.size.x, r.size.y))
 	var seg := corner_seg(rad)
 	var pts := CardGeometry.round_rect_pts(r, rad, seg)
 	ci.draw_colored_polygon(pts, Color("0f0c0b"))
-	var t := CardBack.texture()
+	var t := CardBack.texture(back)
 	if t != null:
-		ci.draw_colored_polygon(pts, CardBack.style().get("tint", Color.WHITE), set_back_uvs(pts, r, Vector2(t.get_size())), t)
+		ci.draw_colored_polygon(pts, CardBack.style(back).get("tint", Color.WHITE), set_back_uvs(pts, r, Vector2(t.get_size())), t)
 	tex_rounded(ci, Gilt.part("inner_shadow"), r, rad, Color(1, 1, 1, 0.9))
 	ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(r.grow(-0.5), rad - 0.5, seg)), Color(0.831, 0.686, 0.416, 0.7), 1.0, true)
 	ci.draw_polyline(CardGeometry.closed(CardGeometry.round_rect_pts(r.grow(-3.0), maxf(1.0, rad - 3.0), seg)), Color(0.831, 0.686, 0.416, 0.35), 0.75, true)

@@ -30,6 +30,21 @@ static func dir_for(args: PackedStringArray, user_args: PackedStringArray) -> St
 	return PLAYER_DIR
 
 
+## The kinds of saved series (owner, 10 Dec 2026 (b), #53: the player keeps one of each, besides one campaign run):
+## a series on this computer (against the bot, hot-seat) and a multiplayer series this player hosts (Steam, LAN).
+const KIND_SERIES := "series"
+const KIND_ONLINE := "online"
+## The modes of a multiplayer series (a saved series' "mode").
+const ONLINE_MODES := ["steam", "lan"]
+
+
+## The kind of a series played in mode `mode` (KIND_ONLINE for ONLINE_MODES, else KIND_SERIES).
+static func kind_of(mode: String) -> String:
+	return KIND_ONLINE if mode in ONLINE_MODES else KIND_SERIES
+
+
+## Writes series `s` at a between-game checkpoint. #53: one save per kind (kind_of), so writing it removes any other
+## save of its kind (an older series of that kind, or saves from before the rule).
 static func save(s: Series) -> void:
 	if not s.at_checkpoint() or s.is_campaign():
 		return                    # a campaign room is saved as part of its run (CampaignRun), never as a series
@@ -39,10 +54,17 @@ static func save(s: Series) -> void:
 		push_warning("SeriesStore: cannot write save %s" % s.save_id)
 		return
 	f.store_string(JSON.stringify(s.to_save()))
+	f.close()
+	if s.stage == Series.STAGE_OVER:
+		return   # a finished series replaces nothing (list() removes its save)
+	var kind := kind_of(String(s.cfg.get("mode", "local")))
+	for sv in list():
+		if String(sv["id"]) != s.save_id and kind_of(String(sv["mode"])) == kind:
+			delete(String(sv["id"]))
 
 
 ## Saved series that are not finished, newest first: [{id, names, scores, best_of, saved_at, stage,
-## mode, game_no}]. Malformed files are skipped (one bad file must not hide the others) and saves
+## mode, game_no, kind}]. Malformed files are skipped (one bad file must not hide the others) and saves
 ## of finished series are deleted.
 static func list() -> Array:
 	var out := []
@@ -63,7 +85,7 @@ static func list() -> Array:
 		var mode: String = String(d["cfg"].get("mode", "bot" if String(d["names"][1]) == "Bot" else "local"))
 		out.append({"id": d["save_id"], "names": d["names"], "scores": d["scores"],
 			"best_of": d["cfg"]["best_of"], "saved_at": d.get("saved_at", ""), "stage": d["stage"],
-			"mode": mode, "game_no": int(d.get("game_no", 0))})
+			"mode": mode, "game_no": int(d.get("game_no", 0)), "kind": kind_of(mode)})
 	out.sort_custom(func(a, b): return a["saved_at"] > b["saved_at"])
 	return out
 
@@ -76,4 +98,5 @@ static func load_series(id: String) -> Series:
 
 
 static func delete(id: String) -> void:
+	RunHistory.record_abandoned_save(id)   # a series thrown away unfinished (game history, owner 10 Dec 2026 b, #13)
 	DirAccess.remove_absolute("%s/%s.json" % [DIR, id])

@@ -11,13 +11,16 @@ extends RefCounted
 ##     over a unit a click sacrifices . knife_hot   (the dagger glowing ember)
 ##     over any other card ............ deny        (the barred arrow)
 ##     elsewhere on the play field .... knife
+##   the opponent is choosing (opponent_deciding: their turn, or a choice of theirs pending) and nothing of
+##   the above: wait (owner, 10 Dec 2026, b #29: the arrow with a gold stopwatch, animated), on the whole screen;
+##   buttons keep the gauntlet (CursorSkin.ARROW_ONLY_MODES)
 ##
 ## Over a button (outside a legal option), the sidebar, a menu or modal, or while the game is
 ## ending, no mode shows: buttons keep the gauntlet and panels the arrow. The mode is cleared when
 ## the screen leaves the tree or is hidden, so it never follows the player out of the game.
 
 ## Modes this component sets (one at a time).
-const OWN_MODES := [&"target", &"target_lock", &"target_no", &"knife", &"knife_hot", &"deny"]
+const OWN_MODES := [&"target", &"target_lock", &"target_no", &"knife", &"knife_hot", &"deny", &"wait"]
 
 ## The host screen.
 var gs: GameScreen
@@ -50,6 +53,8 @@ func want_mode() -> StringName:
 	var aiming := gs.targeting != null and gs.targeting.aiming()
 	if aiming and gs.targeting.aiming_at_target():
 		return &"target_lock"     # also a legal option's own button in the prompt banner
+	if not aiming and opponent_deciding():
+		return &"wait"            # b #29: anywhere on the screen; buttons keep the gauntlet
 	if not in_play_area(m) or over_button():
 		return &""
 	if aiming:
@@ -60,6 +65,20 @@ func want_mode() -> StringName:
 			return &"knife"
 		return &"knife_hot" if gs.sacrifice.would_sacrifice(uid) else &"deny"
 	return &""
+
+
+## Owner, 10 Dec 2026 (b #29): true while the game waits on the opponent: a choice of theirs is pending, or it is their
+## turn and nothing is asked of me. Never for a spectator, in hot-seat (the screen always shows the seat to act), or
+## once the game is over.
+func opponent_deciding() -> bool:
+	if gs.is_spectator() or gs.is_hotseat() or gs.mv.is_empty() or String(gs.view.get("stage", "")) != "game":
+		return false
+	if int(gs.mv.get("winner", -1)) != -1:
+		return false
+	var pd := gs.pending()
+	if not pd.is_empty():
+		return not bool(pd.get("mine", false))
+	return int(gs.mv.get("active", -1)) != gs.me()
 
 
 ## Replaces this component's mode with `want` (&"" clears it).

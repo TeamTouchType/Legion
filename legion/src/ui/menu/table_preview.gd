@@ -1,14 +1,35 @@
 class_name TablePreview
 extends Control
 ## Customisation's Preview Table: the chosen table full screen, as the board shows it (UIStyle's match
-## table with its veil), with a face-down card in the chosen back at either side of the table and a
-## Close button at the foot. A click anywhere, Close or Esc returns to the menu.
+## table with its veil and the field's vignette), with the real empty field laid on it (owner, 10 Dec 2026 b, #34:
+## "show an empty field layout and put the cards in the draw zone, rather than randomly on the side"): both sides'
+## empty Unit, Trap / Spell and Power zones and their piles (FieldGeo, the match's own geometry and zone drawing),
+## each Draw pile a stack of cards in the chosen back. A Close button at the foot. A click anywhere, Close or Esc
+## returns to the menu.
 
 ## Emitted once the preview is closed (it frees itself).
 signal closed
 
-## The preview's cards: the resting hand card. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (110 x 155.5 before).
-const CARD := FieldGeo.HAND_REST
+## Cards in each Draw pile (a full deck's stack: as thick as a pile is drawn).
+const DRAW_CARDS := 24
+## Room kept around the field (px at window scale): the sides and top, and the foot (the Close button's band).
+const MARGIN := 28.0
+const FOOT := 128.0
+## Slots per zone, as on the board (GameBoardView.ZONE_SLOTS).
+const ZONE_SLOTS := {"unit": 6, "backrow": 3, "power": 4}
+
+## The field: the empty zones and the piles, each placed at its board rect scaled into the window (field_layout),
+## sized rather than scaled so they draw crisp, as the match does (O32).
+var field: Control
+## Each zone / pile node -> its board-local rect (scale 1).
+var _rects: Dictionary = {}
+## The field's scale and top-left of the last layout.
+var field_k: float = 1.0
+var field_origin: Vector2 = Vector2.ZERO
+## "side:zone:slot" -> the empty zone's CardWidget (side 1 = the bottom half).
+var zones: Dictionary = {}
+## [side][zone] -> PileStack.
+var piles: Array = [{}, {}]
 
 
 func _init() -> void:
@@ -20,11 +41,16 @@ func _init() -> void:
 	bg.name = "Table"
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	var cards := Cards.new()
-	cards.name = "Cards"
-	cards.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(cards)
+	var shade := FieldShade.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.rail_x = 1.0e6   # no sidebar here, so no rail shade
+	add_child(shade)
+	field = Control.new()
+	field.name = "Field"
+	field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(field)
+	_build_field()
 	var close_btn := GiltButton.new("Close", "secondary")
 	close_btn.name = "Close"
 	close_btn.set_meta(Sfx.BUTTON_META, "back")
@@ -32,7 +58,9 @@ func _init() -> void:
 	add_child(close_btn)
 	resized.connect(func():
 		close_btn.size = close_btn.custom_minimum_size
-		close_btn.position = Vector2((size.x - close_btn.size.x) / 2.0, size.y - 48.0 - close_btn.size.y).round())
+		close_btn.position = Vector2((size.x - close_btn.size.x) / 2.0, size.y - 48.0 - close_btn.size.y).round()
+		_layout()
+		shade.focus = Rect2(field_origin, FieldGeo.board_rect().size * field_k))
 
 
 ## Fades in over `parent` (full rect).
@@ -64,21 +92,59 @@ func _unhandled_input(e: InputEvent) -> void:
 		close()
 
 
-## A face-down card in the chosen back on each side, where the draw piles sit.
-class Cards extends Control:
-	func _draw() -> void:
-		var k := size.y / 1000.0
-		var sz := CARD * k
-		for x in [size.x * 0.2 - sz.x / 2.0, size.x * 0.8 - sz.x / 2.0]:
-			var r := Rect2(Vector2(x, size.y * 0.5 - sz.y / 2.0), sz)
-			GiltDraw.shadow(self, r, Color(0, 0, 0, 0.6), 14.0, 6.0, 6.0)
-			var tex := CardBack.texture()
-			if tex != null:
-				GiltDraw.tex_cover(self, tex, r)
-			else:
-				var b := StyleBoxFlat.new()
-				b.bg_color = CardBack.body_color()
-				b.set_corner_radius_all(6)
-				draw_style_box(b, r)
-				CardBack.draw_art(self, r, r.size.x / 90.0)
-			GiltDraw.box(self, r, Color.TRANSPARENT, Gilt.LINE, 5.0)
+## The field's scale and top-left in a `w` x `h` window: the whole board block (FieldGeo.board_rect) as large as
+## fits inside MARGIN at the sides and top and FOOT at the foot, centred across the window. {"k", "origin"}.
+static func field_layout(w: float, h: float) -> Dictionary:
+	var b := FieldGeo.board_rect().size
+	var k := maxf(0.1, minf((w - 2.0 * MARGIN) / b.x, (h - MARGIN - FOOT) / b.y))
+	var origin := Vector2((w - b.x * k) / 2.0, MARGIN + ((h - MARGIN - FOOT) - b.y * k) / 2.0)
+	return {"k": k, "origin": origin.round()}
+
+
+## Board-local rect `r` (scale 1) in the window at the last layout.
+func to_window(r: Rect2) -> Rect2:
+	return Rect2(field_origin + r.position * field_k, r.size * field_k)
+
+
+## Board-local rect (scale 1) of a zone slot on side `side` (1 = the bottom half), as the match places it.
+static func zone_rect(side: int, zone: String, slot: int) -> Rect2:
+	var mine := side == 1
+	match zone:
+		"unit": return FieldGeo.unit_rect(mine, slot)
+		"backrow": return FieldGeo.trap_rect(mine, slot)
+	return FieldGeo.power_rect(mine, GameBoardView.power_cell(side, slot))
+
+
+# Every empty zone (the match's empty-zone drawing) and pile; _layout places them.
+func _build_field() -> void:
+	for side in 2:
+		for zone in ZONE_SLOTS:
+			for slot in ZONE_SLOTS[zone]:
+				var z := CardWidget.new()
+				z.auto_hover = false
+				z.show_tooltip = false
+				z.setup(null, Zones.KIND[zone], "")
+				z.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_rects[z] = zone_rect(side, zone, slot)
+				field.add_child(z)
+				zones["%d:%s:%d" % [side, zone, slot]] = z
+		for zt in GameBoardView.PILE_ZONES:
+			var ps := PileStack.new()
+			ps.zone = zt[0]
+			ps.title = zt[1]
+			ps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_rects[ps] = FieldGeo.pile_rect(side == 1, zt[0])
+			ps.set_pile(DRAW_CARDS if zt[0] == "draw" else 0, false)
+			field.add_child(ps)
+			piles[side][zt[0]] = ps
+
+
+func _layout() -> void:
+	var l := field_layout(size.x, size.y)
+	field_k = float(l["k"])
+	field_origin = l["origin"]
+	for n in _rects:
+		var r := to_window(_rects[n])
+		var c := n as Control
+		c.position = r.position
+		c.size = r.size

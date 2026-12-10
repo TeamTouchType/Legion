@@ -285,6 +285,7 @@ func _mat_ghost(m: Dictionary, prev_mv: Dictionary, at_g: Vector2) -> CardWidget
 	g.show_tooltip = false
 	g.auto_hover = false
 	g.setup(_fx.pile_view(m, prev_mv), "board")
+	g.back_id = _fx.back_of(int(m.get("p", 0)))   # #33: a face-down material shows its owner's back
 	var sz := FxSummon.fit_field(g, _fx.screen)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.pivot_offset = sz / 2.0

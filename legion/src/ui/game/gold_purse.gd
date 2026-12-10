@@ -5,6 +5,10 @@ extends HBoxContainer
 ## batch 4): the gold now, an arrow, and what would be left in the dimmer gold, while the pointer is on it. Same API as PickPips (left, spend,
 ## pop_in) so the rewards page drives either.
 
+## How long the preview stays after the pointer leaves a reward (owner, 10 Dec 2026, batch b #51: "delay the updated
+## coin value disappearing so swapping options doesn't flicker"): moving to the next reward within it keeps the
+## figure up and only its value changes.
+const HOLD_S := 0.3
 ## Icon and figure sizes.
 const ICON_PX := 22.0
 const FONT_PX := 24
@@ -19,10 +23,13 @@ var total: int = 0
 ## Gold a hovered reward would spend (0: none): the figure shows what would be left.
 var spend: int = 0:
 	set(v):
+		_hold += 1   # a new preview (or none) cancels a release still waiting
 		if v != spend:
 			spend = v
 			_sync()
 
+## Counts the previews, so a release that waited (release_spend) only clears the one it was for.
+var _hold := 0
 var _amount: Label
 var _arrow: TextureRect
 var _after: Label
@@ -50,6 +57,21 @@ func _init() -> void:
 	_after.visible = false
 	add_child(_after)
 	_sync()
+
+
+## The pointer left the hovered reward: the preview clears after `hold` seconds (HOLD_S), unless another reward is
+## hovered first (batch b #51). At once when `hold` is 0 or the purse is not in the tree.
+func release_spend(hold: float = HOLD_S) -> void:
+	if spend == 0:
+		return
+	if hold <= 0.0 or not is_inside_tree():
+		spend = 0
+		return
+	_hold += 1
+	var mine := _hold
+	get_tree().create_timer(hold).timeout.connect(func():
+		if is_instance_valid(self) and _hold == mine:
+			spend = 0)
 
 
 ## What a hovered reward would leave (the gold left when none is hovered).

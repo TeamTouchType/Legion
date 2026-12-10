@@ -251,6 +251,7 @@ func test_c087_shared_fate_retaliates_when_unit_destroyed_by_effect() -> void:
 
 func test_c047_damage_conversion_heals_by_attacker_atk() -> void:
 	var m := _p1_turn()
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	TB.to_battle(m)
 	var dc := TB.set_card(m, 0, 47, 1)
 	var a := TB.unit(m, 1, TB.WATER, 1, "atk", 12)          # 2026-11-03: the attacker's column counts
@@ -259,7 +260,7 @@ func test_c047_damage_conversion_heals_by_attacker_atk() -> void:
 	var d := TB.unit(m, 0, TB.WATER, 1, "def", 0, 40)
 	TB.attack(m, a, d)
 	TB.choose(m, ["Activate Dimensional Conversion"])
-	assert_int(m.players[0]["hp"]).is_equal(72)
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - 20 + 12)
 	assert_int(m.current_cost(dc)).is_equal(1)              # costs 1 since 2026-11-03; 2026-12-03: no +1 once used
 
 
@@ -368,6 +369,7 @@ func test_c153_hot_stove_ignores_a_power_being_played() -> void:
 
 func test_c163_plan_b_trades_own_cards_for_hp() -> void:
 	var m := _p1_turn()
+	m.players[0]["hp"] = GameCore.START_HP - 30                      # #12: room to heal (never above the max)
 	TB.to_battle(m)
 	TB.set_card(m, 0, 163, 2)
 	var a := TB.unit(m, 1, TB.WATER, 0, "atk", 5)
@@ -376,7 +378,7 @@ func test_c163_plan_b_trades_own_cards_for_hp() -> void:
 	TB.attack(m, a, d1)
 	TB.choose(m, ["Activate Plan B"])
 	TB.choose_uids(m, [d1, d2])
-	assert_int(m.players[0]["hp"]).is_equal(80)
+	assert_int(m.players[0]["hp"]).is_equal(GameCore.START_HP - 30 + 20)
 	assert_str(m.cards[d2]["zone"]).is_equal("spent")
 
 

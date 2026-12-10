@@ -12,11 +12,13 @@ extends RefCounted
 const TABS := ["Decks", "Cards"]
 const TAB_COLLECTION := 1
 const TAB_DECKS := 0
-## Content left edge and top of the filter row in the 1600 x 1000 frame (the designs' 48 / 98).
+## Content left edge and top of the filter row in the 1600 x 1000 frame (the designs' 48; the row's top is
+## GiltTopBar.H + CardBrowser.FILTER_GAP: owner, 10 Dec 2026 (b) #40, the search, filters and sort centred between the
+## top bar and the lists' clip edge, which is FILTER_GAP under the row; it was the designs' 98, 2 px over the clip).
 const LEFT := 48.0
-const TOP := 98.0
-## Right-hand panels: their top, and the bottom of every page's content (98 + 862).
-const PANEL_TOP := 98.0
+const TOP := 92.0
+## Right-hand panels: their top (the filter row's), and the bottom of every page's content.
+const PANEL_TOP := TOP
 const PANEL_BOTTOM := 960.0
 ## Owner, 9 Dec 2026, batch 4 ("the transition between decks and cards should be faster"): the first switch to Cards
 ## loaded every card's art on the main thread under the black fade (~1.2 s of a ~1.6 s first build). The Decks page

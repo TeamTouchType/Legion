@@ -30,7 +30,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ICON_DIR = os.path.join(ROOT, "legion", "assets", "icons", "status")
 
 BUFFS = ["retain", "eternal", "pierce", "cleanse", "medic", "infiltrate", "nimble"]
-DEBUFFS = ["reveal", "burn", "paralyse", "curse", "poison", "blind", "debilitate"]
+# Owner, 10 Dec 2026 (b) #9: Reveal is no longer a status (no badge; its icons were removed).
+DEBUFFS = ["burn", "paralyse", "curse", "poison", "blind", "debilitate"]
 KEYS = ["rune"] + BUFFS + DEBUFFS
 
 # Persistent-effect badges (owner, 10 Dec 2026): the icons beside a player's plate for an effect the Field does not
@@ -54,7 +55,7 @@ HALO_OPACITY = 0.42
 # Per-glyph overrides: diagonal glyphs would cross the bezel at GLYPH_K; thin-lined glyphs get a
 # stroke in their own fill colour (badge units) so the lines survive at field size.
 GLYPH_K_FOR = {"pierce": 0.66, "nimble": 0.68, "retain": 0.70, "eternal": 0.80}
-FATTEN = {"curse": 2.0, "reveal": 1.4}
+FATTEN = {"curse": 2.0}
 
 # Hand-drawn lightning bolt for Paralyse, in the glyphs' 512 space.
 BOLT = ("M300 28 L118 286 L232 286 L178 486 L398 196 L278 196 L344 28 Z")
@@ -115,7 +116,6 @@ PALETTE = {
     "curse":      (["#cf98f6", "#8040c8", "#3c1268", "#16041f"], "#1a0530"),
     "blind":      (["#8a8a9a", "#44445a", "#191924", "#07070c"], "#06060a"),
     "debilitate": (["#b4a68a", "#6e6250", "#3a3226", "#16120c"], "#16100a"),
-    "reveal":     (["#ffa8d8", "#d0408a", "#640c36", "#24020f"], "#3a0420"),
     "eternal":    (["#ffe08a", "#d8a024", "#86520c", "#2c1802"], "#2c1802"),
     "cleanse":    (["#a8dcff", "#3f8ed8", "#16509a", "#08254e"], "#08254e"),
     "medic":      (["#a8f0c0", "#2aa45c", "#106c38", "#053018"], "#053018"),
@@ -261,13 +261,6 @@ def motif(key: str) -> str:
                   "M112 106 L96 98 L90 108")
         return (f'<path d="{cracks}" fill="none" stroke="#fff6e0" stroke-width="1.2" opacity="0.35" transform="translate(0.8 0.9)"/>'
                 f'<path d="{cracks}" fill="none" stroke="#120e08" stroke-width="2.2" stroke-linejoin="round" opacity="0.75"/>')
-    if key == "reveal":
-        rays = ""
-        for i in range(16):
-            ang = math.radians(i * 22.5 + 11.25)
-            rays += f"M{64 + 30 * math.cos(ang):.2f} {64 + 30 * math.sin(ang):.2f} L{64 + 58 * math.cos(ang):.2f} {64 + 58 * math.sin(ang):.2f} "
-        return (f'<path d="{rays}" stroke="#ffd6ee" stroke-width="2.2" stroke-linecap="round" opacity="0.32"/>'
-                '<circle cx="64" cy="64" r="30" fill="#ffd0ea" opacity="0.14"/>')
     if key == "eternal":
         rays = ""
         for i in range(16):

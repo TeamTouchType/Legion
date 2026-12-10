@@ -278,7 +278,7 @@ static func ability_views(abs: Array) -> Array:
 static func _player_view(m: MatchEngine, p: int, viewer: int) -> Dictionary:
 	var pl: Dictionary = m.players[p]
 	var v := {
-		"name": pl["name"], "hp": pl["hp"], "ap": pl["ap"],
+		"name": pl["name"], "hp": pl["hp"], "max_hp": int(pl.get("max_hp", GameCore.START_HP)), "ap": pl["ap"],
 		"ap_start": pl.get("ap_start", pl["ap"]), "ap_peak": pl.get("ap_peak", pl["ap"]),
 		"counts": {"hand": pl["hand"].size(), "draw": pl["draw"].size(), "spent": pl["spent"].size(),
 			"exhaust": pl["exhaust"].size(), "extra": pl["extra"].size()},

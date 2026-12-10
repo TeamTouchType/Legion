@@ -186,6 +186,7 @@ func test_vitality_heals_ten_after_a_spell_resolves() -> void:
 	var m := _make()
 	var target := TB.unit(m, 0, TB.WATER, 0)
 	var sp := _upgraded(m, 0, RUNE_STONE, ["vitality"])
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var hp := int(m.players[0]["hp"])
 	# Act
 	m.players[0]["ap"] = 20
@@ -206,6 +207,7 @@ func test_vitality_heals_after_a_trap_resolves() -> void:
 	var target := TB.unit(m, 0, TB.WATER, 0)
 	var tr := TB.set_card(m, 0, MEDIC_TRAP, 0)
 	m.cards[tr]["upgrades"] = ["vitality"]
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var hp := int(m.players[0]["hp"])
 	# Act
 	m.activate_trap(tr, 0, {"name": "destroyed"})
@@ -241,6 +243,7 @@ func test_vitality_heals_when_a_power_is_placed() -> void:
 	# Arrange
 	var m := _make()
 	var pw := _upgraded(m, 0, SABOTEURS, ["vitality"])
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var hp := int(m.players[0]["hp"])
 	m.players[0]["ap"] = 20
 	# Act
@@ -291,6 +294,7 @@ func test_several_upgrades_on_one_copy_all_fire_once() -> void:
 	# Arrange
 	var m := _make()
 	var uid := _upgraded(m, 0, TB.WATER, ["economy", "vitality", "empower"])
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal (never above the max)
 	var hp := int(m.players[0]["hp"])
 	# Act
 	_summon_from_hand(m, 0, uid, 0)

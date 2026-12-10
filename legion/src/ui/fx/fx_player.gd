@@ -253,6 +253,14 @@ static func _defender_view(e: Dictionary, prev_mv: Dictionary) -> Variant:
 	return arr[slot] if slot >= 0 and slot < arr.size() else null
 
 
+## Owner, 10 Dec 2026 b (#33): the card back player `p`'s face-down ghosts show (GameBoardView.back_of; "" = the
+## player's chosen back when there is no board).
+func back_of(p: int) -> String:
+	if screen == null or screen.board == null or screen.board.gs == null:
+		return ""
+	return screen.board.back_of(p)
+
+
 func pile_view(e: Dictionary, prev_mv: Dictionary) -> Dictionary:
 	return _piles.ghost_view(e, prev_mv)
 

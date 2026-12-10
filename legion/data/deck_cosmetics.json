@@ -1,0 +1,21 @@
+{
+ "_comment": "The table (match field background) and card back each bot deck plays with (owner, 10 Dec 2026 b, #33: 'for bot decks assign a combination'). A bot seat (bot practice, campaign enemies) shows its deck's table on the top half of the field and its back on its cards. Resolution (DeckCosmetics.for_deck): an entry of 'decks' under the deck's name, else the combination of the deck's most common card Type in 'by_type' (ties go to the Type listed first), else 'fallback'. 'tutorial' is the tutorial opponent's. Ids: Customisation.TABLES (ruins, volcano, lagoon, storm) and Customisation.CARD_BACKS (violet, wyrm, grove, tide, runes, sun, stars); an unknown id shows the default.",
+ "by_type": {
+  "Fire": {"table": "volcano", "back": "wyrm"},
+  "Water": {"table": "lagoon", "back": "tide"},
+  "Lightning": {"table": "storm", "back": "stars"},
+  "Earth": {"table": "ruins", "back": "grove"},
+  "Light": {"table": "ruins", "back": "sun"},
+  "Dark": {"table": "volcano", "back": "runes"},
+  "Physical": {"table": "storm", "back": "violet"}
+ },
+ "decks": {
+  "Dragons Domination": {"table": "volcano", "back": "wyrm"},
+  "Divine Serpent's Rising": {"table": "lagoon", "back": "tide"},
+  "Gates of the Underworld": {"table": "volcano", "back": "runes"},
+  "Dragonlord's Convergence": {"table": "storm", "back": "wyrm"},
+  "The Dawn Crusade": {"table": "ruins", "back": "sun"}
+ },
+ "fallback": {"table": "storm", "back": "runes"},
+ "tutorial": {"table": "lagoon", "back": "tide"}
+}

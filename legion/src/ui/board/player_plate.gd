@@ -267,7 +267,9 @@ func update_from(pv: Dictionary, active: bool, mine: bool, label_suffix: String,
 	_who = who
 	hp_bar.is_local = mine
 	hp_bar.my_turn = mine and active
-	_max_hp = maxi(_max_hp, maxi(int(pv["hp"]), DEFAULT_MAX_HP))
+	# #12 (owner, 10 Dec 2026 b): the seat's own maximum when the view carries it (a campaign elite's 80); HP never
+	# goes above it. Older views: the highest HP seen.
+	_max_hp = int(pv["max_hp"]) if pv.has("max_hp") else maxi(_max_hp, maxi(int(pv["hp"]), DEFAULT_MAX_HP))
 	if has_meta(HP_HOLD_META):
 		set_meta(HP_HOLD_META, int(pv["hp"]))   # an effect holds the vial: keep the newest real value
 		hp_bar.max_hp = _max_hp

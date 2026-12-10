@@ -299,7 +299,7 @@ func test_b6_read_only_text_does_not_open_and_hover_lights_the_pencil() -> void:
 func test_b8_sort_menu_offers_recently_created() -> void:
 	var s := _screen()
 	var labels: Array = []
-	for i in s.sort_select.item_count():
+	for i in s.sort_select.item_count:
 		labels.append(s.sort_select.get_item_text(i))
 	assert_array(labels).is_equal(["Last played", "Recently created", "Name", "Cards"])
 
@@ -363,7 +363,9 @@ func test_b8_the_chosen_sort_is_remembered_across_screens_and_restarts() -> void
 	DeckStore.save_deck("B", [1, 1, 1])
 	var s := _screen()
 	assert_str(s.sort_mode()).is_equal(DeckStore.SORT_PLAYED)
-	s.sort_select._on_index(DeckStore.sort_keys().find(DeckStore.SORT_CARDS))   # as a click in the menu
+	var i_cards := DeckStore.sort_keys().find(DeckStore.SORT_CARDS)
+	s.sort_select.select(i_cards)   # as a click in the menu (OptionButton: select, then item_selected)
+	s.sort_select.item_selected.emit(i_cards)
 	assert_str(DeckStore.sort_mode()).is_equal(DeckStore.SORT_CARDS)
 	# Kept in the settings file (a restart reads it back).
 	var cf := ConfigFile.new()

@@ -304,7 +304,7 @@ func _op_summon(f: Dictionary, op: Dictionary) -> int:
 	if on_field(u):
 		return R.CONT
 	if _summon_blocked(f["ctl"], unit_type(u)):
-		card_log(u, "§ cannot be summoned (%s)." % ("Domain Tesseract - Water" if domain_summon_locked(f["ctl"]) else "Bahatia"))   # 2026-12-02: a card still in a pile is named to its owner only
+		card_log(u, "§ cannot be summoned (%s)." % ("Domain Tesseract - Type" if domain_summon_locked(f["ctl"]) else "Bahatia"))   # 2026-12-02: a card still in a pile is named to its owner only
 		return R.CONT
 	var ops := [{"op": "pick_slot", "zone": op.get("place", "any") if op.get("place", "any") != "any" else "unit", "as": "sslot", "for": u},
 		# Owner, 10 Dec 2026: an effect summon offers Attack or Defense (`ask`) unless the card text fixes the stance.
@@ -315,7 +315,7 @@ func _op_summon(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-## 2026-12-09 batch 4: also true for every Unit while a Domain Tesseract - Water (237) stops player p Summoning.
+## 2026-12-09 batch 4: also true for every Unit while a Domain Tesseract - Type, Water line stops player p Summoning.
 func _summon_blocked(p: int, t: String) -> bool:
 	if domain_summon_locked(p):
 		return true
@@ -716,6 +716,7 @@ func _op_become_power(f: Dictionary, op: Dictionary) -> int:
 			f["ops"] = f["ops"].slice(0, f["pc"] + 1) + room + f["ops"].slice(f["pc"] + 1)
 		return R.CONT
 	var from_name := name_of(u)
+	var from_id := int(cards[u]["id"])
 	_remove_from_zone(u)
 	cards[u]["zone"] = "limbo"
 	cards[u]["id"] = to
@@ -723,8 +724,9 @@ func _op_become_power(f: Dictionary, op: Dictionary) -> int:
 	add_log("%s transforms into %s and is played." % [from_name, name_of(u)])
 	note("transform", {"uid": u, "p": int(f["ctl"]), "to": to})
 	var rest: Array = f["ops"].slice(f["pc"] + 1).filter(func(o): return not (String(o["op"]) == "finish_card" and o.get("target", "self") == "self"))
+	# b #16 (owner, 10 Dec 2026): it lands in its Power zone through the Transform set piece (from the Spell it was).
 	f["ops"] = f["ops"].slice(0, f["pc"] + 1) + [{"op": "pick_slot", "zone": "power", "as": "pslot", "for": u},
-		{"op": "place_power", "slot": "$pslot", "target": u}, {"op": "played", "target": u}] + rest
+		{"op": "place_power", "slot": "$pslot", "target": u, "transformed_from": from_id}, {"op": "played", "target": u}] + rest
 	return R.CONT
 
 

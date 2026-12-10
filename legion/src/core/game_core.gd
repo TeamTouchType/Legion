@@ -68,10 +68,18 @@ var stats_observer: Object = null
 var seen: Array = [{}, {}]
 var seen_ever: Array = [{}, {}]
 var track_seen: bool = true
+## Game history (owner, 10 Dec 2026 b, #13): the cards each seat played this game, card id -> plays (the live match
+## only: look-ahead copies have track_seen false). Series.mvp_of reads it when the game ends; rules never do.
+var played: Array = [{}, {}]
 
 
 ## Reports a committed rules event to the telemetry observer, if any. No effect on play.
 func note(kind: String, data: Dictionary) -> void:
+	if kind == "play" and track_seen and cards.has(int(data.get("uid", -1))):
+		var pp := int(data.get("p", -1))
+		if pp == 0 or pp == 1:
+			var cid := int(cards[int(data["uid"])]["id"])
+			played[pp][cid] = int(played[pp].get(cid, 0)) + 1
 	if observer != null:
 		observer.on_core_event(self, kind, data)
 	if stats_observer != null:
@@ -91,7 +99,10 @@ func _new_player(index: int) -> Dictionary:
 	powers.resize(POWER_SLOTS)
 	powers.fill(-1)
 	return {
-		"index": index, "hp": START_HP, "ap": 0, "ap_start": 0, "ap_peak": 0, "ap_next": [], "delayed": [],
+		# Owner, 10 Dec 2026 (b) #12: "your health should never be able to go above your max health". `max_hp` is this
+		# seat's maximum in this game (START_HP; cfg "start_hp" / "max_hp"; a campaign room sets the run's max_hp and
+		# the enemy's starting HP); change_hp never heals past it.
+		"index": index, "hp": START_HP, "max_hp": START_HP, "ap": 0, "ap_start": 0, "ap_peak": 0, "ap_next": [], "delayed": [],
 		# D13: turn on which this player chose "Skip for the rest of this turn" for Traps (-1: none).
 		"trap_pass_turn": -1,
 		# J6 (owner feedback 2026-10-22): this seat's Trap response prompts (EffectEngine.TRAP_PROMPT_*).
@@ -420,10 +431,33 @@ func is_public_card(uid: int) -> bool:
 	return z in ["unit", "power", "limbo"] or (z == "backrow" and is_face_up(uid))
 
 
-## True if card uid is face up.
+## True if card uid is face up (a Revealed set card included).
 func is_face_up(uid: int) -> bool:
 	var inst: Dictionary = cards[uid]
-	return inst["face_up"] or inst["st"].get("reveal", 0) > 0
+	return inst["face_up"] or bool(inst.get("revealed", false))
+
+
+## Owner, 10 Dec 2026 (b) #9: "remove reveal as a debuff ... cards that 'reveal' a card should just do what it currently
+## does without having it appear as a status". An effect's Reveal turns a set Spell/Trap face up for both players (it
+## stays set and can still be activated) until it leaves the Field (_reset_field_state). It is a state of the card, not
+## a status: no badge, no stacks, not a Debuff (Cleanse does not remove it), not counted, not in the appendix.
+func is_revealed(uid: int) -> bool:
+	return cards.has(uid) and bool(cards[uid].get("revealed", false))
+
+
+## Reveals set card `uid` (a Spell/Trap on the Field; anything else is ignored). Returns true when it was face down
+## and is face up now (the caller opens the "st_revealed" window for it). Logs the card and plays the reveal cue.
+func reveal_card(uid: int) -> bool:
+	if not cards.has(uid) or cards[uid]["zone"] != "backrow" or is_revealed(uid):
+		return false
+	var was_hidden := not is_face_up(uid)
+	cards[uid]["revealed"] = true
+	if was_hidden:
+		add_log("%s is revealed." % name_of(uid))
+		var pos := fx_pos(uid)
+		if not pos.is_empty():
+			add_fx({"k": "reveal", "at": pos})
+	return was_hidden
 
 
 # ---------------------------------------------------------------- abilities & suppression
@@ -549,7 +583,7 @@ func art_id(uid: int) -> int:
 ## effects, Transform included).
 ## 2026-12-09 batch 4 (Domain Tesseract): a Power on the Field may have a Transform too, and a card may have several
 ## versions to transform into (CardDB.transform_targets; transform_choices says which are open now). A Unit's
-## transformation is a Summon, so a Domain Tesseract - Water that stops its controller Summoning stops it too.
+## transformation is a Summon, so a Domain Tesseract - Type's Water line that stops its controller Summoning stops it too.
 func can_transform(uid: int) -> bool:
 	if not cards.has(uid) or not (cards[uid]["zone"] in ["unit", "power"]) or not is_face_up(uid) or is_debilitated(uid):
 		return false
@@ -560,17 +594,14 @@ func can_transform(uid: int) -> bool:
 	return true
 
 
-## 2026-12-09 batch 4: the cards field card `uid` may transform into now. A card with one target: that target. A
-## Domain Tesseract base ("If the condition of one of this Power's versions is met: you can Transform this Power into
-## that version"): only the versions whose condition holds for its controller now (domain_cond_met).
+## 2026-12-09 batch 4: the cards field card `uid` may transform into now: its target, or each of its options (a card
+## with several picks one). (The Domain Tesseract versions that used to be gated here were deleted on 10 Dec 2026 b.)
 func transform_choices(uid: int) -> Array[int]:
 	var out: Array[int] = []
 	if not cards.has(uid):
 		return out
 	for t in CardDB.transform_targets(int(cards[uid]["id"])):
-		var dom: Dictionary = CardScripts.get_entry(t).get("domain", {})
-		if dom.is_empty() or domain_cond_met(int(cards[uid]["ctl"]), dom):
-			out.append(t)
+		out.append(t)
 	return out
 
 
@@ -600,8 +631,9 @@ func transform_unit(uid: int, to_id: int = -1) -> void:
 	inst["opt"] = {}
 	inst["marks"] = {}                   # 2026-11-17: its new form starts without the old one's marks
 	add_log("%s transforms %s into %s." % [pname(int(inst["ctl"])), from_name, name_of(uid)])
-	if inst["zone"] == "unit":               # FxTransform draws over a unit zone; a Power's change is in the log
-		add_fx({"k": "transform", "at": fx_pos(uid), "from": from_id, "to": to_id})
+	var at := fx_pos(uid)                    # b #16 (owner, 10 Dec 2026): the set piece on any Field zone, Powers too
+	if not at.is_empty():
+		add_fx({"k": "transform", "at": at, "from": from_id, "to": to_id})
 	note("transform", {"uid": uid, "p": int(inst["ctl"]), "from": from_id, "to": to_id})
 
 
@@ -792,42 +824,6 @@ func hand_cost_turn(uid: int) -> int:
 		if int(m["turn"]) == turn:
 			v += int(m["n"])
 	return v
-
-
-## 2026-11-16 (owner: Magical Council should trigger Hot Stove "when a spell is played for cheaper due to
-## the power"): the Powers whose cost reduction makes card `uid` cheaper right now, one per kind of
-## reduction (Magical Council for a Spell, Saboteurs' Guild for a Trap, Reinforcements for a unit in
-## Hand). A reduction that only takes a cost below 0 does not count.
-func discount_powers(uid: int) -> Array:
-	var df := d(uid)
-	if df["cost_kind"] != "ap" or df["cost"] == null:
-		return []   # no printed cost (a Domain Tesseract version): nothing to discount
-	var inst: Dictionary = cards[uid]
-	var p: int = inst["owner"]
-	var v: int = int(df["cost"]) + inst["cost_p"]
-	for m in inst["cost_t"]:
-		if cost_t_live(m):
-			v += m["n"]
-	v += hand_cost_turn(uid)
-	var cat: String = df["category"]
-	var flags := []
-	if cat == "spell":
-		flags.append("spells_cost_less")
-	if cat == "trap":
-		flags.append("traps_cost_less")
-	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and field_units(p).is_empty():
-		flags.append("units_cost_less_if_behind")
-	if old_way_applies(uid):
-		flags.append("old_way")               # The Old Way (210)
-	var out := []
-	for flag in flags:
-		for pw in power_cards(p):
-			if has_flag(pw, flag):
-				if v > 0:
-					out.append(pw)
-				v -= 1
-				break
-	return out
 
 
 ## Current Arcane (Runes needed) or Spirit (exact Spent total) cost: the printed cost plus the
@@ -1035,9 +1031,16 @@ func status_fx(uid: int, k: String, s: String, n: int = 0) -> void:
 
 ## Changes HP: a negative amount is Damage taken, a positive one is Healing (2026-10-18 wording).
 ## Returns true if the game ended. Immediate defeat at zero.
+## Owner, 10 Dec 2026 (b) #12: Healing never takes HP above the player's maximum (max_hp_of): it heals only what is
+## missing, and nothing at full HP. Every Heal of a match (card effects, Medic, Vitality...) comes through here.
 func change_hp(p: int, amount: int, reason: String) -> bool:
 	if amount == 0 or winner != -1:
 		return winner != -1
+	if amount > 0:
+		amount = mini(amount, maxi(max_hp_of(p) - int(players[p]["hp"]), 0))
+		if amount == 0:
+			add_log("%s is at full HP%s." % [pname(p), reason])
+			return false
 	players[p]["hp"] += amount
 	if amount < 0:
 		add_log("%s takes %d Damage%s (HP %d)." % [pname(p), -amount, reason, players[p]["hp"]])
@@ -1050,6 +1053,11 @@ func change_hp(p: int, amount: int, reason: String) -> bool:
 		end_game(opp(p), "%s reached 0 HP" % pname(p))
 		return true
 	return false
+
+
+## Player p's maximum HP in this game (`max_hp`; START_HP for a player made before it existed).
+func max_hp_of(p: int) -> int:
+	return int(players[p].get("max_hp", START_HP))
 
 
 ## Ends the game with winner win for the given reason.
@@ -1119,6 +1127,7 @@ func _reset_field_state(uid: int) -> void:
 	inst["art_o"] = null               # L11: a copied unit's art lasts only while on the Field
 	inst["stance"] = "atk"
 	inst["face_up"] = false
+	inst.erase("revealed")              # #9 (10 Dec 2026 b): Revealed lasts while the card is on the Field
 	inst["ctl"] = inst["owner"]
 	inst["control_until"] = -1
 	inst.erase("control_slot")
@@ -1147,7 +1156,7 @@ func move_to_pile(uid: int, dest: String) -> void:
 		change_cost_perm(uid, 1, inst["zone"] == "backrow" and not is_face_up(uid))
 	if was_field and inst["zone"] == "unit":
 		inst["orig_slot"] = inst["slot"]
-	# 2026-12-09 batch 4, Domain Tesseract - Dark: read before the card leaves (it is the departure that counts).
+	# Domain Tesseract - Type, DARK: read before the card leaves (it is the departure that counts).
 	var leaves := (was_field or from_zone == "limbo") and dest != "limbo"
 	var leave_dmg := domain_leave_damage(uid) if leaves else 0
 	# Instant Gratification (228, 2026-12-10 sheet): "If this Spell leaves the Field: you take -10 HP Damage" (its
@@ -1158,7 +1167,6 @@ func move_to_pile(uid: int, dest: String) -> void:
 	_remove_from_zone(uid)
 	if was_field:
 		_reset_field_state(uid)
-		_domain_revert_on_leave(uid)
 	var owner: int = inst["owner"]
 	if dest in ["hand", "draw", "draw_top"] and is_extra(uid):
 		dest = "extra"
@@ -1318,8 +1326,8 @@ func type_summon_locked(p: int, t: String) -> bool:
 
 ## 2026-12-10 (owner): why card `uid` in player p's Hand cannot be played because of an effect, or "" (the hand draws
 ## a blocked card with a steady red border, greyed, its cost gem still gold). Not AP, phase, free zones or targets:
-## only a card or effect forbidding it. Bahatia (141) and Domain Tesseract - Water (237) for a Unit's Summon; Domain
-## Tesseract - Mage / Warrior / Dragon (245-247) for Spells / Traps / Powers; Draw Virus for a Trap (it can only be
+## only a card or effect forbidding it. Bahatia (141) and Domain Tesseract - Type, Water line for a Unit's Summon; Domain
+## Tesseract - Race (Mage / Warrior / Dragon lines) for Spells / Traps / Powers; Draw Virus for a Trap (it can only be
 ## Set); a Power's own restriction (The Old Way); Mark of Desire's 0 Cost rule for anything.
 func effect_block_reason(p: int, uid: int) -> String:
 	if not cards.has(uid) or int(cards[uid]["owner"]) != p or cards[uid]["zone"] != "hand":
@@ -1363,14 +1371,17 @@ func battle_blocked(p: int) -> bool:
 	return int(players[p].get("no_battle_turn", -1)) == turn
 
 
-# ---------------------------------------------------------------- 2026-12-09 batch 4: Domain Tesseract (236-250)
+# ---------------------------------------------------------------- Domain Tesseract (236, 244)
 
-## Domain Tesseract versions (237-243 by Type, 245-250 by Race) carry `domain` in their script entry
-## (CardScripts.domain_version): {"type" or "race": X, "min": 2, "locks": [...], ...}. Their condition, "If you have 2
-## or more X Units and only X Units", is read here for the version's controller. A version only exists on the Field
-## while it holds: MatchEngine reverts it to its base the moment the board settles without it (EffectEngine.run,
-## enforce_domains) and whenever it leaves the Field (_domain_revert_on_leave), so a version on the Field
-## (domain_on) is an active one; its ongoing effects read domain_on.
+## 2026-12-10 (b) (owner's "Changes (8)" sheet, design/card-database-update-2026-12-10b.md): Domain Tesseract - Type
+## (236) and - Race (244) are single Powers with one Ongoing list: "If you have 2 or more Units of the following Types
+## [Races] and only Units of that Type [Race], then the following Effect becomes active: ● WATER: ...". Their 13
+## versions (237-243, 245-250) are deleted; each version's effect is a sub-effect (`domains` in the card's script entry,
+## CardScripts.domain_sub) that is active while its condition holds for the Power's controller, read live (no
+## transformation, nothing to revert). A sub-effect: {"key": "WATER", "type" or "race": X, "min": 2, plus what its
+## effect needs: "locks", "opp_units_min", "leave_damage", "tribute_type" / "tribute_ap"}. Its once-per-turn parts are
+## abilities with the condition {"domain": KEY} (EffectEngine.eval_cond), its trigger (Lightning) a listener with that
+## filter.
 
 ## True when player p meets condition `dom`: at least dom.min Units on their Field, every one of them of the Type (or
 ## Race) dom names (current Type / Race, overrides included).
@@ -1386,100 +1397,100 @@ func domain_cond_met(p: int, dom: Dictionary) -> bool:
 	return true
 
 
-## True when field card `uid` is a face-up Domain Tesseract version in a Power zone (its effects apply).
+## True when field card `uid` is a face-up Domain Tesseract in a Power zone whose effects apply (not Debilitated).
 func domain_on(uid: int) -> bool:
 	return cards.has(uid) and cards[uid]["zone"] == "power" and is_face_up(uid) and not is_debilitated(uid) \
-		and not script_of(uid).get("domain", {}).is_empty()
+		and not script_of(uid).get("domains", []).is_empty()
 
 
-## True when version `uid` is on the Field and its condition holds for its controller now.
-func domain_met(uid: int) -> bool:
-	return domain_on(uid) and domain_cond_met(int(cards[uid]["ctl"]), script_of(uid)["domain"])
-
-
-## The Domain Tesseract versions on player p's Field (both players when p is -1) whose entry locks `lock`
-## ("spells", "powers", "traps", "unit_effects", "tribute", "summon").
-func domain_lockers(lock: String, p: int = -1) -> Array:
+## The sub-effects of Domain Tesseract `uid` active now ([] when it is not on, or none holds for its controller).
+func domain_active_subs(uid: int) -> Array:
 	var out := []
-	for q in ([0, 1] if p == -1 else [p]):
-		for u in power_cards(q):
-			if domain_on(u) and String(lock) in script_of(u)["domain"].get("locks", []):
-				out.append(u)
+	if not domain_on(uid):
+		return out
+	for dom in script_of(uid)["domains"]:
+		if domain_cond_met(int(cards[uid]["ctl"]), dom):
+			out.append(dom)
 	return out
 
 
-## Why player p cannot do `lock` now because of a Domain Tesseract version ("" when nothing stops them). The
-## Race versions lock both players; Water ("summon") only its controller's opponent while that player has
-## `opp_units_min` (3) or more Units.
-func domain_lock_reason(p: int, lock: String) -> String:
-	for u in domain_lockers(lock):
-		var dom: Dictionary = script_of(u)["domain"]
-		if lock == "summon":
-			if int(cards[u]["ctl"]) == p or field_units(p).size() < int(dom.get("opp_units_min", 3)):
-				continue
-		return "%s: %s" % [name_of(u), String(d(u).get("ongoing", "")).trim_suffix(".")]
+## True when Domain Tesseract `uid`'s sub-effect `key` ("FIRE", "GOD"...) is active now.
+func domain_active(uid: int, key: String) -> bool:
+	for dom in domain_active_subs(uid):
+		if String(dom.get("key", "")) == key:
+			return true
+	return false
+
+
+## Every active sub-effect on player p's Field (both players when p is -1): [[Tesseract uid, sub-effect], ...].
+func domain_actives(p: int = -1) -> Array:
+	var out := []
+	for q in ([0, 1] if p == -1 else [p]):
+		for u in power_cards(q):
+			for dom in domain_active_subs(u):
+				out.append([u, dom])
+	return out
+
+
+## The Domain Tesseracts (both players' when p is -1) with an active sub-effect that locks `lock` ("spells", "powers",
+## "traps", "unit_effects", "tribute", "summon").
+func domain_lockers(lock: String, p: int = -1) -> Array:
+	var out := []
+	for a in domain_actives(p):
+		if String(lock) in a[1].get("locks", []) and not out.has(a[0]):
+			out.append(a[0])
+	return out
+
+
+## The line of Domain Tesseract `uid`'s Ongoing text for sub-effect `dom` ("Both players cannot set or activate
+## Spells"), read from the card text ("● MAGE: ..."), without its final full stop.
+func domain_line(uid: int, dom: Dictionary) -> String:
+	var tag := "● %s:" % String(dom.get("key", ""))
+	for line in String(d(uid).get("ongoing", "")).split("\n"):
+		if line.strip_edges().begins_with(tag):
+			return line.strip_edges().substr(tag.length()).strip_edges().trim_suffix(".")
 	return ""
 
 
-## Domain Tesseract - Water (237): true while player p cannot Summon Units (a Transform of a Unit included).
+## Why player p cannot do `lock` now because of an active Domain Tesseract sub-effect ("" when nothing stops them): the
+## Race ones lock both players; WATER ("summon") only its controller's opponent while that player has `opp_units_min`
+## (3) or more Units.
+func domain_lock_reason(p: int, lock: String) -> String:
+	for a in domain_actives():
+		var u: int = a[0]
+		var dom: Dictionary = a[1]
+		if not (String(lock) in dom.get("locks", [])):
+			continue
+		if lock == "summon":
+			if int(cards[u]["ctl"]) == p or field_units(p).size() < int(dom.get("opp_units_min", 3)):
+				continue
+		return "%s: %s" % [name_of(u), domain_line(u, dom)]
+	return ""
+
+
+## Domain Tesseract - Type, WATER: true while player p cannot Summon Units (a Transform of a Unit included).
 func domain_summon_locked(p: int) -> bool:
 	return domain_lock_reason(p, "summon") != ""
 
 
-## Domain Tesseract - Dark (243): the HP Damage the controller of card `uid` takes as it leaves the Field: 3 for
-## each Dark version on the Field ("If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves
-## the Field: your opponent takes -3 HP Damage": the leaving card's controller takes it either way). The leaving
-## card itself never counts.
+## Domain Tesseract - Type, DARK: the HP Damage the controller of card `uid` takes as it leaves the Field: 3 for each
+## active DARK on the Field ("If your card leaves the Field: take -3 HP Damage. If your opponent's card leaves the
+## Field: your opponent takes -3 HP Damage": the leaving card's controller takes it either way). Read before the card
+## leaves, so a Unit whose departure breaks the condition still counts. The leaving card itself never counts.
 func domain_leave_damage(uid: int) -> int:
 	var n := 0
-	for q in [0, 1]:
-		for u in power_cards(q):
-			if u != uid and domain_on(u):
-				n += int(script_of(u)["domain"].get("leave_damage", 0))
+	for a in domain_actives():
+		if a[0] != uid:
+			n += int(a[1].get("leave_damage", 0))
 	return n
 
 
-## Domain Tesseract - Earth (239): AP player p gains for Tributing Earth Units now, one Tribute: +1 per Earth version
-## of theirs on the Field ("If you Tribute an Earth Unit: gain +1 AP").
+## Domain Tesseract - Type, EARTH: AP player p gains for Tributing an Earth Unit now: +1 per active EARTH of theirs ("If
+## you Tribute an Earth Unit: gain +1 AP"). Read as the Tribute starts (the materials still on the Field).
 func domain_tribute_ap(p: int, tributed_type: String) -> int:
 	var n := 0
-	for u in power_cards(p):
-		if domain_on(u):
-			var dom: Dictionary = script_of(u)["domain"]
-			if String(dom.get("tribute_type", "")) != "" and String(dom["tribute_type"]) == tributed_type:
-				n += int(dom.get("tribute_ap", 0))
+	for a in domain_actives(p):
+		var dom: Dictionary = a[1]
+		if String(dom.get("tribute_type", "")) != "" and String(dom["tribute_type"]) == tributed_type:
+			n += int(dom.get("tribute_ap", 0))
 	return n
-
-
-## "If this Power leaves the Field: Transform this Power into its base" (every version's On Leave): a version that
-## left the Field (card `uid`, just moved) is its base card again wherever it went. Called by move_to_pile.
-func _domain_revert_on_leave(uid: int) -> void:
-	var inst: Dictionary = cards[uid]
-	if CardScripts.get_entry(int(inst["id"])).get("domain", {}).is_empty():
-		return
-	var base := CardDB.transforms_into(int(inst["id"]))
-	if base == -1:
-		return
-	var from_name := name_of(uid)
-	inst["id"] = base
-	inst["opt"] = {}
-	inst["marks"] = {}
-	add_log("%s left the Field and transforms back into %s." % [from_name, name_of(uid)])
-	note("transform", {"uid": uid, "p": int(inst["owner"]), "from": -1, "to": base})
-
-
-## "If this Power's condition is not met: Transform this Power into its base" (every version, MANDATORY, owner 9 Dec
-## 2026): reverts each version on the Field whose condition no longer holds. Returns true when one reverted.
-func enforce_domains() -> bool:
-	var any := false
-	for q in [0, 1]:
-		for u in power_cards(q):
-			if domain_on(u) and not domain_met(u):
-				var base := CardDB.transforms_into(int(cards[u]["id"]))
-				if base == -1:
-					continue
-				add_log("%s: its condition is no longer met." % name_of(u))
-				transform_unit(u, base)
-				any = true
-	return any
-

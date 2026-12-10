@@ -98,8 +98,8 @@ func run() -> void:
 	gs.menu.toggle()
 	await _wait(0.6)
 	await _shot("m01_bot_duel_menu.png")
-	_check("bot duel: Settings, then the red group", _shown(gs) == ["settings", "return", "concede", "quit"]
-		and _red(gs) == ["return", "concede", "quit"], [_shown(gs), _red(gs)])
+	_check("bot duel: Settings, then the red group", _shown(gs) == ["settings", "return", "quit", "concede"]
+		and _red(gs) == ["return", "quit", "concede"], [_shown(gs), _red(gs)])
 	gs.menu.item("return").pressed.emit()
 	await _dialog_shot(gs, "m02_bot_duel_return_forfeit.png")
 	gs.menu.toggle()

@@ -222,24 +222,35 @@ func test_a_wide_label_widens_its_column_gap() -> void:
 	assert_int(TransformGraph.pill_lines(long).size()).is_greater(1)
 
 
-## Owner, 9 Dec 2026, batch 4: Domain Tesseract - Type transforms into one of seven versions and each turns back;
-## the graph is a hub (the base in the middle, the versions round it), each spoke one arrow both ways labelled with
-## the version's own condition, and the shared way back shown once.
-func test_batch4_a_tesseract_base_is_a_hub_with_two_way_spokes_and_one_return_label() -> void:
-	var g := TransformGraph.for_card(236)
-	assert_int(g.hub).is_equal(236)
+## Owner, 9 Dec 2026, batch 4: a form with several ways out (the Domain Tesseracts then) is a hub (the base in the middle,
+## the versions round it), each spoke one arrow both ways labelled with the version's own condition, and the shared way
+## back shown once. 10 Dec 2026 (b): the Tesseract versions are deleted, so the hub is checked on an edge list.
+func test_batch4_a_base_with_many_forms_is_a_hub_with_two_way_spokes_and_one_return_label() -> void:
+	var edges := []
+	for v in range(2, 9):
+		edges.append({"from": 1, "to": v, "label": "If you have 2 or more %d Units and only %d Units" % [v, v]})
+		edges.append({"from": v, "to": 1, "label": "This Power's condition is not met"})
+	var g := TransformGraph.from_edges(edges, 1)
+	assert_int(g.hub).is_equal(1)
 	assert_int(g.nodes.size()).is_equal(8)
 	assert_int(g.edges.size()).is_equal(7)
 	for e in g.edges:
-		assert_int(int(e["from"])).is_equal(236)
+		assert_int(int(e["from"])).is_equal(1)
 		assert_bool(bool(e.get("both", false))).is_true()
 		assert_str(String(e["label"])).contains(" Units and only ")
 	assert_str(g.return_label).is_equal("This Power's condition is not met")
 	assert_bool(g.card.x < TransformGraph.CARD.x).is_true()
-	# Opened from a version: the same hub, the version tagged.
-	var v := TransformGraph.for_card(247)
-	assert_int(v.hub).is_equal(244)
-	assert_int(v.nodes.size()).is_equal(7)
+	# Opened from a version: the same hub.
+	assert_int(TransformGraph.from_edges(edges, 5).hub).is_equal(1)
+
+
+## 10 Dec 2026 (b): the Domain Tesseracts no longer transform: each is a graph of one form and no edges.
+func test_the_domain_tesseracts_have_no_transformations() -> void:
+	for id in [236, 244]:
+		var g := TransformGraph.for_card(id)
+		assert_int(g.nodes.size()).is_equal(1)
+		assert_int(g.edges.size()).is_equal(0)
+		assert_int(g.hub).is_equal(-1)
 
 
 ## Alasdair the Inventor and the Invoker transform into each other: two forms, two arrows, curved.

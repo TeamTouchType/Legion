@@ -66,7 +66,11 @@ func test_bot_deck_pick_needs_the_option_and_custom_decks() -> void:
 func test_bot_waits_for_its_deck_only_when_the_player_chooses_it() -> void:
 	var on := _host(true)
 	assert_dict(BotBrain.new(1).series_command(on.series)).is_empty()
+	# Owner, 10 Dec 2026, batch b (#19): otherwise the bot matches the player's deck, so it picks once the player has
+	# locked theirs in.
 	var off := _host(false)
+	assert_dict(BotBrain.new(1).series_command(off.series)).is_empty()
+	off.handle(0, {"t": "pick_starter", "index": 0})
 	assert_str(String(BotBrain.new(1).series_command(off.series).get("t", ""))).is_equal("pick_starter")
 
 

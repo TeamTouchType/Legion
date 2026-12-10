@@ -1,9 +1,11 @@
 class_name GemBank
 extends RefCounted
 ## The player's gem total (owner, 9 Dec 2026, feedback batch 4: "We're not gonna do anything with these gems
-## yet, just start counting them where the current placeholder gem count is"). Gems are earned by multiplayer
-## games (per game, paid at the end of the series) and by campaign runs (per room, paid when the run ends);
-## practice (versus bot) and the tutorial pay none. Amounts: mode_config.json "gems" (see amount()).
+## yet, just start counting them where the current placeholder gem count is"). Gems are earned by series against the
+## bot whose deck the bot picked (per game, paid at the end of the series; SeriesGems), by campaign runs (per room,
+## paid when the run ends) and, for now, by the gem shop's packs (GemShop: an instant award, no payment yet); games
+## against a friend (LAN, Steam), hot-seat and the tutorial pay none (owner, 10 Dec 2026, batch b). Amounts:
+## mode_config.json "gems" (see amount()).
 ##
 ## Saved in the [progress] section of the same settings file as the profile (PlayerProfile.settings_path(), its
 ## TEST path in automated runs), and backed up with the cloud profile (CloudProfile watches `revision`).

@@ -11,15 +11,16 @@ extends GiltModal
 ## move the keyboard focus through the rows, Enter picks.
 ##
 ##   var m := ProfileMenu.new()
-##   m.chosen.connect(func(id): ...)   # "profile", "customisation" or "stats"
+##   m.chosen.connect(func(id): ...)   # "profile", "customisation", "history" or "stats"
 ##   m.open(menu)
 
 ## Emitted with the row's id when a row is picked (the chooser closes itself).
 signal chosen(id: String)
 
 ## The rows: [label, id, icon] (the cog dropdown's icons for the sections it used to hold).
+## Owner, 10 Dec 2026 (b), #13: History (the game history page, HistoryScreen) above Statistics.
 const ITEMS := [["Profile", "profile", "user"], ["Customisation", "customisation", "image"],
-	["Statistics", "stats", "trophy"]]
+	["History", "history", "history"], ["Statistics", "stats", "trophy"]]
 const PANEL_W := 360.0
 const AVATAR_PX := 64.0
 const NAME_PX := 24

@@ -113,6 +113,7 @@ func draw_opp(p: int, n: int) -> void:
 	var to: Vector2 = _fx.screen.hand_anchor(p)
 	for i in mini(n, MAX_DRAW_GHOSTS):
 		var g := CardWidget.new().setup(_hidden_hand_view(), "back")
+		g.back_id = _fx.back_of(p)   # #33: the opponent's own card back
 		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		g.auto_hover = false
 		g.modulate.a = 0.0
@@ -155,6 +156,7 @@ func discard(p: int, n: int) -> void:
 	for gh in ghosts:
 		var v: Dictionary = gh[1]
 		var w := CardWidget.new().setup(v, "back" if v.get("hidden", false) else "hand")
+		w.back_id = _fx.back_of(p)   # #33: face down, the owner's card back
 		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		w.auto_hover = false
 		w.show_tooltip = false

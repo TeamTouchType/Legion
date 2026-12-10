@@ -17,13 +17,17 @@ extends Control
 ## frame is laid out at the design size and scaled down to fit (the game's stretch mode keeps the real
 ## window at least that large, so in play the scale is 1).
 
-## The settings cog at the top right was pressed (the overlay opens the in-game menu).
+## The menu button at the top right was pressed (the overlay opens the in-game menu).
 signal menu_pressed
 
 const DESIGN := Vector2(1600, 1000)
 const TOP_H := 72.0
 ## The settings cog's icon size (the main menu's cog).
 const COG_PX := 20.0
+## The menu button's icon (owner, 10 Dec 2026, batch b #38: a burger in place of the settings cog; it opens the
+## in-game menu) and its tooltip (batch b #17).
+const MENU_ICON := "menu"
+const MENU_TIP := "Menu"
 ## The gap between the top bar's icons (owner, 10 Dec 2026: the map, deck, appendix and cog evenly spaced; the
 ## campaign map's bar uses it too).
 const TOOL_GAP := 18
@@ -74,8 +78,9 @@ func _init() -> void:
 	top_bar.right_box.add_child(tools)
 	# The tools and the cog the same distance apart as the tools themselves.
 	top_bar.right_box.add_theme_constant_override("separation", TOOL_GAP)
-	cog = GiltIconButton.new("settings", COG_PX)
+	cog = GiltIconButton.new(MENU_ICON, COG_PX)
 	cog.name = "SettingsCog"
+	cog.tooltip_text = MENU_TIP
 	cog.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cog.pressed.connect(func(): menu_pressed.emit())
 	top_bar.right_box.add_child(cog)

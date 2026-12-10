@@ -101,10 +101,12 @@ func test_the_main_menus_abandon_pays_the_saved_runs_gems() -> void:
 	assert_int(GemBank.total()).is_equal(45)
 
 
-func test_an_online_series_screen_closing_banks_its_finished_games() -> void:
-	# Arrange: an online series view with one game won (no Claim ever shown: the series is not over)
+func test_a_bot_series_screen_closing_banks_its_finished_games() -> void:
+	# Owner, 10 Dec 2026, batch b (#6, #19): the paying series is versus the bot (it picked its own deck); a series
+	# against a friend pays nothing (test_a_friend_series_screen_closing_banks_nothing).
+	# Arrange: a bot series view with one game won (no Claim ever shown: the series is not over)
 	var s := Series.new()
-	s.setup({"seed": 7, "best_of": 3, "deck_mode": "starter", "mode": "steam", "names": ["Aster", "Briar"]})
+	s.setup({"seed": 7, "best_of": 3, "deck_mode": "starter", "mode": "bot", "names": ["Aster", "Bot"]})
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.award_game(0, "test")
@@ -119,3 +121,17 @@ func test_an_online_series_screen_closing_banks_its_finished_games() -> void:
 	again.view = s.view_for(0)
 	again.free()
 	assert_int(GemBank.total()).is_equal(100)
+
+
+func test_a_friend_series_screen_closing_banks_nothing() -> void:
+	# Owner, 10 Dec 2026, batch b (#6): "games you play against a friend ... should not award you gems".
+	for mode in ["steam", "lan"]:
+		var s := Series.new()
+		s.setup({"seed": 7, "best_of": 3, "deck_mode": "starter", "mode": mode, "names": ["Aster", "Briar"]})
+		s.submit(0, {"t": "pick_starter", "index": 0})
+		s.submit(1, {"t": "pick_starter", "index": 1})
+		s.award_game(0, "test")
+		var gs := GameScreen.new()
+		gs.view = s.view_for(0)
+		gs.free()
+	assert_int(GemBank.total()).is_equal(0)

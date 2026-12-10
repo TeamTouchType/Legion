@@ -43,8 +43,16 @@ CARD_SOURCE = _active()["file"]
 CARD_SOURCE_SHA256 = _active()["sha256"]
 PREVIOUS_SOURCES = _active()["previous"]     # audit history only; never imported
 STATUS_SOURCE = "RLDB Master - status.csv"
-# Card behaviour is keyed by stable ID, so no ID may disappear (saved decks and series refer to them).
+# Card behaviour is keyed by stable ID, so no ID may disappear (saved decks and series refer to them) unless the owner
+# deleted it and it is declared here.
 MIN_CARDS = 188
+# 2026-12-10 (b) (owner's "Changes (8)" sheet, design/card-database-update-2026-12-10b.md): the 13 Domain Tesseract
+# versions are DELETED; their effects are now Ongoing effects of the bases (236 Type, 244 Race). A deleted id -> the
+# card that replaces it. The ids are never reused. They were transformation-only forms (never in a deck, a draft, a
+# reward or a saved series: saves are made between games), so nothing saved can hold one; the game still maps one
+# to its base (CardDB.RETIRED) should an old record name it. `report` accepts their removal.
+RETIRED_IDS = {237: 236, 238: 236, 239: 236, 240: 236, 241: 236, 242: 236, 243: 236,
+               245: 244, 246: 244, 247: 244, 248: 244, 249: 244, 250: 244}
 
 # 2026-11-17 (owner): three mechanics were renamed. Ritual summon / Ritual Unit -> Arcane (the Rune
 # summon, cost "nR" -> "nA"); Arcane summon / Arcane Unit -> Spirit (exhausting Spent units, cost
@@ -191,16 +199,18 @@ TRANSFORM_BASE_CATEGORIES = {"basic_unit", "unit", "spirit"}
 # its base). `transform_options` holds every target of a card with more than one; `transforms_into` stays
 # the single target (null with several); `transforms_from` is the sheet's "T from" (the form it came from;
 # null for a collectible base), which decides what is transformation-only.
-# A target the sheet leaves out but the card's own text names (raw kept):
+# A target the sheet leaves out but the card's own text names (raw kept). (237 was deleted on 2026-12-10 (b); the entry
+# stays so the earlier sources still build for comparison.)
 TRANSFORM_TARGET_CORRECTIONS = {
     237: [236],   # Domain Tesseract - Water: "Transform this Power into 'Domain Tesseract - Type'" (T to empty)
 }
 # Conditions the owner removed (raw kept): 2026-12-09 batch 4, "remove the condition from 236, and 244, the
-# condition that stops you having more than one at a time".
+# condition that stops you having more than one at a time". (The 2026-12-10 (b) sheet leaves them empty itself.)
 CONDITION_REMOVALS = {236, 244}
 # The cost of a transformation-only Spell, Trap or Power whose sheet cost is blank (owner, 9 Dec 2026).
 TRANSFORMED_BLANK_COST = 1
 # Owner ruling on the 9 Dec (b) sheet (raw kept): two Tesseract effects are once per turn, not at the start of the turn.
+# (238 and 241 were deleted on 2026-12-10 (b); kept so the earlier sources still build alike.)
 TIMING_MOVES = {238: ("start_turn", "once_per_turn"), 241: ("start_turn", "once_per_turn")}
 # Cell rewordings the owner asked for ({(id, column): (sheet text, game text)}), raw kept.
 # 2026-12-10 (owner): "ambush should be reworded to say summon in attack stance, change the effect and the
@@ -259,6 +269,10 @@ def legacy_wording(text, names=()):
 # the internal status key `eternal` (saves, the network protocol, art and sound keys). STATUS_KEYS maps a status
 # sheet id to that internal key.
 STATUS_RENAMES = {"Eternal": "Shield"}
+# Owner, 10 Dec 2026 (b) #9: "remove reveal as a debuff, it can't be interacted with, remove it from the status
+# system". The sheet still lists it; the game's status table (status_source.json) leaves it out. Revealing a card is a
+# card state in the game (GameCore.reveal_card), not a status.
+STATUS_REMOVED = {"reveal"}
 STATUS_KEYS = {"shield": "eternal"}
 _STATUS_RENAME_RE = re.compile(r"\b(%s)\b" % "|".join(STATUS_RENAMES))
 
@@ -296,6 +310,35 @@ SIGN_SPACE = re.compile(r"(?<![A-Za-z0-9])([-+]) (?=\d)")
 def sign_spacing(text):
     """`text` with a signed amount written without the space after its sign ("- 8 ATK" -> "-8 ATK")."""
     return SIGN_SPACE.sub(lambda m: m.group(1), text) if text else text
+
+
+# 2026-12-10 (b) (owner): "\n in card descriptions ... please start respecting these from here on out and adding
+# newlines to the game when they are in the text description (replace them with newlines do not keep the \n in the
+# text of course)". The sheet writes a line break as a literal backslash-n, usually followed by a real line break in the
+# cell; either, or both together, is one newline in the game. Spaces at the ends of lines and blank lines at the end of
+# a cell go. Applied to every cell before anything else reads it (the raw cell is kept in source.raw).
+LITERAL_NEWLINE = re.compile(r"\\n[ \t]*(?:\r\n|\r|\n)?|\r\n|\r")
+
+
+def newline_cell(text):
+    """`text` with each literal "\\n" (and the real line break after it) as one "\n", lines right-trimmed."""
+    if not text or ("\\n" not in text and "\n" not in text and "\r" not in text):
+        return text
+    text = LITERAL_NEWLINE.sub("\n", text)
+    lines = [l.rstrip() for l in text.split("\n")]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines)
+
+
+# 2026-12-10 (b) sheet: "take -10HP Damage" (Domain Tesseract - Race's God line); every other card writes the unit
+# apart ("-10 HP Damage"). The game text adds the space (raw kept). Split-layout sheets only, like sign_spacing.
+UNIT_SPACE = re.compile(r"(?<=\d)(HP|AP|ATK|DEF)\b")
+
+
+def unit_spacing(text):
+    """`text` with an amount written against its unit ("10HP") spaced ("10 HP")."""
+    return UNIT_SPACE.sub(lambda m: " " + m.group(1), text) if text else text
 
 
 def sha256(path):
@@ -379,6 +422,13 @@ def build(card_csv=None):
     leave_col = "On Leave" if split else "On Destruction"
     cards = []
     for row in rows:
+        nl_raw = {}
+        for col in list(row):
+            if col and isinstance(row[col], str):
+                fixed = newline_cell(row[col])
+                if fixed != row[col] and fixed != row[col].strip():
+                    nl_raw[col] = row[col]
+                row[col] = fixed
         raw_name = row["name"]
         name = raw_name.strip()
         if not name:
@@ -560,7 +610,7 @@ def build(card_csv=None):
         else:
             case_cols = [("condition", "condition"), ("on_summon", "On Summon/Play"), ("on_field", "On Field"),
                          ("on_destruction", "On Destruction"), ("description", "description")]
-        tidy = (lambda t: sentence_case(sign_spacing(t))) if split else sentence_case
+        tidy = (lambda t: sentence_case(unit_spacing(sign_spacing(t)))) if split else sentence_case
         for field, col in case_cols:
             fixed = tidy(c[field])
             if fixed != c[field]:
@@ -608,6 +658,7 @@ def build(card_csv=None):
             if row["description"].strip() and not new_layout:
                 raw["description"] = row["description"]
             c["description"] = describe(c)
+        raw.update({k: v for k, v in nl_raw.items() if k in raw or k != "description"})   # the sheet's own cell
         if raw:
             c["source"]["raw"] = dict(sorted(raw.items()))
         cards.append(c)
@@ -653,7 +704,7 @@ def build_statuses(legacy=True):
     old_words = any(_LEGACY_RITUAL.search(r["description"]) for r in rows)
     return [{"id": r["id"], "key": STATUS_KEYS.get(r["id"], r["id"]), "name": r["name"], "source_class": r["type"],
              "source_text": legacy_wording(r["description"]) if legacy and old_words else r["description"]}
-            for r in rows]
+            for r in rows if r["id"] not in STATUS_REMOVED]
 
 
 def serialise(data):
@@ -671,6 +722,10 @@ def report(old_cards, new_cards):
     new = {c["id"]: c for c in new_cards}
     lines = []
     gone = sorted(set(old) - set(new))
+    retired = [i for i in gone if i in RETIRED_IDS]
+    gone = [i for i in gone if i not in RETIRED_IDS]
+    if retired:
+        lines.append("RETIRED IDs (deleted by the owner, RETIRED_IDS): %s" % retired)
     if gone:
         lines.append("REMOVED IDs (not allowed): %s" % gone)
     for i in sorted(set(new) - set(old)):

@@ -79,11 +79,12 @@ static func _tags(c: Dictionary, drop_cost: bool) -> HFlowContainer:
 	return row
 
 
-## The Cost box (CardDetailsPanel.cost_box_info `info`): a CardStatBox reading "COST" with the cost gem of the
-## card's cost kind and the number inside it in the card's ink (owner, 8 Dec 2026: as on the card); a live cost
-## off its printed one shows its base and the number reads green when cheaper, red when dearer.
+## The Cost box (CardDetailsPanel.cost_box_info `info`): a CardStatBox reading "COST" (an Extra Deck unit's
+## "MATERIAL", owner 10 Dec 2026 (b)) with the cost gem of the card's cost kind and the number inside it in the
+## card's ink (owner, 8 Dec 2026: as on the card); a live cost off its printed one shows its base and the number
+## reads green when cheaper, red when dearer.
 static func cost_box(info: Dictionary) -> CardStatBox:
-	var box := CardStatBox.new("Cost")
+	var box := CardStatBox.new(String(info.get("caption", CardDetailsPanel.COST_CAPTION)))
 	box.name = "CostBox"
 	box.glyph = info["glyph"]
 	box.tint = info["ink"]

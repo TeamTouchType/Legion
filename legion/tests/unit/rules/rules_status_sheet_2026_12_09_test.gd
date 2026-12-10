@@ -31,7 +31,12 @@ func _sheet() -> Array:
 func test_every_status_description_and_name_is_the_sheet_verbatim() -> void:
 	var rows := _sheet()
 	assert_int(rows.size()).is_equal(15)
+	# Owner, 10 Dec 2026 (b) #9: Reveal is not a status any more; the sheet's row is not imported.
+	assert_bool(CardDB.STATUS_HELP.has("reveal")).is_false()
+	assert_bool(CardDB.STATUS_ORDER.has("reveal") or CardDB.is_debuff("reveal")).is_false()
 	for r in rows:
+		if r["id"] == "reveal":
+			continue
 		var key: String = "eternal" if r["id"] == "shield" else String(r["id"])
 		assert_str(String(CardDB.STATUS_HELP.get(key, ""))).override_failure_message(key).is_equal(String(r["description"]))
 		assert_str(StatusHelp.describe(key)).is_equal(String(r["description"]))

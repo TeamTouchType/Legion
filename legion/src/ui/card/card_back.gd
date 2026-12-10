@@ -2,8 +2,8 @@ class_name CardBack
 extends RefCounted
 ## The card back (every kind, both players, piles): a framed body with a drop shadow, then the
 ## back's art inside a thin gold frame. L31 (owner, 5 Nov): the player picks the back in Options >
-## Customisation (Customisation.card_back_id). It is a local display choice, so it dresses every
-## face-down card on this screen, the opponent's too, and never reaches the network.
+## Customisation (Customisation.card_back_id). It dresses the player's own face-down cards; owner, 10 Dec 2026 b
+## (#33): the opponent's show the opponent's back (a seat's back id, GameBoardView.back_of).
 ##
 ## Every back is painted (M11, 10 Nov: the Violet Sigil became a painted back too): a painted centre
 ## (STYLES[id].art, 512x768 WebP with mipmaps) drawn cover-fit inside the same inset and frame line,

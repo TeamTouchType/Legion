@@ -109,4 +109,4 @@ func test_drop_during_host_plan_b_selection_blocks_host_then_resolves_once() -> 
 	assert_str(m.cards[h2]["zone"]).is_equal("spent")
 	assert_int(TB.log_text(m).count("(Plan B, 1 destroyed)")).is_equal(1)
 	assert_str(m.cards[h1]["zone"]).is_equal("spent")
-	assert_int(m.players[0]["hp"]).is_equal(60 + 10 - 2)
+	assert_int(m.players[0]["hp"]).is_equal(60 - 2)   # owner, 10 Dec 2026 (b) #12: the +10 heal stops at the 60 max

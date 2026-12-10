@@ -13,6 +13,10 @@ const UNIT_ZONES := ["unit", "adjacent", "column", "orig", "beside"]
 var gs: GameScreen
 
 
+## b #25: the card the last left press selected or deselected (-1: that press did something else).
+var _last_press_uid: int = -1
+
+
 func _init(screen: GameScreen) -> void:
 	gs = screen
 
@@ -81,6 +85,7 @@ func order_no(opt: int) -> int:
 ## D4 (owner, 7 Dec 2026): a click on the field, left or right, never cancels or declines my pending
 ## choice (an empty zone, the bare table, a card that answers nothing); only Esc and Cancel do.
 func on_widget_pressed(w: CardWidget) -> void:
+	_last_press_uid = -1
 	if gs.game_ending():
 		return   # J9: the kill was made; no further action, selection or skip
 	if gs.sacrifice.on_widget(w):
@@ -110,12 +115,39 @@ func on_widget_pressed(w: CardWidget) -> void:
 			deselect()          # face-down/hidden cards are never selectable or inspectable
 		return
 	var uid: int = w.view["uid"]
+	_last_press_uid = uid
 	if uid == gs.selected_uid and gs.row_open:
 		deselect()
 		if not _choice_pending():
 			Sfx.play("cancel")   # D4: with my choice up, the cancel cue would read as the choice cancelled
 		return
 	select(uid)
+
+
+## Owner, 10 Dec 2026 (b #25): the second press of a double click on a card (CardWidget.double_pressed, sent instead of
+## a second `pressed`, so the selection is never toggled back). When the card's action row holds exactly one action
+## and it can be used, that action runs; with several (or none) nothing happens. Only on the card the first press
+## selected or deselected: a press that answered a choice, or one on another card, makes it nothing.
+func on_widget_double(w: CardWidget) -> void:
+	if gs.game_ending() or (gs.sacrifice != null and gs.sacrifice.is_active()):
+		return
+	if w.view.is_empty() or w.view.get("hidden", false) or not w.view.has("uid"):
+		return
+	var uid := int(w.view["uid"])
+	if uid != _last_press_uid:
+		return
+	_last_press_uid = -1
+	var act := single_action(uid)
+	if not act.is_empty():
+		gs.action_row.run_action(uid, act)
+
+
+## The one usable action of card `uid`'s action row, or {} when it has none or several (b #25).
+func single_action(uid: int) -> Dictionary:
+	var acts := gs.action_row.actions_for_card(uid)
+	if acts.size() != 1 or not bool(acts[0].get("ok", false)):
+		return {}
+	return acts[0]
 
 
 ## D4: true while a choice of mine is waiting for my answer.

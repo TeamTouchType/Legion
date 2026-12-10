@@ -51,7 +51,11 @@ func prepare(e: Dictionary, prev_mv: Dictionary) -> Dictionary:
 	var at: Dictionary = e.get("at", {})
 	if at.is_empty():
 		return {}
-	var it: Dictionary = _fx.screen.fx_slot_item(int(at["p"]), "unit", int(at["slot"]))
+	# b #16 (owner, 10 Dec 2026): any Field zone (a Unit, a Power, a set Spell or Trap), not only a unit's.
+	var zone := String(at.get("zone", "unit"))
+	if not Zones.KIND.has(zone):
+		return {}
+	var it: Dictionary = _fx.screen.fx_slot_item(int(at["p"]), zone, int(at["slot"]))
 	if it.is_empty():
 		return {}
 	var w: CardWidget = it["widget"]
@@ -68,7 +72,7 @@ func prepare(e: Dictionary, prev_mv: Dictionary) -> Dictionary:
 	var g := CardWidget.new()
 	g.show_tooltip = false
 	g.auto_hover = false
-	g.setup(view, "board", "", bool(w.rotated))
+	g.setup(view, String(Zones.KIND[zone]), "", bool(w.rotated))
 	var sz := FxSummon.fit_field(g, _fx.screen)   # the field cards' size at this window size
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.pivot_offset = sz / 2.0

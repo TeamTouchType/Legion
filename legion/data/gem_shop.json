@@ -1,0 +1,9 @@
+{
+  "_comment": "The gem shop's packs (owner, 10 Dec 2026, batch b, #35; design gems.png). For now a pack is awarded at once on click (no payment); prices are display only. gems: what the pack adds to GemBank; price: the plate's text; bonus_pct: the '+N% bonus gems' pill (0 = none); ribbon: '' | 'popular' (MOST POPULAR, crimson) | 'value' (BEST VALUE, gold); featured: the taller, brighter centre card; pile: rubies drawn on the card (1, 3 or 5).",
+  "packs": [
+    {"id": "gems_1000", "gems": 1000, "price": "$4.99", "bonus_pct": 0, "ribbon": "", "featured": false, "pile": 1},
+    {"id": "gems_5000", "gems": 5000, "price": "$19.99", "bonus_pct": 20, "ribbon": "popular", "featured": true, "pile": 3},
+    {"id": "gems_10000", "gems": 10000, "price": "$34.99", "bonus_pct": 43, "ribbon": "value", "featured": false, "pile": 5}
+  ],
+  "footer": "Secure checkout · Example prices in USD"
+}

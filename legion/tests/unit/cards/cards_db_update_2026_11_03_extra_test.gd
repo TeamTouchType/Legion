@@ -582,12 +582,12 @@ func test_c063_last_foundation_reveal_is_optional() -> void:
 	TB.special(m, 0, LAST_FOUNDATION, 0)
 	assert_str(String(m.pending.get("kind", ""))).is_equal("confirm")
 	CF.decline(m)
-	assert_int(m.status_count(trap, "reveal")).is_equal(0)
+	assert_bool(m.is_revealed(trap)).is_false()
 	var m2 := TB.make()
 	var trap2 := TB.set_card(m2, 1, MAGIC_CYLINDER, 0)
 	TB.special(m2, 0, LAST_FOUNDATION, 0)
 	TB.choose(m2, ["Yes"])
-	assert_int(m2.status_count(trap2, "reveal")).is_equal(1)
+	assert_bool(m2.is_revealed(trap2)).is_true()
 
 
 func test_c063_last_foundation_asks_nothing_with_no_spell_or_trap() -> void:

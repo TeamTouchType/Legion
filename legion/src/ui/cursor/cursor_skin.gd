@@ -65,6 +65,11 @@ const ART := {
 	&"knife_hot": {"hot": Vector2(4.5, 4.5), "glow": Color(1.0, 0.93, 0.7, 0.85)},
 	&"forbidden": {"hot": Vector2(3, 3)},
 	&"help": {"hot": Vector2(3, 3)},
+	# Owner, 10 Dec 2026 (b #29): the waiting arrow's stopwatch frames (ANIMATED "wait").
+	&"wait_0": {"hot": Vector2(3, 3)}, &"wait_1": {"hot": Vector2(3, 3)}, &"wait_2": {"hot": Vector2(3, 3)},
+	&"wait_3": {"hot": Vector2(3, 3)}, &"wait_4": {"hot": Vector2(3, 3)}, &"wait_5": {"hot": Vector2(3, 3)},
+	&"wait_6": {"hot": Vector2(3, 3)}, &"wait_7": {"hot": Vector2(3, 3)}, &"wait_8": {"hot": Vector2(3, 3)},
+	&"wait_9": {"hot": Vector2(3, 3)}, &"wait_10": {"hot": Vector2(3, 3)}, &"wait_11": {"hot": Vector2(3, 3)},
 }
 ## Input.CursorShape -> art, with no mode active. Shapes not listed keep the system cursor.
 const SHAPES := {
@@ -86,7 +91,15 @@ const MODES := {
 	&"target": &"target",
 	&"target_lock": &"target_lock",
 	&"target_no": &"target_no",
+	&"wait": &"wait_0",
 }
+## Owner, 10 Dec 2026 (b #29): modes whose art is animated: mode -> {"base": the frames' key prefix ("<base>_<i>"),
+## "frames": how many, "fps": frames a second}. `wait` (the opponent is choosing): the gilded arrow with a gold
+## stopwatch whose hand sweeps round once a second. Reduce motion: the first frame, still.
+const ANIMATED := {&"wait": {"base": "wait", "frames": 12, "fps": 12.0}}
+## Modes that re-skin only the arrow: the pointing hand and the magnifier keep their own art (b #29: buttons still
+## show they can be pressed while the opponent chooses).
+const ARROW_ONLY_MODES := [&"wait"]
 ## Press tilt (B14): the angle when fully pressed (degrees; negative = anticlockwise on screen: the
 ## arrow dips and the gauntlet leans into the press about their tip), the eased frames and the ease in /
 ## out (s).
@@ -122,6 +135,9 @@ static var _press_step := 0
 static var _press_shape: int = Input.CURSOR_ARROW
 ## "<art>_<size>_<step>" -> {"tex": ImageTexture, "hot": Vector2i} (a tilted frame).
 static var _tilted: Dictionary = {}
+## b #29: the shown frame of an animated mode, and the time into the current frame (s).
+static var _anim_frame := 0
+static var _anim_t := 0.0
 
 
 ## Tree and window hooks (static functions cannot own signal connections).
@@ -148,6 +164,7 @@ class PressDriver extends Node:
 	func _process(delta: float) -> void:
 		CursorSkin.set_pressed(Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 		CursorSkin.tick(delta)
+		CursorSkin.tick_anim(delta)
 		if not CursorSkin.is_pressed():
 			CursorSkin.warm_one()
 		var vp := get_viewport()
@@ -225,6 +242,8 @@ static func uninstall() -> void:
 	_press_shape = Input.CURSOR_ARROW
 	_modes.clear()
 	_suspended = false
+	_anim_frame = 0
+	_anim_t = 0.0
 	for shape in SHAPES:
 		if String(_applied.get(shape, "")) != "":
 			Input.set_custom_mouse_cursor(null, shape)
@@ -327,8 +346,45 @@ static func is_suspended() -> bool:
 ## re-skins, else SHAPES' art; &"" for a shape that keeps the system cursor.
 static func art_for(shape: int, mode: StringName = &"") -> StringName:
 	if mode != &"" and MODES.has(mode) and shape in MODE_SHAPES:
+		if mode in ARROW_ONLY_MODES and shape != Input.CURSOR_ARROW:
+			return SHAPES.get(shape, &"")
+		if ANIMATED.has(mode):
+			return frame_art(mode, _anim_frame)
 		return MODES[mode]
 	return SHAPES.get(shape, &"")
+
+
+## b #29: the art of frame `frame` of animated mode `mode` (it wraps round).
+static func frame_art(mode: StringName, frame: int) -> StringName:
+	var a: Dictionary = ANIMATED[mode]
+	return StringName("%s_%d" % [a["base"], posmod(frame, int(a["frames"]))])
+
+
+## b #29: the frame an animated mode shows now (0 while none is shown).
+static func anim_frame() -> int:
+	return _anim_frame
+
+
+## b #29: advances the shown animated mode by `delta` seconds (PressDriver every frame; tests) and shows its next frame
+## when one is due. No animated mode shown, or reduce motion: back to (and stays at) the first frame.
+static func tick_anim(delta: float) -> void:
+	var m := active_mode()
+	if not ANIMATED.has(m) or UIStyle.reduce_motion or not is_enabled():
+		_anim_t = 0.0
+		if _anim_frame != 0:
+			_anim_frame = 0
+			if ANIMATED.has(m):
+				apply()
+		return
+	var a: Dictionary = ANIMATED[m]
+	var per := 1.0 / maxf(float(a["fps"]), 0.001)
+	_anim_t += delta
+	if _anim_t < per:
+		return
+	var steps := floori(_anim_t / per)
+	_anim_t -= float(steps) * per
+	_anim_frame = posmod(_anim_frame + steps, int(a["frames"]))
+	apply()
 
 
 ## The art shape `shape` shows right now (&"" when the system cursor shows, e.g. the setting is off).

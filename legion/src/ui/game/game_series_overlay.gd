@@ -565,6 +565,7 @@ func open_menu() -> void:
 ## The page top bar's tools: in a network series Chat (with an unread dot) and the spectator list; always the appendix
 ## book, next to the cog as on the field (owner, 9 Dec 2026, batch 4: the rules reference from the draft too).
 func _page_tools() -> void:
+	_page_track()
 	for c in overlay.tools.get_children():
 		# Out of the row at once, so the new tools keep their names (ViewMapTool, AppendixTool) on a re-render.
 		overlay.tools.remove_child(c)
@@ -600,6 +601,21 @@ func _page_tools() -> void:
 		var book := GameAppendix.PageTool.new(gs)
 		book.name = "AppendixTool"
 		overlay.tools.add_child(book)
+
+
+## A campaign page's floor track at the top bar's left (owner, 10 Dec 2026, batch b #24: "the map progress indicator in
+## the top left should stay in the top bar on the draft and rewards screens"), as on the map (CampaignMapScreen.FloorTrack).
+func _page_track() -> void:
+	var left := overlay.top_bar.left_box
+	var old := left.get_node_or_null("FloorTrack")
+	if old != null:
+		left.remove_child(old)
+		old.queue_free()
+	if not GameMenu.is_campaign(gs.view) or gs.is_spectator():
+		return
+	var c: Dictionary = gs.view.get("campaign", {})
+	if int(c.get("floors", 0)) > 0:
+		left.add_child(CampaignMapScreen.FloorTrack.make(int(c["floors"]), int(c.get("floor", 0))))
 
 
 ## True when the page's top bar offers the deck (owner, 10 Dec 2026): a campaign room's rewards (the deck being

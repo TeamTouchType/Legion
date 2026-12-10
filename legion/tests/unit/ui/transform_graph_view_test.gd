@@ -149,7 +149,8 @@ func test_wheel_zooms_and_drag_pans() -> void:
 	assert_vector(g.world().position).is_equal(p0 + Vector2(40, -20))
 	for i in 40:
 		g.zoom_at(at, TransformGraphView.ZOOM_STEP)
-	assert_float(g.zoom()).is_equal_approx(TransformGraphView.ZOOM_MAX, 0.001)
+	# Owner, 10 Dec 2026 (b): the limit is where a card fills the well (max_zoom), past the old ZOOM_MAX.
+	assert_float(g.zoom()).is_equal_approx(g.max_zoom(), 0.001)
 
 
 func test_hovering_a_card_marks_it_and_its_arrows() -> void:

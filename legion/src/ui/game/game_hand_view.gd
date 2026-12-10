@@ -319,6 +319,7 @@ func render(targeting: bool) -> void:
 			w.auto_hover = false
 			w.show_tooltip = false      # 2026-10-18: hovering enlarges the card instead
 			w.pressed.connect(sel.on_widget_pressed)
+			w.double_pressed.connect(sel.on_widget_double)   # b #25
 			w.right_pressed.connect(sel.on_widget_right)
 			holder.add_child(w)
 			CardShadow.attach(w, 14.0, 6.0, Color(0, 0, 0, 0.8))

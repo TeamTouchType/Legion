@@ -21,6 +21,10 @@ extends Control
 
 signal pressed(widget: CardWidget)
 signal right_pressed(widget: CardWidget)
+## Owner, 10 Dec 2026 (b #25): the second press of a double click, emitted INSTEAD of `pressed` when anything listens
+## (the match's hand and field cards), so a double click never toggles a selection twice. Unconnected, a double
+## click is two presses as before (the deck builder adds two copies).
+signal double_pressed(widget: CardWidget)
 
 ## Portrait sizes, all the Gilt card's 2:3 (GiltCardFace.ASPECT). "board" / "power" / "trap" are the field
 ## tokens (FieldGeo.CARD, in card-tall zones), "hand" the field hand card, "mini" the browser and deck-builder
@@ -140,6 +144,15 @@ var _zone_merged := false
 var _drawn_face_key := -1
 ## Hash of the view the tooltip text was built from (setup() skips rebuilding an unchanged one).
 var _tip_key := 0
+## Owner, 10 Dec 2026 b (#33): the card back this card shows face down ("" = the player's chosen back): the board
+## sets its owner's (GameBoardView.back_of). A view's own "card_back" (an FX ghost's) wins. Part of face_key.
+var back_id: String = "":
+	set(v):
+		if v == back_id:
+			return
+		back_id = v
+		if view.get("hidden", false) or size_kind == "back":
+			request_face()
 ## Bump to make every card face's next request_face() repaint it (a global look change that is not
 ## part of a card's own state, e.g. a new card back chosen while cards are shown).
 static var face_epoch := 0
@@ -539,7 +552,10 @@ func _gui_input(event: InputEvent) -> void:
 		_update_status_tip(event.position)
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			pressed.emit(self)
+			if (event as InputEventMouseButton).double_click and not double_pressed.get_connections().is_empty():
+				double_pressed.emit(self)
+			else:
+				pressed.emit(self)
 			accept_event()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			right_pressed.emit(self)
@@ -620,7 +636,7 @@ func face_key() -> int:
 	var empty := view.is_empty()
 	var vp := get_viewport()
 	return hash([view, size_kind, rotated, size, custom_minimum_size, _lifting, lift_k, hovered, _self_hover, flip_t,
-		empty_text, show_label, _pv_stat, _pv_value, _pv_bonus, unaffordable, UIStyle.reduce_motion, face_epoch,
+		empty_text, show_label, _pv_stat, _pv_value, _pv_bonus, unaffordable, UIStyle.reduce_motion, face_epoch, back_id,
 		vp.get_oversampling() if vp != null else 1.0,
 		highlighted if empty else false, _mouse_in if empty else false, self_modulate if empty else Color.WHITE])
 
@@ -678,7 +694,7 @@ func _draw_face() -> void:
 		# The design's Set Card: the back lying on its side in the zone (B19, both players), with its name for its
 		# owner (owner, 7 Dec 2026, O13).
 		pt.reset_transform()
-		var nl := GiltCardFace.draw_set_card(_face, pt.cr, {} if view.get("hidden", false) else view, pt.text_os, pt._xf)
+		var nl := GiltCardFace.draw_set_card(_face, pt.cr, {} if view.get("hidden", false) else view, pt.text_os, pt._xf, shown_back())
 		if pt.tracing and not nl.is_empty():
 			pt.trace.append(["line", nl["text"], nl["fs"], (nl["rect"] as Rect2).position, (nl["rect"] as Rect2).size.x,
 				HORIZONTAL_ALIGNMENT_CENTER, nl["xk"], "set_name", nl["rect"]])
@@ -758,15 +774,19 @@ func is_set_back() -> bool:
 
 
 ## True for a backrow card the viewer can see but that is still face down: it is drawn as a card
-## back with only its name (O13). Face up (view.face_up) or Revealed (statuses.reveal > 0) shows the face.
+## back with only its name (O13). Face up (view.face_up, a Revealed card included) shows the face.
 func _is_own_set_card() -> bool:
-	if view.get("zone", "") != "backrow" or view.get("face_up", true):
-		return false
-	return int(view.get("statuses", {}).get("reveal", 0)) <= 0
+	return view.get("zone", "") == "backrow" and not view.get("face_up", true)
 
 
 func _draw_back() -> void:
-	GiltCardFace.draw_card_back(_paint)
+	GiltCardFace.draw_card_back(_paint, shown_back())
+
+
+## The card back this card shows face down (#33): the view's "card_back" (an FX ghost), else back_id ("" = the
+## player's chosen back).
+func shown_back() -> String:
+	return String(view.get("card_back", back_id))
 
 
 ## A face-up card that can show its rules back (not hidden, not a face-down set card, not an empty zone).

@@ -15,6 +15,12 @@ extends RefCounted
 ## it (on the veil) also closes it, as the in-game menu, and so do Esc (GameScreen._input), gamepad B and the book
 ## button (under the veil, so its click closes too).
 ## Up / Down and Page Up / Page Down scroll it.
+##
+## Owner, 10 Dec 2026 (b): every section folds (Fold): its head is the section label with a chevron at the end of its
+## line, and a click on it opens or closes the section with an animated reveal (the plate grows or shrinks with it,
+## its top kept still). Buffs, Debuffs and Runes start closed, Type advantage open. The folds keep their state while
+## the match screen lives and remember nothing beyond it. Enter (gamepad A) opens every closed section, or closes
+## them all when none is closed.
 
 ## The plate's side, top and bottom insets and the gap between its head, divider and list: the in-game Settings'
 ## (GameMenu.MODAL_PAD, MODAL_GAP; batch 4, design review M14).
@@ -77,6 +83,8 @@ var scroll: ScrollContainer
 var list: VBoxContainer
 ## The Type advantage area (TypeWheel children).
 var types: Control
+## The sections, in order: Type advantage, Buffs, Debuffs, Runes (Fold).
+var folds: Array[Fold] = []
 
 
 func _init(screen: GameScreen) -> void:
@@ -154,14 +162,14 @@ static func content_w() -> float:
 	return COL_W * 2.0 + COL_GAP
 
 
-## The reference content: TYPE ADVANTAGE (the wheels), then BUFFS, DEBUFFS and RUNES (status cards).
+## The reference content: TYPE ADVANTAGE (the wheels, open), then BUFFS, DEBUFFS and RUNES (status cards, closed),
+## each a Fold.
 func _build_content() -> void:
-	list.add_child(_section("Type advantage"))
+	list.add_theme_constant_override("separation", int(FOLD_SEP))
 	types = Control.new()
 	types.name = "TypeCycles"
 	types.custom_minimum_size = Vector2(content_w(), TYPES_H)
 	types.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	list.add_child(types)
 	var cyc := cycles()
 	for i in cyc.size():
 		var wheel := TypeWheel.new(cyc[i], String(CYCLE_NAMES.get(String(cyc[i][0]), "")))
@@ -171,20 +179,46 @@ func _build_content() -> void:
 		var half := content_w() / float(maxi(1, cyc.size()))
 		wheel.position = Vector2(half * float(i), 0.0)
 		wheel.size = Vector2(half, TYPES_H)
-	_add_statuses("Buffs", CardDB.BUFFS)
-	list.add_child(_gap(SECTION_GAP))
-	_add_statuses("Debuffs", CardDB.DEBUFFS)
-	list.add_child(_gap(SECTION_GAP))
-	_add_statuses("Runes", ["rune"])
+	_add_fold("Type advantage", types, true)
+	_add_fold("Buffs", _statuses("Buffs", CardDB.BUFFS), false)
+	_add_fold("Debuffs", _statuses("Debuffs", CardDB.DEBUFFS), false)
+	_add_fold("Runes", _statuses("Runes", ["rune"]), false)
 
 
-## A section label and its status cards, two to a row (a lone status, as Rune, spans both columns).
-func _add_statuses(label: String, keys: Array) -> void:
-	list.add_child(_section(label))
-	list.add_child(_gap(SECTION_GAP))
+## Gap (px) between two sections' folds; the gap between a head and its content (and under an open section's
+## content, so an open section keeps the old SECTION_GAP before the next head).
+const FOLD_SEP := 8.0
+const FOLD_TOP := SECTION_GAP
+const FOLD_BOTTOM := SECTION_GAP - FOLD_SEP
+
+
+func _add_fold(label: String, content: Control, open: bool) -> void:
+	var f := Fold.new(label, content, open)
+	f.name = "Fold_%s" % label.replace(" ", "")
+	f.changed.connect(_refit)
+	list.add_child(f)
+	folds.append(f)
+
+
+## The fold titled `label` ("Buffs"), or null.
+func fold(label: String) -> Fold:
+	for f in folds:
+		if f.title == label:
+			return f
+	return null
+
+
+## Opens every closed section, or closes them all when none is closed (Enter / gamepad A).
+func toggle_all() -> void:
+	var any_closed := folds.any(func(f: Fold) -> bool: return not f.open)
+	for f in folds:
+		f.set_open(any_closed)
+
+
+## A section's status cards, two to a row (a lone status, as Rune, spans both columns).
+func _statuses(label: String, keys: Array) -> Control:
 	if keys.size() == 1:
-		list.add_child(status_card(String(keys[0]), content_w()))
-		return
+		return status_card(String(keys[0]), content_w())
 	var grid := GridContainer.new()
 	grid.name = "Grid_%s" % label
 	grid.columns = 2
@@ -192,7 +226,7 @@ func _add_statuses(label: String, keys: Array) -> void:
 	grid.add_theme_constant_override("v_separation", int(ROW_GAP))
 	for k in keys:
 		grid.add_child(status_card(String(k), COL_W))
-	list.add_child(grid)
+	return grid
 
 
 ## The Type cycles of the rules data: each Type followed by the one it is strong against, until the cycle closes,
@@ -291,6 +325,21 @@ func layout(w: float) -> void:
 	panel.pivot_offset = panel.size / 2.0
 
 
+## A section opening or closing while the plate is open: the plate takes its new height with its top kept where it
+## is (the head just clicked stays under the pointer) unless its foot would pass the window's EDGE, when it rises.
+func _refit() -> void:
+	if panel == null or not panel.visible:
+		return
+	var h := gs.size.y
+	var ph := minf(full_height(), maxf(200.0, h - 2.0 * EDGE))
+	if absf(ph - panel.size.y) < 0.5:
+		return
+	var top := clampf(panel.position.y, EDGE, maxf(EDGE, h - EDGE - ph))
+	panel.size = Vector2(panel.size.x, ph)
+	panel.position.y = roundf(top)
+	panel.pivot_offset = panel.size / 2.0
+
+
 ## True while the plate is open (not while it plays its closing motion).
 func is_open() -> bool:
 	return panel != null and panel.is_open()
@@ -381,9 +430,194 @@ class KeyScroll extends Node:
 			appendix.close_box()
 			get_viewport().set_input_as_handled()
 			return
+		elif e.is_action_pressed("ui_accept"):
+			appendix.toggle_all()
+			get_viewport().set_input_as_handled()
+			return
 		if step != 0:
 			sc.scroll_vertical += step
 			get_viewport().set_input_as_handled()
+
+
+## One section of the appendix that folds (owner, 10 Dec 2026 (b)): its head (FoldHead: the section label, its fading
+## gold line and a chevron at the line's end, pointing down while closed and up while open) over its content in a
+## clipping body. A click on the head opens or closes it: the body's height and the content's opacity ease over the
+## slide motion (instant under reduce motion) and the chevron turns; `changed` fires on every step so the plate
+## follows.
+class Fold extends VBoxContainer:
+	## Emitted while the section opens or closes (each step of the motion).
+	signal changed
+
+	## The section's title ("Buffs").
+	var title := ""
+	## The clickable head.
+	var head: FoldHead
+	## The clipping body and the content inside it.
+	var body: FoldBody
+	var content: Control
+	## True when open (the target, already while the motion plays).
+	var open := false
+	var _tw: Tween
+
+	func _init(p_title: String, p_content: Control, p_open: bool) -> void:
+		title = p_title
+		content = p_content
+		open = p_open
+		add_theme_constant_override("separation", 0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head = FoldHead.new(p_title)
+		head.name = "Head"
+		head.pressed.connect(toggle)
+		add_child(head)
+		body = FoldBody.new()
+		body.name = "Body"
+		add_child(body)
+		var pad := VBoxContainer.new()
+		pad.name = "Content"
+		pad.add_theme_constant_override("separation", 0)
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad.add_child(GameAppendix._gap(GameAppendix.FOLD_TOP))
+		if p_content.get_parent() != null:
+			p_content.get_parent().remove_child(p_content)
+		pad.add_child(p_content)
+		pad.add_child(GameAppendix._gap(GameAppendix.FOLD_BOTTOM))
+		body.add_child(pad)
+		_apply(1.0 if open else 0.0)
+
+	## How far open the body is (0 closed .. 1 open), as drawn now.
+	func openness() -> float:
+		return body.k
+
+	## Opens or closes the section; animated unless `animate` is false or motion is reduced.
+	func set_open(on: bool, animate: bool = true) -> void:
+		if on == open and (_tw == null or not _tw.is_valid()):
+			_apply(1.0 if on else 0.0)
+			return
+		open = on
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
+		if not animate or UIStyle.reduce_motion or not is_inside_tree():
+			_apply(1.0 if on else 0.0)
+			return
+		_tw = create_tween()
+		UIStyle.tween_token(_tw, self, "_k", 1.0 if on else 0.0, "slide")
+
+	## A click on the head: the other way, with its sound.
+	func toggle() -> void:
+		Sfx.play("toggle_off" if open else "toggle_on")
+		set_open(not open)
+
+	var _k: float:
+		get:
+			return body.k
+		set(v):
+			_apply(v)
+
+	func _apply(k: float) -> void:
+		body.k = clampf(k, 0.0, 1.0)
+		body.update_minimum_size()
+		content.get_parent().modulate.a = clampf(k * 1.25 - 0.25, 0.0, 1.0)
+		body.visible = body.k > 0.0
+		head.set_turn(body.k)
+		changed.emit()
+
+
+## A Fold's body: as tall as its content times `k`, the content laid out at its full height and clipped.
+class FoldBody extends Container:
+	## How far open (0 .. 1).
+	var k := 1.0
+
+	func _init() -> void:
+		clip_contents = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _get_minimum_size() -> Vector2:
+		if get_child_count() == 0:
+			return Vector2.ZERO
+		var m := (get_child(0) as Control).get_combined_minimum_size()
+		return Vector2(m.x, roundf(m.y * k))
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN and get_child_count() > 0:
+			var c := get_child(0) as Control
+			fit_child_in_rect(c, Rect2(Vector2.ZERO, Vector2(size.x, c.get_combined_minimum_size().y)))
+
+
+## A Fold's head: the section label in gold capitals, its fading gold line and a chevron at the line's end. Hover
+## brightens the label, line and chevron; the chevron turns from down (closed) to up (open) with the body.
+class FoldHead extends Button:
+	## Row height and the chevron's side (px).
+	const H := 30.0
+	const CHEVRON := 16.0
+	var section: GiltSection
+	var chevron: TextureRect
+	var _hover_k := 0.0
+	var _hover_tw: Tween
+
+	func _init(p_title: String) -> void:
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		custom_minimum_size = Vector2(0, H)
+		set_meta(Sfx.BUTTON_META, "none")   # the Fold plays toggle_on / toggle_off itself
+		for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		var row := HBoxContainer.new()
+		row.name = "Row"
+		row.add_theme_constant_override("separation", 10)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(row)
+		section = GiltSection.new(p_title, GameAppendix.SECTION_FS)
+		section.name = "Section"
+		section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		section.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(section)
+		# The chevron sits in a plain holder: a container resets its children's rotation as it lays them out.
+		var holder := Control.new()
+		holder.name = "ChevronSlot"
+		holder.custom_minimum_size = Vector2(CHEVRON, CHEVRON)
+		holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(holder)
+		chevron = TextureRect.new()
+		chevron.name = "Chevron"
+		chevron.texture = Gilt.icon("chevron-down")
+		chevron.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		chevron.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		chevron.size = Vector2(CHEVRON, CHEVRON)
+		chevron.pivot_offset = Vector2(CHEVRON, CHEVRON) / 2.0
+		chevron.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(chevron)
+		mouse_entered.connect(func(): _hover(true))
+		mouse_exited.connect(func(): _hover(false))
+		_paint()
+
+	## The section's label text ("BUFFS").
+	func label_text() -> String:
+		return section.title.text
+
+	## Turns the chevron with the body (0 closed: down .. 1 open: up).
+	func set_turn(k: float) -> void:
+		chevron.rotation = PI * k
+
+	func _hover(on: bool) -> void:
+		if _hover_tw != null and _hover_tw.is_valid():
+			_hover_tw.kill()
+		if not is_inside_tree():
+			_hover_k = 1.0 if on else 0.0
+			_paint()
+			return
+		_hover_tw = create_tween()
+		_hover_tw.tween_method(func(v: float) -> void:
+			_hover_k = v
+			_paint(), _hover_k, 1.0 if on else 0.0, UIStyle.motion("hover" if on else "hover_out"))
+
+	func _paint() -> void:
+		var c := Gilt.GOLD.lerp(Gilt.GOLD_HI, _hover_k)
+		section.title.add_theme_color_override("font_color", c)
+		chevron.modulate = Color(c, 0.75 + 0.25 * _hover_k)
+		section.modulate = Color(1, 1, 1, 1).lerp(Color(1.12, 1.12, 1.12, 1), _hover_k)
 
 
 ## One Type cycle (`types`, each strong against the next, the last against the first) as a wheel: a gold-ringed

@@ -181,7 +181,7 @@ func _op_put_power(f: Dictionary, op: Dictionary) -> int:
 	var t := refs(f, op["target"])
 	if t.is_empty() or on_field(t[0]):
 		return R.CONT
-	# 2026-12-09 batch 4, Domain Tesseract - Dragon (246): "Both players cannot Set or activate Powers."
+	# 2026-12-09 batch 4, Domain Tesseract - Race, Dragon line: "Both players cannot Set or activate Powers."
 	var why_dp := domain_lock_reason(int(f["ctl"]), "powers")
 	if why_dp != "":
 		add_log("%s cannot be activated (%s)." % [name_of(t[0]), why_dp])
@@ -205,7 +205,11 @@ func _op_place_power(f: Dictionary, op: Dictionary) -> int:
 	inst["face_up"] = true
 	players[f["ctl"]]["powers"][slot] = uid
 	add_log("%s plays Power %s." % [pname(f["ctl"]), name_of(uid)])
-	add_fx({"k": "play", "p": f["ctl"], "zone": "power", "slot": slot})
+	if op.has("transformed_from"):
+		# b #16: a Spell that became this Power (Obsessive Gratification) transforms in its zone instead of arriving.
+		add_fx({"k": "transform", "at": fx_pos(uid), "from": int(op["transformed_from"]), "to": int(inst["id"])})
+	else:
+		add_fx({"k": "play", "p": f["ctl"], "zone": "power", "slot": slot})
 	return R.CONT
 
 
@@ -220,7 +224,7 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 	f["committed"] = true
 	_release_resolving_source(f)          # L19: the Spell/Trap doing the summoning leaves first
 	var p: int = f["ctl"]
-	# 2026-12-09 batch 4, Domain Tesseract - Earth (239): "If you Tribute an Earth Unit: gain +1 AP". The materials
+	# 2026-12-09 batch 4, Domain Tesseract - Type, Earth line: "If you Tribute an Earth Unit: gain +1 AP". The materials
 	# of one Summon are Tributed together, so the versions in play as it starts count for each of them.
 	var earth_ap := domain_tribute_ap(p, "Earth")
 	for m in refs(f, op["target"]):

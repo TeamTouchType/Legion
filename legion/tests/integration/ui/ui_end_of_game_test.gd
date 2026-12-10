@@ -37,13 +37,13 @@ func _menu_order() -> Array:
 	return out
 
 
-func test_j13_concede_game_comes_below_return_to_menu() -> void:
-	# Arrange: a local player's menu (Settings, Return, Concede, Quit)
+func test_concede_game_comes_below_main_menu_and_quit() -> void:
+	# Arrange: a local player's menu (owner, 10 Dec 2026, b #49: Settings, Main menu, Quit, Concede game)
 	gs.menu.refresh_items()
 	# Act
 	var order := _menu_order()
 	# Assert
-	assert_array(order).contains_exactly(["settings", "return", "concede", "quit"])
+	assert_array(order).contains_exactly(["settings", "return", "quit", "concede"])
 
 
 func test_menu_offers_no_concede_between_duels() -> void:

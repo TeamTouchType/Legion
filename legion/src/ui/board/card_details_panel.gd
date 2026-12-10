@@ -364,7 +364,14 @@ func _gilt_stats(c: Dictionary) -> void:
 	row.add_child(_gilt_stat("ATK", c.get("atk"), c.get("printed_atk"), c.get("base_atk")))
 	row.add_child(_gilt_stat("DEF", c.get("def"), c.get("printed_def"), c.get("base_def")))
 	var cost := cost_box_info(c)
-	if not cost.is_empty():
+	if not cost.is_empty() and cost["caption"] == MATERIAL_CAPTION:
+		# Owner, 10 Dec 2026 (b): MATERIAL does not fit a third of the narrow pane beside its gem (the three boxes
+		# came out uneven), so an Extra Deck unit's box takes its own row under ATK and DEF, as wide as the pane.
+		var mrow := HBoxContainer.new()
+		mrow.name = "MaterialRow"
+		add_child(mrow)
+		mrow.add_child(_gilt_cost(cost))
+	elif not cost.is_empty():
 		row.add_child(_gilt_cost(cost))
 	if c.get("zone", "") == "unit":
 		var cu = c.get("controlled_until", -1)
@@ -394,7 +401,10 @@ func _gilt_stats(c: Dictionary) -> void:
 ## carries no number and the category says Fusion). {"kind": the gem kind ("ap", "arcane", "spirit"),
 ## "value": the cost as the gem shows it (null: varies), "base": the printed cost, "changed": true when the
 ## live cost differs from it, "color": the kind's colour (UIStyle.COST_COLORS), "glyph": the kind's gem,
-## "ink": the number's colour inside the gem, as on the card (GiltCardFace.cost_ink)}. A 0 AP card shows 0.
+## "ink": the number's colour inside the gem, as on the card (GiltCardFace.cost_ink), "caption": the box's caption}.
+## A 0 AP card shows 0. Owner, 10 Dec 2026 (b): an Extra Deck unit's box is captioned MATERIAL, not COST (an
+## Arcane's number is the Runes its Tribute needs, a Spirit's the cost total of the Units it Exhausts); a Fusion
+## still has no box (its materials are the Tribute Materials section, word for word).
 static func cost_box_info(c: Dictionary) -> Dictionary:
 	var gk := GiltCardFace.gem_kind(c)
 	if gk == "fusion" or c.is_empty():
@@ -407,7 +417,12 @@ static func cost_box_info(c: Dictionary) -> Dictionary:
 	var changed: bool = value != null and printed != null and value != printed and (kind == "ap" or live)
 	var glyph := Gilt.part("cost_gem" if gk == "ap" else "cost_gem_" + gk)
 	return {"kind": gk, "value": value, "base": printed, "changed": changed, "color": UIStyle.COST_COLORS.get(gk, Gilt.GOLD), "glyph": glyph,
-		"ink": GiltCardFace.cost_ink(c)}
+		"ink": GiltCardFace.cost_ink(c), "caption": MATERIAL_CAPTION if gk in ["arcane", "spirit"] else COST_CAPTION}
+
+
+## The Cost box's caption, and an Extra Deck unit's (owner, 10 Dec 2026 (b)).
+const COST_CAPTION := "Cost"
+const MATERIAL_CAPTION := "Material"
 
 
 ## A Spell, Trap or Power's Cost box alone, as wide as a unit's (a third of the row).
@@ -431,7 +446,7 @@ func _gilt_cost_row(c: Dictionary) -> void:
 ## blue on Arcane's stone, green when cheaper than printed, red when dearer.
 const GILT_GEM_PX := 34.0
 func _gilt_cost(info: Dictionary) -> Control:
-	var w := _gilt_well("COST", ("Base %s" % str(info["base"])) if info["changed"] else "")
+	var w := _gilt_well(String(info.get("caption", COST_CAPTION)).to_upper(), ("Base %s" % str(info["base"])) if info["changed"] else "")
 	var pc: PanelContainer = w[0]
 	pc.name = "CostBox"
 	var hb: HBoxContainer = w[1]
@@ -586,6 +601,9 @@ func _gilt_abilities(c: Dictionary) -> void:
 		_gilt_section(cap, String(a.get("label", "")))
 
 
+## The STATUSES section: one row per status or Rune counter, its badge and "Poison ×2" in its accent colour. Owner,
+## 10 Dec 2026 (b): just the names and amounts; the effect (and Buff / Debuff) shows in the instant status tooltip
+## (StatusTip, as on a card's status badges) while the row is hovered.
 func _gilt_statuses(c: Dictionary) -> void:
 	var rows: Array = []   # [name, count, kind, help, key]
 	if int(c.get("runes", 0)) > 0:
@@ -607,30 +625,82 @@ func _gilt_statuses(c: Dictionary) -> void:
 	head.add_child(rule)
 	_marks.append(["Statuses", head])
 	add_child(head)
+	var list := VBoxContainer.new()
+	list.name = "StatusList"
+	list.add_theme_constant_override("separation", 2)
+	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(list)
 	for r in rows:
 		var kind: String = r[2]
-		var col: Color = status_color(String(r[4]))
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 3)
+		var key := String(r[4])
+		var row := StatusRow.new(key, "%s ×%d" % [r[0], r[1]], StatusHelp.describe(key), status_color(key),
+			CardStatusIcons.KIND_BUFF if kind == "buff" else (CardStatusIcons.KIND_DEBUFF if kind == "debuff" else CardStatusIcons.KIND_RUNE))
+		row.name = "Status_%s" % key
+		list.add_child(row)
+
+
+## One row of the pane's STATUSES list (owner, 10 Dec 2026 (b)): the status's badge and "Poison ×2" in its accent
+## colour; hovering the row shows the instant status tooltip (StatusTip: the badge, the name, Buff / Debuff and the
+## effect) above it, with a faint wash in the accent colour behind the row. The row passes the wheel and clicks on to the pane.
+class StatusRow extends PanelContainer:
+	## Badge size and the row's padding (px).
+	const BADGE_PX := 18.0
+	const PAD := Vector2(6, 3)
+	## The status key, the name line ("Poison ×2") and the effect the tooltip shows.
+	var key := ""
+	var label := ""
+	var effect := ""
+	var accent := Color.WHITE
+	var _wash: StyleBoxFlat
+
+	func _init(p_key: String, p_label: String, p_effect: String, p_accent: Color, kind: int) -> void:
+		key = p_key
+		label = p_label
+		effect = p_effect
+		accent = p_accent
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # the hover wash hugs the badge and the name
+		_wash = StyleBoxFlat.new()
+		_wash.bg_color = Color(accent, 0.0)
+		_wash.set_corner_radius_all(3)
+		_wash.anti_aliasing = true
+		_wash.content_margin_left = PAD.x
+		_wash.content_margin_right = PAD.x
+		_wash.content_margin_top = PAD.y
+		_wash.content_margin_bottom = PAD.y
+		add_theme_stylebox_override("panel", _wash)
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 6)
-		v.add_child(hb)
-		var tk := CardStatusIcons.Token.new(String(r[4]), CardStatusIcons.KIND_BUFF if kind == "buff" else (CardStatusIcons.KIND_DEBUFF if kind == "debuff" else CardStatusIcons.KIND_RUNE), 18.0)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(hb)
+		var tk := CardStatusIcons.Token.new(key, kind, BADGE_PX)
+		tk.name = "Badge"
 		tk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(tk)
-		var nl := Gilt.eyebrow("%s ×%d" % [r[0], r[1]], 14, col, 1.5)
+		var nl := Gilt.eyebrow(label, 14, accent, 1.5)
+		nl.name = "Name"
 		nl.add_theme_font_override("font", Gilt.font("l", 700, 1.5))
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(nl)
-		if kind != "counter":
-			var tg := Gilt.eyebrow("Buff" if kind == "buff" else "Debuff", 12, Gilt.DIM, 1.0)
-			tg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			hb.add_child(tg)
-		var help := Gilt.body(String(r[3]), 13, Gilt.PARCH, true)
-		help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		help.custom_minimum_size.x = 40.0
-		StatusHelp.watch_label(help)
-		v.add_child(help)
-		add_child(v)
+		mouse_entered.connect(_on_enter)
+		mouse_exited.connect(_on_exit)
+
+	## Shows the status tooltip beside the row (tests call it too).
+	func show_tip() -> void:
+		StatusTip.show_for(self, label, get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size), effect, key)
+
+	func _on_enter() -> void:
+		_wash.bg_color = Color(accent, 0.1)
+		queue_redraw()
+		show_tip()
+
+	func _on_exit() -> void:
+		_wash.bg_color = Color(accent, 0.0)
+		queue_redraw()
+		StatusTip.hide_for(self)
+
+	func _exit_tree() -> void:
+		StatusTip.hide_for(self)
 
 
 ## All label text currently shown, newline separated (test/debug helper).
@@ -957,6 +1027,10 @@ func _rule_block(caption: String, body: String, col: Color) -> PanelContainer:
 static func split_timings(part: Dictionary) -> Array:
 	var t := String(part.get("t", "")).strip_edges()
 	var k := String(part.get("k", ""))
+	# 2026-12-10 (b) (owner: "\n" in the sheet is a new line, respect it everywhere): a text laid out in lines (the
+	# Domain Tesseracts' "●" lists) is shown as written, one block, its line breaks kept (never re-joined with spaces).
+	if t.contains("\n"):
+		return [{"k": k, "t": t}]
 	if k == MatchView.PART_ONCE:
 		return split_once_effects(part)
 	if not t.to_lower().contains("once per turn"):
@@ -991,6 +1065,8 @@ static var _SENTENCE_RE: RegEx = RegEx.create_from_string("(\\.)\\s+")
 static func split_once_effects(part: Dictionary) -> Array:
 	var t := String(part.get("t", "")).strip_edges()
 	var k := String(part.get("k", ""))
+	if t.contains("\n"):
+		return [{"k": k, "t": t}]   # 2026-12-10 (b): a text in lines stays as written (split_timings)
 	var out: Array = []
 	var cur := PackedStringArray()
 	for sentence in _SENTENCE_RE.sub(t, "$1\n", true).split("\n", false):

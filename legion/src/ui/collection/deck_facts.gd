@@ -17,28 +17,56 @@ static func counts(cards: Array) -> Dictionary:
 	return DeckStore.split_counts(cards)
 
 
-## Up to `n` distinct ids to show the deck by: the most copied first, then the dearest, Basic units last.
+## Up to `n` distinct ids to show the deck by (the Decks page's three fanned cards and every deck tile's cover; owner,
+## 10 Dec 2026 (b) #46: "the default three-card preview for decks should default to the three highest
+## attackers/defenders"): the units (cards with ATK and DEF, Basic units aside) with the highest max(ATK, DEF) first,
+## ties by the higher ATK, then the dearer, then the lower id; then the cards without stats (spells, traps, powers),
+## the most copied and the dearest first; Basic units last (B32: a real card leads them), by the units' rule.
 static func showcase(cards: Array, n: int = 3) -> Array:
 	var tally := {}
 	for id in cards:
 		if CardDB.has(int(id)):
 			tally[int(id)] = int(tally.get(int(id), 0)) + 1
 	var ids := tally.keys()
-	ids.sort_custom(func(a, b):
-		var da := CardDB.get_def(int(a))
-		var db := CardDB.get_def(int(b))
-		var ba := String(da["category"]) == "basic_unit"
-		var bb := String(db["category"]) == "basic_unit"
-		if ba != bb:
-			return bb
-		if tally[a] != tally[b]:
-			return tally[a] > tally[b]
-		var ca := float(da["cost"]) if da["cost"] != null else 0.0
-		var cb := float(db["cost"]) if db["cost"] != null else 0.0
-		if ca != cb:
-			return ca > cb
-		return int(a) < int(b))
+	ids.sort_custom(func(a, b): return showcase_before(CardDB.get_def(int(a)), CardDB.get_def(int(b)),
+		int(tally[a]), int(tally[b])))
 	return ids.slice(0, n)
+
+
+## The showcase order's tier of card `d`: 0 a unit (has ATK and DEF; not Basic), 1 a card without stats, 2 a Basic unit.
+static func showcase_tier(d: Dictionary) -> int:
+	if String(d.get("category", "")) == "basic_unit":
+		return 2
+	return 0 if d.get("atk") != null and d.get("def") != null else 1
+
+
+## True when card `da` (held `na` times) shows before card `db` (held `nb` times) in showcase().
+static func showcase_before(da: Dictionary, db: Dictionary, na: int = 1, nb: int = 1) -> bool:
+	var ta := showcase_tier(da)
+	var tb := showcase_tier(db)
+	if ta != tb:
+		return ta < tb
+	var ca := float(da["cost"]) if da.get("cost") != null else 0.0
+	var cb := float(db["cost"]) if db.get("cost") != null else 0.0
+	if ta == 1:
+		if na != nb:
+			return na > nb
+	else:
+		var aa := _stat(da, "atk")
+		var ab := _stat(db, "atk")
+		var pa := maxi(aa, _stat(da, "def"))
+		var pb := maxi(ab, _stat(db, "def"))
+		if pa != pb:
+			return pa > pb
+		if aa != ab:
+			return aa > ab
+	if ca != cb:
+		return ca > cb
+	return int(da["id"]) < int(db["id"])
+
+
+static func _stat(d: Dictionary, key: String) -> int:
+	return int(d[key]) if d.get(key) != null else 0
 
 
 ## The race most of the deck's units have ("" when none).

@@ -304,6 +304,8 @@ func _make_series(m: MatchEngine) -> Series:
 	var s := Series.new()
 	s.cfg = Series.load_mode_config()
 	s.cfg.merge({"best_of": 1, "deck_mode": "starter", "mode": "tutorial"}, true)
+	# Owner, 10 Dec 2026 b (#33): the tutorial opponent plays a fixed table and card back (DeckCosmetics.tutorial).
+	s.set_seat_cosmetics(TutorialLessons.OPPONENT, DeckCosmetics.tutorial())
 	s.names = TutorialLessons.NAMES.duplicate()
 	s.stage = Series.STAGE_GAME
 	s.deck_ready = [true, true]

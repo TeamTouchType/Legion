@@ -1,24 +1,15 @@
 extends GdUnitTestSuite
-## 9 Dec 2026 batch 4 sheet (owner change list "Legion - Master - Changes (6)"): the Domain Tesseract family (236-250),
-## the changed Stone Guardian (144), Emergency Evade (50) and Alasdair the Invoker (15), and the owner's rule for every
-## Transform: a met condition is not kept when the card leaves the Field. Texts: data/cards.json; behaviour:
-## CardScripts._build_2026_12_09_domain, GameCore (domain_*), EffectEngine.run (enforce_domains).
+## The Domain Tesseracts as of the owner's 10 Dec 2026 (b) sheet ("Changes (8)", design/card-database-update-2026-12-10b.md):
+## Domain Tesseract - Type (236) and - Race (244) are single Powers whose Ongoing text lists one effect per Type / Race,
+## each active while "you have 2 or more Units of the following Types [Races] and only Units of that Type [Race]"; the
+## 13 versions (237-243, 245-250) of the 9 Dec batch 4 sheet are deleted. Also the 9 Dec batch 4 cards Stone Guardian
+## (144), Emergency Evade (50) and Alasdair the Invoker (15), and the owner's rule for every Transform: a met condition
+## is not kept when the card leaves the Field. Texts: data/cards.json; behaviour: CardScripts._build_2026_12_09_domain,
+## GameCore (domain_*).
 
-const TYPE_BASE := 236
-const WATER_V := 237
-const FIRE_V := 238
-const EARTH_V := 239
-const LIGHTNING_V := 240
-const PHYSICAL_V := 241
-const LIGHT_V := 242
-const DARK_V := 243
-const RACE_BASE := 244
-const MAGE_V := 245
-const DRAGON_V := 246
-const WARRIOR_V := 247
-const BEAST_V := 248
-const MONSTER_V := 249
-const GOD_V := 250
+const TYPE_TESS := 236
+const RACE_TESS := 244
+const DELETED_VERSIONS := [237, 238, 239, 240, 241, 242, 243, 245, 246, 247, 248, 249, 250]
 
 const MAGE_WATER := 1              # Basic Mage (Water)
 const DRAGON_WATER := 2            # Basic Dragon (Water)
@@ -58,16 +49,6 @@ const INVOKER := 15
 const INVENTOR := 40
 const BATTLE_KOMODO := 35
 
-var _saved_fire_domain: Dictionary = {}
-
-
-func after_test() -> void:
-	# test_base_with_several_met_versions_lets_the_player_pick loosens Fire's condition; put it back.
-	if not _saved_fire_domain.is_empty():
-		CardScripts.get_entry(FIRE_V)["domain"] = _saved_fire_domain
-		_saved_fire_domain = {}
-
-
 # ---------------------------------------------------------------- helpers
 
 ## Player p's units `ids` in slots 0, 1, 2... (summoned on an earlier turn); returns their uids.
@@ -91,6 +72,15 @@ func _to_turn3(m: MatchEngine) -> void:
 	CF.end_turn(m)
 
 
+## Index of the ability of field card `uid` whose label starts with `prefix` ("Fire:", "God:"...); -1 when none.
+func _abil(m: MatchEngine, uid: int, prefix: String) -> int:
+	var abs: Array = m.script_of(uid).get("abilities", [])
+	for i in abs.size():
+		if String(abs[i].get("label", "")).begins_with(prefix):
+			return i
+	return -1
+
+
 func _transform_idx(m: MatchEngine, uid: int) -> int:
 	var abs: Array = m.script_of(uid).get("abilities", [])
 	for i in abs.size():
@@ -99,174 +89,113 @@ func _transform_idx(m: MatchEngine, uid: int) -> int:
 	return -1
 
 
-# ---------------------------------------------------------------- bases: transforming into a version
+# ---------------------------------------------------------------- the two cards
 
-# @cards 236,237
-func test_type_base_transforms_into_the_version_whose_condition_holds() -> void:
-	var m := TB.make()
-	_units(m, 0, [MAGE_WATER, DRAGON_WATER])
-	var pw := TB.power(m, 0, TYPE_BASE)
-	m.players[0]["ap"] = 3
-	assert_str(m.submit(0, {"t": "ability", "uid": pw, "idx": 0})).is_equal("")
-	assert_int(int(m.cards[pw]["id"])).is_equal(WATER_V)
-	assert_int(int(m.players[0]["ap"])).is_equal(3)                    # free
-	assert_bool(m.pending.is_empty()).is_true()                         # only one version holds: no question
+# @cards 236,244
+func test_the_versions_are_deleted_and_the_tesseracts_no_longer_transform() -> void:
+	for id in DELETED_VERSIONS:
+		assert_bool(CardDB.has(id)).override_failure_message(str(id)).is_false()
+		assert_int(CardDB.current_id(id)).is_equal(RACE_TESS if id > RACE_TESS else TYPE_TESS)
+		assert_bool(CardScripts.get_entry(id).is_empty()).override_failure_message(str(id)).is_true()
+	for id in [TYPE_TESS, RACE_TESS]:
+		assert_array(CardDB.transform_targets(id)).is_empty()
+		assert_bool(CardDB.is_collectible(id)).is_true()
+		assert_int(int(CardDB.get_def(id)["cost"])).is_equal(1)
+		assert_bool(_has_transform(id)).is_false()
+	# A deck or record that still names a version reads as its base.
+	assert_array(CardDB.sanitize_deck([238, 250, 1])).is_equal([TYPE_TESS, RACE_TESS, 1])
 
 
-# @cards 244,245
-func test_race_base_transforms_into_the_race_version() -> void:
-	var m := TB.make()
-	_units(m, 0, [MAGE_WATER, MAGE_FIRE])
-	var pw := TB.power(m, 0, RACE_BASE)
-	assert_str(TB.ability(m, pw, 0)).is_equal("")
-	assert_int(int(m.cards[pw]["id"])).is_equal(MAGE_V)
+func _has_transform(id: int) -> bool:
+	return (CardScripts.get_entry(id).get("abilities", []) as Array).any(func(a): return a.get("transform", false))
 
 
 # @cards 236
-func test_base_cannot_transform_while_no_version_condition_holds() -> void:
+func test_a_line_is_active_only_with_two_or_more_units_all_of_its_type() -> void:
 	var m := TB.make()
-	TB.unit(m, 0, MAGE_WATER, 0)                                        # only 1 Water Unit
-	var pw := TB.power(m, 0, TYPE_BASE)
-	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": 0})).is_not_empty()
-	TB.unit(m, 0, MAGE_FIRE, 1)                                         # 2 Units, not only Water ones
-	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": 0})).is_not_empty()
-	TB.unit(m, 0, DRAGON_WATER, 2)
-	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": 0})).is_not_empty()
+	var pw := TB.power(m, 0, TYPE_TESS)
+	TB.unit(m, 0, MAGE_FIRE, 0)
+	assert_bool(m.domain_active(pw, "FIRE")).is_false()                 # 1 Fire Unit
+	var dragon := TB.unit(m, 0, DRAGON_FIRE, 1)
+	assert_bool(m.domain_active(pw, "FIRE")).is_true()
+	assert_array(m.domain_active_subs(pw).map(func(x): return x["key"])).contains_exactly(["FIRE"])
+	assert_int(_abil(m, pw, "Fire:")).is_greater_equal(0)
+	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": _abil(m, pw, "Fire:")})).is_equal("")
+	var water := TB.unit(m, 0, MAGE_WATER, 2)                           # not only Fire Units any more
+	assert_bool(m.domain_active(pw, "FIRE")).is_false()
+	assert_bool(m.domain_active(pw, "WATER")).is_false()
+	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": _abil(m, pw, "Fire:")})).is_not_empty()
+	TB.kill(m, water)                                                   # back to 2 Fire Units: on again, no action needed
+	assert_bool(m.domain_active(pw, "FIRE")).is_true()
+	TB.kill(m, dragon)
+	assert_bool(m.domain_active(pw, "FIRE")).is_false()
+	assert_int(int(m.cards[pw]["id"])).is_equal(TYPE_TESS)              # it never changes card
 
 
-# @cards 236
-func test_base_transform_is_refused_in_the_battle_phase() -> void:
+# @cards 244
+func test_race_lines_read_the_units_race() -> void:
 	var m := TB.make()
-	TB.to_turn2(m)
-	_units(m, 1, [MAGE_WATER, DRAGON_WATER])
-	var pw := TB.power(m, 1, TYPE_BASE)
-	TB.to_battle(m)
-	assert_str(m.validate(1, {"t": "ability", "uid": pw, "idx": 0})).is_not_empty()
-
-
-# @cards 236,237
-func test_a_player_may_have_several_tesseracts_and_each_transforms() -> void:
-	var m := TB.make()
-	_units(m, 0, [MAGE_WATER, DRAGON_WATER])
-	var a := TB.power(m, 0, TYPE_BASE, 0)
-	var b := TB.power(m, 0, TYPE_BASE, 1)
-	m.players[0]["ap"] = 2
-	var hand := TB.card(m, 0, TYPE_BASE)
-	assert_str(m.validate(0, {"t": "power", "uid": hand})).is_equal("")   # the old "only one" restriction is gone
-	assert_str(TB.ability(m, a, 0)).is_equal("")
-	assert_str(TB.ability(m, b, 0)).is_equal("")
-	assert_int(int(m.cards[a]["id"])).is_equal(WATER_V)
-	assert_int(int(m.cards[b]["id"])).is_equal(WATER_V)
-
-
-# @cards 236,237,238
-func test_base_with_several_met_versions_lets_the_player_pick() -> void:
-	# Only one Type can hold at a time with the printed conditions; loosen Fire's (any 2 Units) to reach the choice.
-	_saved_fire_domain = CardScripts.get_entry(FIRE_V)["domain"].duplicate(true)
-	CardScripts.get_entry(FIRE_V)["domain"] = {"min": 2}
-	var m := TB.make()
-	_units(m, 0, [MAGE_WATER, DRAGON_WATER])
-	var pw := TB.power(m, 0, TYPE_BASE)
-	assert_array(m.transform_choices(pw)).contains_exactly([WATER_V, FIRE_V])
-	assert_str(TB.ability(m, pw, 0)).is_equal("")
-	assert_bool(m.pending.get("transform_versions", false)).is_true()
-	assert_bool(m.pending["cancellable"]).is_true()
-	assert_array(CF.labels(m)).contains_exactly(["Domain Tesseract - Water", "Domain Tesseract - Fire"])
-	assert_int(BotBrain.domain_version_index(m, m.pending["options"])).is_equal(1)   # the bot prefers Fire's damage
-	assert_str(TB.choose(m, ["Domain Tesseract - Fire"])).is_equal("")
-	assert_int(int(m.cards[pw]["id"])).is_equal(FIRE_V)
-
-
-# @cards 236
-func test_bot_transforms_its_base_when_a_version_holds() -> void:
-	var m := TB.make()
-	var pw := TB.power(m, 0, TYPE_BASE)
-	var bot := BotBrain.new(0, 3)
-	TB.unit(m, 0, MAGE_WATER, 0)
-	assert_dict(bot.domain_transform_command(m)).is_empty()
-	TB.unit(m, 0, DRAGON_WATER, 1)
-	assert_dict(bot.domain_transform_command(m)).is_equal({"t": "ability", "uid": pw, "idx": 0})
-	assert_dict(bot.decide(m)).is_equal({"t": "ability", "uid": pw, "idx": 0})
-
-
-# ---------------------------------------------------------------- versions: the mandatory revert
-
-# @cards 237,236
-func test_version_reverts_when_its_condition_breaks_by_destruction() -> void:
-	var m := TB.make()
-	var u := _units(m, 0, [MAGE_WATER, DRAGON_WATER])
-	var pw := TB.power(m, 0, TYPE_BASE)
-	TB.ability(m, pw, 0)
-	TB.kill(m, u[1])
-	assert_int(int(m.cards[pw]["id"])).is_equal(TYPE_BASE)
-	assert_str(TB.log_text(m)).contains("Domain Tesseract - Water: its condition is no longer met.")
-
-
-# @cards 237,236
-func test_version_reverts_when_a_unit_of_another_type_arrives() -> void:
-	var m := TB.make()
-	_units(m, 0, [MAGE_WATER, DRAGON_WATER])
-	var pw := TB.power(m, 0, TYPE_BASE)
-	TB.ability(m, pw, 0)
-	TB.summon(m, 0, MAGE_FIRE, 2)
-	_answer_all(m)
-	assert_int(int(m.cards[pw]["id"])).is_equal(TYPE_BASE)
-	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": 0})).is_not_empty()   # mixed Types: no way back
-
-
-# @cards 245,244
-func test_race_version_reverts_when_its_condition_breaks() -> void:
-	var m := TB.make()
+	var pw := TB.power(m, 0, RACE_TESS)
 	var u := _units(m, 0, [MAGE_WATER, MAGE_FIRE])
-	var pw := TB.power(m, 0, MAGE_V)
-	m.cards[u[1]]["race_o"] = "Dragon"
-	m.run()
-	assert_int(int(m.cards[pw]["id"])).is_equal(RACE_BASE)
+	assert_bool(m.domain_active(pw, "MAGE")).is_true()
+	m.cards[u[1]]["race_o"] = "Dragon"                                  # a Race change counts at once
+	assert_bool(m.domain_active(pw, "MAGE")).is_false()
+	assert_bool(m.domain_active(pw, "DRAGON")).is_false()
 
 
-# @cards 237,236
-func test_version_leaving_the_field_becomes_its_base_wherever_it_goes() -> void:
+# @cards 236
+func test_a_debilitated_tesseract_does_nothing() -> void:
 	var m := TB.make()
-	_units(m, 0, [MAGE_WATER, DRAGON_WATER])
-	var pw := TB.power(m, 0, WATER_V)
-	TB.kill(m, pw)
-	assert_str(CF.zone(m, pw)).is_equal("spent")
-	assert_int(int(m.cards[pw]["id"])).is_equal(TYPE_BASE)
-	var pw2 := TB.power(m, 0, GOD_V, 1)
-	m.move_to_pile(pw2, "hand")
-	assert_int(int(m.cards[pw2]["id"])).is_equal(RACE_BASE)
-	assert_str(m.name_of(pw2)).is_equal("Domain Tesseract - Race")
+	_units(m, 0, [MAGE_FIRE, DRAGON_FIRE])
+	var pw := TB.power(m, 0, TYPE_TESS)
+	m.apply_status(pw, "debilitate", 1)
+	assert_bool(m.domain_active(pw, "FIRE")).is_false()
 
 
-# ---------------------------------------------------------------- versions: each effect
+# @cards 236
+func test_several_tesseracts_each_apply_on_their_own() -> void:
+	var m := TB.make()
+	_units(m, 0, [MAGE_FIRE, DRAGON_FIRE])
+	var a := TB.power(m, 0, TYPE_TESS, 0)
+	var b := TB.power(m, 0, TYPE_TESS, 1)
+	assert_str(TB.ability(m, a, _abil(m, a, "Fire:"))).is_equal("")
+	_answer_all(m)
+	assert_str(TB.ability(m, b, _abil(m, b, "Fire:"))).is_equal("")    # each once per turn
+	_answer_all(m)
+	assert_int(CF.hp(m, 1)).is_equal(48)
 
-# @cards 237
+
+# ---------------------------------------------------------------- Domain Tesseract - Type: each line
+
+# @cards 236
 func test_water_stops_an_opponent_with_three_units_summoning() -> void:
 	var m := TB.make()
 	_units(m, 0, [MAGE_WATER, DRAGON_WATER])
-	TB.power(m, 0, WATER_V)
+	TB.power(m, 0, TYPE_TESS)
 	var foes := _units(m, 1, [MAGE_FIRE, DRAGON_FIRE, WARRIOR_FIRE])
 	TB.to_turn2(m)
 	var hand := TB.card(m, 1, MAGE_FIRE)
 	m.players[1]["ap"] = 5
-	assert_str(m.validate(1, {"t": "summon", "uid": hand})).contains("your opponent cannot Summon Units")
+	assert_str(m.validate(1, {"t": "summon", "uid": hand})).is_equal(
+		"Domain Tesseract - Type: If your opponent has 3 or more Units: your opponent cannot Summon Units")
 	assert_bool(m.domain_summon_locked(0)).is_false()                   # its controller is not stopped
 	TB.kill(m, foes[2])                                                 # 2 Units: they may Summon again
 	assert_str(m.validate(1, {"t": "summon", "uid": hand})).is_equal("")
 
 
-# @cards 238
+# @cards 236
 # Owner, 9 Dec 2026: Fire's effect is once per turn (not at the start of the turn).
 func test_fire_deals_six_then_heals_six_once_per_turn() -> void:
 	var m := TB.make()
 	_units(m, 0, [MAGE_FIRE, DRAGON_FIRE])
-	var pw := TB.power(m, 0, FIRE_V)
+	var pw := TB.power(m, 0, TYPE_TESS)
+	var fire := _abil(m, pw, "Fire:")
 	m.players[0]["hp"] = 40
-	assert_str(m.submit(0, {"t": "ability", "uid": pw, "idx": 0})).is_equal("")
+	assert_str(m.submit(0, {"t": "ability", "uid": pw, "idx": fire})).is_equal("")
 	_answer_all(m)
 	assert_int(CF.hp(m, 1)).is_equal(54)
 	assert_int(CF.hp(m, 0)).is_equal(46)
-	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": 0})).is_not_empty()   # once per turn
+	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": fire})).is_not_empty()   # once per turn
 	# Nothing happens on its own at the start of the next turn.
 	TB.to_turn2(m)
 	CF.end_turn(m)
@@ -274,34 +203,34 @@ func test_fire_deals_six_then_heals_six_once_per_turn() -> void:
 	assert_int(CF.hp(m, 1)).is_equal(54)
 
 
-# @cards 239
+# @cards 236
 func test_earth_gains_one_ap_per_earth_unit_tributed() -> void:
 	var m := TB.make()
 	var u := _units(m, 0, [MAGE_EARTH, WARRIOR_EARTH, DRAGON_EARTH])
-	var pw := TB.power(m, 0, EARTH_V)
+	var pw := TB.power(m, 0, TYPE_TESS)
 	m.players[0]["ap"] = 1
 	m.push_frame(m.make_frame(-1, 0, [{"op": "tribute", "target": [u[0], u[1]]}], "test tribute"))
 	m.run()
 	assert_int(CF.ap(m, 0)).is_equal(3)                                 # both Tributed together: +1 each
-	assert_int(int(m.cards[pw]["id"])).is_equal(TYPE_BASE)             # one Earth Unit left: it reverts
+	assert_bool(m.domain_active(pw, "EARTH")).is_false()               # one Earth Unit left: off
 
 
-# @cards 239
+# @cards 236
 func test_earth_gives_nothing_for_a_sacrifice() -> void:
 	var m := TB.make()
 	var u := _units(m, 0, [MAGE_EARTH, WARRIOR_EARTH, DRAGON_EARTH])
-	TB.power(m, 0, EARTH_V)
+	TB.power(m, 0, TYPE_TESS)
 	m.players[0]["ap"] = 0
 	assert_str(m.submit(0, {"t": "sacrifice", "uid": u[2]})).is_equal("")
 	_answer_all(m)
 	assert_int(CF.ap(m, 0)).is_equal(1)                                 # the Sacrifice's own +1 only
 
 
-# @cards 240
+# @cards 236
 func test_lightning_damages_the_opponent_who_activates_a_spell_or_plays_a_power() -> void:
 	var m := TB.make()
 	_units(m, 0, [MAGE_LIGHTNING, DRAGON_LIGHTNING])
-	TB.power(m, 0, LIGHTNING_V)
+	TB.power(m, 0, TYPE_TESS)
 	TB.cast(m, 0, WINGS)                                               # its controller's own Spell: nothing
 	_answer_all(m)
 	assert_int(CF.hp(m, 0)).is_equal(60)
@@ -317,41 +246,74 @@ func test_lightning_damages_the_opponent_who_activates_a_spell_or_plays_a_power(
 	assert_int(CF.hp(m, 1)).is_equal(48)
 
 
-# @cards 241
+# @cards 236
+func test_lightning_is_silent_while_its_condition_does_not_hold() -> void:
+	var m := TB.make()
+	_units(m, 0, [MAGE_LIGHTNING, MAGE_FIRE])                          # mixed Types
+	TB.power(m, 0, TYPE_TESS)
+	TB.to_turn2(m)
+	TB.cast(m, 1, WINGS)
+	_answer_all(m)
+	assert_int(CF.hp(m, 1)).is_equal(60)
+
+
+# @cards 236
+# Owner, 9 Dec 2026: Lightning also triggers when the opponent activates a Power's ability (the other player's
+# Tesseract's Fire line here), not only when they play one.
+func test_lightning_damages_the_opponent_who_activates_a_powers_ability() -> void:
+	var m := TB.make()
+	_units(m, 0, [MAGE_LIGHTNING, DRAGON_LIGHTNING])
+	TB.power(m, 0, TYPE_TESS)
+	TB.to_turn2(m)
+	_units(m, 1, [MAGE_FIRE, DRAGON_FIRE])
+	var fire := TB.power(m, 1, TYPE_TESS)
+	assert_str(m.submit(1, {"t": "ability", "uid": fire, "idx": _abil(m, fire, "Fire:")})).is_equal("")
+	_answer_all(m)
+	# Fire: player 0 takes 6 (54); Lightning: player 1 takes 6, then Fire heals them 6 (60).
+	assert_int(CF.hp(m, 0)).is_equal(54)
+	assert_int(CF.hp(m, 1)).is_equal(60)
+
+
+# @cards 236
 # Owner, 9 Dec 2026: Physical's effect is once per turn (not at the start of the turn).
 func test_physical_moves_a_spent_card_to_the_top_of_draw_once_per_turn() -> void:
 	var m := TB.make()
 	_units(m, 0, [MAGE_PHYSICAL, DRAGON_PHYSICAL])
-	var pw := TB.power(m, 0, PHYSICAL_V)
+	var pw := TB.power(m, 0, TYPE_TESS)
+	var phys := _abil(m, pw, "Physical:")
 	var c := TB.card(m, 0, WINGS, "spent")
-	assert_str(m.submit(0, {"t": "ability", "uid": pw, "idx": 0})).is_equal("")
+	assert_str(m.submit(0, {"t": "ability", "uid": pw, "idx": phys})).is_equal("")
 	assert_str(TB.choose_uids(m, [c])).is_equal("")
 	_answer_all(m)
 	assert_str(CF.zone(m, c)).is_equal("draw")
 	assert_int(int(m.players[0]["draw"].back())).is_equal(c)
-	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": 0})).is_not_empty()   # once per turn
+	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": phys})).is_not_empty()   # once per turn
 
 
-# @cards 242
+# @cards 236
+# 10 Dec 2026 (b) #9: Reveal is not a status: the cards are Revealed (face up), with no Reveal stacks.
 func test_light_reveals_every_spell_and_trap_once_per_turn() -> void:
 	var m := TB.make()
 	_units(m, 0, [MAGE_LIGHT, DRAGON_LIGHT])
-	var pw := TB.power(m, 0, LIGHT_V)
+	var pw := TB.power(m, 0, TYPE_TESS)
+	var light := _abil(m, pw, "Light:")
 	var theirs := TB.set_card(m, 1, TRAP_HOLE, 0)
 	var mine := TB.set_card(m, 0, WINGS, 1)
-	assert_str(TB.ability(m, pw, 0)).is_equal("")
+	assert_str(TB.ability(m, pw, light)).is_equal("")
 	_answer_all(m)
-	assert_int(m.status_count(theirs, "reveal")).is_equal(1)
-	assert_int(m.status_count(mine, "reveal")).is_equal(1)
+	for u in [theirs, mine]:
+		assert_bool(m.is_revealed(u)).is_true()
+		assert_bool(m.is_face_up(u)).is_true()
+		assert_int(m.status_count(u, "reveal")).is_equal(0)
 	TB.set_card(m, 1, TRAP_HOLE, 2)
-	assert_str(TB.ability(m, pw, 0)).is_not_empty()                    # once per turn
+	assert_str(TB.ability(m, pw, light)).is_not_empty()                # once per turn
 
 
-# @cards 243
+# @cards 236
 func test_dark_damages_whoever_controlled_the_card_that_left_the_field() -> void:
 	var m := TB.make()
 	var u := _units(m, 0, [MAGE_DARK, DRAGON_DARK, WARRIOR_DARK])
-	var pw := TB.power(m, 0, DARK_V)
+	var pw := TB.power(m, 0, TYPE_TESS)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	TB.kill(m, foe)
 	assert_int(CF.hp(m, 1)).is_equal(57)
@@ -360,23 +322,24 @@ func test_dark_damages_whoever_controlled_the_card_that_left_the_field() -> void
 	var st := TB.set_card(m, 0, WINGS, 0)
 	TB.kill(m, st)                                                      # any card, a set Spell too
 	assert_int(CF.hp(m, 0)).is_equal(54)
-	assert_int(int(m.cards[pw]["id"])).is_equal(DARK_V)
 	TB.kill(m, u[1])                                                    # it still counts as the condition breaks
 	assert_int(CF.hp(m, 0)).is_equal(51)
-	assert_int(int(m.cards[pw]["id"])).is_equal(TYPE_BASE)
-	TB.kill(m, u[0])                                                    # the base does nothing
+	assert_bool(m.domain_active(pw, "DARK")).is_false()
+	TB.kill(m, u[0])                                                    # 1 Dark Unit: off
 	assert_int(CF.hp(m, 0)).is_equal(51)
 
 
-# @cards 245
+# ---------------------------------------------------------------- Domain Tesseract - Race: each line
+
+# @cards 244
 func test_mage_stops_both_players_setting_or_activating_spells() -> void:
 	var m := TB.make()
 	_units(m, 0, [MAGE_WATER, MAGE_FIRE])
-	TB.power(m, 0, MAGE_V)
+	TB.power(m, 0, RACE_TESS)
 	m.players[0]["ap"] = 5
 	var own := TB.card(m, 0, WINGS)
-	assert_str(m.validate(0, {"t": "cast", "uid": own})).contains("cannot Set or activate Spells")
-	assert_str(m.validate(0, {"t": "set", "uid": own})).contains("cannot Set or activate Spells")
+	assert_str(m.validate(0, {"t": "cast", "uid": own})).is_equal("Domain Tesseract - Race: Both players cannot set or activate Spells")
+	assert_str(m.validate(0, {"t": "set", "uid": own})).contains("cannot set or activate Spells")
 	TB.to_turn2(m)
 	m.players[1]["ap"] = 5
 	var theirs := TB.card(m, 1, WINGS)
@@ -385,27 +348,27 @@ func test_mage_stops_both_players_setting_or_activating_spells() -> void:
 	assert_str(m.validate(1, {"t": "set", "uid": trap})).is_equal("")  # Traps are not Spells
 
 
-# @cards 246
-func test_dragon_stops_both_players_playing_powers() -> void:
+# @cards 244
+func test_dragon_stops_both_players_activating_powers() -> void:
 	var m := TB.make()
 	_units(m, 0, [DRAGON_WATER, DRAGON_FIRE])
-	TB.power(m, 0, DRAGON_V)
+	TB.power(m, 0, RACE_TESS)
 	m.players[0]["ap"] = 5
 	var own := TB.card(m, 0, POWER_OF_NORMAL)
-	assert_str(m.validate(0, {"t": "power", "uid": own})).contains("cannot Set or activate Powers")
+	assert_str(m.validate(0, {"t": "power", "uid": own})).contains("cannot activate Powers")
 	TB.to_turn2(m)
 	m.players[1]["ap"] = 5
 	var theirs := TB.card(m, 1, POWER_OF_NORMAL)
 	assert_str(m.validate(1, {"t": "power", "uid": theirs})).is_not_empty()
 
 
-# @cards 247,50
+# @cards 244,50
 func test_warrior_stops_traps_being_set_or_activated() -> void:
 	for locked in [false, true]:
 		var m := TB.make()
 		var u := _units(m, 0, [WARRIOR_WATER, WARRIOR_FIRE])
 		if locked:
-			TB.power(m, 0, WARRIOR_V)
+			TB.power(m, 0, RACE_TESS)
 		TB.set_card(m, 0, EMERGENCY_EVADE, 0)
 		var att := TB.unit(m, 1, MAGE_FIRE, 0)
 		TB.p1_battle(m)
@@ -413,21 +376,21 @@ func test_warrior_stops_traps_being_set_or_activated() -> void:
 		assert_bool(TB.pend_kind(m) == "trap_response").override_failure_message("locked=%s" % locked).is_equal(not locked)
 
 
-# @cards 247
+# @cards 244
 func test_warrior_refuses_setting_a_trap() -> void:
 	var m := TB.make()
 	_units(m, 0, [WARRIOR_WATER, WARRIOR_FIRE])
-	TB.power(m, 0, WARRIOR_V)
+	TB.power(m, 0, RACE_TESS)
 	m.players[0]["ap"] = 5
 	var trap := TB.card(m, 0, TRAP_HOLE)
-	assert_str(m.validate(0, {"t": "set", "uid": trap})).contains("cannot Set or activate Traps")
+	assert_str(m.validate(0, {"t": "set", "uid": trap})).contains("cannot set or activate Traps")
 
 
-# @cards 248
+# @cards 244
 func test_beast_stops_unit_abilities_and_unit_triggered_effects() -> void:
 	var m := TB.make()
 	_units(m, 0, [BEAST_WATER, BEAST_FIRE])
-	TB.power(m, 0, BEAST_V)
+	TB.power(m, 0, RACE_TESS)
 	var drake := TB.unit(m, 1, FLEDGLING_DRAKE, 0)
 	TB.to_turn2(m)
 	m.players[1]["ap"] = 5
@@ -437,31 +400,68 @@ func test_beast_stops_unit_abilities_and_unit_triggered_effects() -> void:
 	assert_int(m.status_count(crab, "pierce")).is_equal(0)
 
 
-# @cards 249
+# @cards 244
 func test_monster_stops_both_players_tributing() -> void:
 	var m := TB.make()
 	var owl := TB.card(m, 1, OWLBEAR, "extra")
 	_units(m, 1, [BEAST_WATER, DRAGON_PHYSICAL])
 	assert_array(m.fusion_candidates(1, ["field"])).contains_exactly([owl])
 	_units(m, 0, [MONSTER_WATER, MONSTER_FIRE])
-	TB.power(m, 0, MONSTER_V)
+	TB.power(m, 0, RACE_TESS)
 	assert_array(m.fusion_candidates(1, ["field"])).is_empty()
 	var null_u := TB.card(m, 0, CREEPING_NULL, "extra")
 	assert_str(m._extra_timing_check(0, null_u)).contains("cannot Tribute Units")
 
 
-# @cards 250
+# @cards 244
 func test_god_takes_ten_damage_to_give_a_unit_ten_atk_once_per_turn() -> void:
 	var m := TB.make()
 	var u := _units(m, 0, [ZORATH, ZADUS])
-	var pw := TB.power(m, 0, GOD_V)
+	var pw := TB.power(m, 0, RACE_TESS)
+	var god := _abil(m, pw, "God:")
 	var before := m.atk_of(u[1])
-	assert_str(TB.ability(m, pw, 0)).is_equal("")
+	assert_str(TB.ability(m, pw, god)).is_equal("")
 	assert_str(TB.choose_uids(m, [u[1]])).is_equal("")
 	_answer_all(m)
 	assert_int(m.atk_of(u[1])).is_equal(before + 10)
 	assert_int(CF.hp(m, 0)).is_equal(50)
-	assert_str(TB.ability(m, pw, 0)).is_not_empty()
+	assert_str(TB.ability(m, pw, god)).is_not_empty()
+
+
+# @cards 244
+func test_god_is_not_offered_without_two_god_units() -> void:
+	var m := TB.make()
+	_units(m, 0, [ZORATH, MAGE_FIRE])
+	var pw := TB.power(m, 0, RACE_TESS)
+	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": _abil(m, pw, "God:")})).is_not_empty()
+
+
+# ---------------------------------------------------------------- the bot
+
+# @cards 236
+func test_bot_uses_fire_for_lethal() -> void:
+	var m := TB.make()
+	_units(m, 0, [MAGE_FIRE, DRAGON_FIRE])
+	var pw := TB.power(m, 0, TYPE_TESS)
+	m.players[1]["hp"] = 6
+	var bot := BotBrain.new(0, 3)
+	var cmd := bot.decide(m)
+	assert_dict(cmd).is_equal({"t": "ability", "uid": pw, "idx": _abil(m, pw, "Fire:")})
+
+
+# @cards 236,244
+func test_bot_values_a_tesseract_more_in_a_one_type_deck() -> void:
+	var prof := BotSynergy.profile(TYPE_TESS)
+	assert_bool(prof["wants"].has("mono_type")).is_true()
+	assert_bool(BotSynergy.profile(RACE_TESS)["wants"].has("mono_race")).is_true()
+	var mono := [TYPE_TESS]
+	var mixed := [TYPE_TESS]
+	for i in 12:
+		mono.append([MAGE_FIRE, DRAGON_FIRE, WARRIOR_FIRE][i % 3])
+		mixed.append([MAGE_FIRE, MAGE_WATER, MAGE_EARTH, MAGE_DARK][i % 4])
+	var gain_mono := BotDeckScore.score(mono, [], {}) - BotDeckScore.score(mono.slice(1), [], {})
+	var gain_mixed := BotDeckScore.score(mixed, [], {}) - BotDeckScore.score(mixed.slice(1), [], {})
+	assert_float(gain_mono).is_greater(gain_mixed)
 
 
 # ---------------------------------------------------------------- changed cards
@@ -591,31 +591,3 @@ func test_a_card_off_the_field_does_not_take_a_transform_mark() -> void:
 	m.move_to_pile(k, "spent")
 	m.mark(k, "destroyed_unit")
 	assert_bool(m.cards[k].get("marks", {}).has("destroyed_unit")).is_false()
-
-
-# @cards 240
-# Owner, 9 Dec 2026: Lightning also triggers when the opponent activates a Power's ability (Domain Tesseract - Fire's
-# once-per-turn effect here), not only when they play one.
-func test_lightning_damages_the_opponent_who_activates_a_powers_ability() -> void:
-	var m := TB.make()
-	_units(m, 0, [MAGE_LIGHTNING, DRAGON_LIGHTNING])
-	TB.power(m, 0, LIGHTNING_V)
-	TB.to_turn2(m)
-	_units(m, 1, [MAGE_FIRE, DRAGON_FIRE])
-	var fire := TB.power(m, 1, FIRE_V)
-	assert_str(m.submit(1, {"t": "ability", "uid": fire, "idx": 0})).is_equal("")
-	_answer_all(m)
-	# Fire: player 0 takes 6 (54); Lightning: player 1 takes 6, then Fire heals them 6 (60).
-	assert_int(CF.hp(m, 0)).is_equal(54)
-	assert_int(CF.hp(m, 1)).is_equal(60)
-
-
-# @cards 237
-# Owner, 9 Dec 2026: every version costs 1, like its base (the sheet leaves it blank).
-func test_a_version_costs_one() -> void:
-	var m := TB.make()
-	_units(m, 0, [MAGE_WATER, DRAGON_WATER])
-	var pw := TB.power(m, 0, WATER_V)
-	assert_int(int(CardDB.get_def(WATER_V)["cost"])).is_equal(1)
-	assert_int(m.current_cost(pw)).is_equal(1)
-	assert_object(MatchView.build(m, 0)).is_not_null()

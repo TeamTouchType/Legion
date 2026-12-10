@@ -12,8 +12,15 @@ extends GiltModal
 ## The close button (or a footer Close / Cancel wired to it) was pressed.
 signal close_requested
 
-## The panel rect in the 1600x1000 frame.
+## The panel rect in the 1600x1000 frame (in `centred` mode only its size counts).
 var rect := Rect2()
+## Owner, 10 Dec 2026 (b), #21: a section shown over a whole screen (Settings, Credits, Customisation,
+## Statistics, Saved games) sits in the middle of that screen, whatever its size, instead of at `rect`'s design
+## position. With `fit_height` its height follows its content as laid out with the screen's theme (no taller than
+## `rect`): a panel measured before it entered the tree (the default theme's smaller fonts) was placed for a
+## shorter panel and then grew downwards, off centre (the campaign map's Settings sat 80 px low).
+var centred := false
+var fit_height := false
 
 
 func _init(p_eyebrow: String = "", p_title: String = "", p_rect: Rect2 = Rect2(620, 160, 920, 680),
@@ -35,6 +42,30 @@ func set_rect(r: Rect2) -> void:
 	panel_pos = r.position
 	panel_size = r.size
 	_place()
+
+
+## Centres the panel on the screen it opens over (#21), its height fitted to its content when `fit` (see
+## `centred`). Re-placed whenever the content's size or the screen's changes.
+func centre(fit: bool = false) -> void:
+	centred = true
+	fit_height = fit
+	if not panel.minimum_size_changed.is_connected(_place):
+		panel.minimum_size_changed.connect(_place)
+	_place()
+
+
+func _place() -> void:
+	if not centred:
+		super()
+		return
+	var h := rect.size.y
+	if fit_height:
+		h = minf(rect.size.y, ceilf(panel.get_combined_minimum_size().y))
+	panel_size = Vector2(rect.size.x, h)
+	var room := size if size.x > 0.0 and size.y > 0.0 else Vector2(1600, 1000)
+	panel.position = ((room - panel_size) / 2.0).round()
+	panel.size = panel_size
+	panel.pivot_offset = panel_size / 2.0
 
 
 ## A secondary footer button that asks the menu to close the panel ("Close", "Cancel").

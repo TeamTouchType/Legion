@@ -45,6 +45,8 @@ static var RACE_SYN := 7.0
 static var TYPE_SYN := 7.0
 static var WANT_SYN := 6.0
 static var NAME_SYN := 8.0
+## Domain Tesseract (2026-12-10 b): synergy per copy at a one-Type (one-Race) deck, the same penalty at an even split.
+static var MONO_SYN := 10.0
 static var SYN_SAT := 3.0
 ## Share of the saturation below which a want is a penalty (a Dragon payoff with no Dragons).
 static var WANT_CENTER := 0.35
@@ -321,6 +323,17 @@ static func _synergy(p: Dictionary, counts: Dictionary, deck: Array) -> float:
 				n3 = float(counts["extra"])
 			"zero":
 				n3 = float(counts["zero"])
+			"mono_type", "mono_race":
+				# 2026-12-10 (b), Domain Tesseract: the deck's units in its most common Type (Race), as a share of its
+				# units; a one-Type deck turns the Tesseract on, a mixed one hardly ever.
+				var by: Dictionary = counts["type" if k == "mono_type" else "race"]
+				var top := 0
+				var all := 0
+				for x in by:
+					top = maxi(top, int(by[x]))
+					all += int(by[x])
+				v += MONO_SYN * (2.0 * (float(top) / float(maxi(all, 1))) - 1.0)
+				continue
 			_:
 				n3 = float(counts["gives"].get(k, 0.0)) - (1.0 if p["gives"].has(k) else 0.0)
 		v += WANT_SYN * _want(int(n3))

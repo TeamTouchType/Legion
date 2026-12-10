@@ -23,7 +23,7 @@
  "draft_bonus_note": "Owner 24 Nov 2026: once every card is drafted (before confirming) a player may add one of these cards (Fusion Configuration, Rune Stone) to the drafted Main Deck.",
  "fatigue_damage": 2,
  "fatigue_note": "CONFIRMED C-04: each draw that cannot be made (Draw and Spent empty) costs this much HP. Default value 2 is a proposal.",
- "gems": {"_note": "Gems (owner, 9 Dec 2026, batch 4): counted only for now (GemBank). Multiplayer pays per game, totalled at the end of the series; a campaign run pays per room, paid when the run ends (won or lost), plus spare_gold_gems for each spare_gold_per gold left unspent then. Practice (versus bot) and the tutorial pay none.", "mp_win": 100, "mp_loss": 40, "combat": 50, "elite": 80, "boss": 250, "rest": 10, "unknown": 10, "spare_gold_per": 100, "spare_gold_gems": 10},
+ "gems": {"_note": "Gems (owner, 9 Dec 2026, batch 4): counted only for now (GemBank). A series versus the bot (the bot picking its own matching deck) pays per game (mp_win / mp_loss), totalled at the end of the series; games against a friend (LAN, Steam) pay none (owner, 10 Dec 2026, batch b); a campaign run pays per room, paid when the run ends (won or lost), plus spare_gold_gems for each spare_gold_per gold left unspent then. A bot series where the player chose the bot's deck, hot-seat and the tutorial pay none.", "mp_win": 100, "mp_loss": 40, "combat": 50, "elite": 80, "boss": 250, "rest": 10, "unknown": 10, "spare_gold_per": 100, "spare_gold_gems": 10},
   "campaign": {
   "_note": "Single-player campaign (owner, 8 Dec 2026; design/campaign-mode.md). Gold is spent on rewards; HP carries between combats and never rises above max_hp. Every random choice of a run comes from its seed.",
   "max_hp": 60,
@@ -34,7 +34,8 @@
   "combat_rewards": ["claim", "draft", "remove"],
   "rest_rewards": ["duplicate", "upgrade", "heal"],
   "reward_costs": {"draft": 100, "remove": 100, "duplicate": 200, "upgrade": 200, "heal": 300},
-  "heal_share": 0.5,
+  "rest_costs": {"_note": "The rest site (owner, 10 Dec 2026 b, #10; design rest.png): the gold each choice costs. Each is taken once per visit.", "heal": 30, "duplicate": 60, "upgrade": 150},
+  "rest_heal": 20,
   "spoils_offer": 3,
   "map": {"tiers": 12, "min_rooms": 2, "max_rooms": 4, "max_links": 3, "last_tier_max": 3,
    "weights": {"combat": 0.62, "unknown": 0.16, "elite": 0.11, "rest": 0.11},

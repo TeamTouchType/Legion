@@ -101,9 +101,10 @@ func test_trap_window_without_a_chosen_target_has_none() -> void:
 
 # ---------------------------------------------------------------- B6
 
-func test_reveal_help_says_permanent() -> void:
-	# 2026-12-09: the owner's sheet text (no duration named, so it lasts).
-	assert_str(String(CardDB.STATUS_HELP["reveal"])).is_equal("This card is face up.")
+func test_reveal_has_no_status_help() -> void:
+	# Owner, 10 Dec 2026 (b) #9: Reveal is not a status any more (it was "This card is face up.").
+	assert_bool(CardDB.STATUS_HELP.has("reveal")).is_false()
+	assert_bool(CardDB.STATUS_NAMES.has("reveal")).is_false()
 
 
 # ---------------------------------------------------------------- B8

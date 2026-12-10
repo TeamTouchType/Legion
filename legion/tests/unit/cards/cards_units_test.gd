@@ -52,7 +52,7 @@ func test_c011_tag_team_j_destroy_no_longer_hits_revealed_cards() -> void:
 	var m := TB.make()
 	var b := TB.unit(m, 0, 11, 0)
 	var foe := TB.unit(m, 1, TB.WATER, 0)
-	m.apply_status(foe, "reveal", 1)
+	m.reveal_card(foe)
 	TB.kill(m, b)
 	assert_str(m.cards[foe]["zone"]).is_equal("unit")
 
@@ -471,7 +471,7 @@ func test_c072_myth_wukong_keeps_its_row_at_end_of_turn() -> void:
 func test_c073_mans_best_friend_can_reveal_a_spell_trap_in_its_column_on_summon() -> void:
 	var m := TB.make()
 	var revealed := TB.set_card(m, 1, 45, 0)
-	m.apply_status(revealed, "reveal", 1)
+	m.reveal_card(revealed)
 	var hidden := TB.set_card(m, 1, 45, 1)
 	var own := TB.set_card(m, 0, 45, 0)
 	TB.summon(m, 0, 73, 3)
@@ -480,7 +480,7 @@ func test_c073_mans_best_friend_can_reveal_a_spell_trap_in_its_column_on_summon(
 	assert_bool(offered.has(revealed)).is_false()
 	assert_bool(offered.has(hidden)).is_false()
 	TB.choose_uids(m, [own])
-	assert_int(m.status_count(own, "reveal")).is_equal(1)
+	assert_bool(m.is_revealed(own)).is_true()
 	assert_str(m.cards[revealed]["zone"]).is_equal("backrow")
 	assert_str(m.cards[hidden]["zone"]).is_equal("backrow")
 

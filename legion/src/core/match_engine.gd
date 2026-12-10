@@ -32,6 +32,9 @@ const NO_TRIBUTE_SACRIFICE := "This unit cannot be Tributed or Sacrificed."
 
 var first_turn_player: int = 0
 var command_count: int = 0
+## Owner, 10 Dec 2026 (b #5): the dev window's commands (DevCommands) are accepted; only in the developer build, and
+## Series turns it off for a network series. Never copied into a look-ahead (clone_for_sim).
+var dev_commands: bool = DevMode.enabled()
 
 
 # ---------------------------------------------------------------- setup
@@ -71,6 +74,7 @@ func setup(decks: Array, first_player: int, seed_value: int, cfg: Dictionary = {
 		_apply_innate(p, innate[p])
 		if cfg.has("start_hp"):
 			players[p]["hp"] = cfg["start_hp"]
+			players[p]["max_hp"] = int(cfg.get("max_hp", cfg["start_hp"]))   # #12: never healed above it
 	first_turn_player = first_player
 	active = first_player
 	turn = 0
@@ -443,6 +447,11 @@ func submit(p: int, cmd: Dictionary) -> String:
 		if e3 == "":
 			_after_command()
 		return e3
+	if DevCommands.is_dev(cmd):
+		var e4 := DevCommands.apply(self, p, cmd)   # b #5: direct edits, no effects or windows; any seat, any time
+		if e4 == "":
+			_after_command()
+		return e4
 	if t == "concede":
 		note("concede", {"p": p})
 		end_game(opp(p), "%s conceded" % pname(p))
@@ -508,7 +517,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if free_unit_slots(p).is_empty(): return NO_FREE_UNIT_ZONE
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			if _summon_blocked_by_type(p, unit_type(uid)): return "Your opponent's Bahatia prevents summoning %s units." % unit_type(uid)
-			var why_dw := domain_lock_reason(p, "summon")      # Domain Tesseract - Water (237)
+			var why_dw := domain_lock_reason(p, "summon")      # Domain Tesseract - Type, Water line
 			if why_dw != "": return why_dw
 			var why_mz := zero_cost_lock_reason(p, uid)        # Mark of Desire (149)
 			if why_mz != "": return why_mz
@@ -518,7 +527,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if not (df["category"] in ["spell", "trap"]): return "Only Spells and Traps can be set."
 			if not main: return "Cards can only be set in the Setup or Recovery Phase."
 			if player_has_flag(opp(p), "no_set"): return "Draw Virus: you cannot set cards."
-			# Domain Tesseract - Mage / Warrior (245, 247): "Both players cannot Set or activate Spells / Traps."
+			# Domain Tesseract - Race, Mage / Warrior lines: "Both players cannot set or activate Spells / Traps."
 			var why_ds := domain_lock_reason(p, "spells" if df["category"] == "spell" else "traps")
 			if why_ds != "": return why_ds
 			var why_ms := zero_cost_lock_reason(p, uid)        # Mark of Desire (149)
@@ -533,7 +542,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 			# already on the Field (set Spells, abilities, Traps) act there.
 			if not main: return "Spells in your Hand can only be cast in the Setup or Recovery Phase."
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
-			var why_dc := domain_lock_reason(p, "spells")      # Domain Tesseract - Mage (245)
+			var why_dc := domain_lock_reason(p, "spells")      # Domain Tesseract - Race, Mage line
 			if why_dc != "": return why_dc
 			var why_mc := zero_cost_lock_reason(p, uid)        # Mark of Desire (149)
 			if why_mc != "": return why_mc
@@ -543,7 +552,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if df["category"] != "spell": return "Only set Spells are activated manually; Traps respond to events."
 			# Owner, 18 Nov: no Spells in the Battle Phase, set ones included.
 			if not main: return "Spells can only be activated in the Setup or Recovery Phase."
-			var why_da := domain_lock_reason(p, "spells")      # Domain Tesseract - Mage (245)
+			var why_da := domain_lock_reason(p, "spells")      # Domain Tesseract - Race, Mage line
 			if why_da != "": return why_da
 			return _spell_target_check(p, uid)
 		"power":
@@ -552,7 +561,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 			if not main: return "Powers are played in the Setup or Recovery Phase."
 			if current_cost(uid) > players[p]["ap"]: return "Not enough AP (%d needed)." % current_cost(uid)
 			if free_power_slots(p).is_empty(): return "No free Power zone."
-			var why_dp := domain_lock_reason(p, "powers")      # Domain Tesseract - Dragon (246)
+			var why_dp := domain_lock_reason(p, "powers")      # Domain Tesseract - Race, Dragon line
 			if why_dp != "": return why_dp
 			return power_play_blocked(uid, p)   # Mark of Desire (149), The Old Way (210)
 		"ability":
@@ -571,7 +580,7 @@ func validate(p: int, cmd: Dictionary) -> String:
 				if not main: return TRANSFORM_MAIN_ONLY
 				if not can_transform(uid): return "This unit cannot Transform." if inst["zone"] == "unit" else "This card cannot Transform."
 			elif inst["zone"] == "unit":
-				# Domain Tesseract - Beast (248): "Both players cannot activate Unit Effects." (A Transform is a Summon.)
+				# Domain Tesseract - Race, Beast line: "Both players cannot activate Unit Effects." (A Transform is a Summon.)
 				var why_db := domain_lock_reason(p, "unit_effects")
 				if why_db != "": return why_db
 			return _ability_check(p, uid, idx, abs[idx])
@@ -634,7 +643,7 @@ func _extra_timing_check(p: int, uid: int) -> String:
 	if extra_summons_locked(): return NO_EXTRA_IN_BATTLE
 	if not (phase in [PHASE_MAIN1, PHASE_MAIN2]): return "Special summons from the Extra Deck follow normal summon timing (Setup or Recovery Phase)."
 	if _summon_blocked_by_type(p, unit_type(uid)): return "Your opponent's Bahatia prevents summoning %s units." % unit_type(uid)
-	# 2026-12-09 batch 4: Domain Tesseract - Water (237) stops Summons; - Monster (249) stops Tributes, and every
+	# 2026-12-09 batch 4: Domain Tesseract - Type, Water line stops Summons; - Race's Monster line stops Tributes, and every
 	# Arcane and Spirit Summon Tributes.
 	for lock in ["summon", "tribute"]:
 		var why := domain_lock_reason(p, lock)
@@ -1076,18 +1085,12 @@ func _op_pay(f: Dictionary, op: Dictionary) -> int:
 	if cost > players[f["ctl"]]["ap"]:
 		add_log("Not enough AP; action fails.")
 		return R.END
-	var discounters := discount_powers(uid)
 	players[f["ctl"]]["ap"] -= cost
 	note("play", {"uid": uid, "p": f["ctl"], "ap": cost, "set": f["ops"].any(func(o): return o["op"] == "set_card")})
 	add_log("%s pays %d AP (AP %d)." % [pname(f["ctl"]), cost, players[f["ctl"]]["ap"]])
-	# 2026-11-16: a Power that made this cheaper has activated its effect: the opponent may answer it
-	# (Hot Stove: "If your opponent activates a Power Effect").
-	var wins := []
-	for pw in discounters:
-		wins.append({"op": "window", "event": {"name": "activate", "player": f["ctl"], "card": pw,
-			"text": "%s %s lowers a cost" % [possessive(pname(f["ctl"])), name_of(pw)]}})
-	if not wins.is_empty():
-		_splice(f, wins)
+	# Owner, 10 Dec 2026 (b) #42: a Power's cost reduction (Reinforcements, Magical Council, Saboteurs' Guild, The Old
+	# Way) is a regular Ongoing effect, not an activated Power Effect: paying a lowered cost opens no window (Hot Stove
+	# does not answer it). It used to (2026-11-16, `discount_powers`).
 	return R.CONT
 
 
@@ -1203,6 +1206,7 @@ func _op_sacrifice(f: Dictionary, op: Dictionary) -> int:
 ## on a copy and scores the result). The copy has no log history and emits nothing anyone hears.
 func clone_for_sim() -> MatchEngine:
 	var m := MatchEngine.new()
+	m.dev_commands = false
 	m.cards = cards.duplicate(true)
 	m.players = players.duplicate(true)
 	m.turn = turn

@@ -181,14 +181,14 @@ func test_c073_mans_best_friend_on_summon_reveals_a_spell_trap_in_its_column() -
 	var revealed := TB.set_card(m, 1, 45, 2)
 	var here := TB.set_card(m, 1, 45, 2 - 2)
 	var other := TB.set_card(m, 0, 45, 2)
-	m.apply_status(revealed, "reveal", 1)
+	m.reveal_card(revealed)
 	TB.summon(m, 0, 73, 2)
 	var offered := CF.offered(m)
 	assert_bool(other in offered).is_true()                  # its own side too, in column 3
 	assert_bool(revealed in offered).is_false()              # already revealed
 	assert_bool(here in offered).is_false()                  # another column
 	TB.choose_uids(m, [other])
-	assert_int(m.status_count(other, "reveal")).is_equal(1)
+	assert_bool(m.is_revealed(other)).is_true()
 	assert_bool(m.on_field(revealed) and m.on_field(other)).is_true()
 
 
@@ -272,7 +272,7 @@ func test_c079_akakaiju_spell_search_once_per_turn_and_no_on_destruction() -> vo
 	var fd := TB.set_card(m, 1, 49, 0)
 	TB.kill(m, ak)
 	assert_bool(m.pending.is_empty()).is_true()
-	assert_int(m.status_count(fd, "reveal")).is_equal(0)
+	assert_bool(m.is_revealed(fd)).is_false()
 
 
 # ---------------------------------------------------------------- 99 Anduras

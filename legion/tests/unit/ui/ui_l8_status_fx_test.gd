@@ -3,8 +3,9 @@ extends GdUnitTestSuite
 ## several on one card are staggered, never piled up; a Cleanse / Curse ward plays its own flash.
 ## Batches come from the real rules engine (MatchView.log_for), as the screen sees them.
 
+## Owner, 10 Dec 2026 (b) #9: Reveal is not a status (no badge, look or sound of its own as a status).
 const ALL := ["rune", "retain", "eternal", "pierce", "cleanse", "medic", "infiltrate", "nimble",
-	"reveal", "burn", "paralyse", "curse", "poison", "blind", "debilitate"]
+	"burn", "paralyse", "curse", "poison", "blind", "debilitate"]
 
 
 func _batch(m: MatchEngine, viewer: int, since: int) -> Array:

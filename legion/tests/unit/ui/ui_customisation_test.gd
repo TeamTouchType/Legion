@@ -137,7 +137,7 @@ func test_cog_menu_holds_settings_credits_and_quit_and_the_profile_the_rest() ->
 	var sections := MainMenu.COG_ITEMS.map(func(e): return String(e[1]))
 	assert_array(labels).not_contains(["Options", "Settings", "Credits"])
 	assert_array(sections).contains_exactly(["settings", "credits", "quit"])
-	assert_array(ProfileMenu.ITEMS.map(func(e): return String(e[1]))).contains_exactly(["profile", "customisation", "stats"])
+	assert_array(ProfileMenu.ITEMS.map(func(e): return String(e[1]))).contains_exactly(["profile", "customisation", "history", "stats"])   # owner, 10 Dec 2026 (b) #13: History above Statistics
 
 
 func test_m10_opening_the_cog_menu_selects_no_section() -> void:
@@ -150,7 +150,7 @@ func test_m10_opening_the_cog_menu_selects_no_section() -> void:
 	assert_object(mm.find_child("SettingsForm", true, false)).is_null()
 	assert_int(mm._menu_center.get_child_count()).is_equal(0)
 	var labels := mm.cog_menu.rows.map(func(r): return r.label)
-	assert_array(labels).contains_exactly(["Settings", "Credits"])   # batch 4: no Quit beside the menu's own
+	assert_array(labels).contains_exactly(["Settings", "Credits", "Quit"])   # #37 (10 Dec 2026 b): Quit at the top level too
 
 
 func test_picking_a_section_shows_it() -> void:

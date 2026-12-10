@@ -191,9 +191,6 @@ func decide(m: MatchEngine) -> Dictionary:
 		return choose(b, 0)
 	if m.active != me or not m.stack.is_empty():
 		return {}
-	var tess_move := domain_transform_command(m)
-	if not tess_move.is_empty():
-		return tess_move
 	var star_move := star_command(m)
 	if not star_move.is_empty():
 		return star_move
@@ -381,9 +378,6 @@ func choose(m: MatchEngine, depth: int) -> Dictionary:
 		var label := String(opts[i].get("label", ""))
 		if (String(pd["kind"]) == "transform" and label == MatchEngine.TRANSFORM_YES) or label.strip_edges().to_lower().begins_with("transform"):
 			return {"t": "choose", "id": pd["id"], "indices": [i]}
-	# 2026-12-09 batch 4: which version a Domain Tesseract base becomes (MatchEngine._op_transform).
-	if pd.get("transform_versions", false):
-		return {"t": "choose", "id": pd["id"], "indices": [domain_version_index(m, opts)]}
 	# D13 (owner feedback 2026-12-07c): Man's Best Friend's Yes/No (EffectEngine.ask_guards). The bot uses it whenever
 	# the Eternal can save its Warrior, and keeps the dog when the Eternal would fail (Curse, no Buffs).
 	if pd.has("guard"):
@@ -654,42 +648,6 @@ func evaluate(m: MatchEngine) -> float:
 	v += _resources(m)
 	v += star_value(m)
 	return v
-
-
-## 2026-12-09 batch 4 (Domain Tesseract, 236-250): the order the bot prefers a base's versions in when more than one
-## condition holds. Damage first (Fire, Lightning, Dark), then the one-sided locks and gains, then the locks that bind
-## both players. A version is only ever offered while its condition holds, so this is a tie-break.
-const DOMAIN_VERSION_RANK := [238, 240, 243, 237, 250, 239, 241, 242, 249, 247, 245, 246, 248]
-
-
-## 2026-12-09 batch 4: the on-card Transform of one of the bot's Domain Tesseract bases whose version condition holds
-## now (in its Setup or Recovery Phase), or {}. A version is free and only exists while it holds, so the bot always
-## takes it as soon as it can.
-func domain_transform_command(m: MatchEngine) -> Dictionary:
-	if m.active != me or m.phase == MatchEngine.PHASE_BATTLE or not m.pending.is_empty():
-		return {}
-	for u in m.power_cards(me):
-		var abs: Array = m.script_of(u).get("abilities", [])
-		for i in abs.size():
-			if abs[i].get("transform", false) and abs[i].get("cond", {}).has("domain_any"):
-				var cmd := {"t": "ability", "uid": u, "idx": i}
-				if m.validate(me, cmd) == "":
-					return cmd
-	return {}
-
-
-## Index of the preferred version (DOMAIN_VERSION_RANK) among a Transform choice's options (each "v" a card id).
-static func domain_version_index(_m: MatchEngine, opts: Array) -> int:
-	var best := 0
-	var best_r := 999
-	for i in opts.size():
-		var r := DOMAIN_VERSION_RANK.find(int(opts[i]["v"]))
-		if r == -1:
-			r = 998
-		if r < best_r:
-			best_r = r
-			best = i
-	return best
 
 
 ## Most units the bot sacrifices in one turn to afford its main card (star_command).

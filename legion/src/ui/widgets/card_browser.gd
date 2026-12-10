@@ -76,6 +76,11 @@ const HOVER_RISE := 4.0
 ## down inside it, so the cards rest where they did while a hovered top-row card (its lift, growth and
 ## halo, ~16 px over its cell) stays inside the clip.
 const HOVER_ROOM := 18
+## Owner, 10 Dec 2026 (b) #40 ("the search box, filters and sort should be vertically centred in their space at the
+## top of the screen, they are touching the bottom edge"): the gap from the filter row down to the scrolling grid's
+## clip edge, the same as the gap from the top bar down to the row (CollectionUi.TOP - GiltTopBar.H), so a scrolled
+## grid never runs up against the row. The cards rest HOVER_ROOM + CELL_PAD under that edge.
+const FILTER_GAP := 20
 ## The same room at the grid's left edge (the first column's hover growth and halo reach ~2 px past its cell).
 const HOVER_SIDE := 8
 ## Owner G8 (7 Dec 2026): the smallest card width of a big card list (the Add a card reward's grid card,
@@ -100,8 +105,11 @@ const TYPE_ORDER := ["Fire", "Water", "Earth", "Lightning", "Light", "Dark", "Ph
 ## The cost gems of the Filters popup: [label, cost values] (owner B1: a plain "4", and the Fusion gem).
 const COST_CHIPS := [["0", ["ap:0"]], ["1", ["ap:1"]], ["2", ["ap:2"]], ["3", ["ap:3"]], ["4", ["ap:4"]],
 	[FUSION_COST, ["kind:fusion"]]]
-## 2026-12-03 batch 2 (owner FB-3: "Change 'catalog order' to 'Sort'"): the sheet-index entry reads "Sort".
-const SORT_OPTIONS := [["Sort", "index"], ["Name", "name"], ["Cost", "cost"], ["Highest ATK", "atk"], ["Highest DEF", "def"]]
+## The sheet-index entry: "Default" (owner, 10 Dec 2026 (b) #43: "the default sort option should be called Default, not
+## Sort"; it read "Sort" from FB-3 of 3 Dec 2026, which had renamed "catalog order").
+const SORT_OPTIONS := [["Default", "index"], ["Name", "name"], ["Cost", "cost"], ["Highest ATK", "atk"], ["Highest DEF", "def"]]
+## The Sort box's least width (it widens to its longest entry).
+const SORT_W := 124.0
 
 ## Height reserved under each card for the owner's footer content (0 = none).
 var footer_h: int = 0
@@ -209,7 +217,8 @@ var _kb_id: int = -1
 func _init(sortable: bool = false, footer_px: int = 0) -> void:
 	with_sort = sortable
 	footer_h = footer_px
-	add_theme_constant_override("separation", 20)   # card-list.png: the cards start 26 px under the row
+	# The scrolling grid's clip edge FILTER_GAP under the row (its HOVER_ROOM is inside the clip): #40.
+	add_theme_constant_override("separation", FILTER_GAP + HOVER_ROOM)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -255,6 +264,7 @@ func build() -> void:
 		# CO1: no clip (the other pages' cells are parked far off screen), so a hovered card of the
 		# first row lifts over the gap under the filter row instead of losing its top.
 		stack.clip_contents = false
+		add_theme_constant_override("separation", FILTER_GAP)   # no clip edge: the cards FILTER_GAP under the row
 	else:
 		area = ScrollArea.new()
 		area.name = "GridArea"
@@ -936,17 +946,11 @@ func _build_filters() -> void:
 	indent.add_child(line)
 	add_child(indent)
 	if with_sort:
-		sort_opt = OptionButton.new()
-		sort_opt.name = "Sort"
-		for c in SORT_OPTIONS:
-			sort_opt.add_item(c[0])
-			sort_opt.set_item_metadata(sort_opt.item_count - 1, c[1])
+		sort_opt = sort_box(SORT_OPTIONS.map(func(c): return c[0]))
+		for i in SORT_OPTIONS.size():
+			sort_opt.set_item_metadata(i, SORT_OPTIONS[i][1])
 		_select_default_sort()
 		sort_opt.item_selected.connect(func(_i): refresh())
-		sort_opt.custom_minimum_size = Vector2(124, FILTER_H)
-		CollectionUi.style_option(sort_opt)
-		_style_sort(sort_opt)
-		sort_opt.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(sort_opt)
 	_search_row.add_child(search)
 	var by_key := {"type": type_filter, "race": race_filter, "category": cat_filter, "cost": cost_filter}
@@ -962,9 +966,24 @@ func _build_filters() -> void:
 	_search_row.add_child(clear_button)
 
 
+## The house Sort box (named "Sort"): `labels` in order, FILTER_H tall, the sort glyph before the order in use. The
+## card lists and the Decks page share it (owner, 10 Dec 2026 (b) #44: "the sort on the decks should be made to look
+## like the sort on the card list").
+static func sort_box(labels: Array) -> OptionButton:
+	var o := OptionButton.new()
+	o.name = "Sort"
+	for l in labels:
+		o.add_item(String(l))
+	o.custom_minimum_size = Vector2(SORT_W, FILTER_H)
+	CollectionUi.style_option(o)
+	_style_sort(o)
+	o.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return o
+
+
 ## Design review of batch 4 (m24, 9 Dec 2026): the row's labels in one face. Sort shows the order in use in the Filters
 ## and Clear filters face (Cormorant italic 16, parchment) after a small sort glyph (SortGlyph) at their icon's
-## place, so the three boxes read alike. The default order keeps its "Sort" label (owner FB-3, 3 Dec 2026).
+## place, so the three boxes read alike. The default order reads "Default" (#43, 10 Dec 2026 b).
 static func _style_sort(o: OptionButton) -> void:
 	o.add_theme_font_override("font", Gilt.label_font(0.5))
 	o.add_theme_font_size_override("font_size", 16)

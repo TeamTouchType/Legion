@@ -331,6 +331,8 @@ func _show_menu(keep_net: bool = false) -> void:
 	m.decks_requested.connect(func(): _go(_show_decks, true))
 	m.deck_builder_requested.connect(func(): _go(_show_deck_builder, true))
 	m.card_list_requested.connect(func(): _go(_show_card_list, true))
+	m.history_requested.connect(func(): _go(_show_history, true))
+	m.gem_shop_requested.connect(func(): _go(_show_gem_shop, true))
 	m.tutorial_requested.connect(func(lesson: int): _go(func(): _start_tutorial(lesson)))
 	m.campaign_new_requested.connect(_new_campaign)
 	m.campaign_resume_requested.connect(func():
@@ -386,6 +388,24 @@ func _show_card_list() -> void:
 	add_child(cl)
 	cl.closed.connect(func(): _go(_show_menu, true))
 	cl.decks_requested.connect(func(): _go(_show_decks, true))
+
+
+## The gem shop (owner, 10 Dec 2026, batch b, #35): Back -> main menu.
+func _show_gem_shop() -> void:
+	_clear_screens()
+	var gs := GemShopScreen.new()
+	menu = gs
+	add_child(gs)
+	gs.closed.connect(func(): _go(_show_menu, true))
+
+
+## The game history page (owner, 10 Dec 2026 b, #13; the profile chooser's History): Back -> main menu.
+func _show_history() -> void:
+	_clear_screens()
+	var hs := HistoryScreen.new()
+	menu = hs
+	add_child(hs)
+	hs.closed.connect(func(): _go(_show_menu, true))
 
 
 func _on_menu_requested() -> void:
@@ -473,6 +493,7 @@ func _show_campaign_map(run: CampaignRun) -> void:
 		get_tree().quit())
 	m.abandon_requested.connect(func(): _confirm_leave("Abandon campaign?", "", func():
 		run.bank_gems()   # the abandoned run's gems are still paid (owner, 10 Dec 2026)
+		RunHistory.record_campaign(run, "abandoned")
 		CampaignRun.delete_save()
 		campaign = null
 		_go(_show_menu), "Abandon", "Keep run"))
@@ -488,7 +509,22 @@ func _enter_room(run: CampaignRun, id: int) -> void:
 		run.save()
 		_go(func(): _show_campaign_event(CampaignEventScreen.reward_unlocked(paid), func(): _go(func(): _show_campaign_map(run))))
 		return
+	# An elite or the boss first shows its intro (owner, 10 Dec 2026 b, #7: CampaignIntroScreen), then the fight.
+	if CampaignIntro.shows(kind):
+		_go(func(): _show_campaign_intro(run, id))
+		return
 	_go(func(): _campaign_room(run, id, "rest" if kind == "rest" else "combat"))
+
+
+## The intro of elite or boss room `id` (CampaignIntro.for_room): the opponent's cutout and line, then (by itself, or
+## at once on Skip) the fight.
+func _show_campaign_intro(run: CampaignRun, id: int) -> void:
+	_clear_screens()
+	campaign = run
+	var page := CampaignIntroScreen.new(CampaignIntro.for_room(run, id))
+	menu = page
+	add_child(page)
+	page.finished.connect(func(_skipped: bool): _go_when_free(run, func(): _campaign_room(run, id, "combat")), CONNECT_ONE_SHOT)
 
 
 func _campaign_room(run: CampaignRun, id: int, kind: String) -> void:
@@ -548,6 +584,7 @@ func _watch_room(run: CampaignRun, s: Series) -> void:
 		run.finish_series(s)
 		run.save()
 		if run.state in ["won", "lost"]:
+			RunHistory.record_campaign(run)   # the game history (owner, 10 Dec 2026 b, #13)
 			await _campaign_end_pause()
 			if campaign != run:
 				_bank_run_gems(run)
@@ -701,8 +738,8 @@ func _enter_guest_lobby(join: Callable) -> void:
 	join.call()
 	if _sessions.has_lobby():
 		net.local_seat.status_changed.connect(_lobby_status)
-		# Owner, 10 Dec 2026: the guest brings their own deck or draft (sent once the host's lobby view arrives).
-		net.set_lobby_deck_mode(String(opts.get("deck_mode", "starter")))
+		# Owner, 10 Dec 2026: the guest brings their own deck or draft, chosen on the lobby screen (batch b, #18: nothing
+		# preselected; MainMenu sends it through series_options_changed once picked).
 	(menu as MainMenu).open_guest_lobby()
 	_push_lobby()
 
@@ -727,8 +764,19 @@ func _open_host_lobby() -> void:
 		if menu is MainMenu:
 			(menu as MainMenu).set_lobby({"role": "host", "steam": false})
 		return
-	if not (_sessions.has_lobby() and net.is_host and net.in_lobby):
-		_sessions.open_host_lobby(opts.duplicate(true))
+	# #53 (owner, 10 Dec 2026 (b)): the lobby of a saved multiplayer series holds that series.
+	var rid := (menu as MainMenu).lobby_resume_id() if menu is MainMenu else ""
+	var resuming := rid != ""
+	if not (_sessions.has_lobby() and net.is_host and net.in_lobby and net.resume_lobby == resuming):
+		var cfg := opts.duplicate(true)
+		if resuming:
+			var s := SeriesStore.load_series(rid)
+			if s == null:
+				(menu as MainMenu).open_page("online")
+				status_label.text = "That save could not be read."
+				return
+			cfg = {"resume": s}
+		_sessions.open_host_lobby(cfg)
 		net.local_seat.status_changed.connect(_lobby_status)
 	_push_lobby()
 
@@ -741,7 +789,7 @@ func _lobby_config_changed() -> void:
 	if net.is_host:
 		net.set_lobby_config(opts)
 	else:
-		net.set_lobby_deck_mode(String(opts.get("deck_mode", "starter")))
+		net.set_lobby_deck_mode(String(opts.get("deck_mode", "")))
 
 
 ## The Open Seat: Steam's invite dialog for the lobby (once Steam has created it); the host stays here.
@@ -755,11 +803,15 @@ func _invite_to_lobby() -> void:
 func _start_lobby_series() -> void:
 	if not (_sessions.has_lobby() and net.is_host and net.lobby_can_start()):
 		return
+	var rid := (menu as MainMenu).lobby_resume_id() if menu is MainMenu else ""
 	_go(func():
 		_clear_screens(true)
 		if _sessions.start_lobby_series() != "":
 			_show_menu(true)
-			(menu as MainMenu).open_page("host"))
+			if rid != "":
+				(menu as MainMenu).open_resume_lobby(rid)   # #53: the saved series' lobby again
+			else:
+				(menu as MainMenu).open_page("host"))
 
 
 ## Guest: the host started the series. A fade already running would swallow the move (_go ignores
@@ -816,5 +868,10 @@ func _resume(id: String, how: String) -> void:
 	match how:
 		"bot": _go(func(): _start_bot(cfg))
 		"lan": _go(func(): _start_lan_host(SessionOptions.DEFAULT_LAN_PORT, cfg))
-		"steam": _go(func(): _start_steam_host(cfg))
+		"steam":
+			# #53: a saved multiplayer series reopens its lobby (the menu's Host Game screen, its settings locked).
+			if menu is MainMenu:
+				(menu as MainMenu).open_resume_lobby(id)
+			else:
+				_go(func(): _start_steam_host(cfg))
 		_: _go(func(): _start_local(cfg))

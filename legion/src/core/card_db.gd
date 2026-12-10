@@ -6,9 +6,11 @@ extends RefCounted
 const CARDS_PATH := "res://data/cards.json"
 
 const BUFFS := ["retain", "eternal", "pierce", "cleanse", "medic", "infiltrate", "nimble"]
-const DEBUFFS := ["reveal", "burn", "paralyse", "curse", "poison", "blind", "debilitate"]
+## Owner, 10 Dec 2026 (b) #9: Reveal is not a status (nothing can interact with it). A Revealed set card is simply face
+## up (GameCore.reveal_card / is_revealed); it is in no status list, badge, count or appendix.
+const DEBUFFS := ["burn", "paralyse", "curse", "poison", "blind", "debilitate"]
 const STATUS_ORDER := ["retain", "eternal", "pierce", "cleanse", "medic", "infiltrate", "nimble",
-	"reveal", "burn", "paralyse", "curse", "poison", "blind", "debilitate"]
+	"burn", "paralyse", "curse", "poison", "blind", "debilitate"]
 
 const TYPE_ADVANTAGE := {
 	"Water": "Fire", "Fire": "Earth", "Earth": "Lightning", "Lightning": "Water",
@@ -228,6 +230,18 @@ static func transformation_base(id: int) -> int:
 	return cur
 
 
+## Card ids the owner deleted -> the card that replaces each (tools/import_cards.py RETIRED_IDS). 2026-12-10 (b): the 13
+## Domain Tesseract versions became lines of their bases' Ongoing text. They were transformation-only (never in a deck,
+## draft, reward or between-game save), so nothing saved should hold one; an old record that does reads as its base.
+const RETIRED := {237: 236, 238: 236, 239: 236, 240: 236, 241: 236, 242: 236, 243: 236,
+	245: 244, 246: 244, 247: 244, 248: 244, 249: 244, 250: 244}
+
+
+## The card id to use for `id`: its replacement when the owner deleted it (RETIRED), else `id`.
+static func current_id(id: int) -> int:
+	return int(RETIRED.get(id, id))
+
+
 ## L23: deck `ids` with every transformation-only form replaced by its base card (a deck or series saved
 ## before 5 Nov 2026 may hold Symbiote Larva / Siphonophore as separate cards). Mapping keeps the
 ## deck's size and its Symbiote: the player owns a Spawn that can transform into what they had. Unknown
@@ -235,7 +249,7 @@ static func transformation_base(id: int) -> int:
 static func sanitize_deck(ids: Array) -> Array:
 	var out := []
 	for i in ids:
-		var id := int(i)
+		var id := current_id(int(i))      # 2026-12-10 (b): a deleted card reads as its replacement
 		out.append(transformation_base(id) if has(id) else id)
 	return out
 

@@ -2,7 +2,7 @@ extends SceneTree
 ## Development tool (L22): rasterises the layered cursor art in `res://assets/cursors/src/<name>.svg`
 ## to `res://assets/cursors/<name>_<size>.png` for every CursorSkin.ART entry at every CursorSkin.SIZES.
 ##
-##     godot --headless --path legion -s res://src/dev/cursor_bake.gd [-- --sheet=<dir>]
+##     godot --headless --path legion -s res://src/dev/cursor_bake.gd [-- --sheet=<dir>] [--only=<key prefix>]
 ##
 ## Each size is drawn from the SVG at 4x and box-filtered down (premultiplied), so edges are smooth
 ## at 32 px and crisp at 64 px. The art is shifted so its hotspot lands on a pixel centre at every
@@ -23,11 +23,16 @@ const SHADOW_ALPHA := 0.6
 
 func _init() -> void:
 	var sheet_dir := ""
+	var only := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sheet="):
 			sheet_dir = a.split("=", true, 1)[1]
+		elif a.begins_with("--only="):
+			only = a.split("=", true, 1)[1]   # bake only the keys starting with this ("wait")
 	var made := {}
 	for key in CursorSkin.ART.keys():
+		if only != "" and not String(key).begins_with(only):
+			continue
 		if not FileAccess.file_exists("%s/%s.svg" % [SRC_DIR, key]):
 			print("cursor_bake: no source for %s (skipped)" % key)
 			continue

@@ -96,7 +96,7 @@
  "hourglass_flip": {"take": "a4.mp3", "why": "Glass clunk then sand trickling, 1.3 s, instant."},
  "timer_tick": {"take": "a3.mp3", "why": "One dry clock tick (1.7 kHz), no ring."},
  "timer_warning": {"take": "a1.mp3", "why": "Bronze bell tolled with urgency (2 kHz), instant."},
- "game_start": {"take": "owner.mp3", "why": "Owner's pick by ear, 2026-11-09 (M batch, ElevenLabs flow 'Legion sound options 9 Nov')."},
+ "game_start": {"take": "drums3.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (batch b #8): war drums into brass and choir, 3 s; plays as the board loads, before the coin flip."},
  "coin_flip": {"take": "../timing-1207/coin_flip/r2a_take2.mp3", "to": 1.7, "layers": [{"take": "current.wav", "at": 0.0, "db": 5.61, "to": 1.7}], "why": "Layered (owner, 7 Dec): the previous coin_flip (current.wav: the flick ping, its ring gone by 0.35 s) from 0, raised 5.61 dB to match the spin's loudness, so the ping opens the flip and the wobble carries the spin. Owner's pick by ear, 2026-12-07 (timing round 2, r2a take 2): a wobbling spin (14.8 Hz amplitude wobble, the same on both channels, so the mono fold keeps it) cut at 1.70 s so it fills the 1.7 s spin and fades out into the separate landing (design/audio/sfx-timing-2026-12-07.md)."},
  "victory": {"take": "owner.mp3", "why": "Owner's pick by ear, 2026-11-09 (M batch, ElevenLabs flow 'Legion sound options 9 Nov')."},
  "victory_big": {"take": "../timing-1207/victory_big/take3.mp3", "why": "Owner's pick by ear, 2026-12-07 (timing round, take3): a fanfare that starts at once and crests at 1.08 s, 3.76 s long."},
@@ -112,5 +112,7 @@
  "target_lock": {"take": "a2.mp3", "why": "Crisp lock-on click with a short ping, 0.35 s."},
  "dropdown_select": {"take": "owner.mp3", "why": "Owner's pick by ear, 2026-11-09 (M batch, ElevenLabs flow 'Legion sound options 9 Nov')."},
  "draft_hover": {"take": "owner.mp3", "why": "Owner's pick by ear, 2026-11-09 (M batch, ElevenLabs flow 'Legion sound options 9 Nov')."},
- "clock_tick": {"take": "a1.mp3", "why": "Owner's pick (10 Dec 2026) of 7 takes: the pocket watch, four crisp ticks in 2 s."}
+ "clock_tick": {"take": "a1.mp3", "why": "Owner's pick (10 Dec 2026) of 7 takes: the pocket watch, four crisp ticks in 2 s."},
+ "gem_pouch": {"take": "bag1.mp3", "why": "Owner's pick (10 Dec 2026 batch b #35): the coin bag rattle, for continuing after the gem purchase success screen."},
+ "gem_purchase": {"take": "layer_j4_f1.mp3", "why": "Owner's pick (10 Dec 2026 batch b #35): jingle4 and fanfare1 layered (ffmpeg amix, -3 dB, limited), bright and rising."}
 }

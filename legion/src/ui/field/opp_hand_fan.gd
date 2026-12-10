@@ -21,6 +21,12 @@ const END_PAD := 24.0
 
 ## Cards in the hand (-1 before the first view).
 var count: int = -1
+## Owner, 10 Dec 2026 b (#33): the opponent's card back ("" = the player's chosen back).
+var back_id: String = "":
+	set(v):
+		if v != back_id:
+			back_id = v
+			queue_redraw()
 ## x (control-local) of the board's centre line the fan centres on.
 var mid: float = 0.0
 ## The number shown right of a hand larger than the fan.
@@ -128,7 +134,7 @@ func _draw() -> void:
 		return
 	var step := _step_shown if _step_shown >= 0.0 else fan_step(count, size.x)
 	var rad := GiltCardFace.radius_for(CARD.x)
-	var has_tex := CardBack.texture() != null
+	var has_tex := CardBack.texture(back_id) != null
 	for i in shown:
 		var p := card_place(i, shown, step, mid)
 		# Upside down: the card turned half a turn about its visible edge's centre, hanging upwards.
@@ -136,7 +142,7 @@ func _draw() -> void:
 		var r := Rect2(Vector2(-CARD.x / 2.0, 0.0), CARD)
 		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.7), 8.0, -4.0, rad)   # turned: -4 falls downwards on screen
 		if has_tex:
-			GiltCardFace.draw_back_in(self, r, rad)
+			GiltCardFace.draw_back_in(self, r, rad, 0.6, back_id)
 		else:
 			GiltDraw.box(self, r, Color("0f0c0b"), Color(0.831, 0.686, 0.416, 0.6), rad)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

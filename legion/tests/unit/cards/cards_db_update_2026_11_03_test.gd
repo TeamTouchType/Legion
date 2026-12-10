@@ -315,11 +315,12 @@ func test_c047_damage_conversion_costs_one_and_heals_by_the_attackers_atk() -> v
 	assert_int(int(CardDB.get_def(DAMAGE_CONVERSION)["cost"])).is_equal(1)
 	var mt := _column_trap(DAMAGE_CONVERSION, 0)
 	var m: MatchEngine = mt[0]
+	m.players[0]["hp"] = GameCore.START_HP - 20                      # #12: room to heal
 	var a := TB.unit(m, 1, MAGE_WATER, 0, "atk", 12)
 	var far := TB.unit(m, 0, MAGE_WATER, 2, "def", 0, 40)
 	TB.attack(m, a, far)
 	TB.choose(m, ["Activate Dimensional Conversion"])
-	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP + 12)
+	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 20 + 12)
 	assert_int(m.current_cost(mt[1])).is_equal(1)             # 2026-12-03: no longer +1 once activated
 
 

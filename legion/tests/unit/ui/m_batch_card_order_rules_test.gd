@@ -41,7 +41,7 @@ func test_summary_view_and_def_view_give_identical_rule_sections_for_every_card(
 		assert_array(sv.get("abilities", [])).override_failure_message("abilities differ for card %d" % id).is_equal(dv.get("abilities", []))
 		assert_str(String(sv["text"])).is_equal(String(dv["text"]))
 		n += 1
-	assert_int(n).is_equal(252)                           # 209 + the 23 cards of 2026-11-24 + 3 of 2026-12-03 + 15 of 2026-12-09 + 2 of 2026-12-10
+	assert_int(n).is_equal(239)                           # 209 + the 23 cards of 2026-11-24 + 3 of 2026-12-03 + 15 of 2026-12-09 + 2 of 2026-12-10 - 13 deleted 2026-12-10 (b)
 
 
 func test_spawn_and_larva_both_have_separate_sections() -> void:

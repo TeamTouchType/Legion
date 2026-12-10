@@ -66,8 +66,9 @@ func _looks() -> Array:
 func test_appendix_has_one_round_close_button_at_its_top_right() -> void:
 	await _open()
 	await await_millis(500)   # the opening pop settled (global rects include its scale)
-	# Batch 4 (owner, 9 Dec 2026): the regular modal's close button is back, the plate's only button.
-	var btns := gs.appendix.panel.find_children("*", "BaseButton", true, false)
+	# Batch 4 (owner, 9 Dec 2026): the regular modal's close button is back, the plate's only button besides the
+	# sections' fold heads (owner, 10 Dec 2026 (b): the sections fold).
+	var btns := gs.appendix.panel.find_children("*", "BaseButton", true, false).filter(func(b): return not b is GameAppendix.FoldHead)
 	assert_array(btns).has_size(1)
 	assert_bool(btns[0] is GiltRoundButton).is_true()
 	assert_object(btns[0]).is_same(gs.appendix.close_button)
