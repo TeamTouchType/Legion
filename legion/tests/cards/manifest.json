@@ -728,6 +728,14 @@
 					]
 				},
 				{
+					"file": "res://tests/unit/cards/cards_shen_trigger_1211_test.gd",
+					"tests": [
+						"test_shen_in_attack_stance_does_not_trigger_on_an_opposing_summon",
+						"test_shen_in_defence_stance_triggers_and_weakens_the_summon",
+						"test_shen_switched_to_defence_starts_triggering"
+					]
+				},
+				{
 					"file": "res://tests/unit/cards/cards_units_test.gd",
 					"tests": [
 						"test_c021_shen_scales_with_both_exhaust_piles_and_goes_to_spent_when_destroyed"
@@ -6511,6 +6519,7 @@
 						"test_c190_snow_tiger_alone_gives_no_discount_and_no_protection",
 						"test_c190_snow_tiger_materials_are_a_beast_and_a_light_unit",
 						"test_c190_snow_tiger_on_summon_calls_a_cheap_unit_from_draw_into_its_column",
+						"test_c190_snow_tiger_on_summon_is_not_offered_when_its_column_is_full",
 						"test_c190_snow_tiger_protected_makes_your_traps_indestructible_only_while_protected",
 						"test_c190_snow_tiger_protecting_makes_your_traps_cheaper_only_while_it_protects",
 						"test_new_cards_follow_the_sheet_index_order"
@@ -7955,6 +7964,7 @@
 						"test_bot_uses_fire_for_lethal",
 						"test_bot_values_a_tesseract_more_in_a_one_type_deck",
 						"test_dark_damages_whoever_controlled_the_card_that_left_the_field",
+						"test_dragon_stops_a_powers_triggered_effect",
 						"test_earth_gains_one_ap_per_earth_unit_tributed",
 						"test_earth_gives_nothing_for_a_sacrifice",
 						"test_lightning_damages_the_opponent_who_activates_a_spell_or_plays_a_power",
@@ -7983,6 +7993,8 @@
 					"tests": [
 						"test_beast_stops_unit_abilities_and_unit_triggered_effects",
 						"test_bot_values_a_tesseract_more_in_a_one_type_deck",
+						"test_dragon_also_stops_both_players_using_a_powers_effect",
+						"test_dragon_stops_a_powers_triggered_effect",
 						"test_dragon_stops_both_players_activating_powers",
 						"test_god_is_not_offered_without_two_god_units",
 						"test_god_takes_ten_damage_to_give_a_unit_ten_atk_once_per_turn",

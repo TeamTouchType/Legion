@@ -138,7 +138,8 @@ const TEXT_CLEARANCE := 30.0
 const KICK_DECAY_S := 0.09
 ## The landing tick at most this often (ms) and how loud (dB): a soft patter, never a roll.
 const TICK_EVERY_MS := 80
-const TICK_DB := -9.0
+# Owner, 11 Dec 2026: "the little tick sound that plays when you collect gems should be louder" (was -9 dB).
+const TICK_DB := -2.0
 
 ## Victory and defeat looks: title gradient (top, middle, bottom; CSS 0deg: light at the bottom), its middle stop
 ## from the top, the title's glow, the kicker colour, the grade's flat wash, the centre light and the halo stops.
@@ -482,6 +483,7 @@ func _balance() -> HBoxContainer:
 	cog_pill.custom_minimum_size = Vector2(PILL_H, PILL_H)
 	cog_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cog = MenuCog.new()
+	cog.ringed = false   # its pill is already the round container (#24)
 	cog.name = "SettingsCog"
 	cog.handler = func(): cog.open_section("settings")
 	cog_pill.add_child(cog)

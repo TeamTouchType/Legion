@@ -44,6 +44,7 @@ func show_card(c: Dictionary) -> void:
 		_build_stats(c)
 	elif not cost.is_empty():
 		_build_cost_only(cost)
+		_build_modifiers(c)
 	_build_rules(c)
 	if not c.get("abilities", []).is_empty():
 		_build_abilities(c)
@@ -54,9 +55,11 @@ func _reset() -> void:
 	sections.clear()
 	_stat_boxes.clear()
 	_name = ""
+	# Removed now, deleted at the end of the frame: an immediate free() destroys a child whose code may still be running
+	# (its signal led here), and its Array members then read as null, the crash of 6 and 11 Dec 2026.
 	for ch in get_children():
 		remove_child(ch)
-		ch.free()
+		ch.queue_free()
 
 
 ## The card's tag row (CollectionUi.tags) at TAG_PX / TAG_H; without its cost tag when `drop_cost` (the Cost
@@ -142,7 +145,13 @@ func _build_stats(c: Dictionary) -> void:
 		var t := GiltTag.new("Controlled until end of turn %d" % int(cu), "lock", Gilt.BAD)
 		t.label_color = Color("f08a7a")
 		add_child(t)
-	var parts := CardDetailsPanel.modifier_parts(c)
+	_build_modifiers(c)
+
+
+## The Modifiers section of card view `c`: its ATK / DEF and cost changes by source (CardDetailsPanel.change_parts);
+## none when nothing changed it.
+func _build_modifiers(c: Dictionary) -> void:
+	var parts := CardDetailsPanel.change_parts(c)
 	if not parts.is_empty():
 		sections.append("modifiers")
 		var v := VBoxContainer.new()

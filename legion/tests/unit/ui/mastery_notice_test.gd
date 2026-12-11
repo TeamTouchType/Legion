@@ -21,6 +21,7 @@ func before_test() -> void:
 	PlayerProfile.reset_cache()
 	GemBank.reset_cache()
 	CollectionFx.begin()
+	CollectionFx.own([UNIT, SPELL, FUSION])   # owner, 11 Dec 2026: only cards the player owns are announced
 	MasteryWatch.reset()
 
 

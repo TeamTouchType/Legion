@@ -43,6 +43,9 @@ const PILE_POPUP := 103
 const MODAL_PICKER := 104
 ## The network pause veil: over the series modal (it used to hide the veil between duels), under the menu.
 const PAUSE := 105
+## The deck builder opened from the deck stage's New Deck tile (owner, 11 Dec 2026, #6; LobbyDeckBuilder): a full page
+## over the series page, its top strip and the pause veil; the in-game menu, chat and every dialog stay above it.
+const LOBBY_BUILDER := 106
 ## The in-game menu, settings, chat and spectator list (the tutorial plate sits just under it).
 const GAME_MENU := 109
 ## The post-game gem screen (PostGameScreen, batch 4 of 9 Dec 2026): a full-window page over the finished game and

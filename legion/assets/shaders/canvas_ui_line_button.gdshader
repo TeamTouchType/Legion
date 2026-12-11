@@ -28,6 +28,12 @@ uniform vec3 rest_tint : source_color = vec3(1.0, 0.9, 0.76);
 // Saturation range read as "warm" (gold line or glow) rather than the neutral smoky band.
 uniform vec2 warm_range = vec2(0.12, 0.55);
 
+group_uniforms warning;
+// Owner, 11 Dec 2026: a warning button (the phase button while it skips the Battle Phase) shows its hairlines,
+// diamonds and glow in red instead of gold; 0 gold, 1 red. The smoky band is not warm and keeps its colour.
+uniform float warn : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 warn_tint : source_color = vec3(1.0, 0.36, 0.32);
+
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
 void fragment() {
@@ -44,5 +50,6 @@ void fragment() {
 	// an opaque core (a = 1) is unchanged.
 	float rest_a = src.a * mix(1.0, src.a * src.a, warm * rest_glow);
 	vec4 o = mix(vec4(rest_rgb, rest_a), src, hover);
+	o.rgb = mix(o.rgb, vec3(max(o.r, max(o.g, o.b))) * warn_tint, warm * warn);
 	COLOR = vec4(o.rgb * bright, o.a * alpha);
 }

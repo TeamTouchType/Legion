@@ -8,6 +8,9 @@ extends RefCounted
 ##
 ## The baseline is the tiers when prime() first ran (app start; or the first take(), which then announces nothing).
 ## A different collection file (tests, dev drivers) re-primes. Pure data: MasteryNotice shows the results.
+## Owner, 11 Dec 2026 (no progress on cards not unlocked): a card the player owns no copy of is never announced
+## (CardCollection.earns_mastery; a tier it reached through a cloud merge only moves the baseline on, so buying it
+## later announces nothing old either).
 
 static var _base: Dictionary = {}
 static var _primed := false
@@ -28,6 +31,12 @@ static func reset() -> void:
 	_base = {}
 	_primed = false
 	_path = ""
+
+
+## Forgets card `id`'s tier in the baseline (CardCollection.dev_reset took it back to 0: a new climb is announced
+## from the start).
+static func forget(id: int) -> void:
+	_base.erase(id)
 
 
 ## Every card with a reached tier: {id: tier}.
@@ -59,7 +68,7 @@ static func take() -> Array:
 	for id in ids:
 		var t := int(now[id])
 		var was := int(_base.get(id, 0))
-		if t > was and t >= 1 and t <= defs.size():
+		if t > was and t >= 1 and t <= defs.size() and CardCollection.earns_mastery(int(id)):
 			var d: Dictionary = defs[t - 1]
 			out.append({"id": int(id), "tier": t, "from": was, "reward": String(d["reward"]), "label": String(d["label"])})
 	_base = now
@@ -72,6 +81,6 @@ static func has_pending() -> bool:
 		return false
 	var now := current()
 	for id in now:
-		if int(now[id]) > int(_base.get(id, 0)):
+		if int(now[id]) > int(_base.get(id, 0)) and CardCollection.earns_mastery(int(id)):
 			return true
 	return false

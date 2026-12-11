@@ -22,9 +22,10 @@ signal closed
 
 const SELF := preload("res://src/ui/game/prompt_options_modal.gd")
 
-## Panel size in a large window (the pile browser's), its padding, the gaps of the card grid and the room
-## of the scroll bar.
-const PANEL := Vector2(1040, 860)
+## Panel size in a large window, its padding, the gaps of the card grid and the room of the scroll bar. Owner,
+## 11 Dec 2026: "make it wider so five cards fit in a row" (COLS cards of CARD_MAX_W; was 1040, four).
+const PANEL := Vector2(1240, 860)
+const COLS := 5
 const PAD := Vector2(36, 28)
 const GAP := 28.0
 const ROW_GAP := 22.0
@@ -40,7 +41,9 @@ const EYEBROW := "YOUR DECISION"
 const CONFIRM_H := GamePromptBanner.CONFIRM_H   # owner, 10 Dec 2026: the gold answers are taller
 const CONFIRM_PX := 15
 
-## The offered options, [{"i": option index, "card": card view}, ...] in list order.
+## The offered options, [{"i": option index, "card": card view, "head": source header}, ...] in list order. Owner,
+## 11 Dec 2026: "in that modal we should separate by draw and spent": options of more than one source ("head",
+## the pane's own headers, GamePromptBanner.well_groups) sit under a section header each, in their own grid.
 var options: Array = []
 ## True for a multi-choice (the Confirm shows; a pick does not close the modal).
 var multi: bool = false
@@ -49,7 +52,9 @@ var _closing: bool = false
 var _panel: GiltPanel
 var _title_label: Label
 var _scroll: ScrollContainer
+## The first group's grid (current_layout); every group's grid is in _grids.
 var _grid: GridContainer
+var _grids: Array = []
 var _confirm: Button
 var _close_button: BaseButton
 ## The panel size the last layout chose (_relayout); the panel is held to it (_hold_panel).
@@ -74,9 +79,22 @@ static func open(parent: Node, title: String, opts: Array, is_multi: bool) -> Co
 	return m
 
 
-## The grid's card widgets in list order (each carries its option index as meta "option").
+## The grids' card widgets in list order (each carries its option index as meta "option").
 func card_widgets() -> Array:
-	return _grid.get_children()
+	var out := []
+	for g in _grids:
+		out.append_array((g as GridContainer).get_children())
+	return out
+
+
+## The section headers shown, in order ([] when the options come from one source).
+func group_heads() -> Array:
+	var out := []
+	for o in options:
+		var h := String(o.get("head", ""))
+		if h != "" and not (h in out):
+			out.append(h)
+	return out
 
 
 ## The round close button.
@@ -177,11 +195,29 @@ func _build() -> void:
 	pad.add_theme_constant_override("margin_top", 6)
 	pad.add_theme_constant_override("margin_bottom", 10)
 	center.add_child(pad)
-	_grid = GridContainer.new()
-	_grid.name = "Grid"
-	_grid.add_theme_constant_override("h_separation", int(GAP))
-	_grid.add_theme_constant_override("v_separation", int(ROW_GAP))
-	pad.add_child(_grid)
+	var groups := VBoxContainer.new()
+	groups.name = "Groups"
+	groups.add_theme_constant_override("separation", 14)
+	pad.add_child(groups)
+	var heads := group_heads()
+	var by_head := {}
+	for o in options:
+		var h := String(o.get("head", "")) if heads.size() > 1 else ""
+		if not by_head.has(h):
+			var g := GridContainer.new()
+			g.name = "Grid" if _grids.is_empty() else "Grid%d" % _grids.size()
+			g.add_theme_constant_override("h_separation", int(GAP))
+			g.add_theme_constant_override("v_separation", int(ROW_GAP))
+			if h != "":
+				var sec := GiltSection.new(h, GamePromptBanner.SOURCE_HEAD_PX)
+				sec.name = "Head%d" % _grids.size()
+				sec.set_meta("source_head", h)
+				groups.add_child(sec)
+			groups.add_child(g)
+			by_head[h] = g
+			_grids.append(g)
+		o["_grid"] = by_head[h]
+	_grid = _grids[0] if not _grids.is_empty() else GridContainer.new()
 	for o in options:
 		var idx := int(o["i"])
 		var w := CardWidget.new()
@@ -194,7 +230,8 @@ func _build() -> void:
 		w.pressed.connect(func(_w): picked.emit(idx))
 		w.right_pressed.connect(func(cw): inspected.emit(cw))
 		CardShadow.attach(w, 22.0, 10.0, Color(0, 0, 0, 0.7))
-		_grid.add_child(w)
+		(o["_grid"] as GridContainer).add_child(w)
+		o.erase("_grid")
 	if multi:
 		var c := FieldButton.primary("Confirm", CONFIRM_PX)
 		c.name = "ConfirmButton"
@@ -217,11 +254,24 @@ func _relayout() -> void:
 	# sliver (one word a line, hundreds of px tall) and grows the panel past the window.
 	_title_label.custom_minimum_size.x = maxf(0.0, psz.x - 2.0 * PAD.x - 60.0)
 	var avail_w := psz.x - 2.0 * PAD.x - SCROLLBAR_W - 8.0
-	var lay := PileBrowser.readable_layout(options.size(), avail_w, CARD_MIN_W, CARD_MAX_W, GAP)
-	_grid.columns = int(lay["cols"])
-	var w: float = lay["w"]
-	for ch in _grid.get_children():
-		GameUi.resize_card(ch as CardWidget, Vector2(w, roundf(w / GiltCardFace.ASPECT)))
+	# COLS a row at up to CARD_MAX_W; a window too small for COLS readable cards takes the pile browser's layout.
+	var cols := COLS
+	var w := minf(CARD_MAX_W, floorf((avail_w - float(COLS - 1) * GAP) / float(COLS)))
+	if w < CARD_MIN_W:
+		var lay := PileBrowser.readable_layout(options.size(), avail_w, CARD_MIN_W, CARD_MAX_W, GAP)
+		cols = int(lay["cols"])
+		w = lay["w"]
+	for g in _grids:
+		(g as GridContainer).columns = cols
+		for ch in (g as GridContainer).get_children():
+			GameUi.resize_card(ch as CardWidget, Vector2(w, roundf(w / GiltCardFace.ASPECT)))
+	# A section header spans the row of cards under it.
+	for n in _grids:
+		var idx := (n as Node).get_index()
+		if idx > 0:
+			var prev := (n as Node).get_parent().get_child(idx - 1)
+			if prev is Control and prev.has_meta("source_head"):
+				(prev as Control).custom_minimum_size.x = float(cols) * w + float(cols - 1) * GAP
 	_panel.position = ((s - psz) / 2.0).round()
 	_panel.pivot_offset = psz / 2.0
 	_hold_panel()

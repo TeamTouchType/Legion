@@ -5,25 +5,24 @@ extends EffectOps
 ## Spells (Freaky Funday, Sneaky Snunday). Each is explicit and named.
 
 
-## Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): card `uid` was just
-## "played" by player p (a Unit Summoned, a Spell or Trap resolved, a Power placed): each of its
-## play-time upgrades (CardUpgrades.PLAY_KEYS) not yet used this game fires once, in data order, and
-## is marked used. Each firing logs a line with an "upgrade" fx ({k, key, p, id, at}) and then applies:
-## Economy gains AP, Vitality heals HP, Empower gives every Unit p controls permanent +ATK. Callers
-## run it after the card's own effect. Returns true when the game ended.
+## Rewards v2 (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md; owner's CSV of 11 Dec 2026): card `uid`
+## was just "played" by player p (a Unit Summoned, a Spell or Trap resolved, a Power placed): each of its play-time
+## upgrades (CardUpgrades.PLAY_KEYS) not yet used this game fires once, in data order, and is marked used
+## (GameCore.upgrade_fire: a log line and an "upgrade" fx). Economy gains AP, Vitality heals HP, Empower gives every
+## Unit p controls permanent +ATK, Gold Stash adds campaign Gold (players[p]["gold_gain"], paid by the campaign when
+## the fight ends); Tag Team (a card of its category from Draw to Hand) and Supplies (draw 2, discard 1) ask, so each
+## resolves in its own frame, pushed here, before the rest of the frame that played the card. Callers run it after
+## the card's own effect. Returns true when the game ended.
 func fire_play_upgrades(uid: int, p: int) -> bool:
 	if not cards.has(uid) or winner != -1:
 		return winner != -1
-	var inst: Dictionary = cards[uid]
+	var asks := []
 	for key in CardUpgrades.keys():
-		if not (key in CardUpgrades.PLAY_KEYS) or not (key in inst["upgrades"]) or key in inst["upgrades_used"]:
+		if not (key in CardUpgrades.PLAY_KEYS) or not upgrade_ready(uid, key):
 			continue
-		inst["upgrades_used"].append(key)
 		var n := CardUpgrades.amount(key)
 		var label := CardUpgrades.display_name(key)
-		add_log("%s %s upgrade fires." % [possessive(name_of(uid)), label])
-		add_fx({"k": "upgrade", "key": key, "p": p, "id": d(uid)["id"], "at": fx_pos(uid)})
-		note("upgrade", {"uid": uid, "p": p, "key": key})
+		upgrade_fire(uid, key, p)
 		match key:
 			"economy":
 				change_ap(p, n, " (%s: %s)" % [label, name_of(uid)])
@@ -34,12 +33,42 @@ func fire_play_upgrades(uid: int, p: int) -> bool:
 				var units := field_units(p)
 				if not units.is_empty():
 					var fr := make_frame(-1, p, [], label)
-					_op_stat(fr, {"op": "stat", "target": units, "atk": n})
+					# "permanently gain" (owner's CSV, 11 Dec 2026): for the rest of the duel (the 3 Dec 2026 rule), kept
+					# when the Unit leaves the Field.
+					_op_stat(fr, {"op": "stat", "target": units, "atk": n, "until": "game"})
 					for u in units:
 						var mods: Array = cards[u]["mods"]
 						if not mods.is_empty() and String(mods[-1].get("src", "")) == "effect":
 							mods[-1]["src"] = label   # the stat breakdown names the upgrade
+			"gold_stash":
+				players[p]["gold_gain"] = int(players[p].get("gold_gain", 0)) + n
+				add_log("%s gains %d Gold (%s: %s)." % [pname(p), n, label, name_of(uid)])
+			"tag_team":
+				asks.append(make_frame(uid, p, tag_team_ops(uid), label))
+			"supplies":
+				asks.append(make_frame(uid, p, [{"op": "draw", "n": n},
+					CardScripts.ch({"kind": "hand", "side": "self"}, "h", false, "Supplies: discard a card (Hand to Spent)."),
+					{"op": "move", "target": "$h", "to": "spent"}], label))
+	# The stack is last in, first out: the first upgrade in data order resolves first.
+	for i in range(asks.size() - 1, -1, -1):
+		push_frame(asks[i])
 	return false
+
+
+## Tag Team (owner's CSV, 11 Dec 2026): "add a card in its category from Draw to Hand": the player picks one (the Draw
+## pile shown, as the Tag Team Units' searches). Its category: a Unit (Basic, Main or Extra Deck) takes any Unit card,
+## a Spell a Spell, a Trap a Trap, a Power a Power. Nothing to take: the usual "no legal target" notice.
+func tag_team_ops(uid: int) -> Array:
+	var cat := category(uid)
+	var sel := {"kind": "draw", "side": "self"}
+	var word := "Unit"
+	if CardDB.is_unit_category(cat):
+		sel["unit_card"] = true
+	else:
+		sel["category"] = [cat]
+		word = cat.capitalize()
+	return [CardScripts.ch(sel, "c", false, "Tag Team: add a %s from Draw to Hand." % word),
+		{"op": "move", "target": "$c", "to": "hand"}]
 
 
 ## The op form of fire_play_upgrades: {"op": "upgrades", "target": uid, "p": player}.
@@ -47,6 +76,74 @@ func _op_upgrades(f: Dictionary, op: Dictionary) -> int:
 	if fire_play_upgrades(int(op["target"]), int(op.get("p", f["ctl"]))):
 		return R.END
 	return R.CONT
+
+
+## {"op": "upgrade_fire", "key", "target": uid}: the first op of an upgrade's own triggered frame (Cursed Idol, Dead
+## Mans Switch; queued by EffectEngine): marks it used and logs it, then the frame's ops apply it. `needs`: a card that
+## must still be on the Field for it to fire (Dead Mans Switch's attacker); gone, the upgrade stays unused.
+func _op_upgrade_fire(f: Dictionary, op: Dictionary) -> int:
+	var uid := int(op["target"])
+	if not upgrade_ready(uid, String(op["key"])):
+		return R.END
+	if op.has("needs") and not on_field(int(op["needs"])):
+		return R.END
+	upgrade_fire(uid, String(op["key"]), int(f["ctl"]), not f.get("hidden_src", false))
+	return R.CONT
+
+
+## Replay (owner's CSV, 11 Dec 2026): "First time this card's effect is activated, replay that effect (excludes
+## Ongoing Effects)". {"op": "replay", "ops": the effect's ops, "gate"?}: placed after the effect of a Spell, a Trap, an
+## activated ability or a triggered effect of card f.src (never an Ongoing one, which has no frame). Once that effect
+## has resolved, an unused Replay fires and the same effect resolves again in its own frame (pushed now, so it
+## resolves before whatever followed the effect: its play upgrades, the used Spell or Trap going to Spent). Its
+## choices are asked again (not cancellable), its costs are not paid again and no response window opens: it is the
+## same activation. `gate`: the effect's optional choice variable; nothing chosen (declined), it was not activated and
+## Replay waits for the next one. A negated or declined effect ends its frame before this op, so it never fires.
+func _op_replay(f: Dictionary, op: Dictionary) -> int:
+	var uid := int(f["src"])
+	if not upgrade_ready(uid, CardUpgrades.REPLAY) or winner != -1:
+		return R.CONT
+	if op.has("gate") and refs(f, "$" + String(op["gate"])).is_empty():
+		return R.CONT
+	upgrade_fire(uid, CardUpgrades.REPLAY, int(f["ctl"]), not frame_source_hidden(f))
+	var ops := []
+	for o in _dup_ops(op["ops"]):
+		o.erase("cancellable")
+		ops.append(o)
+	var rf := make_frame(uid, int(f["ctl"]), ops, "%s (%s)" % [String(f["label"]), CardUpgrades.display_name(CardUpgrades.REPLAY)], f["event"])
+	rf["committed"] = true
+	rf["hidden_src"] = f.get("hidden_src", false)
+	if f.has("is_ability"):
+		rf["is_ability"] = f["is_ability"]
+	push_frame(rf)
+	return R.CONT
+
+
+## The replay op of an effect (`ops`) of card `uid`, or [] when the card has no unused Replay: the ops to replay (costs
+## and Fusion-method self-costs left out: "Exhaust this Unit: ..." is paid once) and the gate (see _op_replay).
+func replay_op(uid: int, ops: Array) -> Array:
+	if not upgrade_ready(uid, CardUpgrades.REPLAY):
+		return []
+	var body := []
+	var has_fusion := ops.any(func(o): return String(o.get("op", "")) == "fusion")
+	var before_fusion := true
+	for o in ops:
+		if String(o.get("op", "")) == "fusion":
+			before_fusion = false
+		if o.get("cost", false):
+			continue
+		if has_fusion and before_fusion and String(o.get("op", "")) in ["move", "destroy"] and o.get("target", "") == "self":
+			continue
+		body.append(o)
+	var r := {"op": "replay", "ops": body}
+	for o in body:
+		var kind := String(o.get("op", ""))
+		if kind == "choose" and o.get("optional", false):
+			r["gate"] = String(o["as"])
+			break
+		if not (kind in EffectEngine.PRE_USE_OPS):
+			break
+	return [r]
 
 
 ## Ops appended after a unit lands: trap response window, then On Summon triggers.
@@ -76,7 +173,7 @@ func _op_cost_turn(f: Dictionary, op: Dictionary) -> int:
 		var n: int = -maxi(current_cost(u), 0) if op.get("zero", false) else eval_num(f, op["n"])
 		var owner: int = cards[u]["owner"]
 		var off_turn := owner != active
-		cards[u]["cost_t"].append({"n": n, "turn": turn, "until": turn + 1 if off_turn else turn})
+		cards[u]["cost_t"].append({"n": n, "turn": turn, "until": turn + 1 if off_turn else turn, "src": _cost_src(f)})
 		var span := "until the end of %s next turn" % possessive(pname(owner)) if off_turn else "this turn"
 		add_log("%s costs %+d AP %s." % [public_label(u) if cards[u]["zone"] != "hand" else "That card", n, span],
 			{owner: "%s costs %+d AP %s." % [name_of(u), n, span]})
@@ -91,7 +188,7 @@ func _op_cost_turn_all(f: Dictionary, op: Dictionary) -> int:
 	var n := eval_num(f, op["n"])
 	if not players[p].has("cost_all_t"):
 		players[p]["cost_all_t"] = []
-	players[p]["cost_all_t"].append({"n": n, "turn": turn})
+	players[p]["cost_all_t"].append({"n": n, "turn": turn, "src": _cost_src(f)})
 	add_log("%s cards cost %+d AP until the end of this turn." % [possessive(pname(p)), n])
 	return R.CONT
 
@@ -100,8 +197,13 @@ func _op_cost_turn_all(f: Dictionary, op: Dictionary) -> int:
 ## longer reversed by Sneaky Snunday (it reverses ATK/DEF only).
 func _op_cost_perm(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
-		change_cost_perm(u, op["n"])
+		change_cost_perm(u, op["n"], false, _cost_src(f))
 	return R.CONT
+
+
+## The name of the card behind frame `f`'s cost change (GameCore.cost_parts), or "Effect".
+func _cost_src(f: Dictionary) -> String:
+	return name_of(int(f["src"])) if int(f.get("src", -1)) >= 0 else "Effect"
 
 
 func _op_near_self(f: Dictionary, op: Dictionary) -> int:

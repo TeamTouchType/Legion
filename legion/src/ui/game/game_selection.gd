@@ -210,16 +210,15 @@ func deselect() -> void:
 	gs.action_row.clear()
 
 
-## Selected hand cards stay lifted while their action row is open; the previous one drops.
+## Selected hand cards stay lifted while their action row is open (GameHoverController.sync_kept); the previous one
+## drops (unless the pointer is on it).
 func _restyle_selection(prev: int) -> void:
 	var hover := gs.hover
 	if prev != -1 and prev != gs.selected_uid:
 		var pit := item_for_uid(prev)
 		if not pit.is_empty() and not (not hover.hv.is_empty() and hover.hv.get("uid", -9) == prev):
 			hover.unlift(pit)
-	var it := item_for_uid(gs.selected_uid)
-	if not it.is_empty() and it["own"] and it["kind"] == "hand":
-		hover.lift(it)
+	hover.sync_kept()
 
 
 ## Hover-style item {key, w, holder, uid, kind, own} for a visible card by uid, or {}.

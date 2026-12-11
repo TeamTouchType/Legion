@@ -19,6 +19,8 @@ extends Control
 
 ## The menu button at the top right was pressed (the overlay opens the in-game menu).
 signal menu_pressed
+## The modal's round close button was pressed (the series result; owner, 11 Dec 2026, group M).
+signal close_pressed
 
 const DESIGN := Vector2(1600, 1000)
 const TOP_H := 72.0
@@ -44,6 +46,10 @@ var modal_box: VBoxContainer
 ## Right end of the top bar: online, the chat / spectators buttons; then the settings cog.
 var tools: HBoxContainer
 var cog: GiltIconButton
+## Modal look: the round close button at the panel's top right (GiltModal's), shown by `show_close` (the series
+## result only: owner, 11 Dec 2026, group M, "you should be able to close the modal so that you can view the final
+## game board"). Outside the panel's layout, so the centred column under it stays centred.
+var close_button: GiltRoundButton
 var modal_width := 640.0
 var _tw: Tween
 
@@ -79,6 +85,7 @@ func _init() -> void:
 	# The tools and the cog the same distance apart as the tools themselves.
 	top_bar.right_box.add_theme_constant_override("separation", TOOL_GAP)
 	cog = GiltIconButton.new(MENU_ICON, COG_PX)
+	cog.ringed = true   # #24 (owner, 11 Dec 2026): the top bars' icons sit in the round container
 	cog.name = "SettingsCog"
 	cog.tooltip_text = MENU_TIP
 	cog.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -92,6 +99,13 @@ func _init() -> void:
 	modal_box.name = "ModalBox"
 	modal_box.add_theme_constant_override("separation", 18)
 	modal_panel.add_child(modal_box)
+	close_button = GiltChips.round_button("x")
+	close_button.name = "Close"
+	close_button.tooltip_text = "Close"
+	close_button.visible = false
+	close_button.set_meta(Sfx.BUTTON_META, "back")   # as every modal's close button (GameMenu.modal_head, MenuLeaf)
+	close_button.pressed.connect(func(): close_pressed.emit())
+	modal_panel.add_child(close_button, false, Node.INTERNAL_MODE_FRONT)   # outside the panel's layout
 	modal_panel.minimum_size_changed.connect(place_modal)
 	resized.connect(_fit)
 	set_mode("page")
@@ -109,6 +123,21 @@ func set_mode(m: String) -> void:
 	# strip buttons through); the page itself only holds the panel.
 	mouse_filter = Control.MOUSE_FILTER_STOP if page else Control.MOUSE_FILTER_IGNORE
 	_fit()
+
+
+## Shows or hides the modal's round close button (`on`).
+func show_close(on: bool) -> void:
+	close_button.visible = on
+	_place_close()
+
+
+## The close button at the modal panel's top right, inside its padding (where GiltModal's head puts it).
+func _place_close() -> void:
+	if close_button == null or modal_panel == null:
+		return
+	close_button.reset_size()
+	var pad := modal_panel.padding
+	close_button.position = Vector2(modal_panel.size.x - pad.z - close_button.size.x, pad.y).round()
 
 
 ## The top bar's title (between diamonds).
@@ -163,6 +192,7 @@ func place_modal() -> void:
 	var w := minf(modal_width, frame.size.x - 80.0)
 	modal_panel.size = Vector2(w, h)
 	modal_panel.position = ((frame.size - Vector2(w, h)) / 2.0).round()
+	_place_close()
 
 
 ## RW2 (owner, 7 Dec 2026): gives every word-wrapping Label under `root` that has no width of its own a minimum

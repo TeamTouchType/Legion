@@ -1,0 +1,79 @@
+{
+  "id": 251,
+  "prompt": "The upper half of the three-headed hydra from reference image 1 reels back in pain, cropped at the chest. Keep its charcoal-black scaled body, the glowing orange seams along its chest and necks, its spiked, crowned heads and its ember-orange eyes. In the middle third of the frame, a plain steel sword blade enters from the right edge, held by someone out of frame. It has just cut clean through the left neck, and that head drops away while the stump's orange glow dims to a dull red. The other two heads recoil with mouths open, neck muscles twisting. A small telling detail: one torn orange-edged scale spins loose beside the cut. The view is at eye level, and the moment is plain and unheroic. Behind, a dusky violet-blue twilight sky holds a muted grey ruined hill fort and one faded red banner far off. The lower quarter is the hydra's dark chest fading into plain brown-grey ground. The picture is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. On the hydra, strokes mostly blend into neighbours of similar value. Edges are a mix of crisp and soft, broken marks appear only on the scales, and the body reads first as solid, lit volume. The darks are deep and the orange is saturated, with no fine scale-by-scale detail and no glossy render. The background is painted loosely in broad, soft, rounded strokes with low contrast and little detail. Vertical 2:3 portrait composition, no text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-10T22:33:04",
+  "rounds": [
+    {
+      "id": "20261210-222909-3ca8",
+      "created": "2026-12-10T22:29:33",
+      "mode": "new",
+      "notes": "A shot of the top half hydra reeling in pain with one of it's necks fully sliced through by a sword focus, character holding the sword not in frame",
+      "reference": "",
+      "card_refs": [
+        27
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [
+        98,
+        179
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "The upper half of the three-headed hydra from reference image 1 reels back in pain, cropped at the chest. Keep its charcoal-black scaled body, the glowing orange seams along its chest and necks, its spiked, crowned heads and its ember-orange eyes. In the middle third of the frame, a plain steel sword blade enters from the right edge, held by someone out of frame. It has just cut clean through the left neck, and that head drops away while the stump's orange glow dims to a dull red. The other two heads recoil with mouths open, neck muscles twisting. A small telling detail: one torn orange-edged scale spins loose beside the cut. The view is at eye level, and the moment is plain and unheroic. Behind, a dusky violet-blue twilight sky holds a muted grey ruined hill fort and one faded red banner far off. The lower quarter is the hydra's dark chest fading into plain brown-grey ground. The picture is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D, not flat vector. On the hydra, strokes mostly blend into neighbours of similar value. Edges are a mix of crisp and soft, broken marks appear only on the scales, and the body reads first as solid, lit volume. The darks are deep and the orange is saturated, with no fine scale-by-scale detail and no glossy render. The background is painted loosely in broad, soft, rounded strokes with low contrast and little detail. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261210-222909-3ca8-1.png",
+        "20261210-222909-3ca8-2.png",
+        "20261210-222909-3ca8-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    },
+    {
+      "id": "20261210-222427-5a22",
+      "created": "2026-12-10T22:24:52",
+      "mode": "new",
+      "notes": "One of hydra 's heads getting chopped off by a sword focus on the chop, the character holding the sword not in frame",
+      "reference": "",
+      "card_refs": [
+        27
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [
+        138,
+        63
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "One of the hydra's heads from reference image 1 being cut through by a sword, seen up close at eye level. The long serpentine neck arcs across the middle of the frame. It is covered in dark charcoal scales with glowing orange seams, and the horned head has ember-orange eyes, pulled back in a snarl. A plain steel sword enters from the left edge and bites halfway through the neck. No wielder is visible, only the blade. A short spray of dark orange blood and a few drops hang in the air at the cut, and a second neck shows faintly behind. The setting is a muddy battlefield at dusk. A ruined castle sits on a far ridge, a torn banner leans on a spear, and the sky is cool slate-blue and dusky violet. The lower quarter is plain dark brown mud with one dented helmet. The hydra carries the warm charcoal and orange, the blade is cool grey steel, and the ground is earthy brown. The mood is grim and sudden. The art is a hand-painted 2D digital painting, not a 3D render and not flat vector, with visible brush texture. Strokes blend into neighbours of similar value, edges mix crisp and soft, and the forms read as solid, lit volumes. Broken marks appear only on the scales, and the steel is calmer. The darks are deep and the contrast is strong. The background is painted loosely in broad, soft, rounded strokes with low contrast and little detail. There are no fine strands, no cross-hatching and no photographic detail. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261210-222427-5a22-1.png",
+        "20261210-222427-5a22-2.png",
+        "20261210-222427-5a22-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-10T22:33:04",
+      "action": "replaced",
+      "round": "20261210-222909-3ca8",
+      "option": 3,
+      "backup": "",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

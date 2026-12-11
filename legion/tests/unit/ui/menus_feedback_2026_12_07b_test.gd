@@ -135,7 +135,7 @@ func test_b11_top_bar_back_crumb_takes_clicks_from_the_bars_full_height() -> voi
 func test_b11_the_cog_looks_the_same_and_takes_a_larger_area() -> void:
 	var cog: MenuCog = auto_free(MenuCog.new())
 	cog.size = cog.custom_minimum_size
-	assert_float(cog.size.x).is_equal(MenuCog.PX + 8.0)
+	assert_float(cog.size.x).is_equal(GiltIconButton.RING_D)   # #24 (owner, 11 Dec 2026): in its round container
 	assert_bool(cog._has_point(Vector2(-12, -16))).is_true()
 	assert_bool(cog._has_point(cog.size + Vector2(12, 16))).is_true()
 	assert_bool(cog._has_point(Vector2(-20, 0))).is_false()

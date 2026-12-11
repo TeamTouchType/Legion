@@ -78,6 +78,8 @@ func _check(what: String, ok: bool, detail = "") -> void:
 
 
 func _plays(id: int, n: int) -> void:
+	if CardCollection.owned_count(id) == 0:
+		CardCollection.grant(id)   # owner, 11 Dec 2026: only owned cards gain mastery
 	CardCollection.record_plays({id: n})
 
 
@@ -105,12 +107,9 @@ func run() -> void:
 	root.add_child(list)
 	current_scene = list
 	await _wait(1.0)
-	# 1. The Card Details with Customise.
-	var ins := list.inspect_card(OWLBEAR)
-	await _wait(0.8)
-	_check("details show Customise", ins != null and ins.customise_button() != null and ins.customise_button().visible)
-	await _shot("customise_card_details_entry_2026_12_11.png")
-	ins.customise_button().pressed.emit()
+	# 1. The screen over the list (owner, 11 Dec 2026: a click on an owned card opens it; the Card Details hold no
+	# Customise any more).
+	list.customise_card(OWLBEAR)
 	await _wait(0.2)
 	_check("Customise opened the screen over the list", list.customise != null and CardInspector.open_count() == 0)
 	await _wait(1.6)
@@ -166,10 +165,11 @@ func run() -> void:
 	GemBank.set_total(5036)
 	s = await _open(OWLBEAR)
 	var before := CardCollection.owned_count(OWLBEAR)
+	var cost := CardCollection.buy_price(OWLBEAR)   # the copy's own price (owner's table + the Unit step)
 	var c := s.buy()
 	await _wait(0.16)
 	img = await _shot("customise_card_buy_mid_2026_12_11.png")
-	_check("bought one copy", not c.is_empty() and CardCollection.owned_count(OWLBEAR) == before + 1 and GemBank.total() == 5036 - 150)
+	_check("bought one copy", not c.is_empty() and CardCollection.owned_count(OWLBEAR) == before + 1 and GemBank.total() == 5036 - cost)
 	_zoom(img, Rect2(590, 96, 962, 476), 1.5, "customise_card_buy_mid_zoom_2026_12_11.png")
 	await _wait(1.0)
 	await _shot("customise_card_buy_after_2026_12_11.png")

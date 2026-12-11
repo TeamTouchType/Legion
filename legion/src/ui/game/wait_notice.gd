@@ -143,6 +143,12 @@ func waiting() -> bool:
 	return phase in [Phase.DELAY, Phase.CENTRED, Phase.DOCKED]
 
 
+## True while it is on screen for its wait: appeared (past APPEAR_DELAY) and not leaving (owner, 11 Dec 2026, #7: the
+## stopwatch cursor shows exactly then, GameCursor.opponent_deciding).
+func shown() -> bool:
+	return visible and phase in [Phase.CENTRED, Phase.DOCKED]
+
+
 ## `text` without its trailing dots or ellipsis (the dots are animated).
 static func base_text(text: String) -> String:
 	var t := text.strip_edges()

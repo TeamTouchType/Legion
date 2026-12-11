@@ -699,6 +699,26 @@ func emit(event_name: String, ev: Dictionary) -> void:
 			if ev.get("hidden", false) and uid == self_uid:
 				item["hidden"] = true
 			trigger_queue.append(item)
+	# Cursed Idol (owner's CSV, 11 Dec 2026): "First time this Unit is Tributed, you can apply 6 Poison to a Unit." A
+	# Tribute (Fusion, Arcane, Spirit; from the Field, Hand or Spent), not a Sacrifice. An upgrade, not the Unit's
+	# effect: it fires even when the Unit is Debilitated or Unit Effects are locked.
+	if event_name == "tribute_or_sacrifice" and ev.get("tribute", false) and upgrade_ready(self_uid, CardUpgrades.CURSED_IDOL):
+		var n := CardUpgrades.amount(CardUpgrades.CURSED_IDOL)
+		var lab := CardUpgrades.display_name(CardUpgrades.CURSED_IDOL)
+		_queue_upgrade(self_uid, int(ev.get("ctl", cards[self_uid]["owner"])), CardUpgrades.CURSED_IDOL, [
+			{"op": "upgrade_fire", "key": CardUpgrades.CURSED_IDOL, "target": self_uid},
+			{"op": "choose", "sel": {"kind": "unit"}, "as": "u", "optional": true, "prompt": "%s: apply %d Poison to a unit?" % [lab, n]},
+			{"op": "status", "target": "$u", "s": "poison", "n": n}], ev, ev.get("hidden", false))
+
+
+## Queues upgrade `key` of card `uid` (controller `ctl`) as a triggered item resolving `ops` (it opens no response
+## window: an upgrade is not a card's effect, so nothing negates it). `hidden`: the card left a hidden pile unseen.
+func _queue_upgrade(uid: int, ctl: int, key: String, ops: Array, ev: Dictionary, hidden: bool = false) -> void:
+	var lab := "%s (%s)" % [name_of(uid), CardUpgrades.display_name(key)]
+	var item := {"uid": uid, "ctl": ctl, "ops": ops, "label": lab, "choice": lab, "event": ev, "upgrade": true}
+	if hidden:
+		item["hidden"] = true
+	trigger_queue.append(item)
 
 
 func _listener_ok(uid: int, t: Dictionary, ev: Dictionary) -> bool:
@@ -737,6 +757,14 @@ func _listener_ok(uid: int, t: Dictionary, ev: Dictionary) -> bool:
 		f["event"] = ev
 		if not eval_cond(f, t["filter"]):
 			return false
+	# Owner, 11 Dec 2026 ("snow tiger paladin's on summon effect proc even if there's a unit in the other zone in the
+	# column, it shouldn't if there's no space"): a trigger that summons into this column, the zone it left or beside
+	# it is not activated while that place has no free zone (as column_summon_blocked already does for Traps,
+	# Spells and abilities).
+	var fz := make_frame(uid, ctl, [], "")
+	fz["event"] = ev
+	if column_summon_blocked(fz, t["ops"]):
+		return false
 	return true
 
 
@@ -798,7 +826,10 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 		pick = ans[0]
 	var t: Dictionary = items.pop_at(pick)
 	var tops: Array = t["ops"]
-	if t["ctl"] == active:
+	if not t.get("upgrade", false):
+		# Replay (owner's CSV, 11 Dec 2026; SpecialOps._op_replay): a triggered effect is an activated one.
+		tops = tops + call("replay_op", int(t["uid"]), t["ops"])
+	if t["ctl"] == active and not t.get("upgrade", false):   # an upgrade (Cursed Idol...) is not a card effect: no window
 		# P-24: triggered effects are effect activations; the opponent may respond (Energy Dispel etc.).
 		var win := {"op": "window", "event": {"name": "activate", "player": t["ctl"], "card": t["uid"],
 			"text": "%s effect" % GameCore.possessive(name_of(t["uid"]) if not t.get("hidden", false) else "A hidden card")}}
@@ -1229,6 +1260,7 @@ func activate_trap(uid: int, p: int, ev: Dictionary) -> void:
 	note("trap", {"uid": uid, "p": p})
 	var tr: Dictionary = script_of(uid)["trap"]
 	var ops: Array = tr["ops"].duplicate()
+	ops += call("replay_op", uid, tr["ops"])   # Replay (owner's CSV, 11 Dec 2026; SpecialOps): its effect once more
 	# Rewards v2 (design/quick-specs/rewards-v2-upgrades.md): a resolved Trap is "played": its play-time
 	# upgrades fire after its own effect (SpecialOps.fire_play_upgrades).
 	ops.append({"op": "upgrades", "target": uid, "p": p})
@@ -1315,6 +1347,15 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 					"left": status_count(uid, "eternal") - 1})
 			decrement_status(uid, "eternal")
 			return false
+	# Magic Shield (owner's CSV, 11 Dec 2026): "First time this card would be Destroyed, it is not." After every rule
+	# that already saves it (immunity, Shield, a Man's Best Friend), so the upgrade is spent only when it is the save.
+	# Not against the card's own effect ("Destroy this Unit: ..." is a cost or the effect's point, not a threat).
+	if by_uid != uid and upgrade_ready(uid, CardUpgrades.MAGIC_SHIELD):
+		var shown := is_public_card(uid)
+		upgrade_fire(uid, CardUpgrades.MAGIC_SHIELD, int(inst["ctl"]), shown)
+		var lab2 := public_label(uid)
+		add_log("%s is not destroyed (%s)." % [lab2.substr(0, 1).to_upper() + lab2.substr(1), CardUpgrades.display_name(CardUpgrades.MAGIC_SHIELD)])
+		return false
 	var p: int = inst["ctl"]
 	var label := public_label(uid)
 	var was_unit: bool = inst["zone"] == "unit"
@@ -1329,6 +1370,7 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 	if (has_flag_raw(uid, "exhaust_on_destroy") and not debil) or has_flag_raw(uid, "exhaust_on_spent"):
 		dest = "exhaust"
 	move_to_pile(uid, dest)
+	dest = String(cards[uid]["zone"])     # Dimension Traveller may have sent it to Spent instead of Exhaust
 	# A hidden card's label ("a set Spell/Trap") starts the sentence, so it is capitalised.
 	add_log("%s is destroyed%s." % [label.substr(0, 1).to_upper() + label.substr(1), " by battle" if cause == "battle" else ""])
 	if not dpos.is_empty():               # a resolving Spell (limbo) has no board position
@@ -1351,6 +1393,14 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 		emit("unit_destroyed", {"victim": uid, "ctl": p, "type": snap.get("type_now", ""), "cause": cause, "player": active, "by": by_uid})
 		window_queue.append({"name": "destroyed", "self": uid, "ctl": p, "cause": cause, "by_player": by_player,
 			"by": by_uid, "player": active, "text": "%s destroyed" % label})
+		# Dead Mans Switch (owner's CSV, 11 Dec 2026): "First time this Unit is Destroyed, Destroy the Attacking Unit":
+		# destroyed by battle as the attacked Unit (the attacker is the active player's). The attacker gone by then
+		# (a tie destroys both), the switch has nothing to destroy and stays unused (_op_upgrade_fire `needs`).
+		if cause == "battle" and p != active and by_uid != -1 and cards.has(by_uid) and int(cards[by_uid]["ctl"]) == active \
+				and upgrade_ready(uid, CardUpgrades.DEAD_MANS_SWITCH):
+			_queue_upgrade(uid, p, CardUpgrades.DEAD_MANS_SWITCH, [
+				{"op": "upgrade_fire", "key": CardUpgrades.DEAD_MANS_SWITCH, "target": uid, "needs": by_uid},
+				{"op": "destroy", "target": by_uid}], {"self": uid, "ctl": p, "player": active, "attacker": by_uid})
 	# 2026-11-10 Shared Fate: "If your card is Destroyed by an Effect" (any card on the Field).
 	window_queue.append({"name": "card_destroyed", "self": uid, "ctl": p, "cause": cause, "by_player": by_player,
 		"by": by_uid, "player": active, "text": "%s destroyed" % label})

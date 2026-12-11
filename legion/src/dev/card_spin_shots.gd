@@ -1,12 +1,15 @@
 extends SceneTree
 ## Dev-only windowed evidence of the Treasure Spin and its result screens (owner, 10 Dec 2026, evening;
 ## design/card-collection.md, group P4): over the Customise Card screen, a spin mid-run (fast), slowing and landed, then
-## the result of each outcome (Common, Foil, Gilded, Holographic, and an alt art copy). Run NOT headless:
+## the result of each outcome (Common, Foil, Gilded, Holographic, and an alt art copy). 11 Dec 2026 (#3): the wind-up
+## (mid pull-back), the longer slow-down, the result's buttons (DONE left, SPIN AGAIN right with its price under it).
+## Files end in SUFFIX. Run NOT headless:
 ##   godot --path legion -s res://src/dev/card_spin_shots.gd -- <absolute output dir> [only]
 ## Uses the test save files (DeckStore's test switch); prints CHECK lines and a summary.
 
 const UNIT := 72        # Wukong, Monk of Agility
 const EXTRA := 56       # Razeon Storm (Fusion: may roll alt art)
+const SUFFIX := "_2026_12_11b"
 
 var out_dir := ""
 var only := ""
@@ -86,7 +89,7 @@ func run() -> void:
 	await _wait(1.6)
 	for f in ["common", "foil", "gilded", "holo"]:
 		if only == "" or only == f:
-			await _result(UNIT, f, false, "card_result_%s_2026_12_11.png" % f)
+			await _result(UNIT, f, false, "card_result_%s%s.png" % [f, SUFFIX])
 	if only == "" or only == "spin":
 		await _spin_shots()
 	if only == "" or only == "alt":
@@ -94,8 +97,8 @@ func run() -> void:
 		await _frames(2)
 		cust = CustomiseCardScreen.open(host, EXTRA)
 		await _wait(1.6)
-		await _result(EXTRA, "holo", true, "card_result_alt_2026_12_11.png")
-		await _result(EXTRA, "common", true, "card_result_alt_rare_2026_12_11.png")
+		await _result(EXTRA, "holo", true, "card_result_alt%s.png" % SUFFIX)
+		await _result(EXTRA, "common", true, "card_result_alt_rare%s.png" % SUFFIX)
 	if only == "" or only == "poor":
 		await _poor()
 	var bad := checks.filter(func(c): return not c[1]).size()
@@ -105,23 +108,35 @@ func run() -> void:
 
 func _spin_shots() -> void:
 	var s := CardSpinScreen.open(host, UNIT, _rng(_seed_for(UNIT, "holo", false)))
-	_check("the spin opens", s != null)
-	await _wait(0.5)
-	await _shot("card_spin_fast_2026_12_11.png")
-	await _wait(2.6)
-	await _shot("card_spin_slowing_2026_12_11.png")
-	await _until(func(): return s.phase == CardSpinScreen.Phase.LANDED, 4.0)
+	_check("the spin opens in the wind-up", s != null and s.phase == CardSpinScreen.Phase.WINDUP)
+	await _until(func(): return s._wind_t >= 0.62, 2.0)
+	await _shot("card_spin_windup%s.png" % SUFFIX)
+	_check("the wind-up draws the strip back", s._x < CardSpinScreen.START_INDEX * CardSpinScreen.PITCH - 40.0, s._x)
+	_check("the wind-up cue has started", s._wind_cue)
+	await _until(func(): return s.phase == CardSpinScreen.Phase.SPIN, 2.0)
+	await _wait(0.45)
+	await _shot("card_spin_fast%s.png" % SUFFIX)
+	await _until(func(): return s._t >= 4.6, 6.0)
+	await _shot("card_spin_slowing%s.png" % SUFFIX)
+	await _until(func(): return s.phase == CardSpinScreen.Phase.LANDED, 5.0)
 	await _wait(0.12)
-	await _shot("card_spin_landed_2026_12_11.png")
+	await _shot("card_spin_landed%s.png" % SUFFIX)
 	_check("lands on the decided finish", s.strip[s.land] == "holo" and s.copy["finish"] == "holo", s.strip[s.land])
 	_check("one tick per card crossing the pointer", s.ticks == s.land - CardSpinScreen.START_INDEX, "%d ticks, %d cards" % [s.ticks, s.land - CardSpinScreen.START_INDEX])
-	await _until(func(): return s.phase == CardSpinScreen.Phase.LIFT, 2.0)
-	await _wait(0.3)
-	await _shot("card_spin_lift_2026_12_11.png")
-	await _until(func(): return s.phase == CardSpinScreen.Phase.RESULT, 2.0)
-	await _wait(0.12)
-	await _shot("card_spin_flip_2026_12_11.png")
-	await _wait(2.5)
+	await _until(func(): return s.phase == CardSpinScreen.Phase.RESULT, 3.0)
+	await _wait(2.6)
+	await _shot("card_spin_result_buttons%s.png" % SUFFIX)
+	var done := s.done_button.get_global_rect()
+	var again := s.spin_again.get_global_rect()
+	_check("DONE / CLAIM left of SPIN AGAIN", done.end.x <= again.position.x, [done, again])
+	_check("the price hangs under SPIN AGAIN", s.spin_price.get_global_rect().position.y >= again.end.y)
+	# Skip from the wind-up: straight to the result.
+	s._on_spin_again()
+	await _until(func(): return s.phase == CardSpinScreen.Phase.WINDUP, 2.0)
+	await _wait(0.2)
+	s.skip()
+	_check("SKIP from the wind-up shows the result", s.phase == CardSpinScreen.Phase.RESULT)
+	await _wait(1.0)
 	s.close()
 	await _wait(0.5)
 
@@ -148,7 +163,7 @@ func _poor() -> void:
 	s.skip()
 	await _wait(2.2)
 	_check("SPIN AGAIN disabled without the gems", s.spin_again.disabled and s.spin_again.tooltip_text != "")
-	await _shot("card_result_no_gems_2026_12_11.png")
+	await _shot("card_spin_result_no_gems%s.png" % SUFFIX)
 	s.close()
 	await _wait(0.4)
 	GemBank.set_total(99999)

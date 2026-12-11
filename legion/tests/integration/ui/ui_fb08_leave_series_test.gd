@@ -91,6 +91,20 @@ func test_quit_wording_uses_quit() -> void:
 	gs.menu.close_dialog()            # never press: Quit would end the test run
 
 
+func test_quitting_with_nothing_to_forfeit_still_asks() -> void:
+	# Owner, 11 Dec 2026: "you should always ask to quit" (a finished series used to quit at once).
+	var r: Array = await _screen("first_player")
+	var gs: GameScreen = r[0]
+	var host: LocalHost = r[1]
+	host.handle(1, {"t": "forfeit_series"})
+	await await_idle_frame()
+	assert_str(String(gs.view.get("stage", ""))).is_equal(Series.STAGE_OVER)
+	gs.menu.confirm_forfeit(true)
+	assert_object(gs.menu.dialog()).is_not_null()
+	assert_array(_texts(gs.menu.dialog())).is_equal(["Quit", "Cancel"])
+	gs.menu.close_dialog()            # never press: Quit would end the test run
+
+
 func test_save_and_leave_keeps_the_series_resumable_and_unforfeited() -> void:
 	var r: Array = await _screen("rewards")
 	var gs: GameScreen = r[0]

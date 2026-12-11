@@ -158,7 +158,7 @@ func rebuild() -> void:
 	_sig = _sig_for(uid, acts)
 	if acts.is_empty():
 		return
-	var tr := gs.hover.target_rect(it)
+	var tr := gs.hover.shown_rect(it)   # against the card as it shows (lifted, or at rest)
 	var kind: String = it["kind"]
 	var n := acts.size()
 	var hand := kind == "hand"
@@ -175,16 +175,9 @@ func rebuild() -> void:
 	bw = maxf(bw, label_fit_width(labels))
 	w = bw * float(cols) + gap * float(cols - 1)
 	var total := rows * bh + (rows - 1) * gap
-	var x := tr.get_center().x - w / 2.0
-	var top := 0.0
-	if hand:
-		top = tr.position.y - total - 6.0
-	else:
-		top = tr.end.y + 4.0
-		if top + total > gs.size.y - GameScreen.HAND_H + 4.0 and it["own"]:
-			top = tr.position.y - total - 4.0
-	x = clampf(x, 4.0, maxf(4.0, gs.play_area.end.x - w - 4.0))
-	top = maxf(top, GameScreen.TOP_H + 2.0)
+	var place := _place(it, tr, w, total)
+	var x := place.x
+	var top := place.y
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.size = Vector2(w, total)
@@ -224,6 +217,40 @@ func rebuild() -> void:
 			tw.tween_property(bj, "modulate:a", 1.0, UIStyle.dur(0.1)).set_delay(at)
 			tw.tween_property(bj, "position", home, UIStyle.dur(0.14)).set_delay(at).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	box.set_meta("rect_global", Rect2(Vector2(x, top), Vector2(w, total)))
+
+
+## The window-px top-left of a row `w` x `total` px for item `it` showing at global rect `tr`: above a hand card,
+## just below a field card (above it when that would run into my hand), kept on the play field.
+func _place(it: Dictionary, tr: Rect2, w: float, total: float) -> Vector2:
+	var x := tr.get_center().x - w / 2.0
+	var top := 0.0
+	if it["kind"] == "hand":
+		top = tr.position.y - total - 6.0
+	else:
+		top = tr.end.y + 4.0
+		if top + total > gs.size.y - GameScreen.HAND_H + 4.0 and it["own"]:
+			top = tr.position.y - total - 4.0
+	x = clampf(x, 4.0, maxf(4.0, gs.play_area.end.x - w - 4.0))
+	top = maxf(top, GameScreen.TOP_H + 2.0)
+	return Vector2(x, top)
+
+
+## Moves the open row to where its card now shows (a hand re-layout, a card that grows or settles), over `d` s with
+## the card's own ease. Instant with no duration. `rest`: against the resting card.
+func follow(d: float, trans: Tween.TransitionType = Tween.TRANS_CUBIC, ease_type: Tween.EaseType = Tween.EASE_OUT, rest: bool = false) -> void:
+	if stack == null or not is_instance_valid(stack) or _row_uid == -1 or _row_uid != gs.selected_uid:
+		return
+	var it := gs.selection.item_for_uid(_row_uid)
+	if it.is_empty():
+		return
+	var at := _place(it, gs.hover.rest_rect(it) if rest else gs.hover.shown_rect(it), stack.size.x, stack.size.y)
+	stack.set_meta("rect_global", Rect2(at, stack.size))
+	var local := gs.hover_layer.get_global_transform().affine_inverse() * at
+	if d <= 0.0 or not stack.is_inside_tree():
+		stack.position = local
+		return
+	var tw := UIStyle.restart_tween(stack, &"follow_tw")
+	tw.tween_property(stack, "position", local, d).set_trans(trans).set_ease(ease_type)
 
 
 ## H2: the row's entrance: each plate rises RISE_PX into place, STAGGER s after the one before.

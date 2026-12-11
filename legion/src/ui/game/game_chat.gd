@@ -32,7 +32,7 @@ const COUNTER_FROM := 150
 const NEW_SOUND := "chat_pop"
 const PEEK_HOLD := 4.2
 ## Diameter of the round close button (J20).
-const CLOSE_D := 30.0
+const CLOSE_D := 32.0
 
 ## The host screen this component works on.
 var gs: GameScreen
@@ -45,7 +45,7 @@ var peek: ChatPeek
 ## The chat popover.
 var panel: HousePanel
 ## J20: the round close button in the popover's header.
-var close_button: RoundCloseButton
+var close_button: GiltRoundButton
 ## Message history.
 var history: RichTextLabel
 ## The input line.
@@ -58,7 +58,7 @@ var session: NetSession
 var unread: int = 0
 ## J21: sender keys this viewer has muted (key -> true). Local to this screen.
 var muted: Dictionary = {}
-var _send_b: Button
+var _send_b: BaseButton
 var _counter: Label
 var _foot: Control
 var _rendered := 0
@@ -73,7 +73,7 @@ func _init(screen: GameScreen) -> void:
 func build(row: HBoxContainer, before: Control) -> void:
 	# P batch B6 (owner, 18 Nov): an icon button (the speech-bubble ChatGlyph), no "Chat" text, in the
 	# Menu button's style; the tooltip names it.
-	button = FieldButton.tool("message-square")
+	button = FieldButton.round_tool("message-square")   # #24 (owner, 11 Dec 2026): round, as the strip's other tools
 	button.name = "ChatButton"
 	button.custom_minimum_size = GameMenu.MENU_BUTTON
 	button.tooltip_text = "Chat"
@@ -91,7 +91,7 @@ func build(row: HBoxContainer, before: Control) -> void:
 	peek.z_index = UiLayers.TOAST
 	peek.clicked.connect(open_box)
 	gs.add_child(peek)
-	panel = HousePanel.new("Chat", "Players and spectators", Vector2(UIStyle.sp("lg"), UIStyle.sp("lg")), UIStyle.sp("sm"))   # D5: 16 px popover padding
+	panel = HousePanel.new("Chat", "", Vector2(UIStyle.sp("lg"), UIStyle.sp("lg")), UIStyle.sp("sm"))   # D5: 16 px popover padding
 	panel.name = "ChatPanel"
 	panel.visible = false
 	panel.z_index = UiLayers.GAME_MENU
@@ -102,14 +102,17 @@ func build(row: HBoxContainer, before: Control) -> void:
 	close_button = add_close(panel, close_box)
 	# History: an inset well of dark parchment with the house scroll bar.
 	var well := PanelContainer.new()
-	var sb := UIStyle.flat(Color(0.04, 0.03, 0.02, 0.78), Color(UIStyle.BRONZE, 0.55), 1, 8)
+	var sb := StyleBoxFlat.new()   # the Gilt inset: dark fill, soft gold line (owner, 11 Dec 2026)
+	sb.bg_color = Color(0.043, 0.035, 0.031, 0.8)
+	sb.border_color = Gilt.LINE_SOFT
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.anti_aliasing = true
 	sb.content_margin_left = 12
 	sb.content_margin_right = 8
 	sb.content_margin_top = 10
 	sb.content_margin_bottom = 10
-	sb.shadow_color = Color(0, 0, 0, 0.35)
-	sb.shadow_size = 4
-	well.add_theme_stylebox_override("panel", UiSurface.box(sb, UiSurface.LEATHER, 0.22))
+	well.add_theme_stylebox_override("panel", sb)
 	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.body.add_child(well)
 	var stack := Control.new()
@@ -145,33 +148,18 @@ func build(row: HBoxContainer, before: Control) -> void:
 	var row2 := HBoxContainer.new()
 	row2.add_theme_constant_override("separation", 8)
 	panel.body.add_child(row2)
-	input = LineEdit.new()
+	# Owner, 11 Dec 2026: the chat box in the current design (GiltField: dark box, thin gold line that warms on focus).
+	input = GiltField.new("Write a message…", "", 0.0)
 	input.name = "ChatInput"
-	input.placeholder_text = "Write a message…"
 	input.max_length = NetChat.MAX_LEN
 	input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	input.custom_minimum_size = Vector2(0, 36)
 	input.context_menu_enabled = false
-	input.add_theme_font_override("font", UIStyle.font_body())
-	input.add_theme_font_size_override("font_size", 15)
-	input.add_theme_color_override("font_color", UIStyle.TEXT)
-	input.add_theme_color_override("font_placeholder_color", Color(UIStyle.TEXT_DIM, 0.75))
-	input.add_theme_color_override("caret_color", UIStyle.GOLD_HI)
-	input.add_theme_color_override("selection_color", Color(UIStyle.GOLD, 0.35))
-	var n := UIStyle.flat(Color(0.05, 0.04, 0.03, 0.92), Color(UIStyle.BRONZE, 0.8), 1, 7)
-	var f := UIStyle.flat(Color(0.07, 0.055, 0.035, 0.96), UIStyle.GOLD, 2, 7)
-	for s in [n, f]:
-		s.content_margin_left = 10
-		s.content_margin_right = 10
-	f.shadow_color = Color(UIStyle.GOLD, 0.22)
-	f.shadow_size = 6
-	input.add_theme_stylebox_override("normal", n)
-	input.add_theme_stylebox_override("focus", f)
 	input.text_submitted.connect(func(_t): send())
 	input.text_changed.connect(_on_typed)
 	row2.add_child(input)
-	_send_b = UIStyle.primary_button("Send", 14)
-	_send_b.custom_minimum_size = Vector2(72, 36)
+	_send_b = GiltRoundButton.new("send", 40.0, 17.0)   # owner, 11 Dec 2026: a Gilt icon button, not the old gold one
+	_send_b.square = true
+	_send_b.name = "SendButton"
 	_send_b.tooltip_text = "Send"
 	_send_b.pressed.connect(send)
 	row2.add_child(_send_b)
@@ -185,9 +173,10 @@ func build(row: HBoxContainer, before: Control) -> void:
 	_on_typed("")
 
 
-## J20: adds the round close button at the right of `p`'s header strip, calling `on_close`.
-static func add_close(p: HousePanel, on_close: Callable) -> RoundCloseButton:
-	var close := RoundCloseButton.new(CLOSE_D)
+## J20: adds the close button at the right of `p`'s header strip, calling `on_close`: the Gilt round x of every modal
+## (owner, 11 Dec 2026: the chat and lobby close buttons in the current design, not the old glossy gold disc).
+static func add_close(p: HousePanel, on_close: Callable) -> GiltRoundButton:
+	var close := GiltRoundButton.new("x", CLOSE_D, 14.0)
 	close.name = "CloseButton"
 	close.tooltip_text = "Close"
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -315,12 +304,12 @@ func send() -> void:
 		return
 	var text := input.text
 	if NetChat.sanitize(text) == "":
-		input.text = ""
+		(input as GiltField).set_value("")
 		_on_typed("")
 		return
 	var err := session.send_chat(text)
 	if err == "":
-		input.text = ""
+		(input as GiltField).set_value("")
 		_on_typed("")
 	input.grab_focus()
 
@@ -444,8 +433,9 @@ static func time_text(at: int) -> String:
 	return "%02d:%02d" % [int(d["hour"]), int(d["minute"])]
 
 
-## Unread count on the Chat button: a gold medallion that pops in with a ripple ring (J17) and
-## then pulses softly while it shows a number.
+## Unread count on the Chat button: a medallion that pops in with a ripple ring (J17) and then pulses softly while it
+## shows a number. Owner, 11 Dec 2026 (#8, "update the close and chat buttons to the new style"): the Gilt badge (the
+## ready badge's family: a dark disc, a soft gold glow, a thin gold ring, the count in pale gold), not the glossy gold coin.
 class UnreadBadge:
 	extends Control
 	const D := 22.0
@@ -498,23 +488,28 @@ class UnreadBadge:
 		var c := size / 2.0
 		var r := D / 2.0
 		if ripple < 1.0:
-			draw_arc(c, r + 2.0 + ripple * 16.0, 0.0, TAU, 40, Color(UIStyle.GOLD_HI, 0.7 * (1.0 - ripple)), 2.0 * (1.0 - ripple) + 0.5, true)
-		draw_circle(c + Vector2(0, 1.5), r + 0.8, Color(0, 0, 0, 0.5))
-		draw_circle(c, r, UIStyle.GOLD.darkened(0.4))
-		draw_circle(c, r - 1.4, UIStyle.GOLD)
-		draw_circle(c + Vector2(-2, -3), r * 0.45, Color(UIStyle.GOLD_HI, 0.55))
+			draw_arc(c, r + 2.0 + ripple * 16.0, 0.0, TAU, 40, Color(Gilt.GOLD_L, 0.7 * (1.0 - ripple)), 2.0 * (1.0 - ripple) + 0.5, true)
+		draw_circle(c + Vector2(0, 1.5), r + 1.0, Color(0, 0, 0, 0.55))
+		for i in 3:   # the soft gold glow
+			draw_circle(c, r + 3.0 - float(i), Color(Gilt.GOLD, 0.07 + 0.05 * float(i)))
+		draw_circle(c, r, Color(Gilt.BG, 0.97))
+		draw_arc(c, r - 0.6, 0.0, TAU, 40, Gilt.GOLD, 1.2, true)
+		draw_arc(c, r - 3.0, 0.0, TAU, 40, Gilt.LINE_FAINT, 1.0, true)
 		var txt := str(count) if count < 10 else "9+"
-		var f := UIStyle.font_bold()
-		var fs := 13
-		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(f, Vector2(c.x - tw / 2.0, c.y + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIStyle.ON_GOLD)
+		var f := Gilt.body_font(700)   # EB Garamond: a 1 that never reads as Cinzel's I at this size
+		var fs := 14 if count < 10 else 12
+		var ts := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		draw_string(f, Vector2(c.x - ts.x / 2.0, c.y + f.get_ascent(fs) / 2.0 - f.get_descent(fs) / 2.0), txt,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Gilt.GOLD_L)
 
 
-## J17: the new-message preview. A small house speech bubble that pops out under the Chat button
+## J17: the new-message preview. A small speech bubble that pops out under the Chat button
 ## (its tail points at the button): a chat glyph, the sender in their seat colour with a "+n" tag
 ## while several are unread, and the message on one line. It stays PEEK_HOLD seconds (held while
 ## the mouse is on it), then fades and rises away. A click opens the chat. Static (no pop or rise)
-## under reduced motion.
+## under reduced motion. Owner, 11 Dec 2026 (#8): the Gilt plate (the dark modal fill, the thin gold line and inner
+## trim, the Lucide chat icon, Cinzel name, Garamond message), as the chat box and the wait notice; no "New message"
+## tag (the bubble says so by being there).
 class ChatPeek:
 	extends Control
 	signal clicked
@@ -544,8 +539,9 @@ class ChatPeek:
 		row.size = Vector2(PW - 28, PH - 18)
 		row.add_theme_constant_override("separation", 12)
 		add_child(row)
-		var icon := ChatGlyph.new()
+		var icon := Gilt.icon_rect("message-square", 22.0, Gilt.GOLD)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(icon)
 		var col := VBoxContainer.new()
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -556,18 +552,17 @@ class ChatPeek:
 		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top.add_theme_constant_override("separation", 8)
 		col.add_child(top)
-		_name = UIStyle.label("", 16, UIStyle.GOLD_HI)
-		_name.add_theme_font_override("font", UIStyle.font_bold())
+		_name = Gilt.heading("", 15, Gilt.GOLD_L, 1.0, false)
 		_name.clip_text = true
 		_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top.add_child(_name)
-		_more = UIStyle.label("", 11, Color(UIStyle.GOLD, 0.9), false, true)
+		_more = Gilt.eyebrow("", 10, Gilt.MUTED, 2.0)
 		_more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_more.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top.add_child(_more)
-		_text = UIStyle.label("", 15, UIStyle.TEXT)
+		_text = Gilt.body("", 15, Gilt.PARCH)
 		_text.clip_text = true
 		_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -588,7 +583,7 @@ class ChatPeek:
 		key = who
 		_name.text = String(e.get("from", "Player"))
 		_name.add_theme_color_override("font_color", name_col)
-		_more.text = "+%d MORE" % (unread - 1) if unread > 1 else ("SPECTATOR" if String(e.get("role", "")) == "spectator" else "NEW MESSAGE")
+		_more.text = "+%d MORE" % (unread - 1) if unread > 1 else ("SPECTATOR" if String(e.get("role", "")) == "spectator" else "")
 		_text.text = String(e.get("text", ""))
 		var fresh := not visible
 		visible = true
@@ -656,23 +651,28 @@ class ChatPeek:
 		var body := Rect2(Vector2(0, TAIL), Vector2(PW, PH))
 		var sh := StyleBoxFlat.new()
 		sh.bg_color = Color(0, 0, 0, 0)
-		sh.shadow_color = Color(0, 0, 0, 0.55)
-		sh.shadow_size = 10
-		sh.shadow_offset = Vector2(0, 3)
-		sh.set_corner_radius_all(int(RADIUS))
+		sh.shadow_color = Color(0, 0, 0, 0.6)
+		sh.shadow_size = 12
+		sh.shadow_offset = Vector2(0, 4)
+		sh.set_corner_radius_all(3)
 		draw_style_box(sh, body)
-		var sb := UIStyle.flat(Color(0.13, 0.095, 0.05, 0.97), UIStyle.GOLD_HI, 2, int(RADIUS))
-		sb.shadow_color = Color(UIStyle.GOLD, 0.3)
-		sb.shadow_size = 6
+		# The Gilt plate: the modal fill, the gold line, the faint inner trim.
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(Gilt.MODAL_FILL, 0.98)
+		sb.border_color = Color(Gilt.GOLD, 0.6)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(3)
+		sb.anti_aliasing = true
 		draw_style_box(sb, body)
-		# A warm sheen across the top and a gold accent down the left, inside the rim.
-		Ornate.rounded_gradient(self, Rect2(body.position + Vector2(2, 2), Vector2(PW - 4, 16)), RADIUS - 2.0, 0.0,
-			Color(1, 0.9, 0.6, 0.12), Color(1, 0.9, 0.6, 0.0))
-		Ornate.vgradient(self, Rect2(2, TAIL + RADIUS, 3, PH - RADIUS * 2.0), Color(UIStyle.GOLD_HI, 0.95), Color(UIStyle.GOLD.darkened(0.3), 0.8))
-		# The tail, pointing up at the Chat button (drawn over the rim so it joins the bubble).
-		var t := PackedVector2Array([Vector2(_tip_x - TAIL, TAIL + 2.0), Vector2(_tip_x, 0.5), Vector2(_tip_x + TAIL, TAIL + 2.0)])
-		draw_colored_polygon(t, Color(0.13, 0.095, 0.05, 0.97))
-		draw_polyline(t, UIStyle.GOLD_HI, 2.0, true)
+		draw_rect(body.grow(-4.0), Gilt.LINE_FAINT, false, 1.0)
+		# The tail, pointing up at the Chat button (its fill covers the line where it joins the plate).
+		var t := PackedVector2Array([Vector2(_tip_x - TAIL, TAIL + 1.0), Vector2(_tip_x, 0.5), Vector2(_tip_x + TAIL, TAIL + 1.0)])
+		draw_colored_polygon(t, Color(Gilt.MODAL_FILL, 0.98))
+		draw_polyline(PackedVector2Array([t[0], t[1], t[2]]), Color(Gilt.GOLD, 0.6), 1.0, true)
+		# Ornament diamonds at the plate's top corners (the Gilt house plate).
+		for x in [0.0, PW]:
+			var d := Vector2(x, TAIL)
+			draw_colored_polygon(PackedVector2Array([d + Vector2(0, -3.5), d + Vector2(3.5, 0), d + Vector2(0, 3.5), d + Vector2(-3.5, 0)]), Gilt.GOLD)
 
 
 ## A drawn speech bubble with three dots (the chat glyph of the preview and the mute toggle).

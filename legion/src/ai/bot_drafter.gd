@@ -363,7 +363,7 @@ func reward_options(s: Series, deck: Array, ups: Array, opp: Dictionary, left: i
 		if left >= int(costs["duplicate"]):
 			var g := BotDeckScore.score(deck + [int(deck[i])], ups + [have.duplicate()], opp) - base
 			_keep(by_kind, "reward_duplicate", {"cmd": {"t": "reward_duplicate", "deck_index": i}, "cost": int(costs["duplicate"]), "gain": g, "target": i})
-		var avail := CardUpgrades.available(int(deck[i]), have)
+		var avail := CardUpgrades.available(int(deck[i]), have, s.is_campaign())
 		if left >= int(costs["upgrade"]) and not avail.is_empty():
 			var kg := []
 			for key in avail:

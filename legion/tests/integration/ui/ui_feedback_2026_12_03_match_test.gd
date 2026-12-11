@@ -76,6 +76,10 @@ func test_fb11_blocked_turn_strikes_out_battle_and_rims_the_button() -> void:
 	assert_bool(gs.sidebar.phase_btn.visible).is_true()
 	assert_bool(gs.sidebar.blocked_rim.visible).is_true()
 	assert_object(gs.sidebar.phase_btn.find_child("BlockedRim", false, false)).is_same(gs.sidebar.blocked_rim)
+	# Owner, 11 Dec 2026: no red border; the button's own lines and glow turn red.
+	assert_bool(FieldButton.warning(gs.sidebar.phase_btn)).is_true()
+	var hover: FieldButton.LineHover = gs.sidebar.phase_btn.get_node("LineHover")
+	assert_float(float(hover.art.param("warn"))).is_equal(1.0)
 
 
 func test_fb11_normal_turn_has_no_blocked_style() -> void:
@@ -87,6 +91,7 @@ func test_fb11_normal_turn_has_no_blocked_style() -> void:
 	# Assert
 	assert_bool(gs.sidebar.pips.battle_blocked).is_false()
 	assert_bool(gs.sidebar.blocked_rim.visible).is_false()
+	assert_bool(FieldButton.warning(gs.sidebar.phase_btn)).is_false()
 
 
 func test_fb11_first_turn_strikes_out_battle_too() -> void:

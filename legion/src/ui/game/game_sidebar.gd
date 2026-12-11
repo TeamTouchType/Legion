@@ -74,28 +74,19 @@ const TITLE_ROW_SEP := 10
 const EYEBROW_STEPS := [[12, 4.0], [12, 3.0], [11, 3.0], [11, 2.0], [10, 2.0], [10, 1.5], [9, 1.5], [9, 1.0]]
 
 
-## FB-11: the phase button's red rim (drawn over the button, never takes the mouse).
+## FB-11: the phase button's warning while it skips the Battle Phase. Owner, 11 Dec 2026: "This button should not have
+## the red border but instead the top and bottom glow should be red when it's a warning": nothing is drawn over the
+## button any more; while this marker is visible its parent's hairlines and glow show red (FieldButton.set_warning).
 class BlockedRim extends Control:
-	const COL := Color("e8605a")
-	const WIDTH := 3
-	const RADIUS := 6
-
 	func _init() -> void:
 		name = "BlockedRim"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		visible = false
-
-	func _draw() -> void:
-		var sb := StyleBoxFlat.new()
-		sb.draw_center = false
-		sb.set_border_width_all(WIDTH)
-		sb.border_color = COL
-		sb.set_corner_radius_all(RADIUS)
-		sb.anti_aliasing = true
-		sb.shadow_color = Color(COL, 0.35)
-		sb.shadow_size = 4
-		draw_style_box(sb, Rect2(Vector2.ZERO, size))
+		visibility_changed.connect(func():
+			var b := get_parent() as Button
+			if b != null:
+				FieldButton.set_warning(b, visible))
 
 
 func _init(screen: GameScreen) -> void:
@@ -243,7 +234,7 @@ func render_turnbar() -> void:
 	pips.visible = in_game
 	brow.visible = in_game
 	# F7: the details tab needs a game or a draft, the log tab a match; the panel shows while either does.
-	var details_ok := in_game or gs.details.is_drafting()
+	var details_ok := in_game or gs.details.is_drafting() or gs.reviewing()   # group M: the final board is read too
 	var log_ok := not mv.is_empty()
 	tabs.set_available(SideTabs.LOG, log_ok)
 	tabs.set_available(SideTabs.DETAILS, details_ok)

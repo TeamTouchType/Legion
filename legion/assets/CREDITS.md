@@ -13,7 +13,7 @@ in-game list says each once, in short.
 | Status and persistent-effect icons | `assets/icons/status/*.svg`, `assets/icons/effects/*.svg` | [game-icons.net](https://game-icons.net) glyphs (authors below) on Legion's badges (`tools/gen_status_badges.py`) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | UI icons | `assets/icons/gilt/*.svg` | [Lucide](https://lucide.dev) (outlines taken from the owner's design exports; `_check_*`, `_radio_*`, `_knob` are Legion's own) | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) |
 | Surface relief maps | `assets/art/materials/*.png` | [ambientCG](https://ambientcg.com) scans, converted by `tools/godot/bake_ui_materials.gd` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Fonts | `assets/fonts/` | Cinzel, Cormorant Garamond, EB Garamond, Alegreya Sans; Legion Symbols, a subset of Noto Sans Symbols 2 made by `tools/fonts/make_symbols.py` (see the `*-OFL.txt` files) | SIL OFL 1.1 |
+| Fonts | `assets/fonts/` | Cinzel, Cormorant Garamond, EB Garamond, Alegreya Sans, Space Grotesk (the Team Touch Type splash); Legion Symbols, a subset of Noto Sans Symbols 2 made by `tools/fonts/make_symbols.py` (see the `*-OFL.txt` files) | SIL OFL 1.1 |
 | Engine and Steam | the engine and its export templates; `addons/godotsteam/` | Godot Engine; GodotSteam | MIT |
 
 ## Status icons (game-icons.net, CC BY 3.0)

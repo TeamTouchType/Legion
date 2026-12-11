@@ -121,19 +121,17 @@ func run() -> void:
 	var list: CardListScreen = await _screen(CardListScreen.new())
 	var owned_id := int(main[0])
 	list.browser.cell_widget(owned_id).ease_hover(true, CardBrowser.HOVER_K, CardBrowser.HOVER_RISE)
-	list.browser.own_foot(owned_id).set_hover(true)
 	await _wait(0.4)
 	_check("locked card shows its lock", OwnershipUi.shows_locked(list.browser.cell_widget(int(main[1]))))
 	_check("owned card reads ×N", list.browser.pips(int(main[2])).text == "×1", list.browser.pips(int(main[2])).text)
 	var img := await _shot("collection_locked_grid_2026_12_11.png")
 	_zoom(img, Rect2(30, 160, 820, 420), 1.6, "collection_locked_grid_zoom_2026_12_11.png")
-	list.browser.own_foot(owned_id).set_hover(false)
 	list.browser.cell_widget(owned_id).ease_hover(false)
-	# 2. A locked card's details: Buy a copy with its price.
+	# 2. A locked card's details (owner, 11 Dec 2026: no Buy a copy in them any more).
 	var locked_id := int(main[1])
 	var ins := list.inspect_card(locked_id)
 	await _wait(0.8)
-	_check("details offer Buy a copy", ins.buy_button() != null and ins.buy_button().visible)
+	_check("details hold no Buy a copy", ins.find_children("BuyCopy", "", true, false).is_empty())
 	await _shot("collection_locked_details_2026_12_11.png")
 	ins.close()
 	await _wait(0.5)
@@ -143,7 +141,7 @@ func run() -> void:
 	await _shot("collection_locked_buy_mid_2026_12_11.png")
 	await _wait(1.0)
 	_check("bought: unlocked, ×1, gems spent", not OwnershipUi.shows_locked(list.browser.cell_widget(locked_id))
-		and list.browser.pips(locked_id).text == "×1" and GemBank.total() == 2480 - OwnershipUi.price())
+		and list.browser.pips(locked_id).text == "×1" and GemBank.total() == 2480 - CardCollection.buy_price(locked_id, 0))
 	await _shot("collection_locked_buy_after_2026_12_11.png")
 	# 4. Not enough gems: the chips' prices turn ember.
 	GemBank.set_total(90)
@@ -152,7 +150,7 @@ func run() -> void:
 	for id in list.browser._cells:
 		var f := list.browser.own_foot(int(id))
 		if f != null:
-			f.chip.queue_redraw()
+			f.price.queue_redraw()
 	img = await _shot("collection_locked_poor_2026_12_11.png")
 	_zoom(img, Rect2(30, 160, 820, 420), 1.6, "collection_locked_poor_zoom_2026_12_11.png")
 	GemBank.set_total(2480)
@@ -165,7 +163,7 @@ func run() -> void:
 	db.show_preview(two)
 	db.ui_add()
 	await _wait(0.4)
-	_check("2/2 in deck with the chip out", db.cell_count_text(two) == "2/2 in deck" and db.browser.own_foot(two).chip_shown(),
+	_check("2/2 in deck, no price", db.cell_count_text(two) == "2/2 in deck" and not db.browser.own_foot(two).price_shown(),
 		db.cell_count_text(two))
 	img = await _shot("deck_builder_limits_2026_12_11.png")
 	_zoom(img, Rect2(20, 160, 980, 470), 1.4, "deck_builder_limits_zoom_2026_12_11.png")
@@ -232,6 +230,8 @@ func run() -> void:
 	# 10. Profile card icons: three unlocked by mastery tier 2.
 	var icon_ids := _cards(3, false, 30)
 	for id in icon_ids:
+		if CardCollection.owned_count(int(id)) == 0:
+			CardCollection.grant(int(id))   # owner, 11 Dec 2026: only owned cards gain mastery
 		CardCollection.record_plays({int(id): 3})
 	PlayerProfile.save("", PlayerProfile.portrait_icon(int(icon_ids[1])))
 	var menu_bg := ColorRect.new()

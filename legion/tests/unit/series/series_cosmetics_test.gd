@@ -67,16 +67,38 @@ func test_the_tutorial_opponent_has_a_known_fixed_combination() -> void:
 	assert_bool(Customisation.has_card_back(String(t["back"]))).is_true()
 
 
-func test_bot_seat_view_carries_its_decks_combination() -> void:
-	# Arrange: the bot brings Rotmaw's Doom (Structure deck 1).
+func test_bot_seat_view_carries_a_random_pair_from_the_pool() -> void:
+	# Owner, 11 Dec 2026: a bot practice series picks the bot's table and back at random (was its deck's pair).
 	var s := _bot_series(1)
-	var want := DeckCosmetics.for_deck(String(s.deck_names[1]), s.decks[1])
+	var pool: Dictionary = DeckCosmetics.config()["random"]
 	# Act
 	var v := s.view_for(0)
-	# Assert: the bot's seat has its deck's pair; mine is empty (the viewer's own choice).
+	# Assert: the bot's seat has a pair from the pool; mine is empty (the viewer's own choice).
 	assert_array(v["cosmetics"]).has_size(2)
-	assert_dict(v["cosmetics"][1]).is_equal(want)
+	assert_bool(String(v["cosmetics"][1]["table"]) in pool["tables"]).is_true()
+	assert_bool(String(v["cosmetics"][1]["back"]) in pool["backs"]).is_true()
 	assert_dict(v["cosmetics"][0]).is_empty()
+
+
+func test_the_bots_random_pair_is_kept_for_the_whole_series() -> void:
+	var s := _bot_series(1)
+	var first := s.seat_cosmetics(1)
+	# Act: ask again, as every game and view of the series does.
+	for i in 5:
+		assert_dict(s.seat_cosmetics(1)).is_equal(first)
+	# Assert: it is stored in the series' config, so a saved series keeps it.
+	assert_dict(s.cfg["cosmetics"][1]).is_equal(first)
+
+
+func test_different_series_can_pick_different_pairs() -> void:
+	var seen := {}
+	for seed in 12:
+		var s := Series.new()
+		s.setup({"seed": 100 + seed, "best_of": 1, "deck_mode": "starter", "names": ["Ana", "Bot"], "mode": "bot"})
+		s.submit(0, {"t": "pick_starter", "index": 0})
+		s.submit(1, {"t": "pick_starter", "index": 1})
+		seen[JSON.stringify(s.seat_cosmetics(1))] = true
+	assert_int(seen.size()).is_greater(1)
 
 
 func test_campaign_enemy_seat_plays_the_enemy_decks_combination() -> void:

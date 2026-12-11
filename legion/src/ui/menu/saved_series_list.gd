@@ -3,10 +3,12 @@ extends RefCounted
 ## The rows of the Saved games list (owner, 10 Dec 2026 (b), #53; was the saved series list, P-02), the most recently
 ## played first, in the Gilt row style. A series (between games): the two sides, how it was played (unless the names
 ## already say it: "vs Bot"), its length and the next game, when it was saved ("9 Dec · 08:05"), the score in Cinzel
-## (numbers only), a Resume button (reopens it the same way; a multiplayer series reopens its lobby) and a Delete
-## (trash). A campaign run: the route's name, its floor, HP and gold as icons and figures (as on the Campaign page),
-## when it was saved, Resume and Delete (it asks "Abandon campaign?" first). Owner, 9 Dec 2026, batch 4 (design review
-## N2): no win pips beside the score, no "Against the bot" under "Player vs Bot", and a readable date.
+## (numbers only), a Resume button (reopens it the same way; a multiplayer series reopens its lobby) and Abandon
+## (asks "Abandon series?" first). A campaign run: the route's name, its floor, HP and gold as icons and figures (as on
+## the Campaign page), when it was saved, Resume and Abandon (it asks "Abandon campaign?" first). Owner, 9 Dec 2026,
+## batch 4 (design review N2): no win pips beside the score, no "Against the bot" under "Player vs Bot", and a readable
+## date. Owner, 11 Dec 2026, #15: the drop button says Abandon, never Delete (its tooltip; the in-game menu's Abandon
+## flag in place of the trash can), and so does its question.
 
 ## At most one game of each kind (SavedGames).
 const MAX_SHOWN := 3
@@ -16,6 +18,9 @@ const CAMPAIGN_MODE := "campaign"
 const DEFAULT_MODE := "bot"
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const ROW_H := 92.0
+## The row's abandon button (#15): its icon (the in-game menu's Abandon campaign flag) and tooltip.
+const ABANDON_ICON := "flag"
+const ABANDON_TIP := "Abandon"
 
 
 ## Adds one row per game in `saves` (SavedGames.entries() or SeriesStore.list(); at most MAX_SHOWN) to `box`, or a
@@ -102,10 +107,10 @@ static func _row(sv: Dictionary, on_resume: Callable, on_delete: Callable) -> Co
 	# #53: a multiplayer series reopens its lobby, which shows by itself when Steam is off (no longer disabled here).
 	res.pressed.connect(func(): on_resume.call(id, mode))
 	row.add_child(res)
-	var del := GiltButton.new("", "danger", "trash-2")
-	del.name = "Delete"
+	var del := GiltButton.new("", "danger", ABANDON_ICON)
+	del.name = "Abandon"
 	del.pad_x = 12.0
-	del.tooltip_text = "Delete"
+	del.tooltip_text = ABANDON_TIP
 	del.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	del.pressed.connect(func(): SavedSeriesList._delete(on_delete, id, mode))
 	row.add_child(del)
@@ -156,10 +161,10 @@ static func _campaign_row(run: Dictionary, on_resume: Callable, on_delete: Calla
 	res.set_meta(Sfx.FAMILY_META, "primary")
 	res.pressed.connect(func(): on_resume.call("", CAMPAIGN_MODE))
 	row.add_child(res)
-	var del := GiltButton.new("", "danger", "trash-2")
-	del.name = "Delete"
+	var del := GiltButton.new("", "danger", ABANDON_ICON)
+	del.name = "Abandon"
 	del.pad_x = 12.0
-	del.tooltip_text = "Delete"
+	del.tooltip_text = ABANDON_TIP
 	del.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	del.pressed.connect(func(): SavedSeriesList._delete(on_delete, "", CAMPAIGN_MODE))
 	row.add_child(del)

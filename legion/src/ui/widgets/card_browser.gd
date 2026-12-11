@@ -8,9 +8,10 @@ extends VBoxContainer
 ## `set_marked(id, on)`.
 ##
 ## Input (no drag and drop): hover lifts a card, flips it to its rules back and emits `card_hovered`;
-## left-click selects it and emits `card_clicked` (with `click_selects` off it does nothing: the
-## Collection, owner Q4); right-click asks for inspection (`card_inspected`). With no text field focused,
-## the arrow keys move the selection through the visible cards and Enter emits `card_activated`.
+## left-click selects it and emits `card_clicked` (with `click_selects` off it selects nothing and only emits
+## `card_clicked`: the Collection, where a click buys a locked card or customises an owned one, owner 11 Dec 2026);
+## right-click asks for inspection (`card_inspected`). With no text field focused, the arrow keys move the selection
+## through the visible cards, Enter emits `card_activated` and I emits `card_inspected` (keyboard inspect).
 ## The selection glow is drawn only where a card is picked (the Add a card reward): the collection grids
 ## (`pips_mode` set) show none (D5 / D7); there the arrow keys' card wears the hover look instead.
 ##
@@ -30,7 +31,8 @@ signal card_selected(id: int)
 signal card_inspected(id: int)
 ## Enter on the selected card.
 signal card_activated(id: int)
-## Left mouse click on a card, emitted after `card_selected` (the deck builder adds a copy).
+## Left mouse click on a card, emitted after `card_selected` (the deck builder adds a copy; with click_selects off,
+## emitted alone: the Collection buys or customises).
 signal card_clicked(id: int)
 ## The pointer entered a card (no click). Nothing is emitted when it leaves.
 signal card_hovered(id: int)
@@ -38,8 +40,6 @@ signal card_hovered(id: int)
 signal filters_changed
 ## The page shown changed (paged grids).
 signal page_changed(page: int)
-## The buy chip under card `id` was pressed (owner, 10 Dec 2026, evening: copies are bought from the lists).
-signal buy_requested(id: int)
 ## The player's collection changed (a copy bought or won anywhere): the owner refreshes its cells' counts. The
 ## Collection's own grid ("owned" pips) refreshes itself.
 signal ownership_changed
@@ -134,9 +134,10 @@ var pool: Array = []
 ## its footer reads "Transformed" by the Transform blossom. Set before build().
 var include_transform_only: bool = false
 ## "owned" (the Collection: owned pips) or "deck" (the deck builder: copies in the deck) puts a CardOwnFoot
-## line in every cell's footer (needs footer_h): the CardPips label and the buy chip; "" leaves the footers to the
-## owner. Owner, 10 Dec 2026 (evening): in these grids a card with no copy owned is locked (OwnershipUi: dimmed,
-## the lock badge; still inspectable) and the chip buys a copy (`buy_requested`). Set before build().
+## line in every cell's footer (needs footer_h): the CardPips label, or a locked card's gem price; "" leaves the
+## footers to the owner. Owner, 10 Dec 2026 (evening): in these grids a card with no copy owned is locked
+## (OwnershipUi: dimmed, the lock badge; still inspectable); owner, 11 Dec 2026: a click on it buys it
+## (the owner screen buys a locked card on `card_clicked`). Set before build().
 var pips_mode: String = ""
 ## Rows per page; 0 scrolls the whole grid instead (set before build()).
 var paged_rows: int = 0
@@ -156,7 +157,8 @@ const SELECTION_OFF := 2
 ## Set before build().
 var hide_basics: bool = false
 const BASIC_CATEGORY := "basic_unit"
-## Off: a left click does nothing at all (the Collection, owner Q4: hover flips, right-click inspects).
+## Off: a left click selects nothing (no glow, no select sound, no pulse) and only emits `card_clicked` (the
+## Collection: owner, 11 Dec 2026, a locked card is bought in one click, an owned one opens its Customise Card screen).
 var click_selects: bool = true
 ## Columns the cells grow to fill (0: fixed CARD_W cards, as many columns as fit). A paged grid without
 ## one takes PAGE_COLS. Set before build().
@@ -235,6 +237,22 @@ func _ready() -> void:
 		build()
 	if pips_mode != "":
 		CardCollection.events().changed.connect(_on_collection_changed)
+	_gem_rev = GemBank.revision
+	set_process(pips_mode != "")
+
+
+## The purse the locked cards' prices were last drawn against (they turn ember red when it falls short).
+var _gem_rev := -1
+
+
+func _process(_dt: float) -> void:
+	if GemBank.revision == _gem_rev:
+		return
+	_gem_rev = GemBank.revision
+	for id in _cells:
+		var own: CardOwnFoot = _cells[id].get("own")
+		if own != null and own.price_shown():
+			own.price.sync_afford()
 
 
 func _exit_tree() -> void:
@@ -688,14 +706,14 @@ func sync_owned(id: int, animate: bool = false) -> void:
 	var w := cell_widget(id)
 	if is_transform_only(id):
 		foot.pips.set_form()
-		foot.set_state(false, false, false)
+		foot.set_state(false, false)
 		return
 	var free := CardCollection.is_free(id)
 	if free:
 		foot.pips.set_free()
 	else:
 		foot.pips.set_owned(CardCollection.owned_count(id))
-	foot.set_state(OwnershipUi.is_locked(id), false, not free and CardDB.is_collectible(id))
+	foot.set_state(OwnershipUi.is_locked(id), not free and CardDB.is_collectible(id), id)
 	OwnershipUi.set_locked(w, OwnershipUi.is_locked(id), animate)
 
 
@@ -1218,8 +1236,6 @@ func _make_cell(d: Dictionary) -> Control:
 	c.add_child(glow)
 	var w := CardWidget.new().setup(MatchView.summary_view(sm), "mini")
 	w.flip_on_hover = true
-	if not click_selects:
-		w.mouse_default_cursor_shape = Control.CURSOR_ARROW   # a left click does nothing here
 	w.pressed.connect(func(_w): _on_click(id))
 	w.right_pressed.connect(func(_w): card_inspected.emit(id))
 	w.mouse_entered.connect(func():
@@ -1247,25 +1263,21 @@ func _make_cell(d: Dictionary) -> Control:
 		if pips_mode != "":
 			own = CardOwnFoot.new()
 			own.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			own.buy_pressed.connect(func(): buy_requested.emit(id))
 			foot.add_child(own)
 			pp = own.pips
-			# The chip eases in while the pointer is anywhere on the cell (the card, the gap, the line itself).
-			c.mouse_entered.connect(func(): own.set_hover(true))
-			c.mouse_exited.connect(func(): own.set_hover(false))
 			var free := CardCollection.is_free(id)
 			if is_transform_only(id):
 				pp.set_form()
-				own.set_state(false, false, false)
+				own.set_state(false, false)
 			elif pips_mode == "deck":
 				pp.set_in_deck(0, CardCollection.owned_count(id), free)
-				own.set_state(OwnershipUi.is_locked(id), false, not free and CardDB.is_collectible(id))
+				own.set_state(OwnershipUi.is_locked(id), not free and CardDB.is_collectible(id), id)
 			elif free:
 				pp.set_free()
-				own.set_state(false, false, false)
+				own.set_state(false, false)
 			else:
 				pp.set_owned(CardCollection.owned_count(id))
-				own.set_state(OwnershipUi.is_locked(id), false, CardDB.is_collectible(id))
+				own.set_state(OwnershipUi.is_locked(id), CardDB.is_collectible(id), id)
 			if OwnershipUi.is_locked(id):
 				OwnershipUi.set_locked(w, true)
 	c.set_card_size(Vector2(CARD_W, CARD_H) if fit_columns <= 0 else grid.card_size())
@@ -1274,7 +1286,10 @@ func _make_cell(d: Dictionary) -> Control:
 
 
 func _on_click(id: int) -> void:
+	if DevCardReset.try_click(id, self):
+		return   # owner, 11 Dec 2026: dev build, backtick held: the card was reset; no buy, customise, add or select
 	if not click_selects:
+		card_clicked.emit(id)   # the owner acts (the Collection: buy or customise); nothing is selected
 		return
 	if id != selected_id and click_sound:
 		Sfx.play("select", -4.0, 0.03)
@@ -1327,6 +1342,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_ENTER, KEY_KP_ENTER:
 			if selected_id >= 0 and not ke.echo:
 				card_activated.emit(selected_id)
+				get_viewport().set_input_as_handled()
+			return
+		KEY_I:
+			# Keyboard inspect (the right-click's Card Details) for the arrow keys' card.
+			if selected_id >= 0 and not ke.echo and not ke.is_command_or_control_pressed():
+				card_inspected.emit(selected_id)
 				get_viewport().set_input_as_handled()
 			return
 		_:

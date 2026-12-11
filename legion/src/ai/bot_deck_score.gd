@@ -65,6 +65,12 @@ static var UPG_INNATE := 0.35
 static var UPG_ECONOMY := 8.0
 static var UPG_VITALITY := 4.0
 static var UPG_EMPOWER := 10.0
+## The owner's CSV upgrades (11 Dec 2026), each per play of its card (a game's worth when it fires once): a card from
+## Draw (Tag Team) and a draw-2-discard-1 (Supplies) are card advantage, Replay doubles an effect, Magic Shield and
+## Dead Mans Switch trade a Unit's life, Cursed Idol 6 Poison when Tributed, Elemental a Fusion route; Dimension
+## Traveller keeps a card in the deck; Gold Stash is campaign Gold (no worth in a duel).
+static var UPG_PER_PLAY := {"tag_team": 7.0, "supplies": 5.0, "replay": 7.0, "magic_shield": 6.0, "dead_mans_switch": 5.0,
+	"cursed_idol": 3.0, "elemental": 2.0, "dimension_traveller": 1.5, "gold_stash": 0.5}
 
 ## Value-if-played assumed for a future draft pick of a category (BotDrafter fills the unknown picks).
 const FILLER_UNIT := {"value": 24.0, "cost": 1, "ap_gain": 0, "unit": true}
@@ -210,7 +216,10 @@ static func upgrade_value(id: int, key: String, ev: Dictionary, mean_v: float) -
 			return UPG_VITALITY * rate
 		"empower":
 			return UPG_EMPOWER * rate * (1.2 if p["unit"] else 1.0)
-	return 0.0
+		"elemental":
+			# Only a Unit that can be a material: worth more in a deck with Fusion routes (BotSynergy enablers).
+			return float(UPG_PER_PLAY["elemental"]) * rate * (1.0 + float(ev.get("extra", 0.0)) / 40.0) if p["unit"] else 0.0
+	return float(UPG_PER_PLAY.get(key, 0.0)) * rate
 
 
 ## Chance the route of Extra Deck card profile `p` is open in a game with Main Deck profiles `main`.

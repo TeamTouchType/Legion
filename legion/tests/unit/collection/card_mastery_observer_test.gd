@@ -17,6 +17,9 @@ func before_test() -> void:
 	_stats_path = PlayerStats.PATH
 	PlayerStats.PATH = STATS
 	_wipe()
+	# Owner, 11 Dec 2026: only cards the player owns gain mastery (card_mastery_ownership_2026_12_11b_test.gd).
+	for id in [BASIC, UNIT, FUSION]:
+		CardCollection.grant(id)
 
 
 func after_test() -> void:

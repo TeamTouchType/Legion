@@ -33,7 +33,7 @@ var panel: HousePanel
 ## Final review: the full-window catcher under the open Lobby list (a press on it closes the list).
 var outside_catcher: Control
 ## J20 / J22: the list's round close button.
-var close_button: RoundCloseButton
+var close_button: GiltRoundButton
 var _list: VBoxContainer
 var _badge_eye: EyeGlyph
 var _badge_label: Label
@@ -263,35 +263,17 @@ func _on_outside_input(ev: InputEvent) -> void:
 func _render_list() -> void:
 	GameUi.clear(_list)
 	var list := watchers()
-	var spec := gs.is_spectator()
-	panel.set_tag("%d watching" % list.size() if not list.is_empty() else "")
-	# L26 (owner, 5 Nov): the series results in full at the top of the list (more than one game).
-	if SeriesResults.shows_for(gs.view):
-		_list.add_child(_section("Series", "Best of %d" % int(gs.view.get("best_of", 3))))
-		var sr := SeriesResults.new().setup(SeriesResults.model(gs.view, gs.me()))
-		sr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		_list.add_child(sr)
-		_list.add_child(_gap(6))
+	# Owner, 11 Dec 2026: "This lobby menu is too busy and has some of our old design system, we can just remove the
+	# whole series section and update the chat and close buttons". No series card, no "n watching" tag (the Spectators
+	# count says it), and no explanatory lines: the buttons' tooltips explain Mute and the eye (show, don't tell).
+	panel.set_tag("")
 	_list.add_child(_section("Players", "2"))
 	for p in players():
 		_list.add_child(_player_row(p))
-	_list.add_child(_gap(6))
+	_list.add_child(_gap(10))
 	_list.add_child(_section("Spectators", str(list.size())))
-	if list.is_empty():
-		var l := UIStyle.label("No one is watching this game.", 15, UIStyle.TEXT_DIM, true)
-		l.add_theme_font_override("font", UIStyle.font_italic())
-		l.custom_minimum_size.x = LIST_W - 50.0
-		_list.add_child(l)
-	elif not spec:
-		var intro := UIStyle.label("Spectators see neither player's hand or face-down cards unless you let them see yours.", 13, UIStyle.TEXT_DIM, true)
-		intro.custom_minimum_size.x = LIST_W - 50.0
-		_list.add_child(intro)
 	for s in list:
 		_list.add_child(_row(s))
-	var foot := UIStyle.label("Mute hides someone's chat and alerts on this screen only.", 12, Color(UIStyle.TEXT_DIM, 0.85), true)
-	foot.custom_minimum_size.x = LIST_W - 50.0
-	_list.add_child(_gap(2))
-	_list.add_child(foot)
 	panel.reset_size()
 	panel.size = Vector2(LIST_W, 0)
 
@@ -303,32 +285,30 @@ func _gap(px: float) -> Control:
 	return c
 
 
-## A section heading: small gold caps with a count, over a fading rule.
+## A section heading in the Gilt look (GiltSection: spaced gold caps, a fading line) with its count.
 func _section(title: String, count: String) -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	v.add_child(h)
-	var t := UIStyle.label(title.to_upper(), 13, UIStyle.GOLD_HI, false, true)
-	t.name = "Section_" + title
-	h.add_child(t)
-	var c := UIStyle.label(count, 12, Color(UIStyle.GOLD, 0.75), false, true)
+	var sec := GiltSection.new(title, 12)
+	sec.title.name = "Section_" + title
+	var c := Gilt.eyebrow(count, 12, Gilt.MUTED, 2.0)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(c)
-	v.add_child(Ornate.Rule.new(Color(UIStyle.GOLD, 0.45), false, 6.0))
-	return v
+	sec.add_child(c)
+	sec.move_child(c, 1)
+	return sec
 
 
-## Row frame: dark plate (warm gold while `lit`), dimmed while `muted`.
+## Row frame: the Gilt plate (dark fill, soft gold line; a warm gold wash while `lit`), dimmed while `muted`.
 func _plate(lit: bool, muted: bool) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := UIStyle.flat(Color(0.2, 0.15, 0.06, 0.9) if lit else Color(0.1, 0.075, 0.04, 0.85),
-		Color(UIStyle.GOLD, 0.7) if lit else Color(UIStyle.BRONZE, 0.55), 1, 8)
-	UIStyle.pad(sb, "md")   # D5: list-row padding, 12 px on every side
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.831, 0.686, 0.416, 0.1) if lit else Color(0.051, 0.043, 0.039, 0.6)
+	sb.border_color = Color(Gilt.GOLD, 0.55) if lit else Gilt.LINE_SOFT
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.anti_aliasing = true
+	sb.content_margin_left = 12
+	sb.content_margin_right = 8
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 7
 	p.add_theme_stylebox_override("panel", sb)
 	if muted:
 		p.modulate = Color(1, 1, 1, 0.72)
@@ -338,20 +318,24 @@ func _plate(lit: bool, muted: bool) -> PanelContainer:
 ## Name and note column of a row; the name in `col` with a seat-colour pip.
 func _name_col(nm_text: String, note: String, col: Color, note_col: Color, pip: Color) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
+	v.add_theme_constant_override("separation", 1)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 7)
+	top.add_theme_constant_override("separation", 8)
 	v.add_child(top)
 	var dot := SeatPip.new(pip)
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(dot)
-	var nm := UIStyle.label(nm_text, 16, col, false, true)
+	var nm := Gilt.heading(nm_text, 15, col, 1.5, false)
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(nm)
-	v.add_child(UIStyle.label(note, 12, note_col))
+	if note != "":
+		var n := Gilt.body(note, 13, note_col)
+		n.add_theme_font_override("font", Gilt.font("bi", 400))
+		v.add_child(n)
 	return v
 
 
@@ -376,8 +360,8 @@ func _player_row(p: Dictionary) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	plate.add_child(h)
-	h.add_child(_name_col(String(p["name"]), note, UIStyle.GOLD_HI if me else UIStyle.TEXT,
-		GameChat.NOTICE_COLOR if muted else UIStyle.TEXT_DIM, GameChat.SEAT_COLORS[seat]))
+	h.add_child(_name_col(String(p["name"]), note, Gilt.GOLD_L if me else Gilt.IVORY,
+		GameChat.NOTICE_COLOR if muted else Gilt.MUTED, GameChat.SEAT_COLORS[seat]))
 	if not me:
 		h.add_child(_mute_toggle(key, String(p["name"])))
 	return plate
@@ -390,14 +374,14 @@ func _row(s: Dictionary) -> Control:
 	var me := gs.is_spectator() and id == int(gs.view.get("net", {}).get("spec_id", -1))
 	var allowed: bool = s.get("allowed", false)
 	var muted := gs.chat.is_muted(key)
-	var note := "You" if me else ("Muted · chat hidden" if muted else ("Can see your cards" if allowed else ("Default view: no hidden cards" if not gs.is_spectator() else "Spectator")))
+	var note := "You" if me else ("Muted · chat hidden" if muted else ("Can see your cards" if allowed else ""))
 	var p := _plate(allowed or me, muted)
 	p.name = "Spectator_%d" % id
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	p.add_child(h)
-	var note_col: Color = GameChat.NOTICE_COLOR if muted else (GameChat.SPECTATOR_COLOR if allowed else UIStyle.TEXT_DIM)
-	h.add_child(_name_col(String(s["name"]), note, UIStyle.GOLD_HI if allowed or me else UIStyle.TEXT, note_col, GameChat.SPECTATOR_COLOR))
+	var note_col: Color = GameChat.NOTICE_COLOR if muted else (GameChat.SPECTATOR_COLOR if allowed else Gilt.MUTED)
+	h.add_child(_name_col(String(s["name"]), note, Gilt.GOLD_L if allowed or me else Gilt.IVORY, note_col, GameChat.SPECTATOR_COLOR))
 	if not me:
 		h.add_child(_mute_toggle(key, String(s["name"])))
 	if not gs.is_spectator():
@@ -411,7 +395,7 @@ func _row(s: Dictionary) -> Control:
 
 
 ## J21: the Mute toggle of `key` (a speech bubble; struck through in red while muted).
-func _mute_toggle(key: String, who: String) -> Button:
+func _mute_toggle(key: String, who: String) -> BaseButton:
 	var on := gs.chat.is_muted(key)
 	var b := mute_toggle(on, who)
 	b.name = "Mute_" + key
@@ -421,59 +405,21 @@ func _mute_toggle(key: String, who: String) -> Button:
 	return b
 
 
-## J21: a mute toggle button for `who`: a gold speech bubble (chat shown) or a dim one struck in
-## red (muted), with its tooltip.
-static func mute_toggle(on: bool, who: String) -> Button:
-	var b := JuicyButton.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(46, 40)
+## J21: a mute toggle button for `who`, a Gilt square icon button (owner, 11 Dec 2026: the lobby's chat buttons in the
+## current design): the speech bubble in parchment while their chat shows, dim and struck through in ember while muted.
+static func mute_toggle(on: bool, who: String) -> BaseButton:
+	var b := LobbyToggle.new("message-square")
 	b.tooltip_text = ("Unmute %s: show their chat again" if on else "Mute %s: hide their chat messages and alerts") % who
-	var n := UIStyle.flat(Color(0.14, 0.05, 0.035, 0.95) if on else Color(0.06, 0.045, 0.025, 0.95),
-		Color("c4513f") if on else Color(UIStyle.BRONZE, 0.9), 2 if on else 1, 8)
-	var hv := UIStyle.flat(Color(0.16, 0.12, 0.06, 0.98), UIStyle.GOLD_HI, 1, 8)
-	hv.shadow_color = Color(UIStyle.GOLD_HI, 0.35)
-	hv.shadow_size = 7
-	for s in [n, hv]:
-		s.content_margin_left = 6
-		s.content_margin_right = 6
-	b.add_theme_stylebox_override("normal", n)
-	b.add_theme_stylebox_override("hover", hv)
-	b.add_theme_stylebox_override("pressed", hv)
-	var g := GameChat.ChatGlyph.new(24.0)
-	g.name = "Glyph"
-	g.col = UIStyle.MUTED if on else UIStyle.GOLD
-	g.struck = on
-	b.add_child(g)
-	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.struck = on
 	b.set_meta("muted", on)
 	return b
 
 
-## The eye toggle button: closed eye with ALLOW_TIP, or an open, glowing eye with STOP_TIP.
-static func eye_toggle(allowed: bool) -> Button:
-	var b := JuicyButton.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(52, 40)
+## The eye toggle button, a Gilt square icon button: a dim closed eye with ALLOW_TIP, or a lit open eye with STOP_TIP.
+static func eye_toggle(allowed: bool) -> BaseButton:
+	var b := LobbyToggle.new("eye" if allowed else "eye-off")
 	b.tooltip_text = STOP_TIP if allowed else ALLOW_TIP
-	var n := UIStyle.flat(Color(0.06, 0.045, 0.025, 0.95) if not allowed else Color(0.3, 0.22, 0.08, 0.95),
-		Color(UIStyle.BRONZE, 0.9) if not allowed else UIStyle.GOLD_HI, 1, 8)
-	var hv := UIStyle.flat(Color(0.16, 0.12, 0.06, 0.98), UIStyle.GOLD_HI, 1, 8)
-	hv.shadow_color = Color(UIStyle.GOLD_HI, 0.35)
-	hv.shadow_size = 7
-	if allowed:
-		n.shadow_color = Color(UIStyle.GOLD_HI, 0.3)
-		n.shadow_size = 6
-	for s in [n, hv]:
-		s.content_margin_left = 6
-		s.content_margin_right = 6
-	b.add_theme_stylebox_override("normal", n)
-	b.add_theme_stylebox_override("hover", hv)
-	b.add_theme_stylebox_override("pressed", hv)
-	var eye := EyeGlyph.new(allowed, UIStyle.GOLD if allowed else UIStyle.MUTED, 22.0)
-	eye.name = "Eye"
-	eye.glow = 1.0 if allowed else 0.0
-	b.add_child(eye)
-	eye.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # the glyph draws centred in its rect
+	b.lit = allowed
 	b.set_meta("allowed", allowed)
 	return b
 
@@ -572,3 +518,31 @@ class CountChip:
 		var f := UIStyle.font_bold()
 		var txt := str(count) if count < 10 else "9+"
 		draw_string(f, Vector2(23, 15), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIStyle.GOLD_HI)
+
+
+## A lobby row's toggle (Mute, the eye): GiltRoundButton's square look, plus a warm gold `lit` state (the eye while
+## that spectator sees your cards) and an ember slash across the icon while `struck` (muted).
+class LobbyToggle extends GiltRoundButton:
+	const PX := 34.0
+	const ICON_PX := 17.0
+	const EMBER := Color("c4513f")
+	var lit := false
+	var struck := false
+
+	func _init(p_icon: String) -> void:
+		super(p_icon, PX, ICON_PX)
+		square = true
+		name = "Toggle"
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var edge := Color(Gilt.GOLD_HI, 0.85) if _hover or lit else Gilt.LINE
+		var fill := Color(0.18, 0.13, 0.06, 0.9) if lit else Color(0.051, 0.043, 0.039, 0.8)
+		GiltDraw.box(self, r, fill, edge, 3.0)
+		var ic := Gilt.icon(icon_name)
+		var col: Color = Gilt.GOLD_L if _hover or lit else (Gilt.DIM if struck else icon_color)
+		var ir := Rect2(r.get_center() - Vector2(icon_px, icon_px) / 2.0, Vector2(icon_px, icon_px))
+		if ic != null:
+			draw_texture_rect(ic, ir, false, col)
+		if struck:
+			draw_line(ir.position + Vector2(0, ir.size.y), ir.position + Vector2(ir.size.x, 0), EMBER, 2.0, true)

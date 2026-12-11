@@ -169,7 +169,8 @@ func play(winner_name: String, other_name: String, me_first: bool, seat: int = 0
 		tw.parallel().tween_method(func(t: float): lift = sin(t * PI) * 70.0, 0.0, 1.0, SPIN_TIME * 0.8).set_trans(Tween.TRANS_SINE)
 		tw.tween_callback(func():
 			spin_v = 0.0
-			Sfx.play("impact", -8.0, 0.0)   # b #8: game_start now plays before the flip, not as it lands
+			# Owner, 11 Dec 2026: a short coin ding as it lands (was the "impact" smash; "needs to be more like a ding").
+			Sfx.play("coin_land", 0.0, 0.0)   # b #8: game_start plays before the flip, not as it lands
 			_land_title())
 		# Landing: a small bounce, a ring of light and the result plate.
 		tw.tween_method(func(t: float): lift = sin(t * PI) * 12.0, 0.0, 1.0, 0.16)

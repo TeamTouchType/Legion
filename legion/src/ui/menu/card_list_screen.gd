@@ -8,15 +8,21 @@ extends Control
 ## Browsing only: nothing here edits a deck.
 ##
 ## Owner, 10 Dec 2026 (evening; design/card-collection.md): cards are owned copy by copy. A card with no copy owned is
-## locked (dimmed, the lock badge; Basic Units are free and never lock) and still opens its details; an owned card's
-## line reads "×N". Each card's buy chip (the gem price; on an owned card it eases in on hover) buys a copy at once
-## (buy_card: the gems fly from the top bar's count, which rolls down, and the lock lifts); the Card Details hold
-## "Buy a copy" too. The count at the foot follows the collection.
+## locked (dimmed, the lock badge, its gem price under it as plain text) and still opens its details; an owned card's
+## line reads "×N". The count at the foot follows the collection.
 ##
-## Hovering a card flips it to its rules; a left click does nothing (owner Q4); right-click (or the arrow
-## keys and Enter) opens the Card Details modal, which holds the transformation line and Customise (the card's
-## Customise Card screen over the list, customise_card; owner, 10 Dec 2026, evening). The list also holds
-## the transformation-only forms (playtest 2 Dec 2026), looking like every other card (D3).
+## Owner, 11 Dec 2026: "clicking on a locked card should bring up a modal confirming that you want to "buy this card"
+## with the gem price ... clicking on a card you own should open the customisation screen directly ... Buy a copy and
+## customisation buttons should not be in the right click inspect modal at all. Do not allow buying additional copies
+## from the main card list." (Basic Units are no longer free: they lock like every other card.) Later the same day:
+## "we don't need the confirmation dialog for unlocking a card, just unlock it with one click". So a left click (or
+## the arrow keys and Enter) on a locked card buys its first copy at once (buy_card: the card_buy sound, the gems fly
+## from the top bar's count, which rolls down, and the lock lifts; short of gems: the deny sound, the card and the gem
+## count shake, its price already reads ember), on an owned card the card's Customise Card screen over
+## the list (customise_card), and on a transformation-only form nothing. Extra copies are bought only in the
+## Customise Card screen. Hovering a card flips it to its rules; right-click (or I) opens the Card Details modal (the
+## card, its rules, the transformation line; no buying, no Customise). The list also holds the transformation-only
+## forms (playtest 2 Dec 2026), looking like every other card (D3).
 ## Esc closes an open details modal or the Filters popup first (each handles the key itself), otherwise it
 ## is the Back crumb. Emits `closed` once on Back, `decks_requested` for the DECKS tab. A hovered card of the
 ## top row lifts into the room the browser keeps over its grid (CardBrowser.HOVER_ROOM): nothing is clipped.
@@ -41,7 +47,7 @@ var collected_label: Label
 
 var _summaries: Dictionary = {}
 var _leaving := false
-## The Customise Card screen open over the list (null when none): CustomiseCardScreen, from the details' Customise.
+## The Customise Card screen open over the list (null when none): CustomiseCardScreen, from a click on an owned card.
 var customise: CustomiseCardScreen
 
 
@@ -72,11 +78,15 @@ func _ready() -> void:
 	browser.default_sort = "index"   # owner, 24 Nov: the sheet's index orders the lists
 	browser.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	browser.card_inspected.connect(func(id): inspect_card(id))
-	browser.card_activated.connect(func(id): inspect_card(id))
-	browser.buy_requested.connect(func(id): buy_card(id))
+	browser.card_activated.connect(func(id): click_card(id))
+	browser.card_clicked.connect(func(id): click_card(id))
 	browser.ownership_changed.connect(func(): collected_label.text = collected_text())
 	body.add_child(browser)
 	browser.build()
+	# A click on a transformation-only form does nothing: it keeps the plain pointer.
+	for id in browser._cells:
+		if CardBrowser.is_transform_only(int(id)) and browser.cell_widget(int(id)) != null:
+			browser.cell_widget(int(id)).mouse_default_cursor_shape = Control.CURSOR_ARROW
 	# The grid fades into the page under the last row (card-list.png "Grid Fade"), with the count on it.
 	var fade := FootFade.new()
 	fade.name = "GridFade"
@@ -112,15 +122,29 @@ static func collected_count() -> int:
 	return n
 
 
-## Buys a copy of card `id` (its buy chip, or Buy a copy in the details): OwnershipUi.buy with the gems flying to its
-## card. Returns the new copy ({} when nothing was bought: not enough gems shakes the chip).
-## `target`: where the gems fly (default: the card's grid cell; the Card Details pass their big card).
+## A left click (or Enter) on card `id` (owner, 11 Dec 2026): a locked card is bought at once (buy_card: one click
+## unlocks it, no confirmation), an owned card opens its Customise Card screen (customise_card), a
+## transformation-only form does nothing.
+func click_card(id: int) -> void:
+	if not CardDB.has(id) or _leaving or CardBrowser.is_transform_only(id):
+		return
+	if OwnershipUi.is_locked(id):
+		buy_card(id)
+	elif CardDB.is_collectible(id):
+		customise_card(id)
+
+
+## Buys the first copy of locked card `id` (a click on it): OwnershipUi.buy with the gems flying to its card.
+## Returns the new copy ({} when nothing was bought: not enough gems shakes the card). Never one more copy of a card
+## already owned (owner, 11 Dec 2026: no extra copies from the card list; the Customise Card screen sells those).
+## `target`: where the gems fly (default: the card's grid cell).
 func buy_card(id: int, target: Control = null) -> Dictionary:
-	var foot := browser.own_foot(id)
+	if not OwnershipUi.is_locked(id):
+		return {}
 	var w := browser.cell_widget(id)
 	if target == null and w != null and w.is_visible_in_tree():
 		target = w
-	var copy := OwnershipUi.buy(id, self, target, foot.chip if foot != null else null)
+	var copy := OwnershipUi.buy(id, self, target, browser.cell(id))
 	if not copy.is_empty():
 		browser.sync_owned(id, true)
 		var p := browser.pips(id)
@@ -173,13 +197,11 @@ func inspect_card(id: int, from_widget: Control = null) -> CardInspector:
 		return null
 	var w: Control = from_widget if from_widget != null else browser.cell_widget(id)
 	return CardInspector.open(self, OwnershipUi.bordered_view(MatchView.summary_view(_summary(id)), id), Callable(),
-		CardInspector.source_rect(w), {"owned": true, "buy": func(cid: int) -> bool:
-			var top := CardInspector.topmost()
-			return not buy_card(cid, top.card_widget() if top != null else null).is_empty(),
-			"customise": func(cid: int) -> void: customise_card(cid)})
+		CardInspector.source_rect(w), {"owned": true})
 
 
-## Opens card `id`'s Customise Card screen over the list (owner, 10 Dec 2026, evening): the details close, the list
+## Opens card `id`'s Customise Card screen over the list (owner, 10 Dec 2026, evening; owner, 11 Dec 2026: a click on
+## an owned card opens it directly): any open details close, the list
 ## stays as it was underneath (scroll, filters, the arrow keys' card) and takes no input until the screen's Back
 ## returns to it. Returns the screen (the open one when one already shows; null for an unknown card).
 func customise_card(id: int) -> CustomiseCardScreen:

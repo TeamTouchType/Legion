@@ -220,7 +220,7 @@ func _run_game() -> void:
 		host.send_chat("Thanks Tamsin, glad you could make it.")
 		await _wait(0.5)
 		screen.chat.open_box()
-		screen.chat.input.text = "Your move, Morwen"
+		(screen.chat.input as GiltField).set_value("Your move, Morwen")
 		screen.chat._on_typed(screen.chat.input.text)
 		await _wait(0.8)
 		await _shot("j19_chat_box_open_no_hint")
@@ -245,7 +245,7 @@ func _run_game() -> void:
 		screen.spectate.toggle_list()
 		await _wait(0.7)
 		await _shot("j22_view_lobby_players_and_spectators")
-		var mute: Button = screen.spectate.panel.find_child("Mute_s*", true, false)
+		var mute: BaseButton = screen.spectate.panel.find_child("Mute_s*", true, false)
 		_check("lobby: a spectator row has a mute button", mute != null)
 		if mute != null:
 			await _mouse(mute.get_global_rect().get_center())
@@ -253,7 +253,7 @@ func _run_game() -> void:
 			await _shot("j21_mute_hover_tooltip")
 			await _mouse(mute.get_global_rect().get_center(), true)
 			await _wait(0.5)
-		var pm: Button = screen.spectate.panel.find_child("Mute_p1", true, false)
+		var pm: BaseButton = screen.spectate.panel.find_child("Mute_p1", true, false)
 		_check("lobby: the other player's row has a mute button", pm != null)
 		_check("lobby: my own row has none", screen.spectate.panel.find_child("Mute_p0", true, false) == null)
 		await _mouse(Vector2(700, 500))

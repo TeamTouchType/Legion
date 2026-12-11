@@ -53,7 +53,7 @@ signal lobby_closed(role: String)
 signal lobby_ready_toggled(on: bool)
 ## Emitted to resume a saved series.
 signal resume_requested(id: String, mode: String)
-## Emitted to delete a saved series.
+## Emitted once a saved series has been abandoned from Saved games (its save deleted, after the question).
 signal delete_save_requested(id: String)
 ## Emitted to open the Decks page on its Decks tab (the Decks item, owner M4).
 signal decks_requested
@@ -77,11 +77,13 @@ signal gem_shop_requested
 ## the cards and the decks). Owner (9 Dec 2026): Continue is an item like Play, just above it.
 const ROOT_ITEMS := [["Continue", "resume"], ["Play", "@play"], ["Collection", "decks"], ["Quit", "quit"]]
 ## The cog's dropdown (owner M5): [label, target, icon] (MenuCog's, shared with every menu screen's cog).
-## Owner (8 Dec 2026): the main menu's cog also offers Quit (the other screens' cogs do not).
+## Owner (8 Dec 2026): the main menu's cog also offers Quit.
 ## Owner, 9 Dec 2026, batch 4: Customisation and Statistics left the cog for the profile chooser (ProfileMenu).
 ## Owner, 10 Dec 2026 (b), #37: Quit on the top level too; its icon is the other menus' Quit (the in-game menu's and
-## the campaign map's).
-const COG_ITEMS := MenuCog.ITEMS + [["Quit", "quit", "x"]]
+## the campaign map's). Owner, 11 Dec 2026, #4: every menu screen's menu has it, as "Quit to desktop" (MenuCog.MENU_ITEMS).
+## Owner, 11 Dec 2026, group N: Main menu in Credits' place (left out on the front page, cog_items); Credits opens from
+## the foot of Settings.
+const COG_ITEMS := MenuCog.MENU_ITEMS
 ## The sections shown centred over the dimmed top level: the cog's and the profile chooser's (batch 4), and the
 ## saved series list (design review N2: a modal like the others, not a panel pinned over the card fan).
 const CENTRED_SECTIONS := ["settings", "credits", "customisation", "stats", "saves"]
@@ -221,6 +223,10 @@ const RULELESS_LEAVES := ["host_online", "bot", "tutorial", "campaign"]
 ## 2026: always "Abandon campaign", never "Abandon run").
 const CAMPAIGN_SAVED_TITLE := "Current campaign"
 const ABANDON_TITLE := "Abandon campaign?"
+## Saved games' question before a saved series is dropped (owner, 11 Dec 2026, #15: "it shouldn't say delete series in
+## that modal it should say abandon"), and the confirm and row buttons' word for both kinds.
+const ABANDON_SERIES_TITLE := "Abandon series?"
+const ABANDON_WORD := "Abandon"
 ## Primary start buttons (host-game.png "Host Lobby").
 const START_SIZE := Vector2(300, 57)
 ## Batch 4 (design review m14, round 2): a secondary + primary pair (Options / Start run, Abandon / Continue) sits
@@ -282,7 +288,7 @@ var _dialog: GiltModal
 var campaign_seed := ""
 ## The shown campaign panel.
 var _campaign_leaf: MenuLeaf
-## The open "Abandon campaign?" confirmation, else null.
+## The open "Abandon campaign?" (or "Abandon series?") confirmation, else null.
 var _abandon_confirm: ConfirmDialog
 
 
@@ -383,13 +389,14 @@ func _top_bar() -> GiltTopBar:
 
 
 ## Makes the gem count under `holder` (GiltTopBar.GemCount "Gems") open the gem shop: `fn` runs on its click (owner,
-## 10 Dec 2026, batch b, #35: "Clicking on gems in the top right of the main menu should allow buying gems").
+## 10 Dec 2026, batch b, #35: "Clicking on gems in the top right of the main menu should allow buying gems"). It is the
+## count's `handler`: the main menu opens the shop as a screen of its own (other bars open it over themselves, #1).
 static func shop_link(holder: Node, fn: Callable) -> void:
 	var g := holder.find_child("Gems", true, false) as GiltTopBar.GemCount
 	if g == null:
 		return
 	g.clickable = true
-	g.pressed.connect(fn)
+	g.handler = fn
 
 
 ## The top bar's profile block as a button (owner, 9 Dec 2026): hovered or focused, the name and the
@@ -628,15 +635,18 @@ func toggle_cog_menu(from: Control = null) -> void:
 	var anchor: Control = from if from != null else (page_view.cog if page_view != null else cog)
 	cog_menu = GiltDropdown.new(cog_items())
 	cog_menu.name = "CogMenu"
+	MenuCog.widen(cog_menu)   # #4 (11 Dec 2026): room for "Quit to desktop"
 	cog_menu.chosen.connect(pick)
 	var r := anchor.get_global_rect() if anchor.is_inside_tree() else Rect2(1520, 22, 28, 28)
 	cog_menu.open_at(self, r, anchor)
 
 
-## The cog's rows here: on a page, COG_ITEMS (with Quit); at the top level Quit is left out (design review m5,
-## batch 4: the menu list right there already has Quit).
+## The cog's rows here: COG_ITEMS on a page; on the front page without Main menu (owner, 11 Dec 2026, group N: the
+## player is already there).
 func cog_items() -> Array:
-	return COG_ITEMS
+	if page != "":
+		return COG_ITEMS
+	return COG_ITEMS.filter(func(it): return String(it[1]) != String(MenuCog.MAIN_MENU_ITEM[1]))
 
 
 ## True while the cog's dropdown is open.
@@ -663,7 +673,17 @@ func pick(target: String) -> void:
 		return
 	match target:
 		"quit":
-			get_tree().quit()
+			# Owner, 11 Dec 2026 (#28, "yes you should always ask to quit"): the main menu's Quit and its menu's Quit to
+			# desktop ask first, as every other quit does (Main.quit_to_desktop).
+			var scene := get_tree().current_scene
+			if scene != null and scene.has_method("quit_to_desktop"):
+				scene.call("quit_to_desktop")
+			else:
+				get_tree().quit()
+		"main_menu":
+			# Group N (11 Dec 2026): the cog's Main menu, from a page straight to the front page.
+			if page != "":
+				open_page("")
 		"decks":
 			decks_requested.emit()
 		"builder":
@@ -712,13 +732,37 @@ func resume_game(id: String, mode: String) -> void:
 		resume_requested.emit(id, mode)
 
 
-## Deletes saved game `id` (mode `mode`) from Saved games: a series asks Main (delete_save_requested: it confirms);
-## the campaign run asks "Abandon campaign?" (its gems so far are still paid).
+## Abandons saved game `id` (mode `mode`) from Saved games, after asking: a series "Abandon series?" (#15, owner 11 Dec
+## 2026: the word is Abandon, never Delete), the campaign run "Abandon campaign?" (its gems so far are still paid).
 func delete_game(id: String, mode: String) -> void:
 	if mode == SavedSeriesList.CAMPAIGN_MODE:
 		confirm_abandon_campaign()
 	else:
-		delete_save_requested.emit(id)
+		confirm_abandon_series(id)
+
+
+## Asks "Abandon series?" for saved series `id` (the shared ConfirmDialog, as the campaign's; the cancel holds the
+## focus); Abandon runs abandon_series.
+func confirm_abandon_series(id: String) -> ConfirmDialog:
+	if _abandon_confirm != null and is_instance_valid(_abandon_confirm):
+		_abandon_confirm.close(false)
+	_abandon_confirm = ConfirmDialog.open(self, ABANDON_SERIES_TITLE, "", ABANDON_WORD, abandon_series.bind(id), "Cancel",
+		"Series", "danger")
+	return _abandon_confirm
+
+
+## Abandons saved series `id`: deletes its save, rebuilds the top level (Continue follows the saves) and keeps Saved
+## games open without it (closed when nothing is left), as abandoning the campaign run there does; then tells Main
+## (delete_save_requested).
+func abandon_series(id: String) -> void:
+	SeriesStore.delete(id)
+	_build_root()
+	if _menu_leaf == "saves":
+		if SavedGames.entries().is_empty():
+			step_back()
+		else:
+			_set_center(_leaf_panel("saves"), true)
+	delete_save_requested.emit(id)
 
 
 ## #53 (owner, 10 Dec 2026 (b)): resuming the multiplayer series saved as `id` opens its lobby (the Host Game screen as
@@ -1022,6 +1066,9 @@ func step_back() -> void:
 		return
 	if cog_menu_open():
 		cog_menu.close()
+		return
+	if MenuCog.SECTION_PARENT.has(_menu_leaf):
+		pick(String(MenuCog.SECTION_PARENT[_menu_leaf]))   # group N: Credits goes back to Settings
 		return
 	if _menu_leaf != "":
 		Sfx.play("back")   # F22
@@ -1563,7 +1610,7 @@ static func _nudge_pair(footer: HBoxContainer) -> void:
 func confirm_abandon_campaign() -> ConfirmDialog:
 	if _abandon_confirm != null and is_instance_valid(_abandon_confirm):
 		_abandon_confirm.close(false)
-	_abandon_confirm = ConfirmDialog.open(self, ABANDON_TITLE, "", "Abandon", abandon_campaign, "Cancel", "Campaign", "danger")
+	_abandon_confirm = ConfirmDialog.open(self, ABANDON_TITLE, "", ABANDON_WORD, abandon_campaign, "Cancel", "Campaign", "danger")
 	return _abandon_confirm
 
 
@@ -1647,8 +1694,9 @@ static func _run_stat(icon: String, value: String) -> HBoxContainer:
 ## has no deck to choose) and remembered for this viewer (SessionOptions). Batch 4 (owner, 9 Dec 2026): under the
 ## seats, in the body (the footer's Start series stays centred), and the panel fits it (design review M9).
 ## Owner, 10 Dec 2026, batch b (#19): while the check is on, the row also shows the owner's warning "You will not earn
-## gems from this duel" (SeriesGems.NO_GEMS_WARNING) in ember with the alert icon, right of the check, fading in; the
-## series then pays nothing (SeriesGems.pays_view). Shown only once Custom decks is chosen (#18: nothing preselected).
+## gems or card progress from this duel" (SeriesGems.NO_GEMS_WARNING; card progress added 11 Dec 2026) in ember with
+## the alert icon, right of the check, fading in; the series then pays nothing (SeriesGems.pays_view) and counts no
+## card mastery (StatsObserver.counts_mastery). Shown only once Custom decks is chosen (#18: nothing preselected).
 func _bot_deck_box(leaf: MenuLeaf) -> GiltCheck:
 	var row := HBoxContainer.new()
 	row.name = "BotDeckRow"

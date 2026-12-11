@@ -26,6 +26,8 @@ var ov: GameSeriesOverlay
 ## The scrolling tile list (null when this stage shows none) and the source tabs.
 var list_area: ScrollContainer
 var tab_widget: SegTabs
+## The deck builder open over the deck stage (New Deck, #6), else null.
+var builder: LobbyDeckBuilder
 ## Pick button text of a tile on the bot screen.
 const BOT_PICK_TEXT := "Choose deck"
 ## M batch (owner, 10 Nov): how long after a pick the next offer's reveal waits, so the pick's swish is
@@ -276,11 +278,18 @@ func _deck_page() -> void:
 			var idx: int = i
 			_add_tile(grid, "s%d" % i, structure_deck(s, i), s["main"] + s["extra"], {}, {"t": "pick_starter", "index": idx},
 				"", locked, lock_name)
-	elif saved.is_empty():
+	elif saved.is_empty() and not can_add_deck(locked):
 		pad.remove_child(grid)
 		grid.queue_free()
 		pad.add_child(_empty_custom(area.size.y - 24.0))
 	else:
+		# #6 (owner, 11 Dec 2026): the Decks page's dashed New Deck tile leads the custom decks while a deck can still be
+		# chosen; it opens the deck builder over this page (LobbyDeckBuilder), the series and its session untouched.
+		if can_add_deck(locked):
+			var nt := DeckListScreen.NewDeckTile.new()
+			nt.name = "NewDeck"
+			nt.pressed.connect(open_new_deck)
+			grid.add_child(nt)
 		# B8: in the Decks page's remembered sort; a tile's key is its place in the deck file (stable across sorts).
 		for d in custom_decks(saved, stats):
 			var cards: Array = d["cards"]
@@ -289,6 +298,55 @@ func _deck_page() -> void:
 			_add_tile(grid, "c%d" % int(d["index"]), d, summaries(cards), stats.get(String(d["name"]), {}),
 				custom_command(d), DeckStore.play_block_reason(d), locked, lock_name)
 	_series_side(frame, locked)
+
+
+## True when the Custom tab offers New Deck (#6): this player still chooses (not locked in, not a spectator).
+func can_add_deck(locked: bool) -> bool:
+	return not locked and ov != null and ov.gs != null and not ov.gs.is_spectator()
+
+
+## New Deck (#6, owner 11 Dec 2026): the deck builder on a new deck over the game screen (LobbyDeckBuilder: the series,
+## the lobby and the session stay as they are). A saved deck comes back chosen on the Custom tab (when it can be played),
+## scrolled into view. Returns the page (null while one is open).
+func open_new_deck() -> LobbyDeckBuilder:
+	if builder != null and is_instance_valid(builder) and builder.is_open():
+		return null
+	builder = LobbyDeckBuilder.open(ov.gs, ov.stage_title("decks"))
+	if builder != null:
+		builder.finished.connect(_on_new_deck)
+	return builder
+
+
+## The builder closed: a saved deck `saved_name` is chosen on the Custom tab (unless it cannot be played or a deck was
+## locked in meanwhile); the page is rebuilt either way (the Custom count and tiles follow the deck file).
+func _on_new_deck(saved_name: String) -> void:
+	builder = null
+	if ov == null or ov.gs == null or not is_instance_valid(ov.gs):
+		return
+	var view := ov.gs.view
+	if saved_name != "" and view.has("starters") and not bool(view["deck_ready"][ov.gs.me()]):
+		tab = "custom"
+		var saved := DeckStore.list()
+		for i in saved.size():
+			var d: Dictionary = saved[i]
+			if String(d["name"]) == saved_name and DeckStore.play_block_reason(d) == "" \
+					and not (d.get("cards", []) as Array).is_empty():   # an empty deck cannot start (Series)
+				_sel_key = "c%d" % i
+				_sel_cmd = {}
+				_sel_name = saved_name
+		ov.deck_open.clear()
+	ov.refresh()
+	_sync_ready()
+	_scroll_to_selected.call_deferred()
+
+
+## Brings the chosen tile into view (after a new deck is chosen).
+func _scroll_to_selected() -> void:
+	if list_area == null or not is_instance_valid(list_area) or not _tiles.has(_sel_key):
+		return
+	var t := _tiles[_sel_key] as Control
+	if t != null and is_instance_valid(t) and t.is_inside_tree():
+		list_area.ensure_control_visible(t)
 
 
 ## Tiles per row in `w` px of list (B33: the Decks page's tile size and gap; at least one).

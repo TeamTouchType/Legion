@@ -58,9 +58,17 @@ static func _regex() -> RegEx:
 			statuses.append(w)
 		var compound := "(?:Basic|Spirit|Arcane|Fusion) Units?"
 		var cats := "|".join(CATEGORY_WORDS.keys().filter(func(w): return w != "Basic"))
-		var races := "|".join(RACE_COLORS.keys())
+		# Domain Tesseract - Race lists its races in capitals too ("MAGE:"), as the Type one does its Types.
+		var race_words: Array = RACE_COLORS.keys()
+		for r in RACE_COLORS.keys():
+			race_words.append(String(r).to_upper())
+		var races := "|".join(race_words)
 		# Types, longest first ("Lightning" before "Light").
 		var types: Array = CardDB.ELEMENTS.duplicate()
+		# Owner, 11 Dec 2026: "on domain tesseract type the type names should be coloured correctly": its list writes
+		# them in capitals ("WATER:", "FIRE:"), so the capitalised names are matched too (and coloured as the Type).
+		for t in CardDB.ELEMENTS:
+			types.append(String(t).to_upper())
 		types.sort_custom(func(a, b): return String(a).length() > String(b).length())
 		# Stat and HP changes need a sign ("20 ATK or less" is a threshold, not a change) and come first, so "+1 AP"
 		# stays an AP cost.
@@ -99,9 +107,11 @@ static func spans(text: String) -> Array:
 		elif m.get_string("race") != "":
 			kind = KIND_RACE
 			key = s if RACE_COLORS.has(s) else s.trim_suffix("s")
+			if not RACE_COLORS.has(key):
+				key = s.capitalize()
 		elif m.get_string("type") != "":
 			kind = KIND_TYPE
-			key = s
+			key = s if Gilt.TYPE_COLORS.has(s) else s.capitalize()
 		else:
 			kind = KIND_STATUS
 			for w in _status_by_word:

@@ -31,8 +31,12 @@ func _mat_stats(u: int) -> Dictionary:
 
 func _req_ok(u: int, req: Dictionary, chosen: Array) -> bool:
 	var s := _mat_stats(u)
+	# Elemental (owner's CSV, 11 Dec 2026): "First time this Unit is used for a Fusion, it counts as any Type."
+	var any_type := upgrade_ready(u, CardUpgrades.ELEMENTAL)
 	for k in req:
 		var v = req[k]
+		if any_type and k in ["type", "type_in", "has_type"] and (k != "has_type" or v):
+			continue
 		match k:
 			"race": if s["race"] != v: return false
 			"type": if s["type"] != v: return false
@@ -45,7 +49,14 @@ func _req_ok(u: int, req: Dictionary, chosen: Array) -> bool:
 			"has_debuff": if has_any_debuff(u) != v: return false
 			"has_type": if (s["type"] != "") != v: return false
 			"same_type_as":
-				if chosen.size() <= v or s["type"] == "" or s["type"] != _mat_stats(chosen[v])["type"]: return false
+				if chosen.size() <= v:
+					return false
+				var other: int = chosen[v]
+				var other_any := upgrade_ready(other, CardUpgrades.ELEMENTAL)
+				var ot := String(_mat_stats(other)["type"])
+				if not (any_type and (other_any or ot != "")) and not (other_any and s["type"] != "") \
+						and (s["type"] == "" or s["type"] != ot):
+					return false
 			# 2026-11-24 (Bahatia): "a Unit that is either Dark, Light or Physical".
 			"type_in": if not (s["type"] in v): return false
 	return true
@@ -323,6 +334,9 @@ func _op_fusion_tribute(f: Dictionary, op: Dictionary) -> int:
 	var mats := []
 	for m in f["vars"]["fmats"]:
 		mats.append(_mat_stats(m))
+		# Elemental: used for this Fusion (counted as any Type), so it is spent, whether or not its Type was needed.
+		if upgrade_ready(m, CardUpgrades.ELEMENTAL):
+			upgrade_fire(m, CardUpgrades.ELEMENTAL, int(f["ctl"]), is_public_card(m))
 	cards[fu]["fusion_mats"] = mats
 	_splice(f, [{"op": "tribute", "target": f["vars"]["fmats"].duplicate()}])
 	return R.CONT

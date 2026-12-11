@@ -1,9 +1,12 @@
 {
-  "_doc": "Card collection tuning (design/card-collection.md). odds: finish chances of a spin (sum 1) and the separate alt art bonus chance (Extra Deck cards only). alt_rarity_of_finish: an alt art copy's rarity from its finish roll. prices: gems. free_categories: card categories every player owns without limit. tiers: card mastery, in order; a tier is reached when its plays and wins are met and every earlier tier is reached.",
+  "_doc": "Card collection tuning (design/card-collection.md). odds: finish chances of a spin (sum 1) and the separate alt art bonus chance (Extra Deck cards only). alt_rarity_of_finish: an alt art copy's rarity from its finish roll. prices: gems (owner, 11 Dec 2026). base: a card's first copy: basic_unit; ap: Units, Spells, Powers and Traps by AP cost (above the table: cost x ap_step); runes: Arcanes by rune count (above the table: the last + rune_step per rune; a \"?\" count: rune_variable); fusion, or fusion_premium when the material names fusion_premium_material; spirits: cost x spirit_per_cost. buy: only a card no rule covers. buy_unit_step: added for every copy of a Unit already owned. free_categories: card categories every player owns without limit (owner, 11 Dec 2026: none; Basic Units are bought like every other card). tiers: card mastery, in order; a tier is reached when its plays and wins are met and every earlier tier is reached.",
   "odds": {"common": 0.5, "foil": 0.3, "gilded": 0.15, "holo": 0.05, "alt": 0.1},
   "alt_rarity_of_finish": {"common": "rare", "foil": "rare", "gilded": "super", "holo": "ultra"},
-  "prices": {"spin": 800, "buy": 150},
-  "free_categories": ["basic_unit"],
+  "prices": {"spin": 800, "buy": 150, "buy_unit_step": 50,
+    "base": {"basic_unit": 50, "ap": {"0": 150, "1": 100, "2": 200, "3": 300}, "ap_step": 100,
+      "runes": {"1": 150, "2": 200, "3": 300, "4": 350}, "rune_step": 50, "rune_variable": 350,
+      "fusion": 250, "fusion_premium": 350, "fusion_premium_material": "20 or more ATK", "spirit_per_cost": 100}},
+  "free_categories": [],
   "tiers": [
     {"tier": 1, "reward": "border_bronze", "label": "Bronze border", "plays": 1, "wins": 0},
     {"tier": 2, "reward": "icon", "label": "Player icon", "plays": 3, "wins": 0},

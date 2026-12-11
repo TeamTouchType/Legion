@@ -185,7 +185,7 @@ static func applicable(key: String, r: Dictionary, deck: Array) -> bool:
 			if not v2(r):
 				return false
 			for c in deck:
-				if CardStamps.can_upgrade(String(c.get("category", "")), c.get("upgrades", [])):
+				if bool(c.get("upgradable", CardStamps.can_upgrade(String(c.get("category", "")), c.get("upgrades", [])))):
 					return true
 			return false
 		"remove": return deck.size() > 1
@@ -687,6 +687,8 @@ func _series_side(r: Dictionary) -> SeriesPanel:
 		var flow := chosen_cards(taken)
 		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(flow)
+	# Owner, 11 Dec 2026 (#9): the panel's elements spread over its height (SpreadGaps).
+	SpreadGaps.install(sp.box, sp.box.find_child("ChosenScroll", false, false) as ScrollContainer, SERIES_GAPS)
 	return sp
 
 
@@ -739,6 +741,106 @@ const CHOSEN_GAP := Vector2i(10, 12)
 ## (SeriesPanel.INNER_W 284 - gap 10) / 2 - the badge's 7 px overhang = 130 wide, 2:3: the largest size; a narrower
 ## row gets smaller cards (chosen_card_size).
 const CHOSEN_CARD := Vector2(130, 195)
+
+
+## Owner, 11 Dec 2026 (#9: "add a bit more space between the elements on the right so that the content takes up the full
+## height of the pane"): the right panel's gaps, {after the child named: [base px, weight, most extra px]}. SpreadGaps
+## grows each gap from its base by its weight's share of the panel's free height, up to its most, so the content reaches
+## down the panel; the elements keep their size. The header's gaps grow least (the two player rows stay a pair, the
+## Chosen title stays with its cards), the gap above the chosen cards most.
+const SERIES_GAPS := {"Caption": [8.0, 1.0, 14.0], "SeriesDial": [8.0, 1.5, 26.0], "Player0": [8.0, 0.5, 6.0],
+	"Player1": [8.0, 2.0, 60.0], "SectionChosen": [8.0, 0.5, 6.0]}
+const CAMPAIGN_GAPS := {"RunStats": [16.0, 1.0, 20.0], "SectionChosen": [8.0, 0.5, 6.0]}
+
+
+## Spreads a column's content over its height (owner, 11 Dec 2026, #9): spacers after the named children, each its
+## base height plus its weight's share of the free height, up to its most. The column's list (`fill`, a scroll) takes
+## its content's height while that fits, so the gaps share what is left; once the list outgrows the room it takes it
+## all and scrolls, the gaps back at their base.
+class SpreadGaps extends Node:
+	var box: BoxContainer
+	var fill: ScrollContainer
+	## [spacer, base, weight, most extra] each.
+	var gaps: Array = []
+
+	## Adds the spacers to `column` after the children named in `spec` ({name: [base, weight, most]}) and keeps them
+	## sized.
+	static func install(column: BoxContainer, list: ScrollContainer, spec: Dictionary) -> SpreadGaps:
+		var sg := SpreadGaps.new()
+		sg.name = "SpreadGaps"
+		sg.box = column
+		sg.fill = list
+		column.add_theme_constant_override("separation", 0)
+		for k in spec:
+			var after := column.find_child(String(k), false, false) as Control
+			if after == null:
+				continue
+			var gap := Control.new()
+			gap.name = "Gap" + String(k)
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			gap.custom_minimum_size.y = float(spec[k][0])
+			column.add_child(gap)
+			column.move_child(gap, after.get_index() + 1)
+			sg.gaps.append([gap, float(spec[k][0]), float(spec[k][1]), float(spec[k][2])])
+		column.add_child(sg)
+		column.pre_sort_children.connect(sg.spread)
+		return sg
+
+	## The extra px of each gap for `free` px shared by weight, each up to its most (what a full gap cannot take goes
+	## to the others).
+	static func shares(free: float, weights: Array, most: Array) -> Array:
+		var out: Array = []
+		out.resize(weights.size())
+		out.fill(0.0)
+		var open: Array = range(weights.size()).filter(func(i): return float(weights[i]) > 0.0)
+		var left := maxf(free, 0.0)
+		while not open.is_empty() and left > 0.01:
+			var wsum := 0.0
+			for i in open:
+				wsum += float(weights[i])
+			var unit := left / wsum
+			var capped: Array = open.filter(func(i): return float(out[i]) + unit * float(weights[i]) >= float(most[i]))
+			if capped.is_empty():
+				for i in open:
+					out[i] = float(out[i]) + unit * float(weights[i])
+				break
+			for i in capped:
+				left -= float(most[i]) - float(out[i])
+				out[i] = float(most[i])
+				open.erase(i)
+		return out
+
+	## The free height of the column shared out among the gaps (run before every layout of the column).
+	func spread() -> void:
+		if not is_instance_valid(box) or box.size.y <= 1.0:
+			return
+		var used := 0.0
+		var spacers := {}
+		for g in gaps:
+			spacers[g[0]] = true
+			used += float(g[1])
+		for c in box.get_children():
+			var cc := c as Control
+			if cc == null or not cc.visible or spacers.has(cc) or cc == fill:
+				continue
+			used += cc.get_combined_minimum_size().y
+		var avail := box.size.y - used
+		var content := 0.0
+		if fill != null and fill.get_child_count() > 0:
+			content = (fill.get_child(0) as Control).get_combined_minimum_size().y
+		var free := 0.0
+		if fill != null and content > avail:
+			# The list outgrows the room: it takes the free height and scrolls.
+			fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			fill.custom_minimum_size.y = 0.0
+		else:
+			if fill != null:
+				fill.size_flags_vertical = Control.SIZE_FILL
+				fill.custom_minimum_size.y = content
+			free = avail - content
+		var extra := shares(free, gaps.map(func(g): return g[2]), gaps.map(func(g): return g[3]))
+		for i in gaps.size():
+			(gaps[i][0] as Control).custom_minimum_size.y = roundf(float(gaps[i][1]) + float(extra[i]))
 
 
 ## Kept for older callers: the rewards chosen so far as chips (icon in the reward's colour and the card; the full
@@ -1271,7 +1373,9 @@ func _deck_pane(kind: String, deck: Array, r: Dictionary) -> Control:
 		_take(cmd))
 	var cell_sz := DECK_CARD_COMPACT if _compact() else DECK_CARD
 	for g in groups:
-		var ok := kind != "upgrade" or CardStamps.can_upgrade(String(g["card"].get("category", "")), g["upgrades"])
+		# `upgradable` (Series view, 11 Dec 2026): the copy's restrictions and the campaign-only upgrades; an older host
+		# sends none, so the category rule stands in.
+		var ok := kind != "upgrade" or bool(g["card"].get("upgradable", CardStamps.can_upgrade(String(g["card"].get("category", "")), g["upgrades"])))
 		flow.add_child(_deck_cell(g, cell_sz, ok))
 	_sync_confirm()
 	_mark_grid()
@@ -1381,7 +1485,7 @@ func _upgrade_roll(r: Dictionary, deck: Array) -> Control:
 	var h := HBoxContainer.new()
 	h.name = "UpgradeRoll"
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 48)
+	h.add_theme_constant_override("separation", 36)
 	var idx := int(r.get("upgrade_index", -1))
 	var c: Dictionary = {}
 	for e in deck:
@@ -1404,15 +1508,21 @@ func _upgrade_roll(r: Dictionary, deck: Array) -> Control:
 	var choices := HBoxContainer.new()
 	choices.name = "UpgradeChoices"
 	choices.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	choices.add_theme_constant_override("separation", 46)
+	choices.add_theme_constant_override("separation", 40)   # the hover plates reach ~15 px past each column
 	h.add_child(choices)
 	var sig := upgrade_sig(r)
 	var offer: Array = r.get("upgrade_offer", [])
+	# A long name (Dead Mans Switch, Dimension Traveller) takes two lines; then every title keeps two, so the rules
+	# and effects of the three choices stay level.
+	var title_lines := 1
+	for u in offer:
+		var nm := String((u as Dictionary).get("name", CardStamps.name_of(String((u as Dictionary).get("key", "")))))
+		title_lines = maxi(title_lines, StampChoice.title_fit(nm, STAMP_CHOICE_W)[1])
 	for i in offer.size():
 		var u: Dictionary = offer[i]
 		var key := String(u.get("key", ""))
 		var ch := StampChoice.new(key, String(u.get("name", CardStamps.name_of(key))), String(u.get("text", CardStamps.text_of(key))),
-			STAMP_PX_COMPACT if compact else STAMP_PX, STAMP_CHOICE_W)
+			STAMP_PX_COMPACT if compact else STAMP_PX, STAMP_CHOICE_W, title_lines)
 		var pick: int = i
 		ch.hovered.connect(func(on: bool):
 			if c.is_empty():
@@ -1456,7 +1566,15 @@ class StampChoice extends VBoxContainer:
 	var icon: CardStamps.Icon
 	var _hot := false
 
-	func _init(k: String, title: String, text: String, px: float, w: float) -> void:
+	## The title's font size and line count in a column `w` wide: 17 px on one line, else down to 15 px, else two lines.
+	static func title_fit(title: String, w: float) -> Array:
+		var f := Gilt.heading_font(2.5, 600)
+		for fs in [17, 16, 15]:
+			if f.get_string_size(title.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
+				return [fs, 1]
+		return [15, 2]
+
+	func _init(k: String, title: String, text: String, px: float, w: float, lines: int = 1) -> void:
 		key = k
 		name = "Stamp_" + k
 		custom_minimum_size.x = w
@@ -1467,8 +1585,13 @@ class StampChoice extends VBoxContainer:
 		icon = CardStamps.Icon.new(k, px)
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		add_child(icon)
-		var t := Gilt.heading(title.to_upper(), 17, Gilt.GOLD_L, 2.5)
+		var fit := title_fit(title, w)
+		var t := Gilt.heading(title.to_upper(), int(fit[0]) if lines == 1 else 15, Gilt.GOLD_L, 2.5)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if lines > 1:
+			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			t.custom_minimum_size = Vector2(w, Gilt.heading_font(2.5, 600).get_height(15) * float(lines))
+			t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		add_child(t)
 		var rule := GiltRule.new(true, true, 7.0)
 		rule.custom_minimum_size = Vector2(110, 8)
@@ -1688,6 +1811,7 @@ func _campaign_side(r: Dictionary) -> Control:
 		var flow := chosen_cards(cards)
 		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(flow)
+	SpreadGaps.install(v, v.find_child("ChosenScroll", false, false) as ScrollContainer, CAMPAIGN_GAPS)
 	return panel
 
 

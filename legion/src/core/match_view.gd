@@ -121,6 +121,10 @@ static func card_view(m: MatchEngine, uid: int, viewer: int) -> Dictionary:
 		"keywords": df["keywords"],
 	}
 	_add_transform(v, df)
+	# Owner, 11 Dec 2026: where the cost's changes come from (the details pane lists them as it lists ATK / DEF's).
+	var cp := m.cost_parts(uid)
+	if not cp.is_empty():
+		v["cost_parts"] = cp
 	# Card collection (10 Dec 2026): the owner's copy cosmetics (finish, alt art, border), seen by every viewer.
 	if inst.has("look"):
 		v.merge(inst["look"])

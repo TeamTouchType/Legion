@@ -81,7 +81,8 @@ static func _record(m: MatchEngine, u: int) -> Dictionary:
 	return {
 		"u": u, "p": int(inst["ctl"]), "slot": slot, "col": slot % 3, "row": slot / 3,
 		"atk": m.atk_of(u), "def": m.def_of(u), "stance": String(inst["stance"]), "type": m.unit_type(u),
-		"eternal": m.status_count(u, "eternal"), "para": m.status_count(u, "paralyse"),
+		# An unused Magic Shield upgrade (owner's CSV, 11 Dec 2026) saves it once, as 1 Shield would.
+		"eternal": m.status_count(u, "eternal") + (1 if m.upgrade_ready(u, CardUpgrades.MAGIC_SHIELD) else 0), "para": m.status_count(u, "paralyse"),
 		"locked": m.attack_locked_reason(u) != "" or m.has_flag(u, "no_attack"),
 		"attacked": int(inst["attacked_turn"]) == m.turn,
 		"imm30": m.has_flag(u, "battle_immune_high_atk"), "immL": m.has_flag(u, "battle_immune_lightning"),

@@ -4,10 +4,11 @@ extends RefCounted
 ## the record and the API contract every group codes against).
 ##
 ## - A copy is one owned instance of a card: {"uid", "id", "finish", "art", "alt_rarity", "t", "src"}. Custom decks
-##   may hold a card at most as many times as copies are owned (deck_limit); Basic Units are free and unlimited
-##   (is_free). Draft, Structure, campaign and bot decks need no ownership.
-## - Copies are bought (prices().buy gems: a Common, original-art copy) or won on a spin (prices().spin gems: a finish
-##   by the odds, plus a separate alt art bonus roll for Extra Deck cards only). GemBank is the purse; a purchase
+##   may hold a card at most as many times as copies are owned (deck_limit). Owner, 11 Dec 2026 ("Do not unlock the
+##   basics by default"): Basic Units are bought like every other card; is_free (data "free_categories", now empty)
+##   stays as the knob. Draft, Structure, campaign and bot decks need no ownership.
+## - Copies are bought (buy_price(id) gems: a Common, original-art copy; the card's base_price from the owner's price
+##   table, plus prices().buy_unit_step for every copy of a Unit already owned, owner 11 Dec 2026) or won on a spin (prices().spin gems: a finish by the odds, plus a separate alt art bonus roll for Extra Deck cards only). GemBank is the purse; a purchase
 ##   never charges without granting nor grants without charging.
 ## - Card mastery: per card id, plays and wins; six tiers (data/card_collection.json "tiers") unlock borders, the
 ##   player icon and the (placeholder) summon animation. The player picks each card's border among those unlocked.
@@ -49,8 +50,24 @@ const WON_KEEP := 64
 ## Defaults when the data file is missing or broken (the same values as the shipped data).
 const DEFAULT_ODDS := {"common": 0.5, "foil": 0.3, "gilded": 0.15, "holo": 0.05, "alt": 0.1}
 const DEFAULT_ALT_OF_FINISH := {"common": "rare", "foil": "rare", "gilded": "super", "holo": "ultra"}
-const DEFAULT_PRICES := {"spin": 800, "buy": 150}
-const DEFAULT_FREE := ["basic_unit"]
+## "buy_unit_step": what each copy of a Unit already owned adds to the next copy's price (owner, 11 Dec 2026: "the
+## price of a unit should go up by 50 for every copy you have"; buy_price).
+## "buy": the base price of a card no rule of the price table covers (base_price_rule "default"; no collectible card).
+const DEFAULT_PRICES := {"spin": 800, "buy": 150, "buy_unit_step": 50}
+## The owner's base price table (11 Dec 2026: "basics should cost 50, 1 costs should cost 100, 2 costs should cost
+## 200 three costs should cost 300, 0 costs should cost 150, 1 rune should cost 150 2 rune 200 3 rune 300 4 rune 350
+## fusions that have the 20 atk material should cost 350 and regular fusions should cost 250 spirits should cost their
+## cost * 100"); data prices "base" overrides it key by key. Past the tables: an AP cost above the table costs
+## cost × ap_step; a rune count above it the last entry plus rune_step per rune; a variable rune cost ("?") costs
+## rune_variable. A Fusion is premium when its material names fusion_premium_material.
+const DEFAULT_BASE := {
+	"basic_unit": 50,
+	"ap": {"0": 150, "1": 100, "2": 200, "3": 300}, "ap_step": 100,
+	"runes": {"1": 150, "2": 200, "3": 300, "4": 350}, "rune_step": 50, "rune_variable": 350,
+	"fusion": 250, "fusion_premium": 350, "fusion_premium_material": "20 or more ATK",
+	"spirit_per_cost": 100,
+}
+const DEFAULT_FREE := []   # owner, 11 Dec 2026: no card is free (Basic Units are bought too)
 const DEFAULT_TIERS := [
 	{"tier": 1, "reward": "border_bronze", "label": "Bronze border", "plays": 1, "wins": 0},
 	{"tier": 2, "reward": "icon", "label": "Player icon", "plays": 3, "wins": 0},
@@ -70,7 +87,8 @@ class Events extends RefCounted:
 
 static var _events: Events = null
 ## Loaded state: {"copies": [copy...], "mastery": {"<id>": {"plays", "wins"}}, "borders": {"<id>": {"b", "t"}},
-## "won": [key...]}; null until loaded from PATH.
+## "won": [key...], "resets": {"<id>": n}}; null until loaded from PATH. "resets" counts the dev resets of each card
+## (dev_reset): the cloud merge lets the side that has seen more resets of a card hold that card's whole record.
 static var _state: Variant = null
 static var _loaded_path := ""
 static var _data: Variant = null
@@ -123,7 +141,8 @@ static func odds() -> Dictionary:
 	return out
 
 
-## Prices in gems: {"spin", "buy"}.
+## Prices in gems: {"spin", "buy", "buy_unit_step"}. "buy" prices only a card the price table does not cover; a
+## card's own price is buy_price(id) (base_price + the Unit step).
 static func prices() -> Dictionary:
 	var src: Variant = _cfg().get("prices", DEFAULT_PRICES)
 	var out := DEFAULT_PRICES.duplicate()
@@ -132,6 +151,90 @@ static func prices() -> Dictionary:
 			if _is_num((src as Dictionary).get(k)):
 				out[k] = maxi(0, int((src as Dictionary)[k]))
 	return out
+
+
+## The base price table (DEFAULT_BASE, each key overridden by data prices "base" when of the same kind).
+static func price_table() -> Dictionary:
+	var out := DEFAULT_BASE.duplicate(true)
+	var pr: Variant = _cfg().get("prices", {})
+	var src: Variant = (pr as Dictionary).get("base", {}) if pr is Dictionary else {}
+	if not (src is Dictionary):
+		return out
+	for k in out:
+		var v: Variant = (src as Dictionary).get(k)
+		if out[k] is Dictionary and v is Dictionary:
+			var t := {}
+			for n in v:
+				if _is_num(v[n]) and String(n).is_valid_int():
+					t[String(n)] = maxi(0, int(v[n]))
+			if not t.is_empty():
+				out[k] = t
+		elif out[k] is String and v is String and String(v) != "":
+			out[k] = v
+		elif _is_num(out[k]) and _is_num(v):
+			out[k] = maxi(0, int(v))
+	return out
+
+
+## Which rule of the price table prices card `id`: "basic_unit", "ap" (Units, Spells, Powers, Traps by AP cost),
+## "runes" (Arcanes by rune count), "rune_variable" (a "?" rune count), "fusion", "fusion_premium", "spirit", or
+## "default" (none applies: prices().buy).
+static func base_price_rule(id: int) -> String:
+	id = CardDB.current_id(id)
+	if not CardDB.has(id):
+		return "default"
+	var d := CardDB.get_def(id)
+	var cost: Variant = d.get("cost")
+	match String(d.get("category", "")):
+		"basic_unit":
+			return "basic_unit"
+		"unit", "spell", "power", "trap":
+			return "ap" if _is_num(cost) else "default"
+		"arcane":
+			return "runes" if _is_num(cost) else "rune_variable"
+		"fusion":
+			var key := String(price_table()["fusion_premium_material"]).to_lower()
+			return "fusion_premium" if key != "" and String(d.get("material", "")).to_lower().contains(key) else "fusion"
+		"spirit":
+			return "spirit" if _is_num(cost) else "default"
+	return "default"
+
+
+## The base gem price of card `id` (its first copy) by the owner's price table (DEFAULT_BASE, base_price_rule).
+static func base_price(id: int) -> int:
+	var t := price_table()
+	var rule := base_price_rule(id)
+	var cost := 0
+	if rule in ["ap", "runes", "spirit"]:
+		cost = maxi(0, int(CardDB.get_def(CardDB.current_id(id))["cost"]))
+	match rule:
+		"basic_unit", "rune_variable", "fusion", "fusion_premium":
+			return int(t[rule])
+		"ap":
+			return _from_table(t["ap"], cost, func(_top_n: int, _top_p: int, n: int) -> int: return n * int(t["ap_step"]))
+		"runes":
+			return _from_table(t["runes"], cost, func(top_n: int, top_p: int, n: int) -> int:
+				return top_p + int(t["rune_step"]) * (n - top_n))
+		"spirit":
+			return cost * int(t["spirit_per_cost"])
+	return int(prices()["buy"])
+
+
+## Entry `n` of `table` ({"<n>": price}); above its last entry, `past.call(last_n, last_price, n)`; below its first, the
+## first entry's price.
+static func _from_table(table: Dictionary, n: int, past: Callable) -> int:
+	if table.has(str(n)):
+		return int(table[str(n)])
+	var keys := table.keys().map(func(k): return int(k))
+	keys.sort()
+	if keys.is_empty():
+		return int(prices()["buy"])
+	if n > int(keys[-1]):
+		return maxi(0, int(past.call(int(keys[-1]), int(table[str(keys[-1])]), n)))
+	for k in keys:   # a gap inside the table: the next entry up
+		if int(k) >= n:
+			return int(table[str(k)])
+	return int(table[str(keys[0])])
 
 
 ## The alt art rarity an alt art copy with finish `finish` gets (Common/Foil -> rare, Gilded -> super, Holo -> ultra).
@@ -165,7 +268,7 @@ static func _is_num(v: Variant) -> bool:
 # ------------------------------------------------------------------------------------------------------------ storage
 
 static func _empty_state() -> Dictionary:
-	return {"copies": [], "mastery": {}, "borders": {}, "won": []}
+	return {"copies": [], "mastery": {}, "borders": {}, "won": [], "resets": {}}
 
 
 static func _st() -> Dictionary:
@@ -248,6 +351,15 @@ static func clean(d: Variant) -> Dictionary:
 		for k in won:
 			if (k is String) and String(k).length() <= 128 and out["won"].size() < WON_KEEP:
 				out["won"].append(String(k))
+	var rs: Variant = d.get("resets", {})
+	if rs is Dictionary:
+		for k in rs:
+			if out["resets"].size() >= MAX_MASTERY:
+				break
+			var id := _key_id(k)
+			var n := _counter(rs[k])
+			if id > 0 and n > 0:
+				out["resets"][str(id)] = maxi(n, int(out["resets"].get(str(id), 0)))
 	return out
 
 
@@ -330,9 +442,22 @@ static func merge(remote: Variant) -> bool:
 
 
 ## The merge rule of merge(), pure: `a` and `b` are clean() states.
+## A card dev_reset on one side: the side that has seen more resets of the card holds its whole record (copies,
+## mastery, border); the other side's record of it is dropped before the union, so a reset is never undone by an older
+## backup (max counters and the copy union would bring everything back). Equal reset counts merge as usual.
 static func merge_states(a: Dictionary, b: Dictionary) -> Dictionary:
 	var out := clean(a).duplicate(true)
 	var bb := clean(b)
+	var ra: Dictionary = out["resets"]
+	var rb: Dictionary = bb["resets"]
+	for k in rb:
+		if int(rb[k]) > int(ra.get(k, 0)):
+			_drop_card(out, int(k))
+	for k in ra:
+		if int(ra[k]) > int(rb.get(k, 0)):
+			_drop_card(bb, int(k))
+	for k in rb:
+		ra[k] = maxi(int(ra.get(k, 0)), int(rb[k]))
 	var seen := {}
 	for c in out["copies"]:
 		seen[c["uid"]] = true
@@ -354,6 +479,13 @@ static func merge_states(a: Dictionary, b: Dictionary) -> Dictionary:
 	while out["won"].size() > WON_KEEP:
 		out["won"].pop_front()
 	return out
+
+
+## Removes everything state `st` holds about card `id` (its copies, mastery and chosen border); its reset count stays.
+static func _drop_card(st: Dictionary, id: int) -> void:
+	st["copies"] = (st["copies"] as Array).filter(func(c): return int(c["id"]) != id)
+	(st["mastery"] as Dictionary).erase(str(id))
+	(st["borders"] as Dictionary).erase(str(id))
 
 
 # ------------------------------------------------------------------------------------------------------------- copies
@@ -383,7 +515,8 @@ static func all_copies() -> Array:
 	return (_st()["copies"] as Array).duplicate(true)
 
 
-## True for a card every player owns without limit (Basic Units; data "free_categories").
+## True for a card every player owns without limit (data "free_categories"; none since the owner's 11 Dec 2026
+## "Do not unlock the basics by default").
 static func is_free(id: int) -> bool:
 	id = CardDB.current_id(id)
 	if not CardDB.has(id):
@@ -523,14 +656,43 @@ static func grant(id: int, finish: String = "common", art: String = "original", 
 	return c.duplicate()
 
 
-## Why card `id` cannot be bought now, or "": unknown, not collectible, free, or not enough gems.
+## True when card `id` is a Unit for pricing: any unit category (Basic Units, Units and the Extra Deck's Fusions,
+## Arcanes and Spirits; CardDB.is_unit_category).
+static func is_priced_as_unit(id: int) -> bool:
+	id = CardDB.current_id(id)
+	return CardDB.has(id) and CardDB.is_unit_category(String(CardDB.get_def(id).get("category", "")))
+
+
+## The gem price of the next copy of card `id` (owner, 11 Dec 2026: "the price of a unit should go up by 50 for every
+## copy you have"): base_price(id), plus prices().buy_unit_step for every copy owned when the card is a Unit
+## (is_priced_as_unit); any other card stays at its base_price. `owned` counts that many copies instead of the copies
+## owned now (-1: owned_count), so a run of purchases can be priced ahead (buy_total).
+static func buy_price(id: int, owned: int = -1) -> int:
+	var base := base_price(id)
+	if not is_priced_as_unit(id):
+		return base
+	var n := owned_count(id) if owned < 0 else owned
+	return base + int(prices()["buy_unit_step"]) * clampi(n, 0, MAX_COPIES)
+
+
+## The gems `n` more copies of card `id` cost, bought one after another (each at its own buy_price as the copies
+## owned rise): what the Missing strip's "Buy missing" charges for this card.
+static func buy_total(id: int, n: int) -> int:
+	var have := owned_count(id)
+	var sum := 0
+	for i in maxi(0, n):
+		sum += buy_price(id, have + i)
+	return sum
+
+
+## Why card `id` cannot be bought now, or "": unknown, not collectible, free, or not enough gems for its buy_price.
 static func buy_block_reason(id: int) -> String:
 	id = CardDB.current_id(id)
 	if not CardDB.is_collectible(id):
 		return "This card can't be bought."
 	if is_free(id):
 		return "Basic Units are free."
-	if GemBank.total() < int(prices()["buy"]):
+	if GemBank.total() < buy_price(id):
 		return "Not enough gems."
 	return ""
 
@@ -545,12 +707,14 @@ static func spin_block_reason(id: int) -> String:
 	return ""
 
 
-## Buys a Common, original-art copy of card `id` for prices().buy gems. Returns the new copy; {} (nothing charged)
-## when buy_block_reason is not "" or the collection cannot be saved.
+## Buys a Common, original-art copy of card `id` for its buy_price (the price of this copy: a Unit's rises with the
+## copies owned). Returns the new copy; {} (nothing charged) when buy_block_reason is not "" or the collection cannot
+## be saved.
 static func buy_copy(id: int) -> Dictionary:
 	if buy_block_reason(id) != "":
 		return {}
-	return _purchase(CardDB.current_id(id), int(prices()["buy"]), {"finish": "common", "art": "original", "alt_rarity": ""}, "buy")
+	id = CardDB.current_id(id)
+	return _purchase(id, buy_price(id), {"finish": "common", "art": "original", "alt_rarity": ""}, "buy")
 
 
 ## Spins for a copy of card `id` for prices().spin gems: the finish (and, for Extra Deck cards, the alt art bonus) is
@@ -604,10 +768,20 @@ static func _m(id: int) -> Dictionary:
 	return _st()["mastery"].get(str(CardDB.current_id(id)), {"plays": 0, "wins": 0})
 
 
-## Counts one play of card `id` (a summon, cast, set or Power played by the local player in a real game).
+## True when plays and wins of card `id` count towards its mastery: the player owns a copy of it (or it is free).
+## Owner, 11 Dec 2026: "playing a card in draft you have not unlocked should not get you progress on that cards tier
+## upgrades"; held in every mode (draft, campaign and Structure decks alike), so record_play / record_plays /
+## record_win skip a card the player has not unlocked. Progress it already has stays.
+static func earns_mastery(id: int) -> bool:
+	id = CardDB.current_id(id)
+	return CardDB.has(id) and (owned_count(id) > 0 or is_free(id))
+
+
+## Counts one play of card `id` (a summon, cast, set or Power played by the local player in a real game); nothing for
+## a card the player has not unlocked (earns_mastery).
 static func record_play(id: int) -> void:
 	id = CardDB.current_id(id)
-	if not CardDB.has(id):
+	if not earns_mastery(id):
 		return
 	var m := _m(id).duplicate()
 	m["plays"] = mini(MAX_COUNTER, int(m["plays"]) + 1)
@@ -615,12 +789,12 @@ static func record_play(id: int) -> void:
 	_save()
 
 
-## Counts several plays at once ({id: plays}) in one save.
+## Counts several plays at once ({id: plays}) in one save (cards not unlocked skipped, earns_mastery).
 static func record_plays(counts: Dictionary) -> void:
 	var any := false
 	for k in counts:
 		var id := CardDB.current_id(int(k))
-		if not CardDB.has(id) or int(counts[k]) <= 0:
+		if not earns_mastery(id) or int(counts[k]) <= 0:
 			continue
 		var m := _m(id).duplicate()
 		m["plays"] = mini(MAX_COUNTER, int(m["plays"]) + int(counts[k]))
@@ -630,20 +804,27 @@ static func record_plays(counts: Dictionary) -> void:
 		_save()
 
 
-## Counts a won game: +1 win for each distinct card id in `deck_ids`. `key` (optional) names the game so the same
-## win is counted once (a repeated game-over view); returns false when `key` was already counted or nothing counted.
+## Counts a won game: +1 win for each distinct card id in `deck_ids` the player has unlocked (earns_mastery). `key`
+## (optional) names the game so the same win is counted once (a repeated game-over view; kept even when no card of
+## the deck was unlocked, so buying one later never counts an old win); returns false when `key` was already counted
+## or nothing counted.
 static func record_win(deck_ids: Array, key: String = "") -> bool:
 	var st := _st()
 	if key != "" and (st["won"] as Array).has(key):
 		return false
 	var seen := {}
+	var any_card := false
 	for i in deck_ids:
 		if not _is_num(i):
 			continue
 		var id := CardDB.current_id(int(i))
 		if CardDB.has(id):
-			seen[id] = true
-	if seen.is_empty():
+			any_card = true
+			if earns_mastery(id):
+				seen[id] = true
+	if not any_card:
+		return false
+	if seen.is_empty() and key == "":
 		return false
 	for id in seen:
 		var m := _m(id).duplicate()
@@ -654,7 +835,7 @@ static func record_win(deck_ids: Array, key: String = "") -> bool:
 		while st["won"].size() > WON_KEEP:
 			st["won"].pop_front()
 	_save()
-	return true
+	return not seen.is_empty()
 
 
 ## The mastery tier of card `id`, 0..6: the highest tier whose thresholds, and every earlier tier's, are met.
@@ -737,6 +918,34 @@ static func unlocked_icon_ids() -> Array:
 		if icon_unlocked(int(k)):
 			out.append(int(k))
 	out.sort()
+	return out
+
+
+# ---------------------------------------------------------------------------------------------------------- dev tools
+
+## Developer build only (DevMode; owner, 11 Dec 2026: "in the dev build in the card list/deck builder if you hold
+## backtick and click on a card it should remove all copies of it and reset all unlock progress"; DevCardReset is the
+## click). Takes card `id` back to never owned: every copy, its mastery plays, wins and tier (so its unlocked borders and
+## player icon; a profile showing that icon falls back to the default), its chosen border (standard again) and its
+## variant choices in the saved decks (DeckStore.drop_variants; the decks keep the card). Its reset count goes up so
+## no cloud merge brings the old record back (merge_states), and MasteryWatch forgets its old tier.
+## Returns what was removed, {"id", "copies", "plays", "wins", "tier", "border", "decks"}; {} (nothing changed)
+## outside the developer build or for an unknown card.
+static func dev_reset(id: int) -> Dictionary:
+	if not DevMode.enabled():
+		return {}
+	id = CardDB.current_id(id)
+	if not CardDB.has(id):
+		return {}
+	var st := _st()
+	var m := _m(id)
+	var out := {"id": id, "copies": owned_count(id), "plays": int(m["plays"]), "wins": int(m["wins"]),
+		"tier": tier(id), "border": border_of(id)}
+	_drop_card(st, id)
+	st["resets"][str(id)] = mini(MAX_COUNTER, int(st["resets"].get(str(id), 0)) + 1)
+	_save()
+	out["decks"] = DeckStore.drop_variants(id)
+	MasteryWatch.forget(id)
 	return out
 
 

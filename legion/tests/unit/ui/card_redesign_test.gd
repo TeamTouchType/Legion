@@ -35,7 +35,8 @@ func test_art_is_found_by_card_id() -> void:
 ## Cards released before their art (owner, 9 Dec 2026: "Release without art" for the Domain Tesseracts; 10 Dec 2026:
 ## Impale 251 and Crush 252, new on the sheet without art; 10 Dec 2026 (b): the Tesseract versions 237-243 and 245-250
 ## are deleted). Remove an id once its art is imported; the test below then holds it to having art like every other card.
-const ART_PENDING := [236, 244, 251, 252]
+## 11 Dec 2026: the art for 236, 244 (Domain Tesseracts), 251 (Impale) and 252 (Crush) arrived; none are pending.
+const ART_PENDING: Array[int] = []
 
 
 func test_every_card_in_the_database_has_art() -> void:
@@ -60,6 +61,26 @@ func test_every_art_file_belongs_to_a_card() -> void:
 		if f.ends_with(".webp") and CardDB.get_def(int(f.get_basename())).is_empty():
 			orphans.append(f)
 	assert_array(orphans).is_empty()
+
+
+## Every card art imports as the design specifies (design/card-redesign-2026-10-18.md): VRAM compressed with mipmaps,
+## so a catalogue of cards stays small on the GPU and art stays smooth at field size (11 Dec 2026: 35 later imports had
+## drifted to lossless without mipmaps).
+func test_every_card_art_imports_vram_compressed_with_mipmaps() -> void:
+	var drifted := []
+	for f in DirAccess.get_files_at(CardArt.ART_DIR):
+		if not f.ends_with(".webp.import"):
+			continue
+		var text := FileAccess.get_file_as_string(CardArt.ART_DIR + f)
+		if not ("compress/mode=2" in text and "mipmaps/generate=true" in text):
+			drifted.append(f)
+	assert_array(drifted).is_empty()
+
+
+## 11 Dec 2026: the four arts the owner added show on their cards.
+func test_new_card_art_of_11_dec_loads() -> void:
+	for id in [236, 244, 251, 252]:
+		assert_object(CardArt.texture_for({"id": id})).override_failure_message("card %d has no art" % id).is_not_null()
 
 
 func test_a_card_without_art_keeps_the_placeholder() -> void:

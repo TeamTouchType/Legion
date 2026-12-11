@@ -166,6 +166,8 @@ class Option extends VBoxContainer:
 	var count_label: Label
 	var chip: OwnershipUi.FinishChip
 	var _cs := Vector2.ZERO
+	## How far (px) below its place the card starts its rise in.
+	const RISE := 18.0
 	var focused := false:
 		set(v):
 			if focused == v:
@@ -217,13 +219,15 @@ class Option extends VBoxContainer:
 		add_child(count_label)
 
 	## Fades and rises in after `delay` seconds.
+	## The rise moves the card's fx_offset, not its position (owner, 11 Dec 2026: "sometimes the one you're hovering
+	## over slides over when the choice modal pops up"): a card hovered while it rose took each tweened position as its
+	## new resting place, the hover lift's sideways nudge included, and crept a few px further left every frame.
 	func rise_in(delay: float) -> void:
 		card.modulate.a = 0.0
-		var y0 := card.position.y
-		card.position.y = y0 + 18.0
+		card.fx_offset = Vector2(0, RISE)
 		var tw := card.create_tween().set_parallel(true)
 		tw.tween_property(card, "modulate:a", 1.0, UIStyle.dur(0.22)).set_delay(delay)
-		tw.tween_property(card, "position:y", y0, UIStyle.dur(0.3)).set_delay(delay) \
+		tw.tween_property(card, "fx_offset", Vector2.ZERO, UIStyle.dur(0.3)).set_delay(delay) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 

@@ -648,7 +648,7 @@ static func _stamps(pt: CardPainter, k: float, unit: bool) -> void:
 	for i in list.size():
 		var c := Vector2(x, y + step * float(i))
 		pt.upright_begin(c)
-		CardStamps.draw_seal(pt.ci, c, r, String(list[i]["key"]), bool(list[i]["used"]), true)
+		CardStamps.draw_seal(pt.ci, c, r, String(list[i]["key"]), bool(list[i]["used"]))
 		pt.upright_end()
 	for i in range(list.size() - 1, -1, -1):
 		var c := Vector2(x, y + step * float(i))
@@ -660,9 +660,15 @@ static func _stamps(pt: CardPainter, k: float, unit: bool) -> void:
 
 # ---------------------------------------------------------------- statuses
 
-## Status / Rune chips (draw-pile design "Status Chip"): dark pills with a thin gold line, the status's
-## enamelled badge and its count, in a row along the foot of the art (above the ATK/DEF badges); records a
-## hit per chip so the status can be hovered (CardPainter.hits).
+## Status / Rune chips: the status's enamelled badge and its count, in a row along the foot of the art (above the
+## ATK/DEF badges); records a hit per chip so the status can be hovered (CardPainter.hits). Owner, 11 Dec 2026: "the
+## statuses on a card have a round border/background around the square icon, we should just have the square icon
+## and make it very slightly larger": no dark pill behind the badge (STATUS_ICON_K of the row height, was 0.74), the
+## count beside it in outlined text.
+## A status badge's size as a share of the status row's height.
+const STATUS_ICON_K := 0.86
+
+
 static func _status_chips(pt: CardPainter, compact: bool) -> void:
 	var list := CardStatusIcons.entries(pt.view)
 	if list.is_empty():
@@ -670,16 +676,16 @@ static func _status_chips(pt: CardPainter, compact: bool) -> void:
 	var m := _m(pt)
 	var chip_h := (138.0 if compact else 92.0) * m
 	chip_h = maxf(chip_h, 13.0)
-	var icon := chip_h * 0.74
+	var icon := chip_h * STATUS_ICON_K
 	var font := Gilt.heading_font(0.0, 700)
 	var fs := maxi(6, roundi(chip_h * 0.56))
 	var gap := chip_h * 0.16
 	var widths: Array = []
 	var total := 0.0
 	for e in list:
-		var cw := icon + chip_h * 0.32
+		var cw := icon
 		if int(e["n"]) > 1 or String(e["key"]) == "rune":
-			cw += font.get_string_size(str(e["n"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + chip_h * 0.14
+			cw += font.get_string_size(str(e["n"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + chip_h * 0.12
 		widths.append(cw)
 		total += cw + gap
 	total -= gap
@@ -709,18 +715,23 @@ static func _status_chips(pt: CardPainter, compact: bool) -> void:
 		for i in idxs:
 			var e: Dictionary = list[i]
 			var r := Rect2(x, y, float(widths[i]), chip_h)
-			GiltDraw.box(pt.ci, r, Color(0.051, 0.043, 0.039, 0.92), Gilt.LINE, chip_h / 2.0, maxf(0.6, chip_h / 20.0))
 			var key := String(e["key"])
 			var ic := CardStatusIcons.badge(key)
 			if ic == null:
 				ic = CardStatusIcons.texture(key)
-			var ir := Rect2(Vector2(r.position.x + chip_h * 0.16, r.position.y + (chip_h - icon) / 2.0), Vector2(icon, icon))
+			var ir := Rect2(Vector2(r.position.x, r.position.y + (chip_h - icon) / 2.0), Vector2(icon, icon))
+			if ic != null:
+				pt.ci.draw_texture_rect(ic, Rect2(ir.position + Vector2(0, icon * 0.07), ir.size), false, Color(0, 0, 0, 0.5))   # soft shadow
 			GiltDraw.tex_fit(pt.ci, ic, ir)
 			if int(e["n"]) > 1 or key == "rune":
 				var s := str(e["n"])
 				var asc := font.get_ascent(fs)
 				var ty := r.position.y + (chip_h - (asc + font.get_descent(fs))) / 2.0 + asc
-				pt.ci.draw_string(font, Vector2(ir.end.x + chip_h * 0.1, ty), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, NAME_COL,
+				var tp := Vector2(ir.end.x + chip_h * 0.1, ty)
+				pt.ci.draw_string_outline(font, tp, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, roundi(fs * 0.28)),
+					Color(0.04, 0.03, 0.02, 0.9), TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO,
+					TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
+				pt.ci.draw_string(font, tp, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, NAME_COL,
 					TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
 			pt.hits.append({"rect": pt.face_xform() * r.grow(1.0), "label": String(e["label"]),
 				"detail": StatusHelp.describe(key) if key != "rune" else "", "key": key})

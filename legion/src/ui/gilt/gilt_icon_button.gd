@@ -4,6 +4,13 @@ extends BaseButton
 ## screen's speaker (mute) toggle. Muted at rest, pale gold on hover; a toggle can show another icon
 ## while pressed (`icon_on`, e.g. "volume-x" for a muted speaker) in `color_on`. `held` keeps the hover
 ## look while the button's popup is open (owner O30, 7 Dec 2026: GiltDropdown sets it).
+## `ringed` (owner, 11 Dec 2026, #24: "each one in the top bar has a round container with the dark background and light
+## border like we use elsewhere"): the icon sits in GiltRoundButton's circle (RING_D across, a dark #0D0B0Acc fill and a
+## thin gold line that warms on hover), in parchment warming to gold; the icon keeps its size. Every icon button of the
+## menu-side top bars wears it (the menu button, the campaign map's and the series pages' tools).
+
+## The ring's diameter (GiltRoundButton's 36 px).
+const RING_D := 36.0
 
 var icon_name := "settings":
 	set(v):
@@ -19,6 +26,17 @@ var color := Gilt.MUTED
 var color_hover := Gilt.GOLD_L
 var color_on := Gilt.DIM
 var _hover := false
+## In the round container (#24, see above).
+var ringed := false:
+	set(v):
+		ringed = v
+		if v:
+			if color == Gilt.MUTED:
+				color = Gilt.PARCH
+			custom_minimum_size = Vector2(maxf(RING_D, px + 8.0), maxf(RING_D, px + 8.0))
+		else:
+			custom_minimum_size = Vector2(px + 8.0, px + 8.0)
+		queue_redraw()
 ## Shown hovered whatever the pointer does (its popup is open, O30).
 var held := false:
 	set(v):
@@ -63,6 +81,11 @@ func _draw() -> void:
 	if disabled:
 		col.a *= 0.4
 	var r := Rect2((size - Vector2(px, px)) / 2.0, Vector2(px, px))
-	if lit():
+	if ringed:
+		var d := minf(RING_D, minf(size.x, size.y))
+		var ring := Rect2((size - Vector2(d, d)) / 2.0, Vector2(d, d))
+		var edge := Gilt.LINE.lerp(Color(Gilt.GOLD_HI, 0.85), 1.0 if lit() else 0.0)
+		GiltDraw.box(self, ring, Color(0.051, 0.043, 0.039, 0.8), edge, d / 2.0)
+	elif lit():
 		draw_circle(size / 2.0, px * 0.72, Color(Gilt.GOLD, 0.08))
 	draw_texture_rect(ic, r, false, col)

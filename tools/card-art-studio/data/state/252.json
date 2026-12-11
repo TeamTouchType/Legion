@@ -1,0 +1,103 @@
+{
+  "id": 252,
+  "prompt": "A small goblin-like creature from reference image 1, with grey-green skin, long pointed ears, a shaggy dark blue-black mop of hair, big violet eyes and a ragged dark purple-grey tunic, clings with both thin arms to the ankle of a huge bear warrior and bites down hard into the brown fur. Only the bear's lower leg and one heavy clawed foot from reference image 2 are in frame, entering from the upper right and planted in the middle third, with a dangling end of red sash and a worn leather ankle strap. The creature's eyes are squeezed shut with stubborn effort. It is a small, ordinary scuffle in a rainy back street at night, seen from ground level. Behind them are a few dim lantern-lit windows, a stack of crates and a faded red banner far off, each painted as a few large soft shapes. The lower quarter is plain wet dark cobbles with one quiet orange lantern reflection.\n\nThe picture is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Forms read as solid, lit volumes first. Strokes blend into neighbours of a similar colour, with a mix of crisp and soft edges. Broken marks appear only as an accent in the bear's fur and the creature's hair and rags. The creature's skin is calmer and more blended, and a face takes about a dozen strokes. Fine detail is sparse, with no individual fur strands and no photographic detail.\n\nThe colour stays varied across the picture: the creature carries the grey-green and violet, the fur is warm brown, the sash is red, the street is cool blue-grey, and lamplight adds a little warm orange. Darks are deep and contrast is moderate. The background is painted loosely in broad, soft, rounded strokes that blend gently into each other, with low contrast and little detail.\n\nThe mood is scrappy and a little comic, with no magic glow and no heroic framing. Vertical 2:3 portrait composition. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-10T22:35:06",
+  "rounds": [
+    {
+      "id": "20261210-223337-e144",
+      "created": "2026-12-10T22:34:03",
+      "mode": "new",
+      "notes": "A basic monsterr #129 biting the ankle of a muscle of the marked claw - Most of the bear should be out of shot, it should be focused on the monster and the ankle",
+      "reference": "",
+      "card_refs": [
+        129,
+        198
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [
+        120,
+        144
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small goblin-like creature from reference image 1, with grey-green skin, long pointed ears, a shaggy dark blue-black mop of hair, big violet eyes and a ragged dark purple-grey tunic, clings with both thin arms to the ankle of a huge bear warrior and bites down hard into the brown fur. Only the bear's lower leg and one heavy clawed foot from reference image 2 are in frame, entering from the upper right and planted in the middle third, with a dangling end of red sash and a worn leather ankle strap. The creature's eyes are squeezed shut with stubborn effort. It is a small, ordinary scuffle in a rainy back street at night, seen from ground level. Behind them are a few dim lantern-lit windows, a stack of crates and a faded red banner far off, each painted as a few large soft shapes. The lower quarter is plain wet dark cobbles with one quiet orange lantern reflection.\n\nThe picture is a hand-painted 2D digital painting with visible brush texture, not a 3D render and not flat vector art. Forms read as solid, lit volumes first. Strokes blend into neighbours of a similar colour, with a mix of crisp and soft edges. Broken marks appear only as an accent in the bear's fur and the creature's hair and rags. The creature's skin is calmer and more blended, and a face takes about a dozen strokes. Fine detail is sparse, with no individual fur strands and no photographic detail.\n\nThe colour stays varied across the picture: the creature carries the grey-green and violet, the fur is warm brown, the sash is red, the street is cool blue-grey, and lamplight adds a little warm orange. Darks are deep and contrast is moderate. The background is painted loosely in broad, soft, rounded strokes that blend gently into each other, with low contrast and little detail.\n\nThe mood is scrappy and a little comic, with no magic glow and no heroic framing. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261210-223337-e144-1.png",
+        "20261210-223337-e144-2.png",
+        "20261210-223337-e144-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261210-223020-53a9",
+      "created": "2026-12-10T22:30:43",
+      "mode": "change",
+      "notes": "Most of the bear should be out of shit, it should be focused on the monster and the ankle",
+      "reference": "20261210-222207-6780/2",
+      "card_refs": [],
+      "imagination": 3,
+      "sent_reference": "20261210-223020-53a9-ref.png",
+      "style_ref": false,
+      "style_cards": [],
+      "softened": true,
+      "prompt_v": 2,
+      "prompt": "A small grey-green goblin with big pointed ears, spiky blue-black hair, violet eyes and a ragged violet-purple tunic clings with both arms and legs to a bear's lifted lower leg and bites hard into the ankle, eyes squeezed half shut in stubborn glee. The shot is a low close-up on the goblin and the ankle. Only the bear's shin, wrapped in studded leather bands, and its big clawed paw with dark pads are in frame. The torn end of a red sash hangs in from the top edge, and the rest of the bear is out of shot above. A dropped wooden mug lies on the wet cobbles below, beside a few crates and a lantern's soft orange glow in the rainy dusk alley. The colour is distinct by area: olive-grey skin and violet cloth on the goblin, warm brown fur and leather on the leg, a cool blue-grey street, warm orange light. The mood is comic and small-scale. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. Visible strokes mostly blend into neighbours, edges mix crisp and soft, and the forms read as solid lit volumes. Fur is built from loose clumps, not single strands, while skin and leather are calmer. Darks are deep, contrast is moderate and the colour is clearly saturated. The background is painted loosely in broad, soft, rounded strokes with lower contrast and little detail. It is a vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261210-223020-53a9-1.png",
+        "20261210-223020-53a9-2.png",
+        "20261210-223020-53a9-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261210-222207-6780",
+      "created": "2026-12-10T22:22:32",
+      "mode": "new",
+      "notes": "A basic monsterr #129 biting the ankle of a muscle of the marked claw",
+      "reference": "",
+      "card_refs": [
+        129,
+        198
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [
+        48,
+        36
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small grey-green goblin, the Basic Monster from reference image 1, with big pointed ears, spiky dark hair, violet eyes and a ragged navy-purple tunic, clamps its teeth onto the ankle of the bear warrior from reference image 2, a brown-furred bear with a dark eye bandana, studded leather harness, red sash and glowing purple claw mark on its chest. The bear hops on one leg and lifts the bitten foot, raising the clinging goblin into the centre of the frame, and glares down with a pained, annoyed grimace. The setting is an ordinary rainy back alley at dusk, with wet cobbles, a lit lantern, a faded red claw banner and a few crates painted as large soft shapes. A dropped wooden mug lies nearby. The colours stay distinct by area: olive-grey skin and violet on the goblin, warm brown fur with red and leather tones on the bear, a cool blue-grey street and soft orange lantern glow. The mood is comic and small-scale. This is a hand-painted 2D digital painting, not low-poly 3D, not flat vector. Visible strokes mostly blend into one another, and edges are a mix of crisp and soft. Fur is built from loose clumps, not single strands, while skin and leather are smoother and calmer. Darks are deep, contrast is moderate and the colour is clearly saturated. The background is painted loosely in broad, soft, rounded strokes with lower contrast, and the plain wet ground fills the lower quarter. It is a vertical 2:3 portrait composition with no text, no frame, no border.",
+      "images": [
+        "20261210-222207-6780-1.png",
+        "20261210-222207-6780-2.png",
+        "20261210-222207-6780-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-10T22:35:06",
+      "action": "replaced",
+      "round": "20261210-223337-e144",
+      "option": 1,
+      "backup": "",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

@@ -64,6 +64,10 @@ const CLIENT_SEAT := 1
 ## "2 players + 6 spectators").
 const MAX_SPECTATORS := 6
 const LOBBY_MAX_MEMBERS := 2 + MAX_SPECTATORS
+## Steam virtual ports a lobby's connection may use (steam_port_for): never 0, the port every session used before.
+const STEAM_PORT_SPAN := 30000
+## Steam's lobby member changes that mean the member is gone (left, disconnected, kicked, banned).
+const CHAT_MEMBER_GONE := 2 | 4 | 8 | 16
 ## ENet slots: the client, a reconnecting client's second link, and the spectators.
 const ENET_MAX_PEERS := 2 + MAX_SPECTATORS
 ## Player-facing refusal of a spectator's game command.
@@ -117,6 +121,9 @@ var host_gone := false
 var _enet_addr := ""
 var _enet_port := 0
 var _steam_host_id := 0
+## The Steam virtual port of this lobby's connection (steam_port_for(lobby id); the host listens on it, guests and
+## spectators connect to it).
+var _steam_port := 0
 var lobby_id := 0
 var _reconnect_timer: Timer
 var _watchdog: Timer
@@ -228,6 +235,8 @@ func _exit_tree() -> void:
 ## finished session at the end of the frame, after the next session may already have published its
 ## lobby ("hosting"); the old session's "online" then wiped that lobby from the friends' lists.
 func close() -> void:
+	if not _closed:
+		_log("Closing the session (lobby %d)." % lobby_id)
 	_closed = true
 	if not _presence_set.is_empty():
 		SteamBridge.release_session_presence(self)
@@ -235,6 +244,8 @@ func close() -> void:
 	if api != null and api.multiplayer_peer != null:
 		api.multiplayer_peer.close()
 		api.multiplayer_peer = null
+	if SteamBridge.available() and SteamBridge.steam().lobby_chat_update.is_connected(_on_lobby_member_change):
+		SteamBridge.steam().lobby_chat_update.disconnect(_on_lobby_member_change)
 	if lobby_id != 0 and SteamBridge.available():
 		SteamBridge.steam().leaveLobby(lobby_id)
 	lobby_id = 0
@@ -609,8 +620,12 @@ func _on_lobby_created(connect: int, id: int) -> void:
 	lobby_id = id
 	_publish_lobby_data()
 	s.setLobbyJoinable(id, true)
+	if not s.lobby_chat_update.is_connected(_on_lobby_member_change):
+		s.lobby_chat_update.connect(_on_lobby_member_change)
 	var peer := SteamMultiplayerPeer.new()
-	var err := peer.create_host(0)
+	_steam_port = steam_port_for(id)
+	var err := peer.create_host(_steam_port)
+	_log("Hosting Steam lobby %d on virtual port %d (result %d)." % [id, _steam_port, err])
 	if err != OK:
 		# Friends must not be offered a lobby nobody can connect to: leave it and stop advertising it.
 		s.leaveLobby(id)
@@ -690,17 +705,20 @@ func join_steam(id: int) -> void:
 	if not s.lobby_joined.is_connected(_on_lobby_joined):
 		s.lobby_joined.connect(_on_lobby_joined)
 	s.joinLobby(id)
+	_log("Joining Steam lobby %d." % id)
 	_status("Joining Steam lobby…")
 
 
 func _on_lobby_joined(id: int, _perm: int, _locked: bool, response: int) -> void:
 	if is_host or id != _requested_lobby:
 		return
+	_log("Steam lobby %d answered the join (response %d)." % [id, response])
 	if response != SteamBridge.LOBBY_ENTER_SUCCESS:
 		local_seat.status_changed.emit("Could not join the lobby (Steam response %d)." % response)
 		return
 	var s := SteamBridge.steam()
 	lobby_id = id
+	_steam_port = steam_port_for(id)
 	_steam_host_id = s.getLobbyOwner(id)
 	if _steam_host_id == s.getSteamID():
 		local_seat.status_changed.emit("Could not join: you are the host of this lobby.")
@@ -712,7 +730,9 @@ func _connect_steam() -> void:
 	if api.multiplayer_peer != null:
 		api.multiplayer_peer.close()
 	var peer := SteamMultiplayerPeer.new()
-	var err := peer.create_client(_steam_host_id, 0)
+	var err := peer.create_client(_steam_host_id, _steam_port)
+	_log("Connecting to the host of lobby %d on virtual port %d (attempt %d, result %d)." % [lobby_id, _steam_port,
+		_reconnect_attempts + 1, err])
 	if err != OK:
 		_status("Could not connect to the host over Steam (error %d)." % err)
 		_reconnect_timer.start()
@@ -871,6 +891,41 @@ func _on_server_disconnected() -> void:
 	_reconnect_timer.start()
 
 
+## Owner, 11 Dec 2026: "when you leave an online game then try to join another one it hangs on connecting". Every
+## Steam lobby's connection uses its own virtual port, derived from the lobby id (both sides know it), instead of
+## port 0 for every game. A socket or connection left over from an earlier game between the same two players (in
+## either game, or still lingering in Steam) can then never answer, or swallow, the next game's connection attempt.
+static func steam_port_for(id: int) -> int:
+	return 1 + posmod(id, STEAM_PORT_SPAN)
+
+
+## Host: Steam says a member left this lobby (owner, 11 Dec 2026: after leaving a lobby, the "next join hangs"). Their
+## Steam connection is closed at once instead of waiting for Steam to notice the link is dead: a stale connection from
+## the same player held the host's slot for them, so their next join to this lobby never connected.
+func _on_lobby_member_change(lobby: int, changed_id: int, _by: int, state: int) -> void:
+	if not is_host or _closed or lobby != lobby_id or not member_gone(state):
+		return
+	var peer := api.multiplayer_peer as SteamMultiplayerPeer if api != null else null
+	if peer == null:
+		return
+	var pid := peer.get_peer_id_for_steam_id(changed_id)
+	if pid <= 0:
+		return
+	_log("A member left lobby %d; closing their connection (peer %d)." % [lobby_id, pid])
+	peer.disconnect_peer(pid, true)
+	_on_peer_disconnected(pid)   # the seat or spectator place frees now (a second call later changes nothing)
+
+
+## True when Steam's lobby member change `state` means the member is gone.
+static func member_gone(state: int) -> bool:
+	return state & CHAT_MEMBER_GONE != 0
+
+
+## A connection step for the log (lobby ids and ports only; the owner reads it after a hang).
+func _log(text: String) -> void:
+	print("[net %s] %s" % [Time.get_time_string_from_system(), text])
+
+
 ## Closes the current connection before letting go of it. Dropping a SteamMultiplayerPeer without close() can
 ## leave its Steam connection to the other player open, and a later join between the same two players can then
 ## hang on "Connecting" (owner, 9 Dec 2026: three games worked, then neither could join the other).
@@ -889,7 +944,8 @@ func _on_watchdog() -> void:
 		return
 	var peer := api.multiplayer_peer
 	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
-		print("[net %s] No connection after %d s; retrying." % [Time.get_time_string_from_system(), int(STEAM_CONNECT_WATCHDOG)])
+		_log("No connection after %d s (status %d); retrying." % [int(STEAM_CONNECT_WATCHDOG),
+			peer.get_connection_status() if peer != null else -1])
 		if peer != null:
 			peer.close()
 		api.multiplayer_peer = null
@@ -1641,7 +1697,9 @@ func send_raw(seq: int, cmd: Dictionary) -> void:
 
 func _status(text: String) -> void:
 	# Every connection step goes to the log too (owner, 9 Dec 2026: joins that hang on "Connecting" left no trace).
-	print("[net %s] %s" % [Time.get_time_string_from_system(), text])
+	# A cleared status (empty text) is not logged: it filled the log with bare timestamps (11 Dec 2026).
+	if text != "":
+		_log(text)
 	session_status.emit(text)
 	if text.begins_with("Could not") or text.begins_with("Lost"):
 		local_seat.status_changed.emit(text)

@@ -7,7 +7,8 @@ extends RefCounted
 ## Campaign games are recorded (owner, 10 Dec 2026) as duels of the player's seat 0, mode "campaign";
 ## a campaign room is a one-game series, so it adds no series row (it would swell "Series won").
 ## Card mastery (card collection, 10 Dec 2026, design/card-collection.md) is counted here too, in every real game
-## (MASTERY_MODES: Versus Bot / bot practice, online, campaign; not the tutorial nor scripted bot-vs-bot runs), for the
+## (MASTERY_MODES: Versus Bot / bot practice, online, campaign; not the tutorial nor scripted bot-vs-bot runs, nor a
+## Versus Bot series whose deck the player chose for the bot: counts_mastery), for the
 ## seats played from this computer only: CardCollection.record_play for each card the player plays from the Hand or
 ## summons from the Extra Deck, record_win for each card of the deck when the player wins a game. A network client
 ## counts its own seat from its views ("mastery_plays", the game history).
@@ -51,7 +52,7 @@ static func attach(s: Series, p_mode: String) -> void:
 		return
 	if current != null and current.series != null and current.series.stats_observer == current:
 		current.series.stats_observer = null
-	if not recorded_mode(p_mode) and not mastery_mode(p_mode):
+	if not recorded_mode(p_mode) and not counts_mastery(s, p_mode):
 		current = null
 		return
 	var o := StatsObserver.new()
@@ -75,6 +76,13 @@ const MASTERY_MODES := ["bot", "lan", "steam", "campaign"]
 ## True for the modes whose games count towards card mastery (MASTERY_MODES).
 static func mastery_mode(p_mode: String) -> bool:
 	return p_mode in MASTERY_MODES
+
+
+## True when series `s` run in `p_mode` counts towards card mastery: a MASTERY_MODES mode, and not a bot series whose
+## deck the player chose (owner, 11 Dec 2026: "playing a bot when you choose there deck should not count towards card
+## progress or gems"; Series.bot_deck_pick; the gems side is SeriesGems.pays_view).
+static func counts_mastery(s: Series, p_mode: String) -> bool:
+	return mastery_mode(p_mode) and not (s != null and s.bot_deck_pick())
 
 
 ## True for the modes whose games count in the player's statistics (RECORDED_MODES).

@@ -30,12 +30,40 @@ refused ("Not enough reward points.") and shown disabled.
 
 Data: `legion/data/card_upgrades.json` (keys, names, one-line effect text, amounts, `offer_count` 3).
 
-| Key | Name | Effect |
-|---|---|---|
-| innate | Innate | when the game starts this card is put on top of the Draw pile (before the opening hand is drawn); several Innate cards keep deck order |
-| economy | Economy | the first time this card is played this game: gain +1 AP |
-| vitality | Vitality | the first time this card is played this game: Heal 10 HP |
-| empower | Empower | the first time this card is played this game: every Unit you control permanently gains +4 ATK |
+Since 11 Dec 2026 the 13 upgrades of the owner's CSV (`design/data/upgrades-2026-12-11.csv`, ledger
+`design/owner-feedback-2026-12-11.md` #31). Effect text is the CSV's, verbatim; the seal art is
+`legion/assets/art/upgrades/stamp_<key>.png` (the data's `colours` drive the fallback drawing).
+
+| Key | Name | Effect (CSV) | Restriction |
+|---|---|---|---|
+| innate | Innate | This card is placed on top of your deck when the duel starts. | not on Extra Deck cards |
+| economy | Economy | First time this card is played, gain +1 AP. | not on Traps |
+| vitality | Vitality | First time this card is played, you Heal +10 HP. | |
+| empower | Empower | First time this card is played, your Unit's on the Field permanently gain +4 ATK. | |
+| tag_team | Tag Team | First time this card is played, add a card in it's category from Draw to Hand | |
+| supplies | Supplies | First time this card is played, draw 2 cards and discard 1 card. | |
+| elemental | Elemental | First time this Unit is used for a Fusion, it counts as any Type. | Units only |
+| cursed_idol | Cursed Idol | First time this Unit is Tributed, you can apply 6 Poison to a Unit. | Units only |
+| dead_mans_switch | Dead Mans Switch | First time this Unit is Destroyed, Destroy the Attacking Unit. | Units only |
+| magic_shield | Magic Shield | First time this card would be Destroyed, it is not. | |
+| dimension_traveller | Dimension Traveller | First time this card is Exhausted, move it to the bottom of Spent. | |
+| gold_stash | Gold Stash | First time this card is played, gain 25 Gold. | campaign only |
+| replay | Replay | First time this cards effect is activated, replay that effect (excludes Ongoing Effects) | campaign only; cards with an activatable effect |
+
+Rulings (11 Dec 2026, logged in the ledger): Tag Team is the player's pick from the Draw pile (shown), a Unit
+taking any Unit card, a Spell a Spell, a Trap a Trap, a Power a Power; Supplies discards the player's pick;
+Elemental counts as any Type (`type`, `type_in`, `has_type`, `same_type_as`) in a Fusion's material check and is
+spent by the first Fusion it is a material of; Cursed Idol fires on a Tribute (Fusion, Arcane, Spirit), not a
+Sacrifice, its 6 Poison optional on any Unit; Dead Mans Switch fires only when the Unit is destroyed by an attack on
+it, destroying the attacker (if the attacker is already gone it stays unused); Magic Shield saves the card the first
+time it would be destroyed after every other save (immunity, Shield, Man's Best Friend) and never against its own
+effect; Dimension Traveller puts the card at the bottom of Spent instead of Exhaust; Gold Stash adds 25 to the
+campaign's Gold when the fight ends (`players[p]["gold_gain"]`); Replay resolves the Spell's, Trap's, ability's or
+triggered effect once more right after it, in its own frame (choices asked again, no cost, no response window); a
+declined or negated effect leaves it unused. Upgrades are not card effects: they open no response window and fire
+even when the Unit is Debilitated. Empower is now duel-long ("permanently", the 3 Dec 2026 rule).
+Campaign-only upgrades are only offered in campaign rooms (`CardUpgrades.available(id, have, campaign)`); a copy
+keeps them. The Series view's deck entries carry `upgradable` (whether Upgrade a card can take that copy here).
 
 "Played" = a Unit is Summoned (any summon, Extra Deck included), a Spell or Trap is activated (resolves),
 a Power is placed. The upgrade fires after the card's own effect, once per game; then that stamp is
@@ -97,8 +125,8 @@ Additions the contract above leaves open, as implemented in `src/core` (no field
 - "Played" timing: a Unit's upgrades fire after its On Summon effects and before the summon-response window;
   a Spell's / Trap's after its effect, before it goes to Spent; a Power's after its play window. A negated
   Spell or Power fires nothing. A Power put on the Field by an effect counts as placed.
-- Empower's +4 ATK is a lasting modifier like other permanent stat changes: it stays while the Unit is on
-  the Field (a Unit that leaves the Field loses it, as with every other buff).
+- Empower's +4 ATK is a lasting modifier (11 Dec 2026: duel-long, `until: "game"`, kept off the Field; it was
+  field-only before).
 - `reward_remove` with the old `card_id` removes a copy without upgrades when there is one.
 - Draft view `bonus` is the bonus card id (or -1); the bonus copy is not listed in `picked`.
 

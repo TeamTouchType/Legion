@@ -133,6 +133,7 @@ func test_a_bot_series_records_no_duel_series_or_draft_pick() -> void:
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	assert_object(s.game).is_not_null()
 	s.game.change_hp(1, -999, " (test)")
+	CardCollection.grant(int(s.decks[0][0]))   # owner, 11 Dec 2026: only a card the player owns gains mastery
 	s._on_game_over()
 	assert_int(CardCollection.mastery(int(s.decks[0][0]))["wins"]).is_equal(1)   # the won game counts for mastery
 	DirAccess.remove_absolute(CardCollection.PATH)

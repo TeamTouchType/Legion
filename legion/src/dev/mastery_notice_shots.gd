@@ -73,6 +73,8 @@ func _check(what: String, ok: bool, detail = "") -> void:
 
 func _reach(id: int, t: int) -> void:
 	var d: Dictionary = CardCollection.tiers()[t - 1]
+	if CardCollection.owned_count(id) == 0:
+		CardCollection.grant(id)   # owner, 11 Dec 2026: only owned cards gain mastery
 	var m := CardCollection.mastery(id)
 	CardCollection.record_plays({id: maxi(0, int(d["plays"]) - int(m["plays"]))})
 	for i in maxi(0, int(d["wins"]) - int(m["wins"])):

@@ -1,11 +1,33 @@
 extends GdUnitTestSuite
 ## Card list screen (F14) and the shared CardBrowser: search, filters, sort, inspection, no-results
 ## state, keyboard navigation and Esc = Back. Owner feedback 6 Dec 2026 (D5, Q4): no preview pane, six
-## cards per row (B3, 7 Dec 2026) filling the page width, no selection glow, a left click does nothing.
+## cards per row (B3, 7 Dec 2026) filling the page width, no selection glow. Owner, 11 Dec 2026: a left click (or
+## Enter) buys a locked card / customises an owned one (collection_gating_2026_12_11_test), selecting nothing; I
+## inspects from the keyboard.
+
+
+const GEMS := "user://test_card_list_screen_gems.cfg"
 
 
 func after_test() -> void:
 	CardInspector.close_all()
+	for d in get_tree().root.find_children("BuyCardDialog", "BuyCardDialog", true, false):
+		d.free()
+	CollectionFx.end()
+	if PlayerProfile.path_override == GEMS:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(GEMS))
+		PlayerProfile.path_override = ""
+		PlayerProfile.reset_cache()
+		GemBank.reset_cache()
+
+
+## Points the purse at a test file of its own holding `n` gems.
+func _gems(n: int) -> void:
+	PlayerProfile.path_override = GEMS
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GEMS))
+	PlayerProfile.reset_cache()
+	GemBank.reset_cache()
+	GemBank.set_total(n)
 
 
 func _screen() -> CardListScreen:
@@ -101,21 +123,27 @@ func test_go_to_a_disabled_card_ticks_disabled() -> void:
 	assert_int(s.browser.selected_id).is_equal(id)
 
 
-## Owner Q4 (6 Dec 2026): a left click does nothing (no selection, glow or details); right-click opens
-## the Card Details modal of that card.
-func test_left_click_does_nothing_and_right_click_inspects() -> void:
+## Owner Q4 (6 Dec 2026): a left click selects nothing (no selection glow, no details); owner, 11 Dec 2026: it now
+## acts (a locked card is bought in one click, so it takes the pointing hand). Right-click opens the Card Details modal.
+func test_left_click_selects_nothing_and_right_click_inspects() -> void:
+	CollectionFx.begin()
+	_gems(0)
 	var s := _screen()
-	var id := int(CardDB.all()[5]["id"])
+	var id := -1
+	for d in CardDB.collectible():
+		if String(d["category"]) != "basic_unit" and not CardDB.is_disabled(int(d["id"])):
+			id = int(d["id"])
+			break
 	var w := s.browser.cell_widget(id)
 	var clicks := [0]
 	s.browser.card_clicked.connect(func(_id): clicks[0] += 1)
 	w.pressed.emit(w)
-	w.pressed.emit(w)
-	assert_int(clicks[0]).is_equal(0)
+	assert_int(clicks[0]).is_equal(1)
+	assert_object(s.find_child("BuyCardDialog", true, false)).is_null()   # a locked card: no confirmation
 	assert_int(s.browser.selected_id).is_equal(-1)
 	assert_bool(s.browser.is_selected_cell(id)).is_false()
 	assert_int(CardInspector.open_count()).is_equal(0)
-	assert_int(w.mouse_default_cursor_shape).is_equal(Control.CURSOR_ARROW)
+	assert_int(w.mouse_default_cursor_shape).is_equal(Control.CURSOR_POINTING_HAND)
 	w.right_pressed.emit(w)
 	assert_int(CardInspector.open_count()).is_equal(1)
 	assert_int(int(CardInspector.topmost().card()["id"])).is_equal(id)
@@ -187,9 +215,11 @@ func test_search_matches_race_and_type_words() -> void:
 			break
 
 
-## The arrow keys still walk the cards (the card moved to wears the hover look, no selection glow) and
-## Enter opens its details.
-func test_keyboard_moves_selection_and_enter_inspects() -> void:
+## The arrow keys still walk the cards (the card moved to wears the hover look, no selection glow); Enter does what
+## a click does (owner, 11 Dec 2026) and I opens its details.
+func test_keyboard_moves_selection_and_i_inspects() -> void:
+	CollectionFx.begin()
+	_gems(1000)
 	var s := _screen()
 	var ids := s.browser.visible_ids()
 	s.browser.move_selection(1)
@@ -201,8 +231,19 @@ func test_keyboard_moves_selection_and_enter_inspects() -> void:
 	assert_bool(s.browser.cell_widget(int(ids[0])).hovered).is_false()
 	s.browser.move_selection(-5)
 	assert_int(s.browser.selected_id).is_equal(int(ids[0]))
-	s.browser.card_activated.emit(int(ids[0]))
+	var key := InputEventKey.new()
+	key.keycode = KEY_I
+	key.pressed = true
+	s.browser._unhandled_key_input(key)
 	assert_int(CardInspector.open_count()).is_equal(1)
+	assert_int(int(CardInspector.topmost().card()["id"])).is_equal(int(ids[0]))
+	CardInspector.close_all()
+	var was_locked := OwnershipUi.is_locked(int(ids[0]))
+	s.browser.card_activated.emit(int(ids[0]))
+	if was_locked:
+		assert_int(CardCollection.owned_count(int(ids[0]))).is_equal(1)   # Enter unlocks it at once, like a click
+	else:
+		assert_object(s.customise).is_not_null()
 
 
 func _esc() -> InputEventKey:

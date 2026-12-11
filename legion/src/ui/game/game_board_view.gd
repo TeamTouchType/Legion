@@ -18,8 +18,9 @@ const PLATE_W := PlayerPlate.PLATE_W
 const OPP_HAND_MAX := 10
 ## Slots per zone, in render order.
 const ZONE_SLOTS := {"unit": 6, "backrow": 3, "power": 4}
-## Action kinds that mark a card as able to act now (F02-11).
-const READY_KINDS := ["summon", "cast", "set", "power", "arcane", "spirit", "ability", "attack", "activate_set"]
+## Action kinds that mark a card as able to act now (F02-11). Owner, 11 Dec 2026 ("mumen is letting me arcane summon but
+## doesn't have the blue glow?"): a field unit's own Arcane Summon (tribute it for an Arcane) counts too.
+const READY_KINDS := ["summon", "cast", "set", "power", "arcane", "spirit", "ability", "attack", "activate_set", "arcane_tribute"]
 ## Pile stacks beside the unit zones: [zone, title] (Draw, Extra, Spent, Exhaust).
 const PILE_ZONES := [["draw", "Draw"], ["extra", "Extra"], ["spent", "Spent"], ["exhaust", "Exhaust"]]
 
@@ -814,7 +815,8 @@ func _set_slot(side: int, zone: String, slot: int, pidx: int, have: bool, target
 		return
 	bg.set_marks(false, false, dim)
 	w.set_preview_target(pv_hit)
-	w.set_marks(opt != -1 and not zone_pick, is_sel or chosen, dim)
+	w.set_marks(opt != -1 and not zone_pick, is_sel and not chosen, dim)
+	w.set_picked(chosen)   # owner, 11 Dec 2026: a multi-pick shows the blue glow, not the corners
 	w.set_ready(vis and ready_uids.has(uid))
 	w.order_no = sel.order_no(opt)
 	w.request_face()   # perf: repaints the face only when it changed (the setters above do the rest)

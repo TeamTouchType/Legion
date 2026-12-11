@@ -4,13 +4,12 @@ extends VBoxContainer
 ## a deck saved before the collection, a copied structure deck) is incomplete: it cannot start a game until the copies
 ## are bought or the deck is edited. This strip says so where the deck is shown (the deck builder under its cards, the
 ## Decks page's preview): the ember warning and INCOMPLETE with the copies missing, optionally each card missing (its
-## name, the copies it lacks and its own buy chip), and Buy missing with the total gem price. Hidden while the deck is
-## complete.
+## name and the copies it lacks; owner, 11 Dec 2026: no buy per card here, a card is bought on its own in the deck
+## builder), and Buy missing with the total gem price (each copy at its own price). Hidden while the deck is complete.
 ##
-## Signals: `buy_pressed` (Buy missing), `buy_one(id)` (a card's chip).
+## Signals: `buy_pressed` (Buy missing).
 
 signal buy_pressed
-signal buy_one(id: int)
 
 ## The ember of the warning (the deck tiles' warning colour).
 const EMBER := Color("f07a6a")
@@ -79,15 +78,11 @@ func show_problems(p: Array) -> void:
 	var n := missing_count()
 	visible = n > 0
 	count_label.text = "%d missing" % n
-	price_tag.price = n * OwnershipUi.price()
-	price_tag.custom_minimum_size.x = 0
-	var f := Gilt.heading_font(1.5, 700)
-	price_tag.custom_minimum_size.x = OwnershipUi.PriceTag.PX + 8.0 + f.get_string_size(str(price_tag.price), \
-		HORIZONTAL_ALIGNMENT_LEFT, -1, OwnershipUi.PriceTag.FONT_PX).x + 4.0
-	price_tag.queue_redraw()
+	price_tag.set_price(total_price())
 	if not with_list:
 		return
 	for c in list.get_children():
+		list.remove_child(c)   # out at once: the new rows keep their names ("Row<id>")
 		c.queue_free()
 	for i in mini(p.size(), MAX_ROWS):
 		list.add_child(_row(p[i]))
@@ -105,12 +100,16 @@ func missing_count() -> int:
 	return n
 
 
-## The gem price of every missing copy.
+## The gem price of every missing copy, each at its own price (a Unit's rises with every copy bought before it:
+## CardCollection.buy_total), so Buy missing charges exactly this when the gems cover it.
 func total_price() -> int:
-	return missing_count() * OwnershipUi.price()
+	var sum := 0
+	for e in problems:
+		sum += CardCollection.buy_total(int(e["id"]), int(e["need"]) - int(e["have"]))
+	return sum
 
 
-## One missing card: its name, the copies it lacks and its buy chip.
+## One missing card: its name and the copies it lacks.
 func _row(e: Dictionary) -> Control:
 	var r := HBoxContainer.new()
 	r.name = "Row%d" % int(e["id"])
@@ -124,9 +123,4 @@ func _row(e: Dictionary) -> Control:
 	var k := Gilt.body("×%d" % (int(e["need"]) - int(e["have"])), 14, EMBER)
 	k.name = "Lacks"
 	r.add_child(k)
-	var chip := OwnershipUi.BuyChip.new(int(e["have"]) > 0)
-	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var id := int(e["id"])
-	chip.pressed.connect(func(): buy_one.emit(id))
-	r.add_child(chip)
 	return r

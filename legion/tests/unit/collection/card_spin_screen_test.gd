@@ -2,7 +2,9 @@ extends GdUnitTestSuite
 ## CardSpinScreen (owner, 10 Dec 2026, evening; design/card-collection.md, group P4): the spin is paid and decided
 ## first and the strip lands exactly on a card of that finish; one manual tick per card crossing the pointer (driven
 ## with fake time); SKIP shows the right result; SPIN AGAIN spends again; SPIN AGAIN disabled without the gems; the
-## NEW tab only on a first copy of a variant; the alt art beat; Reduce motion shows the result at once.
+## NEW tab only on a first copy of a variant; the alt art beat; Reduce motion shows the result at once. Owner, 11 Dec
+## 2026, #3: a wind-up (the strip drawn back, the pointer tightening, its cue ending on the release) before a longer run
+## that slows more gently; SKIP works from the wind-up; DONE / CLAIM left, SPIN AGAIN right with its gem price under it.
 
 const PATH := "user://test_card_spin_screen.json"
 const GEMS := "user://test_card_spin_screen_gems.cfg"
@@ -67,9 +69,14 @@ func _open(id: int, finish: String, alt: bool = false) -> CardSpinScreen:
 	return s
 
 
+## True while the strip is moving: the wind-up or the run.
+func _spinning(s: CardSpinScreen) -> bool:
+	return s.phase == CardSpinScreen.Phase.WINDUP or s.phase == CardSpinScreen.Phase.SPIN
+
+
 func _run_out(s: CardSpinScreen) -> void:
 	var guard := 0
-	while s.phase == CardSpinScreen.Phase.SPIN and guard < 2000:
+	while _spinning(s) and guard < 2000:
 		s.advance(DT)
 		guard += 1
 
@@ -109,14 +116,14 @@ func test_strip_composition_follows_the_odds() -> void:
 
 
 func test_motion_ends_exactly_on_the_landed_card_and_stops_inside_it() -> void:
-	var s0 := CardSpinScreen.START_INDEX * CardSpinScreen.PITCH
-	var final := 42 * CardSpinScreen.PITCH
+	var s0 := CardSpinScreen.run_start()
+	var final := 52 * CardSpinScreen.PITCH
 	for stop_k in [-0.36, -0.1, 0.1, 0.36]:
 		var stop: float = final + float(stop_k) * CardSpinScreen.PITCH
 		assert_float(CardSpinScreen.offset_at(0.0, s0, stop, final)).is_equal_approx(s0, 0.001)
 		assert_float(CardSpinScreen.offset_at(CardSpinScreen.spin_length(), s0, stop, final)).is_equal_approx(final, 0.001)
 		# The stop is inside the landed card, so the settle never ticks a neighbour.
-		assert_int(CardSpinScreen.index_at(stop)).is_equal(42)
+		assert_int(CardSpinScreen.index_at(stop)).is_equal(52)
 	# Fast at the start, decelerating to a stop.
 	var v0 := CardSpinScreen.speed_at(0.0, s0, final)
 	var v_mid := CardSpinScreen.speed_at(CardSpinScreen.SPIN_S * 0.5, s0, final)
@@ -157,7 +164,7 @@ func test_one_tick_per_card_crossing_the_pointer() -> void:
 	var seen := {}
 	var last := CardSpinScreen.index_at(s._x)
 	var guard := 0
-	while s.phase == CardSpinScreen.Phase.SPIN and guard < 2000:
+	while _spinning(s) and guard < 2000:
 		var before := s.ticks
 		var was := last
 		s.advance(DT)
@@ -183,7 +190,7 @@ func test_ticks_count_the_same_at_any_frame_rate() -> void:
 	for dt in [1.0 / 30.0, 1.0 / 144.0, 0.12]:
 		var s := _open(UNIT, "common")
 		var guard := 0
-		while s.phase == CardSpinScreen.Phase.SPIN and guard < 5000:
+		while _spinning(s) and guard < 5000:
 			s.advance(dt)
 			guard += 1
 		assert_int(s.ticks).is_equal(s.land - CardSpinScreen.START_INDEX)
@@ -243,6 +250,8 @@ func test_not_enough_gems_disables_spin_again_and_open_spends_nothing() -> void:
 	assert_bool(s.spin_again.disabled).is_true()
 	assert_str(s.spin_again.tooltip_text).is_equal(CardCollection.spin_block_reason(UNIT))
 	assert_str(s.spin_again.tooltip_text).is_not_empty()
+	# Its price under it turns red; the button itself carries no price.
+	assert_object((s.spin_price.get_node("Amount") as Label).get_theme_color("font_color")).is_equal(Color(Gilt.BAD, 0.95))
 	# Pressing it anyway spends nothing.
 	s._on_spin_again()
 	assert_int(s.copies.size()).is_equal(1)
@@ -327,7 +336,126 @@ func test_close_emits_finished_with_the_last_copy() -> void:
 
 
 func test_spin_tick_cue_is_registered_with_a_fallback() -> void:
-	for n in ["spin_tick", "spin_start", "spin_land", "reveal_common", "reveal_foil", "reveal_gilded", "reveal_holo", "reveal_alt"]:
+	for n in ["spin_windup", "spin_tick", "spin_start", "spin_land", "reveal_common", "reveal_foil", "reveal_gilded", "reveal_holo", "reveal_alt"]:
 		assert_bool(Sfx.NAMES.has(n)).is_true()
 		assert_bool(Sfx.has_asset(n)).override_failure_message("%s has no sound (own or borrowed)" % n).is_true()
 	assert_bool(Sfx.play_pitched("no_such_cue_p4", 0.0, 1.1)).is_false()
+	# Stopping a cue that is not playing is a safe no-op (SKIP from the wind-up stops its cue).
+	assert_bool(Sfx.stop("no_such_cue_b3")).is_false()
+
+
+# ------------------------------------------------------------------------------------- wind-up and run (11 Dec 2026)
+
+func test_spin_opens_with_a_wind_up_that_draws_the_strip_back_then_lets_go() -> void:
+	GemBank.set_total(1000)
+	var s := _open(UNIT, "foil")
+	assert_int(s.phase).is_equal(CardSpinScreen.Phase.WINDUP)
+	var start := CardSpinScreen.START_INDEX * CardSpinScreen.PITCH
+	var least := start
+	var peak := 0.0
+	var t := 0.0
+	while s.phase == CardSpinScreen.Phase.WINDUP:
+		s.advance(DT)
+		t += DT
+		if s.phase == CardSpinScreen.Phase.WINDUP:
+			least = minf(least, s._x)
+			peak = maxf(peak, s.pointer.wind)
+			# Drawn back, never far enough to change the card under the pointer: no ticks.
+			assert_float(s._x).is_less_equal(start)
+			assert_int(CardSpinScreen.index_at(s._x)).is_equal(CardSpinScreen.START_INDEX)
+			assert_int(s.ticks).is_equal(0)
+	# A clear anticipation beat (0.8 to 1.2 s), a visible pull-back, the pointer at full tension by the release.
+	assert_float(t).is_between(0.8, 1.2)
+	assert_float(start - least).is_greater(0.3 * CardSpinScreen.PITCH)
+	assert_float(peak).is_greater(0.9)
+	# Let go: the run starts from where the strip was drawn back, already fast.
+	assert_int(s.phase).is_equal(CardSpinScreen.Phase.SPIN)
+	s.advance(DT)
+	assert_float(s._x).is_greater(CardSpinScreen.run_start())
+	assert_float(CardSpinScreen.speed_at(0.0, CardSpinScreen.run_start(), s.stop_x)).is_greater(18.0 * CardSpinScreen.PITCH)
+	s.free()
+
+
+func test_wind_up_cue_starts_so_it_ends_on_the_release() -> void:
+	GemBank.set_total(1000)
+	var cue_len := Sfx.length_of(CardSpinScreen.WINDUP_SFX)
+	assert_float(cue_len).is_greater(0.0)
+	var s := _open(UNIT, "common")
+	var cue_at := -1.0
+	var t := 0.0
+	while s.phase == CardSpinScreen.Phase.WINDUP:
+		s.advance(DT)
+		t += DT
+		if s._wind_cue and cue_at < 0.0:
+			cue_at = t
+	assert_float(cue_at).is_greater_equal(0.0)
+	# The cue's end (its peak) lands on the release, within a frame.
+	assert_float(maxf(0.0, cue_at) + cue_len).is_equal_approx(CardSpinScreen.WINDUP_S, DT * 1.5)
+	s.free()
+
+
+func test_skip_during_the_wind_up_shows_the_result() -> void:
+	GemBank.set_total(1000)
+	var s := _open(UNIT, "gilded")
+	for i in 20:
+		s.advance(DT)
+	assert_int(s.phase).is_equal(CardSpinScreen.Phase.WINDUP)
+	s.skip()
+	assert_int(s.phase).is_equal(CardSpinScreen.Phase.RESULT)
+	assert_str(s.title.text).is_equal("GILDED")
+	assert_float(s.pointer.wind).is_equal(0.0)
+	assert_int(CardSpinScreen.index_at(s._x)).is_equal(s.land)
+	s.free()
+
+
+func test_run_is_longer_and_the_last_cards_crawl_past() -> void:
+	# 6.5 to 7.5 s from the release to the settle (was 4.86 s).
+	assert_float(CardSpinScreen.spin_length()).is_between(6.5, 7.5)
+	# The tick times of a typical run: one per card crossing the pointer.
+	var s0 := CardSpinScreen.run_start()
+	var land := CardSpinScreen.LAND_MIN + 3
+	var stop := land * CardSpinScreen.PITCH - 0.2 * CardSpinScreen.PITCH
+	var times: Array = []
+	var last := CardSpinScreen.index_at(s0)
+	var t := 0.0
+	while t < CardSpinScreen.SPIN_S:
+		t += 1.0 / 240.0
+		var n := CardSpinScreen.index_at(CardSpinScreen.offset_at(t, s0, stop, land * CardSpinScreen.PITCH))
+		if n > last:
+			times.append(t)
+			last = n
+	assert_int(times.size()).is_equal(land - CardSpinScreen.START_INDEX)
+	var gaps: Array = []
+	for i in range(1, times.size()):
+		gaps.append(float(times[i]) - float(times[i - 1]))
+	# Each of the last five gaps longer than the one before (still slowing), the last ones a slow crawl.
+	for i in range(gaps.size() - 5, gaps.size()):
+		assert_float(float(gaps[i])).is_greater(float(gaps[i - 1]))
+	assert_float(float(gaps[gaps.size() - 1])).is_greater(0.6)
+	assert_float(float(gaps[gaps.size() - 3])).is_greater(0.25)
+	# The slow-down is long: the last six cards take over two seconds to pass.
+	assert_float(float(times[times.size() - 1]) - float(times[times.size() - 7])).is_greater(2.0)
+	# No dead creep: the strip stops within 1.6 s of the last card crossing.
+	assert_float(CardSpinScreen.SPIN_S - float(times[times.size() - 1])).is_less(1.6)
+
+
+func test_result_buttons_done_left_spin_again_right_with_the_price_below() -> void:
+	GemBank.set_total(3000)
+	var s := _open(UNIT, "common")
+	s.skip()
+	await await_idle_frame()
+	await await_idle_frame()
+	var done := s.done_button.get_global_rect()
+	var again := s.spin_again.get_global_rect()
+	var price := s.spin_price.get_global_rect()
+	assert_float(done.end.x).is_less_equal(again.position.x)
+	# The two buttons share a line (centred on each other).
+	assert_float(done.get_center().y).is_equal_approx(again.get_center().y, 1.0)
+	# The price hangs under SPIN AGAIN, centred on it; the button carries only its label.
+	assert_float(price.position.y).is_greater_equal(again.end.y)
+	assert_float(price.get_center().x).is_equal_approx(again.get_center().x, 1.0)
+	assert_str(s.spin_again.text).is_equal("Spin again")
+	assert_str((s.spin_price.get_node("Amount") as Label).text).is_equal(GemBank.text(int(CardCollection.prices()["spin"])))
+	assert_object(s.spin_price.get_node_or_null("Gem")).is_not_null()
+	assert_object((s.spin_price.get_node("Amount") as Label).get_theme_color("font_color")).is_equal(Gilt.IVORY)
+	s.free()

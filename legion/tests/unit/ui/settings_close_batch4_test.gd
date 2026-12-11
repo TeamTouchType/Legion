@@ -11,9 +11,11 @@ func test_settings_has_no_footer_close_and_keeps_the_head_close() -> void:
 	assert_object(leaf.footer.find_child("Defaults", false, false)).is_not_null()
 
 
-func test_settings_defaults_is_the_lone_centred_footer_button() -> void:
+func test_settings_footer_centres_defaults_and_credits() -> void:
+	# Group N (owner, 11 Dec 2026): Credits joined Defaults at the foot; the pair stays centred.
 	var leaf: MenuLeaf = auto_free(MenuCog.build_section("settings", null))
-	assert_bool(leaf.footer_centred()).is_true()
+	assert_int(leaf.footer.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
+	assert_array(leaf.footer.get_children().map(func(c): return String(c.name))).is_equal(["Defaults", MenuCog.CREDITS_BUTTON])
 
 
 func test_the_head_close_still_asks_the_menu_to_close() -> void:

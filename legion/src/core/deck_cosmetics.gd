@@ -51,6 +51,18 @@ static func sanitize(c) -> Dictionary:
 	return out if out.size() == 2 else {}
 
 
+## A random combination for a bot practice series (owner, 11 Dec 2026): a table and a back drawn with `rng` from the
+## config's "random" lists; the fallback when either list is missing or empty.
+static func random(rng: RandomNumberGenerator) -> Dictionary:
+	var pool: Dictionary = config().get("random", {}) if config().get("random", {}) is Dictionary else {}
+	var tables: Array = pool.get("tables", []) if pool.get("tables", []) is Array else []
+	var backs: Array = pool.get("backs", []) if pool.get("backs", []) is Array else []
+	if tables.is_empty() or backs.is_empty():
+		return fallback()
+	var c := sanitize({"table": tables[rng.randi_range(0, tables.size() - 1)], "back": backs[rng.randi_range(0, backs.size() - 1)]})
+	return c if not c.is_empty() else fallback()
+
+
 ## The combination of deck `name` with card ids `ids` (main + Extra): its own entry, else its most common Type's,
 ## else the fallback. Memoised per name and list.
 static func for_deck(name: String, ids: Array) -> Dictionary:

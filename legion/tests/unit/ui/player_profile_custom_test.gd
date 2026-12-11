@@ -16,11 +16,13 @@ func before_test() -> void:
 	SteamBridge._ok = false
 	SteamBridge._message = SteamBridge.OFF_NOTICE
 	PlayerProfile.path_override = PATH
+	CollectionFx.begin()   # an empty collection: no card icons unlocked by other tests' games (11 Dec 2026)
 	_wipe()
 
 
 func after_test() -> void:
 	_wipe()
+	CollectionFx.end()
 	PlayerProfile.path_override = ""
 	PlayerProfile.reset_cache()
 	SteamBridge._ok = _steam_was

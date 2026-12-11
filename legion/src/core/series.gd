@@ -499,7 +499,16 @@ func seat_cosmetics(p: int) -> Dictionary:
 		var c := DeckCosmetics.sanitize(cos[p])
 		if not c.is_empty():
 			return c
-	if p == 1 and String(cfg.get("mode", "")) in ["bot", "campaign"]:
+	# Owner, 11 Dec 2026: "when you start a series against a bot, it should randomly pick field/card customisations then
+	# use that for the whole series": a bot practice series rolls its bot's table and back once (from its own seed, so
+	# the series' draws are untouched) and keeps them in cfg "cosmetics" (a saved series keeps them too).
+	if p == 1 and String(cfg.get("mode", "")) == "bot":
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([_seed, "bot_cosmetics"])
+		var rolled := DeckCosmetics.random(r)
+		set_seat_cosmetics(1, rolled)
+		return rolled
+	if p == 1 and String(cfg.get("mode", "")) == "campaign":
 		return DeckCosmetics.for_deck(String(deck_names[1]), decks[1])
 	return {}
 
@@ -1053,6 +1062,8 @@ func _on_game_over() -> void:
 ## series, a win opens the rewards with the room's gold and its card offer (one of the beaten deck's cards).
 func _campaign_game_over(w: int) -> void:
 	campaign_hp = clampi(int(game.players[0]["hp"]), 0, int(campaign.get("max_hp", 60)))
+	# Gold Stash (owner's CSV, 11 Dec 2026): the Gold the player's upgrades gained in the fight, won or lost.
+	campaign_gold += int(game.players[0].get("gold_gain", 0))
 	if w != 0 or bool(campaign.get("boss", false)):
 		stage = STAGE_OVER
 		note("series_over", {})
@@ -1182,7 +1193,7 @@ func _reward_command(p: int, cmd: Dictionary) -> String:
 			var ui := _deck_index(p, cmd)
 			if ui == -1:
 				return "Choose a card in your deck."
-			var avail := CardUpgrades.available(int(decks[p][ui]), deck_upgrades[p][ui])
+			var avail := CardUpgrades.available(int(decks[p][ui]), deck_upgrades[p][ui], is_campaign())
 			if avail.is_empty():
 				return "That card has every upgrade it can have."
 			r["upgrade_offer"] = _draw_offer(avail, CardUpgrades.offer_count())
@@ -1485,6 +1496,8 @@ func view_for(p: int) -> Dictionary:
 			var e := card_summary(int(decks[p][i]))
 			e["deck_index"] = i
 			e["upgrades"] = (deck_upgrades[p][i] if i < deck_upgrades[p].size() else []).duplicate()
+			# Whether Upgrade a card can take this copy here (its restrictions, the campaign-only upgrades).
+			e["upgradable"] = not CardUpgrades.available(int(decks[p][i]), e["upgrades"], is_campaign()).is_empty()
 			dk.append(e)
 		v["deck"] = dk
 	return v

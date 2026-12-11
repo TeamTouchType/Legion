@@ -25,7 +25,14 @@ const TEST_SETTINGS_PATH := "user://test_music_settings.cfg"
 ## The settings file in use: TEST_SETTINGS_PATH in automated runs (DeckStore's test switch), else SETTINGS_PATH.
 static func settings_path() -> String:
 	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else SETTINGS_PATH
-const DEFAULT_VOLUME := 0.5
+## Owner, 11 Dec 2026: "the music in the game is quite loud, having the setting on about 15 is comfortable, can we make
+## whatever that volume is be the max volume". The slider's full range now maps onto 0..MAX_GAIN of the old output, so
+## 100 sounds like the old 15 (about -16.5 dB); settings saved before the change are converted once (SCALE_KEY).
+const MAX_GAIN := 0.15
+## Settings key marking a volume saved on the new scale.
+const SCALE_KEY := "volume_scale_2"
+## The default slider position: about the old 12, a little under the owner's comfortable level.
+const DEFAULT_VOLUME := 0.8
 ## Seconds a crossfade takes, between songs and between playlists.
 const CROSSFADE := 3.0
 ## Silence level a fading player starts from / ends at.
@@ -109,6 +116,15 @@ static func load_settings() -> void:
 	if cf.load(settings_path()) == OK:
 		_volume = clampf(float(cf.get_value("music", "volume", DEFAULT_VOLUME)), 0.0, 1.0)
 		_muted = bool(cf.get_value("music", "muted", false))
+		if cf.has_section_key("music", "volume") and not bool(cf.get_value("music", SCALE_KEY, false)):
+			# Saved on the old scale: keep how loud it sounds (old 0.15 -> 1.0; louder than the new max -> the max).
+			_volume = rescaled(_volume)
+			_save()
+
+
+## A volume saved on the old full-loudness scale, on the new scale (same loudness, capped at the new maximum).
+static func rescaled(old: float) -> float:
+	return clampf(old / MAX_GAIN, 0.0, 1.0)
 
 
 static func _ensure_director() -> Music:
@@ -195,6 +211,7 @@ static func _save() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("music", "volume", _volume)
 	cf.set_value("music", "muted", _muted)
+	cf.set_value("music", SCALE_KEY, true)
 	cf.save(settings_path())
 
 
@@ -205,10 +222,11 @@ static func _ensure_bus() -> int:
 		idx = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(idx, BUS)
 		AudioServer.set_bus_send(idx, "Master")
+		Sfx._apply_focus_mute()   # an agent's run is silent from its first note (Sfx.agent_muted)
 	return idx
 
 
 static func _apply() -> void:
 	var idx := _ensure_bus()
 	AudioServer.set_bus_mute(idx, _muted or _volume <= 0.001)
-	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(_volume, 0.0001)))
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(_volume * MAX_GAIN, 0.0001)))

@@ -145,11 +145,26 @@ const KIND_ICON := {"combat": "swords", "elite": "skull", "unknown": "circle-hel
 ## KIND_ICON_K), the legend's glyph inside the usual circle, the hovered preview's icon and the floor track's end mark.
 const BOSS_BADGE := 48.0
 const KIND_ICON_K := 0.5
+## The draft's three-card fan is wide and short (it fills half its height), so it reads smaller than the other glyphs at
+## the same size (owner, 11 Dec 2026: "the draft icon in the campaign menu is a bit small it should be bigger"): its badge
+## glyph and its top bar button are drawn larger.
+const DRAFT_ICON_K := 0.66
+const DRAFT_BUTTON_PX := 27.0
 const BOSS_ICON_K := 0.68
 const BOSS_LEGEND_ICON_K := 0.74
 const PREVIEW_ICON := 14.0
 const BOSS_PREVIEW_ICON := 20.0
 const TRACK_BOSS_ICON := 20.0
+## The glyph's share of a room badge for room kind `kind` (the boss and the draft are drawn larger).
+static func kind_icon_k(kind: String) -> float:
+	match kind:
+		"boss":
+			return BOSS_ICON_K
+		DRAFT_KIND:
+			return DRAFT_ICON_K
+	return KIND_ICON_K
+
+
 const KIND_NAME := {"combat": "Combat", "elite": "Elite", "unknown": "Unknown", "rest": "Rest", "boss": "Boss", "draft": "Draft"}
 const KIND_COL := {"combat": Color("e6c886"), "elite": Color("e0605a"), "unknown": Color("c9a6f5"), "rest": Color("f0a85a"), "boss": Color("e0605a"),
 	"draft": Color("e6c886")}
@@ -489,7 +504,7 @@ func _pin_card(node: MapRoom, r: Dictionary, sz: Vector2) -> void:
 	tilt.add_child(frame)
 	node.frame = frame
 	var bpx := BOSS_BADGE if kind == "boss" else BADGE
-	var b := Badge.new(String(KIND_ICON[kind]), KIND_COL[kind], bpx, BOSS_ICON_K if kind == "boss" else KIND_ICON_K)
+	var b := Badge.new(String(KIND_ICON[kind]), KIND_COL[kind], bpx, kind_icon_k(kind))
 	b.name = "NodeBadge"
 	b.position = Vector2(sz.x / 2.0 - bpx / 2.0, sz.y - bpx / 2.0)
 	tilt.add_child(b)
@@ -546,10 +561,11 @@ func _hud() -> void:
 		# #11: "third one in from the left, like the map icon is on the draft/reward screen", where the map sits just
 		# before the deck). The draft's is the three cards (batch b #23).
 		var draft := peek_back == "draft"
-		var back := GiltIconButton.new(DRAFT_ICON if draft else "gift", SeriesPage.COG_PX)
+		var back := GiltIconButton.new(DRAFT_ICON if draft else "gift", DRAFT_BUTTON_PX if draft else SeriesPage.COG_PX)
 		back.name = "RewardsButton"
 		back.tooltip_text = "Draft" if draft else "Rewards"
 		back.color = Gilt.GOLD_L
+		back.ringed = true   # #24 (owner, 11 Dec 2026): the top bar's icons sit in the round container
 		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		back.pressed.connect(func(): peek_closed.emit())
 		right.add_child(back)
@@ -557,6 +573,7 @@ func _hud() -> void:
 	# (the room's live deck). Before the opening draft it opens an empty deck (owner, 10 Dec 2026, batch b #26: "show
 	# the deck icon even when empty before drafting, bringing up an empty modal").
 	var deck_btn := GiltIconButton.new("layers", SeriesPage.COG_PX)
+	deck_btn.ringed = true
 	deck_btn.name = "DeckButton"
 	deck_btn.tooltip_text = "Deck"
 	deck_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -596,7 +613,7 @@ func _legend() -> Control:
 	for k in ["combat", "unknown", "rest", "elite", "boss"]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
-		h.add_child(Badge.new(KIND_ICON[k], KIND_COL[k], 26.0, BOSS_LEGEND_ICON_K if k == "boss" else KIND_ICON_K))
+		h.add_child(Badge.new(KIND_ICON[k], KIND_COL[k], 26.0, BOSS_LEGEND_ICON_K if k == "boss" else kind_icon_k(k)))
 		var l := Gilt.body(String(KIND_NAME[k]), 15, Gilt.PARCH)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(l)
@@ -1134,7 +1151,7 @@ class MapRoom extends Control:
 			if not is_inside_tree():
 				return
 		var mat := (card as CanvasItem).material as ShaderMaterial if card != null else null
-		Sfx.play("destroy")
+		Sfx.play("room_burn")   # owner, 11 Dec 2026: a whooshing, crackling burn (was the destroy cue)
 		if mat == null or UIStyle.reduce_motion or not is_inside_tree():
 			visited = true
 			apply()

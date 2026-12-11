@@ -30,6 +30,8 @@ func handle_key(e: InputEventKey) -> bool:
 			return true
 		# F11: Esc skips a choice that offers Skip / No (and cancels one that can be cancelled).
 		if not gs.selection.cancel(true) and not overlays.pause_dim.visible:
+			if overlays.close_results():
+				return true   # group M (owner, 11 Dec 2026): Esc closes the series result, as its round x
 			gs.menu.toggle()   # nothing to close or cancel: Esc opens the game menu
 		return true
 	if gs.menu.nav_key(k):   # the open in-game menu: Up / Down / Enter (owner, 9 Dec 2026)
@@ -146,4 +148,5 @@ func cycle(dir: int) -> void:
 	gs.selection.select(uid)
 	kb_uid = uid
 	kb_idx = 0
+	gs.hover.sync_kept()
 	gs.action_row.rebuild()

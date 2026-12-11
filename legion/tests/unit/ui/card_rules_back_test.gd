@@ -53,25 +53,41 @@ func test_every_section_gets_a_ribbon_in_card_order_with_its_text_under_it() -> 
 
 func test_ribbon_colours_follow_the_design() -> void:
 	# The design's five: On Summon silver-grey, Start of Turn gold, Once Per Turn amber / bronze, Ongoing brown-bronze,
-	# On Leave deep red-brown.
+	# On Leave dark brown (owner, 11 Dec 2026: it read red, not the design's dark brown).
 	var summon: Color = CardRulesBack.ribbon_colors("On Summon")[1]
-	assert_float(summon.s).is_less(0.15)
+	assert_float(summon.s).is_less(0.2)
 	var start: Color = CardRulesBack.ribbon_colors("Start of Turn")[1]
 	var once: Color = CardRulesBack.ribbon_colors("Once Per Turn")[1]
 	var ongoing: Color = CardRulesBack.ribbon_colors("Ongoing")[1]
 	var leave: Color = CardRulesBack.ribbon_colors("On Leave")[1]
 	for c in [start, once, ongoing, leave]:
 		assert_float(c.s).is_greater(0.3)
-	# Warm hues running gold -> amber -> brown -> red.
+	# Warm hues running gold -> amber -> brown -> dark brown; none of them red.
 	assert_float(start.h).is_between(0.1, 0.16)
 	assert_float(once.h).is_between(0.06, 0.11)
 	assert_float(ongoing.h).is_between(0.05, 0.1)
-	assert_float(minf(leave.h, 1.0 - leave.h)).is_less(0.04)
+	assert_float(leave.h).is_between(0.05, 0.1)
 	assert_float(ongoing.v).is_less(once.v)   # brown is darker than amber
+	assert_float(leave.v).is_less(ongoing.v)   # and On Leave darker still
 	# The edge bar is a lighter tone of its ribbon.
 	for t in CardRulesBack.RIBBONS:
 		var cols: Array = CardRulesBack.RIBBONS[t]
 		assert_float((cols[0] as Color).get_luminance()).override_failure_message(t).is_greater((cols[1] as Color).get_luminance())
+
+
+## The five design colours are the design's own (12.png, Ribbon Headers, sampled 11 Dec 2026): the edge bar as drawn,
+## and the ribbon by the bar as it shows over the back (RIBBON_A of the colour over the dark ground).
+func test_the_design_ribbons_composite_to_the_designs_pixels() -> void:
+	var ground := Color("100c0a")
+	var design := {"On Summon": ["efe3c8", "6d665a"], "Start of Turn": ["e6c766", "6a5b34"], "Once Per Turn": ["c99a4e", "5a4526"],
+		"Ongoing": ["b5794a", "523824"], "On Leave": ["8e5e3e", "432d1f"]}
+	for t in design:
+		var cols: Array = CardRulesBack.ribbon_colors(t)
+		assert_str((cols[0] as Color).to_html(false)).override_failure_message(t).is_equal(String(design[t][0]))
+		var shown := ground.lerp(cols[1] as Color, CardRulesBack.RIBBON_A)
+		var want := Color(String(design[t][1]))
+		for ch in [shown.r - want.r, shown.g - want.g, shown.b - want.b]:
+			assert_float(absf(ch) * 255.0).override_failure_message("%s ribbon shows %s, design %s" % [t, shown.to_html(false), want.to_html(false)]).is_less(2.5)
 
 
 func test_every_section_title_in_the_card_database_has_its_own_ribbon() -> void:
@@ -137,6 +153,9 @@ func test_upgrades_show_as_gilt_ribbons_after_the_rules() -> void:
 	assert_str(String(last["title"])).is_equal(CardStamps.name_of("empower"))
 	assert_object(last["edge"]).is_equal(CardRulesBack.RIBBON_UPGRADE[0])
 	assert_str(String(last["icon"])).is_equal("circle-arrow-up")
+	# Owner (11 Dec 2026, new seal art): the ribbon carries the upgrade's own wax seal, as on the face.
+	assert_str(String(last["stamp_key"])).is_equal("empower")
+	assert_bool(bool(last["used"])).is_false()
 
 
 func test_a_flipped_card_draws_one_ribbon_title_per_section_in_order() -> void:

@@ -386,6 +386,9 @@ func _op_move(f: Dictionary, op: Dictionary) -> int:
 			hfx = {}                          # an Extra Deck card goes back to the Extra Deck instead
 		var owner: int = cards[u]["owner"]
 		var dest_name: String = {"draw_top": "the top of Draw"}.get(op["to"], op["to"].capitalize())
+		if op["to"] == "exhaust" and cards[u]["zone"] == "spent":
+			xfx = {}                          # Dimension Traveller sent it to the bottom of Spent instead
+			dest_name = "the bottom of Spent"
 		if was_public:
 			add_log("%s moves from %s to %s." % [label, from.capitalize(), dest_name])
 		else:

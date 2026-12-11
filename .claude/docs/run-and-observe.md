@@ -60,6 +60,13 @@ zero-padded digits — `shop00000000.png` through `shop00000059.png` — so take
 last. `--fixed-fps` is applied automatically. The scene path is positional; any
 `.tscn` can be launched directly, which is how step 2 is satisfied.
 
+**Legion: agent runs are silent.** A windowed Legion run started from an agent's shell (Claude Code sets
+`CLAUDECODE=1`, which the game inherits) or as a dev script (`-s res://src/dev/...`) mutes music and effects for that
+run only; the owner's saved audio settings are never touched (`Sfx.agent_muted`, owner 11 Dec 2026). To hear a sound
+you are checking, launch with `LEGION_AGENT_AUDIO=on`; `LEGION_AGENT_AUDIO=off` silences any run. Launch the executable
+directly (e.g. `Legion-dev-X.Y.Z.app/Contents/MacOS/Legion-dev`): `open` does not pass the environment on, so use
+`open --env LEGION_AGENT_AUDIO=off ...` if you must go through it.
+
 Capture-on-trigger alternative, for a state a scene launch cannot reach: an
 autoload that on the wanted condition does
 `await RenderingServer.frame_post_draw`, then

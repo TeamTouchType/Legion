@@ -11,6 +11,8 @@ const SPELL := 80     # Wings of Aurenthor
 const FUSION := 59    # Abysslord the Tidecaller
 const ARCANE := 222
 const SPIRIT := 171
+const POWER := 232    # Shameful Regret
+const TRAP := 85      # Energy Capture
 
 
 func before_test() -> void:
@@ -57,7 +59,8 @@ func test_odds_and_prices_come_from_data() -> void:
 	assert_float(o["gilded"]).is_equal_approx(0.15, 0.0001)
 	assert_float(o["holo"]).is_equal_approx(0.05, 0.0001)
 	assert_float(o["alt"]).is_equal_approx(0.1, 0.0001)
-	assert_dict(CardCollection.prices()).is_equal({"spin": 800, "buy": 150})
+	assert_dict(CardCollection.prices()).is_equal({"spin": 800, "buy": 150, "buy_unit_step": 50})
+	assert_int(int(CardCollection.DEFAULT_PRICES["buy_unit_step"])).is_equal(50)
 
 
 func test_six_tiers_with_low_thresholds() -> void:
@@ -72,13 +75,14 @@ func test_six_tiers_with_low_thresholds() -> void:
 
 # ----------------------------------------------------------------------------------------------------------- copies
 
-func test_a_new_player_owns_nothing_but_basics_are_free() -> void:
+## Owner, 11 Dec 2026: "Do not unlock the basics by default": a new player owns nothing, Basic Units included.
+func test_a_new_player_owns_nothing_basics_included() -> void:
 	assert_int(CardCollection.owned_count(UNIT)).is_equal(0)
 	assert_int(CardCollection.deck_limit(UNIT)).is_equal(0)
-	assert_bool(CardCollection.is_free(BASIC)).is_true()
+	assert_bool(CardCollection.is_free(BASIC)).is_false()
 	assert_bool(CardCollection.is_free(UNIT)).is_false()
 	assert_bool(CardCollection.is_free(FUSION)).is_false()
-	assert_int(CardCollection.deck_limit(BASIC)).is_greater_equal(99)
+	assert_int(CardCollection.deck_limit(BASIC)).is_equal(0)
 	assert_bool(CardCollection.has_saved()).is_false()
 
 
@@ -130,37 +134,183 @@ func test_resolve_variants_keeps_owned_choices_and_fills_the_rest() -> void:
 	CardCollection.grant(UNIT)
 	# Asked for two holos but only one is owned: the second takes another owned variant.
 	assert_array(CardCollection.resolve_variants(UNIT, 3, ["holo", "holo"])).is_equal(["holo", "common", "foil"])
-	# Free cards fall back to Common.
+	# Copies the player lacks fall back to Common (Basic Units are not free any more: none owned here).
 	assert_array(CardCollection.resolve_variants(BASIC, 2, ["holo"])).is_equal(["common", "common"])
 
 
 # --------------------------------------------------------------------------------------------------------- purchase
 
-func test_buy_spends_150_and_adds_a_common_copy() -> void:
+func test_buy_spends_the_cards_price_and_adds_a_common_copy() -> void:
 	GemBank.add(200)
-	var c := CardCollection.buy_copy(UNIT)
+	var c := CardCollection.buy_copy(UNIT)   # a 1 AP Unit: 100
 	assert_str(c["finish"]).is_equal("common")
 	assert_str(c["art"]).is_equal("original")
 	assert_str(c["src"]).is_equal("buy")
-	assert_int(GemBank.total()).is_equal(50)
+	assert_int(GemBank.total()).is_equal(100)
 	assert_int(CardCollection.owned_count(UNIT)).is_equal(1)
 
 
 func test_buy_without_enough_gems_charges_nothing_and_grants_nothing() -> void:
-	GemBank.add(149)
+	GemBank.add(99)
 	assert_dict(CardCollection.buy_copy(UNIT)).is_empty()
-	assert_int(GemBank.total()).is_equal(149)
+	assert_int(GemBank.total()).is_equal(99)
 	assert_int(CardCollection.owned_count(UNIT)).is_equal(0)
 	assert_str(CardCollection.buy_block_reason(UNIT)).is_not_empty()
 
 
-func test_basics_cannot_be_bought_but_can_be_spun() -> void:
+## Owner, 11 Dec 2026: Basic Units are bought like every other card (and can still be spun).
+func test_basics_are_bought_and_spun_like_any_card() -> void:
 	GemBank.add(1000)
-	assert_dict(CardCollection.buy_copy(BASIC)).is_empty()
-	assert_int(GemBank.total()).is_equal(1000)
+	assert_str(CardCollection.buy_block_reason(BASIC)).is_empty()
+	assert_dict(CardCollection.buy_copy(BASIC)).is_not_empty()
+	assert_int(GemBank.total()).is_equal(950)   # a Basic Unit: 50
+	assert_int(CardCollection.owned_count(BASIC)).is_equal(1)
+	assert_int(CardCollection.deck_limit(BASIC)).is_equal(1)
 	var c := CardCollection.spin(BASIC, _rng(3))
 	assert_bool(c.is_empty()).is_false()
-	assert_int(GemBank.total()).is_equal(200)
+	assert_int(GemBank.total()).is_equal(150)
+
+
+# ------------------------------------------------------------------------------------------------------- prices
+# Owner, 11 Dec 2026: "basics should cost 50, 1 costs should cost 100, 2 costs should cost 200 three costs should cost
+# 300, 0 costs should cost 150, 1 rune should cost 150 2 rune 200 3 rune 300 4 rune 350 fusions that have the 20 atk
+# material should cost 350 and regular fusions should cost 250 spirits should cost their cost * 100"; and "the price
+# of a unit should go up by 50 for every copy you have".
+
+## [card id, the rule pricing it, its base price]: representative cards of every kind and cost.
+const PRICE_TABLE := [
+	[1, "basic_unit", 50],      # Basic Mage
+	[74, "ap", 150],            # Sparky (Unit, 0 AP)
+	[7, "ap", 100],             # Tag Team - B (Unit, 1 AP)
+	[9, "ap", 200],             # Tag Team - F (Unit, 2 AP)
+	[12, "ap", 300],            # Tag Team - X (Unit, 3 AP)
+	[80, "ap", 150],            # Wings of Aurenthor (Spell, 0 AP)
+	[232, "ap", 150],           # Shameful Regret (Power, 0 AP)
+	[85, "ap", 150],            # Energy Capture (Trap, 0 AP)
+	[236, "ap", 100],           # Domain Tesseract - Type (Power, 1 AP)
+	[222, "runes", 150],        # Noble Arthur (Arcane, 1 rune)
+	[95, "runes", 200],         # Mimic (2 runes)
+	[63, "runes", 300],         # The Last Foundation (3 runes)
+	[97, "runes", 350],         # The Legendary Swordsman (4 runes)
+	[96, "rune_variable", 350], # Roma, Exile of The Order ("?" runes)
+	[59, "fusion", 250],        # Abysslord the Tidecaller (Mage Unit + Water Unit)
+	[151, "fusion", 250],       # Ultimate Dragon
+	[143, "fusion_premium", 350],  # Typhoon Simorgh (Unit with 20 or more ATK or DEF + Water Unit)
+	[93, "fusion_premium", 350],   # Bastion Wyrm
+	[171, "spirit", 100],       # Flying Sandworm (Spirit cost 1)
+	[174, "spirit", 200],       # Cliff the Flying Bison (2)
+	[177, "spirit", 300],       # The Illusionist (3)
+]
+
+
+func test_base_prices_follow_the_owners_table() -> void:
+	for row in PRICE_TABLE:
+		var id: int = row[0]
+		assert_str(CardCollection.base_price_rule(id)).override_failure_message("rule of %d" % id).is_equal(row[1])
+		assert_int(CardCollection.base_price(id)).override_failure_message("price of %d" % id).is_equal(row[2])
+		assert_int(CardCollection.buy_price(id)).is_equal(row[2])   # nothing owned: the base
+
+
+func test_every_collectible_card_has_a_positive_price_from_a_rule() -> void:
+	var n := 0
+	for d in CardDB.collectible():
+		var id := int(d["id"])
+		assert_str(CardCollection.base_price_rule(id)).override_failure_message("%s (%d) falls through" % [d["name"], id]) \
+			.is_not_equal("default")
+		assert_int(CardCollection.base_price(id)).override_failure_message("%s (%d)" % [d["name"], id]).is_greater(0)
+		n += 1
+	assert_int(n).is_greater(100)
+
+
+func test_prices_past_the_tables_extrapolate() -> void:
+	var t := CardCollection.price_table()
+	assert_int(CardCollection._from_table(t["ap"], 5, func(_a: int, _b: int, n: int) -> int: return n * int(t["ap_step"]))) \
+		.is_equal(500)
+	assert_int(CardCollection._from_table(t["runes"], 6, func(top_n: int, top_p: int, n: int) -> int:
+		return top_p + int(t["rune_step"]) * (n - top_n))).is_equal(450)
+
+
+func _own(id: int, n: int) -> void:
+	for i in n:
+		assert_dict(CardCollection.grant(id)).is_not_empty()
+
+
+func test_a_units_price_rises_by_50_for_every_copy_owned() -> void:
+	for id in [BASIC, UNIT]:
+		var base := CardCollection.base_price(id)
+		assert_bool(CardCollection.is_priced_as_unit(id)).is_true()
+		assert_int(CardCollection.buy_price(id)).is_equal(base)
+		_own(id, 1)
+		assert_int(CardCollection.buy_price(id)).is_equal(base + 50)
+		_own(id, 2)
+		assert_int(CardCollection.owned_count(id)).is_equal(3)
+		assert_int(CardCollection.buy_price(id)).is_equal(base + 150)
+	assert_int(CardCollection.buy_price(BASIC)).is_equal(200)   # 50 + 3 × 50
+	assert_int(CardCollection.buy_price(UNIT)).is_equal(250)    # 100 + 3 × 50
+
+
+func test_extra_deck_units_rise_too() -> void:
+	for e in [[FUSION, 250], [ARCANE, 150], [SPIRIT, 100]]:
+		var id: int = e[0]
+		assert_bool(CardCollection.is_priced_as_unit(id)).is_true()
+		assert_int(CardCollection.buy_price(id)).is_equal(int(e[1]))
+		_own(id, 2)
+		assert_int(CardCollection.buy_price(id)).is_equal(int(e[1]) + 100)
+
+
+func test_spells_powers_and_traps_stay_at_their_base_price() -> void:
+	for id in [SPELL, POWER, TRAP]:
+		assert_bool(CardCollection.is_priced_as_unit(id)).is_false()
+		_own(id, 3)
+		assert_int(CardCollection.owned_count(id)).is_equal(3)
+		assert_int(CardCollection.buy_price(id)).is_equal(150)   # 0 AP
+
+
+func test_buy_price_can_be_asked_for_any_copy_count() -> void:
+	assert_int(CardCollection.buy_price(UNIT, 0)).is_equal(100)
+	assert_int(CardCollection.buy_price(UNIT, 4)).is_equal(300)
+	assert_int(CardCollection.buy_price(SPELL, 4)).is_equal(150)
+	assert_int(CardCollection.buy_price(99999)).is_equal(150)   # unknown: prices().buy (and it cannot be bought)
+
+
+func test_each_buy_charges_the_price_shown_before_it() -> void:
+	GemBank.add(1000)
+	var paid := []
+	for i in 3:
+		var shown := CardCollection.buy_price(FUSION)
+		var before := GemBank.total()
+		assert_dict(CardCollection.buy_copy(FUSION)).is_not_empty()
+		assert_int(before - GemBank.total()).is_equal(shown)
+		paid.append(shown)
+	assert_array(paid).is_equal([250, 300, 350])
+	assert_int(GemBank.total()).is_equal(100)
+	# A spell after them costs its own base, unchanged by the Fusions.
+	assert_str(CardCollection.buy_block_reason(SPELL)).is_not_empty()   # 100 < 150
+	GemBank.add(50)
+	assert_dict(CardCollection.buy_copy(SPELL)).is_not_empty()
+	assert_int(GemBank.total()).is_equal(0)
+
+
+func test_buy_is_refused_below_the_cards_own_price() -> void:
+	_own(UNIT, 1)
+	GemBank.add(149)
+	assert_str(CardCollection.buy_block_reason(UNIT)).is_equal("Not enough gems.")
+	assert_dict(CardCollection.buy_copy(UNIT)).is_empty()
+	assert_int(GemBank.total()).is_equal(149)
+	assert_int(CardCollection.owned_count(UNIT)).is_equal(1)
+	assert_str(CardCollection.buy_block_reason(BASIC)).is_empty()   # 50 is enough for a Basic Unit
+	GemBank.add(1)
+	assert_str(CardCollection.buy_block_reason(UNIT)).is_empty()
+	assert_dict(CardCollection.buy_copy(UNIT)).is_not_empty()
+	assert_int(GemBank.total()).is_equal(0)
+
+
+func test_buy_total_sums_each_copys_rising_price() -> void:
+	assert_int(CardCollection.buy_total(UNIT, 3)).is_equal(100 + 150 + 200)
+	assert_int(CardCollection.buy_total(SPELL, 3)).is_equal(450)
+	assert_int(CardCollection.buy_total(UNIT, 0)).is_equal(0)
+	_own(UNIT, 2)
+	assert_int(CardCollection.buy_total(UNIT, 2)).is_equal(200 + 250)
 
 
 func test_spin_spends_800_and_matches_roll() -> void:
@@ -247,6 +397,8 @@ func test_alt_rarity_mapping() -> void:
 # ---------------------------------------------------------------------------------------------------------- mastery
 
 func test_mastery_tiers_follow_plays_and_wins() -> void:
+	CardCollection.grant(UNIT)    # owner, 11 Dec 2026: only cards the player owns gain mastery
+	CardCollection.grant(SPELL)
 	assert_int(CardCollection.tier(UNIT)).is_equal(0)
 	CardCollection.record_play(UNIT)
 	assert_int(CardCollection.tier(UNIT)).is_equal(1)
@@ -267,6 +419,7 @@ func test_mastery_tiers_follow_plays_and_wins() -> void:
 
 
 func test_mastery_tops_out_at_six() -> void:
+	CardCollection.grant(FUSION)
 	CardCollection.record_plays({FUSION: 20})
 	for i in 5:
 		CardCollection.record_win([FUSION])
@@ -277,6 +430,7 @@ func test_mastery_tops_out_at_six() -> void:
 
 
 func test_record_win_key_counts_once() -> void:
+	CardCollection.grant(UNIT)
 	assert_bool(CardCollection.record_win([UNIT], "g1")).is_true()
 	assert_bool(CardCollection.record_win([UNIT], "g1")).is_false()
 	CardCollection.reset_cache()
@@ -285,6 +439,7 @@ func test_record_win_key_counts_once() -> void:
 
 
 func test_borders_unlock_and_choose() -> void:
+	CardCollection.grant(UNIT)
 	assert_array(CardCollection.unlocked_borders(UNIT)).is_equal(["standard"])
 	assert_bool(CardCollection.set_border(UNIT, "bronze")).is_false()
 	assert_str(CardCollection.border_of(UNIT)).is_equal("standard")

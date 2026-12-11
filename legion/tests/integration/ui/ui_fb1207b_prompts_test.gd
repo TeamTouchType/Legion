@@ -224,7 +224,9 @@ func test_b22_list_is_two_cards_wide_with_a_header_per_source() -> void:
 
 # ---------------------------------------------------------------- B21
 
-func test_b21_a_picked_list_card_wears_only_the_selection_corners() -> void:
+func test_b21_a_picked_list_card_wears_only_the_blue_glow() -> void:
+	# B21, then owner 11 Dec 2026: "when selecting multiple cards for a card like plan b, we should not highlight them
+	# with the corners we should highlight them with the blue glow".
 	var me := gs.me()
 	await _pile_pick([_card(1, 701, "spent", me), _card(110, 702, "spent", me), _card(120, 703, "spent", me)], 2)
 	var before := _well_cards()
@@ -236,13 +238,14 @@ func test_b21_a_picked_list_card_wears_only_the_selection_corners() -> void:
 	var after := _well_cards()
 	assert_object(after[1]).is_same(before[1])                  # marked in place, not rebuilt
 	var w1 := after[1] as CardWidget
-	assert_bool(w1.selected).is_true()
+	assert_bool(w1.picked).is_true()
+	assert_bool(w1.selected).is_false()                         # no corners
 	assert_bool(w1.highlighted).is_false()
 	assert_int(w1.order_no).is_equal(1)
-	assert_bool((after[0] as CardWidget).selected).is_false()
+	assert_bool((after[0] as CardWidget).picked).is_false()
 	gs.selection.pick_option(1)                                  # deselect
 	await await_idle_frame()
-	assert_bool(w1.selected).is_false()
+	assert_bool(w1.picked).is_false()
 	gs.multi = []
 
 

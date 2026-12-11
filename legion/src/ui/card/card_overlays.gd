@@ -49,7 +49,11 @@ static func draw(pt: CardPainter, w: CardWidget) -> void:
 	# Owner, 6 Dec 2026 (C2): thin bright halos, all outside the card (its own frame colour stays visible).
 	# "Can act" (pale blue) hugs the edge; the selection brackets / gold hover halo sit just outside it.
 	var out := 0.0
-	if mk["ready"]:
+	if w.picked:
+		# Picked in a choice of several cards: the blue glow, steady at full strength (no corners, no target frame).
+		ready_glow(pt.ci, rect, rad, s, 1.0)
+		out = ready_line(rect)
+	elif mk["ready"]:
 		_ready_glow(pt, rect, rad, ready_pulse())
 		out = ready_line(rect)
 	elif mk["blocked"]:
@@ -59,7 +63,7 @@ static func draw(pt: CardPainter, w: CardWidget) -> void:
 		selected_mark(pt.ci, rect, rad, s, out)
 	elif mk["hover_halo"]:
 		halo(pt.ci, rect, rad, HOVER_HALO, HOVER_STRENGTH, out)
-	if w.highlighted and not empty:
+	if w.highlighted and not empty and not w.picked:
 		target_frame(pt.ci, rect, rad, s, target_glow(), true)
 	elif w.preview_target:
 		# D9: the hover preview of an effect's targets shares the target frame, toned down: a steady thin
@@ -143,8 +147,8 @@ static func _plain_brackets(ci: CanvasItem, r: Rect2, len_px: float, col: Color,
 ## border), "hover_halo": the gold hover halo (B29: only on a hovered card that does not grow, never with a
 ## selection)}.
 static func marks(w: CardWidget, hover: bool) -> Dictionary:
-	return {"ready": w.is_ready_on(), "blocked": w.blocked and not w.is_ready_on(), "brackets": w.selected,
-		"hover_halo": not w.selected and hover_halo_on(hover, w.view.is_empty(), w.lift_k)}
+	return {"ready": w.is_ready_on(), "blocked": w.blocked and not w.is_ready_on(), "brackets": w.selected and not w.picked,
+		"hover_halo": not w.selected and not w.picked and hover_halo_on(hover, w.view.is_empty(), w.lift_k)}
 
 
 ## B29: true when a hovered card (`hover`) shows the gold hover halo: only a card that does not grow on hover

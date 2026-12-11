@@ -240,7 +240,8 @@ func test_multi_pick_in_the_modal_marks_the_card_and_its_confirm_answers() -> vo
 	(ws[3] as CardWidget).pressed.emit(ws[3])
 	await await_idle_frame()
 	var still_open: bool = gs.prompt.options_open()
-	var marked: bool = (ws[1] as CardWidget).selected and (ws[3] as CardWidget).selected
+	# Owner, 11 Dec 2026: picked cards of a multi-pick glow blue (picked), not the selection corners.
+	var marked: bool = (ws[1] as CardWidget).picked and (ws[3] as CardWidget).picked and not (ws[1] as CardWidget).selected
 	var order := [(ws[1] as CardWidget).order_no, (ws[3] as CardWidget).order_no]
 	var confirm: Button = modal.confirm_button()
 	assert_object(confirm).is_not_null()

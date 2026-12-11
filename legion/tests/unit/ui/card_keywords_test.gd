@@ -208,3 +208,18 @@ func test_bbcode_sets_marks_bold_in_their_colour_and_links_statuses() -> void:
 	assert_str(bb).contains("[b]+4 ATK[/b]")   # owner, 10 Dec 2026: bold, no stat colour
 	assert_str(bb).contains("[lb]x]")
 	assert_str(CardKeywords.bbcode(text, false)).not_contains("[url")
+
+
+func test_type_names_in_capitals_are_coloured_as_their_type() -> void:
+	# Owner, 11 Dec 2026: Domain Tesseract - Type lists "WATER: ...", "LIGHTNING: ..." in capitals.
+	var marks := CardKeywords.spans("● WATER: x.\n● LIGHTNING: y.\n● LIGHT: z.")
+	var types := marks.filter(func(m): return String(m["kind"]) == CardKeywords.KIND_TYPE)
+	assert_array(types.map(func(m): return String(m["key"]))).is_equal(["Water", "Lightning", "Light"])
+	assert_object(types[1]["col"]).is_equal(Gilt.TYPE_COLORS["Lightning"])
+
+
+func test_race_names_in_capitals_are_coloured_as_their_race() -> void:
+	# Domain Tesseract - Race lists "MAGE: ...", "DRAGON: ..." in capitals.
+	var marks := CardKeywords.spans("● MAGE: x.\n● DRAGON: y.")
+	var races := marks.filter(func(m): return String(m["kind"]) == CardKeywords.KIND_RACE)
+	assert_array(races.map(func(m): return String(m["key"]))).is_equal(["Mage", "Dragon"])

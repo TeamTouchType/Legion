@@ -79,7 +79,7 @@ func test_every_destination_is_reachable() -> void:
 	for p in ["play", "online", "host", "join", "solo", "bot", "campaign", "tutorial"]:
 		assert_bool(MainMenu.PAGES.has(p)).override_failure_message(p).is_true()
 	var cog := MainMenu.COG_ITEMS.map(func(it): return String(it[1]))
-	assert_array(cog).is_equal(["settings", "credits", "quit"])
+	assert_array(cog).is_equal(["settings", "main_menu", "quit"])   # group N (11 Dec 2026): Credits from Settings' foot
 	var prof := ProfileMenu.ITEMS.map(func(it): return String(it[1]))
 	assert_array(prof).is_equal(["profile", "customisation", "history", "stats"])   # owner, 10 Dec 2026 (b) #13: History above Statistics
 
@@ -249,14 +249,15 @@ func test_banner_lifts_and_lights_while_hot() -> void:
 
 # ---------------------------------------------------------------- the cog menu (owner M5)
 
-func test_cog_opens_a_dropdown_with_settings_and_credits() -> void:
+func test_cog_opens_a_dropdown_with_settings_and_quit() -> void:
 	# Owner, 9 Dec 2026, batch 4: Customisation and Statistics moved to the profile chooser. Owner, 10 Dec 2026
-	# (b), #37: the top level's menu has Quit too (it was left out in batch 4, design review m5).
+	# (b), #37: the top level's menu has Quit too (it was left out in batch 4, design review m5). Group N (11 Dec
+	# 2026): Credits left for Settings' foot; Main menu is not offered on the front page itself.
 	var mm := _menu()
 	mm.cog.pressed.emit()
 	assert_bool(mm.cog_menu_open()).is_true()
 	var ids := mm.cog_menu.rows.map(func(r): return r.id)
-	assert_array(ids).is_equal(["settings", "credits", "quit"])
+	assert_array(ids).is_equal(["settings", "quit"])
 	# Esc closes the dropdown first; the menu stays where it was.
 	mm.step_back()
 	assert_bool(mm.cog_menu_open()).is_false()
@@ -265,7 +266,7 @@ func test_cog_opens_a_dropdown_with_settings_and_credits() -> void:
 
 func test_cog_items_open_their_sections_over_the_dimmed_menu() -> void:
 	var mm := _menu()
-	for id in ["settings", "credits"]:
+	for id in ["settings"]:
 		mm.toggle_cog_menu()
 		var row: GiltDropdown.Row = mm.cog_menu.rows.filter(func(r): return r.id == id)[0]
 		row.pressed.emit()

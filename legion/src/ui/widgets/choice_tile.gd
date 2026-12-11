@@ -217,7 +217,7 @@ class Icon extends Control:
 			"upgrade":
 				# Rewards v2: Upgrade a card, a card with a wax stamp pressed on it.
 				_card(card, col)
-				CardStamps.draw_seal(self, c + Vector2(s * 0.2, s * 0.18), s * 0.2, "empower", false, true)
+				CardStamps.draw_seal(self, c + Vector2(s * 0.2, s * 0.18), s * 0.2, "empower", false)
 			"extra_basic":
 				# Rewards v2: Add a basic unit, the basic unit's card with a plus.
 				_card(card, col)

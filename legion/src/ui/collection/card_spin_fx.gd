@@ -4,7 +4,7 @@ extends RefCounted
 ## card-result-common.png, card-result-holographic.png): the finished card backs of the strip (Slot), the centre
 ## pointer (Pointer), the result title whose letters drop in one by one (TitleLetters), the result's light show
 ## (ResultFx: glow, halo, rays, rings, sparkles, the burst at the flip), the NEW and ALT ART ribbons (Ribbon) and the
-## gem-priced button (price_button). Presentation only: nothing here reads or writes the collection.
+## gem price under a button (price_tag). Presentation only: nothing here reads or writes the collection.
 ##
 ## Drama escalates by finish tier (TIERS): Common calm (a warm glow), Foil cool (a silver halo, fine rays, cold
 ## glints), Gilded warm (golden rays turning, a burst ring and sparks), Holographic the full show (a swirling rainbow
@@ -100,28 +100,14 @@ static func sparkle(ci: CanvasItem, c: Vector2, px: float, alpha: float, col: Co
 	ci.draw_colored_polygon(pts, Color(col.lerp(Color.WHITE, 0.55), alpha))
 
 
-## A gem-priced primary button: the action, a fine divider, the gem and the price (design: SPIN AGAIN | gem 800).
-## The labels follow the button's hover like its own text (sync_price_button each frame it may change).
-static func price_button(label: String, price: int) -> GiltButton:
-	var b := GiltButton.new("", "primary")
-	b.name = "PriceButton"
+## A gem price shown under a button (owner, 11 Dec 2026, #3: "the spin again button should have the gem value below it
+## not in it"): the top bar's red gem and the number in Cinzel, centred, no box. sync_price_tag paints it.
+static func price_tag(price: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.name = "Row"
+	row.name = "Price"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var l := Gilt._label(label.to_upper(), 18, GiltButton.REST_LABEL, Gilt.heading_font(4.0))
-	l.name = "Label"
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(l)
-	var sep := ColorRect.new()
-	sep.name = "Sep"
-	sep.color = Color(Gilt.GOLD, 0.45)
-	sep.custom_minimum_size = Vector2(1, 22)
-	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(sep)
 	var gem := TextureRect.new()
 	gem.name = "Gem"
 	gem.texture = load(GiltTopBar.GEM_ART) if ResourceLoader.exists(GiltTopBar.GEM_ART) else Gilt.icon("gem")
@@ -131,32 +117,23 @@ static func price_button(label: String, price: int) -> GiltButton:
 	gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(gem)
-	var p := Gilt._label(GemBank.text(price), 18, GiltButton.REST_LABEL, Gilt.heading_font(1.0))
-	p.name = "Price"
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(p)
-	b.add_child(row)
-	var w := l.get_minimum_size().x + 1.0 + 20.0 + p.get_minimum_size().x + 14.0 * 3.0
-	b.min_width = ceilf(w + 64.0)
-	b.text = ""
-	return b
+	var l := Gilt.heading(GemBank.text(price), 17, Gilt.IVORY, 2.0, false)
+	l.name = "Amount"
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	return row
 
 
-## Matches a price_button's labels to its hover and state; `short` paints the price as unaffordable.
-static func sync_price_button(b: GiltButton, short: bool) -> void:
-	if b == null:
+## Paints a price_tag: red (Gilt.BAD) when `short` (the price can't be paid), else ivory.
+static func sync_price_tag(tag: Control, short: bool) -> void:
+	if tag == null:
 		return
-	var c := GiltButton.line_label_color(b.hover_k())
-	var l := b.get_node_or_null("Row/Label") as Label
-	var p := b.get_node_or_null("Row/Price") as Label
-	var a := 0.45 if b.disabled else 1.0
+	var l := tag.get_node_or_null("Amount") as Label
 	if l != null:
-		l.add_theme_color_override("font_color", Color(c, a))
-	if p != null:
-		p.add_theme_color_override("font_color", Color(Gilt.BAD, 0.9) if short else Color(c, a))
-	var g := b.get_node_or_null("Row/Gem") as Control
+		l.add_theme_color_override("font_color", Color(Gilt.BAD, 0.95) if short else Gilt.IVORY)
+	var g := tag.get_node_or_null("Gem") as Control
 	if g != null:
-		g.modulate.a = a
+		g.modulate.a = 0.6 if short else 1.0
 
 
 # ------------------------------------------------------------------------------------------------------------ slot
@@ -322,24 +299,50 @@ static func swatch(ci: CanvasItem, c: Vector2, px: float, finish: String, t: flo
 # --------------------------------------------------------------------------------------------------------- pointer
 
 ## The strip's centre: the highlighted slot (a gold frame with a soft glow) and the gold triangles above and below
-## it (design). `flare` 0..1 brightens it when the strip lands.
+## it (design). `flare` 0..1 brightens it when the strip lands. `wind` 0..1 is the wind-up's tension (owner, 11 Dec
+## 2026, #3): the glow swells, the frame draws in tight, the triangles press against the card and a gold shimmer of
+## motes climbs the frame's sides, faster as it tightens.
 class Pointer extends Control:
+	## The wind-up's motes: [side (-1 left, 1 right), x spread 0..1, phase, size].
+	const MOTES := [[-1, 0.2, 0.0, 7.0], [1, 0.6, 0.11, 9.0], [-1, 0.75, 0.23, 6.0], [1, 0.1, 0.36, 7.0],
+		[-1, 0.45, 0.47, 10.0], [1, 0.85, 0.58, 6.0], [-1, 0.95, 0.69, 8.0], [1, 0.35, 0.81, 9.0], [-1, 0.05, 0.9, 6.0],
+		[1, 0.5, 0.96, 7.0]]
+	## Most the frame draws in at full tension (px each side, across and along).
+	const TIGHTEN := Vector2(7.0, 5.0)
 	var slot := Rect2()
 	var flare := 0.0
+	var wind := 0.0
 	var clock := 0.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	## The frame now (drawn in by the wind-up's tension).
+	func frame() -> Rect2:
+		return slot.grow_individual(-TIGHTEN.x * wind, -TIGHTEN.y * wind, -TIGHTEN.x * wind, -TIGHTEN.y * wind)
+
 	func _draw() -> void:
-		var r := slot
-		var glow := 0.35 + 0.45 * flare
-		GiltDraw.shadow(self, r, Color(Gilt.GOLD_L, 0.18 * glow + 0.06), 18.0 + 10.0 * flare, 0.0, 8.0)
-		GiltDraw.box(self, r, Color.TRANSPARENT, Color(Gilt.GOLD_L, 0.9), 8.0, 2.0)
-		GiltDraw.box(self, r.grow(-3.0), Color.TRANSPARENT, Color(Gilt.GOLD, 0.22 + 0.3 * flare), 6.0, 1.0)
+		var r := frame()
+		var glow := 0.35 + 0.45 * flare + 0.55 * wind
+		GiltDraw.shadow(self, r, Color(Gilt.GOLD_L, 0.18 * glow + 0.06), 18.0 + 10.0 * flare + 14.0 * wind, 0.0, 8.0)
+		GiltDraw.box(self, r, Color.TRANSPARENT, Color(Gilt.GOLD_L, 0.9), 8.0, 2.0 + wind)
+		GiltDraw.box(self, r.grow(-3.0), Color.TRANSPARENT, Color(Gilt.GOLD, 0.22 + 0.3 * maxf(flare, wind)), 6.0, 1.0)
 		var cx := r.get_center().x
-		_tri(Vector2(cx, r.position.y - 6.0), 1.0, glow)
-		_tri(Vector2(cx, r.end.y + 6.0), -1.0, glow)
+		_tri(Vector2(cx, r.position.y - 6.0 + 3.0 * wind), 1.0, glow)
+		_tri(Vector2(cx, r.end.y + 6.0 - 3.0 * wind), -1.0, glow)
+		if wind > 0.0:
+			_shimmer(r)
+
+	## The wind-up's rising shimmer: motes climbing both sides of the frame, quicker and brighter with the tension.
+	func _shimmer(r: Rect2) -> void:
+		var climb := clock * (0.7 + 1.1 * wind)
+		for m in MOTES:
+			var side := float(m[0])
+			var ph := fposmod(climb + float(m[2]), 1.0)
+			var x := (r.position.x if side < 0.0 else r.end.x) + side * (4.0 + 16.0 * float(m[1]))
+			var y := r.end.y + 12.0 - (r.size.y + 36.0) * ph
+			var a := wind * sin(ph * PI)
+			CardSpinFx.sparkle(self, Vector2(x, y), float(m[3]) * (0.9 + 0.8 * wind), a, Color("f6dc9a"))
 
 	## A gold triangle pointing at the strip (`dir` 1 = down, from above; -1 = up, from below), tip at `tip`.
 	func _tri(tip: Vector2, dir: float, glow: float) -> void:

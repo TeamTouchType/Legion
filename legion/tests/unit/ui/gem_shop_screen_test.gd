@@ -169,15 +169,16 @@ func test_the_main_menu_gem_count_opens_the_shop() -> void:
 	mm.pick("@play")
 	var pg := mm.page_view.find_child("Gems", true, false) as GiltTopBar.GemCount
 	assert_bool(pg.clickable).is_true()
-	pg.pressed.emit()
+	pg.activate()
 	assert_int(asked[0]).is_equal(2)
 
 
-func test_other_top_bars_gem_counts_stay_plain() -> void:
+func test_other_top_bars_gem_counts_open_the_shop_too() -> void:
+	# Owner, 11 Dec 2026, #1: every bar showing the gems opens the shop (over its own screen; was plain before).
 	var bar: GiltTopBar = auto_free(GiltTopBar.new("Main menu", "Cards", true))
 	var g := bar.find_child("Gems", true, false) as GiltTopBar.GemCount
-	assert_bool(g.clickable).is_false()
-	assert_int(g.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+	assert_bool(g.clickable).is_true()
+	assert_int(g.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
 
 
 func test_versus_bot_warns_that_choosing_the_bots_deck_earns_no_gems() -> void:
@@ -194,7 +195,7 @@ func test_versus_bot_warns_that_choosing_the_bots_deck_earns_no_gems() -> void:
 	# Assert 1: no warning while the bot picks its own deck
 	assert_bool(row.visible).is_true()
 	assert_bool(warn.visible).is_false()
-	assert_str((warn.find_child("Text", true, false) as Label).text).is_equal("You will not earn gems from this duel")
+	assert_str((warn.find_child("Text", true, false) as Label).text).is_equal("You will not earn gems or card progress from this duel")
 	# Act 2: the player ticks "Choose the bot's deck"
 	check.toggled.emit(true)
 	# Assert 2: the owner's warning shows beside the check

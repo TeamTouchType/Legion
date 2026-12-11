@@ -118,7 +118,7 @@ func test_keys_add_and_remove_edit_the_shown_card() -> void:
 	db.ui_add()
 	assert_int(int(db.counts.get(v[1], 0))).is_equal(2)
 	assert_int(int(db.counts.get(v[0], 0))).is_equal(0)
-	assert_str(db.cell_count_text(v[1])).is_equal("2 in deck")
+	assert_str(db.cell_count_text(v[1])).is_equal("2/3 in deck")   # Basic Units are owned copy by copy (11 Dec 2026)
 	db.ui_remove()
 	assert_int(int(db.counts.get(v[1], 0))).is_equal(1)
 	db.ui_remove()
@@ -232,7 +232,7 @@ func test_quantity_reads_as_deck_cards_and_pips_sit_below_the_card() -> void:
 	assert_int(db.deck_tiles_of(id).size()).is_equal(3)
 	var pips: Control = db.browser.pips(id)
 	assert_float(pips.get_global_rect().position.y).is_greater_equal(db.cell_widget(id).get_global_rect().end.y)
-	assert_str(db.cell_count_text(id)).is_equal("3 in deck")
+	assert_str(db.cell_count_text(id)).is_equal("3/3 in deck")
 
 
 func test_right_click_inspects_without_changing_deck() -> void:
@@ -374,6 +374,7 @@ func test_oversized_save_loads_intact_and_save_waits_until_legal() -> void:
 
 ## F16: a growing count never moves the deck's name (the count sits at the panel's right end).
 func test_count_growth_never_moves_the_name() -> void:
+	CollectionFx.own([_first(false)], 60)   # a Basic Unit: owned copy by copy since 11 Dec 2026
 	var db := _builder()
 	db.title_edit().set_value("Stable")
 	await get_tree().process_frame
@@ -452,6 +453,7 @@ func test_escape_runs_back_flow_and_respects_inspector() -> void:
 func test_rapid_ui_edits_are_exact() -> void:
 	var db := _builder()
 	var id := _first(false)
+	CollectionFx.own([id], 12)   # a Basic Unit: owned copy by copy since 11 Dec 2026
 	db.show_preview(id)
 	for i in 12:
 		db.ui_add()

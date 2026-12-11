@@ -124,5 +124,9 @@
  "reveal_alt": {"take": "take2.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
  "card_buy": {"take": "take3.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
  "border_equip": {"take": "take1.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
- "mastery_tier": {"take": "take1.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."}
+ "mastery_tier": {"take": "take1.mp3", "why": "Owner's pick by ear, 10 Dec 2026 (card collection), of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "spin_windup": {"take": "take4.mp3", "why": "Owner's pick by ear, 11 Dec 2026, of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "room_burn": {"take": "take4.mp3", "why": "Owner's pick by ear, 11 Dec 2026, of 4 takes (ElevenLabs flow 'Legion card collection sounds')."},
+ "coin_land": {"take": "ding3.mp3", "why": "Owner's pick by ear, 11 Dec 2026 (the short ding set, after the first set was too long), of 4 takes."},
+ "key_click": {"take": "take2.mp3", "why": "Owner's pick by ear, 11 Dec 2026, of 4 takes."}
 }

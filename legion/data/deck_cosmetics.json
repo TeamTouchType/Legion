@@ -17,5 +17,7 @@
   "The Dawn Crusade": {"table": "ruins", "back": "sun"}
  },
  "fallback": {"table": "storm", "back": "runes"},
+ "_random_comment": "Owner, 11 Dec 2026: a bot practice series picks its bot's table and card back at random from these, once, and keeps them for the whole series (DeckCosmetics.random, Series.seat_cosmetics).",
+ "random": {"tables": ["ruins", "volcano", "lagoon", "storm"], "backs": ["violet", "wyrm", "grove", "tide", "runes", "sun", "stars"]},
  "tutorial": {"table": "lagoon", "back": "tide"}
 }

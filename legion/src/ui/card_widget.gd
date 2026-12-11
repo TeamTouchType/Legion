@@ -25,6 +25,8 @@ signal right_pressed(widget: CardWidget)
 ## (the match's hand and field cards), so a double click never toggles a selection twice. Unconnected, a double
 ## click is two presses as before (the deck builder adds two copies).
 signal double_pressed(widget: CardWidget)
+## flip_t changed (0 front .. 1 rules back): overlays laid on the face (OwnershipUi's lock) turn with it.
+signal flip_changed(t: float)
 
 ## Portrait sizes, all the Gilt card's 2:3 (GiltCardFace.ASPECT). "board" / "power" / "trap" are the field
 ## tokens (FieldGeo.CARD, in card-tall zones), "hand" the field hand card, "mini" the browser and deck-builder
@@ -58,6 +60,10 @@ var preview_target: bool = false
 ## does not change). Owner, 6 Dec 2026 (C2): the hover and "can act" glows are thin halos hugging the card's
 ## rounded corner (GiltCardFace.radius_for) on every screen; B29: no hover halo on a card that grows on hover.
 var selected: bool = false
+## Picked in a choice of several cards (Plan B and the like): the steady blue glow instead of the selection corners
+## (owner, 11 Dec 2026: "when selecting multiple cards for a card like plan b, we should not highlight them with the
+## corners we should highlight them with the blue glow"). Set after set_marks (set_picked).
+var picked: bool = false
 var dimmed: bool = false
 var empty_text: String = ""
 ## Show the slot label on an empty zone even when not a target (first-turn hint).
@@ -263,6 +269,17 @@ func _apply_size() -> void:
 		custom_minimum_size = sz
 		size = sz
 	pivot_offset = size / 2.0
+
+
+## Marks this card picked (or not) in a choice of several cards: the steady blue glow (CardOverlays), raised like a
+## selected card so the glow draws over its neighbours. Call after set_marks.
+func set_picked(v: bool) -> void:
+	if v:
+		z_index = SELECTED_Z
+	if v == picked:
+		return
+	picked = v
+	queue_redraw()
 
 
 ## `is_dimmed` = hard dim (non-target while a target is being chosen, ~0.55);
@@ -830,8 +847,11 @@ func _can_flip() -> bool:
 
 
 func _set_flip_t(v: float) -> void:
+	var was := flip_t
 	flip_t = clampf(v, 0.0, 1.0)
 	request_face()
+	if flip_t != was:
+		flip_changed.emit(flip_t)
 
 
 ## Turns the card to its rules back (`on`) or to its front, when flip_on_hover is set.

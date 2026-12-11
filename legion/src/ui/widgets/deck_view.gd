@@ -49,6 +49,8 @@ static func open_modal(parent: Node, cards: Array, title: String, eyebrow: Strin
 		btn.queue_redraw())
 	m.head.add_child(btn)
 	m.head.move_child(btn, m.close_button.get_index())
+	# Owner, 11 Dec 2026: the chart button sat too close to the close button.
+	m.head.add_theme_constant_override("separation", HEAD_BUTTON_GAP)
 	m.body.add_child(sections(GameSeriesOverlay.copy_entries(cards), card_size(panel_size.x),
 		func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"]), is_extra, inspect, true, false))
 	m.open(parent)
@@ -67,6 +69,15 @@ static func charts_panel(ids: Array) -> VBoxContainer:
 ## The card size of a deck modal `panel_w` px wide (its list: the panel less GameSeriesOverlay.DECK_MODAL_CHROME).
 static func card_size(panel_w: float) -> Vector2:
 	return GameSeriesOverlay.deck_modal_card(panel_w - GameSeriesOverlay.DECK_MODAL_CHROME)
+
+
+## Gap (px) between the head's chart button and the close button (owner, 11 Dec 2026: they sat too close).
+const HEAD_BUTTON_GAP := 14
+
+
+## The colour of the Main deck and Extra deck headers' counts: the same light gold for both (owner, 11 Dec 2026: the
+## Extra deck's count read blue).
+const COUNT_INK := Gilt.GOLD_L
 
 
 ## A deck's cards as groups under small GiltSection headers (Main deck, Extra deck; P17 / P18), each a flow of cards.
@@ -95,7 +106,7 @@ static func sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extr
 			n += int(g.get("count", 1))
 		var sec := GiltSection.new("Main deck" if key == "main" else "Extra deck", 12)
 		sec.name = "Header"
-		var val := Gilt.heading(str(n), 13, Gilt.GOLD_L if key == "main" else Color("9fb0ff"), 1.0, false, 700)
+		var val := Gilt.heading(str(n), 13, COUNT_INK, 1.0, false, 700)
 		val.name = "Value"
 		val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sec.add_child(val)

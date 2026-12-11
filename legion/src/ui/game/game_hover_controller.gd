@@ -11,6 +11,9 @@ extends RefCounted
 ## stays inside the field room sideways, and the other hand cards slide away from it (GameHandView.spread_x).
 ## No border change on hover (B29): the grow is the cue. HAND_LIFT is the rise of the middle card on the 1000 px
 ## frame (the static default of lift_params).
+## A click-selected hand card stays lifted while its action row is open (kept_uid). Owner, 11 Dec 2026: #18 / #26
+## (only the hovered card large, the row hidden until hovered) were tried and taken back the same day ("selected cards in
+## the hand should remain large with the buttons available to be clicked").
 const HAND_SCALE := FieldGeo.HAND_HOVER.x / FieldGeo.HAND_REST.x
 const HAND_LIFT := -((FieldGeo.HAND_TOP + FieldGeo.HAND_REST.y / 2.0) - (1000.0 - FieldGeo.HAND_HOVER_BOTTOM - FieldGeo.HAND_HOVER.y / 2.0))
 ## B16: a hand card grows over HAND_IN (s, a slight overshoot) and settles back over the slower, gentler HAND_OUT
@@ -37,6 +40,8 @@ var hv: Dictionary = {}
 ## Set by the debug_* hovers: the pointer does not move the hover.
 var forced: bool = false
 var _close_at: float = -1.0
+## The selected hand card kept lifted (-1: none); it drops once it is no longer selected (unless hovered).
+var _kept: int = -1
 
 
 func _init(screen: GameScreen) -> void:
@@ -122,6 +127,8 @@ func items_under(m: Vector2, exclude_key: String, field: bool = true) -> Diction
 ## Follows the pointer at global point m (called every frame unless forced).
 func update(m: Vector2) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
+	_drop_stale_kept()
+	settle_hand()
 	if gs.hover_blocked():
 		if not hv.is_empty():
 			clear()
@@ -194,15 +201,96 @@ func lift_of(it: Dictionary) -> Array:
 
 ## Global rect a lifted item occupies (its holder scaled and offset by lift_of).
 func target_rect(it: Dictionary) -> Rect2:
-	var hr: Rect2 = (it["holder"] as Control).get_global_rect()
+	# A hand card's resting box where the current layout puts it (its holder may still be sliding there).
+	var hr: Rect2 = rest_rect(it) if it.get("kind", "") == "hand" else (it["holder"] as Control).get_global_rect()
 	var lp := lift_of(it)
 	var c := hr.get_center() + (lp[1] as Vector2)
 	return Rect2(c - hr.size * float(lp[0]) / 2.0, hr.size * float(lp[0]))
 
 
+## The uid of the selected hand card that stays lifted without the pointer on it (its action row open), else -1.
+func kept_uid() -> int:
+	if not gs.row_open or gs.selected_uid == -1:
+		return -1
+	return gs.selected_uid if gs.hand != null and gs.hand.items.has(gs.selected_uid) else -1
+
+
 ## A selected hand card stays lifted while its action row is open.
 func _keeps_lift(it: Dictionary) -> bool:
-	return gs.row_open and it.get("uid", -9) == gs.selected_uid and it.get("kind", "") == "hand"
+	return it.get("kind", "") == "hand" and int(it.get("uid", -9)) == kept_uid()
+
+
+## True while item `it` is drawn lifted (hovered, or the selected hand card kept lifted).
+func is_lifted(it: Dictionary) -> bool:
+	if it.is_empty():
+		return false
+	return (not hv.is_empty() and hv.get("uid", -9) == it.get("uid", -8) and hv.get("kind", "") == it.get("kind", "")) or _keeps_lift(it)
+
+
+## Global rect item `it` shows at now or is heading to: lifted (target_rect) or resting (a hand card's resting
+## box, from its holder's rest_pos; a field card's holder).
+func shown_rect(it: Dictionary) -> Rect2:
+	return target_rect(it) if is_lifted(it) else rest_rect(it)
+
+
+## Global rect of item `it` at rest (not lifted).
+func rest_rect(it: Dictionary) -> Rect2:
+	var holder := it["holder"] as Control
+	if it.get("kind", "") == "hand" and holder.has_meta("rest_pos") and holder.get_parent() is CanvasItem:
+		var at: Vector2 = (holder.get_parent() as CanvasItem).get_global_transform() * (holder.get_meta("rest_pos") as Vector2)
+		return Rect2(at, holder.size)
+	return holder.get_global_rect()
+
+
+## Lifts the selected hand card (GameSelection.select, GameKeyboard.cycle) unless the hover already has.
+func sync_kept() -> void:
+	_drop_stale_kept()
+	var u := kept_uid()
+	if u == -1 or u == _kept:
+		return
+	_kept = u
+	var it := gs.selection.item_for_uid(u)
+	if not it.is_empty() and not is_lifted_by_hover(u):
+		lift(it)
+
+
+## True while the pointer's hover is on hand card `uid`.
+func is_lifted_by_hover(uid: int) -> bool:
+	return not hv.is_empty() and int(hv.get("uid", -9)) == uid and hv.get("kind", "") == "hand"
+
+
+## Drops the kept card once it is no longer selected, unless the pointer is on it.
+func _drop_stale_kept() -> void:
+	if _kept == -1 or _kept == kept_uid():
+		return
+	var u := _kept
+	_kept = -1
+	if is_lifted_by_hover(u):
+		return
+	var it := gs.selection.item_for_uid(u)
+	# Only a card still raised: one already dropping (D2's quick drop on Summon / Set) keeps its own drop.
+	if not it.is_empty() and it.get("kind", "") == "hand" and bool((it["w"] as CardWidget).get_meta(&"hv_up", false)):
+		unlift(it)
+
+
+## #27 (owner, 11 Dec 2026: "the hand cards don't return to their resting state" after a quick move from a hand card
+## onto a field card): every hand card left grown (marked raised by lift, not dropped since) that is neither hovered nor
+## the selected card settles back, and the spread follows the card lifted now (none: closed), however the pointer
+## left. Called every update.
+func settle_hand() -> void:
+	var hand := gs.hand
+	if hand == null or hand._syncing:
+		return
+	var up := hand.lifted_uid()
+	for uid in hand.items.keys():
+		if int(uid) == up:
+			continue
+		var hi: Dictionary = hand.items[uid]
+		var w := hi["widget"] as CardWidget
+		if is_instance_valid(w) and bool(w.get_meta(&"hv_up", false)):
+			unlift(make_item("h:%d" % int(uid), w, hi["holder"], int(uid), "hand", true))
+	if hand.spread_uid != up:
+		hand.respread()
 
 
 ## Raises and scales an item above its neighbours.
@@ -215,6 +303,7 @@ func lift(it: Dictionary) -> void:
 	var lp := lift_of(it)
 	var hand: bool = it["kind"] == "hand"
 	_kill_tween(w)
+	w.set_meta(&"hv_up", true)
 	var tw := w.create_tween()
 	w.set_meta("hv_tw", tw)
 	tw.set_parallel(true)
@@ -239,6 +328,10 @@ func set_hover(it: Dictionary) -> void:
 	_close_at = -1.0
 	(it["w"] as CardWidget).hovered = true
 	lift(it)
+	# #27 (owner, 11 Dec 2026): a hover that jumps straight from a hand card to a field card must still close the hand
+	# (the hand card's own drop re-laid it out while it was still the hover, so nothing had changed then).
+	if gs.hand != null:
+		gs.hand.respread()
 	_refresh_details()
 	# #32: a hand card lifting makes the soft paper-slide cue (rate-limited with every hover cue).
 	if it["kind"] == "hand" and it.get("own", true):
@@ -267,6 +360,7 @@ func unlift(it: Dictionary, quick: bool = false) -> void:
 	var holder: Control = it["holder"]
 	var hand: bool = it["kind"] == "hand"
 	_kill_tween(w)
+	w.set_meta(&"hv_up", false)
 	var tw := w.create_tween()
 	w.set_meta("hv_tw", tw)
 	tw.set_parallel(true)

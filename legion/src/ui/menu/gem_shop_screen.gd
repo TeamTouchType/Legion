@@ -14,6 +14,16 @@ extends Control
 ## (GemPurchaseOverlay); a click there comes back here. Back, Esc and the gamepad's cancel go to the main menu
 ## (`closed`). The packs rise in one by one as the screen opens and lift and light on hover or focus (still under
 ## Reduce motion: no lift, no rise).
+##
+## Owner, 11 Dec 2026: #17 "we need a close button on the gems purchase screen": the Gilt round close (x, as the
+## modals') at the bar's right, after the menu button; it leaves as Back does. #1: every other screen whose top bar
+## shows the gems opens this shop over itself (open_over: the crumb names that screen, the shop fades in over it and
+## out again on Back / x / Esc, the screen underneath untouched and its keys held off while the shop shows); the main
+## menu still opens it as a screen of its own (Main). The gem counts update by themselves (GemBank.revision).
+
+## Seconds the shop takes to fade in and out when opened over another screen (open_over).
+const OVER_FADE_IN_S := 0.2
+const OVER_FADE_OUT_S := 0.18
 
 ## Emitted once when the screen is closed (Back, Esc).
 signal closed
@@ -45,11 +55,55 @@ var cards: Array[PackCard] = []
 ## The success screen while it shows, else null.
 var overlay: GemPurchaseOverlay
 
+## The bar's close button (#17).
+var close_button: GiltRoundButton
+## True when opened over another screen (open_over): Back fades this out and frees it, the screen below stays.
+var over := false
+
 var _leaving := false
+var _back_text := "Main menu"
 
 
-func _init() -> void:
+func _init(back_text: String = "Main menu") -> void:
 	name = "GemShopScreen"
+	_back_text = back_text
+
+
+## Opens the shop over `host` (#1, owner 11 Dec 2026: from any screen whose top bar shows the gems): full window, the
+## crumb reading `back_text` ("" = the host's own bar's title or active tab), faded in; Back, x and Esc fade it out and
+## free it, and `host` shows again as it was. Returns the shop (null without a host).
+static func open_over(host: Control, back_text: String = "") -> GemShopScreen:
+	if host == null or not is_instance_valid(host):
+		return null
+	var s := GemShopScreen.new(back_text if back_text != "" else GemShopScreen.crumb_for(host))
+	s.over = true
+	s.set_meta(GiltTopBar.SCREEN_ROOT_META, true)
+	host.add_child(s)
+	var f := host.get_viewport().gui_get_focus_owner() if host.is_inside_tree() else null
+	if f != null:
+		f.release_focus()   # the screen below takes no keys while the shop shows
+	if not UIStyle.reduce_motion and s.is_inside_tree():
+		s.modulate.a = 0.0
+		s.create_tween().tween_property(s, "modulate:a", 1.0, UIStyle.dur(OVER_FADE_IN_S)) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	return s
+
+
+## The crumb back to `host`: the title or the active tab of the last top bar shown on it (a screen opened over another
+## one, as the Customise Card screen over the card list, is the one named), else "Back".
+static func crumb_for(host: Control) -> String:
+	var bars := host.find_children("*", "GiltTopBar", true, false)
+	for i in range(bars.size() - 1, -1, -1):
+		var b := bars[i] as GiltTopBar
+		if not b.is_visible_in_tree() and host.is_inside_tree():
+			continue
+		for t in b.tabs:
+			if t.active:
+				return t.text
+		var tl := b.title_box.get_node_or_null("TitleLabel") as Label
+		if tl != null and tl.text != "":
+			return tl.text.capitalize()
+	return "Back"
 
 
 func _ready() -> void:
@@ -61,11 +115,23 @@ func _ready() -> void:
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage)
 	_build_stage()
-	header = GiltTopBar.new("Main menu", "Gem shop", true)
+	mouse_filter = Control.MOUSE_FILTER_STOP   # over another screen nothing below takes a click
+	header = GiltTopBar.new(_back_text, "Gem shop", true)
 	add_child(header)
 	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	header.offset_bottom = GiltTopBar.H
 	header.back_pressed.connect(_on_back)
+	var own := header.find_child("Gems", true, false) as GiltTopBar.GemCount
+	if own != null:
+		own.clickable = false   # already here
+	# #17 (owner, 11 Dec 2026): the modals' round close, last in the bar.
+	close_button = GiltChips.round_button("x")
+	close_button.name = "Close"
+	close_button.tooltip_text = "Close"
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_button.set_meta(Sfx.BUTTON_META, "back")
+	close_button.pressed.connect(_on_back)
+	header.right_box.add_child(close_button)
 	resized.connect(_fit)
 	_fit()
 	_intro()
@@ -161,10 +227,28 @@ func _on_back() -> void:
 	Sfx.play("back")
 	_leaving = true
 	closed.emit()
+	if over:
+		_fade_out()
+
+
+## Over another screen: fades out and frees itself (that screen is then as it was).
+func _fade_out() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if UIStyle.reduce_motion or not is_inside_tree():
+		queue_free()
+		return
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, UIStyle.dur(OVER_FADE_OUT_S)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(queue_free)
+
+
+## True while the shop is closing (over another screen: fading out).
+func is_leaving() -> bool:
+	return _leaving
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or overlay_open():
+	if not is_visible_in_tree() or overlay_open() or _leaving:
 		return   # the success screen takes its own keys
 	var ke := event as InputEventKey
 	if (ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE) \
@@ -173,6 +257,16 @@ func _input(event: InputEvent) -> void:
 			return   # the menu's dropdown closes itself first
 		get_viewport().set_input_as_handled()
 		_on_back()
+
+
+## Over another screen, no key reaches that screen's shortcuts (+ / - in the deck builder, the arrows of a list...):
+## the arrows still find the featured pack first.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not over or not is_visible_in_tree():
+		return
+	_unhandled_input(event)
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
 
 
 ## A gamepad or the arrow keys with nothing focused focus the featured pack (the packs then move with left / right).

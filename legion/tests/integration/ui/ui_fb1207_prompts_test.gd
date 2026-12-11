@@ -193,6 +193,21 @@ func test_g2_zero_cost_cards_are_ready_and_playable_at_zero_ap() -> void:
 		assert_array(gs.action_row.actions_for_card(uid)).is_not_empty()
 
 
+## Owner, 11 Dec 2026: "mumen is letting me arcane summon but doesn't have the blue glow?": a field unit whose Runes
+## let it Arcane Summon (its own "Arcane Summon" button) glows as ready.
+func test_a_unit_that_can_arcane_summon_glows_ready() -> void:
+	var p := m.active
+	var u := TB.unit(m, p, 1, 1)                          # Basic Mage
+	m.apply_status(u, "rune", 2)
+	TB.card(m, p, 222, "extra")                           # Noble Arthur, Arcane, 1 Rune
+	m.players[p]["ap"] = 8
+	host.broadcast()
+	await await_idle_frame()
+	var kinds := (gs.mv.get("actions", []) as Array).filter(func(a): return a["ok"] and int(a.get("uid", -1)) == u).map(func(a): return String(a["t"]))
+	assert_array(kinds).contains(["arcane_tribute"])
+	assert_bool(gs.board.ready_uids.has(u)).is_true()
+
+
 # ---------------------------------------------------------------- F11 / O5 / O6
 
 ## Opens a Trap window for the opponent of the active player: my direct attack, their set Trap answering it.

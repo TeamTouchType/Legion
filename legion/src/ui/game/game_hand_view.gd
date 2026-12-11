@@ -91,15 +91,13 @@ func deal_all() -> void:
 	layout(order.duplicate(), false)
 
 
-## B16: uid of the hand card that is lifted now (hovered, or selected with its action row open), or -1. The
-## hand spreads around it.
+## B16: uid of the hand card that is lifted now (hovered, or selected with its action row open:
+## GameHoverController.kept_uid), or -1. The hand spreads around it.
 func lifted_uid() -> int:
 	var hv := gs.hover.hv
 	if not hv.is_empty() and hv.get("kind", "") == "hand" and items.has(int(hv.get("uid", -9))):
 		return int(hv["uid"])
-	if gs.row_open and items.has(gs.selected_uid):
-		return gs.selected_uid
-	return -1
+	return gs.hover.kept_uid()
 
 
 ## B16: re-lays the hand out when the lifted card changed (the hover controller calls it on every lift / drop):
@@ -244,7 +242,7 @@ func layout(new_ids: Array, instant: bool, dur: float = MOVE, trans_type: Tween.
 		holder.pivot_offset = holder.size / 2.0
 		holder.set_meta("rest_rot", rot)
 		holder.set_meta("rest_pos", pos)
-		var is_hv: bool = (not hv.is_empty() and hv.get("uid", -9) == uid and hv.get("kind", "") == "hand") or (gs.row_open and uid == gs.selected_uid)
+		var is_hv: bool = (not hv.is_empty() and hv.get("uid", -9) == uid and hv.get("kind", "") == "hand") or uid == gs.hover.kept_uid()
 		if uid in new_ids and not instant and not UIStyle.reduce_motion:
 			_stop_move(holder)
 			holder.position = pos
@@ -277,6 +275,9 @@ func layout(new_ids: Array, instant: bool, dur: float = MOVE, trans_type: Tween.
 		it["placed"] = true
 		if not is_hv:
 			layer.move_child(holder, i)
+	# The selected card's action row keeps to its card as the hand spreads or closes.
+	if gs.action_row != null and items.has(gs.selected_uid):
+		gs.action_row.follow(0.0 if instant or UIStyle.reduce_motion else UIStyle.dur(dur), trans_type, ease_type)
 
 
 ## Ends a card's running slide (it is being placed at once).
@@ -339,7 +340,8 @@ func render(targeting: bool) -> void:
 		var blocked: bool = not mv.is_empty() and mv["winner"] == -1 and blocked_uids.has(uid)
 		var strong := targeting and opt == -1 and uid != gs.board.src_uid
 		var soft := not strong and not playable and opt == -1 and (my_turn or blocked)
-		wd.set_marks(opt != -1, uid == gs.selected_uid or (opt != -1 and opt in gs.multi), strong, soft)
+		wd.set_marks(opt != -1, uid == gs.selected_uid, strong, soft)
+		wd.set_picked(opt != -1 and opt in gs.multi)   # owner, 11 Dec 2026: a multi-pick shows the blue glow
 		wd.set_ready(playable)
 		wd.set_blocked(blocked and not playable)
 		# G3 (owner 7 Dec): the cost gem of a card I cannot pay for is greyed out.

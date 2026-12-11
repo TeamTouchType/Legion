@@ -66,9 +66,14 @@ var gilt: bool = false
 
 
 ## #43: a wide crop of the card art across the panel: rounded, framed in gold, with a soft vignette into
-## the leather at the bottom. The crop keeps the art's upper middle (faces sit there).
+## the leather at the bottom. The crop keeps the art's upper middle; a unit's is taken from the very top
+## (`top_aligned`, owner 11 Dec 2026: "align units with the top of the frame to see their head").
 class ArtCrop extends Control:
+	## Where a unit's band is centred, as a share of the art's height from the top.
+	const UNIT_FOCUS := 0.3
 	var tex: Texture2D
+	## True for a unit: the band starts at the art's top edge (its head), not its upper middle.
+	var top_aligned := false
 
 	func _init(t: Texture2D, h: float) -> void:
 		tex = t
@@ -76,19 +81,22 @@ class ArtCrop extends Control:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	## The texture region shown in a `sz` box: the full width of the (square) art, a band of the box's
-	## aspect taken from the upper middle.
-	static func region(tex_size: Vector2, sz: Vector2) -> Rect2:
+	## The texture region shown in a `sz` box: the full width of the art, a band of the box's aspect taken
+	## from the upper middle (Spells, Traps, Powers), or from the top edge when `top` (Units).
+	static func region(tex_size: Vector2, sz: Vector2, top: bool = false) -> Rect2:
 		var w := tex_size.x
 		var h := minf(tex_size.y, w * sz.y / maxf(sz.x, 1.0))
-		var y := clampf(tex_size.y * 0.3 - h * 0.35, 0.0, tex_size.y - h)
+		# Owner, 11 Dec 2026 (second look): a unit's band is centred about UNIT_FOCUS of the way down the art (its head
+		# and shoulders), not pinned to the top edge.
+		var y := clampf(tex_size.y * UNIT_FOCUS - h * 0.5, 0.0, tex_size.y - h) if top \
+			else clampf(tex_size.y * 0.3 - h * 0.35, 0.0, tex_size.y - h)
 		return Rect2(0, y, w, h)
 
 	func _draw() -> void:
 		if tex == null or size.x < 8.0:
 			return
 		var r := Rect2(Vector2.ZERO, size)
-		var rg := region(tex.get_size(), size)
+		var rg := region(tex.get_size(), size, top_aligned)
 		var pts := UiSurface.round_rect_points(r, 6.0)
 		var uvs := PackedVector2Array()
 		for p in pts:
@@ -178,10 +186,14 @@ func show_card(c: Dictionary, _notes: Array = []) -> void:
 		var tex := CardArt.texture_for(c)
 		if tex != null:
 			sections.append("art")
-			add_child(ArtCrop.new(tex, art_crop_h))
+			var crop := ArtCrop.new(tex, art_crop_h)
+			crop.top_aligned = is_unit_view(c)
+			add_child(crop)
 	_build_identity(c)
 	if is_unit_view(c):
 		_build_stats(c)
+	else:
+		_build_modifiers(c)
 	_build_rules(c)
 	if not c.get("abilities", []).is_empty():
 		_build_abilities(c)
@@ -234,7 +246,7 @@ func fit_art_crop(room: float, floor_h: float) -> bool:
 
 # ---------------------------------------------------------------- Gilt look
 
-## The Gilt art strip: the card's art cover-fitted (its upper middle) in a rounded box with a thin gold line.
+## The Gilt art strip: the card's art cover-fitted (a unit's top, else its upper middle) in a rounded box with a thin gold line.
 class GiltArt extends ArtCrop:
 	## P2 (owner, 10 Dec 2026): the card's finish (CardCosmetics) on the strip, animated like on the card; null: none.
 	var finish_mat: ShaderMaterial = null
@@ -243,7 +255,7 @@ class GiltArt extends ArtCrop:
 		if tex == null or size.x < 8.0:
 			return
 		var r := Rect2(Vector2.ZERO, size)
-		var rg := ArtCrop.region(tex.get_size(), size)
+		var rg := ArtCrop.region(tex.get_size(), size, top_aligned)
 		if finish_mat != null:
 			finish_mat.set_shader_parameter("art_off", rg.position / tex.get_size())
 			finish_mat.set_shader_parameter("art_vis", rg.size / tex.get_size())
@@ -263,6 +275,7 @@ func _show_gilt(c: Dictionary) -> void:
 		if tex != null:
 			sections.append("art")
 			var strip := GiltArt.new(tex, minf(art_crop_h, GILT_ART_H))
+			strip.top_aligned = is_unit_view(c)
 			var fp := CardCosmetics.finish_params(c, 300.0)
 			if not fp.is_empty():
 				strip.finish_mat = CardCosmetics.new_material(CardCosmetics.FINISH_SHADER, fp, true)
@@ -391,22 +404,30 @@ func _gilt_stats(c: Dictionary) -> void:
 			var t := _gilt_tag("Controlled until end of turn %d" % int(cu), "triangle-alert", Gilt.BAD)
 			t.label_color = Color("f08a7a")
 			add_child(t)
-	var parts := modifier_parts(c)
-	if not parts.is_empty():   # F03-22: only real changes
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 2)
-		add_child(box)
-		for p in parts:
-			var r := HBoxContainer.new()
-			r.add_theme_constant_override("separation", 6)
-			var d := GiltDiamond.new(6.0)
-			d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			r.add_child(d)
-			var l := Gilt.body(String(p), 13, Gilt.MUTED, true)
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			l.custom_minimum_size.x = 40.0
-			r.add_child(l)
-			box.add_child(r)
+	_gilt_modifiers(c)
+
+
+## The Gilt list of card view `c`'s changes under its stat / Cost boxes (change_parts: ATK / DEF, then cost),
+## a diamond and a muted line each; nothing when nothing changed it (F03-22).
+func _gilt_modifiers(c: Dictionary) -> void:
+	var parts := change_parts(c)
+	if parts.is_empty():
+		return
+	var box := VBoxContainer.new()
+	box.name = "Modifiers"
+	box.add_theme_constant_override("separation", 2)
+	add_child(box)
+	for p in parts:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 6)
+		var d := GiltDiamond.new(6.0)
+		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(d)
+		var l := Gilt.body(String(p), 13, Gilt.MUTED, true)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.custom_minimum_size.x = 40.0
+		r.add_child(l)
+		box.add_child(r)
 
 
 ## The Cost box of card view `c` (owner D6 / D7, 7 Dec 2026), or {} when the card has none (Fusion: its gem
@@ -437,7 +458,8 @@ const COST_CAPTION := "Cost"
 const MATERIAL_CAPTION := "Material"
 
 
-## A Spell, Trap or Power's Cost box alone, as wide as a unit's (a third of the row).
+## A Spell, Trap or Power's Cost box alone, across the whole row (owner, 11 Dec 2026: "For spells/traps powers this
+## cost section can be wider"; it was a unit's third with empty room beside it).
 func _gilt_cost_row(c: Dictionary) -> void:
 	sections.append("cost")
 	var row := HBoxContainer.new()
@@ -445,11 +467,7 @@ func _gilt_cost_row(c: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
 	row.add_child(_gilt_cost(cost_box_info(c)))
-	for i in 2:
-		var gap := Control.new()
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(gap)
+	_gilt_modifiers(c)
 
 
 ## The Cost box (cost_box_info `info`) in the stat boxes' style: "COST" over its base when the live cost
@@ -830,15 +848,21 @@ func _build_stats(c: Dictionary) -> void:
 		add_child(flags)
 	else:
 		flags.free()
-	var parts := modifier_parts(c)
-	if not parts.is_empty():   # F03-22: only real changes; no section when there are none
-		add_child(_lbl("Modifiers", SMALL, UIStyle.GOLD, true))
-		for p in parts:
-			var r := HBoxContainer.new()
-			r.add_theme_constant_override("separation", 6)
-			r.add_child(Mark.new("dot", UIStyle.MUTED, 10))
-			r.add_child(_lbl(String(p), NOTE, UIStyle.MUTED))
-			add_child(r)
+	_build_modifiers(c)
+
+
+## The "Modifiers" list of card view `c` (change_parts); none when nothing changed it (F03-22).
+func _build_modifiers(c: Dictionary) -> void:
+	var parts := change_parts(c)
+	if parts.is_empty():   # F03-22: only real changes; no section when there are none
+		return
+	add_child(_lbl("Modifiers", SMALL, UIStyle.GOLD, true))
+	for p in parts:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 6)
+		r.add_child(Mark.new("dot", UIStyle.MUTED, 10))
+		r.add_child(_lbl(String(p), NOTE, UIStyle.MUTED))
+		add_child(r)
 
 
 ## The stat_parts lines that are real changes (buffs, debuffs, effects): the leading
@@ -851,6 +875,12 @@ static func modifier_parts(c: Dictionary) -> Array:
 			continue
 		out.append(s)
 	return out
+
+
+## Every change to card view `c` the details list (owner, 11 Dec 2026: the cost's sources as well as ATK / DEF's):
+## modifier_parts, then the view's "cost_parts" (GameCore.cost_parts, e.g. "Magical Council -1 AP").
+static func change_parts(c: Dictionary) -> Array:
+	return modifier_parts(c) + Array(c.get("cost_parts", []))
 
 
 ## #45: the stat tiles' edges echo the card badges (ATK red, DEF blue) at STAT_EDGE_A.

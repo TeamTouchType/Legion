@@ -191,10 +191,32 @@ func test_abandon_campaign_is_the_last_row_of_the_menu() -> void:
 
 # ---------------------------------------------------------------- the menu
 
-func test_menu_button_is_a_cog() -> void:
+func test_menu_button_is_the_burger() -> void:
+	# Owner, 11 Dec 2026 (#8): the burger menu icon, not the settings cog (9 Dec).
 	var gs := await _series_screen("game")
-	assert_str(GameMenu.MENU_ICON).is_equal("settings")
-	assert_object(gs.menu.menu_button.icon).is_same(Gilt.icon_tex("settings", 17, Color.WHITE))
+	assert_str(GameMenu.MENU_ICON).is_equal("menu")
+	assert_object(gs.menu.menu_button.icon).is_same(Gilt.icon_tex("menu", 17, Color.WHITE))
+
+
+func test_the_top_strip_icons_sit_in_round_containers() -> void:
+	# Owner, 11 Dec 2026 (#24): Menu, Chat and the Appendix book each in a round container (dark fill, light gold line
+	# that warms on hover), as GiltRoundButton elsewhere.
+	var gs := await _series_screen("game")
+	for b in [gs.menu.menu_button, gs.chat.button, gs.appendix.button]:
+		var btn := b as Button
+		var n := btn.get_theme_stylebox("normal") as StyleBoxFlat
+		var h := btn.get_theme_stylebox("hover") as StyleBoxFlat
+		assert_float(float(n.corner_radius_top_left)).override_failure_message(btn.name).is_greater_equal(btn.custom_minimum_size.x / 2.0)
+		assert_float(n.bg_color.a).is_greater(0.7)
+		assert_float(n.bg_color.v).is_less(0.1)
+		assert_int(n.border_width_top).is_equal(1)
+		assert_float(h.border_color.a).is_greater(n.border_color.a)   # the line warms on hover
+	# Lit while its menu is open: the hover look held.
+	gs.menu.toggle()
+	await await_idle_frame()
+	var held := gs.menu.menu_button.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_float(held.border_color.a).is_greater(0.8)
+	gs.menu.close_menu()
 
 
 func test_menu_rows_use_the_cog_dropdown_look() -> void:

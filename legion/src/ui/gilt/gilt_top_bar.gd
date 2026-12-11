@@ -10,6 +10,10 @@ extends Control
 ## (BACK_HIT, MenuCog.HIT, TAB_HIT: extra px each side).
 ## Owner, 9 Dec 2026, batch 4: the menu currency is the player's gems (GemBank.total(), the gem-small art, live:
 ## a claim elsewhere updates every bar at once), and the back crumb's label is a bit bigger (BACK_PX).
+## Owner, 11 Dec 2026, #1: "You should be able to access the gem purchase screen from any menu that has the gems in the
+## top bar": the gem count of a bar that shows it takes clicks and opens the gem shop over the bar's screen
+## (GemShopScreen.open_over; screen_of), which closes back to it. The main menu routes its own (MainMenu.shop_link sets
+## the count's `handler`: the shop as its own screen).
 
 signal back_pressed
 signal tab_selected(index: int)
@@ -29,6 +33,10 @@ const BACK_X := 56.0
 const GEM_ART := "res://assets/art/ui/gem_small.png"
 const GEM_PX := 24.0
 const GEM_TEXT_PX := 16
+## Meta flag of a Control that is a screen of its own for the popups of the controls inside it (screen_of): a screen
+## opened over another one (the gem shop, the lobby's deck builder) keeps its menu's dropdown and sections, and a gem
+## shop opened from it, inside itself rather than under it.
+const SCREEN_ROOT_META := &"gilt_screen_root"
 
 var back_button: GiltButton
 var title_box: HBoxContainer
@@ -78,6 +86,7 @@ func _init(back_text: String = "Main menu", title: String = "", show_gems: bool 
 	if show_gems:
 		var c := GiltTopBar.gems()
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		c.clickable = true   # #1 (11 Dec 2026): the gems open the gem shop over this screen
 		right_box.add_child(c)
 		cog = MenuCog.new()
 		right_box.add_child(cog)
@@ -96,12 +105,30 @@ static func gems() -> GemCount:
 	return GemCount.new()
 
 
+## The screen `n` belongs to, for the popups it opens (the menu's dropdown and sections, the gem shop): the nearest
+## ancestor flagged SCREEN_ROOT_META, else its farthest Control ancestor below the running scene (`n` itself at worst).
+static func screen_of(n: Node) -> Control:
+	var scene: Node = n.get_tree().current_scene if n != null and n.is_inside_tree() else null
+	var at: Node = n
+	while at != null:
+		if at is Control and at.has_meta(SCREEN_ROOT_META) and at != n:
+			return at as Control
+		var up := at.get_parent()
+		if not (up is Control) or up == scene:
+			break
+		at = up
+	return at as Control
+
+
 ## The gem count of the menu bars: the red gem art, then the total in Cinzel. It follows GemBank.revision, so a
 ## claim (a series or a campaign run paid out) shows at once on every bar.
 ## A `clickable` count (owner, 10 Dec 2026, batch b, #35: the main menu's gems open the gem shop) takes clicks and
 ## Enter / Space and emits `pressed`; hovered or focused, the count lights in pale gold and the gem brightens.
 class GemCount extends HBoxContainer:
 	signal pressed
+	## When valid, a press calls this instead of opening the gem shop over the count's screen (the main menu's own route,
+	## MainMenu.shop_link). A count inside the gem shop itself does nothing.
+	var handler: Callable = Callable()
 	## The count's label.
 	var label: Label
 	var gem: TextureRect
@@ -163,13 +190,28 @@ class GemCount extends HBoxContainer:
 		var mb := e as InputEventMouseButton
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 			if Rect2(Vector2.ZERO, size).has_point(mb.position):
-				Sfx.play("click_primary")
-				pressed.emit()
+				activate()
 			accept_event()
 		elif e.is_action_pressed("ui_accept"):
-			Sfx.play("click_primary")
-			pressed.emit()
+			activate()
 			accept_event()
+
+	## A click (or Enter): the click sound, `pressed`, then the handler, or the gem shop over this count's screen
+	## (#1, 11 Dec 2026; nothing inside the shop itself). Returns the shop opened, else null.
+	func activate() -> GemShopScreen:
+		if not clickable:
+			return null
+		Sfx.play("click_primary")
+		pressed.emit()
+		if handler.is_valid():
+			handler.call()
+			return null
+		if not is_inside_tree():
+			return null
+		var host := GiltTopBar.screen_of(self)
+		if host == null or host is GemShopScreen:
+			return null
+		return GemShopScreen.open_over(host)
 
 	## Shows the current total (a no-op while GemBank.revision is unchanged).
 	func refresh() -> void:

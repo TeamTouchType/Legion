@@ -384,3 +384,12 @@ func test_the_series_pages_menu_button_is_a_burger_with_a_tooltip() -> void:
 	var page: SeriesPage = auto_free(SeriesPage.new())
 	assert_str(page.cog.icon_name).is_equal("menu")
 	assert_str(page.cog.tooltip_text).is_equal("Menu")
+
+
+func test_the_draft_icon_is_drawn_larger_than_the_other_room_glyphs() -> void:
+	# Owner, 11 Dec 2026: "the draft icon in the campaign menu is a bit small it should be bigger" (the fan of three cards
+	# fills only half its height, so at the shared size it read smaller than its neighbours).
+	assert_float(CampaignMapScreen.kind_icon_k(CampaignMapScreen.DRAFT_KIND)).is_greater(CampaignMapScreen.KIND_ICON_K)
+	assert_float(CampaignMapScreen.kind_icon_k("combat")).is_equal(CampaignMapScreen.KIND_ICON_K)
+	assert_float(CampaignMapScreen.kind_icon_k("boss")).is_equal(CampaignMapScreen.BOSS_ICON_K)
+	assert_float(CampaignMapScreen.DRAFT_BUTTON_PX).is_greater(SeriesPage.COG_PX)

@@ -1,0 +1,102 @@
+{
+  "id": 244,
+  "prompt": "A glowing tesseract hypercube floats at eye level in the middle of the picture: a small inner cube nested inside a larger outer cube, their corners joined by straight lines of light, the whole shape slightly twisted as if turning through an unseen direction. It fizzes and buzzes, close to bursting. Thin crackling arcs and sparks spit from its edges in three separate colours that never mix: cool silver arcs on the left, warm gold arcs on the right, pure white light at the core and along the inner cube. The setting is a dark, empty stone hall like the one in reference image 1 (Energy Dispel): deep blue-violet gloom, two worn pillars at the sides, a few small stones hovering near the cube. The lower quarter is a plain dark floor with a faint pale reflection. The mood is tense and modest, a small spell about to fail rather than a grand event. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Strokes on the cube and arcs blend mostly into neighbours of similar value, with a mix of crisp and soft edges and only sparse small detail. The darks are deep and the contrast is strong, with saturated metallic light against the cool background. The background is painted loosely with broad, soft, rounded strokes, low in contrast and calm. Vertical 2:3 portrait composition. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-10T22:34:45",
+  "rounds": [
+    {
+      "id": "20261210-223214-46d1",
+      "created": "2026-12-10T22:32:36",
+      "mode": "new",
+      "notes": "A fizzing buzzing magical 4d tesseract hypercube with silver gold and white magical effects bursting from it about to explode on a dark background like energy dispel, the colours should be separate in the image not combined",
+      "reference": "",
+      "card_refs": [
+        140
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [
+        174,
+        38
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A glowing tesseract hypercube floats at eye level in the middle of the picture: a small inner cube nested inside a larger outer cube, their corners joined by straight lines of light, the whole shape slightly twisted as if turning through an unseen direction. It fizzes and buzzes, close to bursting. Thin crackling arcs and sparks spit from its edges in three separate colours that never mix: cool silver arcs on the left, warm gold arcs on the right, pure white light at the core and along the inner cube. The setting is a dark, empty stone hall like the one in reference image 1 (Energy Dispel): deep blue-violet gloom, two worn pillars at the sides, a few small stones hovering near the cube. The lower quarter is a plain dark floor with a faint pale reflection. The mood is tense and modest, a small spell about to fail rather than a grand event. This is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Strokes on the cube and arcs blend mostly into neighbours of similar value, with a mix of crisp and soft edges and only sparse small detail. The darks are deep and the contrast is strong, with saturated metallic light against the cool background. The background is painted loosely with broad, soft, rounded strokes, low in contrast and calm. Vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261210-223214-46d1-1.png",
+        "20261210-223214-46d1-2.png",
+        "20261210-223214-46d1-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 0
+    },
+    {
+      "id": "20261210-222538-0549",
+      "created": "2026-12-10T22:25:58",
+      "mode": "new",
+      "notes": "A fizzing buzzing magical 4d tesseract hypercube with silver gold and white magical effects bursting from it about to explode on a dark background",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [
+        120,
+        116
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small glowing tesseract, a four-dimensional hypercube drawn as a cube nested inside a larger cube with their corners joined by bright lines, floats at eye level in the middle of the picture. It turns slowly, fizzing and crackling, close to bursting. Thin streams of silver, warm gold and white light spill from its corners in short sparking arcs. The inner cube glows white-hot. The outer edges are pale silver, and the joining lines are gold, so the object holds three distinct metallic tones. It is modest in size, about the width of two hands, and its glow lights only a small circle of air around it. Behind it is a deep indigo-violet darkness, painted loosely in broad, soft, rounded strokes that blend into one another, low in contrast, with a faint cooler blue haze. A plain dark slate floor fills the simple lower quarter and catches a dim gold reflection. The mood is tense and quiet, a small contained instability. The work is a hand-painted 2D digital painting with soft, visible brush texture, not low-poly 3D and not flat vector. The cube's strokes mostly blend into one another, with a mix of crisp and soft edges, and it reads first as solid, lit light. Small detail is sparse, the darks are deep, and the colour is moderately saturated. It is a vertical 2:3 portrait composition. No text, no frame, no border.",
+      "images": [
+        "20261210-222538-0549-1.png",
+        "20261210-222538-0549-2.png",
+        "20261210-222538-0549-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    },
+    {
+      "id": "20261210-221831-e406",
+      "created": "2026-12-10T22:18:55",
+      "mode": "new",
+      "notes": "A magical 4d tesseract hypercube with silver gold and white magical effects emitting from it",
+      "reference": "",
+      "card_refs": [],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [
+        195,
+        220
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A small magical tesseract, a glowing four-dimensional hypercube about the size of a lantern, floats a hand's width above a worn wooden table at the centre of the picture. It is a cube of pale silver light nested inside a larger cube, their corners joined by thin lines of white and gold. Soft wisps of silver, gold and white magic drift gently from its edges. Around it on the table sit six small carved stone tokens in a loose ring: a staff, a dragon, a sword, a paw, a horned skull and a sun. A modest stone study surrounds it at eye level, with a cool blue-grey wall, a narrow arched window of dusk-blue sky and a deep red cloth hanging to one side. The lower quarter is plain warm brown tabletop. The cube's glow lightly warms the tokens, while the room stays cool. The mood is quiet, curious and understated. This is a hand-painted 2D digital painting with visible, soft brush texture. Strokes blend into neighbours of a similar colour, with edges a mix of crisp and soft, and forms read as solid lit volumes. Detail is sparse. The darks are moderately deep, contrast is moderate, and colour is clear and moderately saturated. The background is painted loosely in broad, soft, rounded strokes with low contrast. It is not a 3D render, not flat vector, has no photographic detail and no glossy surfaces. Vertical 2:3 portrait composition, no text, no frame, no border.",
+      "images": [
+        "20261210-221831-e406-1.png",
+        "20261210-221831-e406-2.png",
+        "20261210-221831-e406-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-10T22:34:45",
+      "action": "replaced",
+      "round": "20261210-223214-46d1",
+      "option": 1,
+      "backup": "",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

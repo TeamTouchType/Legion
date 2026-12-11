@@ -70,6 +70,9 @@ func test_variants_save_keep_and_trim() -> void:
 
 func test_deck_problems_list_unowned_and_too_many() -> void:
 	CardCollection.grant(UNIT)
+	CardCollection.grant(BASIC)
+	CardCollection.grant(BASIC)
+	CardCollection.grant(BASIC)
 	var deck := {"cards": [UNIT, UNIT, UNIT, SPELL, BASIC, BASIC, BASIC]}
 	var probs := DeckStore.deck_problems(deck)
 	assert_int(probs.size()).is_equal(2)
@@ -82,14 +85,27 @@ func test_deck_problems_list_unowned_and_too_many() -> void:
 	assert_str(by_id[SPELL]["kind"]).is_equal("unowned")
 	assert_int(DeckStore.missing_copies(deck)).is_equal(3)
 	assert_str(DeckStore.play_block_reason(deck)).contains("3 cards")
-	# Basic Units only: nothing to own.
+	# Basic Units owned three times: nothing missing.
 	assert_array(DeckStore.deck_problems([BASIC, BASIC, BASIC])).is_empty()
 	assert_str(DeckStore.play_block_reason([BASIC])).is_empty()
+
+
+## Owner, 11 Dec 2026: "Do not unlock the basics by default": a deck of unowned Basic Units is incomplete.
+func test_basic_units_need_owned_copies_too() -> void:
+	var probs := DeckStore.deck_problems([BASIC, BASIC])
+	assert_int(probs.size()).is_equal(1)
+	assert_str(probs[0]["kind"]).is_equal("unowned")
+	assert_int(int(probs[0]["need"])).is_equal(2)
+	assert_str(DeckStore.play_block_reason([BASIC])).contains("Incomplete")
+	CardCollection.grant(BASIC)
+	assert_str(DeckStore.play_block_reason([BASIC])).is_empty()
+	assert_str(DeckStore.play_block_reason([BASIC, BASIC])).contains("Incomplete")
 
 
 func test_owning_enough_copies_clears_the_block() -> void:
 	var deck := [UNIT, UNIT, FUSION, BASIC]
 	assert_str(DeckStore.play_block_reason(deck)).is_not_empty()
+	CardCollection.grant(BASIC)
 	CardCollection.grant(UNIT)
 	CardCollection.grant(UNIT, "foil")
 	CardCollection.grant(FUSION, "holo", "alt", "ultra")

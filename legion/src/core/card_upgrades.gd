@@ -1,14 +1,23 @@
 class_name CardUpgrades
 extends RefCounted
-## Card upgrades (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): the definitions in
-## data/card_upgrades.json, read once. A deck copy holds an Array of upgrade keys (Series.deck_upgrades);
-## a game instance carries them as `upgrades` with `upgrades_used` (SpecialOps.fire_play_upgrades).
-## Every surface (rules, bot, views, UI tooltips) reads the definitions through this class.
+## Card upgrades (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md; the 13 of the owner's CSV of 11 Dec
+## 2026, design/data/upgrades-2026-12-11.csv): the definitions in data/card_upgrades.json, read once. A deck copy holds
+## an Array of upgrade keys (Series.deck_upgrades); a game instance carries them as `upgrades` with `upgrades_used`
+## (each fires once per game: GameCore.upgrade_ready / upgrade_fire). Every surface (rules, bot, views, UI tooltips)
+## reads the definitions through this class.
 
 const PATH := "res://data/card_upgrades.json"
-## The upgrades that fire when the card is played (the rest, Innate, act when the game starts).
-const PLAY_KEYS := ["economy", "vitality", "empower"]
+## The upgrades that fire when the card is played (SpecialOps.fire_play_upgrades), in data order.
+const PLAY_KEYS := ["economy", "vitality", "empower", "tag_team", "supplies", "gold_stash"]
 const INNATE := "innate"
+## The other upgrades' keys (each has its own hook in the engine).
+const ELEMENTAL := "elemental"            # FusionOps._req_ok / _op_fusion_tribute
+const CURSED_IDOL := "cursed_idol"        # EffectEngine.emit ("tribute_or_sacrifice", a Tribute)
+const DEAD_MANS_SWITCH := "dead_mans_switch"   # EffectEngine.destroy (by an attack)
+const MAGIC_SHIELD := "magic_shield"      # EffectEngine.destroy
+const DIMENSION_TRAVELLER := "dimension_traveller"   # GameCore.move_to_pile (to Exhaust)
+const GOLD_STASH := "gold_stash"          # a play upgrade; the campaign adds the Gold (Series._campaign_game_over)
+const REPLAY := "replay"                  # SpecialOps._op_replay
 
 static var _defs: Array = []
 static var _by_key: Dictionary = {}
@@ -26,7 +35,11 @@ static func _ensure() -> void:
 	for u in raw.get("upgrades", []):
 		var e := {"key": String(u["key"]), "name": String(u.get("name", String(u["key"]).capitalize())),
 			"text": String(u.get("text", "")), "amount": int(u.get("amount", 0)), "extra_deck": bool(u.get("extra_deck", true)),
-			"not_on": (u.get("not_on", []) as Array).map(func(c): return String(c))}
+			"not_on": (u.get("not_on", []) as Array).map(func(c): return String(c)),
+			"units_only": bool(u.get("units_only", false)), "campaign_only": bool(u.get("campaign_only", false)),
+			"needs_effect": bool(u.get("needs_effect", false)), "trigger": String(u.get("trigger", "")),
+			"icon": String(u.get("icon", "")), "colour": String(u.get("colour", "")),
+			"colours": (u.get("colours", []) as Array).map(func(c): return String(c))}
 		_defs.append(e)
 		_by_key[e["key"]] = e
 
@@ -68,23 +81,49 @@ static func offer_count() -> int:
 	return _offer_count
 
 
-## True when upgrade `key` may sit on card `card_id` (Innate never on an Extra Deck card; an upgrade's `not_on`
-## categories never: owner, 10 Dec 2026, no Economy on a Trap).
+## True when upgrade `key` may sit on card `card_id` (owner's CSV, 11 Dec 2026): Innate never on an Extra Deck card,
+## Economy never on a Trap (`not_on`), the "this Unit" upgrades (Elemental, Cursed Idol, Dead Mans Switch) on Units only,
+## Replay only on a card with an effect that can be activated. Campaign-only upgrades are a matter of where they are
+## offered (available), not of what a copy may keep.
 static func allowed_on(card_id: int, key: String) -> bool:
 	_ensure()
 	if not _by_key.has(key):
 		return false
 	if not CardDB.has(card_id):
 		return true
+	var e: Dictionary = _by_key[key]
 	var cat := String(CardDB.get_def(card_id)["category"])
-	if not bool(_by_key[key]["extra_deck"]) and CardDB.is_extra_category(cat):
+	if not bool(e["extra_deck"]) and CardDB.is_extra_category(cat):
 		return false
-	return not (cat in (_by_key[key]["not_on"] as Array))
+	if bool(e["units_only"]) and not CardDB.is_unit_category(cat):
+		return false
+	if bool(e["needs_effect"]) and not has_activated_effect(card_id):
+		return false
+	return not (cat in (e["not_on"] as Array))
 
 
-## The upgrades a copy of `card_id` holding `have` can still gain, in data order.
-static func available(card_id: int, have: Array) -> Array:
-	return keys().filter(func(k): return not (k in have) and allowed_on(card_id, k))
+## True when upgrade `key` is offered only in the campaign (Gold Stash, Replay).
+static func campaign_only(key: String) -> bool:
+	_ensure()
+	return _by_key.has(key) and bool(_by_key[key]["campaign_only"])
+
+
+## True when card `card_id` has an effect that can be activated (Replay: "excludes Ongoing Effects"): a triggered
+## effect, an activated ability (a Transform is a Summon, not an effect), a Spell's or a Trap's effect.
+static func has_activated_effect(card_id: int) -> bool:
+	var e := CardScripts.get_entry(card_id)
+	if not (e.get("on", []) as Array).is_empty() or e.has("spell") or e.has("trap"):
+		return true
+	for ab in e.get("abilities", []):
+		if not bool((ab as Dictionary).get("transform", false)):
+			return true
+	return false
+
+
+## The upgrades a copy of `card_id` holding `have` can still gain, in data order; `campaign`: a campaign offer (the
+## campaign-only upgrades are offered there and nowhere else).
+static func available(card_id: int, have: Array, campaign: bool = false) -> Array:
+	return keys().filter(func(k): return not (k in have) and allowed_on(card_id, k) and (campaign or not campaign_only(k)))
 
 
 ## `ups` cleaned for a copy of `card_id`: known keys it may hold, each once, in data order.
@@ -93,3 +132,15 @@ static func normalise(card_id: int, ups) -> Array:
 		return []
 	var have: Array = ups.map(func(k): return String(k))
 	return keys().filter(func(k): return k in have and allowed_on(card_id, k))
+
+
+## The wax colours of upgrade `key` (the CSV's colour as hex; several for a mixed seal), [] when unknown.
+static func colours(key: String) -> Array:
+	_ensure()
+	return (_by_key[key]["colours"] as Array).duplicate() if _by_key.has(key) else []
+
+
+## Full definition of upgrade `key` (every data field, read-only copy), {} when unknown.
+static func def_of(key: String) -> Dictionary:
+	_ensure()
+	return (_by_key[key] as Dictionary).duplicate(true) if _by_key.has(key) else {}

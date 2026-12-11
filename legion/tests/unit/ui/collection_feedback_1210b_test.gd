@@ -208,6 +208,8 @@ func test_44_the_decks_sort_is_the_card_lists_sort_box() -> void:
 # ---------------------------------------------------------------- #45 the preview pane's spacing
 
 func test_45_the_preview_shares_its_spare_room_between_fan_boxes_and_charts() -> void:
+	CollectionFx.begin()
+	CollectionFx.own([1], 3)   # a complete deck (Basic Units are bought since 11 Dec 2026): the composition shows
 	DeckStore.save_deck("A", [1, 1, 1])
 	var s: DeckListScreen = await _laid_out(DeckListScreen.new())
 	var p := s.panel
@@ -427,7 +429,10 @@ func test_incomplete_deck_preview_lists_the_missing_cards_and_still_fits() -> vo
 	# Assert
 	assert_bool(s.panel.missing.visible).is_true()
 	assert_int(s.panel.missing.missing_count()).is_equal(6)
-	assert_int(s.panel.missing.total_price()).is_equal(6 * OwnershipUi.price())
+	var want := CardCollection.buy_price(ids[0], 1)   # ids[0]'s second copy costs more when it is a Unit
+	for id in ids:
+		want += CardCollection.buy_price(id, 0)
+	assert_int(s.panel.missing.total_price()).is_equal(want)
 	assert_bool(s.panel.stats().visible).is_false()
 	var pr := s.panel.get_global_rect()
 	assert_float(pr.end.y).is_less_equal(CollectionUi.PANEL_BOTTOM + 0.5)

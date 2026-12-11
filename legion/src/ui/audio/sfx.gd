@@ -66,7 +66,7 @@ const NAMES: PackedStringArray = [
 	"arcane_full", "spirit_full",
 	# Owner (7 Dec): a Power's flourish, straight after its card_play (FxPlayer).
 	"power_play",
-	# Owner (10 Dec 2026): a ticking clock after 15 s without a click on the player's turn (IdleClock).
+	# Owner (10 Dec 2026; 11 Dec #13): a ticking clock on the player's move after 30 s without a click or 15 s without a mouse move (IdleClock).
 	"clock_tick",
 	# Owner (10 Dec 2026 b, #35): the gem shop's purchase success (a rising jingle into a fanfare chord; owner's pick).
 	"gem_purchase",
@@ -75,10 +75,16 @@ const NAMES: PackedStringArray = [
 	# Owner (10 Dec 2026, evening; design/card-collection.md): the Treasure Spin. spin_tick is the short ding the spin
 	# screen plays by hand each time a new card crosses the pointer (play_pitched); the rest are its set pieces.
 	"spin_tick", "spin_start", "spin_land", "reveal_common", "reveal_foil", "reveal_gilded", "reveal_holo", "reveal_alt",
+	# Owner (11 Dec 2026, #3): the spin's ~1 s wind-up before the strip is let go (spin_start plays at the release).
+	"spin_windup",
+	"room_burn",
+	"coin_land",
 	# The Customise Card screen (10 Dec 2026, evening): buying a copy (coins into a card), equipping a border.
 	"card_buy", "border_equip",
 	# A card reaching a new mastery tier (an achievement flourish; MasteryNotice, at the end of a game).
 	"mastery_tier",
+	# Owner (11 Dec 2026, group L): the Team Touch Type boot splash, one click per keycap pressed (SplashScreens).
+	"key_click",
 ]
 ## F22 / F25: UI sounds. One user action makes exactly one UI sound: within one frame only the request
 ## with the highest priority plays (a later, higher one stops the earlier voice, a lower or equal one is
@@ -96,7 +102,11 @@ const FALLBACKS := {"dropdown_select": "select", "draft_hover": "card_hover",
 	# The Treasure Spin's cues borrow the nearest existing sound until their own files land.
 	"spin_tick": "slider_tick", "spin_start": "card_shuffle", "spin_land": "card_slam", "reveal_common": "card_flip",
 	"reveal_foil": "reward_reveal", "reveal_gilded": "draft_reveal", "reveal_holo": "gem_purchase", "reveal_alt": "spirit_shimmer",
-	"card_buy": "reward_pick", "border_equip": "customise_select"}
+	"spin_windup": "charge",
+	"room_burn": "destroy",
+	"coin_land": "coin_flip",
+	"card_buy": "reward_pick", "border_equip": "customise_select",
+	"key_click": "slider_tick"}
 ## Owner, 8 Dec 2026: a unit moving zone (Nimble) sounds for the player watching it: the zone-pick cue the mover hears
 ## when they choose the zone.
 const MOVE_SFX := "zone_pick"
@@ -134,7 +144,12 @@ const BURST_WINDOW_MS := 120
 ## applies, so one can never repeat into a roll). QA 2026-11-05: the turn-start draw shares its batch
 ## with `turn`, `ap_gain` and `phase`, and the draw, the one the player most needs, was the one dropped.
 const BURST_EXEMPT := ["card_draw"]
-const DEFAULT_VOLUME := 0.5
+## Owner, 11 Dec 2026: "I run the sfx about 50, can we make whatever that volume is the default at 80". The slider's
+## range maps onto 0..MAX_GAIN of the old output, so the new default 80 plays as the old 50 (100 = the old 62.5); a
+## volume saved before the change is converted once (SCALE_KEY) and keeps its loudness.
+const MAX_GAIN := 0.625
+const SCALE_KEY := "volume_scale_2"
+const DEFAULT_VOLUME := 0.8
 
 static var _instance: Sfx = null
 static var _voices: Array[AudioStreamPlayer] = []
@@ -560,10 +575,15 @@ static func load_settings() -> void:
 	_muted = false
 	_mute_unfocused = false
 	var cf := ConfigFile.new()
+	var old_scale := false
 	if cf.load(settings_path()) == OK:
 		_volume = clampf(float(cf.get_value("audio", "volume", DEFAULT_VOLUME)), 0.0, 1.0)
+		old_scale = cf.has_section_key("audio", "volume") and not bool(cf.get_value("audio", SCALE_KEY, false))
 		_muted = bool(cf.get_value("audio", "muted", false))
 		_mute_unfocused = bool(cf.get_value("audio", "mute_unfocused", false))
+	if old_scale:
+		_volume = rescaled(_volume)   # saved on the old scale: same loudness on the new one, saved once
+		_save()
 	_apply_bus()
 	_apply_focus_mute()
 
@@ -601,8 +621,48 @@ static func focus_muted() -> bool:
 	return _mute_unfocused and _unfocused
 
 
+## Applies the Master bus mute: "mute when unfocused" while unfocused, or an agent's run (agent_muted).
 static func _apply_focus_mute() -> void:
-	AudioServer.set_bus_mute(0, focus_muted())
+	AudioServer.set_bus_mute(0, focus_muted() or agent_muted())
+
+
+# ---------------------------------------------------------------- agent runs start silent (owner, 11 Dec 2026)
+
+## Owner, 11 Dec 2026: "make it a setting so that when the agents open a new game to run/test something it turns
+## music/sfx off by default". A windowed game started by a Claude agent (Claude Code's shell sets CLAUDECODE=1, and the
+## game inherits it) or as a dev script (`-s res://src/dev/...`) runs with the Master bus silent, for that run only:
+## nothing is saved, so the player's own audio settings are never changed. The setting is the environment variable
+## AGENT_AUDIO_ENV: "on" keeps the sound in such a run (an agent checking how something sounds), "off" silences any
+## run. Headless runs (the test suite) have no sound anyway and are left alone.
+const AGENT_AUDIO_ENV := "LEGION_AGENT_AUDIO"
+static var _agent_muted: Variant = null
+
+
+## True while this run is an agent's or a dev script's and so starts silent (decided once per run).
+static func agent_muted() -> bool:
+	if _agent_muted == null:
+		_agent_muted = agent_mute_for(OS.get_environment(AGENT_AUDIO_ENV), OS.get_environment("CLAUDECODE"),
+			OS.get_cmdline_args(), DisplayServer.get_name())
+	return bool(_agent_muted)
+
+
+## The decision, from the AGENT_AUDIO_ENV choice, the CLAUDECODE variable, the engine's command line and the display
+## server's name (pure; tests).
+static func agent_mute_for(choice: String, claudecode: String, args: PackedStringArray, display: String) -> bool:
+	match choice.strip_edges().to_lower():
+		"on", "1", "true", "yes":
+			return false
+		"off", "0", "false", "no":
+			return true
+	if display == "headless":
+		return false
+	return claudecode.strip_edges() == "1" or args.has("-s") or args.has("--script")
+
+
+## Overrides the decision for this run (tests); null decides again from the environment.
+static func set_agent_muted(on: Variant) -> void:
+	_agent_muted = on
+	_apply_focus_mute()
 
 
 ## Adds the FocusWatch node to the tree once (idempotent; install_button_sounds calls it at startup).
@@ -615,6 +675,7 @@ static func install_focus_watch() -> void:
 	_focus_watch = FocusWatch.new()
 	_focus_watch.name = "SfxFocusWatch"
 	tree.root.add_child.call_deferred(_focus_watch)
+	_apply_focus_mute()   # an agent's run starts silent (agent_muted)
 
 
 ## Receives the OS's application focus notifications for "mute when unfocused".
@@ -647,8 +708,14 @@ static func _reset_limiter() -> void:
 	_recent_starts.clear()
 
 
+## A volume saved on the old full-loudness scale, on the new scale (same loudness, capped at the new maximum).
+static func rescaled(old: float) -> float:
+	return clampf(old / MAX_GAIN, 0.0, 1.0)
+
+
 static func _save() -> void:
 	var cf := ConfigFile.new()
+	cf.set_value("audio", SCALE_KEY, true)
 	cf.set_value("audio", "volume", _volume)
 	cf.set_value("audio", "muted", _muted)
 	cf.set_value("audio", "mute_unfocused", _mute_unfocused)
@@ -662,12 +729,13 @@ static func _ensure_bus() -> int:
 		idx = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(idx, BUS)
 		AudioServer.set_bus_send(idx, "Master")
+		_apply_focus_mute()   # an agent's run is silent from its first sound (agent_muted)
 	return idx
 
 
 static func _apply_bus() -> void:
 	var idx: int = _ensure_bus()
-	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(_volume, 0.0001)))
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(_volume * MAX_GAIN, 0.0001)))
 	AudioServer.set_bus_mute(idx, _muted or _volume <= 0.0)
 
 
@@ -693,6 +761,20 @@ static func has_asset(name: String) -> bool:
 static func length_of(name: String) -> float:
 	var s := _stream_for(name)
 	return s.get_length() if s != null else 0.0
+
+
+## Stops every voice now playing sound `name`'s file (owner, 11 Dec 2026, #3: the spin's wind-up cut short when the
+## player skips it). True when a voice stopped.
+static func stop(name: String) -> bool:
+	var s: AudioStream = _streams.get(name) as AudioStream
+	if s == null:
+		return false
+	var hit := false
+	for v in _voices:
+		if is_instance_valid(v) and v.playing and v.stream == s:
+			v.stop()
+			hit = true
+	return hit
 
 
 static func _stream_for(name: String) -> AudioStream:

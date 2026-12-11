@@ -245,7 +245,7 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 		if from == "unit":
 			var snap := _leave_field(m, op.get("to", "spent") if op.get("to", "") != "exhaust" else "spent", "tribute")
 			add_log("%s tributes %s." % [pname(p), name_of(m)])
-			add_fx(mfx)
+			add_fx(_material_fx_to(mfx, m))
 			if not f["vars"].has("tribute_events"):
 				f["vars"]["tribute_events"] = []
 			f["vars"]["tribute_events"].append({"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": snap["st"].get("debilitate", 0) > 0})
@@ -259,7 +259,7 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 		elif from == "hand":
 			move_to_pile(m, "exhaust")
 			add_log("%s tributes a card from Hand (exhausted)." % pname(p), {p: "%s tributes %s from Hand (exhausted)." % [pname(p), name_of(m)]})
-			add_fx(mfx)
+			add_fx(_material_fx_to(mfx, m))
 			# O15 (owner feedback 2026-12-07): a unit Tributed from the Hand (Unstable Fusions) is Tributed too: its own
 			# "If this Unit is Tributed" effect fires, from Exhaust, named to its owner only.
 			_queue_tribute_event(f, m, p)
@@ -267,7 +267,7 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 			move_to_pile(m, "exhaust")
 			add_log("%s exhausts a card from %s as material." % [pname(p), from.capitalize()],
 				{p: "%s exhausts %s from %s as material." % [pname(p), name_of(m), from.capitalize()]})
-			add_fx(mfx)
+			add_fx(_material_fx_to(mfx, m))
 			# Owner, 18 Nov: "Tribute now also means spirit summon as well as fusion/arcane": a Spirit
 			# material (exhausted from Spent) is tributed: its tribute bonus and its own "If this Unit is
 			# Tributed" effects apply as for a Field material.
@@ -285,6 +285,14 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 		var n: int = f["vars"]["runes_used"]
 		cards[f["src"]]["runes_used"] = n
 	return R.CONT
+
+
+## Material fx `mfx` with its pile as the material actually reached it (Dimension Traveller sends an Exhausted card
+## to the bottom of Spent instead).
+func _material_fx_to(mfx: Dictionary, m: int) -> Dictionary:
+	if String(cards[m]["zone"]) in ["spent", "exhaust"]:
+		mfx["to"] = String(cards[m]["zone"])
+	return mfx
 
 
 ## Applies benefits recorded by `_op_tribute` to the Fusion/Arcane unit that just landed,

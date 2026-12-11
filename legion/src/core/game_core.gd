@@ -782,7 +782,8 @@ func cost_t_live(m: Dictionary) -> bool:
 
 
 ## Current ordinary AP cost (floored at zero). Extra-deck cards return -1 (no ordinary cost).
-func current_cost(uid: int) -> int:
+## `why` (an Array, or null): when given, each change is appended to it as a line naming its source (cost_parts).
+func current_cost(uid: int, why: Variant = null) -> int:
 	var df := d(uid)
 	if df["cost_kind"] != "ap":
 		return -1
@@ -790,32 +791,94 @@ func current_cost(uid: int) -> int:
 	if df["cost"] == null:
 		return 0
 	var inst: Dictionary = cards[uid]
-	var v: int = int(df["cost"]) + inst["cost_p"]
-	for m in inst["cost_t"]:
-		if cost_t_live(m):
-			v += m["n"]
+	var v: int = int(df["cost"]) + _own_cost_changes(uid, why)
 	var p: int = inst["owner"]
-	v += hand_cost_turn(uid)
+	var all_t := hand_cost_turn(uid)
+	v += all_t
+	if why != null and all_t != 0:
+		for m in players[p].get("cost_all_t", []):
+			if int(m["turn"]) == turn:
+				_cost_why(why, String(m.get("src", "Effect")), int(m["n"]), " (this turn)", "ap")
 	var cat: String = df["category"]
 	if cat == "spell" and player_has_flag(p, "spells_cost_less"):
 		v -= 1
+		_cost_why(why, _flag_source(p, "spells_cost_less"), -1, "", "ap")
 	if cat == "trap" and player_has_flag(p, "traps_cost_less"):
 		v -= 1
+		_cost_why(why, _flag_source(p, "traps_cost_less"), -1, "", "ap")
 	if cat == "trap" and snow_tiger_active(p, "protecting"):
 		v -= 1                            # Snow Tiger Paladin, Protecting a Unit (stacks with the Guild)
+		_cost_why(why, _flag_source(p, "snow_tiger", true), -1, "", "ap")
 	# Reinforcements: -1 AP (2026-11-03; it was -2). 2026-11-16 (owner): only the cards in its controller's Hand
 	# ("should not affect cards not in hand"). 2026-12-03 sheet: "If you have no Units: your Units in Hand cost
 	# -1 AP" (was: while only the opponent controlled a unit; the opponent's Field no longer matters).
 	if CardDB.is_unit_category(cat) and inst["zone"] == "hand" and player_has_flag(p, "units_cost_less_if_behind") \
 			and field_units(p).is_empty():
 		v -= 1
+		_cost_why(why, _flag_source(p, "units_cost_less_if_behind"), -1, "", "ap")
 	# The Old Way (210; copies do not stack, as the other cost Powers). 2026-12-03 sheet: "Your 2 and 3 Cost Units
 	# cost -1 AP" (old_way_applies). Tiger Mage (223): your Powers cost 1 AP less while it is Protecting a Unit.
 	if old_way_applies(uid):
 		v -= 1
+		_cost_why(why, _flag_source(p, "old_way"), -1, "", "ap")
 	if cat == "power" and tiger_mage_active(p, "protecting"):
 		v -= 1
+		_cost_why(why, _flag_source(p, "tiger_mage", true), -1, "", "ap")
 	return maxi(v, 0)
+
+
+## Owner, 11 Dec 2026 ("like with atk/def modifications we list the source in the details pane, we should do the
+## same for cost modifications"): the changes to card `uid`'s current cost (AP, Arcane or Spirit), one line each
+## naming its source in the stat_breakdown style: "Magical Council -1 AP", "Tyde, Councillor of The Order -1 AP
+## (this turn)", "Street Venom +1 AP (permanent)". Empty when nothing changes it (and for a Fusion).
+func cost_parts(uid: int) -> Array:
+	var why := []
+	if d(uid)["cost_kind"] == "ap":
+		current_cost(uid, why)
+	elif d(uid)["cost_kind"] in ["arcane", "spirit"] and d(uid)["cost"] != null:
+		_own_cost_changes(uid, why)
+	return why
+
+
+## Card `uid`'s own cost changes (cost_p, the live cost_t entries), listed in `why` (Array or null) by source.
+func _own_cost_changes(uid: int, why: Variant) -> int:
+	var inst: Dictionary = cards[uid]
+	var kind := String(d(uid)["cost_kind"])
+	var v: int = inst["cost_p"]
+	if why != null and v != 0:
+		# By source, in the order they first applied; whatever no source accounts for (a change made before
+		# sources were kept, a simulation reset) reads as "Effect".
+		var by_src := {}
+		var left := v
+		for e in inst.get("cost_p_src", []):
+			by_src[String(e["src"])] = int(by_src.get(String(e["src"]), 0)) + int(e["n"])
+			left -= int(e["n"])
+		if left != 0:
+			by_src["Effect"] = int(by_src.get("Effect", 0)) + left
+		for k in by_src:
+			_cost_why(why, k, int(by_src[k]), " (permanent)", kind)
+	for m in inst["cost_t"]:
+		if cost_t_live(m):
+			v += m["n"]
+			if why != null:
+				_cost_why(why, String(m.get("src", "Effect")), int(m["n"]), " (this turn)" if int(m.get("until", m["turn"])) == turn else " (until your next turn ends)", kind)
+	return v
+
+
+## Appends "<src> <n>[ AP]<span>" to `why` (an Array; nothing when null or `n` is 0).
+func _cost_why(why: Variant, src: String, n: int, span: String, kind: String) -> void:
+	if why == null or n == 0:
+		return
+	(why as Array).append("%s %+d%s%s" % [src, n, " AP" if kind == "ap" else "", span])
+
+
+## The name of player p's card giving the cost flag `flag` (a Power or a Unit on the Field; `protecting`: a Unit
+## with it that is Protecting another, Snow Tiger Paladin / Tiger Mage), or "Effect" when none is found.
+func _flag_source(p: int, flag: String, protecting: bool = false) -> String:
+	for u in field_units(p) + power_cards(p):
+		if has_flag(u, flag) and (not protecting or protected_by(u) != -1):
+			return name_of(u)
+	return "Effect"
 
 
 ## 2026-12-02 (owner: Obsessive Gratification "should make all your cards cheaper not just in your hand"): the
@@ -844,12 +907,7 @@ func extra_cost(uid: int) -> Variant:
 		return -1
 	if df["cost"] == null:
 		return null
-	var inst: Dictionary = cards[uid]
-	var v: int = int(df["cost"]) + inst["cost_p"]
-	for m in inst["cost_t"]:
-		if cost_t_live(m):
-			v += m["n"]
-	return maxi(v, 0)
+	return maxi(int(df["cost"]) + _own_cost_changes(uid, null), 0)
 
 
 ## Printed cost label using the current cost where it applies.
@@ -989,12 +1047,15 @@ func _after_status_gain(uid: int, s: String) -> void:
 ## its owner reads which card it was. 2026-12-02 (owner: "Heretic also tells the opponent what card I
 ## selected"): the line is private too whenever the card is not public now (a card in Hand made cheaper by
 ## Tyde 172, Leah 224 or Heretic 201; a card in a pile).
-func change_cost_perm(uid: int, n: int, private_log: bool = false) -> void:
+## `src`: the name of the card that made the change (kept in the card's "cost_p_src" for cost_parts).
+func change_cost_perm(uid: int, n: int, private_log: bool = false, src: String = "Effect") -> void:
 	private_log = private_log or not is_public_card(uid)
 	var df := d(uid)
 	var printed: int = df["cost"] if df["cost"] != null else 0
 	var before: int = cards[uid]["cost_p"]
 	cards[uid]["cost_p"] = maxi(before + n, -printed)
+	if cards[uid]["cost_p"] != before:
+		cards[uid].get_or_add("cost_p_src", []).append({"n": cards[uid]["cost_p"] - before, "src": src})
 	var text := "%s cost changes by %+d for the rest of this game (now %d)." % [possessive(name_of(uid)), cards[uid]["cost_p"] - before, maxi(printed + cards[uid]["cost_p"], 0)]
 	if private_log:
 		add_log("", {cards[uid]["owner"]: text})
@@ -1148,12 +1209,43 @@ func _reset_field_state(uid: int) -> void:
 	inst.erase("fusion_mats")
 
 
+## Card upgrades (owner's CSV, 11 Dec 2026; data/card_upgrades.json): true while card `uid` carries upgrade `key` and
+## has not used it this game (each fires once per game, the first time).
+func upgrade_ready(uid: int, key: String) -> bool:
+	if not cards.has(uid):
+		return false
+	var inst: Dictionary = cards[uid]
+	return key in inst.get("upgrades", []) and not (key in inst.get("upgrades_used", []))
+
+
+## Marks upgrade `key` of card `uid` used (its seal dims until the next game) and logs it for player `p`: "<card>'s
+## <Upgrade> upgrade fires." with an "upgrade" fx ({k, key, p, id, at}). `public` false (a card in a hidden pile, or a
+## face-down set card): only its owner reads its name and sees its identity in the fx.
+func upgrade_fire(uid: int, key: String, p: int, public: bool = true) -> void:
+	var inst: Dictionary = cards[uid]
+	if not (key in inst["upgrades_used"]):
+		inst["upgrades_used"].append(key)
+	var label := CardUpgrades.display_name(key)
+	var line := "%s %s upgrade fires." % [possessive(name_of(uid)), label]
+	if public:
+		add_log(line)
+		add_fx({"k": "upgrade", "key": key, "p": p, "id": d(uid)["id"], "at": fx_pos(uid)})
+	else:
+		var owner: int = int(inst["owner"])
+		add_log("A card's %s upgrade fires." % label, {owner: line})
+		var fx := {"k": "upgrade", "key": key, "p": p, "at": fx_pos(uid)}
+		fx.merge(fx_identity(uid, [owner]))
+		add_fx(fx)
+	note("upgrade", {"uid": uid, "p": p, "key": key})
+
+
 ## Moves a card to a pile ("hand", "draw", "draw_top", "spent", "exhaust", "extra").
 ## Extra-deck cards sent to Hand/Draw go back to the Extra Deck instead (P-17 style).
 func move_to_pile(uid: int, dest: String) -> void:
 	var inst: Dictionary = cards[uid]
 	var was_field := on_field(uid)
 	var from_zone: String = inst["zone"]
+	var was_public := is_public_card(uid)     # Dimension Traveller's log line names only a card everyone saw
 	if inst["zone"] == "hand" and dest != "hand":
 		inst["st"] = {}
 	# Street Venom (182, 2026-12-03 sheet): "If this Spell leaves the Field: this Spell permanently costs +1 AP"
@@ -1161,7 +1253,7 @@ func move_to_pile(uid: int, dest: String) -> void:
 	# Spell resolving in limbo), negated or destroyed. (Energy Dispel's old "sent from Field to Spent: +1 AP",
 	# the former `cost_up_on_spent`, is gone: it is Exhausted instead.)
 	if (was_field or from_zone == "limbo") and dest != "limbo" and CardScripts.get_entry(inst["id"]).get("flags", []).has("cost_up_on_leave"):
-		change_cost_perm(uid, 1, inst["zone"] == "backrow" and not is_face_up(uid))
+		change_cost_perm(uid, 1, inst["zone"] == "backrow" and not is_face_up(uid), name_of(uid))
 	if was_field and inst["zone"] == "unit":
 		inst["orig_slot"] = inst["slot"]
 	# Domain Tesseract - Type, DARK: read before the card leaves (it is the departure that counts).
@@ -1178,7 +1270,14 @@ func move_to_pile(uid: int, dest: String) -> void:
 	var owner: int = inst["owner"]
 	if dest in ["hand", "draw", "draw_top"] and is_extra(uid):
 		dest = "extra"
+	# Dimension Traveller (owner's CSV, 11 Dec 2026): "First time this card is Exhausted, move it to the bottom of Spent."
+	var traveller := dest == "exhaust" and upgrade_ready(uid, CardUpgrades.DIMENSION_TRAVELLER)
+	if traveller:
+		dest = "spent_bottom"
 	match dest:
+		"spent_bottom":
+			players[owner]["spent"].insert(0, uid)   # the top of Spent is the end of the array
+			inst["zone"] = "spent"
 		"draw_top":
 			players[owner]["draw"].append(uid)  # top of Draw = end of array
 			inst["zone"] = "draw"
@@ -1193,6 +1292,8 @@ func move_to_pile(uid: int, dest: String) -> void:
 		note("to_hand", {"uid": uid, "from": from_zone})
 	inst["face_up"] = false
 	inst["slot"] = -1
+	if traveller:
+		upgrade_fire(uid, CardUpgrades.DIMENSION_TRAVELLER, owner, was_public)
 	if leave_dmg > 0:
 		change_hp(leaver_ctl, -leave_dmg, " (%s left the Field: Domain Tesseract - Dark)" % leaver_label)
 	if leave_hp != 0:

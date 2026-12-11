@@ -372,7 +372,7 @@ func _build_collection() -> void:
 	spin_button.name = "Spin"
 	spin_button.pressed.connect(spin)
 	col.add_child(spin_button)
-	buy_button = CustomiseParts.PriceButton.new("BUY A COPY", int(pr["buy"]), false)
+	buy_button = CustomiseParts.PriceButton.new("BUY A COPY", CardCollection.buy_price(card_id), false)
 	buy_button.name = "Buy"
 	buy_button.pressed.connect(buy)
 	col.add_child(buy_button)
@@ -645,6 +645,7 @@ func refresh() -> void:
 func _refresh_buttons() -> void:
 	_gem_rev = GemBank.revision
 	spin_button.set_disabled_reason(CardCollection.spin_block_reason(card_id))
+	buy_button.set_price(CardCollection.buy_price(card_id))   # a Unit's next copy costs more with every copy owned
 	buy_button.set_disabled_reason(CardCollection.buy_block_reason(card_id))
 
 

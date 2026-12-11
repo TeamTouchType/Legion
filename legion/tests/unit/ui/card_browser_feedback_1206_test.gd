@@ -204,9 +204,9 @@ func test_deck_builder_details_keep_add_to_deck_alone_in_the_footer() -> void:
 	var ins := db.inspect_card(SPAWN)
 	assert_object(ins.add_button()).is_not_null()
 	# No View Art button (C5). Owner, 9 Dec 2026: a chain card (Spawn) also has Transformations at the right.
-	# Owner, 10 Dec 2026 (evening): copies are bought from the details too (the price, then Buy a copy, first).
+	# Owner, 11 Dec 2026: "Buy a copy and customisation buttons should not be in the right click inspect modal at all".
 	var names: Array = ins.modal().footer.get_children().map(func(c): return String(c.name))
-	assert_array(names).is_equal(["BuyPrice", "BuyCopy", "AddToDeck", "Transformations"])
+	assert_array(names).is_equal(["AddToDeck", "Transformations"])
 
 
 ## Filtering the Collection down to a few cards hides the scroll bar: the cards keep their size (fitted to

@@ -497,6 +497,9 @@ static func _build() -> Dictionary:
 			trig("any_summoned", [{"op": "if", "cond": {"self_def": true}, "then": [{"op": "stat", "target": "event.unit", "atk": -8}]}],
 				"theirs", "your opponent summoned a unit")],
 		"aura": [{"to": "self", "atk": {"pile": "exhaust", "who": "both", "mul": 4}, "def": {"pile": "exhaust", "who": "both", "mul": 4}}]}
+	# Owner, 11 Dec 2026 (#12): in Attack Stance the effect does not apply, so it does not trigger at all (no trigger
+	# bounce and sound, no log line); the `if` stays as the check at resolution (as Grandmother Kaya's filter, 170).
+	t[21]["on"][0]["filter"] = {"self_def": true}
 	t[22] = {"flags": ["adjacent_no_attack", "no_tribute"], "on": [trig("destroyed", [hp("self", 8)])]}   # 2026-11-24: On Destruction Heal 8
 	# Auric (from 206). 2026-11-24: no On Summon; take 8 Damage, then either Destroy a Spell/Trap or a Unit (any, chosen)
 	# gains +8 ATK (was this Unit). 2026-12-03 sheet: the gain no longer says "permanently": it lasts while that unit

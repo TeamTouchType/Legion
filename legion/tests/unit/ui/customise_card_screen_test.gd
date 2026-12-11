@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## a fresh card, an owned one, an Extra Deck card (alt art row and pill) and a Basic Unit; the purchase (gems spent,
 ## the Common tile and the copies line updated; disabled with its reason when the gems are short); the border chooser
 ## (only unlocked borders equip; the preview wears the choice); the mastery panel matching CardCollection.mastery();
-## and the way in and out from the Collection's Card Details.
+## and the way in and out from the Collection (owner, 11 Dec 2026: a click on an owned card opens it directly; the Card
+## Details hold no Customise; Basic Units are bought like every other card).
 
 const GEMS := "user://test_customise_card_screen.cfg"
 const BASIC := 1      # Basic Mage (basic_unit)
@@ -126,8 +127,11 @@ func test_buying_a_copy_spends_the_gems_and_updates_the_common_tile() -> void:
 	GemBank.add(1000)
 	var s := _screen(UNIT)
 	await await_idle_frame()
-	var price := int(CardCollection.prices()["buy"])
+	var price := CardCollection.base_price(UNIT)   # a 1 AP Unit: 100 (owner's price table, 11 Dec 2026)
+	var step := int(CardCollection.prices()["buy_unit_step"])
+	assert_int(price).is_equal(100)
 	assert_bool(s.buy_button.disabled).is_false()
+	assert_int(s.buy_button.price).is_equal(price)
 	# Act
 	var c := s.buy()
 	# Assert: a Common copy, the gems spent, the tile and the copies line updated
@@ -138,15 +142,17 @@ func test_buying_a_copy_spends_the_gems_and_updates_the_common_tile() -> void:
 	assert_bool(_tile(s, "common").owned).is_true()
 	assert_int(_tile(s, "common").count).is_equal(1)
 	assert_str(s.copies_label.text).is_equal("1 copy owned")
-	# A second purchase ticks the count on
+	# BUY A COPY now asks the second copy's price (a Unit: one step more), and charges it
+	assert_int(s.buy_button.price).is_equal(price + step)
 	s.buy()
 	assert_int(_tile(s, "common").count).is_equal(2)
-	assert_int(GemBank.total()).is_equal(1000 - 2 * price)
+	assert_int(GemBank.total()).is_equal(1000 - price - (price + step))
+	assert_int(s.buy_button.price).is_equal(price + 2 * step)
 
 
 func test_short_of_gems_spin_and_buy_are_disabled_with_the_reason() -> void:
-	# Arrange
-	GemBank.add(100)
+	# Arrange: short of the 1 AP Unit's 100
+	GemBank.add(60)
 	var s := _screen(UNIT)
 	await await_idle_frame()
 	# Assert: both disabled, their tooltips say why; a buy from code changes nothing
@@ -155,27 +161,27 @@ func test_short_of_gems_spin_and_buy_are_disabled_with_the_reason() -> void:
 	assert_str(s.buy_button.tooltip_text).is_equal(CardCollection.buy_block_reason(UNIT))
 	assert_str(s.buy_button.tooltip_text).is_not_empty()
 	assert_dict(s.buy()).is_empty()
-	assert_int(GemBank.total()).is_equal(100)
+	assert_int(GemBank.total()).is_equal(60)
 	assert_int(CardCollection.owned_count(UNIT)).is_equal(0)
 	# Gems arriving elsewhere enable BUY on the next frame
-	GemBank.add(100)
+	GemBank.add(60)
 	await await_idle_frame()
 	assert_bool(s.buy_button.disabled).is_false()
 	assert_str(s.buy_button.tooltip_text).is_empty()
 
 
-func test_a_basic_unit_is_free_its_common_owned_and_buy_disabled() -> void:
+## Owner, 11 Dec 2026: "Do not unlock the basics by default": a Basic Unit is not owned until bought, and BUY works.
+func test_a_basic_unit_is_not_owned_until_bought() -> void:
 	# Arrange
 	GemBank.add(1000)
 	# Act
 	var s := _screen(BASIC)
 	await await_idle_frame()
 	# Assert
-	assert_str(s.copies_label.text).is_equal("Free")
-	assert_bool(_tile(s, "common").owned).is_true()
-	assert_bool(_tile(s, "common").unlimited).is_true()
-	assert_bool(s.buy_button.disabled).is_true()
-	assert_str(s.buy_button.tooltip_text).is_equal(CardCollection.buy_block_reason(BASIC))
+	assert_str(s.copies_label.text).is_equal("No copies owned")
+	assert_bool(_tile(s, "common").owned).is_false()
+	assert_bool(_tile(s, "common").unlimited).is_false()
+	assert_bool(s.buy_button.disabled).is_false()
 	assert_bool(s.spin_button.disabled).is_false()
 
 
@@ -249,19 +255,21 @@ func test_the_summon_animation_tier_is_marked_soon_and_a_mastered_card_says_so()
 	assert_int(s2.next_rows.get_child_count()).is_equal(0)
 
 
-func test_the_card_details_customise_opens_the_screen_and_back_returns_to_the_list() -> void:
+func test_a_click_on_an_owned_card_opens_the_screen_and_back_returns_to_the_list() -> void:
 	# Arrange
+	CollectionFx.own([UNIT], 1)
 	var list: CardListScreen = auto_free(CardListScreen.new())
 	add_child(list)
 	await await_idle_frame()
 	var ins := list.inspect_card(UNIT)
 	assert_object(ins).is_not_null()
-	assert_object(ins.customise_button()).is_not_null()
-	assert_bool(ins.customise_button().visible).is_true()
-	# Act: Customise
-	ins.customise_button().pressed.emit()
+	assert_int(ins.find_children("Customise", "", true, false).size()).is_equal(0)   # not in the details
+	CardInspector.close_all()
+	# Act: click the card
+	var w := list.browser.cell_widget(UNIT)
+	w.pressed.emit(w)
 	await await_idle_frame()
-	# Assert: the details closed, the screen over the list, the list not taking input
+	# Assert: the screen over the list, the list not taking input
 	assert_int(CardInspector.open_count()).is_equal(0)
 	assert_object(list.customise).is_not_null()
 	assert_int(list.customise.card_id).is_equal(UNIT)

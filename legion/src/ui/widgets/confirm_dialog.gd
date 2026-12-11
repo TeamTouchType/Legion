@@ -123,11 +123,18 @@ func _build(tag: String, title: String, text: String, list: Array) -> void:
 		for b in built:
 			col.add_child(b)
 	else:
-		# Cancel first, then the confirm at the right.
+		# Cancel first, then the confirm at the right. Owner, 11 Dec 2026 ("Why does it feel like these buttons are not
+		# centered correctly"): the pair sits centred under the body (the modal's footer is right-aligned by default)
+		# and both buttons take the same width, so the boxed Cancel and the line-art confirm balance.
 		var order := built.duplicate()
 		order.sort_custom(func(a, b): return int(not _is_cancel(a)) < int(not _is_cancel(b)))
+		var w := 0.0
 		for b in order:
+			w = maxf(w, (b as Control).custom_minimum_size.x)
+		for b in order:
+			(b as Control).custom_minimum_size.x = w
 			footer.add_child(b)
+		footer.alignment = BoxContainer.ALIGNMENT_CENTER
 	var first_confirm: BaseButton = null
 	for i in built.size():
 		var cancel := _is_cancel(built[i])

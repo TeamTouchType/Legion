@@ -284,10 +284,26 @@ func test_player_lobby_list_has_players_and_spectators_sections(timeout := 30000
 	assert_object(srow.find_child("EyeToggle*", true, false)).is_not_null()
 	assert_object(srow.find_child("Mute_s%d" % spec.spectator_id, true, false)).is_not_null()
 	# Mute from the list re-renders it as muted.
-	(p.find_child("Mute_p1", true, false) as Button).pressed.emit()
+	(p.find_child("Mute_p1", true, false) as BaseButton).pressed.emit()
 	assert_bool(gs.chat.is_muted("p1")).is_true()
-	assert_bool(bool((p.find_child("Mute_p1", true, false) as Button).get_meta("muted"))).is_true()
+	assert_bool(bool((p.find_child("Mute_p1", true, false) as BaseButton).get_meta("muted"))).is_true()
 	assert_str(gs.menu.item("spectators").label).is_equal("View lobby (1 watching)")
+
+
+func test_lobby_list_has_no_series_section_and_gilt_close_buttons(timeout := 30000) -> void:
+	# Owner, 11 Dec 2026: "This lobby menu is too busy ... remove the whole series section and update the chat and
+	# close buttons, same for the chat popup".
+	await _net()
+	var gs := await _screen(host.local_seat)
+	assert_int(int(gs.view.get("best_of", 1))).is_greater(1)   # a series: the old list showed its results card here
+	gs.spectate.toggle_list()
+	var p := gs.spectate.panel
+	assert_int(p.find_children("*", "SeriesResults", true, false).size()).is_equal(0)
+	assert_object(p.find_child("Section_Series", true, false)).is_null()
+	assert_str(p.tag_label.text if p.tag_label != null else "").is_equal("")
+	assert_object(gs.spectate.close_button).is_instanceof(GiltRoundButton)
+	assert_object(gs.chat.close_button).is_instanceof(GiltRoundButton)
+	assert_object(gs.chat.input).is_instanceof(GiltField)
 
 
 func test_spectator_lobby_list_offers_mute_but_no_permissions(timeout := 30000) -> void:

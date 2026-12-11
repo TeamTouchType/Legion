@@ -111,11 +111,12 @@ func test_mm2_a_top_bar_with_gems_has_a_working_cog() -> void:
 	bar.cog.pressed.emit()
 	assert_bool(bar.cog.menu_open()).is_true()
 	# Batch 4 (owner, 9 Dec 2026): Customisation and Statistics moved to the main menu's profile chooser.
-	assert_array(bar.cog.dropdown.rows.map(func(r): return r.id)).is_equal(["settings", "credits"])
-	bar.cog.dropdown.rows[1].pressed.emit()
+	# Owner, 11 Dec 2026, #4: every menu screen's menu ends with Quit to desktop; group N: Main menu in Credits' place.
+	assert_array(bar.cog.dropdown.rows.map(func(r): return r.id)).is_equal(["settings", "main_menu", "quit"])
+	bar.cog.dropdown.rows[0].pressed.emit()
 	assert_bool(bar.cog.section_open()).is_true()
 	assert_object(bar.cog.section.get_parent()).is_same(host)
-	assert_object(bar.cog.section.find_child("Leaf_credits", true, false)).is_not_null()
+	assert_object(bar.cog.section.find_child("Leaf_settings", true, false)).is_not_null()
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true

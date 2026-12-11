@@ -25,11 +25,15 @@ extends Control
 ## The deck list (DeckListScreen) holds the deck operations around editing: new, copy, delete, rename.
 ##
 ## Card collection (owner, 10 Dec 2026, evening; design/card-collection.md): a custom deck holds a card at most as many
-## times as copies are owned (CardCollection.deck_limit; Basic Units are free). A card with no copy is locked in the
-## list (dimmed, the lock; still inspectable); each card's line reads "×2" (owned), "1/2 in deck", in pale gold once
-## every copy is in, and its buy chip (the gem price) buys a copy on the spot (on an owned card it eases in on hover
-## and stays out once every copy is in the deck). Adding past the copies owned is refused with the deny sound, a shake
-## and the reason, the chip pulsing. Each copy in the deck wears one of the player's variants (`variants`: card id ->
+## times as copies are owned (CardCollection.deck_limit; Basic Units too since 11 Dec 2026). A card with no copy is
+## locked in the list (dimmed, the lock, its gem price under it as plain text; still inspectable); each card's line
+## reads "×2" (owned), "1/2 in deck", in pale gold once every copy is in. Owner, 11 Dec 2026 ("unlock behaviour
+## should be the same on deck builder, but customisation should not be available there"; later: "we don't need the
+## confirmation dialog for unlocking a card, just unlock it with one click"): a click on a locked card buys its first
+## copy at once (buy_card: the gems fly to the card, the lock lifts; short of gems: deny, a shake and the reason), and
+## a click on a card whose every owned copy is already in the deck opens BuyCardDialog as "Buy another copy" (a
+## further copy costs more for a Unit, so it is still confirmed); Buy buys the copy and the next click adds it. Deck caps still refuse with the deny sound, a shake and the
+## reason. No Customise here. Each copy in the deck wears one of the player's variants (`variants`: card id ->
 ## keys, one per copy, kept in variant order; saved with the deck, DeckStore "variants"): adding a card of which more
 ## than one variant has a copy not yet in the deck opens the VariantPicker (one: it is added directly); the deck's
 ## small cards wear their variant with a finish badge and a click removes that very copy. A deck saved before
@@ -57,6 +61,10 @@ const TOAST_GAP := 24
 ## Fly animation (F24): seconds, and how many ghost cards may be in flight at once.
 const FLY_TIME := 0.34
 const MAX_GHOSTS := 6
+## The remove animation (owner, 11 Dec 2026: the add's fly in reverse, "fading and growing to the left"): the removed
+## copy grows to LEAVE_SCALE while it drifts LEAVE_DRIFT px left, towards the card list, and fades, over FLY_TIME.
+const LEAVE_SCALE := 1.5
+const LEAVE_DRIFT := 110.0
 ## The floating card back a hovered deck card shows beside the panel.
 const ROW_PREVIEW := DeckCardGrid.PREVIEW
 
@@ -593,7 +601,7 @@ func type_values() -> Array:
 	return _stats.types.duplicate()
 
 
-## Ghost cards currently flying (F24 presentation; dev/test helper).
+## Ghost cards currently flying: adds (F24) and removed copies leaving (dev/test helper).
 func ghost_count() -> int:
 	_ghosts = _ghosts.filter(func(g): return is_instance_valid(g))
 	return _ghosts.size()
@@ -617,9 +625,6 @@ func inspect_card(id: int, from_widget: Control = null) -> CardInspector:
 		"can_add": func(cid: int) -> bool: return add_block_reason(cid) == "",
 		"count": func(cid: int) -> int: return int(counts.get(cid, 0)),
 		"deck_name": deck_name_edit.text.strip_edges(),
-		"buy": func(cid: int) -> bool:
-			var top := CardInspector.topmost()
-			return not buy_card(cid, top.card_widget() if top != null else null).is_empty(),
 	})
 
 
@@ -656,12 +661,21 @@ func ui_add(from: Rect2 = Rect2()) -> bool:
 		Sfx.play("deny")
 		_shake(browser.cell(_preview_id))
 		return false
+	if own_block_reason(_preview_id) != "" and CardDB.is_collectible(_preview_id):
+		# Owner, 11 Dec 2026: a locked card unlocks with one click (its first copy, no confirmation); every owned copy
+		# already in: "Buy another copy" asks first (the price of a further copy rises for a Unit).
+		if OwnershipUi.is_locked(_preview_id):
+			if buy_card(_preview_id).is_empty():
+				var why := CardCollection.buy_block_reason(_preview_id)
+				if why != "":
+					_say(why)
+		else:
+			confirm_buy(_preview_id)
+		return false
 	if add_block_reason(_preview_id) != "":
 		Sfx.play("deny")
 		_shake(browser.cell(_preview_id))
 		_say(add_block_reason(_preview_id))
-		if own_block_reason(_preview_id) != "":
-			_nudge_chip(_preview_id)
 		return false
 	if from.size == Vector2.ZERO:
 		var w := browser.cell_widget(_preview_id)
@@ -703,25 +717,31 @@ func variant_picker() -> VariantPicker:
 	return _picker if _picker != null and is_instance_valid(_picker) and _picker.is_open() else null
 
 
-## Draws the eye to card `id`'s buy chip (adding was refused for want of copies): it pops.
-func _nudge_chip(id: int) -> void:
-	var foot := browser.own_foot(id)
-	if foot == null or UIStyle.reduce_motion or not foot.chip.is_visible_in_tree():
-		return
-	var c := foot.chip
-	c.pivot_offset = c.size / 2.0
-	c.scale = Vector2(1.25, 1.25)
-	c.create_tween().tween_property(c, "scale", Vector2.ONE, UIStyle.dur(0.35)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+## Opens BuyCardDialog for card `id`: "Buy another copy" when copies are owned (every one already in the deck; a
+## locked card is bought in one click by ui_add, but this still asks "Buy this card" when called for one). Buy buys a
+## copy (buy_card). Returns the dialog (the open one when one already shows).
+func confirm_buy(id: int) -> BuyCardDialog:
+	if buy_dialog_open():
+		return _overlay as BuyCardDialog
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.queue_free()
+	var d := BuyCardDialog.open_for(self, id, func(): buy_card(id), "Deck builder", CardCollection.owned_count(id) > 0)
+	_overlay = d
+	return d
 
 
-## Buys a copy of card `id` (its buy chip, Buy a copy in the details): OwnershipUi.buy, the gems flying to its card
-## (or `target`), then its line and the deck's locks follow. Returns the new copy ({} when nothing was bought).
+## True while the "Buy this card" dialog is open.
+func buy_dialog_open() -> bool:
+	return is_instance_valid(_overlay) and _overlay is BuyCardDialog and not _overlay.is_queued_for_deletion()
+
+
+## Buys a copy of card `id` (a click on a locked card; Buy in "Buy another copy"): OwnershipUi.buy, the gems flying to its card (or `target`),
+## then its line and the deck's locks follow. Returns the new copy ({} when nothing was bought: the card shakes).
 func buy_card(id: int, target: Control = null) -> Dictionary:
-	var foot := browser.own_foot(id)
 	var w := browser.cell_widget(id)
 	if target == null and w != null and w.is_visible_in_tree():
 		target = w
-	var copy := OwnershipUi.buy(id, self, target, foot.chip if foot != null else null)
+	var copy := OwnershipUi.buy(id, self, target, browser.cell(id))
 	if not copy.is_empty():
 		_update_cell(id, true)
 		_refresh_deck()
@@ -768,9 +788,11 @@ func ui_remove(index: int = -1) -> bool:
 		Sfx.play("deny")
 		return false
 	var id := _preview_id
+	var leaving := _leaving_snapshot(id, index)
 	remove_card(id, index)
 	Sfx.play("deck_remove", 0.0, 0.04)
 	_pop(_cell_tag(id))
+	_leave(leaving)
 	if undo_toast != null:
 		if undo_toast.card_id != id or not undo_toast.visible:
 			_undo_keys = {}
@@ -885,7 +907,6 @@ func _build_catalogue(row: HBoxContainer) -> void:
 	browser.click_sound = false
 	browser.card_clicked.connect(_on_catalogue_clicked)
 	browser.card_hovered.connect(_on_hover)
-	browser.buy_requested.connect(func(id): buy_card(id))
 	browser.ownership_changed.connect(func():
 		for id in browser._cells:
 			_update_cell(int(id))
@@ -1073,8 +1094,8 @@ func _on_hover(id: int) -> void:
 		_show(id)
 
 
-## Card `id`'s line in the list: copies in the deck of those owned, its buy chip (out for a locked card and once every
-## owned copy is in) and its lock. `animate`: a purchase (the lock lifts with a flash).
+## Card `id`'s line in the list: copies in the deck of those owned (a locked card: its gem price) and its lock.
+## `animate`: a purchase (the lock lifts with a flash).
 func _update_cell(id: int, animate: bool = false) -> void:
 	var p := _cell_tag(id)
 	if p == null:
@@ -1085,12 +1106,14 @@ func _update_cell(id: int, animate: bool = false) -> void:
 	p.set_in_deck(n, have, free)
 	var foot := browser.own_foot(id)
 	if foot != null:
-		foot.set_state(OwnershipUi.is_locked(id), not free and have > 0 and n >= have, not free and CardDB.is_collectible(id))
+		foot.set_state(OwnershipUi.is_locked(id), not free and CardDB.is_collectible(id), id)
 	OwnershipUi.set_locked(browser.cell_widget(id), OwnershipUi.is_locked(id), animate)
 
 
 ## A deck-card click: selects the card and removes that copy (the remove sound replaces the select).
 func _on_tile_clicked(id: int, t: DeckCardTile = null) -> void:
+	if DevCardReset.try_click(id, self):
+		return   # owner, 11 Dec 2026: dev build, backtick held: the card was reset (DevCardReset); no copy removed
 	_select(id)
 	browser.reveal(id)
 	ui_remove(deck_tiles_of(id).find(t) if t != null else -1)
@@ -1232,6 +1255,65 @@ func _fly(id: int, from: Rect2, to: Rect2, key: String = "") -> void:
 		g.queue_free())
 
 
+## What the remove animation needs of the copy of card `id` at `index` among its copies (-1: the last), read before
+## the grid drops it: {rect (global, kept within the deck's scroll like a landing), view (its variant), locked}.
+## Empty under reduced motion or while the copy is not laid out.
+func _leaving_snapshot(id: int, index: int = -1) -> Dictionary:
+	if UIStyle.reduce_motion or not is_inside_tree():
+		return {}
+	var tiles := deck_tiles_of(id)
+	var at := index if index >= 0 and index < tiles.size() else tiles.size() - 1
+	if at < 0:
+		return {}
+	var t := tiles[at] as DeckCardGrid.Tile
+	if t == null or not t.is_visible_in_tree() or t.size == Vector2.ZERO:
+		return {}
+	var r := t.get_global_rect()
+	var clip := _deck_scroll.get_global_rect()
+	r.position.y = clampf(r.position.y, clip.position.y, maxf(clip.position.y, clip.end.y - r.size.y))
+	return {"rect": r, "view": t.view, "locked": t.unowned()}
+
+
+## The removed copy leaving (snapshot from _leaving_snapshot): a non-interactive card over its old place that grows,
+## drifts left and fades, then frees itself. The deck itself has already dropped the copy, so a quick run of
+## removals or an Undo never meets a half-gone card. Nothing under reduced motion (the removal is instant).
+func _leave(snap: Dictionary) -> void:
+	if snap.is_empty() or UIStyle.reduce_motion or not is_inside_tree():
+		return
+	ghost_count()
+	while _ghosts.size() >= MAX_GHOSTS:
+		var old: Control = _ghosts.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+	var from: Rect2 = snap["rect"]
+	var g := CardWidget.new().setup(snap["view"], "mini")
+	g.name = "LeavingCard"
+	g.set_meta("leaving", true)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.auto_hover = false
+	g.flip_on_hover = false
+	_fx_layer.add_child(g)
+	# Sized in the tree: out of it a stale minimum (the mini card's 110 x 165) keeps a smaller size from taking.
+	GameUi.resize_card(g, from.size)
+	if bool(snap.get("locked", false)):
+		OwnershipUi.set_locked(g, true)
+	_ghosts.append(g)
+	g.position = from.position - _fx_layer.get_global_rect().position
+	var t := UIStyle.dur(FLY_TIME)
+	var tw := g.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(g, "position:x", g.position.x - LEAVE_DRIFT, t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(g, "scale", Vector2(LEAVE_SCALE, LEAVE_SCALE), t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(g, "modulate:a", 0.0, t).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.finished.connect(g.queue_free)
+
+
+## Removed copies still leaving (the remove animation; dev/test helper).
+func leaving_cards() -> Array:
+	ghost_count()
+	return _ghosts.filter(func(g): return g.has_meta("leaving") and not g.is_queued_for_deletion())
+
+
 # ------------------------------------------------------------ actions
 
 ## Reports `text`. Problems with the name (save, rename) show inline under the name; everything else
@@ -1299,6 +1381,12 @@ func _return_after_save() -> void:
 ## True once the builder is leaving (Back, the Collection tab, or after Save deck: B4).
 func is_leaving() -> bool:
 	return _leaving
+
+
+## Quit to desktop from the top bar's menu (owner, 11 Dec 2026, #4; MenuCog.quit_to_desktop): the unsaved-changes
+## question first, as Back.
+func guard_quit(proceed: Callable) -> void:
+	_guard_unsaved(proceed)
 
 
 ## Runs `proceed` immediately, or after confirmation if there are unsaved edits.

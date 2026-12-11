@@ -325,6 +325,10 @@ class LineArt extends Control:
 		_mat.set_shader_parameter("bright", bright)
 		_mat.set_shader_parameter("alpha", alpha)
 
+	## Red lines and glow instead of gold while `on` (a warning; canvas_ui_line_button `warn`).
+	func set_warn(on: bool) -> void:
+		_mat.set_shader_parameter("warn", 1.0 if on else 0.0)
+
 	## The shader's current value of `param` (tests).
 	func param(p: String) -> Variant:
 		return _mat.get_shader_parameter(p)

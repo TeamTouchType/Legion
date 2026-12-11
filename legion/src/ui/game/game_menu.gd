@@ -1,7 +1,8 @@
 class_name GameMenu
 extends RefCounted
-## Top strip of the match screen (connection state, Chat and the cog Menu button beside the opponent's plate), the
-## in-game menu (the series score, a campaign run's seed, Settings, View lobby / Stop watching, Main menu and Quit,
+## Top strip of the match screen (connection state, Chat and the burger Menu button beside the opponent's plate), the
+## in-game menu (the series score, a campaign run's seed, Results once the series is over and its result closed,
+## Settings, View lobby / Stop watching, Main menu and Quit,
 ## then the red group under a divider: whatever forfeits, Abandon campaign last), the interface
 ## settings popup and the confirmation dialogs for leaving, conceding or abandoning a campaign (`leave_plan`; the
 ## table of every situation is design/ui-feedback-2026-12-09-menus.md).
@@ -18,8 +19,9 @@ extends RefCounted
 
 const SETTINGS_W := 400.0
 ## Gilt field (owner 5 Dec 2026; field.png "Top Tools"): the Menu button is a 38 px square Gilt tool with the
-## Lucide settings cog (owner, 9 Dec 2026: was the three-line menu icon), the rules book (appendix) left of it, 8 px
-## apart, ending just left of the sidebar.
+## Lucide three-line menu (burger) icon (owner, 11 Dec 2026, #8: "The settings cog during a game should be replaced with
+## a burger menu icon"; it was the cog since 9 Dec), the rules book (appendix) left of it, 8 px apart, ending just left
+## of the sidebar.
 const MENU_BUTTON := Vector2(FieldGeo.TOOL, FieldGeo.TOOL)
 ## P batch B6 (owner, 18 Nov): Chat beside it is an icon button of the same size (was a 96 px text button).
 const CHAT_BUTTON := MENU_BUTTON
@@ -40,10 +42,12 @@ const SETTINGS_VEIL := Gilt.DIM_SCRIM
 ## In-game menu opening (design review #14): it grows out of the Menu button corner.
 const MENU_OPEN_SCALE := 0.94
 const MENU_OPEN_DROP := 8.0
-## The Menu button's icon (Lucide "settings", the cog of the main menu and the campaign map).
-const MENU_ICON := "settings"
+## The Menu button's icon (Lucide "menu", the burger of field.png's top tools, the series pages and the campaign map).
+const MENU_ICON := "menu"
 ## The in-game menu's rows: [key, label, icon]. Their order on screen is `row_order` (it depends on the situation).
-const MENU_ITEMS := [["settings", "Settings", "settings"], ["spectators", "View lobby", "users"],
+## Owner, 11 Dec 2026 (group M): "results" (Results, the trophy) opens the closed series result again; it leads the
+## menu while the final board is being read.
+const MENU_ITEMS := [["results", "Results", "trophy"], ["settings", "Settings", "settings"], ["spectators", "View lobby", "users"],
 	["stop", "Stop watching", "eye-off"], ["return", "Main menu", "log-out"], ["concede", "Concede game", "flag"],
 	["quit", "Quit to desktop", "x"], ["abandon", "Abandon campaign", "flag"]]
 ## Rows that are always red (each forfeits or ends something); Main menu and Quit are red only when
@@ -137,8 +141,8 @@ func build_top_strip() -> void:
 	conn_label = Gilt.eyebrow("", 14, Gilt.BAD, 1.0)
 	conn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(conn_label)
-	# M9 (owner, 9 Nov): an icon button, no "Menu" text (the tooltip names it); a cog (owner, 9 Dec 2026).
-	var menu_b := FieldButton.tool(MENU_ICON)
+	# M9 (owner, 9 Nov): an icon button, no "Menu" text (the tooltip names it); the burger (owner, 11 Dec 2026, #8).
+	var menu_b := FieldButton.round_tool(MENU_ICON)   # #24 (owner, 11 Dec 2026): a round container
 	menu_b.name = "MenuButton"
 	menu_b.custom_minimum_size = MENU_BUTTON
 	menu_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -239,7 +243,8 @@ func build_popups() -> void:
 	menu_body.add_child(danger_divider)
 	# A2: "View lobby" for online players, "Stop watching" instead of returning for a spectator; "Abandon campaign"
 	# instead of "Concede game" in a campaign (refresh_items shows the right set for the current view, in order).
-	var acts := {"settings": func(): game_menu.visible = false; _show_popup(settings_popup),
+	var acts := {"results": func(): game_menu.visible = false; gs.overlays.open_results(),
+		"settings": func(): game_menu.visible = false; _show_popup(settings_popup),
 		"spectators": func(): game_menu.visible = false; gs.spectate.toggle_list(),
 		"stop": func(): confirm_forfeit(false),
 		"return": func(): confirm_forfeit(false),
@@ -475,6 +480,10 @@ func refresh_items() -> void:
 	item("abandon").visible = camp and not spec
 	item("return").visible = not spec
 	item("stop").visible = spec
+	# Group M (owner, 11 Dec 2026): after the series, with its result closed over the final board, Results opens it
+	# again. Main menu and Quit are plain then (leave_is_safe: nothing is forfeited), and there is nothing to concede.
+	item("results").visible = gs.overlays != null and gs.overlays.results_closed \
+		and String(gs.view.get("stage", "")) == Series.STAGE_OVER
 	var safe := leave_is_safe(gs.view, spec)
 	for k in LEAVE_ITEMS:
 		item(k).danger = not safe
@@ -499,7 +508,7 @@ func refresh_items() -> void:
 ## #49): Main menu, Quit, then Concede game or Abandon campaign, always in that order (Quit was between Main menu
 ## and Concede game's J13 place). Abandon campaign is always last.
 static func row_order(safe: bool) -> Array:
-	var top := ["settings", "spectators", "stop"]
+	var top := ["results", "settings", "spectators", "stop"]
 	if safe:
 		return [top + LEAVE_ITEMS, ["concede", "abandon"]]
 	return [top, ["return", "quit", "concede", "abandon"]]
@@ -845,7 +854,13 @@ func confirm_forfeit(quit: bool) -> void:
 	game_menu.visible = false
 	var plan := leave_plan(gs.view, quit, gs.is_spectator())
 	if plan.is_empty():
-		_leave(quit, "")     # nothing to keep or forfeit (a spectator, the tutorial, a finished series...)
+		# Nothing to keep or forfeit (a spectator, the tutorial, a finished series...): leaving goes at once, but quitting
+		# still asks (owner, 11 Dec 2026: "you should always ask to quit").
+		if quit:
+			_choices("Quit to desktop?", "", [ConfirmDialog.choice("Quit", func(): _leave(true, ""), "danger"),
+				ConfirmDialog.choice("Cancel")], "Quit")
+		else:
+			_leave(quit, "")
 		return
 	var list := []
 	for c in plan["choices"]:

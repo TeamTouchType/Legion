@@ -34,9 +34,11 @@ Designs are strong inspiration; consistency with the game's existing UI wins (ow
 
 - **Ownership.** A copy is one owned instance of a card with a finish and an art. Custom decks may hold a card at most as
   many times as you own copies of it (any variants). Draft (series and campaign) stays unlimited and needs no ownership.
-- **Judgement calls (coordinator, flagged to the owner):** Basic Units stay free and unlimited (every deck needs them and a
-  new player owns nothing); the prebuilt Structure decks and the campaign's decks stay playable without ownership (they
-  are the game's, not the player's). Existing custom decks are kept; a deck holding cards you don't own (or too many
+- **Basic Units (owner, 11 Dec 2026: "Do not unlock the basics by default"):** they lock and are bought copy by copy like
+  every other card (data `free_categories` is now empty; `CardCollection.is_free` stays as the knob). This replaces the
+  10 Dec judgement call that kept them free and unlimited.
+- **Judgement calls (coordinator, flagged to the owner):** the prebuilt Structure decks and the campaign's decks stay
+  playable without ownership (they are the game's, not the player's). Existing custom decks are kept; a deck holding cards you don't own (or too many
   copies) shows as incomplete and can't be started until fixed (buy the missing copies or edit).
 - **Finishes** (spin odds, data-driven): Common 50%, Foil 30% (silver sparkle, cool sheen), Gilded 15% (an animated golden
   glow sweeps across), Holographic 5% (full rainbow shimmer, dynamic and swirling). All animated, never a fixed image.
@@ -44,12 +46,31 @@ Designs are strong inspiration; consistency with the game's existing UI wins (ow
   Rare (foil sparkle), Super (golden shine), Ultra (rainbow shimmer); the alt art copy's rarity follows the finish roll
   (Common/Foil -> Rare, Gilded -> Super, Holographic -> Ultra). For now an alt art copy draws the same art; the copy records
   `art: "alt"` so real alt art can be dropped in later.
-- **Prices** (gems, data-driven): Spin 800; Buy a copy 150 (a Common, original-art copy). GemBank is the purse.
+- **Prices** (gems, data-driven, `legion/data/card_collection.json` "prices"; GemBank is the purse): Spin 800. Buying a
+  copy (a Common, original-art copy) costs the card's **base price** by the owner's table (11 Dec 2026), plus **50 for
+  every copy already owned when the card is a Unit** (any unit category: Basic Units, Units, Fusions, Arcanes, Spirits;
+  Spells, Traps and Powers stay at their base). You pay the price of the copy you are buying: a 0 AP Unit's first copy
+  150, second 200, third 250. Base prices (`CardCollection.base_price`, rule `base_price_rule`):
+
+  | Cards | Base | Examples |
+  |---|---|---|
+  | Basic Units | 50 | Basic Mage |
+  | Units, Spells, Traps, Powers by AP cost | 0 AP 150, 1 AP 100, 2 AP 200, 3 AP 300; above 3: cost × 100 | Sparky 150, Tag Team - B 100, Tag Team - F 200, Tag Team - X 300, Domain Tesseracts 100 |
+  | Arcanes by rune count | 1 150, 2 200, 3 300, 4 350; above 4: +50 a rune; "?" runes 350 | Noble Arthur 150, Mimic 200, The Last Foundation 300, Leah 350, Roma, Exile of The Order 350 |
+  | Fusions | 250; 350 when a material is "Unit with 20 or more ATK or DEF" | Abysslord 250, Typhoon Simorgh 350 |
+  | Spirits | cost × 100 | Flying Sandworm 100, Cliff the Flying Bison 200, The Illusionist 300 |
+
+  Every price shown (the price under a locked card, the "Buy another copy" modal, the Customise Card screen's BUY A
+  COPY, the Missing strip's Buy missing total, which sums each missing copy at its own rising price) is
+  `CardCollection.buy_price(id)`, and the purchase charges exactly that.
 - **Card mastery** (per card id, 6 tiers): 1 Bronze border, 2 Player icon (the card's art cropped as a profile icon), 3
   Silver border, 4 Gold border, 5 Summon animation (placeholder: shown, reached, grants nothing yet), 6 Elemental border
   (the card's Type wreath; Spells/Traps/Powers use their category's wreath). Challenges for now: "Play this card" and "Win
   with this card in your deck", low numbers (data-driven). Counted in every real game (bot practice, Versus Bot, online,
-  campaign), not the tutorial.
+  campaign), not the tutorial, and not a Versus Bot series where the player chose the bot's deck (owner, 11 Dec 2026:
+  no card progress nor gems; StatsObserver.counts_mastery, SeriesGems.pays_view). Only cards the player owns a copy of
+  progress (owner, 11 Dec 2026: "playing a card in draft you have not unlocked should not get you progress on that cards
+  tier upgrades"; applied in every mode, CardCollection.earns_mastery).
 - **Borders:** Standard (default), Bronze, Silver, Gold, Elemental. The player chooses the border per card among those
   unlocked (the missing chooser the owner noted). Elemental borders are living, animated effects.
 - **What others see:** your copies' finish/art and your chosen borders show on your cards in every view, including your
@@ -73,11 +94,14 @@ static func is_free(id: int) -> bool              # Basic Units: true (free, unl
 static func deck_limit(id: int) -> int             # copies a custom deck may hold (owned_count, or a big number if free)
 static func variants(id: int) -> Array             # distinct variants owned: [{"finish","art","alt_rarity","count","key"}]
 static func variant_key(finish: String, art: String, alt_rarity: String) -> String   # e.g. "holo", "alt_super"
-static func buy_copy(id: int) -> Dictionary        # spends Prices.buy gems; {} if not enough gems
+static func buy_copy(id: int) -> Dictionary        # spends buy_price(id) gems; {} if not enough gems
+static func base_price(id: int) -> int             # the owner's price table (first copy); base_price_rule(id) names the rule
+static func buy_price(id: int, owned: int = -1) -> int  # base_price + prices().buy_unit_step × copies owned, for a Unit
+static func buy_total(id: int, n: int) -> int      # the next n copies bought one after another (Buy missing)
 static func spin(id: int, rng: RandomNumberGenerator = null) -> Dictionary  # spends Prices.spin; the new copy, {} if not enough
 static func roll(id: int, rng: RandomNumberGenerator) -> Dictionary         # pure: {"finish","art","alt_rarity"} by the odds
 static func odds() -> Dictionary                   # {"common":0.5,...,"alt":0.1} from data
-static func prices() -> Dictionary                 # {"spin":800,"buy":150}
+static func prices() -> Dictionary                 # {"spin":800,"buy":150 (no-rule fallback),"buy_unit_step":50}
 # Mastery
 static func record_play(id: int) -> void           # one play of card id (a summon / cast / set / Power played)
 static func record_win(deck_ids: Array) -> void    # a won game: +1 win for each distinct card id in the deck
@@ -250,6 +274,16 @@ gating, buy from lists, variant picker modal, player icons. Coordinator: sound s
   New Sfx names with borrowed fallbacks until the coordinator's files land: spin_tick (slider_tick), spin_start
   (card_shuffle), spin_land (card_slam), reveal_common (card_flip), reveal_foil (reward_reveal), reveal_gilded
   (draft_reveal), reveal_holo (gem_purchase), reveal_alt (spirit_shimmer).
+- 2026-12-11 (b) owner feedback #3 (supersedes the P4 timings and button layout above): the spin opens with a 0.9 s
+  wind-up: the strip eases back 0.34 of a card (never enough to change the card under the pointer, so no tick) and
+  trembles at full tension, while the pointer's frame draws in, glows and a gold shimmer climbs its sides; the owner's
+  0.6 s "spin_windup" (a ratchet under a rising shimmer) starts 0.3 s in so it peaks on the release, where
+  "spin_start" plays and the strip is let go at full speed. The run is 6.4 s on a drag-and-friction curve
+  (`run_curve`, DRAG_K 3) + 0.16 s breath + 0.5 s settle = 7.06 s (was 4.86 s), landing 50..56 cards on (was 38..44)
+  so the start is as fast as before; the last cards crawl past (tick gaps about 0.2 -> 0.3 -> 0.5 -> 0.7-1.0 s) with no
+  long dead creep at the end. SKIP works from the wind-up (its cue stops, `Sfx.stop`). Result buttons: DONE / CLAIM on
+  the left, SPIN AGAIN (plain house primary) on the right with its gem price under it (the top bar's gem + Cinzel
+  number, red when the player can't afford it).
 - 2026-12-11 P5 (decisions, flagged to the owner): (1) Buying is one click (the grid's gem-price chip, the Card Details'
   "Buy a copy", "Buy missing" on an incomplete deck), no confirm step: 150 gems, the price always shown beside the button,
   and refused with the deny sound and a shake when the gems are short (price in ember red). (2) Owned cards show "×N"
@@ -319,3 +353,34 @@ gating, buy from lists, variant picker modal, player icons. Coordinator: sound s
   the rules back (TextParagraph) a marked "-10 HP", "+1 AP", "+4 ATK" no longer breaks between number and unit
   (no-break space). Not done in the panes' RichTextLabels: there the visible text must stay byte-equal to the card
   wording for the panes' text lookups, so "-10 / HP" can still wrap across a line there.
+- 2026-12-11 (b) A, owner feedback #2 / #5 (supersedes P5's (1)-(3) and P3's Customise entry above): a click (or Enter)
+  on a locked card in the card list opens `BuyCardDialog` (legion/src/ui/collection/buy_card_dialog.gd, a ConfirmDialog:
+  "Buy this card", the card, the gem price, Cancel / Buy; Buy disabled with the reason as its tooltip when the gems are
+  short, the price in ember; Cancel holds the focus); Buy runs the existing purchase (card_buy, gems flying, the lock
+  lifting). A click on an owned card opens its Customise Card screen; a transformation-only form does nothing. The
+  price under a locked card is plain (`OwnershipUi.PriceLabel`: gem + number, no box, not a button); owned cards show
+  only "×N" (no hover chip: no extra copies from the card list; the Customise Card screen's BUY A COPY still sells
+  them). The Card Details no longer take `"buy"` / `"customise"` (buttons and `buy_button()` / `customise_button()`
+  removed). Deck builder: a locked card's click opens the same dialog; an add refused because every owned copy is in
+  opens it as "Buy another copy"; the purchase never adds the card by itself (the next click does); no Customise there;
+  "Buy missing" stays. Keyboard: I opens the Card Details for the arrow keys' card (Enter now does what a click does).
+  Basic Units are no longer free (see Rules).
+- 2026-12-11 (b) I, owner feedback (prices and unlocking; supersedes parts of A's entry above): (1) the price table and
+  the +50 per owned copy for Units (see Rules, Prices); `OwnershipUi.price(id)` / `can_afford(id)` and every price
+  widget take the card id. (2) "we don't need the confirmation dialog for unlocking a card, just unlock it with one
+  click": a click (or Enter) on a locked card in the card list or the deck builder buys its first copy at once (the
+  card_buy sound, gems flying, the lock popping off); short of gems: the deny sound, the card and the top bar's gem
+  count shake, the price under it already reads ember (the deck builder also says the reason in its status line).
+  `BuyCardDialog` remains only for the deck builder's "Buy another copy" (a further copy, whose price rises for a
+  Unit); `CardListScreen.confirm_buy` / `buy_dialog` are gone. (3) The Decks page's preview lists the missing cards
+  with no buy per card (`MissingStrip.buy_one`, `DeckListScreen.buy_one` and `OwnershipUi.BuyChip` removed); Buy
+  missing stays, and single copies are bought in the deck builder. (4) A locked card's dim and lock seal belong to its
+  face: when it flips to its rules back (CardWidget `flip_changed`) the seal narrows with the face and the dim eases
+  off, gone by edge on; the back reads clear; both return with the front (`OwnershipUi.LockBadge.follow_flip`).
+- 2026-12-11 K (owner feedback 11 Dec, #47/#48 of design/owner-feedback-2026-12-11.md): `earns_mastery(id)` (a copy
+  owned, or free) gates `record_play` / `record_plays` / `record_win` in every mode; `record_win` still keys a game
+  whose deck held no owned card. MasteryWatch never announces an unowned card (baseline moves on). `dev_reset(id) ->
+  Dictionary` (developer build only, DevMode; else {}) wipes a card's copies, mastery, border and deck variant choices
+  (`DeckStore.drop_variants(id)`) and bumps the state's new `"resets": {"<id>": n}`; `merge_states` lets the side with
+  more resets of a card hold that card's whole record. UI: DevCardReset (legion/src/ui/collection/dev_card_reset.gd),
+  backtick + click in the card list / deck builder.

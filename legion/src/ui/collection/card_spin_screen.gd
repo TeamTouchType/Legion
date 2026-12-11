@@ -9,17 +9,22 @@ extends Control
 ## Opened over the Customise Card screen (dimmed and blurred behind). The spin is paid and decided FIRST
 ## (CardCollection.spin); the strip of finished card backs is then built around that result (build_strip: random by
 ## the odds, a few rarer cards guaranteed in the run-up, sometimes a rarer card waiting right beside the landing) so it
-## lands exactly on a card of the won finish. It starts fast and decelerates (offset_at: an ease-out over SPIN_S),
-## stops a little past or short of the card's centre and settles onto it. Every card crossing the centre pointer plays
-## the short "spin_tick" ding once (computed from the strip's offset each frame; its pitch rises as it slows).
-## SKIP (or Esc / Enter / the pad's accept) jumps to the result.
+## lands exactly on a card of the won finish. First the wind-up (owner, 11 Dec 2026, #3: "more of a wind up to the spin
+## animation with a wind up sound ... the spin should take longer and slow down slower"): the strip eases backwards
+## against the pointer, which glows and draws in tight under a climbing shimmer while "spin_windup" ratchets up to its
+## peak, then it is let go ("spin_start") into the fast run. The run is a wheel slowed by drag and friction (run_curve
+## over SPIN_S): fast, a long gentle slow-down, the last cards crawling past; it stops a little past or short of the
+## card's centre and settles onto it. Every card crossing the centre pointer plays the short "spin_tick" ding once
+## (computed from the strip's offset each frame; its pitch rises as it slows). SKIP (or Esc / Enter / the pad's
+## accept) jumps to the result, from the wind-up too.
 ##
 ## The result: the landed back lifts out of the strip to the centre and flips into the card face wearing its finish;
 ## the light show escalates by finish (CardSpinFx: Common calm, Foil a silver shimmer, Gilded golden rays and sparks,
 ## Holographic the full rainbow show), the title's letters drop in, the count ticks up; a first copy of a variant gets
 ## the red NEW tab; an alt art copy gets an extra beat (the title turns to ALT ART, the rarity sash stamps onto the card
-## and the card takes the rarity's look). SPIN AGAIN (disabled with the reason when it can't be paid) spends again in
-## place; DONE (Common) / CLAIM leaves and emits `finished` with the last copy won. Reduce motion: no spin, the result
+## and the card takes the rarity's look). DONE (Common) / CLAIM (left) leaves and emits `finished` with the last copy
+## won; SPIN AGAIN (right, its gem price under it, red when it can't be paid; disabled with the reason) spends again in
+## place. Reduce motion: no spin, the result
 ## shows still after a plain fade.
 ##
 ##     var s := CardSpinScreen.open(self, card_id)     # null when the spin can't be paid (nothing spent)
@@ -28,7 +33,7 @@ extends Control
 ## The player has left (Done / Claim / Esc): `copy` is the last copy won (every copy of the visit is in `copies`).
 signal finished(copy: Dictionary)
 
-enum Phase { SPIN, LANDED, LIFT, RESULT, CLOSING }
+enum Phase { WINDUP, SPIN, LANDED, LIFT, RESULT, CLOSING }
 
 const STAGE := Vector2(1600, 1000)
 ## The strip: card size, the distance between card centres, the cards' centre line, the pointer's x.
@@ -41,15 +46,26 @@ const BAND_TOP := 368.0
 const BAND_BOTTOM := 632.0
 ## The card under the pointer when the spin starts, and where it lands: LAND_MIN + 0..LAND_SPREAD cards later.
 const START_INDEX := 5
-const LAND_MIN := 38
+const LAND_MIN := 50
 const LAND_SPREAD := 6
 ## Cards built past the landing (the strip never runs out on screen).
 const TAIL := 9
-## Motion (s): the decelerating run, a breath at the stop, the settle onto the card's centre.
-const SPIN_S := 4.3
-const EASE_POW := 3.2
-const HOLD_S := 0.14
-const SETTLE_S := 0.42
+## The wind-up (s, px): its whole length (the release ends it), the pull-back's share of it, how far the strip is
+## drawn back (under half a card, so no card changes under the pointer) and its tremble at full tension.
+const WINDUP_S := 0.9
+const WIND_PULL_S := 0.72
+const WIND_PULL := 0.34 * PITCH
+const WIND_TREMBLE := 2.5
+## The wind-up cue: it ends on the release (started WINDUP_S - its length in; owner's take is 0.6 s).
+const WINDUP_SFX := "spin_windup"
+## The pointer's flash as the strip is let go, fading over RELEASE_S.
+const RELEASE_S := 0.3
+## Motion (s): the run, a breath at the stop, the settle onto the card's centre. DRAG_K shapes the run (run_curve):
+## higher keeps it fast for longer before the crawl; 0 would be an even slow-down.
+const SPIN_S := 6.4
+const DRAG_K := 3.0
+const HOLD_S := 0.16
+const SETTLE_S := 0.5
 ## Where the run stops inside the landed card (a fraction of PITCH from its centre; always < 0.5, so the settle never
 ## crosses into a neighbour): past the centre (an overshoot) OVERSHOOT_CHANCE of the time, else just short of it.
 const STOP_MIN := 0.1
@@ -98,7 +114,7 @@ var card_id := 0
 ## The copy being shown (the last won) and every copy won in this visit.
 var copy: Dictionary = {}
 var copies: Array = []
-var phase := Phase.SPIN
+var phase := Phase.WINDUP
 ## The strip's finishes, the landing index, the run's start / stop / final offsets (px along the strip).
 var strip: Array = []
 var land := 0
@@ -131,11 +147,18 @@ var count_label: Label
 var new_ribbon: CardSpinFx.Ribbon
 var alt_ribbon: CardSpinFx.Ribbon
 var spin_again: GiltButton
+## The gem price under SPIN AGAIN (CardSpinFx.price_tag).
+var spin_price: HBoxContainer
 var done_button: GiltButton
+## The result's button row (DONE / CLAIM left, SPIN AGAIN with its price right).
+var buttons: HBoxContainer
 
 var _rng: RandomNumberGenerator
 var _slots: Array = []
 var _t := 0.0
+## Seconds into the wind-up, and whether its cue has started.
+var _wind_t := 0.0
+var _wind_cue := false
 var _x := 0.0
 var _last_idx := 0
 var _stopped := false
@@ -244,18 +267,56 @@ static func index_at(x: float) -> int:
 	return floori(x / PITCH + 0.5)
 
 
-## The whole run's length (s): the run, the breath, the settle.
+## The whole run's length (s) after the release: the run, the breath, the settle.
 static func spin_length() -> float:
 	return SPIN_S + HOLD_S + SETTLE_S
 
 
-## The strip's offset at time `t` of a run from `s0` that stops at `stop` and settles on `final`: an ease-out power
-## curve (fast, then a long crawl) over SPIN_S, a breath, then a smooth settle.
+## The strip's offset when the run starts: drawn back by the wind-up.
+static func run_start() -> float:
+	return START_INDEX * PITCH - WIND_PULL
+
+
+## How far the strip is drawn back (px) at time `t` of the wind-up: it eases back over WIND_PULL_S, then holds at
+## full tension, trembling (deterministic), until the release at WINDUP_S. Always under half a card.
+static func windup_pull(t: float) -> float:
+	if t <= 0.0:
+		return 0.0
+	var k := clampf(t / WIND_PULL_S, 0.0, 1.0)
+	var pull := WIND_PULL * k * k * (3.0 - 2.0 * k)
+	var shake := WIND_TREMBLE * windup_tension(t) * sin(t * 95.0)
+	return clampf(pull + shake, 0.0, WIND_PULL + WIND_TREMBLE)
+
+
+## The wind-up's tension 0..1 at time `t` (the pointer's draw-in and glow): rising ever faster to the release.
+static func windup_tension(t: float) -> float:
+	var k := clampf(t / WINDUP_S, 0.0, 1.0)
+	return k * k * (3.0 - 2.0 * k) * (0.6 + 0.4 * k)
+
+
+## The run's shape: the share of the distance covered at `u` (0..1 of SPIN_S). A wheel let go and slowed by drag and
+## friction (dv/dt = -a - b v, stopping exactly at u = 1): fast at first, a long gentle slow-down, then an even crawl
+## to the stop with no dead creep at the end. Rises from 0 to 1, never backwards.
+static func run_curve(u: float) -> float:
+	u = clampf(u, 0.0, 1.0)
+	var ek := exp(DRAG_K)
+	return ((ek - exp(DRAG_K * (1.0 - u))) / DRAG_K - u) / ((ek - 1.0) / DRAG_K - 1.0)
+
+
+## run_curve's slope at `u` (the speed as a multiple of the run's average; 0 at u = 1).
+static func run_slope(u: float) -> float:
+	if u < 0.0 or u >= 1.0:
+		return 0.0
+	return (exp(DRAG_K * (1.0 - u)) - 1.0) / ((exp(DRAG_K) - 1.0) / DRAG_K - 1.0)
+
+
+## The strip's offset at time `t` of a run from `s0` that stops at `stop` and settles on `final`: run_curve over
+## SPIN_S, a breath, then a smooth settle.
 static func offset_at(t: float, s0: float, stop: float, final: float) -> float:
 	if t <= 0.0:
 		return s0
 	if t < SPIN_S:
-		return s0 + (stop - s0) * (1.0 - pow(1.0 - t / SPIN_S, EASE_POW))
+		return s0 + (stop - s0) * run_curve(t / SPIN_S)
 	var k := clampf((t - SPIN_S - HOLD_S) / SETTLE_S, 0.0, 1.0)
 	return lerpf(stop, final, k * k * (3.0 - 2.0 * k))
 
@@ -264,7 +325,7 @@ static func offset_at(t: float, s0: float, stop: float, final: float) -> float:
 static func speed_at(t: float, s0: float, stop: float) -> float:
 	if t < 0.0 or t >= SPIN_S:
 		return 0.0
-	return (stop - s0) * EASE_POW * pow(1.0 - t / SPIN_S, EASE_POW - 1.0) / SPIN_S
+	return (stop - s0) * run_slope(t / SPIN_S) / SPIN_S
 
 
 ## The variant key of copy `c`.
@@ -295,6 +356,8 @@ func _take(c: Dictionary) -> void:
 	var off := _rng.randf_range(STOP_MIN, STOP_MAX) * PITCH
 	stop_x = land * PITCH + (off if _rng.randf() < OVERSHOOT_CHANCE else -off)
 	_t = 0.0
+	_wind_t = 0.0
+	_wind_cue = false
 	_x = START_INDEX * PITCH
 	_last_idx = START_INDEX
 	_stopped = false
@@ -302,13 +365,13 @@ func _take(c: Dictionary) -> void:
 	ticks = 0
 
 
-## Starts showing the current copy: the spin, or (Reduce motion) the result at once.
+## Starts showing the current copy: the wind-up and the spin, or (Reduce motion) the result at once.
 func _begin() -> void:
 	if UIStyle.reduce_motion:
 		spin_root.visible = false
 		_reveal(true)
 		return
-	phase = Phase.SPIN
+	phase = Phase.WINDUP
 	spin_root.visible = true
 	spin_root.modulate.a = 1.0
 	spin_root.position = Vector2.ZERO
@@ -316,19 +379,37 @@ func _begin() -> void:
 	lift.visible = false
 	_flare = 0.0
 	pointer.flare = 0.0
+	pointer.wind = 0.0
+	pointer.queue_redraw()
 	_layout_strip()
-	Sfx.play("spin_start")
+	_wind_step(0.0)
 	set_process(true)
 
 
-## Advances the spin by `dt` seconds (the frame clock; tests drive it with fake time): moves the strip, ticks once
-## for every card that crossed the pointer, lands at the end.
+## Advances the wind-up and the spin by `dt` seconds (the frame clock; tests drive it with fake time): winds the
+## strip back and lets it go, moves it, ticks once for every card that crossed the pointer, lands at the end.
 func advance(dt: float) -> void:
+	if phase == Phase.WINDUP:
+		_wind_t += dt
+		if _wind_t < WINDUP_S:
+			_wind_step(_wind_t)
+			return
+		dt = _wind_t - WINDUP_S
+		_release()
 	if phase != Phase.SPIN:
 		return
 	_t += dt
 	_tick_age += dt
-	_x = offset_at(_t, START_INDEX * PITCH, stop_x, land * PITCH)
+	if _t < RELEASE_S:
+		var r := 1.0 - _t / RELEASE_S
+		pointer.wind = r * r
+		pointer.flare = 0.9 * r
+		pointer.queue_redraw()
+	elif pointer.wind > 0.0 or pointer.flare > 0.0:
+		pointer.wind = 0.0
+		pointer.flare = 0.0
+		pointer.queue_redraw()
+	_x = offset_at(_t, run_start(), stop_x, land * PITCH)
 	var n := index_at(_x)
 	if n > _last_idx:
 		ticks += n - _last_idx
@@ -343,12 +424,32 @@ func advance(dt: float) -> void:
 	_layout_strip()
 
 
+## The wind-up at `t` s: the strip drawn back, the pointer's tension, the cue timed to end on the release.
+func _wind_step(t: float) -> void:
+	_x = START_INDEX * PITCH - windup_pull(t)
+	pointer.wind = windup_tension(t)
+	pointer.queue_redraw()
+	if not _wind_cue and t >= WINDUP_S - Sfx.length_of(WINDUP_SFX):
+		_wind_cue = true
+		# A cue longer than the wind-up starts further in, so its peak still lands on the release.
+		Sfx.play_from(WINDUP_SFX, 0.0, maxf(0.0, Sfx.length_of(WINDUP_SFX) - WINDUP_S))
+	_layout_strip()
+
+
+## The strip is let go: the run starts from where the wind-up drew it back.
+func _release() -> void:
+	phase = Phase.SPIN
+	_t = 0.0
+	_x = run_start()
+	Sfx.play("spin_start")
+
+
 func _tick_sound() -> void:
 	if _tick_age < TICK_MIN_S:
 		return
 	_tick_age = 0.0
-	var v0 := maxf(1.0, speed_at(0.0, START_INDEX * PITCH, stop_x))
-	var k := clampf(speed_at(_t, START_INDEX * PITCH, stop_x) / v0, 0.0, 1.0)
+	var v0 := maxf(1.0, speed_at(0.0, run_start(), stop_x))
+	var k := clampf(speed_at(_t, run_start(), stop_x) / v0, 0.0, 1.0)
 	Sfx.play_pitched(TICK_SFX, lerpf(TICK_DB_SLOW, TICK_DB_FAST, k), lerpf(TICK_PITCH_SLOW, TICK_PITCH_FAST, k))
 
 
@@ -387,7 +488,11 @@ func _lift() -> void:
 func skip() -> void:
 	if phase == Phase.RESULT or phase == Phase.CLOSING:
 		return
+	if phase == Phase.WINDUP:
+		Sfx.stop(WINDUP_SFX)
 	_kill_tweens()
+	pointer.wind = 0.0
+	pointer.flare = 0.0
 	_x = land * PITCH
 	_last_idx = land
 	_stopped = true
@@ -420,7 +525,7 @@ func _reveal(still: bool, quick: bool = false) -> void:
 		result_root.modulate.a = 0.0
 		_tw().tween_property(result_root, "modulate:a", 1.0, UIStyle.motion("reduced"))
 		_set_count(true)
-		for c in [eyebrow, name_label, count_label, spin_again.get_parent()]:
+		for c in [eyebrow, name_label, count_label, buttons]:
 			(c as Control).modulate.a = 1.0
 		done_button.grab_focus.call_deferred()
 		return
@@ -447,7 +552,7 @@ func _reveal(still: bool, quick: bool = false) -> void:
 	_rise(eyebrow, 0.0)
 	_rise(name_label, 0.35)
 	_rise(count_label, ALT_BEAT_S + 0.3 if _is_alt() else 0.45)
-	_rise(spin_again.get_parent(), 0.75)
+	_rise(buttons, 0.75)
 	var c := _tw()
 	c.tween_interval(UIStyle.dur(0.85))
 	if not _is_alt():
@@ -540,13 +645,15 @@ func _set_count(final: bool) -> void:
 		t.tween_property(count_label, "scale", Vector2.ONE, UIStyle.dur(0.25)).set_trans(Tween.TRANS_SINE)
 
 
-## SPIN AGAIN: enabled with the price when the spin can be paid, else disabled with the reason.
+## SPIN AGAIN: enabled when the spin can be paid, else disabled with the reason and its price under it in red.
 func _refresh_buttons() -> void:
 	var why := CardCollection.spin_block_reason(card_id)
 	spin_again.disabled = why != ""
 	spin_again.tooltip_text = why
 	spin_again.mouse_default_cursor_shape = Control.CURSOR_ARROW if why != "" else Control.CURSOR_POINTING_HAND
-	CardSpinFx.sync_price_button(spin_again, why != "")
+	var price := int(CardCollection.prices().get("spin", 800))
+	(spin_price.get_node("Amount") as Label).text = GemBank.text(price)
+	CardSpinFx.sync_price_tag(spin_price, GemBank.total() < price)
 	var claim := String(copy.get("finish", "common")) != "common" or _is_alt()
 	done_button.text = "Claim" if claim else "Done"
 	done_button.icon_name = "check" if claim else ""
@@ -598,15 +705,15 @@ func close() -> void:
 func _process(delta: float) -> void:
 	if not UIStyle.reduce_motion:
 		_clock += delta
-	if phase == Phase.SPIN:
+	if phase == Phase.WINDUP or phase == Phase.SPIN:
+		pointer.clock = _clock
 		advance(delta)
 	elif phase == Phase.LANDED or phase == Phase.LIFT:
 		_layout_strip()
 	if lift != null and lift.visible:
 		lift.set_clock(_clock)
 		lift.queue_redraw()
-	if phase == Phase.RESULT:
-		CardSpinFx.sync_price_button(spin_again, CardCollection.spin_block_reason(card_id) != "")
+
 
 
 func _half_view() -> float:
@@ -620,7 +727,7 @@ func _layout_strip() -> void:
 		return
 	var half := _half_view()
 	var first := floori((_x - half) / PITCH)
-	var v := speed_at(_t, START_INDEX * PITCH, stop_x) if phase == Phase.SPIN else 0.0
+	var v := speed_at(_t, run_start(), stop_x) if phase == Phase.SPIN else 0.0
 	for j in _slots.size():
 		var s: CardSpinFx.Slot = _slots[j]
 		var i := first + j
@@ -637,7 +744,10 @@ func _layout_strip() -> void:
 		s.modulate.a = 1.0 - 0.88 * smoothstep(240.0, 800.0, dx)
 		s.set_smear(clampf(v * SMEAR_K, 0.0, SMEAR_MAX))
 		s.seed = float(i) * 0.137
-		s.flare = _flare if i == land and phase != Phase.SPIN else 0.0
+		if phase == Phase.WINDUP:
+			s.flare = pointer.wind * 0.7 if i == START_INDEX else 0.0
+		else:
+			s.flare = _flare if i == land and phase != Phase.SPIN else 0.0
 		s.set_clock(_clock)
 		s.queue_redraw()
 
@@ -672,7 +782,7 @@ func _input(e: InputEvent) -> void:
 	var cancel := esc or (e is InputEventJoypadButton and e.is_action_pressed("ui_cancel"))
 	var accept := (ke != null and ke.pressed and not ke.echo and ke.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) \
 		or (e is InputEventJoypadButton and e.is_action_pressed("ui_accept"))
-	if phase in [Phase.SPIN, Phase.LANDED, Phase.LIFT]:
+	if phase in [Phase.WINDUP, Phase.SPIN, Phase.LANDED, Phase.LIFT]:
 		if cancel or accept:
 			get_viewport().set_input_as_handled()
 			skip()
@@ -861,34 +971,51 @@ func _build_result() -> void:
 	count_label = _centred(Gilt._label("", 16, Gilt.MUTED, Gilt.body_font()), 742.0)
 	count_label.name = "Count"
 	result_root.add_child(count_label)
-	var row := HBoxContainer.new()
-	row.name = "Buttons"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.position = Vector2(0, 796)
-	row.size = Vector2(STAGE.x, 57)
-	spin_again = CardSpinFx.price_button("Spin again", int(CardCollection.prices().get("spin", 800)))
-	spin_again.name = "SpinAgain"
-	spin_again.focus_mode = Control.FOCUS_ALL
-	spin_again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	spin_again.set_meta(Sfx.BUTTON_META, "none")   # the spin's own start cue is its sound
-	spin_again.pressed.connect(_on_spin_again)
-	row.add_child(spin_again)
+	# DONE / CLAIM on the left, SPIN AGAIN on the right with its gem price under it (owner, 11 Dec 2026, #3); the two
+	# buttons share a line, the price hangs below.
+	buttons = HBoxContainer.new()
+	buttons.name = "Buttons"
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 18)
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	buttons.position = Vector2(0, 796)
+	buttons.size = Vector2(STAGE.x, 84)
 	done_button = GiltButton.new("Done", "secondary")
 	done_button.name = "Done"
 	done_button.focus_mode = Control.FOCUS_ALL
-	done_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	done_button.min_width = 120.0
+	done_button.min_width = 150.0
 	done_button.pressed.connect(close)
-	row.add_child(done_button)
+	# Centred on SPIN AGAIN's line (the primary button is taller than the secondary).
+	var done_col := VBoxContainer.new()
+	done_col.name = "DoneCol"
+	done_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	done_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	done_col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	done_col.add_child(done_button)
+	buttons.add_child(done_col)
+	var col := VBoxContainer.new()
+	col.name = "SpinAgainCol"
+	col.add_theme_constant_override("separation", 8)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	spin_again = GiltButton.new("Spin again", "primary")
+	spin_again.name = "SpinAgain"
+	spin_again.focus_mode = Control.FOCUS_ALL
+	spin_again.min_width = 190.0
+	spin_again.set_meta(Sfx.BUTTON_META, "none")   # the wind-up is its sound
+	spin_again.pressed.connect(_on_spin_again)
+	col.add_child(spin_again)
+	done_col.custom_minimum_size.y = spin_again.get_combined_minimum_size().y
+	spin_price = CardSpinFx.price_tag(int(CardCollection.prices().get("spin", 800)))
+	col.add_child(spin_price)
+	buttons.add_child(col)
 	for b in [spin_again, done_button, skip_button]:
 		var bb := b as GiltButton
 		bb.focus_entered.connect(func(): bb._set_hover(true))
 		bb.focus_exited.connect(func(): if not bb.get_global_rect().has_point(bb.get_global_mouse_position()): bb._set_hover(false))
-	spin_again.focus_neighbor_right = spin_again.get_path_to(done_button)
-	done_button.focus_neighbor_left = done_button.get_path_to(spin_again)
-	result_root.add_child(row)
+	done_button.focus_neighbor_right = done_button.get_path_to(spin_again)
+	spin_again.focus_neighbor_left = spin_again.get_path_to(done_button)
+	result_root.add_child(buttons)
 
 
 ## One glint sweeping across the result card (`_gloss_k` 0..1), clipped to the card.
@@ -956,7 +1083,7 @@ func _kill_tweens() -> void:
 	if card_widget != null:
 		card_widget.scale = Vector2.ONE
 		card_widget.modulate.a = 1.0
-	for c in [eyebrow, name_label, count_label, spin_again.get_parent() if spin_again != null else null]:
+	for c in [eyebrow, name_label, count_label, buttons if spin_again != null else null]:
 		if c != null:
 			(c as Control).modulate.a = 1.0
 			(c as Control).scale = Vector2.ONE

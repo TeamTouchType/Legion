@@ -9,8 +9,15 @@ extends GdUnitTestSuite
 const LAYOUT := Vector2(1600, 1000)
 
 
+func before_test() -> void:
+	# Card collection: decks hold only owned copies (Basic Units too since the owner's 11 Dec 2026).
+	CollectionFx.begin()
+	CollectionFx.own_every(3)
+
+
 func after_test() -> void:
 	CardInspector.close_all()
+	CollectionFx.end()
 
 
 func _builder() -> DeckBuilder:
@@ -89,6 +96,7 @@ func test_add_to_deck_from_the_details() -> void:
 	ins.add_button().pressed.emit()
 	assert_int(int(db.counts.get(id, 0))).is_equal(2)
 	assert_str(ins.pips().label()).contains("2 in deck")
+	assert_str(ins.pips().label()).contains("3 owned")
 	CardInspector.close_all()
 	var form := db.inspect_card(156)   # Symbiote Larva: transformation-only
 	assert_bool(form.add_button().disabled).is_true()

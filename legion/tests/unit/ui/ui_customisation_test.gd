@@ -130,13 +130,13 @@ func _menu() -> MainMenu:
 	return mm
 
 
-func test_cog_menu_holds_settings_credits_and_quit_and_the_profile_the_rest() -> void:
+func test_cog_menu_holds_settings_main_menu_and_quit_and_the_profile_the_rest() -> void:
 	# Owner M2 / M5 (6 Dec 2026): Options left the main list; (owner, 8 Dec 2026) on the main menu Quit.
 	# Owner, 9 Dec 2026, batch 4: Customisation and Statistics moved from the cog to the profile chooser.
 	var labels := MainMenu.ROOT_ITEMS.map(func(e): return String(e[0]))
 	var sections := MainMenu.COG_ITEMS.map(func(e): return String(e[1]))
 	assert_array(labels).not_contains(["Options", "Settings", "Credits"])
-	assert_array(sections).contains_exactly(["settings", "credits", "quit"])
+	assert_array(sections).contains_exactly(["settings", "main_menu", "quit"])   # group N: Credits from Settings
 	assert_array(ProfileMenu.ITEMS.map(func(e): return String(e[1]))).contains_exactly(["profile", "customisation", "history", "stats"])   # owner, 10 Dec 2026 (b) #13: History above Statistics
 
 
@@ -150,7 +150,7 @@ func test_m10_opening_the_cog_menu_selects_no_section() -> void:
 	assert_object(mm.find_child("SettingsForm", true, false)).is_null()
 	assert_int(mm._menu_center.get_child_count()).is_equal(0)
 	var labels := mm.cog_menu.rows.map(func(r): return r.label)
-	assert_array(labels).contains_exactly(["Settings", "Credits", "Quit"])   # #37 (10 Dec 2026 b): Quit at the top level too
+	assert_array(labels).contains_exactly(["Settings", "Quit to desktop"])   # #37 (10 Dec 2026 b): Quit at the top level too; #4 (11 Dec 2026): "Quit to desktop"; group N: no Credits, no Main menu on the front page
 
 
 func test_picking_a_section_shows_it() -> void:

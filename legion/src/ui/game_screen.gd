@@ -644,7 +644,7 @@ func render_all() -> void:
 	elif details.pile_zone != "":
 		# P batch B3 (owner, 18 Nov): the draft list ends with the draft. When the game began in the
 		# same update that ended my draft, it was left holding the panel until a card was clicked.
-		if details.pile_zone == GameDetails.DRAFT_ZONE or view.get("stage", "") != "game" or mv.is_empty():
+		if details.pile_zone == GameDetails.DRAFT_ZONE or not (view.get("stage", "") == "game" or reviewing()) or mv.is_empty():
 			details.close_pile()
 		else:
 			details.render_pile_list()
@@ -691,6 +691,13 @@ func locked() -> bool:
 		return true
 	var net: Dictionary = view.get("net", {})
 	return net.get("paused", false)
+
+
+## Owner, 11 Dec 2026 (group M): true once the series is over while its last game's board is still on this screen,
+## to be read (the game log, inspecting cards, the piles) but never acted on: locked() is true and the engine refuses
+## every command after the series. The series result (GameSeriesOverlay) can be closed over it.
+func reviewing() -> bool:
+	return String(view.get("stage", "")) == Series.STAGE_OVER and not mv.is_empty() and not GameMenu.is_campaign(view)
 
 
 ## J9 (owner, 22 Oct): true from the view that ends the game until its killing blow and victory / defeat

@@ -11,9 +11,10 @@ extends RefCounted
 ##     over a unit a click sacrifices . knife_hot   (the dagger glowing ember)
 ##     over any other card ............ deny        (the barred arrow)
 ##     elsewhere on the play field .... knife
-##   the opponent is choosing (opponent_deciding: their turn, or a choice of theirs pending) and nothing of
+##   the opponent is choosing (opponent_deciding: the "Opponent is choosing..." notice is up) and nothing of
 ##   the above: wait (owner, 10 Dec 2026, b #29: the arrow with a gold stopwatch, animated), on the whole screen;
-##   buttons keep the gauntlet (CursorSkin.ARROW_ONLY_MODES)
+##   buttons keep the gauntlet (CursorSkin.ARROW_ONLY_MODES). Owner, 11 Dec 2026 (#7): only while that notice
+##   shows, never merely because it is the opponent's turn.
 ##
 ## Over a button (outside a legal option), the sidebar, a menu or modal, or while the game is
 ## ending, no mode shows: buttons keep the gauntlet and panels the arrow. The mode is cleared when
@@ -67,17 +68,23 @@ func want_mode() -> StringName:
 	return &""
 
 
-## Owner, 10 Dec 2026 (b #29): true while the game waits on the opponent: a choice of theirs is pending, or it is their
-## turn and nothing is asked of me. Never for a spectator or once the game is over.
+## Owner, 10 Dec 2026 (b #29): true while the game waits on the opponent's choice. Owner, 11 Dec 2026 (#7): "The timer
+## stopwatch cursor should only be visible while the 'your opponent is choosing' prompt is active ... it should never
+## appear on your opponent's turn": a choice of theirs is pending AND the wait notice for it is up (WaitNotice.shown:
+## after its short appear delay, not while it leaves), so the stopwatch comes and goes with the notice. The
+## opponent's turn alone, with nothing asked of them, is not enough. Never for a spectator or once the game is over.
 func opponent_deciding() -> bool:
 	if gs.is_spectator() or gs.mv.is_empty() or String(gs.view.get("stage", "")) != "game":
 		return false
 	if int(gs.mv.get("winner", -1)) != -1:
 		return false
 	var pd := gs.pending()
-	if not pd.is_empty():
-		return not bool(pd.get("mine", false))
-	return int(gs.mv.get("active", -1)) != gs.me()
+	if pd.is_empty() or bool(pd.get("mine", false)):
+		return false
+	var wn: WaitNotice = null
+	if gs.prompt != null:
+		wn = gs.prompt.wait_chip as WaitNotice
+	return wn != null and wn.shown()
 
 
 ## Replaces this component's mode with `want` (&"" clears it).

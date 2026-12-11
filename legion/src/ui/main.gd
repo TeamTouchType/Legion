@@ -86,7 +86,10 @@ func _ready() -> void:
 	# driver, a screenshot run or the test runner.
 	if not " ".join(args).contains("shots") and not TutorialProgress.scripted_main_loop():
 		TutorialProgress.enable_persistence()
-	Music.start()
+	# The boot splashes (owner, 11 Dec 2026, group L) on a normal launch only; the music starts with the menu after them.
+	var splash := SplashScreens.wanted(args, TutorialProgress.scripted_main_loop())
+	if not splash:
+		Music.start()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if CALM_FLAG in args:
 		# Dev only: evidence runs of the reduced-motion (static) states. Not saved.
@@ -107,7 +110,10 @@ func _ready() -> void:
 		_auto_started = true
 		call_deferred("join_steam_lobby", launch_lobby)
 	if not _auto_started:
-		_show_menu()
+		if splash:
+			_show_splashes()
+		else:
+			_show_menu()
 
 
 ## Command-line hooks for automated runs and screenshots:
@@ -218,10 +224,45 @@ func _notification(what: int) -> void:
 			_backgrounded = false
 			Engine.max_fps = _foreground_max_fps
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if screen != null and is_instance_valid(screen) and screen.has_live_series():
-			screen.menu.confirm_forfeit(true)
-		else:
-			get_tree().quit()
+		quit_to_desktop()
+
+
+## Title of the quit confirm (owner, 11 Dec 2026: "you should always ask to quit").
+const QUIT_TITLE := "Quit to desktop?"
+var _quit_dialog: ConfirmDialog
+
+
+## Quit to desktop from a menu screen's menu (owner, 11 Dec 2026, #4; MenuCog) and the window's close button. It always
+## asks first (owner, 11 Dec 2026: "you should always ask to quit"): a live series asks its own forfeit / save question
+## on the game screen; anywhere else a Quit / Cancel confirm. A second close request while the confirm is up quits.
+## `on_quit` runs before the game quits (the campaign map saves its run).
+func quit_to_desktop(on_quit: Callable = Callable()) -> void:
+	if screen != null and is_instance_valid(screen) and screen.has_live_series():
+		screen.menu.confirm_forfeit(true)
+		return
+	var go := func() -> void:
+		if on_quit.is_valid():
+			on_quit.call()
+		get_tree().quit()
+	if _quit_dialog != null and is_instance_valid(_quit_dialog):
+		go.call()
+		return
+	_quit_dialog = ConfirmDialog.open(self, QUIT_TITLE, "", "Quit", go, "Cancel", "Quit", "danger")
+
+
+## Main menu from a menu screen's menu (owner, 11 Dec 2026, group N; MenuCog.return_to_menu, after the screen's own
+## unsaved-work guard): the way that screen's own way back reaches the main menu. Over a game screen (the lobby's deck
+## builder) the in-game menu's Main menu (its save / forfeit question when there is a series to keep); the campaign
+## map's Main menu (the run is saved); the main menu's pages go to its front page; any other screen as its Back does.
+func return_to_menu() -> void:
+	if screen != null and is_instance_valid(screen):
+		screen.menu.confirm_forfeit(false)
+	elif menu is MainMenu:
+		(menu as MainMenu).pick(String(MenuCog.MAIN_MENU_ITEM[1]))
+	elif menu is CampaignMapScreen:
+		(menu as CampaignMapScreen).leave_requested.emit()
+	else:
+		_go(_show_menu, true)
 
 
 ## Quitting: let go of what the Steam bridge holds before the engine tears down (see SteamBridge.shutdown).
@@ -243,6 +284,9 @@ func _unhandled_input(event: InputEvent) -> void:
 ## session (a lobby moving on to its game screen).
 func _clear_screens(keep_net: bool = false) -> void:
 	_close_confirm()
+	if _splash != null and is_instance_valid(_splash):
+		_splash.queue_free()   # a Steam invite accepted during the splashes goes straight to its lobby
+	_splash = null
 	if menu != null and is_instance_valid(menu):
 		menu.queue_free()
 	menu = null
@@ -281,6 +325,30 @@ func _close_confirm() -> void:
 
 # ---------------------------------------------------------------- screens
 
+## The boot splashes while they show (null otherwise).
+var _splash: SplashScreens
+
+
+## The boot splashes (owner, 11 Dec 2026, group L): Legion, then Team Touch Type, then the main menu fades in from their
+## black (SplashScreens.reveal).
+func _show_splashes() -> void:
+	_clear_screens()
+	_splash = SplashScreens.new()
+	add_child(_splash)
+	_splash.finished.connect(_on_splashes_finished, CONNECT_ONE_SHOT)
+
+
+func _on_splashes_finished(_skipped: bool) -> void:
+	var s := _splash
+	_splash = null   # kept out of _clear_screens: it covers the menu being built and fades away over it
+	_show_menu()
+	if s != null and is_instance_valid(s):
+		move_child(s, -1)
+		s.reveal()
+	if _quit_dialog != null and is_instance_valid(_quit_dialog):
+		move_child(_quit_dialog, -1)   # a Quit confirm opened during the splashes stays over the menu
+
+
 ## Shows the main menu (no fade). `keep_net` keeps the lobby session (a lobby that could not start).
 func _show_menu(keep_net: bool = false) -> void:
 	_clear_screens(keep_net)
@@ -307,9 +375,8 @@ func _show_menu(keep_net: bool = false) -> void:
 	m.steam_host_requested.connect(_start_lobby_series)
 	m.steam_invite_requested.connect(_invite_to_lobby)
 	m.resume_requested.connect(_resume)
-	m.delete_save_requested.connect(func(id: String): _confirm_leave("Delete save?", "Delete this saved series?", func():
-		SeriesStore.delete(id)
-		_show_menu(), "Delete", "Cancel"))
+	# A saved series abandoned from Saved games (owner, 11 Dec 2026, #15): the menu asked "Abandon series?" and dropped
+	# the save itself, keeping the list open (MainMenu.abandon_series).
 	m.decks_requested.connect(func(): _go(_show_decks, true))
 	m.deck_builder_requested.connect(func(): _go(_show_deck_builder, true))
 	m.card_list_requested.connect(func(): _go(_show_card_list, true))
@@ -471,9 +538,7 @@ func _show_campaign_map(run: CampaignRun) -> void:
 	m.room_chosen.connect(func(id: int): _enter_room(run, id))
 	m.leave_requested.connect(func(): _go(_show_menu))
 	# Quit (owner, 9 Dec 2026, batch 4): the run is saved, then the game quits, as the main menu's Quit.
-	m.quit_requested.connect(func():
-		run.save()
-		get_tree().quit())
+	m.quit_requested.connect(func(): quit_to_desktop(func(): run.save()))
 	m.abandon_requested.connect(func(): _confirm_leave("Abandon campaign?", "", func():
 		run.bank_gems()   # the abandoned run's gems are still paid (owner, 10 Dec 2026)
 		RunHistory.record_campaign(run, "abandoned")

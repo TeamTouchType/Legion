@@ -267,7 +267,7 @@ func render() -> void:
 		c = log_card                      # opened from the game log
 		duid = -7
 	var notes := []
-	if not c.is_empty():
+	if not c.is_empty() and not gs.reviewing():   # group M: after the series nothing is "cannot" (nothing acts)
 		for a in gs.mv.get("actions", []):
 			if a.get("uid", -1) == duid and not a["ok"] and a.get("reason", "") != "":
 				var verb := String(a["label"]).to_lower()

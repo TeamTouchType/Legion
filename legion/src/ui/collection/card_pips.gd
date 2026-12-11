@@ -10,8 +10,8 @@ extends Control
 ## Owner, 10 Dec 2026 (evening; design/card-collection.md): the counts are the player's real copies (CardCollection).
 ## The grids' owned line is compact ("×2"; `compact`); the deck builder's reads copies in the deck of copies owned
 ## ("1/2 in deck"), in pale gold once every owned copy is in (`full`) and in ember red when an older deck holds more
-## than are owned (`over`). A free card (Basic Unit) reads "Free" (set_free) or "N in deck"; a locked card (none owned)
-## shows no label: its footer's buy chip says it (CardOwnFoot).
+## than are owned (`over`). A free card (CardCollection.is_free; none since 11 Dec 2026) reads "Free" (set_free) or "N in
+## deck"; a locked card (none owned) shows no label: its footer's gem price says it (CardOwnFoot).
 
 const PIP := 8.0
 const GAP := 6.0

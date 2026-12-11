@@ -20,17 +20,19 @@ extends RefCounted
 ## (its 340 px card is 2.247 master units a px).
 
 ## Ribbon colours by section title: [edge bar, ribbon]. The ribbon starts at RIBBON_A of its colour by the bar and
-## fades to nothing at the right. From the design: On Summon silver-grey, Start of Turn gold, Once Per Turn amber,
-## Ongoing brown-bronze, On Leave deep red-brown; the rest picked to sit in the same muted metals (P6, 11 Dec 2026):
+## fades to nothing at the right. From the design (sampled off its Ribbon Headers sheet, 11 Dec 2026: the edge bar as
+## drawn, the ribbon chosen so RIBBON_A of it over the dark back shows the design's pixel): On Summon silver-grey,
+## Start of Turn gold, Once Per Turn amber, Ongoing brown-bronze, On Leave dark brown (was a red-brown, owner 11 Dec
+## 2026); the rest picked to sit in the same muted metals (P6, 11 Dec 2026):
 ## On Activation (Spells, Traps; and the details' "Activate" ability blocks) cool steel, Condition slate blue,
 ## Tribute / Fusion Materials dusk violet, Transform plum, Cost pale gold; a copy's upgrades (stamps) bright gilt.
 ## The details pane and the Card Details modal use the same (GiltRibbonHeader).
 const RIBBONS := {
-	"On Summon": [Color("d4cec2"), Color("78736b")], "On Play": [Color("d4cec2"), Color("78736b")],
-	"Start of Turn": [Color("dcb55a"), Color("806630")],
-	"Once Per Turn": [Color("c98f52"), Color("7c532c")],
-	"Ongoing": [Color("a87a58"), Color("64442f")], "On Field": [Color("a87a58"), Color("64442f")],
-	"On Leave": [Color("a85a4a"), Color("622d24")], "On Destruction": [Color("a85a4a"), Color("622d24")],
+	"On Summon": [Color("efe3c8"), Color("817a6c")], "On Play": [Color("efe3c8"), Color("817a6c")],
+	"Start of Turn": [Color("e6c766"), Color("7e6c3d")],
+	"Once Per Turn": [Color("c99a4e"), Color("6a522c")],
+	"Ongoing": [Color("b5794a"), Color("60422a")], "On Field": [Color("b5794a"), Color("60422a")],
+	"On Leave": [Color("8e5e3e"), Color("4e3424")], "On Destruction": [Color("8e5e3e"), Color("4e3424")],
 	"On Activation": [Color("b8c4cf"), Color("5c6873")], "Effect": [Color("b8c4cf"), Color("5c6873")],
 	"Activate": [Color("b8c4cf"), Color("5c6873")],
 	"Condition": [Color("8fa2cc"), Color("3e4b72")], "Trigger": [Color("8fa2cc"), Color("3e4b72")],
@@ -39,7 +41,7 @@ const RIBBONS := {
 	"Cost": [Color("e6c886"), Color("7a6436")],
 }
 ## A section with a title RIBBONS does not know, and a copy's upgrade.
-const RIBBON_OTHER := [Color("d4cec2"), Color("78736b")]
+const RIBBON_OTHER := [Color("efe3c8"), Color("817a6c")]
 const RIBBON_UPGRADE := [Color("f3dda4"), Color("8a6e3e")]
 ## The ribbon's alpha by the edge, and its fade ([share of the width, share of RIBBON_A]): solid for the first
 ## stretch, half by the middle, gone at the right end (the design's ribbons fade out just short of the frame).
@@ -132,9 +134,14 @@ static func _ribbon(pt: CardPainter, it: Dictionary, at: Vector2) -> void:
 	var x0 := at.x + bw
 	var isz := float(it["isz"])
 	var ix := x0 + float(it["ipad"])
-	var ic := Gilt.icon(String(it["icon"]))
-	if ic != null:
-		pt.ci.draw_texture_rect(ic, Rect2(Vector2(ix, at.y + (h - isz) / 2.0), Vector2(isz, isz)), false, edge)
+	var sk := String(it.get("stamp_key", ""))
+	if sk != "":
+		# A copy's upgrade: its own wax seal (as on the face) instead of a timing icon.
+		CardStamps.draw_seal(pt.ci, Vector2(ix + isz / 2.0, at.y + h / 2.0), isz * 0.6, sk, bool(it.get("used", false)))
+	else:
+		var ic := Gilt.icon(String(it["icon"]))
+		if ic != null:
+			pt.ci.draw_texture_rect(ic, Rect2(Vector2(ix, at.y + (h - isz) / 2.0), Vector2(isz, isz)), false, edge)
 	var font: Font = it["font"]
 	var fs := int(it["fs"])
 	var xk := float(it["xk"])
@@ -233,7 +240,7 @@ static func sections_of(v: Dictionary) -> Array:
 	var sections := GiltRulesBlock.sections_of(v)
 	for u in CardStamps.entries(v):
 		sections.append({"title": CardStamps.name_of(String(u["key"])), "text": CardStamps.text_of(String(u["key"])),
-			"stamp": true})
+			"stamp": true, "stamp_key": String(u["key"]), "used": bool(u["used"])})
 	return sections
 
 
@@ -331,7 +338,8 @@ static func layout_at(v: Dictionary, sections: Array, w: float, s: float, m: flo
 			var rib_h := maxf(RIB_H * hs, tfont.get_height(tfs) * 1.1)
 			items.append({"kind": "head", "text": cap, "title": title, "font": tfont, "fs": tfs,
 				"xk": float(tfit[1]), "h": rib_h, "gap": (RIB_GAP * s) if txt != "" else (SEC_GAP * s), "w": w,
-				"bar_w": bar_w, "edge": cols[0], "ribbon": cols[1], "icon": icon, "isz": isz, "ipad": ipad, "igap": igap})
+				"bar_w": bar_w, "edge": cols[0], "ribbon": cols[1], "icon": icon, "isz": isz, "ipad": ipad, "igap": igap,
+				"stamp_key": String(sec.get("stamp_key", "")), "used": bool(sec.get("used", false))})
 		if txt != "":
 			# The font's own leading (CA3); the keywords in bold (shaped bold, so the lines wrap at their real width).
 			var marks := CardKeywords.spans(txt)

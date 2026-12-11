@@ -6,7 +6,8 @@ extends GdUnitTestSuite
 ## #16 the Transform set piece covers a Power zone too;
 ## #17 the match's top icons name themselves in short tooltips;
 ## #25 a double click runs a card's only action, does nothing with several, and never toggles the selection;
-## #29 the cursor is the animated stopwatch arrow while the opponent decides;
+## #29 the cursor is the animated stopwatch arrow while the opponent decides (owner, 11 Dec #7: only while the
+##     "Opponent is choosing" notice is up);
 ## #31 the coin's spin starts fast and slows down with its cue.
 
 const PREFS := "user://test_cursor_b2_1210b.cfg"
@@ -219,24 +220,33 @@ func test_a_double_click_after_a_press_on_another_card_does_nothing() -> void:
 # ---------------------------------------------------------------- #29 the waiting cursor
 
 func test_the_cursor_waits_while_the_opponent_decides() -> void:
+	# Owner, 11 Dec 2026 (#7): only while the "Opponent is choosing" notice is up, never for the opponent's turn alone.
 	# Arrange
 	var gs := await _screen()
-	# Act / Assert: the opponent's turn, nothing asked of me
+	var wn := gs.prompt.wait_chip as WaitNotice
+	# Act / Assert: the opponent's turn, nothing asked of them: no stopwatch
 	gs.mv["active"] = 1 - gs.me()
 	gs.mv["pending"] = {}
+	assert_bool(gs.cursor.opponent_deciding()).is_false()
+	assert_str(String(gs.cursor.want_mode())).is_not_equal("wait")
+	# A choice of theirs, its notice up (after its appear delay): the stopwatch.
+	gs.mv["pending"] = {"id": 4, "mine": false, "player": 1 - gs.me(), "kind": "choose"}
+	gs.prompt.show_wait("Opponent is choosing…")
+	assert_bool(gs.cursor.opponent_deciding()).is_false()        # not before the notice shows
+	await get_tree().create_timer(WaitNotice.APPEAR_DELAY + 0.15).timeout
+	assert_bool(wn.shown()).is_true()
 	assert_bool(gs.cursor.opponent_deciding()).is_true()
 	assert_str(String(gs.cursor.want_mode())).is_equal("wait")
-	# A choice of mine on their turn: my move, no timer.
+	# A choice of mine on their turn: my move, no stopwatch.
 	gs.mv["pending"] = {"id": 3, "mine": true, "kind": "trap_response", "options": []}
 	assert_bool(gs.cursor.opponent_deciding()).is_false()
-	# A choice of theirs on my turn: their move.
-	gs.mv["active"] = gs.me()
-	gs.mv["pending"] = {"id": 4, "mine": false}
-	assert_bool(gs.cursor.opponent_deciding()).is_true()
-	# My turn, nothing pending: no timer; spectators never see it.
-	gs.mv["pending"] = {}
+	# The notice leaves: no stopwatch, even with their choice still listed.
+	gs.mv["pending"] = {"id": 4, "mine": false, "player": 1 - gs.me(), "kind": "choose"}
+	gs.prompt.show_wait("")
 	assert_bool(gs.cursor.opponent_deciding()).is_false()
-	gs.mv["active"] = 1 - gs.me()
+	# Spectators never see it.
+	gs.prompt.show_wait("Opponent is choosing…")
+	await get_tree().create_timer(WaitNotice.APPEAR_DELAY + 0.15).timeout
 	gs.view["spectator"] = true
 	assert_bool(gs.cursor.opponent_deciding()).is_false()
 

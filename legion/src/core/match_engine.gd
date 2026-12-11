@@ -942,6 +942,7 @@ func _push_ability(p: int, uid: int, idx: int, ab: Dictionary) -> void:
 		ops.append({"op": "window", "event": {"name": "activate", "player": p, "card": uid, "text": "%s activates %s" % [pname(p), name_of(uid)]}})
 		ops.append({"op": "check_negated"})
 		ops += split[1]
+		ops += replay_op(uid, ab["ops"])   # Replay (owner's CSV, 11 Dec 2026): the ability's effect once more
 		var af := make_frame(uid, p, ops, "%s: %s" % [name_of(uid), ab.get("label", "ability")])
 		af["is_ability"] = true   # its "effect_activated" says so (Domain Tesseract - Lightning: a Power's ability)
 		push_frame(af)
@@ -1085,6 +1086,8 @@ func _spell_ops(uid: int, body = null) -> Array:
 		{"op": "window", "event": {"name": "activate", "player": p, "card": uid, "text": "%s casts %s" % [pname(p), name_of(uid)]}},
 		{"op": "check_negated"}]
 	ops += script_of(uid)["spell"] if body == null else body
+	# Replay (owner's CSV, 11 Dec 2026): an unused Replay resolves the Spell's effect once more (SpecialOps._op_replay).
+	ops += replay_op(uid, script_of(uid)["spell"])
 	# Rewards v2: a resolved Spell is "played": its play-time upgrades fire after its own effect.
 	ops.append({"op": "upgrades", "target": uid, "p": p})
 	ops.append({"op": "finish_card", "target": "self"})

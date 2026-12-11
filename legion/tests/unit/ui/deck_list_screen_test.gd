@@ -13,9 +13,13 @@ func before_test() -> void:
 	f = null
 	DeckStore.save_deck("Alpha", [1, 1, 2])
 	DeckStore.save_deck("Bravo", [3])
+	# Complete decks: their Basic Units owned (owner, 11 Dec 2026: the basics are bought like every other card).
+	CollectionFx.begin()
+	CollectionFx.own([1, 2, 3], 2)
 
 
 func after_test() -> void:
+	CollectionFx.end()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DeckStore.PATH))
 
 

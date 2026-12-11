@@ -6,6 +6,12 @@ extends GdUnitTestSuite
 ## Locked cards and their buy chips, buying (gems, counts, the lock lifting), the deck builder's limits, the variant
 ## picker (one variant vs several), each copy's variant in the deck, incomplete decks (tiles, the preview, the deck
 ## select tiles), and the card icons (unlocked, offered, saved, cleaned, on a lobby seat).
+## Owner, 11 Dec 2026 (design/owner-feedback-2026-12-11.md #2, #5): a click on a locked card asks "Buy this card"
+## (BuyCardDialog) in the card list and the deck builder (later that day: "we don't need the confirmation dialog for
+## unlocking a card, just unlock it with one click": a click buys a locked card's first copy at once; the builder's
+## "Buy another copy" keeps the dialog); the price under a locked card is plain text; a click on an
+## owned card in the card list opens its Customise Card screen; no extra copies from the card list; the Card Details
+## hold no Buy a copy / Customise; Basic Units are locked and bought like every other card.
 ## Tests run without Steam, on their own collection, deck and settings files.
 
 const SETTINGS := "user://test_collection_gating.cfg"
@@ -54,12 +60,13 @@ func _host(c: Control) -> Control:
 	return c
 
 
-## The first `n` collectible Main Deck cards that are not free nor disabled.
+## The first `n` collectible Main Deck cards that are not free, Basic Units (hidden by default) nor disabled.
 func _cards(n: int, extra: bool = false) -> Array:
 	var out := []
 	for d in CardDB.collectible():
 		var id := int(d["id"])
-		if CardCollection.is_free(id) or CardDB.is_disabled(id) or DeckStore.is_extra(id) != extra:
+		if CardCollection.is_free(id) or CardDB.is_disabled(id) or DeckStore.is_extra(id) != extra \
+				or String(d.get("category", "")) == CardBrowser.BASIC_CATEGORY:
 			continue
 		out.append(id)
 		if out.size() == n:
@@ -67,11 +74,25 @@ func _cards(n: int, extra: bool = false) -> Array:
 	return out
 
 
+## A Basic Unit that is not disabled.
 func _basic() -> int:
 	for d in CardDB.collectible():
-		if CardCollection.is_free(int(d["id"])) and not CardDB.is_disabled(int(d["id"])):
+		if String(d.get("category", "")) == CardBrowser.BASIC_CATEGORY and not CardDB.is_disabled(int(d["id"])):
 			return int(d["id"])
 	return -1
+
+
+## The open BuyCardDialog under `n` (null when none).
+func _dialog(n: Node) -> BuyCardDialog:
+	for c in n.find_children("BuyCardDialog", "BuyCardDialog", true, false):
+		if not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+## The Card Details footer's button names.
+func _footer_buttons(ins: CardInspector) -> Array:
+	return ins.find_children("*", "GiltButton", true, false).map(func(b): return String(b.name))
 
 
 # ------------------------------------------------------------------------------------------------ locked cards
@@ -82,48 +103,93 @@ func test_unowned_card_is_locked_and_an_owned_one_shows_its_count() -> void:
 	CollectionFx.own([ids[1]], 2)
 	# Act
 	var s: CardListScreen = await _host(CardListScreen.new())
-	# Assert: the unowned card is dimmed with its lock and offers its price; the owned one reads ×2
+	# Assert: the unowned card is dimmed with its lock and shows its price; the owned one reads ×2 and no price
 	assert_bool(OwnershipUi.is_locked(ids[0])).is_true()
 	assert_bool(OwnershipUi.shows_locked(s.browser.cell_widget(ids[0]))).is_true()
-	assert_bool(s.browser.own_foot(ids[0]).chip_shown()).is_true()
+	assert_bool(s.browser.own_foot(ids[0]).price_shown()).is_true()
 	assert_bool(s.browser.own_foot(ids[0]).pips.visible).is_false()
 	assert_bool(OwnershipUi.shows_locked(s.browser.cell_widget(ids[1]))).is_false()
 	assert_str(s.browser.pips(ids[1]).text).is_equal("×2")
-	assert_bool(s.browser.own_foot(ids[1]).chip_shown()).is_false()   # out only while hovered
+	assert_bool(s.browser.own_foot(ids[1]).price_shown()).is_false()
 
 
-func test_locked_card_still_opens_its_details_with_buy_a_copy() -> void:
+## #2: "the gem price underneath a card should not be a button and not have the border/background, just the number
+## and the icon".
+func test_the_price_under_a_locked_card_is_plain_text_not_a_button() -> void:
+	var id: int = _cards(1)[0]
+	var s: CardListScreen = await _host(CardListScreen.new())
+	var foot := s.browser.own_foot(id)
+	assert_bool((foot.price as Object) is BaseButton).is_false()
+	assert_int(foot.price.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+	assert_int(foot.price.price).is_equal(OwnershipUi.price(id))
+	assert_int(foot.find_children("*", "BaseButton", true, false).size()).is_equal(0)
+	# Centred under the card.
+	var mid := foot.price.position.x + foot.price.size.x / 2.0
+	assert_float(absf(mid - foot.size.x / 2.0)).is_less_equal(1.0)
+
+
+func test_the_price_turns_ember_when_the_gems_are_short() -> void:
+	var id: int = _cards(1)[0]
+	GemBank.set_total(OwnershipUi.price(id))
+	var s: CardListScreen = await _host(CardListScreen.new())
+	var p := s.browser.own_foot(id).price
+	assert_bool(p.short()).is_false()
+	GemBank.set_total(0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(p.short()).is_true()
+	assert_bool(p.drawn_afford).is_false()
+
+
+func test_locked_card_opens_its_details_without_buy_or_customise() -> void:
 	var id: int = _cards(1)[0]
 	var s: CardListScreen = await _host(CardListScreen.new())
 	var ins := s.inspect_card(id)
 	assert_object(ins).is_not_null()
-	assert_object(ins.buy_button()).is_not_null()
-	assert_bool(ins.buy_button().visible).is_true()
 	assert_str(ins.pips().text).is_equal("Not owned")
+	var names := _footer_buttons(ins)
+	assert_array(names).not_contains(["BuyCopy", "Customise"])
+	assert_int(ins.find_children("BuyPrice", "", true, false).size()).is_equal(0)
 
 
-func test_free_cards_never_lock_and_offer_no_chip() -> void:
-	var b := _basic()
-	assert_bool(OwnershipUi.is_locked(b)).is_false()
-	var s: CardListScreen = await _host(CardListScreen.new())
-	assert_bool(OwnershipUi.shows_locked(s.browser.cell_widget(b))).is_false()
-	assert_str(s.browser.pips(b).text).is_equal("Free")
-	s.browser.own_foot(b).set_hover(true)
-	assert_bool(s.browser.own_foot(b).chip_shown()).is_false()
-
-
-func test_hovering_an_owned_card_brings_its_chip_out() -> void:
+func test_owned_card_details_have_no_buy_or_customise_either() -> void:
 	var id: int = _cards(1)[0]
 	CollectionFx.own([id], 1)
 	var s: CardListScreen = await _host(CardListScreen.new())
-	var foot := s.browser.own_foot(id)
-	UIStyle.reduce_motion = true
-	foot.set_hover(true)
-	UIStyle.reduce_motion = false
-	assert_bool(foot.chip_shown()).is_true()
-	assert_bool(foot.chip.plus).is_true()
-	# The label and the chip sit centred together.
-	assert_float(foot.chip.position.x).is_greater(foot.pips.position.x + foot.pips.size.x)
+	var ins := s.inspect_card(id)
+	assert_array(_footer_buttons(ins)).not_contains(["BuyCopy", "Customise"])
+	assert_str(ins.pips().text).is_equal("1 owned")
+
+
+## #5: "Do not unlock the basics by default".
+func test_basic_units_lock_and_are_bought_like_any_card() -> void:
+	var b := _basic()
+	assert_bool(CardCollection.is_free(b)).is_false()
+	assert_bool(OwnershipUi.is_locked(b)).is_true()
+	GemBank.set_total(1000)
+	var s: CardListScreen = await _host(CardListScreen.new())
+	assert_bool(OwnershipUi.shows_locked(s.browser.cell_widget(b))).is_true()
+	assert_bool(s.browser.own_foot(b).price_shown()).is_true()
+	assert_str(s.browser.pips(b).text).is_empty()
+	assert_dict(s.buy_card(b)).is_not_empty()
+	assert_int(CardCollection.owned_count(b)).is_equal(1)
+	assert_str(s.browser.pips(b).text).is_equal("×1")
+
+
+func test_an_owned_card_never_offers_another_copy_in_the_list() -> void:
+	var id: int = _cards(1)[0]
+	CollectionFx.own([id], 1)
+	GemBank.set_total(1000)
+	var s: CardListScreen = await _host(CardListScreen.new())
+	var w := s.browser.cell_widget(id)
+	w.mouse_entered.emit()
+	assert_bool(s.browser.own_foot(id).price_shown()).is_false()
+	assert_dict(s.buy_card(id)).is_empty()
+	s.click_card(id)   # opens its Customise screen, never buys
+	assert_object(_dialog(s)).is_null()
+	assert_int(CardCollection.owned_count(id)).is_equal(1)
+	s.customise.close()
+	assert_int(GemBank.total()).is_equal(1000)
 
 
 # ------------------------------------------------------------------------------------------------ buying
@@ -133,13 +199,14 @@ func test_buying_spends_the_price_and_unlocks_the_card() -> void:
 	var id: int = _cards(1)[0]
 	GemBank.set_total(1000)
 	var s: CardListScreen = await _host(CardListScreen.new())
+	var price := OwnershipUi.price(id)
 	# Act
 	var copy := s.buy_card(id)
 	assert_bool(OwnershipUi.shows_locked(s.browser.cell_widget(id))).is_true()   # the lock lifts as the gems land
 	await get_tree().create_timer(OwnershipUi.FLY_TIME + 0.4).timeout
 	# Assert
 	assert_dict(copy).is_not_empty()
-	assert_int(GemBank.total()).is_equal(1000 - OwnershipUi.price())
+	assert_int(GemBank.total()).is_equal(1000 - price)
 	assert_int(CardCollection.owned_count(id)).is_equal(1)
 	assert_bool(OwnershipUi.is_locked(id)).is_false()
 	assert_bool(OwnershipUi.shows_locked(s.browser.cell_widget(id))).is_false()
@@ -147,34 +214,143 @@ func test_buying_spends_the_price_and_unlocks_the_card() -> void:
 	assert_str(s.collected_label.text).is_equal(CardListScreen.collected_text())
 
 
-func test_buy_chip_press_buys_through_the_browser() -> void:
+## Owner, 11 Dec 2026: "we don't need the confirmation dialog for unlocking a card, just unlock it with one click".
+func test_clicking_a_locked_card_unlocks_it_at_once() -> void:
+	# Arrange
 	var id: int = _cards(1)[0]
-	GemBank.set_total(OwnershipUi.price())
+	var price := OwnershipUi.price(id)
+	GemBank.set_total(price)
 	var s: CardListScreen = await _host(CardListScreen.new())
-	s.browser.own_foot(id).chip.pressed.emit()
+	var w := s.browser.cell_widget(id)
+	# Act
+	w.pressed.emit(w)
+	# Assert: bought with no dialog, the lock lifting as the gems land
+	assert_object(_dialog(s)).is_null()
 	assert_int(CardCollection.owned_count(id)).is_equal(1)
 	assert_int(GemBank.total()).is_equal(0)
+	assert_int(CardInspector.open_count()).is_equal(0)
+	assert_object(s.customise).is_null()
+	await get_tree().create_timer(OwnershipUi.FLY_TIME + 0.4).timeout
+	assert_bool(OwnershipUi.shows_locked(w)).is_false()
+	assert_str(s.browser.pips(id).text).is_equal("×1")
+	# The next click on it (now owned) customises it, it does not buy again.
+	w.pressed.emit(w)
+	assert_object(s.customise).is_not_null()
+	assert_int(CardCollection.owned_count(id)).is_equal(1)
+	s.customise.close()
+
+
+func test_a_click_short_of_gems_buys_nothing_and_shows_no_dialog() -> void:
+	var id: int = _cards(1)[0]
+	GemBank.set_total(OwnershipUi.price(id) - 1)
+	var s: CardListScreen = await _host(CardListScreen.new())
+	var w := s.browser.cell_widget(id)
+	w.pressed.emit(w)
+	assert_object(_dialog(s)).is_null()
+	assert_int(CardCollection.owned_count(id)).is_equal(0)
+	assert_int(GemBank.total()).is_equal(OwnershipUi.price(id) - 1)
+	assert_bool(OwnershipUi.shows_locked(w)).is_true()
+	assert_bool(s.browser.own_foot(id).price.short()).is_true()   # the price under it reads ember
+
+
+## The dialog that remains: the deck builder's "Buy another copy" (a card whose every owned copy is in the deck).
+func _builder_with_full_card(id: int) -> DeckBuilder:
+	CollectionFx.own([id], 1)
+	var db: DeckBuilder = await _host(DeckBuilder.new())
+	db.show_preview(id)
+	assert_bool(db.ui_add()).is_true()
+	return db
+
+
+func test_cancel_buys_nothing() -> void:
+	var id: int = _cards(1)[0]
+	GemBank.set_total(1000)
+	var db := await _builder_with_full_card(id)
+	var d := db.confirm_buy(id)
+	d.cancel_button.pressed.emit()
+	assert_int(CardCollection.owned_count(id)).is_equal(1)
+	assert_int(GemBank.total()).is_equal(1000)
+	assert_bool(db.buy_dialog_open()).is_false()
+
+
+func test_short_of_gems_buy_is_disabled_with_the_reason() -> void:
+	var id: int = _cards(1)[0]
+	CollectionFx.own([id], 1)
+	GemBank.set_total(OwnershipUi.price(id) - 1)
+	var db := await _builder_with_full_card(id)
+	var d := db.confirm_buy(id)
+	assert_object(d.focus_button()).is_same(d.cancel_button)   # Enter never spends gems by accident
+	assert_bool(d.buy_button.disabled).is_true()
+	assert_str(d.buy_button.tooltip_text).is_equal(CardCollection.buy_block_reason(id))
+	assert_str(d.buy_button.tooltip_text).is_not_empty()
+
+
+## #2: "clicking on a card you own should open the customisation screen directly".
+func test_clicking_an_owned_card_opens_its_customise_screen() -> void:
+	var id: int = _cards(1)[0]
+	CollectionFx.own([id], 1)
+	var s: CardListScreen = await _host(CardListScreen.new())
+	var w := s.browser.cell_widget(id)
+	w.pressed.emit(w)
+	assert_object(s.customise).is_not_null()
+	assert_int(s.customise.card_id).is_equal(id)
+	assert_object(_dialog(s)).is_null()
+	assert_int(s.browser.selected_id).is_equal(-1)   # nothing is selected by a click here
+	s.customise.close()
+
+
+func test_enter_on_the_arrow_keys_card_does_what_a_click_does() -> void:
+	var ids := _cards(2)
+	CollectionFx.own([ids[1]], 1)
+	var s: CardListScreen = await _host(CardListScreen.new())
+	GemBank.set_total(1000)
+	s.browser.select(ids[0])
+	s.browser.card_activated.emit(ids[0])
+	assert_object(_dialog(s)).is_null()
+	assert_int(CardCollection.owned_count(ids[0])).is_equal(1)   # unlocked at once
+	s.browser.card_activated.emit(ids[1])
+	assert_object(s.customise).is_not_null()
+	s.customise.close()
+
+
+func test_clicking_a_transformed_form_does_nothing() -> void:
+	var form := -1
+	for d in CardDB.all():
+		if CardBrowser.is_transform_only(int(d["id"])):
+			form = int(d["id"])
+			break
+	var s: CardListScreen = await _host(CardListScreen.new())
+	s.click_card(form)
+	assert_object(_dialog(s)).is_null()
+	assert_object(s.customise).is_null()
+	if s.browser.cell_widget(form) != null:
+		assert_int(s.browser.cell_widget(form).mouse_default_cursor_shape).is_equal(Control.CURSOR_ARROW)
 
 
 func test_buying_without_enough_gems_changes_nothing() -> void:
 	var id: int = _cards(1)[0]
-	GemBank.set_total(OwnershipUi.price() - 1)
+	GemBank.set_total(OwnershipUi.price(id) - 1)
 	var s: CardListScreen = await _host(CardListScreen.new())
 	assert_dict(s.buy_card(id)).is_empty()
-	assert_int(GemBank.total()).is_equal(OwnershipUi.price() - 1)
+	assert_int(GemBank.total()).is_equal(OwnershipUi.price(id) - 1)
 	assert_int(CardCollection.owned_count(id)).is_equal(0)
 	assert_bool(OwnershipUi.shows_locked(s.browser.cell_widget(id))).is_true()
 
 
-func test_buy_a_copy_in_the_details_buys_one_more() -> void:
+func test_the_buy_dialog_shows_the_card_and_its_price_inside_the_panel() -> void:
 	var id: int = _cards(1)[0]
-	CollectionFx.own([id], 1)
-	GemBank.set_total(1000)
-	var s: CardListScreen = await _host(CardListScreen.new())
-	var ins := s.inspect_card(id)
-	ins.buy_button().pressed.emit()
-	assert_int(CardCollection.owned_count(id)).is_equal(2)
-	assert_str(ins.pips().text).is_equal("2 owned")
+	var db := await _builder_with_full_card(id)
+	var d := db.confirm_buy(id)
+	for i in 3:
+		await get_tree().process_frame
+	var panel := d.modal.panel.get_global_rect()
+	assert_bool(panel.encloses(d.card_widget.get_global_rect())).is_true()
+	assert_bool(panel.encloses(d.price_tag.get_global_rect())).is_true()
+	assert_bool(panel.encloses(d.buy_button.get_global_rect())).is_true()
+	# The price sits under the card, centred with it.
+	assert_float(d.price_tag.get_global_rect().position.y).is_greater(d.card_widget.get_global_rect().end.y)
+	assert_float(absf(d.price_tag.get_global_rect().get_center().x - d.card_widget.get_global_rect().get_center().x)) \
+		.is_less_equal(2.0)
 
 
 # ------------------------------------------------------------------------------------------------ deck limits
@@ -189,28 +365,104 @@ func test_a_deck_holds_no_more_copies_than_are_owned() -> void:
 	assert_str(db.add_block_reason(ids[0])).is_equal(DeckBuilder.ALL_IN_REASON % 2)
 	assert_str(db.cell_count_text(ids[0])).is_equal("2/2 in deck")
 	assert_bool(db.browser.pips(ids[0]).full).is_true()
-	assert_bool(db.browser.own_foot(ids[0]).chip_shown()).is_true()   # the way to add another: buy one
+	assert_bool(db.browser.own_foot(ids[0]).price_shown()).is_false()   # owned: the label alone
 	assert_int(db.add_card(ids[1])).is_equal(0)
 	assert_str(db.add_block_reason(ids[1])).is_equal(DeckBuilder.NOT_OWNED_REASON)
 	assert_bool(OwnershipUi.shows_locked(db.cell_widget(ids[1]))).is_true()
 
 
-func test_refused_add_says_why_with_the_deny() -> void:
+## The deck builder keeps a way to buy the copy a deck needs: an add refused because every owned copy is in asks
+## "Buy another copy"; Buy buys it and the next add puts it in.
+func test_an_add_past_the_owned_copies_asks_to_buy_another() -> void:
 	var id: int = _cards(1)[0]
 	CollectionFx.own([id], 1)
+	GemBank.set_total(1000)
 	var db: DeckBuilder = await _host(DeckBuilder.new())
 	db.show_preview(id)
 	assert_bool(db.ui_add()).is_true()
 	assert_bool(db.ui_add()).is_false()
-	assert_str(db._status.text).is_equal(DeckBuilder.ONE_IN_REASON)
 	assert_int(int(db.counts[id])).is_equal(1)
+	var d := _dialog(db)
+	assert_object(d).is_not_null()
+	assert_str(d.modal.title_label.text).is_equal(BuyCardDialog.TITLE_MORE)
+	d.buy_button.pressed.emit()
+	assert_int(CardCollection.owned_count(id)).is_equal(2)
+	assert_bool(db.buy_dialog_open()).is_false()
+	await get_tree().process_frame
+	assert_bool(db.ui_add()).is_true()
+	assert_int(int(db.counts[id])).is_equal(2)
 
 
-func test_free_cards_are_unlimited_in_a_deck() -> void:
+## #2: "unlock behaviour should be the same on deck builder"; later: one click unlocks, no confirmation.
+func test_clicking_a_locked_card_in_the_builder_unlocks_it_at_once() -> void:
+	var id: int = _cards(1)[0]
+	GemBank.set_total(1000)
+	var db: DeckBuilder = await _host(DeckBuilder.new())
+	var w := db.cell_widget(id)
+	assert_bool(db.browser.own_foot(id).price_shown()).is_true()
+	w.pressed.emit(w)
+	# Bought at once, no dialog; the purchase adds nothing by itself.
+	assert_object(_dialog(db)).is_null()
+	assert_int(CardCollection.owned_count(id)).is_equal(1)
+	assert_int(GemBank.total()).is_equal(1000 - CardCollection.buy_price(id, 0))
+	assert_bool(db.counts.has(id)).is_false()
+	assert_str(db.browser.pips(id).text).is_equal("×1")
+	# The next click adds it.
+	await get_tree().process_frame
+	w.pressed.emit(w)
+	assert_int(int(db.counts.get(id, 0))).is_equal(1)
+
+
+func test_a_locked_click_in_the_builder_short_of_gems_says_why() -> void:
+	var id: int = _cards(1)[0]
+	GemBank.set_total(0)
+	var db: DeckBuilder = await _host(DeckBuilder.new())
+	var w := db.cell_widget(id)
+	w.pressed.emit(w)
+	assert_object(_dialog(db)).is_null()
+	assert_int(CardCollection.owned_count(id)).is_equal(0)
+	assert_str(db._status.text).is_equal(CardCollection.buy_block_reason(id))
+
+
+## Esc closes "Buy another copy", not the builder.
+func test_escape_closes_the_buy_dialog_not_the_builder() -> void:
+	var id: int = _cards(1)[0]
+	GemBank.set_total(1000)
+	var db := await _builder_with_full_card(id)
+	assert_bool(db.ui_add()).is_false()
+	assert_bool(db.buy_dialog_open()).is_true()
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	db._input(esc)
+	assert_bool(db.is_leaving()).is_false()
+	await get_tree().create_timer(0.3).timeout
+	assert_bool(db.buy_dialog_open()).is_false()
+	assert_int(CardCollection.owned_count(id)).is_equal(1)
+
+
+## #2: "customisation should not be available there".
+func test_the_builder_offers_no_customise_and_no_buy_in_the_details() -> void:
+	var id: int = _cards(1)[0]
+	CollectionFx.own([id], 1)
+	var db: DeckBuilder = await _host(DeckBuilder.new())
+	var ins := db.inspect_card(id)
+	var names := _footer_buttons(ins)
+	assert_array(names).not_contains(["BuyCopy", "Customise"])
+	assert_array(names).contains(["AddToDeck"])
+	assert_bool(db.has_method("customise_card")).is_false()
+
+
+## #5: Basic Units need copies in a deck like every other card.
+func test_basic_units_need_owned_copies_in_a_deck() -> void:
 	var b := _basic()
 	var db: DeckBuilder = await _host(DeckBuilder.new())
-	assert_int(db.add_card(b, 12)).is_equal(12)
-	assert_str(db.cell_count_text(b)).is_equal("12 in deck")
+	assert_int(db.add_card(b, 3)).is_equal(0)
+	assert_str(db.add_block_reason(b)).is_equal(DeckBuilder.NOT_OWNED_REASON)
+	CollectionFx.own([b], 2)
+	await get_tree().process_frame
+	assert_int(db.add_card(b, 3)).is_equal(2)
+	assert_str(db.cell_count_text(b)).is_equal("2/2 in deck")
 
 
 func test_buying_from_the_builder_lets_one_more_copy_in() -> void:
@@ -290,7 +542,8 @@ func test_each_deck_copy_wears_its_variant_and_a_click_removes_that_copy() -> vo
 	var tiles := db.deck_tiles_of(id)
 	assert_array(tiles.map(func(t): return t.variant)).is_equal(["common", "foil"])
 	assert_str(String(tiles[1].view.get("finish", ""))).is_equal("foil")
-	assert_bool(tiles[1].get_node("FinishChip").visible).is_true()
+	# Owner, 11 Dec 2026 (#33): the finish shows on the card itself, no dot drawn over it
+	assert_object(tiles[1].get_node_or_null("FinishChip")).is_null()
 	# Act: click the Foil copy
 	db._on_tile_clicked(id, tiles[1])
 	# Assert: the Common stays
@@ -329,12 +582,15 @@ func test_incomplete_deck_is_marked_on_its_tile_and_buy_missing_completes_it() -
 	assert_bool(t.incomplete()).is_true()
 	assert_array(t.texts()).contains(["OLD"])
 	assert_bool(s.panel.missing.visible).is_true()
-	assert_int(s.panel.missing.total_price()).is_equal(2 * OwnershipUi.price())
+	# The second and third copies, each at its own price (a Unit's rises with every copy owned)
+	var want := CardCollection.buy_price(id, 1) + CardCollection.buy_price(id, 2)
+	assert_int(s.panel.missing.total_price()).is_equal(want)
+	assert_int(s.panel.missing.price_tag.price).is_equal(want)
 	# Act
 	assert_int(s.buy_missing()).is_equal(2)
 	# Assert
 	assert_int(CardCollection.owned_count(id)).is_equal(3)
-	assert_int(GemBank.total()).is_equal(1000 - 2 * OwnershipUi.price())
+	assert_int(GemBank.total()).is_equal(1000 - want)
 	assert_bool(s.tile("Old").incomplete()).is_false()
 	assert_bool(s.panel.missing.visible).is_false()
 

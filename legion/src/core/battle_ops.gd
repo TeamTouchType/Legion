@@ -255,6 +255,8 @@ func _battle_survives(uid: int, vs: Dictionary) -> String:
 					return "%s is protected by %s" % [name_of(uid), name_of(g)]
 	if status_count(uid, "eternal") > 0:
 		return "Shield saves %s" % name_of(uid)
+	if upgrade_ready(uid, CardUpgrades.MAGIC_SHIELD):
+		return "Magic Shield saves %s" % name_of(uid)   # the owner's CSV of 11 Dec 2026 (EffectEngine.destroy)
 	return ""
 
 

@@ -74,7 +74,7 @@ func _init(p_columns: int = COLS, p_gap: int = GAP, header_px: int = 12) -> void
 		add_child(box)
 		var sec := GiltSection.new("Main deck" if key == "main" else "Extra deck", header_px)
 		sec.name = "Header"
-		var val := Gilt.heading("0", header_px + 1, Gilt.GOLD_L if key == "main" else Color("9fb0ff"), 1.0, false, 700)
+		var val := Gilt.heading("0", header_px + 1, DeckView.COUNT_INK, 1.0, false, 700)
 		val.name = "Value"
 		val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sec.add_child(val)
@@ -308,9 +308,9 @@ class Tile extends CardWidget:
 	## The variant this copy wears (cosmetics grids; "common" by default).
 	var variant := "common"
 
-	## Dresses the tile as variant `key` with card view `v` (rebinds only when it changed).
+	## Dresses the tile as variant `key` with card view `v` (rebinds only when it changed). The card's own finish
+	## and art show the variant: nothing is drawn over it (owner, 11 Dec 2026: no finish dot on the card).
 	func set_variant(key: String, v: Dictionary) -> void:
-		var badge := get_node_or_null("FinishChip") as OwnershipUi.FinishChip
 		if key != variant or v.hash() != view.hash():
 			variant = key
 			var sz: Vector2 = size
@@ -318,12 +318,6 @@ class Tile extends CardWidget:
 			card_id = int(v.get("id", card_id))
 			if sz != Vector2.ZERO:
 				GameUi.resize_card(self, sz)
-		if badge == null and key != "common":
-			badge = OwnershipUi.FinishChip.new(key, 14.0)
-			add_child(badge)
-		if badge != null:
-			badge.key = key
-			_place_badge()
 
 	## Copies past the ones owned: dimmed with the lock (the deck cannot be played until it is fixed).
 	func set_unowned(on: bool) -> void:
@@ -332,20 +326,6 @@ class Tile extends CardWidget:
 	## True while the copy shows as not owned.
 	func unowned() -> bool:
 		return OwnershipUi.shows_locked(self)
-
-	func _place_badge() -> void:
-		var badge := get_node_or_null("FinishChip") as Control
-		if badge == null:
-			return
-		var px := clampf(size.x * 0.2, 12.0, 18.0)
-		badge.size = Vector2(px, px)
-		badge.custom_minimum_size = badge.size
-		# Top centre, over the art (the corners hold the cost, the Type and the stats).
-		badge.position = Vector2(roundf((size.x - px) / 2.0), roundf(size.y * 0.07))
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			_place_badge()
 
 	## A short warm flash when a copy lands (F24).
 	func flash() -> void:

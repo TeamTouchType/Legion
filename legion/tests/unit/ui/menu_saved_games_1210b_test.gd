@@ -121,8 +121,9 @@ func test_main_menu_menu_offers_quit_at_the_top_level() -> void:
 	var mm := _menu()
 	# Act
 	mm.toggle_cog_menu()
-	# Assert: Settings, Credits and Quit, Quit with the other menus' Quit icon
-	assert_array(mm.cog_menu.rows.map(func(r): return r.id)).is_equal(["settings", "credits", "quit"])
+	# Assert: Settings and Quit (group N: Credits opens from Settings; no Main menu on the front page), Quit with the
+	# other menus' Quit icon
+	assert_array(mm.cog_menu.rows.map(func(r): return r.id)).is_equal(["settings", "quit"])
 	assert_str(String(MainMenu.COG_ITEMS[2][2])).is_equal("x")
 
 
@@ -280,8 +281,8 @@ func test_saved_games_campaign_row_resumes_and_its_delete_asks_to_abandon() -> v
 	(row.find_child("Resume", true, false) as GiltButton).pressed.emit()
 	# Assert 1
 	assert_int(got[0]).is_equal(1)
-	# Act 2: Delete asks first; confirming abandons the run and the list keeps the series only
-	(row.find_child("Delete", true, false) as GiltButton).pressed.emit()
+	# Act 2: Abandon asks first; confirming abandons the run and the list keeps the series only
+	(row.find_child("Abandon", true, false) as GiltButton).pressed.emit()
 	assert_object(mm._abandon_confirm).is_not_null()
 	mm.abandon_campaign()
 	await _frames(2)

@@ -1,14 +1,15 @@
 class_name CardStamps
 extends RefCounted
 ## Card upgrade stamps (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): every upgrade a
-## card copy carries is a wax seal with ribbon tails pressed over the left edge of its art, stacked
-## down the side under the cost gem. They are deliberately unlike the round enamelled status badges on the art's
-## lower edge (CardStatusIcons): a different place, an irregular wax edge, an impressed ring with a
-## bead border, an embossed glyph and two ribbons. A used upgrade (its once-per-game trigger has
-## fired) is drawn desaturated and dimmed until the next game.
+## card copy carries is a round wax seal pressed over the left edge of its art, stacked down the side under
+## the cost gem. Owner (11 Dec 2026): just a circle wax seal, no ribbons or flags hanging off it. They are
+## deliberately unlike the round enamelled status badges on the art's lower edge (CardStatusIcons): a
+## different place, an irregular pooled-wax edge, an impressed ring with a bead border and an embossed glyph.
+## A used upgrade (its once-per-game trigger has fired) is drawn desaturated and dimmed until the next game.
 ##
-## Art: `res://assets/art/upgrades/stamp_<key>.png` (transparent) replaces the procedural seal when it
-## exists; until then the seal is drawn here, one wax colour and glyph per upgrade.
+## Art: `res://assets/art/upgrades/stamp_<key>.png` (transparent, made by tools/gen_upgrade_seals.py)
+## replaces the procedural seal when it exists; without it the seal is drawn here in the upgrade's colours
+## (data `colours`, else WAX) with its glyph (or its initial).
 ## Hovering a stamp names it with its one-line effect (StatusTip), from data/card_upgrades.json.
 ##
 ## A card view carries `upgrades` as [{key, used}] (match views) or as plain keys (series deck lists,
@@ -28,23 +29,31 @@ const EDGE_IN := 1.0
 ## this much, and shrink when even that does not fit.
 const STEP_K := 0.96
 const MIN_STEP_K := 1.3
-## The PNG art (256 px square, a wax seal with two ribbon tails below): the seal's diameter as a share
-## of the image width, and its centre's height as a share of the image height.
-const ART_SEAL_K := 0.74
-const ART_CENTRE_Y := 0.41
-## Used stamps: saturation and alpha.
+## The PNG art (256 px square, a round wax seal with a soft shadow down-right): the seal's diameter as a
+## share of the image width, and its centre as a share of the image size (tools/gen_upgrade_seals.py: R, CX, CY).
+const ART_SEAL_K := 0.84
+const ART_CENTRE := Vector2(0.488, 0.482)
+## Used stamps: grey, darkened to this share of their lightness (spent wax reads apart from the grey Replay and the
+## pale Magic Shield seals), and dimmed to this alpha.
+const USED_DARK := 0.62
 const USED_ALPHA := 0.72
 ## Names and effects used when data/card_upgrades.json cannot be read.
 const FALLBACK := [
-	{"key": "innate", "name": "Innate", "text": "Starts each game on top of your Draw pile.", "extra_deck": false},
-	{"key": "economy", "name": "Economy", "text": "The first time this card is played each game: gain +1 AP."},
-	{"key": "vitality", "name": "Vitality", "text": "The first time this card is played each game: Heal 10 HP."},
-	{"key": "empower", "name": "Empower", "text": "The first time this card is played each game: every Unit you control permanently gains +4 ATK."},
+	{"key": "innate", "name": "Innate", "text": "This card is placed on top of your deck when the duel starts.", "extra_deck": false},
+	{"key": "economy", "name": "Economy", "text": "First time this card is played, gain +1 AP.", "not_on": ["trap"]},
+	{"key": "vitality", "name": "Vitality", "text": "First time this card is played, you Heal +10 HP."},
+	{"key": "empower", "name": "Empower", "text": "First time this card is played, your Unit's on the Field permanently gain +4 ATK."},
 ]
-## Wax, ribbon and glyph colours per upgrade.
-## The fallback follows the owner's art (24 Nov): purple Innate, red Vitality, blue Empower.
-const WAX := {"innate": Color("6a35b0"), "economy": Color("c98f1c"), "vitality": Color("c42828"), "empower": Color("2f62b4")}
-const RIBBON := {"innate": Color("5a2c98"), "economy": Color("a87416"), "vitality": Color("a82020"), "empower": Color("28539a")}
+## Wax colours per upgrade when the data gives none (design/data/upgrades-2026-12-11.csv, as the art): one
+## colour, or several mixed round the seal (Rainbow, Explosion colours, two Nether purples).
+const WAX := {
+	"innate": [Color("b8841c")], "economy": [Color("d4700f")], "vitality": [Color("b8202a")],
+	"empower": [Color("2e8a3e")], "tag_team": [Color("2a5fc0")], "supplies": [Color("7a4a24")],
+	"elemental": [Color("e23b3b"), Color("f2a524"), Color("e8d83a"), Color("3fb04a"), Color("2f7fd6"), Color("8a4fd0")],
+	"cursed_idol": [Color("4a1d6c")], "dead_mans_switch": [Color("ffc23a"), Color("f6941e"), Color("d8401a"), Color("8e1712")],
+	"magic_shield": [Color("b4d0f2")], "dimension_traveller": [Color("8a43d6"), Color("3c1470")],
+	"gold_stash": [Color("f0c43c")], "replay": [Color("858a93")],
+}
 const OTHER_WAX := Color("8a6a3a")
 
 static var _defs: Array = []
@@ -111,11 +120,17 @@ static func text_of(key: String) -> String:
 
 ## The upgrades a card of `category` can carry: Innate (extra_deck false) never on an Extra Deck card, and none on a
 ## category its `not_on` lists (owner, 10 Dec 2026: no Economy on a Trap).
-static func allowed_for(category: String) -> Array:
+## Owner's CSV (11 Dec 2026): `units_only` upgrades on Units only; `campaign_only` ones only when `campaign`. (Replay's
+## "needs an effect" depends on the card, not its category: the Series view's `upgradable` says so per copy.)
+static func allowed_for(category: String, campaign: bool = false) -> Array:
 	var extra := category in Series.EXTRA_CATEGORIES
 	var out: Array = []
 	for d in defs():
 		if extra and not bool(d.get("extra_deck", true)):
+			continue
+		if bool(d.get("units_only", false)) and not CardDB.is_unit_category(category):
+			continue
+		if bool(d.get("campaign_only", false)) and not campaign:
 			continue
 		if category in (d.get("not_on", []) as Array):
 			continue
@@ -166,11 +181,11 @@ static func draw_row(pt: CardPainter, g: Dictionary) -> void:
 	var r: float = pos["r"]
 	var centres: Array = pos["centres"]
 	var s := pt.s
-	# Top seal first: each lower seal lies over the ribbons of the one above it, like shingles.
+	# Top seal first: each lower seal lies over the one above it, like shingles.
 	for i in list.size():
 		var c: Vector2 = centres[i] * s
 		pt.upright_begin(c)
-		draw_seal(pt.ci, c, r * s, String(list[i]["key"]), bool(list[i]["used"]), true)
+		draw_seal(pt.ci, c, r * s, String(list[i]["key"]), bool(list[i]["used"]))
 		pt.upright_end()
 	# Hits lowest first: where two seals overlap, the one drawn on top answers the pointer.
 	for i in range(list.size() - 1, -1, -1):
@@ -231,7 +246,7 @@ static func texture_used(key: String) -> Texture2D:
 				img = img.duplicate()
 				if img.is_compressed():
 					img.decompress()
-				img.adjust_bcs(0.85, 1.0, 0.0)
+				img.adjust_bcs(USED_DARK, 0.9, 0.0)
 				out = ImageTexture.create_from_image(img)
 		_tex_used[key] = out
 	return _tex_used[key]
@@ -249,57 +264,65 @@ static func _load_art(path: String) -> Texture2D:
 	return null
 
 
-## The colour `col` as a used stamp shows it: grey of the same lightness, a little darker, dimmed.
+## The colour `col` as a used stamp shows it: grey of the same lightness, darker (USED_DARK), dimmed.
 static func used_col(col: Color, used: bool) -> Color:
 	if not used:
 		return col
-	var l := col.get_luminance() * 0.85
+	var l := col.get_luminance() * USED_DARK
 	return Color(l, l, l, col.a * USED_ALPHA)
 
 
-## Wax colour of upgrade `key`.
+## The wax colours of upgrade `key`: the data's `colours` (hex strings) when it has them, else WAX, else
+## OTHER_WAX. One colour, or several mixed round the seal.
+static func wax_colours(key: String) -> Array:
+	var out: Array = []
+	var raw = def_of(key).get("colours", [])
+	if raw is String:
+		raw = [raw]
+	if raw is Array:
+		for h in raw:
+			var hs := String(h).strip_edges()
+			if Color.html_is_valid(hs):
+				out.append(Color.html(hs))
+	if out.is_empty():
+		out = (WAX.get(key, [OTHER_WAX]) as Array).duplicate()
+	return out
+
+
+## The main wax colour of upgrade `key` (the mix of its colours: rim lip, face, glyph).
 static func wax(key: String) -> Color:
-	return WAX.get(key, OTHER_WAX)
-
-
-## The two ribbon tails hanging from behind a seal of radius `r` centred on `c`.
-static func draw_ribbons(ci: CanvasItem, c: Vector2, r: float, key: String, used: bool) -> void:
-	var col: Color = RIBBON.get(key, UIStyle.GOLD)
-	for dir in [-1.0, 1.0]:
-		var top := c + Vector2(dir * r * 0.28, r * 0.35)
-		var tip := c + Vector2(dir * r * 0.78, r * 1.42)
-		var along := (tip - top).normalized()
-		var side := Vector2(-along.y, along.x) * r * 0.24
-		var notch := tip - along * r * 0.22
-		var pts := PackedVector2Array([top - side, top + side, tip + side, notch, tip - side])
-		var sh := PackedVector2Array()
-		for p in pts:
-			sh.append(p + Vector2(0, r * 0.08))
-		ci.draw_colored_polygon(sh, used_col(Color(0, 0, 0, 0.4), used))
-		ci.draw_colored_polygon(pts, used_col(col.darkened(0.12), used))
-		ci.draw_line(top + side * 0.15, tip + side * 0.15, used_col(Color(col.lightened(0.35), 0.7), used), maxf(1.0, r * 0.08), true)
-		var edge := pts.duplicate()
-		edge.append(pts[0])
-		ci.draw_polyline(edge, used_col(col.darkened(0.55), used), maxf(1.0, r * 0.06), true)
+	var cols := wax_colours(key)
+	var sum := Color(0, 0, 0, 0)
+	for col in cols:
+		sum += col
+	return sum / float(cols.size())
 
 
 ## One stamp of upgrade `key` centred on `c` with seal radius `r` (px) on any CanvasItem: the PNG art
-## when present, else the wax seal. `ribbons` also draws the ribbon tails (a lone stamp; the card row
-## draws every ribbon first). `used` desaturates and dims it.
-static func draw_seal(ci: CanvasItem, c: Vector2, r: float, key: String, used: bool, ribbons: bool = true) -> void:
+## when present, else the wax seal in the upgrade's colours. `used` desaturates and dims it.
+static func draw_seal(ci: CanvasItem, c: Vector2, r: float, key: String, used: bool) -> void:
 	var t := texture_used(key) if used else texture(key)
 	if t != null:
 		ci.draw_texture_rect(t, art_rect(c, r), false, Color(1, 1, 1, USED_ALPHA if used else 1.0))
 		return
-	if ribbons:
-		draw_ribbons(ci, c, r, key, used)
 	var w := wax(key)
+	var cols := wax_colours(key)
 	var blob := _blob(c, r, key)
 	var shadow := PackedVector2Array()
 	for p in blob:
 		shadow.append(p + Vector2(r * 0.05, r * 0.14))
 	ci.draw_colored_polygon(shadow, used_col(Color(0, 0, 0, 0.5), used))
-	ci.draw_colored_polygon(blob, used_col(w, used))
+	if cols.size() > 1:
+		# Mixed wax (Rainbow, Explosion, Nether): the colours run round the rim.
+		var vc := PackedColorArray()
+		for i in blob.size():
+			var f := float(i) / float(blob.size()) * float(cols.size())
+			var a: Color = cols[int(f) % cols.size()]
+			var b: Color = cols[(int(f) + 1) % cols.size()]
+			vc.append(used_col(a.lerp(b, f - floorf(f)), used))
+		ci.draw_polygon(blob, vc)
+	else:
+		ci.draw_colored_polygon(blob, used_col(w, used))
 	# The raised outer lip: lit on the upper left, in shade on the lower right.
 	var lw := maxf(1.0, r * 0.11)
 	ci.draw_arc(c, r * 0.86, PI * 0.95, PI * 1.6, 14, used_col(Color(w.lightened(0.45), 0.55), used), lw, true)
@@ -325,10 +348,10 @@ static func draw_seal(ci: CanvasItem, c: Vector2, r: float, key: String, used: b
 	ci.draw_arc(c + Vector2(-r * 0.12, -r * 0.14), r * 0.5, PI * 1.05, PI * 1.45, 8, used_col(Color(1, 1, 1, 0.28), used), maxf(1.0, r * 0.09), true)
 
 
-## Where the PNG art of a seal of radius `r` centred on `c` is drawn (its ribbons hang below).
+## Where the PNG art of a seal of radius `r` centred on `c` is drawn (the seal's centre on `c`).
 static func art_rect(c: Vector2, r: float) -> Rect2:
 	var side := 2.0 * r / ART_SEAL_K
-	return Rect2(c - Vector2(side / 2.0, side * ART_CENTRE_Y), Vector2(side, side))
+	return Rect2(c - ART_CENTRE * side, Vector2(side, side))
 
 
 ## The seal's irregular wax outline (the same wobble every time for one key).
@@ -347,19 +370,11 @@ static func _blob(c: Vector2, r: float, key: String) -> PackedVector2Array:
 static func draw_glyph(ci: CanvasItem, key: String, c: Vector2, g: float, col: Color) -> void:
 	match key:
 		"innate":
-			# A dawn star: the card is there from the first light of the game.
-			var pts := PackedVector2Array()
-			for i in 8:
-				var a := -PI / 2.0 + TAU * float(i) / 8.0
-				var rr := g if i % 2 == 0 else g * 0.3
-				pts.append(c + Vector2(cos(a), sin(a)) * rr)
-			ci.draw_colored_polygon(pts, col)
-			var small := PackedVector2Array()
-			for i in 8:
-				var a := -PI / 2.0 + PI / 4.0 + TAU * float(i) / 8.0
-				var rr := g * 0.55 if i % 2 == 0 else g * 0.2
-				small.append(c + Vector2(cos(a), sin(a)) * rr)
-			ci.draw_colored_polygon(small, col)
+			# Support: a column (as the art).
+			ci.draw_rect(Rect2(c + Vector2(-g * 0.62, -g * 0.9), Vector2(g * 1.24, g * 0.2)), col)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-g * 0.32, -g * 0.7), c + Vector2(g * 0.32, -g * 0.7),
+				c + Vector2(g * 0.27, g * 0.62), c + Vector2(-g * 0.27, g * 0.62)]), col)
+			ci.draw_rect(Rect2(c + Vector2(-g * 0.62, g * 0.62), Vector2(g * 1.24, g * 0.26)), col)
 		"economy":
 			# A faceted AP gem.
 			var hex := PackedVector2Array()
@@ -399,7 +414,7 @@ static func draw_glyph(ci: CanvasItem, key: String, c: Vector2, g: float, col: C
 
 
 ## One stamp as a Control (the rewards screen's upgrade choices, the reward list's icon): the seal
-## with its ribbons centred in the rect, sized to it. Hover warms a soft halo behind it.
+## centred in the rect, sized to it. Hover warms a soft halo behind it.
 class Icon extends Control:
 	var key: String = "":
 		set(v):
@@ -422,15 +437,19 @@ class Icon extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
-	## The seal radius that fits the rect with its ribbons (the art's square: the seal is ART_SEAL_K of it).
+	## The seal radius that fits the rect with its shadow (the art's square: the seal is ART_SEAL_K of it).
 	func seal_r() -> float:
 		return minf(size.x, size.y) * CardStamps.ART_SEAL_K / 2.0
 
+	## The seal's centre: where the art's square, centred in the rect, has it.
+	func seal_centre() -> Vector2:
+		var side := minf(size.x, size.y)
+		return (size - Vector2(side, side)) / 2.0 + CardStamps.ART_CENTRE * side
+
 	func _draw() -> void:
 		var r := seal_r()
-		var side := minf(size.x, size.y)
-		var c := Vector2(size.x / 2.0, (size.y - side) / 2.0 + side * CardStamps.ART_CENTRE_Y)
+		var c := seal_centre()
 		if glow > 0.001:
 			draw_circle(c, r * 1.35, Color(UIStyle.GOLD_HI, 0.10 * glow), true, -1.0, true)
 			draw_circle(c, r * 1.18, Color(UIStyle.GOLD_HI, 0.16 * glow), true, -1.0, true)
-		CardStamps.draw_seal(self, c, r, key, used, true)
+		CardStamps.draw_seal(self, c, r, key, used)

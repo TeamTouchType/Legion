@@ -74,6 +74,11 @@ var _force_rebuild := false
 ## The post-game gem screen while it shows (null otherwise), and the payout it was opened for.
 var post_game: PostGameScreen
 var _post_game_key := ""
+## Owner, 11 Dec 2026 (group M): the series result was closed (its round x or Esc) to read the final board; the game
+## menu's Results opens it again. Local to this screen: nothing is sent, so an online opponent sees no change.
+var results_closed := false
+## The closing fade of the series result (overlay and dim), while it plays.
+var _close_tw: Tween
 
 
 func _init(screen: GameScreen) -> void:
@@ -118,6 +123,7 @@ func build_modals() -> void:
 	overlay.visible = false
 	overlay.z_index = UiLayers.SERIES_MODAL
 	overlay.menu_pressed.connect(open_menu)
+	overlay.close_pressed.connect(close_results)
 	gs.add_child(overlay)
 	if gs.menu != null:
 		gs.menu.anchor_override = overlay.cog   # Escape on a series page opens under the cog too
@@ -470,6 +476,11 @@ func render() -> void:
 		# Confirm deck was the finished draft drawn as a 0-0 series, a loss): the screen stays as it is while the run
 		# moves on to its own pages (main.gd _watch_room: the map, the post-game gems, the Victory / Defeat page).
 		return
+	if stage != Series.STAGE_OVER:
+		results_closed = false
+	elif results_closed:
+		_hide_results()   # group M: the result stays closed over the final board until the menu's Results
+		return
 	if rewards != null and rewards.folding() and overlay.visible:
 		return   # L2: a reward take is playing; its end renders the latest view (GameRewardPanels._after)
 	var sig := _view_sig()
@@ -506,6 +517,7 @@ func render() -> void:
 	gs.menu.raise_top_strip(not page)
 	overlay_box = overlay.content if page else overlay.modal_box
 	overlay.set_top(page_title(stage))
+	overlay.show_close(stage == Series.STAGE_OVER)   # group M: the series result can be closed
 	_page_tools()
 	if opening or key != _overlay_stage:
 		overlay.appear()
@@ -526,6 +538,76 @@ func render() -> void:
 	overlay.place_modal()
 	if stage == Series.STAGE_OVER and not gs.is_spectator():
 		open_post_game()
+
+
+## True while the series result shows (and can be closed).
+func results_open() -> bool:
+	return String(gs.view.get("stage", "")) == Series.STAGE_OVER and not results_closed and overlay != null \
+		and overlay.visible and overlay.mode == "modal" and not _closing_results()
+
+
+## Owner, 11 Dec 2026 (group M: "on this final screen you should be able to close the modal so that you can view the
+## final game board/log etc but shouldn't be able to activate any cards"): the series result fades out (panel_close)
+## and the final board of the last game shows as it ended, read-only (GameScreen.reviewing; locked() holds, the engine
+## refuses every command once the series is over). The game menu's Results brings it back. Its round x and Esc come
+## here. Returns false when the result is not showing.
+func close_results() -> bool:
+	if not results_open():
+		return false
+	results_closed = true
+	Sfx.play("panel_close")
+	clear_board_interactions()
+	gs.menu.raise_top_strip(false)   # the strip returns to its in-game layer with the board
+	if UIStyle.reduce_motion or not overlay.is_inside_tree():
+		_hide_results()
+	else:
+		_close_tw = overlay.create_tween().set_parallel(true)
+		_close_tw.tween_property(overlay, "modulate:a", 0.0, UIStyle.dur(0.18)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_close_tw.tween_property(overlay_dim, "modulate:a", 0.0, UIStyle.dur(0.18)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_close_tw.chain().tween_callback(_hide_results)
+	gs.menu.refresh_items()
+	return true
+
+
+## Group M: the game menu's Results: the series result shows again over the final board (Save deck and Main menu as
+## before), fading in with its dim. False when it was not closed.
+func open_results() -> bool:
+	if String(gs.view.get("stage", "")) != Series.STAGE_OVER or not results_closed:
+		return false
+	results_closed = false
+	_end_close_tween()
+	overlay.modulate.a = 1.0
+	overlay_dim.modulate.a = 1.0
+	Sfx.play("panel_open")
+	refresh()   # rebuilt and faded in (SeriesPage.appear), the board's selection and inspectors cleared
+	if not UIStyle.reduce_motion and overlay_dim.is_inside_tree():
+		overlay_dim.modulate.a = 0.0
+		overlay_dim.create_tween().tween_property(overlay_dim, "modulate:a", 1.0, UIStyle.dur(0.22)) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	gs.menu.refresh_items()
+	return true
+
+
+## Hides the closed series result at once (its fade's end, or a view arriving while it is closed).
+func _hide_results() -> void:
+	_end_close_tween()
+	overlay.visible = false
+	overlay_dim.visible = false
+	overlay.modulate.a = 1.0
+	overlay_dim.modulate.a = 1.0
+	_overlay_stage = ""
+	overlay_sig = 0
+	gs.menu.raise_top_strip(gs.coin_playing())
+
+
+func _closing_results() -> bool:
+	return _close_tw != null and _close_tw.is_valid() and _close_tw.is_running()
+
+
+func _end_close_tween() -> void:
+	if _close_tw != null and _close_tw.is_valid():
+		_close_tw.kill()
+	_close_tw = null
 
 
 ## The post-game gem screen over the series result (owner, 9 Dec 2026, batch 4): an online series that ended pays
@@ -575,6 +657,7 @@ func _page_tools() -> void:
 	if gs.is_network() and gs.chat != null and gs.chat.panel != null:
 		# O31 (owner, 7 Dec 2026): the chat button is a bare icon like the cog beside it (GameChat.PageTool).
 		var chat := GameChat.PageTool.new(gs)
+		chat.ringed = true   # #24 (owner, 11 Dec 2026): the top bars' icons sit in the round container
 		chat.name = "ChatTool"
 		overlay.tools.add_child(chat)
 	if gs.is_network() and gs.spectate != null and gs.spectate.badge != null and gs.spectate.badge.visible:
@@ -586,6 +669,7 @@ func _page_tools() -> void:
 		# Owner, 10 Dec 2026: "for both rewards and draft the map button should be in the top right with a map icon next
 		# to appendix" (it was a View map button in the rewards footer): the run's map, read-only (Main's peek).
 		var mp := GiltIconButton.new("map", GameAppendix.PageTool.PX)
+		mp.ringed = true
 		mp.name = "ViewMapTool"
 		mp.tooltip_text = "Map"
 		mp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -594,6 +678,7 @@ func _page_tools() -> void:
 	if show_deck_tool():
 		# Owner, 10 Dec 2026: View deck is an icon in the top bar beside the appendix (was a footer button).
 		var dk := GiltIconButton.new("layers", GameAppendix.PageTool.PX)
+		dk.ringed = true
 		dk.name = "ViewDeckTool"
 		dk.tooltip_text = "Deck"
 		dk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -601,6 +686,7 @@ func _page_tools() -> void:
 		overlay.tools.add_child(dk)
 	if gs.appendix != null and gs.appendix.panel != null:
 		var book := GameAppendix.PageTool.new(gs)
+		book.ringed = true
 		book.name = "AppendixTool"
 		overlay.tools.add_child(book)
 

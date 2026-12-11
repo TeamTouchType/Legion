@@ -2179,7 +2179,14 @@ func open_options() -> void:
 		return
 	var pd := gs.pending()
 	gs.hover.clear()
-	var m := OptionsModal.open(gs, banner_title.text, _well_opts, int(pd.get("max", 1)) > 1) as OptionsModal
+	# Owner, 11 Dec 2026: the modal groups its cards by source (Draw, Spent...) as the pane's list does.
+	var tagged := []
+	for g in well_groups(pd, _well_opts, gs.me()):
+		for o in g[1]:
+			var t: Dictionary = (o as Dictionary).duplicate()
+			t["head"] = String(g[0])
+			tagged.append(t)
+	var m := OptionsModal.open(gs, banner_title.text, tagged, int(pd.get("max", 1)) > 1) as OptionsModal
 	options_modal = m
 	m.picked.connect(_modal_pick)
 	m.confirmed.connect(_modal_confirm)
@@ -2257,7 +2264,8 @@ func _source_head(text: String, later: bool) -> Control:
 func _mark_well_card(w: CardWidget, pd: Dictionary) -> void:
 	var idx := int(w.get_meta("option", -1))
 	var over := would_overpay(pd, gs.multi, idx)
-	w.set_marks(false, idx in gs.multi, over)
+	w.set_marks(false, false, over)
+	w.set_picked(idx in gs.multi)   # owner, 11 Dec 2026: picked cards glow blue instead of the corners
 	w.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if over else Control.CURSOR_POINTING_HAND
 	w.set_meta("overpay", over)
 	w.order_no = gs.selection.order_no(idx)

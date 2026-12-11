@@ -25,7 +25,7 @@ extends RefCounted
 ## Card collection (owner, 10 Dec 2026, design/card-collection.md): a deck also stores which owned variant each copy
 ## of a card uses, `"variants": {"<id>": [variant key, ...]}` (CardCollection.variant_key; one key per copy, in deck
 ## order; a deck saved before it, or a copy without a key, uses Common). A custom deck may hold a card at most
-## CardCollection.deck_limit times (the copies owned; Basic Units are free): deck_problems lists what breaks that and
+## CardCollection.deck_limit times (the copies owned; Basic Units too since 11 Dec 2026): deck_problems lists what breaks that and
 ## play_block_reason refuses to start such a deck. Loading never drops cards over it; the deck shows as incomplete.
 
 ## The player's saved decks. Automated runs (GdUnit, `-s` dev scripts and `--*-shots` drivers) use
@@ -283,6 +283,23 @@ static func validate(cards: Array) -> String:
 
 # ---------------------------------------------------------------------------------- card collection (10 Dec 2026)
 
+## Removes card `id`'s variant choices from every saved deck; the decks keep the card (CardCollection.dev_reset: its
+## copies are gone, so its deck copies read as Common). Writes the file once; returns how many decks changed.
+static func drop_variants(id: int) -> int:
+	var all := list()
+	var n := 0
+	for e in all:
+		var v: Variant = e.get("variants", {})
+		if v is Dictionary and (v as Dictionary).has(str(id)):
+			(v as Dictionary).erase(str(id))
+			n += 1
+		if e.get("variants") is Dictionary and (e["variants"] as Dictionary).is_empty():
+			e.erase("variants")   # as save_deck writes a deck without choices
+	if n > 0:
+		_write(all)
+	return n
+
+
 ## A deck's variant choices as stored: {"<id>": [variant key, ...]} for ids in `cards` only, each list at most as long
 ## as the card's count in `cards`, unknown keys read as "common"; empty lists and lists of only "common" dropped.
 static func clean_variants(v: Variant, cards: Array) -> Dictionary:
@@ -319,7 +336,7 @@ static func variants_for(deck: Dictionary, id: int) -> Array:
 
 ## What stops custom deck `deck` (a deck dictionary with "cards", or a card id list) being played for want of copies:
 ## [{"id", "name", "kind": "unowned" (none owned) | "too_many" (fewer owned than the deck holds), "have", "need"}] in
-## catalogue order; [] when every card is owned often enough. Free cards (Basic Units), disabled cards (played
+## catalogue order; [] when every card is owned often enough. Free cards (CardCollection.is_free; none today), disabled cards (played
 ## without) and unknown ids are skipped.
 static func deck_problems(deck: Variant) -> Array:
 	var cards: Array = deck if deck is Array else ((deck as Dictionary).get("cards", []) if deck is Dictionary else [])

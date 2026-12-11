@@ -15,8 +15,9 @@ extends Control
 ## the old builder lives here or in the builder: new, open, rename, copy, delete.
 ## Emits `closed` (Back), `collection_requested` (COLLECTION tab) and `open_requested` (the builder).
 ## Owner, 10 Dec 2026 (evening; card collection): a saved deck holding cards not owned often enough is incomplete: its
-## tile wears the INCOMPLETE badge and "N missing", and the panel lists the missing cards (MissingStrip) with a buy
-## chip each and Buy missing for the lot (buy_missing / buy_one), then the deck is complete again in place.
+## tile wears the INCOMPLETE badge and "N missing", and the panel lists the missing cards (MissingStrip) with Buy
+## missing for the lot (buy_missing), then the deck is complete again in place. Owner, 11 Dec 2026: no buy per card
+## here ("just have the buy missing option, and let them purchase individually in the deck view").
 
 ## Back crumb.
 signal closed
@@ -134,7 +135,6 @@ func _ready() -> void:
 	panel.rename_handler = func(n: String) -> bool: return rename_selected(n)
 	panel.description_committed.connect(func(n: String, t: String): set_description(n, t))
 	panel.missing.buy_pressed.connect(func(): buy_missing())
-	panel.missing.buy_one.connect(func(id: int): buy_one(id))
 	row.add_child(panel)
 	refresh()
 	if _focus_next != "":
@@ -495,14 +495,6 @@ func buy_missing() -> int:
 	_after_buy(bought, before, panel.missing.buy_button)
 	return bought
 
-
-## Buys one copy of card `id` (its chip in the panel's missing list). Returns true when bought.
-func buy_one(id: int) -> bool:
-	var before := GemBank.total()
-	var ok := not CardCollection.buy_copy(id).is_empty()
-	var row := panel.missing.list.get_node_or_null("Row%d" % id)
-	_after_buy(1 if ok else 0, before, row.get_node_or_null("BuyChip") if row != null else null)
-	return ok
 
 
 ## After a purchase from the panel: the sound, the gem count rolling down, the gems flying to the deck, then the

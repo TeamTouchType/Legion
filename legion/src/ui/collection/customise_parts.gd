@@ -391,11 +391,15 @@ class VariantTile extends BaseButton:
 
 ## A gem-priced action (design "Button SPIN" / "Button BUY A COPY"): the label, a thin divider, the gem art and the
 ## price. `primary` is the warm bronze fill with a light gold line and glow (SPIN); otherwise the dark box with the
-## gold line (BUY A COPY). Hover lifts the light, a press dips; disabled fades (its tooltip says why).
+## gold line (BUY A COPY). Hover lifts the light, a press dips; disabled fades (its tooltip says why). set_price()
+## changes the price (a Unit's copy costs more with every copy owned): the new number pops in with a gold glint.
 class PriceButton extends BaseButton:
 	var label := ""
 	var price := 0
 	var primary := false
+	## The price's pop after a change (1 at the change, easing to 0).
+	var price_pop := 0.0
+	var _pop_tw: Tween
 	var _hover_k := 0.0
 	var _down := false
 	var _tw: Tween
@@ -414,6 +418,21 @@ class PriceButton extends BaseButton:
 		mouse_exited.connect(func(): _ease(false))
 		button_down.connect(func(): _down = true; queue_redraw())
 		button_up.connect(func(): _down = false; queue_redraw())
+
+	## Shows price `p`; a change pops the number (static under Reduce motion or off screen).
+	func set_price(p: int) -> void:
+		if p == price:
+			return
+		price = p
+		if _pop_tw != null and _pop_tw.is_valid():
+			_pop_tw.kill()
+		if UIStyle.reduce_motion or not is_inside_tree():
+			price_pop = 0.0
+			queue_redraw()
+			return
+		_pop_tw = create_tween()
+		_pop_tw.tween_method(func(k: float): price_pop = k; queue_redraw(), 1.0, 0.0, UIStyle.dur(0.45)) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	func set_disabled_reason(why: String) -> void:
 		disabled = why != ""
@@ -466,8 +485,9 @@ class PriceButton extends BaseButton:
 		if _gem != null:
 			draw_texture_rect(_gem, Rect2(x, cy - gem_px / 2.0, gem_px, gem_px), false, Color(1, 1, 1, a))
 		x += gem_px + 6.0
-		GiltDraw.text(self, pf, Vector2(x, cy + pf.get_ascent(ppx) / 2.0 - pf.get_descent(ppx) / 2.0 + 1.0), ptxt, ppx,
-			Color(Color("fff1c8"), a), 0.6 * a)
+		var pc := Color("fff1c8").lerp(Gilt.GOLD_L.lightened(0.35), price_pop)
+		var py := cy + pf.get_ascent(ppx) / 2.0 - pf.get_descent(ppx) / 2.0 + 1.0 - 3.0 * price_pop
+		GiltDraw.text(self, pf, Vector2(x, py), ptxt, ppx, Color(pc, a), 0.6 * a)
 
 
 # --------------------------------------------------------------------------------------------------------- art pill
@@ -833,6 +853,8 @@ class Sparkles extends Control:
 
 ## A thin gold progress bar (design NEXT UNLOCK rows: 220 x 6, #2A221A track, the gold gradient fill).
 class Bar extends Control:
+	## The empty track's colour.
+	const TRACK := Color("47433e")
 	var k := 0.0:
 		set(v):
 			k = clampf(v, 0.0, 1.0)
@@ -845,7 +867,9 @@ class Bar extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		GiltDraw.box(self, r, Color("2a221a"), Color.TRANSPARENT, size.y / 2.0)
+		# Owner, 11 Dec 2026: "the progress bar for a tier when it's empty blends into the background too much, it should be
+		# a darker grey": a neutral grey track (was the design's warm #2A221A, too close to the panel).
+		GiltDraw.box(self, r, TRACK, Color.TRANSPARENT, size.y / 2.0)
 		if k <= 0.0:
 			return
 		var fr := Rect2(r.position, Vector2(maxf(size.y, r.size.x * k), r.size.y))

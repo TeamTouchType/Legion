@@ -1,0 +1,52 @@
+{
+  "id": 236,
+  "prompt": "A glowing tesseract hovers in the middle of a dark stone hall: a wireframe hypercube, a smaller cube inside a larger one joined at every corner, taken from reference image 1 in form, placement and setting but crackling with more energy. Each edge carries its own colour of light: one corner group burns red, one sea blue, one moss green, one bright yellow, one pure white, and one deep black energy outlined in a thin pale rim. Forked lightning in matching colours whips outward from each corner and meets at a hot white centre. A few dark stones drift around it, lit on one side by whichever colour is nearest. Weathered grey stone pillars frame the left and right edges. Behind them is a deep indigo and violet stormy wall, painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and little detail. The lower quarter is a plain dark stone floor with faint coloured reflections. The view is at eye level and the scale is modest, with no figures, in a vertical 2:3 portrait composition. The mood is restless and charged. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Strokes on the tesseract blend into one another, with crisp bright lightning lines as the accent. The darks are deep, the colours saturated and distinct, with no fine filigree and no glossy render. No text, no frame, no border.",
+  "prompt_source": "accepted option",
+  "prompt_history": [],
+  "status": "replaced",
+  "status_at": "2026-12-10T22:41:02",
+  "rounds": [
+    {
+      "id": "20261210-223648-302d",
+      "created": "2026-12-10T22:37:10",
+      "mode": "new",
+      "notes": "a card much like Domain tesseract - race, but even more energetic with distinct red blue green yellow white and black colours instead of silver and gold",
+      "reference": "",
+      "card_refs": [
+        244
+      ],
+      "imagination": null,
+      "sent_reference": "",
+      "style_ref": false,
+      "style_cards": [
+        152,
+        23
+      ],
+      "softened": false,
+      "prompt_v": 2,
+      "prompt": "A glowing tesseract hovers in the middle of a dark stone hall: a wireframe hypercube, a smaller cube inside a larger one joined at every corner, taken from reference image 1 in form, placement and setting but crackling with more energy. Each edge carries its own colour of light: one corner group burns red, one sea blue, one moss green, one bright yellow, one pure white, and one deep black energy outlined in a thin pale rim. Forked lightning in matching colours whips outward from each corner and meets at a hot white centre. A few dark stones drift around it, lit on one side by whichever colour is nearest. Weathered grey stone pillars frame the left and right edges. Behind them is a deep indigo and violet stormy wall, painted loosely with broad, soft-edged, rounded strokes that blend gently, with lower contrast and little detail. The lower quarter is a plain dark stone floor with faint coloured reflections. The view is at eye level and the scale is modest, with no figures, in a vertical 2:3 portrait composition. The mood is restless and charged. It is a hand-painted 2D digital painting with visible brush texture, not low-poly 3D and not flat vector. Strokes on the tesseract blend into one another, with crisp bright lightning lines as the accent. The darks are deep, the colours saturated and distinct, with no fine filigree and no glossy render. No text, no frame, no border.",
+      "images": [
+        "20261210-223648-302d-1.png",
+        "20261210-223648-302d-2.png",
+        "20261210-223648-302d-3.png"
+      ],
+      "model": "gpt-image-2.6-flare",
+      "size": "1000x1500",
+      "accepted": 2
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-10T22:41:02",
+      "action": "replaced",
+      "round": "20261210-223648-302d",
+      "option": 3,
+      "backup": "",
+      "prev_prompt": "",
+      "prev_source": "",
+      "prev_v": 1
+    }
+  ],
+  "last_error": "",
+  "prompt_v": 2
+}

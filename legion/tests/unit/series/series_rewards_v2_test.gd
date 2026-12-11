@@ -190,9 +190,12 @@ func test_while_a_draft_offer_is_pending_only_its_pick_is_accepted() -> void:
 
 
 func test_upgrade_offers_only_the_upgrades_the_copy_lacks() -> void:
-	# Arrange: the copy already has three of the four upgrades.
+	# Arrange: the copy already has every upgrade it may take in a series but Empower (owner's CSV of 11 Dec 2026: 13
+	# upgrades, the campaign-only ones never offered here).
 	var s := _rewards_series()
-	s.deck_upgrades[0][5] = ["innate", "economy", "vitality"]
+	var all := CardUpgrades.available(int(s.decks[0][5]), [])
+	assert_bool("empower" in all).is_true()
+	s.deck_upgrades[0][5] = all.filter(func(k): return k != "empower")
 	# Act
 	assert_str(s.submit(0, {"t": "reward_upgrade", "deck_index": 5})).is_empty()
 	# Assert

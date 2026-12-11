@@ -98,6 +98,7 @@ func _state(gems: Dictionary = {}, collection: Variant = null) -> Dictionary:
 
 func test_the_collection_round_trips_through_the_document() -> void:
 	var c := CardCollection.grant(FUSION, "holo", "alt", "ultra")
+	CardCollection.grant(UNIT)   # owner, 11 Dec 2026: only a card the player owns gains mastery
 	CardCollection.record_plays({UNIT: 4})
 	var cp := _cp()
 	net.reply_signup(UID)

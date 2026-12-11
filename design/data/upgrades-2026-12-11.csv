@@ -1,0 +1,28 @@
+Upgrades,,,,,
+,,,,,
+,Icon,Colour,Name,Effect,Restriction
+,Support seal,Gold,Innate,This card is placed on top of your deck when the duel starts.,Cannot be Extra Deck
+,,,,,
+,Gem Seal,Amber,Economy,"First time this card is played, gain +1 AP. ",Cannot be on Traps
+,,,,,
+,Heart seal,Red,Vitality,"First time this card is played, you Heal +10 HP.",
+,,,,,
+,Sword seal,Green,Empower,"First time this card is played, your Unit's on the Field permanently gain +4 ATK.",
+,,,,,
+,Friendship seal,Blue,Tag Team,"First time this card is played, add a card in it's category from Draw to Hand",
+,,,,,
+,Cargo seal,Brown,Supplies,"First time this card is played, draw 2 cards and discard 1 card.",
+,,,,,
+,Rainbow seal,Rainbow,Elemental,"First time this Unit is used for a Fusion, it counts as any Type.",
+,,,,,
+,Dark seal,Purple,Cursed Idol,"First time this Unit is Tributed, you can apply 6 Poison to a Unit.",
+,,,,,
+,Explosive seal,Explosion colours,Dead Mans Switch,"First time this Unit is Destroyed, Destroy the Attacking Unit.",
+,,,,,
+,Protection seal,Pale bluey white,Magic Shield,"First time this card would be Destroyed, it is not.",
+,,,,,
+,Nether seal,Two purpley colurs mixed,Dimension Traveller,"First time this card is Exhausted, move it to the bottom of Spent.",
+,,,,,
+,Shiny seal,Coin,Gold Stash,"First time this card is played, gain 25 Gold.",[CAMPAIGN ONLY]
+,,,,,
+,Repeat seal,Grey,Replay,"First time this cards effect is activated, replay that effect (excludes Ongoing Effects)",[CAMPAIGN ONLY]

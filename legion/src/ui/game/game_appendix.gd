@@ -93,7 +93,7 @@ func _init(screen: GameScreen) -> void:
 
 ## Builds the icon button (into the top strip `row`, just before `before`), the hidden veil and the hidden plate.
 func build(row: HBoxContainer, before: Control) -> void:
-	button = FieldButton.tool("book-open")
+	button = FieldButton.round_tool("book-open")   # #24 (owner, 11 Dec 2026): round, as the strip's other tools
 	button.name = "AppendixButton"
 	button.custom_minimum_size = GameMenu.MENU_BUTTON
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER

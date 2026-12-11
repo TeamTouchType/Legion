@@ -25,8 +25,10 @@ extends RefCounted
 const PAYING_MODES := ["bot"]
 ## The seat a bot series pays: the player's (the bot plays seat 1).
 const BOT_PLAYER_SEAT := 0
-## The warning of the Versus Bot panel while "Choose the bot's deck" is on (owner's words, 10 Dec 2026, #19).
-const NO_GEMS_WARNING := "You will not earn gems from this duel"
+## The warning of the Versus Bot panel while "Choose the bot's deck" is on (owner's words, 10 Dec 2026, #19; owner,
+## 11 Dec 2026: such a duel gives no card mastery progress either, StatsObserver.counts_mastery, "make sure the tooltip
+## thing says so").
+const NO_GEMS_WARNING := "You will not earn gems or card progress from this duel"
 ## Fallback amounts when mode_config.json has no "gems" block.
 const WIN_FALLBACK := 100
 const LOSS_FALLBACK := 40

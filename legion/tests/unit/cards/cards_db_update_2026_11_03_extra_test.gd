@@ -529,6 +529,17 @@ func test_c190_snow_tiger_on_summon_calls_a_cheap_unit_from_draw_into_its_column
 	assert_int(int(m.cards[pick]["slot"])).is_equal(3)                   # this column, back row
 
 
+## Owner, 11 Dec 2026: "snow tiger paladin's on summon effect proc even if there's a unit in the other zone in the
+## column, it shouldn't if there's no space": with the column's other Unit zone taken, no summon is offered.
+func test_c190_snow_tiger_on_summon_is_not_offered_when_its_column_is_full() -> void:
+	var m := TB.make()
+	TB.card(m, 0, TAG_TEAM_L, "draw")
+	TB.unit(m, 0, TAG_TEAM_L, 3)                                          # this column's back zone is taken
+	TB.special(m, 0, SNOW_TIGER, 0)
+	assert_array(CF.offered(m)).is_empty()
+	assert_bool(m.pending.is_empty()).is_true()
+
+
 ## 2026-11-10: both Snow Tiger effects are continuous (they were checked at the start of its controller's
 ## turn and lasted until the next): the discount holds exactly while it is Protecting a unit.
 func test_c190_snow_tiger_protecting_makes_your_traps_cheaper_only_while_it_protects() -> void:

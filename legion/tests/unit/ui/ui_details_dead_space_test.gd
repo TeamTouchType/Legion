@@ -37,6 +37,38 @@ func test_art_crop_region_keeps_the_upper_middle() -> void:
 	assert_float(rg.end.y).is_less_equal(512.0)
 
 
+## Owner, 11 Dec 2026: a unit's strip starts at the art's top edge (its head shows); Spells, Traps and Powers keep the
+## upper-middle band.
+func test_art_crop_region_of_a_unit_is_centred_thirty_percent_down() -> void:
+	# Owner, 11 Dec 2026 (second look): "centred on about 30% of the way down the card", not pinned to the top.
+	var tex := Vector2(1000, 1500)
+	var box := Vector2(300, 112)
+	var unit := CardDetailsPanel.ArtCrop.region(tex, box, true)
+	var spell := CardDetailsPanel.ArtCrop.region(tex, box)
+	assert_float(unit.get_center().y).is_equal_approx(tex.y * CardDetailsPanel.ArtCrop.UNIT_FOCUS, 0.5)
+	assert_float(unit.size.y).is_equal_approx(spell.size.y, 0.01)
+	assert_float(spell.position.y).is_greater(0.0)
+
+
+func test_the_gilt_strip_top_aligns_units_only() -> void:
+	for gilt in [true, false]:
+		var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
+		p.gilt = gilt
+		p.art_crop = true
+		p.show_card(_unit_view())
+		assert_bool(_crop_of(p).top_aligned).override_failure_message("unit, gilt %s" % gilt).is_true()
+		p.show_card({"uid": 4, "id": 230, "name": "Contracted Sweeper", "category": "spell", "cost_kind": "ap", "cost": 1,
+			"printed_cost": 1, "zone": "hand", "face_up": true, "statuses": {}, "text": "", "support": "full"})
+		assert_bool(_crop_of(p).top_aligned).override_failure_message("spell, gilt %s" % gilt).is_false()
+
+
+func _crop_of(p: CardDetailsPanel) -> CardDetailsPanel.ArtCrop:
+	for c in p.get_children():
+		if c is CardDetailsPanel.ArtCrop and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
 func test_art_crop_height_follows_the_scroll() -> void:
 	assert_float(GameDetails.art_crop_height(1000.0)).is_equal(GameDetails.ART_MAX_H)
 	assert_float(GameDetails.art_crop_height(100.0)).is_equal(GameDetails.ART_MIN_H)

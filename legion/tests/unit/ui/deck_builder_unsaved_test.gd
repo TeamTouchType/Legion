@@ -12,10 +12,14 @@ func before_test() -> void:
 	var f := FileAccess.open(DeckStore.PATH, FileAccess.WRITE)
 	f.store_string("[]")
 	f = null
+	# Card collection: decks hold only owned copies (Basic Units too since the owner's 11 Dec 2026).
+	CollectionFx.begin()
+	CollectionFx.own_every(3)
 
 
 func after_test() -> void:
 	CardInspector.close_all()
+	CollectionFx.end()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DeckStore.PATH))
 
 

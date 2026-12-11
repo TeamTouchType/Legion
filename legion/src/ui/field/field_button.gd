@@ -46,7 +46,30 @@ static func set_pulse(b: Button, on: bool) -> void:
 			return
 		p = LinePulse.new()
 		b.add_child(p, false, Node.INTERNAL_MODE_BACK)
+		p.set_warn(warning(b))
 	p.set_on(on)
+
+
+## Owner, 11 Dec 2026: a primary button in warning shows its two hairlines, their diamonds and their glow (the pulse
+## too) in red instead of gold, with no extra border ("This button should not have the red border but instead the top
+## and bottom glow should be red when it's a warning").
+const WARN_GLOW := Color(1.0, 0.36, 0.3)
+
+
+## Turns primary button `b`'s warning look on or off.
+static func set_warning(b: Button, on: bool) -> void:
+	b.set_meta(&"field_warning", on)
+	var lh := b.get_node_or_null(^"LineHover") as LineHover
+	if lh != null:
+		lh.art.set_warn(on)
+	var p := b.get_node_or_null(^"LinePulse") as LinePulse
+	if p != null:
+		p.set_warn(on)
+
+
+## True while primary button `b` shows its warning look.
+static func warning(b: Button) -> bool:
+	return bool(b.get_meta(&"field_warning", false))
 
 
 ## B17: true while primary button `b`'s lines pulse.
@@ -174,6 +197,29 @@ static func tool(icon_name: String, px: float = FieldGeo.TOOL) -> Button:
 	b.add_theme_color_override("icon_disabled_color", Gilt.DIM)
 	b.custom_minimum_size = Vector2(px, px)
 	b.set_meta(&"gilt_kind", "tool")
+	return b
+
+
+## Owner, 11 Dec 2026 (#24): a round tool of the match's top strip ("each one in the top bar has a round container with
+## the dark background and light border like we use elsewhere"): GiltRoundButton's circle (the dark #0D0B0Acc fill, the
+## thin gold line that warms on hover, the 17 px Lucide icon in parchment warming to gold), kept a Button with tool()'s
+## stylebox states so GameMenu.hold_lit (lit while its popup is open) and the corner badges work as before.
+static func round_tool(icon_name: String, px: float = FieldGeo.TOOL) -> Button:
+	var b := tool(icon_name, px)
+	var fill := Color(0.051, 0.043, 0.039, 0.8)
+	var hot := Color(Gilt.GOLD_HI, 0.85)
+	var looks := {"normal": [fill, Gilt.LINE], "hover": [fill, hot], "pressed": [Color(0.12, 0.095, 0.06, 0.9), hot],
+		"hover_pressed": [Color(0.12, 0.095, 0.06, 0.9), hot], "disabled": [Color(fill, 0.5), Color(Gilt.LINE, 0.18)]}
+	for k in looks:
+		var sb := _box(looks[k][0], looks[k][1])
+		sb.set_corner_radius_all(int(ceilf(px / 2.0)))
+		sb.corner_detail = 16
+		sb.content_margin_left = 0
+		sb.content_margin_right = 0
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+		b.add_theme_stylebox_override(k, sb)
+	b.set_meta(&"gilt_round", true)
 	return b
 
 
@@ -312,6 +358,12 @@ class LinePulse extends Control:
 	## The shader's current value of `param` (tests).
 	func param(p: String) -> Variant:
 		return _mat.get_shader_parameter(p)
+
+	## The glow in red (a warning) or the gold it was made with.
+	func set_warn(on: bool) -> void:
+		if not has_meta(&"gold_tint"):
+			set_meta(&"gold_tint", _mat.get_shader_parameter("tint"))
+		_mat.set_shader_parameter("tint", WARN_GLOW if on else get_meta(&"gold_tint"))
 
 	func _sync() -> void:
 		_mat.set_shader_parameter("glow", glow())

@@ -27,7 +27,10 @@ func test_traps_still_take_the_other_upgrades() -> void:
 	var trap := _first_of("trap")
 	for k in ["innate", "vitality", "empower"]:
 		assert_bool(CardUpgrades.allowed_on(trap, k)).override_failure_message(k).is_true()
-	assert_bool(CardStamps.can_upgrade("trap", ["innate", "vitality", "empower"])).is_false()
+	# Owner's CSV (11 Dec 2026): a Trap takes every series upgrade but Economy and the Units-only ones.
+	var all := ["innate", "vitality", "empower", "tag_team", "supplies", "magic_shield", "dimension_traveller"]
+	assert_array(CardStamps.allowed_for("trap")).is_equal(all)
+	assert_bool(CardStamps.can_upgrade("trap", all)).is_false()
 	assert_bool(CardStamps.can_upgrade("trap", ["innate", "vitality"])).is_true()
 
 

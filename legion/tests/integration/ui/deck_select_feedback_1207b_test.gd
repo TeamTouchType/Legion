@@ -21,9 +21,14 @@ func before_test() -> void:
 	DeckStore.save_deck("Mages", mages)
 	DeckStore.save_deck("Aardvark", [36, 36, 1, 1], "Two of a kind.")
 	DeckStore.set_sort_mode(DeckStore.SORT_NAME)
+	# Complete decks (owner, 11 Dec 2026: the basics are bought like every other card).
+	CollectionFx.begin()
+	CollectionFx.own([1], 8)
+	CollectionFx.own([36], 2)
 
 
 func after_test() -> void:
+	CollectionFx.end()
 	for fn in DirAccess.get_files_at(DIR):
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
 	DeckStore.set_sort_mode(DeckStore.SORT_PLAYED)

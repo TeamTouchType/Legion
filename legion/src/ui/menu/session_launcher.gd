@@ -34,6 +34,11 @@ func _init(root: Control, options: SessionOptions) -> void:
 ## Frees every session node (screen, host, network session) and forgets them. With
 ## `keep_net` the network session stays (a lobby moving on to its game screen).
 func clear(keep_net: bool = false) -> void:
+	# The network session closes now (its connection, Steam lobby and presence), not when it is freed at the end of
+	# the frame: a session opened in the same frame (an invite accepted during a series, a new lobby) must never find
+	# the old connection still open (owner, 11 Dec 2026: leaving a game then joining another hung on "Connecting").
+	if not keep_net and net != null and is_instance_valid(net):
+		net.close()
 	for n in [screen, local_host] + ([] if keep_net else [net]):
 		if n != null and is_instance_valid(n):
 			n.queue_free()
