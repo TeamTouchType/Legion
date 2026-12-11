@@ -13,8 +13,8 @@ func _labels(n: Node, out: Array) -> Array:
 
 
 func test_build_version_reads_project_setting_expected_0_3_6() -> void:
-	assert_str(SteamBridge.build_version()).is_equal("0.8.22")
-	assert_str(String(ProjectSettings.get_setting("application/config/version"))).is_equal("0.8.22")
+	assert_str(SteamBridge.build_version()).is_equal("0.8.23")
+	assert_str(String(ProjectSettings.get_setting("application/config/version"))).is_equal("0.8.23")
 
 
 func test_display_name_capitalises_first_letter_only() -> void:
@@ -59,7 +59,7 @@ func test_version_sits_at_the_bottom_right_of_the_main_menu_and_its_pages() -> v
 	var v := mm.find_child("BuildVersion", true, false) as Label
 	# Assert: right aligned, its right edge at the top bar's right inset, on the foot's line, below the series box
 	assert_object(v).is_not_null()
-	assert_str(v.text).is_equal("v0.8.22")   # tools/bump_version.py rewrites this literal on every release
+	assert_str(v.text).is_equal("v0.8.23")   # tools/bump_version.py rewrites this literal on every release
 	var r := v.get_global_rect()
 	assert_float(r.end.x).is_equal_approx(1600.0 - MainMenu.VERSION_RIGHT, 1.0)
 	assert_float(r.position.y).is_equal_approx(MainMenu.FOOT_POS.y, 1.0)

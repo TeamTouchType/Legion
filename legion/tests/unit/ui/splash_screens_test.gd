@@ -237,3 +237,23 @@ func _run_reveal(s: SplashScreens) -> void:
 		if not is_instance_valid(s) or s.is_queued_for_deletion():
 			return
 		s.advance(1.0 / 60.0)
+
+
+## Owner, 11 Dec 2026: "the key press sound only plays twice? it should play three times". At launch the first key
+## click was the game's first sound, and the sound pool drops the sound that creates it: the splash now creates the
+## pool when it starts, so all three clicks sound even from a cold start.
+func test_all_three_clicks_sound_from_a_cold_start() -> void:
+	# Arrange: no sound pool yet, as when the game has just launched.
+	if is_instance_valid(Sfx._instance):
+		Sfx._instance.free()
+	Sfx._instance = null
+	var s := _splash()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var before := Sfx.debug_played.filter(func(n): return n == SplashScreens.CLICK_SFX).size()
+	s.skip()
+	# Act
+	_run(s, SplashScreens.press_at(2) + 0.4)
+	# Assert
+	var clicks := Sfx.debug_played.filter(func(n): return n == SplashScreens.CLICK_SFX).size() - before
+	assert_int(clicks).is_equal(3)

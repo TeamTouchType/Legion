@@ -28,6 +28,19 @@ const LOCK_AT := Vector2(0.5, 0.4)
 const UNLOCK_PENDING := &"unlock_pending"
 ## Sound of a copy bought (missing file: FALLBACKS borrows the gem pouch's rattle).
 const BUY_SFX := "card_buy"
+## Owner, 11 Dec 2026: "a more fancy unlock sound when you unlock a card for the first time ... a sparkle clink sound
+## too and a little unlock icon animation". The clink, layered on BUY_SFX, starts with the unlock (UnlockFx); its
+## strike (~0.14 s into the file) lands as the shackle springs open (UNLOCK_SNAP).
+const UNLOCK_SFX := "card_unlock"
+## The unlock's length (s; UnlockFx), the moment the shackle has sprung open and the Reduce motion fade.
+const UNLOCK_TIME := 0.8
+const UNLOCK_SNAP := 0.18
+const UNLOCK_FADE := 0.2
+## Owner, 11 Dec 2026 (after 0.8.23): "when the card is hovered and they click it the darkening effect and lock should
+## quickly fade in then unlock then fade out". A hovered card shows its rules back (no dim, no seal): the unlock first
+## turns it to its front with the dim and seal fading back in (UNLOCK_TURN; UNLOCK_LEAD when it was only part turned).
+const UNLOCK_LEAD := 0.12
+const UNLOCK_TURN := 0.2
 ## Gems flying from the purse to a bought card: how many, the stagger between them and each one's flight (s).
 const FLY_GEMS := 5
 const FLY_STAGGER := 0.045
@@ -102,8 +115,10 @@ static func lock_tints(w: Control) -> Array:
 	return [LOCK_TINT, Color.WHITE]
 
 
-## Dims card widget `w` and lays the lock badge on it (`on`), or lifts both. `animate`: the badge pops off and the
-## card flashes (a purchase); at once under Reduce motion. The dim and the badge belong to the card's face: when the
+## Dims card widget `w` and lays the lock badge on it (`on`), or lifts both. `animate` (a purchase): the unlock
+## (UnlockFx, with the UNLOCK_SFX clink): the shackle springs open, the seal bounces with a gold glint, floats up and
+## fades, the dim lifts and gold glints burst over the card; under Reduce motion the open lock and the dim just fade
+## (UNLOCK_FADE). The dim and the badge belong to the card's face: when the
 ## card turns to its rules back (CardWidget flip_t) they turn away with the face and come back with it (LockBadge).
 static func set_locked(w: CardWidget, on: bool, animate: bool = false) -> void:
 	if w == null or (w.has_meta(UNLOCK_PENDING) and not on):
@@ -126,18 +141,11 @@ static func set_locked(w: CardWidget, on: bool, animate: bool = false) -> void:
 		return
 	badge.gone = true
 	badge.name = "LockBadgeGone"
-	if not animate or UIStyle.reduce_motion or not w.is_inside_tree():
+	if not animate or not w.is_inside_tree():
 		w.modulate = rest
 		badge.queue_free()
 		return
-	var tw := w.create_tween().set_parallel(true)
-	tw.tween_property(w, "modulate", rest, UIStyle.dur(0.35)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	badge.pivot_offset = badge.size / 2.0
-	tw.tween_property(badge, "scale", Vector2(1.6, 1.6), UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(badge, "modulate:a", 0.0, UIStyle.dur(0.3)).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(badge.queue_free)
-	w.fx_flash = 0.9
-	w.create_tween().tween_property(w, "fx_flash", 0.0, UIStyle.dur(0.5))
+	UnlockFx.start(w, badge, rest)   # it plays the UNLOCK_SFX clink as the lock begins to open
 
 
 ## True while card widget `w` shows as locked.
@@ -160,12 +168,15 @@ static func buy(id: int, host: Control, target: Control = null, chip: Control = 
 			shake(gem_counter(host))   # the purse is what is short
 		return {}
 	var before := GemBank.total()
+	var was_locked := is_locked(id)
 	var copy := CardCollection.buy_copy(id)
 	if copy.is_empty():
 		Sfx.play("deny")
 		shake(chip)
 		return {}
 	Sfx.play(BUY_SFX)
+	if was_locked and not is_locked(id) and not (target is CardWidget and target.has_meta("locked") and target.is_inside_tree()):
+		Sfx.play(UNLOCK_SFX)   # no locked card on screen to open: the clink still marks the first copy
 	var counter := gem_counter(host)
 	if counter != null and counter.has_method("count_from"):
 		counter.call("count_from", before)
@@ -274,6 +285,16 @@ class LockBadge extends Control:
 	const DIM_FROM := 0.3
 	## Set as the lock lifts (a purchase): the flip no longer drives it.
 	var gone := false
+	## The unlock (UnlockFx drives them): the shackle's opening (0 shut .. 1 sprung; overshoots a little), the gold
+	## glint (0..1), the rise above its place (px) and the seal's opacity.
+	var open_k := 0.0
+	var glint := 0.0
+	var rise := 0.0
+	var alpha := 1.0
+	## The icon's cut between shackle and body, and the left leg (the shackle's hinge) in the 16-unit icon.
+	const CUT := 6.29 / 16.0
+	const LEG_L := 4.1 / 16.0
+	const LEG_R := 5.34 / 16.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -313,24 +334,239 @@ class LockBadge extends Control:
 			return
 		var px := clampf(p.size.x * OwnershipUi.LOCK_K, OwnershipUi.LOCK_MIN, OwnershipUi.LOCK_MAX)
 		size = Vector2(px, px)
-		position = Vector2(p.size.x * OwnershipUi.LOCK_AT.x, p.size.y * OwnershipUi.LOCK_AT.y) - size / 2.0
+		position = Vector2(p.size.x * OwnershipUi.LOCK_AT.x, p.size.y * OwnershipUi.LOCK_AT.y) - size / 2.0 - Vector2(0, rise)
 		pivot_offset = size / 2.0
 		# The card's dimming tint reaches its children: the badge undoes it, so the seal reads at full strength.
 		var pm := p.modulate
-		modulate = Color(1.0 / maxf(pm.r, 0.05), 1.0 / maxf(pm.g, 0.05), 1.0 / maxf(pm.b, 0.05), 1.0)
+		modulate = Color(1.0 / maxf(pm.r, 0.05), 1.0 / maxf(pm.g, 0.05), 1.0 / maxf(pm.b, 0.05), alpha)
 		queue_redraw()
 
 	func _draw() -> void:
 		var c := size / 2.0
 		var r := size.x / 2.0
+		if glint > 0.0:   # the unlock's gold glint: a warm bloom behind the seal (the spin's soft radial glow)
+			var g := r * 4.2
+			draw_texture_rect(CardSpinFx.radial(Gilt.GOLD), Rect2(c - Vector2(g, g) / 2.0, Vector2(g, g)), false,
+				Color(1, 1, 1, 0.9 * glint))
 		GiltDraw.shadow(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55), r * 0.6, r * 0.12, r)
 		draw_circle(c, r, Color(0.051, 0.039, 0.035, 0.92))
-		draw_arc(c, r - 1.0, 0.0, TAU, 48, Color(Gilt.GOLD, 0.9), 1.5, true)
-		draw_arc(c, r - 4.0, 0.0, TAU, 48, Color(Gilt.GOLD, 0.25), 1.0, true)
+		draw_arc(c, r - 1.0, 0.0, TAU, 48, Color(Gilt.GOLD, 0.9).lerp(Gilt.GOLD_L, glint), 1.5 + 1.0 * glint, true)
+		draw_arc(c, r - 4.0, 0.0, TAU, 48, Color(Gilt.GOLD, 0.25 + 0.4 * glint), 1.0, true)
 		var ic := Gilt.icon("lock")
-		if ic != null:
-			var s := r * 0.95
-			draw_texture_rect(ic, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Gilt.GOLD_L)
+		if ic == null:
+			return
+		var s := r * 0.95
+		var at := c - Vector2(s, s) / 2.0
+		var col: Color = Gilt.GOLD_L.lerp(Gilt.IVORY, glint * 0.6)
+		if open_k <= 0.0:
+			draw_texture_rect(ic, Rect2(at, Vector2(s, s)), false, col)
+			return
+		# Open: the icon drawn in two pieces, the body where it was and the shackle lifted and swung up about its left
+		# leg (the hinge), a gold stub keeping that leg seated in the body.
+		var ts := ic.get_size()
+		draw_texture_rect_region(ic, Rect2(at + Vector2(0, s * CUT), Vector2(s, s * (1.0 - CUT))),
+			Rect2(0, ts.y * CUT, ts.x, ts.y * (1.0 - CUT)), col)
+		var lift := s * 0.13 * open_k
+		var hinge := at + Vector2(s * (LEG_L + LEG_R) / 2.0, s * CUT)
+		draw_rect(Rect2(at.x + s * LEG_L, hinge.y - lift, s * (LEG_R - LEG_L), lift + 1.0), col)
+		var xf := Transform2D(-0.55 * open_k, hinge - Vector2(0, lift)) * Transform2D(0.0, -hinge)
+		draw_set_transform_matrix(xf)
+		draw_texture_rect_region(ic, Rect2(at, Vector2(s, s * CUT)), Rect2(0, 0, ts.x, ts.y * CUT), col)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		if glint > 0.0:   # a star glint catching the seal's rim as the shackle springs
+			CardSpinFx.sparkle(self, c + Vector2(r, -r) * 0.72, r * 0.75 * glint, glint, Gilt.GOLD_L)
+
+
+## A card's first copy unlocking (owner, 11 Dec 2026: "a more fancy unlock sound ... and a little unlock icon
+## animation"; OwnershipUi.set_locked with `animate`), laid over the card (`w`) for UNLOCK_TIME and then freed with the
+## lock badge. One clock (set_t) drives the whole piece, in the Gilt gold:
+## - the seal tenses (0..0.07 s), then the shackle springs open about its hinge with a bounce of the seal and a gold
+##   glint (open by UNLOCK_SNAP, as the clink strikes); the seal settles, floats up and fades (0.42..0.8 s);
+## - the card's dim lifts with a soft fade (0.12..0.55 s) and a light flash;
+## - a few gold glints burst out over the card from the lock (CardSpinFx.sparkle, the spin's glint) and twinkle out.
+## Reduce motion: the lock shows open, then it and the dim just fade over UNLOCK_FADE (no movement, no glints).
+## A hovered card (turned to its rules back, no dim or seal; owner, 11 Dec 2026, after 0.8.23): first a lead-in
+## (`lead`: UNLOCK_TURN, UNLOCK_LEAD if only part turned) turns it to its front as the dim and the seal fade back in,
+## then the unlock above runs (the clink with it), and if the pointer is still on the card it turns back to its rules
+## (its hover kept). Under Reduce motion the card turns at once and the seal and dim only fade in, then out.
+class UnlockFx extends Control:
+	## The glints: [angle (rad), reach (x the card's width), size (px at a 200 px card), delay (s)]. Fixed, so every
+	## unlock is the same tasteful burst.
+	const GLINTS := [[-1.75, 0.34, 16.0, 0.0], [-0.55, 0.40, 12.0, 0.03], [0.35, 0.33, 14.0, 0.06], [1.2, 0.42, 10.0, 0.02],
+		[2.05, 0.36, 15.0, 0.05], [2.85, 0.41, 11.0, 0.01], [-2.6, 0.30, 13.0, 0.07]]
+	const GLINT_FROM := 0.12
+	const GLINT_LIFE := 0.55
+	var card: Control
+	var badge: LockBadge
+	var dim_from := Color.WHITE
+	var rest := Color.WHITE
+	var still := false
+	## The clock (s on the UNLOCK_TIME scale; set_t).
+	var t := 0.0
+	## The hovered card's lead-in before the unlock proper (s; 0: the lock was showing), the card's turn and modulate
+	## when it began, and its dimmed tint.
+	var lead := 0.0
+	var turned := 0.0
+	var start_mod := Color.WHITE
+	var locked := Color.WHITE
+	var _clinked := false
+
+	## Starts the unlock of card `w` whose lock `p_badge` is lifting to modulate `p_rest`. Returns the piece.
+	static func start(w: Control, p_badge: LockBadge, p_rest: Color) -> UnlockFx:
+		var fx := UnlockFx.new()
+		fx.name = "UnlockFx"
+		fx.card = w
+		fx.badge = p_badge
+		fx.dim_from = w.modulate
+		fx.start_mod = w.modulate
+		fx.locked = OwnershipUi.lock_tints(w)[0]
+		fx.rest = p_rest
+		fx.still = UIStyle.reduce_motion
+		if w is CardWidget and (w as CardWidget).flip_t > 0.001:
+			# Hovered (turned to its rules): take the turn over from the hover's flip and bring the lock back first.
+			fx.turned = (w as CardWidget).flip_t
+			fx.lead = OwnershipUi.UNLOCK_TURN if fx.turned > 0.5 else OwnershipUi.UNLOCK_LEAD
+			fx.dim_from = fx.locked
+			fx.stop_turn()
+			if fx.still:
+				(w as CardWidget).flip_t = 0.0
+		w.add_child(fx)
+		fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var end := fx.lead + (OwnershipUi.UNLOCK_FADE if fx.still else OwnershipUi.UNLOCK_TIME)
+		var tw := fx.create_tween()
+		tw.tween_method(fx.set_t, 0.0, end, UIStyle.dur(end))
+		tw.tween_callback(fx.finish)
+		fx.set_t(0.0)
+		return fx
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## Stops the card's own hover turn (CardWidget's "flip_tw" tween), so the unlock drives flip_t.
+	func stop_turn() -> void:
+		if card == null or not is_instance_valid(card):
+			return
+		var ft = card.get_meta(&"flip_tw", null)
+		if ft is Tween and (ft as Tween).is_valid():
+			(ft as Tween).kill()
+
+	## How far `x` is through [a, b] (0..1, clamped).
+	static func phase(x: float, a: float, b: float) -> float:
+		return clampf((x - a) / (b - a), 0.0, 1.0)
+
+	## A spring's ease out with a little overshoot (Tween.TRANS_BACK, EASE_OUT) at `k` (0..1).
+	static func back_out(k: float) -> float:
+		var c := 1.70158
+		var u := k - 1.0
+		return 1.0 + (c + 1.0) * u * u * u + c * u * u
+
+	## Sets the clock to `p_t` seconds and poses the card, the seal and the glints for it.
+	func set_t(p_t: float) -> void:
+		t = p_t
+		if card == null or not is_instance_valid(card):
+			return
+		var b := badge if badge != null and is_instance_valid(badge) else null
+		if b != null:
+			b.visible = true   # a hovered card's flip had hidden it with the face
+		if t < lead:
+			_lead_in(b)
+			return
+		if lead > 0.0 and card is CardWidget:
+			stop_turn()   # the pointer left and came back meanwhile: the face stays up until the end
+			(card as CardWidget).flip_t = 0.0
+		if not _clinked:
+			_clinked = true
+			Sfx.play(OwnershipUi.UNLOCK_SFX)   # its strike lands on the shackle's snap (UNLOCK_SNAP)
+		var u := t - lead
+		if still:
+			var k := phase(u, 0.0, OwnershipUi.UNLOCK_FADE)
+			card.modulate = dim_from.lerp(rest, k)
+			if b != null:
+				b.open_k = 1.0
+				b.alpha = 1.0 - k
+				b.place()
+			queue_redraw()
+			return
+		card.modulate = dim_from.lerp(rest, smoothstep(0.12, 0.55, u))
+		if b != null:
+			var spring := phase(u, 0.07, OwnershipUi.UNLOCK_SNAP)
+			b.open_k = back_out(spring) if spring > 0.0 else 0.0
+			b.glint = phase(u, 0.08, 0.18) * (1.0 - phase(u, 0.2, 0.5))
+			# Tense, bounce up past full size, settle, then shrink a touch as it floats away.
+			var sc := 1.0 - 0.06 * phase(u, 0.0, 0.07)
+			sc += 0.22 * back_out(spring) * (1.0 - 0.55 * phase(u, 0.2, 0.4)) if spring > 0.0 else 0.0
+			sc -= 0.12 * phase(u, 0.42, 0.8)
+			b.scale = Vector2(sc, sc)
+			var away := phase(u, 0.42, 0.8)
+			b.rise = card.size.y * 0.08 * away * away
+			b.alpha = 1.0 - smoothstep(0.45, 0.8, u)
+			b.place()
+		if u >= 0.12 and card is CardWidget:
+			(card as CardWidget).fx_flash = 0.3 * (1.0 - phase(u, 0.14, 0.5)) * phase(u, 0.12, 0.14)
+		queue_redraw()
+
+	## The hovered card's lead-in at clock t (< lead): it turns to its front (at once under Reduce motion) and the dim
+	## and the shut seal fade back in as the face comes into view.
+	func _lead_in(b: LockBadge) -> void:
+		var k := phase(t, 0.0, lead)
+		var ft := 0.0
+		if not still and card is CardWidget:
+			var e := 0.5 - 0.5 * cos(k * PI)   # sine in-out, as the hover's own turn
+			ft = lerpf(turned, 0.0, e)
+			(card as CardWidget).flip_t = ft
+		var show := smoothstep(0.0, 1.0, k) * LockBadge.lock_k(ft)
+		card.modulate = start_mod.lerp(locked, show)
+		if b != null:
+			b.open_k = 0.0
+			b.glint = 0.0
+			b.rise = 0.0
+			b.visible = ft < 0.5
+			b.scale = Vector2.ONE if still else Vector2(absf(cos(ft * PI)), 1.0)   # printed on the face: turns with it
+			b.alpha = show
+			b.place()
+		queue_redraw()
+
+	## Ends the unlock: the card at rest, the seal and the piece gone; a hovered card the pointer is still on turns
+	## back to its rules (its hover kept).
+	func finish() -> void:
+		if card != null and is_instance_valid(card):
+			card.modulate = rest
+			if card is CardWidget:
+				var cw := card as CardWidget
+				cw.fx_flash = 0.0
+				if lead > 0.0 and cw.flip_on_hover and cw.pointer_inside():
+					if UIStyle.reduce_motion:
+						stop_turn()
+						cw.flip_t = 1.0
+					else:
+						UIStyle.restart_tween(cw, &"flip_tw").tween_property(cw, "flip_t", 1.0, UIStyle.dur(0.32)) \
+							.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if badge != null and is_instance_valid(badge):
+			badge.queue_free()
+		queue_free()
+
+	## The lock's centre on the card.
+	func origin() -> Vector2:
+		return Vector2(size.x * OwnershipUi.LOCK_AT.x, size.y * OwnershipUi.LOCK_AT.y)
+
+	func _draw() -> void:
+		if still or card == null or not is_instance_valid(card):
+			return
+		# The card's tint reaches this layer too: undo it so the gold stays bright while the dim lifts.
+		var pm := card.modulate
+		var undo := Color(1.0 / maxf(pm.r, 0.05), 1.0 / maxf(pm.g, 0.05), 1.0 / maxf(pm.b, 0.05), 1.0)
+		var o := origin()
+		var u := size.x / 200.0
+		for g in GLINTS:
+			var lt := (t - lead - GLINT_FROM - float(g[3])) / GLINT_LIFE
+			if lt <= 0.0 or lt >= 1.0:
+				continue
+			var out := 1.0 - pow(1.0 - lt, 3.0)
+			var pos := o + Vector2.from_angle(float(g[0])) * Vector2(1.0, 1.15) * size.x * float(g[1]) * (0.25 + 0.75 * out)
+			var pop := sin(lt * PI)   # grows in, twinkles out
+			var col := Color("f3c95a") * undo
+			col.a = 1.0
+			CardSpinFx.sparkle(self, pos, float(g[2]) * u * (0.4 + 0.8 * pop), pop, col)
 
 
 ## The gem price under a locked card in the collection grids (owner, 11 Dec 2026: "the gem price underneath a card

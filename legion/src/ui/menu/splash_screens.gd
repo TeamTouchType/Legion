@@ -184,6 +184,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# Owner, 11 Dec 2026 ("the key press sound only plays twice? it should play three times"): the splash's first key
+	# click was the game's first sound, which the sound pool drops while it is being created; create it (and load the
+	# click) now, a second and more before the first key presses.
+	Sfx.warm_up([CLICK_SFX])
 	page_started.emit(0)
 	advance(0.0)
 

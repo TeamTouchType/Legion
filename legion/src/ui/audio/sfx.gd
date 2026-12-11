@@ -83,6 +83,8 @@ const NAMES: PackedStringArray = [
 	"card_buy", "border_equip",
 	# A card reaching a new mastery tier (an achievement flourish; MasteryNotice, at the end of a game).
 	"mastery_tier",
+	# Owner (11 Dec 2026, group O): a card's first copy unlocking (a sparkle clink layered on card_buy as its lock opens).
+	"card_unlock",
 	# Owner (11 Dec 2026, group L): the Team Touch Type boot splash, one click per keycap pressed (SplashScreens).
 	"key_click",
 ]
@@ -106,6 +108,7 @@ const FALLBACKS := {"dropdown_select": "select", "draft_hover": "card_hover",
 	"room_burn": "destroy",
 	"coin_land": "coin_flip",
 	"card_buy": "reward_pick", "border_equip": "customise_select",
+	"card_unlock": "mastery_tier",
 	"key_click": "slider_tick"}
 ## Owner, 8 Dec 2026: a unit moving zone (Nimble) sounds for the player watching it: the zone-pick cue the mover hears
 ## when they choose the zone.
@@ -788,9 +791,13 @@ static func _stream_for(name: String) -> AudioStream:
 	return s
 
 
-## Creates the voice pool now so the first sounds of a screen are not dropped.
-static func warm_up() -> void:
+## Creates the voice pool now so the first sounds of a screen are not dropped, and loads the streams of `names`
+## (owner, 11 Dec 2026: the splash's first key click was the game's first sound, and the pool dropped it).
+static func warm_up(names: Array = []) -> void:
 	_free_voice()
+	for n in names:
+		if NAMES.has(String(n)):
+			_stream_for(String(n))
 
 
 ## Returns an idle voice from the pool (creating the pool on first use), or null if all busy.
