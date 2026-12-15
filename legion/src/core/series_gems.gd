@@ -2,7 +2,8 @@ class_name SeriesGems
 extends RefCounted
 ## The gems a series pays per game (owner, 9 Dec 2026, batch 4: "a multiplayer match should give you 100 for a win, and
 ## 40 for a loss ... each game in a series should add the 100 or 40 to your total, then at the end of the series award
-## them the total amount"). Amounts: GemBank.amount("mp_win") / ("mp_loss").
+## them the total amount"; owner, 14 Dec 2026: "Double all gem rewards", so 200 and 80). Amounts: GemBank.amount("mp_win")
+## / ("mp_loss").
 ##
 ## Which series pay (owner, 10 Dec 2026, batch b, #6 and #19): a series against the bot whose deck the bot picked
 ## itself (it matches the player's method: a draft for a draft, a deck of comparable strength for a deck; BotDrafter)
@@ -30,8 +31,8 @@ const BOT_PLAYER_SEAT := 0
 ## thing says so").
 const NO_GEMS_WARNING := "You will not earn gems or card progress from this duel"
 ## Fallback amounts when mode_config.json has no "gems" block.
-const WIN_FALLBACK := 100
-const LOSS_FALLBACK := 40
+const WIN_FALLBACK := 200
+const LOSS_FALLBACK := 80
 
 
 ## True when a series of `mode` (Series.cfg "mode") can pay gems (see pays_view for the whole rule).

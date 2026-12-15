@@ -191,7 +191,8 @@ func test_the_map_bar_icons_have_tooltips_and_the_menu_is_a_burger() -> void:
 	for c in bar.right_box.get_children():
 		tips[String(c.name)] = String((c as Control).tooltip_text)
 		assert_int((c as Control).mouse_filter).override_failure_message(c.name).is_not_equal(Control.MOUSE_FILTER_IGNORE)
-	assert_dict(tips).is_equal({"StatHP": "Health", "StatGold": "Gold", "DeckButton": "Deck", "MenuButton": "Menu"})
+	assert_dict(tips).is_equal({"StatHP": "Health", "StatGold": "Gold", "DeckButton": "Deck", "AppendixButton": "Appendix",
+		"MenuButton": "Menu"})
 	assert_str(s.menu_cog.icon_name).is_equal("menu")
 	var track := s.find_child("FloorTrack", true, false) as Control
 	assert_str(track.tooltip_text).is_not_empty()
@@ -239,7 +240,7 @@ func test_the_deck_icon_before_the_draft_opens_an_empty_deck_with_a_way_to_the_d
 	assert_object(modal).is_not_null()
 	assert_object(modal.find_child("EmptyState", true, false)).is_not_null()
 	assert_int(modal.find_children("*", "CardWidget", true, false).size()).is_equal(0)
-	var go := modal.find_children("*", "GiltButton", true, false).filter(func(b): return String((b as GiltButton).text) == "Draft")
+	var go := modal.find_children("*", "GiltButton", true, false).filter(func(b): return String((b as GiltButton).text) == "Draft cards")
 	assert_int(go.size()).is_equal(1)
 	(go[0] as GiltButton).pressed.emit()
 	assert_int(asked[0]).is_equal(1)

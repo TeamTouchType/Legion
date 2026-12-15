@@ -665,7 +665,11 @@ func swap_active() -> bool:
 ## is switched); the unreversed value is the raw sum, so a loss past zero is mirrored in full; the
 ## floor at 0 applies to the result. A unit that cannot gain ATK/DEF (no_gain) is never raised above
 ## that base by the mirror either.
-func stat_breakdown(uid: int) -> Dictionary:
+## `items` (an Array, or null; owner, 14 Dec 2026, #25): when given, each line of "parts" after the Base one is also
+## appended to it as a Dictionary, for the details pane to merge and explain: a change {"src", "id" (the source
+## card's id, -1 when unknown), "fx" (its effect: a trigger, an ability or an aura), "how" (MatchEngine.stat_mod_origin;
+## "aura" for an aura), "atk", "def", "span" (" (this turn)", " (permanent)" or "")}, any other line {"line": text}.
+func stat_breakdown(uid: int, items: Variant = null) -> Dictionary:
 	var inst: Dictionary = cards[uid]
 	var atk := base_atk(uid)
 	var def := base_def(uid)
@@ -677,23 +681,30 @@ func stat_breakdown(uid: int) -> Dictionary:
 	var later_atk := 0
 	var later_def := 0
 	var later_parts := []
+	var later_items := []
 	for m in inst["mods"]:
 		var ma: int = m["atk"]
 		var md: int = m["def"]
 		if no_gain:
 			ma = mini(ma, 0)
 			md = mini(md, 0)
-		var part := "%s %+d/%+d%s" % [m.get("src", "effect"), ma, md, " (this turn)" if m["until"] == "turn" else (" (permanent)" if m["until"] == "game" else "")]
+		var span := " (this turn)" if m["until"] == "turn" else (" (permanent)" if m["until"] == "game" else "")
+		var part := "%s %+d/%+d%s" % [m.get("src", "effect"), ma, md, span]
+		var item := {"src": String(m.get("src", "effect")), "id": int(m.get("id", -1)), "fx": String(m.get("fx", "")),
+			"how": String(m.get("how", "")), "atk": ma, "def": md, "span": span} if items != null else {}
 		if sw and not m.get("pre_swap", false):
 			later_atk += ma
 			later_def += md
 			if ma != 0 or md != 0:
 				later_parts.append(part)
+				later_items.append(item)
 			continue
 		atk += ma
 		def += md
 		if ma != 0 or md != 0:
 			parts.append(part)
+			if items != null:
+				items.append(item)
 	if sw:
 		var t := atk
 		atk = def
@@ -701,9 +712,13 @@ func stat_breakdown(uid: int) -> Dictionary:
 		ref_atk = base_def(uid)
 		ref_def = base_atk(uid)
 		parts.append("Freaky Funday: ATK/DEF switched")
+		if items != null:
+			items.append({"line": parts[-1]})
 	atk += later_atk
 	def += later_def
 	parts += later_parts
+	if items != null:
+		items.append_array(later_items)
 	if inst["zone"] == "unit":
 		for aura in CardScripts.auras_for(self, uid):
 			var aa: int = aura["atk"]
@@ -719,6 +734,9 @@ func stat_breakdown(uid: int) -> Dictionary:
 			def += ad
 			if aa != 0 or ad != 0:
 				parts.append("%s %+d/%+d" % [aura["src"], aa, ad])
+				if items != null:
+					items.append({"src": String(aura["src"]), "id": int(aura.get("id", -1)), "fx": String(aura.get("fx", "aura")),
+						"how": "aura", "atk": aa, "def": ad, "span": ""})
 		if reversal_active():
 			var da := atk - ref_atk
 			var dd := def - ref_def
@@ -729,6 +747,8 @@ func stat_breakdown(uid: int) -> Dictionary:
 					atk = mini(atk, ref_atk)
 					def = mini(def, ref_def)
 				parts.append("Sneaky Snunday: %+d/%+d reversed to %+d/%+d" % [da, dd, atk - ref_atk, def - ref_def])
+				if items != null:
+					items.append({"line": parts[-1]})
 	return {"atk": maxi(atk, 0), "def": maxi(def, 0), "parts": parts}
 
 

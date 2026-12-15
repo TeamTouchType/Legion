@@ -147,6 +147,7 @@ func _build() -> void:
 	z_index = UiLayers.PILE_BROWSER
 	z_as_relative = false
 	add_to_group(GameHoverController.MODAL_GROUP)   # FB-13: nothing behind it hovers
+	EnterKey.scope(self)   # owner, 14 Dec 2026 (#21): Enter presses a multi-choice's Confirm (nothing for a single pick)
 	var dim := ColorRect.new()
 	dim.name = "Scrim"
 	dim.color = Gilt.DIM_SCRIM
@@ -239,6 +240,7 @@ func _build() -> void:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		c.pressed.connect(func(): confirmed.emit())
 		v.add_child(c)
+		EnterKey.flag(c)
 		_confirm = c
 	resized.connect(_relayout)
 

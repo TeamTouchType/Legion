@@ -971,6 +971,7 @@ func view_deck_button() -> GiltButton:
 func _confirm_button(text: String, key: String, r: Dictionary) -> GiltButton:
 	var ok := GiltButton.new("", "primary")
 	ok.name = "RewardConfirm"
+	EnterKey.flag(ok, 1)   # owner, 14 Dec 2026 (#21): Enter takes the open reward (disabled until a card is chosen)
 	ok.font_size = 17
 	ok.height = 54.0
 	ok.pad_x = 56.0

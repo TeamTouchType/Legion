@@ -2,28 +2,34 @@ class_name CampaignIntroScreen
 extends Control
 ## The boss / elite intro (owner, 10 Dec 2026 b, #7): between the map and an elite or boss fight, the opponent's cutout
 ## rises out of the dark with a glow, says its line in a speech bubble at the bottom of the screen (typed in, a soft tick
-## per letter or two), holds HOLD seconds once the line is complete, then `finished` (Main fades to the battle). A small
-## Skip button (bottom right; Esc too) goes to the battle at once; a click, Enter or Space while the line is typing
-## shows it whole. What it shows comes from CampaignIntro.for_room.
+## per letter or two), then waits for the player (owner, 14 Dec 2026, #9: "should make you click to progress not auto
+## progress to the duel"): once the line is complete the small Skip button in the bottom right gives way to the Fight
+## button, and a click anywhere, Enter or Space (or Fight) sends `finished` (Main fades to the battle). Skip (and Esc,
+## at any time) goes to the battle at once; a click, Enter or Space while the line is typing shows it whole. What it
+## shows comes from CampaignIntro.for_room.
 ##
 ## Every animation is a function of the screen's own clock `t`, advanced by `advance(dt)` (from _process, or by a test
 ## or a screenshot driver with processing off), so the whole timeline is deterministic. Under reduce motion the cutout
-## and the bubble fade in quickly with no movement, the line shows whole, and the hold is HOLD plus the line's typing
-## time (the reading time the typewriter would have given).
+## and the bubble fade in quickly with no movement, the line shows whole, and the Fight button comes after the line's
+## typing time (the reading time the typewriter would have given; a click brings it at once).
 
-## The intro is over: the battle comes next (`skipped`: the Skip button or Esc).
+## The intro is over: the battle comes next (`skipped`: the Skip button or Esc; else the player went on from the
+## complete line).
 signal finished(skipped: bool)
 
 const STAGE := Vector2(1600, 1000)
 ## The timeline (seconds on the screen's clock): the cutout enters at ENTER_AT over ENTER_DUR, the bubble at BUBBLE_AT
-## over BUBBLE_DUR, the line types from TYPE_AT at CPS characters a second; HOLD seconds after it is complete, the end.
+## over BUBBLE_DUR, the line types from TYPE_AT at CPS characters a second; once it is complete the screen waits.
 const ENTER_AT := 0.25
 const ENTER_DUR := 0.85
 const BUBBLE_AT := 1.0
 const BUBBLE_DUR := 0.28
 const TYPE_AT := 1.3
 const CPS := 38.0
-const HOLD := 1.0
+## A click, Enter or Space this soon after the line completed does not go on yet (a double click that completed the line,
+## or one the player meant for the typing, never skips the line unread). The Fight button fades in over FIGHT_FADE.
+const GO_GUARD := 0.3
+const FIGHT_FADE := 0.25
 ## Reduce motion: the cutout and the bubble fade in over this, the line shows at REDUCED_TYPE_AT.
 const REDUCED_FADE := 0.15
 const REDUCED_TYPE_AT := 0.3
@@ -40,8 +46,10 @@ const ENTER_SCALE := 1.14
 const BUBBLE := Rect2(310, 772, 980, 168)
 const TAIL_X := 760.0
 const LINE_PX := 27
-## The Skip button's corner margin.
+## The Skip and Fight buttons' corner margin.
 const SKIP_MARGIN := 40.0
+## The Fight button's least width.
+const FIGHT_W := 200.0
 ## The colour of each kind: the aura, the rim glow, the badge.
 const KIND_COL := {"elite": Color("e0605a"), "boss": Color("f0703a")}
 const KIND_ICON := {"elite": "skull", "boss": "skull-crossbones"}
@@ -61,6 +69,8 @@ var halo: Halo
 var bubble: Bubble
 var line: Label
 var skip: GiltButton
+## The screen's main button once the line is complete (Enter presses it): to the battle.
+var fight: GiltButton
 var _ticks := 0
 var _entered := false
 var _bubbled := false
@@ -148,6 +158,16 @@ func _ready() -> void:
 	skip.set_meta(Sfx.BUTTON_META, "click_secondary")
 	skip.pressed.connect(skip_now)
 	stage.add_child(skip)
+	fight = GiltButton.new("Fight", "primary", "swords")
+	fight.name = "Fight"
+	fight.min_width = FIGHT_W
+	fight.set_meta(Sfx.FAMILY_META, "primary")
+	fight.pressed.connect(go_on)
+	fight.visible = false
+	stage.add_child(fight)
+	# The screen's main button for Enter (owner, 14 Dec 2026, #21: EnterKey); its own Enter handling comes first anyway.
+	EnterKey.scope(self)
+	EnterKey.flag(fight)
 	resized.connect(_fit)
 	_fit()
 	advance(0.0)
@@ -172,10 +192,11 @@ func _fit() -> void:
 	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 else 1.0
 	stage.scale = Vector2(k, k)
 	stage.position = ((size - STAGE * k) / 2.0).floor()
-	if skip != null:
-		var ss := skip.get_combined_minimum_size()
-		skip.size = ss
-		skip.position = STAGE - ss - Vector2(SKIP_MARGIN, SKIP_MARGIN)
+	for b in [skip, fight]:
+		if b != null:
+			var ss := (b as Control).get_combined_minimum_size()
+			b.size = ss
+			b.position = STAGE - ss - Vector2(SKIP_MARGIN, SKIP_MARGIN)
 
 
 func _process(delta: float) -> void:
@@ -198,12 +219,12 @@ static func typed_at(n: int, type_at: float = TYPE_AT) -> float:
 	return type_at + float(n) / CPS
 
 
-## When the intro of an `n`-letter line ends by itself: HOLD after the line is complete; under reduce motion HOLD plus
-## the time the line would have taken to type.
-static func end_at(n: int, reduced: bool = false) -> float:
+## When an `n`-letter line is complete and the screen starts to wait: under reduce motion the line shows whole at once
+## but the wait (the Fight button) comes after the time the line would have taken to type.
+static func wait_at(n: int, reduced: bool = false) -> float:
 	if reduced:
-		return REDUCED_TYPE_AT + float(n) / CPS + HOLD
-	return typed_at(n) + HOLD
+		return REDUCED_TYPE_AT + float(n) / CPS
+	return typed_at(n)
 
 
 ## Ease out (cubic) of `k` in 0..1.
@@ -212,8 +233,8 @@ static func _out(k: float) -> float:
 	return 1.0 - pow(1.0 - c, 3.0)
 
 
-## Moves the screen's clock on by `dt` seconds and shows that moment (sounds play as their moment passes). The end
-## sends `finished` once.
+## Moves the screen's clock on by `dt` seconds and shows that moment (sounds play as their moment passes). It never
+## ends the screen: the player does (go_on, skip_now).
 func advance(dt: float) -> void:
 	if done:
 		return
@@ -268,9 +289,13 @@ func advance(dt: float) -> void:
 			_tick_to(shown)
 		line.visible_characters = shown
 	if text_done_at < 0.0 and shown >= n and t >= type_at:
-		text_done_at = t if not _reduced else REDUCED_TYPE_AT + float(n) / CPS
-	if text_done_at >= 0.0 and t >= text_done_at + HOLD:
-		_finish(false)
+		text_done_at = minf(t, typed_at(n, type_at)) if not _reduced else wait_at(n, true)   # when its last letter showed
+	# The wait: Skip gives way to Fight (faded in).
+	var waiting := text_done_at >= 0.0 and t >= text_done_at
+	if fight != null:
+		fight.visible = waiting
+		fight.modulate.a = 1.0 if _reduced or not waiting else clampf((t - text_done_at) / FIGHT_FADE, 0.0, 1.0)
+		skip.visible = not waiting
 
 
 ## The tick of the letters typed up to `shown` (one every TICK_EVERY letters, spaces not counted).
@@ -284,9 +309,14 @@ func _tick_to(shown: int) -> void:
 			Sfx.play("slider_tick", TICK_DB, 0.12)
 
 
-## Shows the whole line now (a click, Enter or Space while it types); the hold starts from here.
+## Shows the whole line now (a click, Enter or Space while it types); the wait starts from here.
 func complete_line() -> void:
-	if done or line == null or text_done_at >= 0.0:
+	if done or line == null:
+		return
+	if text_done_at >= 0.0:
+		if t < text_done_at:
+			text_done_at = t   # reduce motion: its reading time cut short, the Fight button now
+			advance(0.0)
 		return
 	if t < TYPE_AT and not _reduced:
 		# Before the bubble is up: bring the figure and the bubble to rest first.
@@ -300,6 +330,23 @@ func skip_now() -> void:
 	_finish(true)
 
 
+## A click, Enter or Space (or Fight): completes the line while it types; once the screen waits (and GO_GUARD after the
+## line completed), on to the battle.
+func accept() -> void:
+	if done:
+		return
+	if phase() != "waiting":
+		complete_line()
+	elif t >= text_done_at + GO_GUARD:
+		go_on()
+
+
+## On to the battle from the complete line (Fight; a click, Enter or Space while the screen waits).
+func go_on() -> void:
+	if phase() == "waiting":
+		_finish(false)
+
+
 func _finish(skipped: bool) -> void:
 	if done:
 		return
@@ -308,12 +355,12 @@ func _finish(skipped: bool) -> void:
 	finished.emit(skipped)
 
 
-## The phase the screen is in: "enter", "bubble", "typing", "hold" or "done".
+## The phase the screen is in: "enter", "bubble", "typing", "waiting" (the line complete, for the player) or "done".
 func phase() -> String:
 	if done:
 		return "done"
 	if text_done_at >= 0.0:
-		return "hold"
+		return "waiting" if t >= text_done_at else "typing"
 	if t >= (REDUCED_TYPE_AT if _reduced else TYPE_AT):
 		return "typing"
 	if t >= (ENTER_AT + REDUCED_FADE if _reduced else BUBBLE_AT):
@@ -323,7 +370,7 @@ func phase() -> String:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		complete_line()
+		accept()
 		accept_event()
 
 
@@ -334,7 +381,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		skip_now()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
-		complete_line()
+		accept()
 		get_viewport().set_input_as_handled()
 
 

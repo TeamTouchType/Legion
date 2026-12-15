@@ -108,13 +108,16 @@ func test_the_buy_modal_asks_the_price_of_the_copy_being_bought() -> void:
 		await get_tree().process_frame
 
 
-func test_the_buy_modal_is_disabled_below_the_rising_price() -> void:
+## Below the rising price the price reads short; Buy stays enabled (owner, 14 Dec 2026, #13: its press offers the gem
+## shop, GemShortDialog).
+func test_the_buy_modal_reads_short_below_the_rising_price() -> void:
 	CollectionFx.own([UNIT], 1)
 	GemBank.set_total(149)
 	var host: Control = await _host(Control.new())
 	var d := BuyCardDialog.open_for(host, UNIT, func(): pass, "Collection", true)
-	assert_bool(d.buy_button.disabled).is_true()
-	assert_str(d.buy_button.tooltip_text).is_equal(CardCollection.buy_block_reason(UNIT))
+	assert_bool(d.buy_button.disabled).is_false()
+	assert_str(d.buy_button.tooltip_text).is_empty()
+	assert_bool(GemShortDialog.is_short(d.block_reason())).is_true()
 	assert_bool(d.price_tag.affordable()).is_false()
 	d.queue_free()
 	await get_tree().process_frame
@@ -158,10 +161,11 @@ func test_customise_buy_a_copy_asks_the_next_price_and_follows_each_purchase() -
 	assert_dict(s.buy()).is_not_empty()
 	assert_int(GemBank.total()).is_equal(800)
 	assert_int(s.buy_button.price).is_equal(250)
-	# Short of the next price: BUY A COPY is disabled with the reason.
+	# Short of the next price: BUY A COPY reads short (owner, 14 Dec 2026, #13: still clickable, it offers the gem shop).
 	GemBank.set_total(249)
 	s.refresh()
-	assert_bool(s.buy_button.disabled).is_true()
+	assert_bool(s.buy_button.short).is_true()
+	assert_bool(s.buy_button.disabled).is_false()
 
 
 func test_customise_a_spell_stays_at_its_base_price() -> void:
@@ -178,20 +182,26 @@ func test_customise_a_spell_stays_at_its_base_price() -> void:
 
 # ------------------------------------------------------------------------------------------------ buy missing
 
+## The deck builder's Buy missing (owner, 14 Dec 2026, #15: the only Buy missing; the Decks page shows INCOMPLETE and
+## the count only).
+func _builder_on(deck: String) -> DeckBuilder:
+	var db: DeckBuilder = await _host(DeckBuilder.new())
+	assert_bool(db.open_saved(deck)).is_true()
+	await get_tree().process_frame
+	return db
+
+
 ## A deck of three Units and two spells, none owned: Buy missing totals each copy at its own price and buying them
-## all charges exactly the total. The preview's rows list the cards with no buy of their own (owner, 11 Dec 2026:
-## "just have the buy missing option").
+## all charges exactly the total.
 func test_buy_missing_totals_the_rising_prices_and_charges_exactly_that() -> void:
 	DeckStore.save_deck("Old", [UNIT, UNIT, UNIT, SPELL, SPELL])
 	GemBank.set_total(1000)
-	var s: DeckListScreen = await _host(DeckListScreen.new())
-	var m := s.panel.missing
+	var db := await _builder_on("Old")
+	var m := db.missing_strip()
 	var want := 100 + 150 + 200 + 2 * 150
 	assert_int(m.total_price()).is_equal(want)
 	assert_int(m.price_tag.price).is_equal(want)
-	assert_object(m.list.get_node_or_null("Row%d" % UNIT)).is_not_null()
-	assert_int(m.list.find_children("*", "BaseButton", true, false).size()).is_equal(0)
-	assert_int(s.buy_missing()).is_equal(5)
+	assert_int(db.buy_missing()).is_equal(5)
 	assert_int(GemBank.total()).is_equal(1000 - want)
 	assert_int(CardCollection.owned_count(UNIT)).is_equal(3)
 
@@ -200,17 +210,23 @@ func test_the_total_follows_the_copies_already_owned() -> void:
 	CollectionFx.own([UNIT], 1)
 	DeckStore.save_deck("Old", [UNIT, UNIT, UNIT])
 	GemBank.set_total(1000)
-	var s: DeckListScreen = await _host(DeckListScreen.new())
-	assert_int(s.panel.missing.total_price()).is_equal(150 + 200)
-	assert_int(s.panel.missing.price_tag.price).is_equal(150 + 200)
+	var db := await _builder_on("Old")
+	assert_int(db.missing_strip().total_price()).is_equal(150 + 200)
+	assert_int(db.missing_strip().price_tag.price).is_equal(150 + 200)
 
 
+## Short of the total: the price reads short, and Buy missing buys nothing and offers the gem shop (owner, 14 Dec 2026,
+## #13; it bought what the gems covered before).
 func test_the_total_reads_short_when_the_gems_do_not_cover_every_copy() -> void:
 	DeckStore.save_deck("Old", [UNIT, UNIT])
 	GemBank.set_total(100 + 150 - 1)
-	var s: DeckListScreen = await _host(DeckListScreen.new())
-	assert_int(s.panel.missing.price_tag.price).is_equal(100 + 150)
-	assert_bool(s.panel.missing.price_tag.affordable()).is_false()
+	var db := await _builder_on("Old")
+	assert_int(db.missing_strip().price_tag.price).is_equal(100 + 150)
+	assert_bool(db.missing_strip().price_tag.affordable()).is_false()
+	assert_int(db.buy_missing()).is_equal(0)
+	assert_object(GemShortDialog.find(db)).is_not_null()
+	assert_int(CardCollection.owned_count(UNIT)).is_equal(0)
+	assert_int(GemBank.total()).is_equal(249)
 
 
 func test_the_builders_buy_missing_charges_its_total() -> void:

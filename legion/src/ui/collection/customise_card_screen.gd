@@ -816,9 +816,13 @@ func _frame_flash(b: String) -> void:
 
 
 ## Buys a Common copy (CardCollection.buy_copy): the gems are spent at once, the Common tile swells with a flash and its
-## count ticks up, the gem count counts down. Refused (deny) when buy_block_reason says no. Returns the copy ({}).
+## count ticks up, the gem count counts down. Refused (deny) when buy_block_reason says no; short of gems, with
+## GemShortDialog. Returns the copy ({}).
 func buy() -> Dictionary:
-	if CardCollection.buy_block_reason(card_id) != "":
+	var why := CardCollection.buy_block_reason(card_id)
+	if GemShortDialog.offer_if_short(why, self):   # owner, 14 Dec 2026, #13: offer the gem shop
+		return {}
+	if why != "":
 		Sfx.play("deny")
 		return {}
 	var before := GemBank.total()
@@ -837,7 +841,13 @@ func buy() -> Dictionary:
 ## SPIN: opens the spin screen (it spends and plays the spin; `finished` brings back the last copy won). Without the
 ## spin screen the spin is made here and shown like a purchase.
 func spin() -> void:
-	if CardCollection.spin_block_reason(card_id) != "" or spin_open():
+	if spin_open():
+		Sfx.play("deny")
+		return
+	var why := CardCollection.spin_block_reason(card_id)
+	if GemShortDialog.offer_if_short(why, self):   # owner, 14 Dec 2026, #13: offer the gem shop
+		return
+	if why != "":
 		Sfx.play("deny")
 		return
 	var before := GemBank.total()

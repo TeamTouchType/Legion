@@ -61,8 +61,11 @@ const CYCLE_NAMES := {"Water": "Elemental", "Light": "Special"}
 ## Keyboard / gamepad scroll step (px).
 const KEY_STEP := 60
 
-## The host screen this component works on.
+## The host screen this component works on (null on the campaign map).
 var gs: GameScreen
+## The control the veil and the plate are added to and centred in: the game screen, or the campaign map (owner, 14 Dec
+## 2026, #27: "The appendix button should be available on the campaign map as well").
+var host: Control
 ## The icon button in the top strip.
 var button: Button
 ## The plate (hidden until opened).
@@ -87,8 +90,9 @@ var types: Control
 var folds: Array[Fold] = []
 
 
-func _init(screen: GameScreen) -> void:
+func _init(screen: GameScreen, p_host: Control = null) -> void:
 	gs = screen
+	host = p_host if p_host != null else screen
 
 
 ## Builds the icon button (into the top strip `row`, just before `before`), the hidden veil and the hidden plate.
@@ -101,6 +105,12 @@ func build(row: HBoxContainer, before: Control) -> void:
 	button.pressed.connect(toggle)
 	row.add_child(button)
 	row.move_child(button, before.get_index())
+	build_plate()
+
+
+## Builds the hidden veil and the hidden plate on the host (a screen with a book button of its own, PageTool, calls
+## only this).
+func build_plate() -> void:
 	veil = ColorRect.new()
 	veil.name = "AppendixVeil"
 	veil.color = VEIL
@@ -109,13 +119,13 @@ func build(row: HBoxContainer, before: Control) -> void:
 	veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.gui_input.connect(_on_veil_input)
-	gs.add_child(veil)
+	host.add_child(veil)
 	panel = HousePanel.new("", "", Vector2(PAD_X, PAD_TOP), GAP, false)
 	panel.name = "AppendixPanel"
 	panel.visible = false
 	panel.z_index = UiLayers.GAME_MENU
 	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	gs.add_child(panel)
+	host.add_child(panel)
 	# O30: whatever hides the plate (close_popups hides it directly) takes the veil with it and lets the button go.
 	panel.visibility_changed.connect(func() -> void:
 		if not panel.visible:
@@ -317,7 +327,7 @@ func full_height() -> float:
 func layout(w: float) -> void:
 	if panel == null:
 		return
-	var h := gs.size.y
+	var h := host.size.y
 	var pw := minf(W, maxf(320.0, w - 2.0 * EDGE))
 	var ph := minf(full_height(), maxf(200.0, h - 2.0 * EDGE))
 	panel.size = Vector2(pw, ph)
@@ -330,7 +340,7 @@ func layout(w: float) -> void:
 func _refit() -> void:
 	if panel == null or not panel.visible:
 		return
-	var h := gs.size.y
+	var h := host.size.y
 	var ph := minf(full_height(), maxf(200.0, h - 2.0 * EDGE))
 	if absf(ph - panel.size.y) < 0.5:
 		return
@@ -355,16 +365,18 @@ func toggle() -> void:
 
 ## Opens the appendix (every other top-strip popover closes first) over its veil.
 func open_box() -> void:
-	gs.menu.close_popups()
+	if gs != null:
+		gs.menu.close_popups()
 	Sfx.play("select")
-	layout(gs.size.x)
+	layout(host.size.x)
 	veil.visible = true
 	panel.visible = true
 	GameChat.raise_for_input(veil)
 	GameChat.raise_for_input(panel)
 	panel.appear()
 	scroll.scroll_vertical = 0
-	gs.hover.clear()
+	if gs != null:
+		gs.hover.clear()
 	GameMenu.hold_lit(button, true)   # O30 (owner, 7 Dec 2026): the button stays lit while its popover is open
 
 
@@ -392,18 +404,29 @@ class PageTool extends GiltIconButton:
 	## Icon size: the cog's (SeriesPage.COG_PX).
 	const PX := 20.0
 	var _gs: GameScreen
+	var _own: GameAppendix
 
-	func _init(screen: GameScreen = null) -> void:
+	## The book of game screen `screen`'s appendix, or of appendix `own` (the campaign map's, owner 14 Dec 2026, #27).
+	func _init(screen: GameScreen = null, own: GameAppendix = null) -> void:
 		super("book-open", PX)
 		_gs = screen
+		_own = own
 		tooltip_text = "Appendix"
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pressed.connect(func():
-			if is_instance_valid(_gs) and _gs.appendix != null:
-				_gs.appendix.toggle())
+			var a := appendix()
+			if a != null:
+				a.toggle())
+
+	## The appendix this book opens (null when there is none).
+	func appendix() -> GameAppendix:
+		if _own != null:
+			return _own
+		return _gs.appendix if is_instance_valid(_gs) else null
 
 	func _process(_d: float) -> void:
-		var open := is_instance_valid(_gs) and _gs.appendix != null and _gs.appendix.is_open()
+		var a := appendix()
+		var open := a != null and a.is_open()
 		if held != open:
 			held = open
 

@@ -309,18 +309,23 @@ class PathStrip:
 	const BOSS := 44.0
 	const LINE_Y := 21.0
 	var kinds: Array = []
+	## The card each room showed on the map (RunHistory "arts": a card id, or -1 for a ? or rest room's own back); [] for
+	## a record from before them (owner, 14 Dec 2026, #30), whose rooms then have no hover card.
+	var arts: Array = []
 	var floors := 12
 	var lost := false
 
-	func _init(p_kinds: Array, p_floors: int, p_lost: bool) -> void:
+	func _init(p_kinds: Array, p_floors: int, p_lost: bool, p_arts: Array = []) -> void:
 		name = "PathTaken"
 		kinds = p_kinds
+		arts = p_arts if p_arts.size() == p_kinds.size() else []
 		floors = maxi(1, p_floors)
 		lost = p_lost
 		custom_minimum_size = Vector2(0, 70)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		resized.connect(_place)
+		ready.connect(_place)   # a size given before it joined the tree sends no resized
 
 	## The number of slots: every floor and the boss.
 	func slots() -> int:
@@ -334,6 +339,7 @@ class PathStrip:
 
 	func _place() -> void:
 		for c in get_children():
+			remove_child(c)   # out at once, so the new badges keep their names (Node0...) on a second layout
 			c.queue_free()
 		for i in kinds.size():
 			var k := String(kinds[i])
@@ -345,7 +351,12 @@ class PathStrip:
 				CampaignMapScreen.BOSS_ICON_K if boss else CampaignMapScreen.KIND_ICON_K)
 			b.name = "Node%d" % i
 			b.position = Vector2(roundf(slot_x(boss_slot(i)) - px / 2.0), roundf(LINE_Y - px / 2.0))
+			b.pivot_offset = b.size / 2.0
 			add_child(b)
+			if not arts.is_empty():
+				var tip := RoomTip.new(b, k, int(arts[i]))
+				tip.name = "Tip%d" % i
+				add_child(tip)
 		queue_redraw()
 
 	## The slot of path node `i` (the boss always takes the last slot).
@@ -388,6 +399,73 @@ class PathStrip:
 				continue
 			var x := slot_x(i)
 			draw_string(f, Vector2(x - 15.0, 62.0), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 30.0, 12, Gilt.DIM)
+
+
+## Owner, 14 Dec 2026 (#30): "when you hover over a room on the path taken section it should show a tooltip of the card
+## that was on the map for that room". A hover area over one room's badge: the badge swells a little while hovered, and
+## its tooltip is that room's map card: a fight's card face (the game's CardWidget, as the final deck's) or a ? or rest
+## room's own card back (CampaignMapScreen.BACK_ART). No tooltip when the room had neither.
+class RoomTip:
+	extends Control
+
+	## The tooltip card's size (the final deck's cards, half as large again).
+	const CARD := Vector2(180, 252)
+	const GROW := 1.14
+	var badge: Control
+	var kind := ""
+	var art := -1
+	var _tw: Tween
+
+	func _init(p_badge: Control, p_kind: String, p_art: int) -> void:
+		badge = p_badge
+		kind = p_kind
+		art = p_art
+		position = p_badge.position
+		size = p_badge.size
+		mouse_filter = Control.MOUSE_FILTER_STOP if has_card() else Control.MOUSE_FILTER_IGNORE
+		tooltip_text = " " if has_card() else ""   # any text: the tooltip itself is the card (_make_custom_tooltip)
+		mouse_entered.connect(_hover.bind(true))
+		mouse_exited.connect(_hover.bind(false))
+
+	## True when the room showed a card on the map: a fight's card, or a ? or rest room's back.
+	func has_card() -> bool:
+		return art > 0 or CampaignMapScreen.BACK_ART.has(kind)
+
+	func _hover(on: bool) -> void:
+		if on:
+			Sfx.hover_card()
+		if _tw != null:
+			_tw.kill()
+		var to := Vector2.ONE * (GROW if on else 1.0)
+		if UIStyle.reduce_motion or not is_inside_tree():
+			badge.scale = to
+			return
+		_tw = create_tween()
+		_tw.tween_property(badge, "scale", to, UIStyle.motion("hover" if on else "hover_out")).set_trans(Tween.TRANS_SINE) \
+			.set_ease(Tween.EASE_OUT)
+
+	func _make_custom_tooltip(_for_text: String) -> Object:
+		return card()
+
+	## The room's map card at CARD size (null when it had none).
+	func card() -> Control:
+		if art > 0:
+			var w := CardWidget.new().setup(GameRewardPanels.card_view(Series.card_summary(art), []), "hand")
+			w.name = "RoomCard"
+			GameUi.resize_card(w, CARD)
+			w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			return w
+		if CampaignMapScreen.BACK_ART.has(kind):
+			var t := TextureRect.new()
+			t.name = "RoomBack"
+			t.texture = load(String(CampaignMapScreen.BACK_ART[kind]))
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			t.custom_minimum_size = CARD
+			t.size = CARD
+			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			return t
+		return null
 
 
 ## One game of a duel series (design "Series Games"): GAME n and its result, both sides' HP left and the turns, your

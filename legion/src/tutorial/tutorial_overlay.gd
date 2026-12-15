@@ -32,6 +32,8 @@ const BANNER_HOLD := 1.5
 const BANNER_OUT := 0.45
 ## Seconds the lesson's progress segment takes to fill on the completion card.
 const FILL_TIME := 0.5
+## The post-game gem screen's line over the score for the tutorial reward (TutorialReward; leave_card).
+const REWARD_KICKER := "TUTORIAL COMPLETE"
 ## Frames between two refreshes of the arrow's avoid rects (the text around the target).
 const AVOID_EVERY := 6
 
@@ -54,6 +56,11 @@ var exit_btn: BaseButton
 
 ## The floating off-script hint (null while hidden).
 var hint_plate: PanelContainer
+## Gems the first tutorial completion paid as the completion card opened (TutorialReward, owner 14 Dec 2026, #14),
+## still to be shown: the post-game gem screen plays them in when the card is left (leave_card). 0: none.
+var reward_gems := 0
+## The gem screen showing them (null when none).
+var reward_screen: PostGameScreen
 ## The lesson banner shown when a lesson opens (null while hidden).
 var banner: Control
 
@@ -376,12 +383,32 @@ func _on_next() -> void:
 
 
 func _on_restart() -> void:
-	host.restart()   # F25: the button's own click
+	leave_card(func(): host.restart())   # F25: the button's own click
 
 
 func _on_exit() -> void:
 	Sfx.play("back")   # F22
-	gs.leave_to_menu.emit()
+	leave_card(func(): gs.leave_to_menu.emit())
+
+
+## Runs `go` (the completion card's way on: the next lesson, a replay, the menu), first showing the gems the first
+## completion of the tutorial paid (reward_gems) on the post-game gem screen ("banked": they fly into the count, each
+## landing with the gem tick), which then runs `go` as it closes. Without a reward `go` runs at once.
+func leave_card(go: Callable) -> void:
+	if reward_screen != null and is_instance_valid(reward_screen):
+		return   # the gems are still landing; the screen goes on by itself
+	if reward_gems <= 0:
+		go.call()
+		return
+	var n := reward_gems
+	reward_gems = 0
+	if complete_card != null and is_instance_valid(complete_card):
+		complete_card.visible = false   # the gem screen takes the window (the card sat over the post-game layer)
+	reward_screen = PostGameScreen.open(gs, {"won": true, "gems": n, "banked": true, "kicker": REWARD_KICKER,
+		"left": "", "score": "", "right": ""})
+	reward_screen.finished.connect(func():
+		reward_screen = null
+		go.call(), CONNECT_ONE_SHOT)
 
 
 ## Rect of the top of the sidebar (the game log panel) in screen coordinates.
@@ -722,6 +749,10 @@ func _show_complete() -> void:
 	cel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.add_child(cel)
 	dim.move_child(cel, 0)   # behind the card
+	# The tutorial's first completion pays its gems now (TutorialReward: the gems and the flag in one write), shown when
+	# the card is left (leave_card). The lesson is recorded first (its own handler runs after this one).
+	_record_done()
+	reward_gems += TutorialReward.grant()
 	var p := HousePanel.new("Tutorial complete" if last else "Lesson %d of %d" % [idx + 1, total], "Tutorial", Vector2(28, 24), 10)
 	p.arm = 18.0
 	p.custom_minimum_size = Vector2(COMPLETE_W, 0)
@@ -790,7 +821,7 @@ func _show_complete() -> void:
 		var nxt := TutorialLessons.get_lesson(idx + 1)
 		main_b = GiltButton.new("Next: %s" % String(nxt["title"]).get_slice("·", 1).strip_edges(), "primary")
 		main_b.pressed.connect(func():
-			host.load_lesson(idx + 1))
+			leave_card(func(): host.load_lesson(idx + 1)))
 	main_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	fv.add_child(main_b)
 	var row := HBoxContainer.new()

@@ -251,12 +251,12 @@ func test_gems_count_each_fight_won_by_its_kind() -> void:
 	var run := _run_on_map("GEMFIGHT")
 	_won(run, run.reachable()[0])
 	assert_int(run.gems).is_equal(GemBank.amount("combat"))
-	assert_int(GemBank.amount("combat")).is_equal(50)
+	assert_int(GemBank.amount("combat")).is_equal(100)   # owner, 14 Dec 2026: "Double all gem rewards" (was 50)
 	var elite := _first(run, "elite")
 	_won(run, elite)
-	assert_int(run.gems).is_equal(50 + 80)
+	assert_int(run.gems).is_equal(100 + 160)
 	_won(run, int(run.map["boss"]))
-	assert_int(run.gems).is_equal(50 + 80 + 250)
+	assert_int(run.gems).is_equal(100 + 160 + 500)
 	assert_str(run.state).is_equal("won")
 
 
@@ -265,14 +265,14 @@ func test_gems_count_rests_and_unknown_rooms_visited() -> void:
 	var q: int = run.reachable()[0]
 	run.enter(q)
 	run.finish_unknown()
-	assert_int(run.gems).is_equal(10)
+	assert_int(run.gems).is_equal(20)
 	var rest := _first(run, "rest")
 	run.current = rest
 	var s := Series.new()
 	s.setup(run.series_config("rest", rest))
 	s.submit(0, {"t": "reward_finish"})
 	run.finish_series(s)
-	assert_int(run.gems).is_equal(20)
+	assert_int(run.gems).is_equal(40)
 
 
 func test_a_lost_fight_adds_no_gems_but_keeps_those_earned() -> void:

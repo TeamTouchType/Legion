@@ -12,6 +12,9 @@ extends Control
 signal back_to_menu
 ## Leave without the main menu's own confirmation (the in-game menu already warned).
 signal leave_to_menu
+## The series result's Try again (owner, 14 Dec 2026, #18): back to the lobby the series came from (Main: the Versus Bot
+## page, or the online lobby with the same opponent when they are still there).
+signal try_again_requested
 ## A campaign room's rewards asked to view the run's map (owner, 9 Dec 2026, batch 4; Main shows it read-only).
 signal view_map_requested
 
@@ -320,6 +323,8 @@ func _on_status(text: String) -> void:
 ## queued, never cut short, and the board never runs ahead of them. A view of another game is shown at
 ## once, with whatever still waits shown first without its effects.
 func _on_view(v: Dictionary) -> void:
+	if String(v.get("stage", "")) == NetSession.LOBBY_STAGE and String(view.get("stage", "")) == Series.STAGE_OVER:
+		return   # #18: the host took the finished series back to its lobby (Try again); this screen keeps the result
 	history_tracker.see(v)
 	if FxPlayer.sequence_views and not mv.is_empty():
 		if int(v.get("game_no", -1)) != int(view.get("game_no", -1)):

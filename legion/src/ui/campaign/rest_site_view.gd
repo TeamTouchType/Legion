@@ -310,6 +310,7 @@ func _sites(fresh: bool) -> void:
 		order.append(opt)
 	finish = GiltButton.new("Finish", "primary")
 	finish.name = "FinishRest"
+	EnterKey.flag(finish)   # owner, 14 Dec 2026 (#21): Enter finishes the rest
 	finish.focus_mode = Control.FOCUS_ALL
 	finish.custom_minimum_size.x = FINISH_W
 	finish.pressed.connect(func(): panels.gs.send({"t": "reward_finish"}))

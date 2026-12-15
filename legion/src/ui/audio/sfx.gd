@@ -78,6 +78,8 @@ const NAMES: PackedStringArray = [
 	# Owner (11 Dec 2026, #3): the spin's ~1 s wind-up before the strip is let go (spin_start plays at the release).
 	"spin_windup",
 	"room_burn",
+	# Owner, 14 Dec 2026 (#29): the burning room's crackling fire, layered under the room_burn whoosh for the whole burn.
+	"room_burn_crackle",
 	"coin_land",
 	# The Customise Card screen (10 Dec 2026, evening): buying a copy (coins into a card), equipping a border.
 	"card_buy", "border_equip",
@@ -87,6 +89,8 @@ const NAMES: PackedStringArray = [
 	"card_unlock",
 	# Owner (11 Dec 2026, group L): the Team Touch Type boot splash, one click per keycap pressed (SplashScreens).
 	"key_click",
+	# Owner (14 Dec 2026, #23): an activated effect or a declared attack that does not resolve (a shutdown / fizzle).
+	"effect_fizzle",
 ]
 ## F22 / F25: UI sounds. One user action makes exactly one UI sound: within one frame only the request
 ## with the highest priority plays (a later, higher one stops the earlier voice, a lower or equal one is
@@ -106,10 +110,13 @@ const FALLBACKS := {"dropdown_select": "select", "draft_hover": "card_hover",
 	"reveal_foil": "reward_reveal", "reveal_gilded": "draft_reveal", "reveal_holo": "gem_purchase", "reveal_alt": "spirit_shimmer",
 	"spin_windup": "charge",
 	"room_burn": "destroy",
+	# Until its own take lands, the Burn status's flames (borrowing room_burn would only double the whoosh).
+	"room_burn_crackle": "status_burn",
 	"coin_land": "coin_flip",
 	"card_buy": "reward_pick", "border_equip": "customise_select",
 	"card_unlock": "mastery_tier",
-	"key_click": "slider_tick"}
+	"key_click": "slider_tick",
+	"effect_fizzle": "status_blocked"}
 ## Owner, 8 Dec 2026: a unit moving zone (Nimble) sounds for the player watching it: the zone-pick cue the mover hears
 ## when they choose the zone.
 const MOVE_SFX := "zone_pick"
@@ -228,13 +235,22 @@ static func play_from(name: String, volume_db: float, from_sec: float) -> void:
 	_start(name, volume_db, 0.0, true, from_sec)
 
 
+## Plays sound `name` at `volume_db` (no jitter, outside the rate limiter) and returns its voice, for a caller that
+## shapes it over time (the burning room's crackle fades with its animation, owner 14 Dec 2026, #29). Null when muted,
+## silent, unknown or every voice is busy. The voice goes back to the pool when it stops.
+static func play_voice(name: String, volume_db: float = 0.0) -> AudioStreamPlayer:
+	if name == "" or not NAMES.has(name):
+		return null
+	return _start(name, volume_db, 0.0, false)
+
+
 ## Plays sound `name` at exactly `pitch` (no jitter), outside the game-sound rate limiter: the caller paces it
 ## itself (the spin screen's manual tick plays once per card crossing the pointer, owner 10 Dec 2026). True when a
 ## voice started (false when muted, silent, unknown or every voice is busy).
-static func play_pitched(name: String, volume_db: float, pitch: float) -> bool:
+static func play_pitched(name: String, volume_db: float, pitch: float, from_sec: float = 0.0) -> bool:
 	if name == "" or not NAMES.has(name):
 		return false
-	var v := _start(name, volume_db, 0.0, false)
+	var v := _start(name, volume_db, 0.0, false, from_sec)
 	if v == null:
 		return false
 	v.pitch_scale = clampf(pitch, 0.25, 4.0)
@@ -377,6 +393,7 @@ static func install_button_sounds() -> void:
 		_wire_tree(tree.root)
 	install_focus_watch()
 	TooltipGuard.install()   # 7 Dec 2026 (O9): a tooltip never sits under the pointer and eats its click
+	EnterKey.install()   # owner, 14 Dec 2026 (#21): Enter presses the topmost modal's or screen's main button
 
 
 static func _wire_tree(n: Node) -> void:
@@ -515,7 +532,9 @@ static func for_fx(e: Dictionary, me: int) -> String:
 		"to_hand":
 			return "card_return"    # QA final: a card added to a Hand by an effect (identity redacted per seat)
 		"miss":
-			return "miss"           # QA final: a declared attack that does not resolve
+			return ""               # owner, 14 Dec 2026 (#23): the "fizzle" beside it carries the stopped attack's cue
+		"fizzle":
+			return "effect_fizzle"  # owner, 14 Dec 2026 (#23): a resolution was stopped (EffectEngine.fizzle_fx)
 		"stance":
 			return "stance_defense" if String(e.get("to", "")) == "def" else "stance_attack"   # L1
 		"move":

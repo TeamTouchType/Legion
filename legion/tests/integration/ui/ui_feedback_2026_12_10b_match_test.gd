@@ -164,10 +164,13 @@ func test_a_double_click_is_sent_as_double_pressed_only_where_it_is_listened_to(
 	assert_int(got["double"]).is_equal(1)
 
 
-## The hand widget of uid `uid` and a stand-in action list for it.
+## The first hand widget, worn as a Trap: owner, 14 Dec 2026 (#7), a double click on a Unit or a Spell in the Hand
+## plays its Summon Attack or Cast (enter_double_click_2026_12_14_test); b #25's one-action rule stays for the others.
 func _hand_card(gs: GameScreen) -> CardWidget:
 	var uid: int = gs.hand.order[0]
-	return gs.hand.items[uid]["widget"] as CardWidget
+	var w := gs.hand.items[uid]["widget"] as CardWidget
+	w.view["category"] = "trap"
+	return w
 
 
 func test_a_double_click_on_a_card_with_one_action_runs_it() -> void:

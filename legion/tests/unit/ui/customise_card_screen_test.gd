@@ -150,22 +150,36 @@ func test_buying_a_copy_spends_the_gems_and_updates_the_common_tile() -> void:
 	assert_int(s.buy_button.price).is_equal(price + 2 * step)
 
 
-func test_short_of_gems_spin_and_buy_are_disabled_with_the_reason() -> void:
+## Owner, 14 Dec 2026 (#13): short of gems, SPIN and BUY A COPY stay clickable with their prices in ember, and a click
+## offers the gem shop (GemShortDialog: "Not enough gems", Gem shop / Cancel) instead of a silent refusal.
+func test_short_of_gems_spin_and_buy_read_short_and_offer_the_gem_shop() -> void:
 	# Arrange: short of the 1 AP Unit's 100
 	GemBank.add(60)
 	var s := _screen(UNIT)
 	await await_idle_frame()
-	# Assert: both disabled, their tooltips say why; a buy from code changes nothing
-	assert_bool(s.buy_button.disabled).is_true()
-	assert_bool(s.spin_button.disabled).is_true()
-	assert_str(s.buy_button.tooltip_text).is_equal(CardCollection.buy_block_reason(UNIT))
-	assert_str(s.buy_button.tooltip_text).is_not_empty()
+	# Assert: both short (not disabled), no tooltip
+	for b in [s.buy_button, s.spin_button]:
+		assert_bool(b.disabled).is_false()
+		assert_bool(b.short).is_true()
+		assert_str(b.tooltip_text).is_empty()
+	# Act: BUY A COPY
 	assert_dict(s.buy()).is_empty()
+	# Assert: nothing spent, the gem shop offered
 	assert_int(GemBank.total()).is_equal(60)
 	assert_int(CardCollection.owned_count(UNIT)).is_equal(0)
-	# Gems arriving elsewhere enable BUY on the next frame
+	var d := GemShortDialog.find(s)
+	assert_object(d).is_not_null()
+	d.close(false)
+	await await_idle_frame()
+	# Act: SPIN
+	s.spin()
+	assert_object(s.spin_screen).is_null()
+	assert_object(GemShortDialog.find(s)).is_not_null()
+	assert_int(GemBank.total()).is_equal(60)
+	# Gems arriving elsewhere clear the short look on the next frame
 	GemBank.add(60)
 	await await_idle_frame()
+	assert_bool(s.buy_button.short).is_false()
 	assert_bool(s.buy_button.disabled).is_false()
 	assert_str(s.buy_button.tooltip_text).is_empty()
 
@@ -335,4 +349,4 @@ func test_spin_opens_the_spin_screen_and_its_copies_show_when_it_finishes() -> v
 	assert_bool(_tile(s, key).owned).is_true()
 	assert_str(s.preview_key).is_equal(key)
 	assert_str(s.copies_label.text).is_equal("1 copy owned")
-	assert_bool(s.spin_button.disabled).is_true()   # 200 gems left
+	assert_bool(s.spin_button.short).is_true()   # 200 gems left: short (owner, 14 Dec 2026, #13: still clickable)

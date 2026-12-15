@@ -6,15 +6,18 @@ extends RefCounted
 ## come later. No season. Change the placeholders here only. (Owner, 9 Dec 2026, batch 4: the menu bars'
 ## placeholder coin count became the player's real gem count, GemBank.)
 ##
-## Owner, 9 Dec 2026: the player picks their name and icon (MainMenu's profile dialog). The icon is the
-## Steam avatar (the default while Steam is up) or one of PORTRAITS (card art cropped to a face; the default
-## without Steam is AVATAR_CARD). An empty name is the default: the Steam persona, else "Player".
+## Owner, 9 Dec 2026: the player picks their name and icon (MainMenu's profile dialog). An empty name is the
+## default: the Steam persona, else "Player". Owner, 14 Dec 2026, #12 ("remove the default icons, just have the card
+## icons, put the steam icon first"): the icons offered are the Steam avatar (while Steam is up, and the default) and
+## the card icons mastery unlocked; the twelve default portraits are gone. A saved icon that is no longer offered (a
+## removed portrait, a Steam avatar without Steam) reads as the default at read time (icon_id): the Steam avatar, else
+## the first card icon, else the AVATAR_CARD art as a picture only (nothing to pick yet); the file is left as it is
+## until the player next saves.
 ## Saved in the [profile] section of the same settings file as Customisation (its TEST path in automated
 ## runs, so a test never renames the player). Presentation and seat names only: never telemetry.
 ##
 ## Owner, 10 Dec 2026 (evening; design/card-collection.md): card mastery tier 2 unlocks the card's art as a player
-## icon ("card:<id>", the same id as the portraits): card_icon_choices() lists the unlocked ones after the portraits
-## (CardCollection.icon_unlocked). The crop centres on each card's focal point (data/card_icons.json; default the
+## icon ("card:<id>"): card_icon_choices() lists the unlocked ones (CardCollection.icon_unlocked). The crop centres on each card's focal point (data/card_icons.json; default the
 ## centre of the upper third), carried to GiltAvatar as texture meta. The icon id travels to an online opponent with
 ## the seat's cosmetics (Customisation.local_cosmetics "icon"), so they see it on the lobby seat.
 
@@ -24,11 +27,10 @@ const RANK_SHORT := "Rank IV"
 ## Placeholder card-collection progress from before the collection (the Collection now counts the cards owned:
 ## CardListScreen.collected_count); kept for older callers.
 const COLLECTED := 148
-## Card used for the default avatar portrait without Steam (a warrior's face, cropped to the top of the art).
+## Card whose art is the avatar while there is nothing to pick (no Steam, no card icon yet): a warrior's face,
+## cropped to the top of the art. Shown only, never offered (owner, 14 Dec 2026, #12).
 const AVATAR_CARD := 20
-## The card portraits offered as icons, in picker order (faces near the top of their art).
-const PORTRAITS := [20, 16, 30, 13, 99, 68, 24, 38, 96, 224, 223, 97]
-## Icon id of the Steam avatar; a portrait's is "card:<id>".
+## Icon id of the Steam avatar; a card icon's is "card:<id>".
 const STEAM_ICON := "steam"
 ## The longest name kept (a lobby seat fits it; NetChat caps names at 24).
 const NAME_MAX := 20
@@ -97,30 +99,20 @@ static func clean_name(n: String) -> String:
 	return s.substr(0, NAME_MAX).strip_edges()
 
 
-## The icon ids offered, in picker order: the Steam avatar (while Steam is up), the portraits, then the card icons
-## mastery unlocked (card_icon_choices).
+## The icon ids offered, in picker order (owner, 14 Dec 2026, #12): the Steam avatar first (while Steam is up), then
+## the card icons mastery unlocked (card_icon_choices). Empty without Steam before any card icon unlocks.
 static func icon_choices() -> Array[String]:
-	var out: Array[String] = base_icon_choices()
+	var out: Array[String] = []
+	if SteamBridge.available():
+		out.append(STEAM_ICON)
 	out.append_array(card_icon_choices())
 	return out
 
 
-## The icons every player has: the Steam avatar (while Steam is up), then the portraits.
-static func base_icon_choices() -> Array[String]:
-	var out: Array[String] = []
-	if SteamBridge.available():
-		out.append(STEAM_ICON)
-	for id in PORTRAITS:
-		if CardArt.has_art(int(id)):
-			out.append(portrait_icon(int(id)))
-	return out
-
-
-## The card icons unlocked by mastery (tier 2), in catalogue order, the portraits' cards left out (they are offered
-## anyway): "card:<id>" each.
+## The card icons unlocked by mastery (tier 2), in catalogue order: "card:<id>" each.
 static func card_icon_choices() -> Array[String]:
 	var out: Array[String] = []
-	var ids := CardCollection.unlocked_icon_ids().filter(func(i): return not PORTRAITS.has(int(i)) and CardArt.has_art(int(i)))
+	var ids := CardCollection.unlocked_icon_ids().filter(func(i): return CardArt.has_art(int(i)))
 	for id in CardDB.sort_ids(ids):
 		out.append(portrait_icon(int(id)))
 	return out
@@ -158,18 +150,22 @@ static func icon_crop(card_id: int) -> Dictionary:
 const ICON_DATA := "res://data/card_icons.json"
 
 
-## The icon id of portrait card `card_id`.
+## The icon id of card `card_id`'s art ("card:<id>").
 static func portrait_icon(card_id: int) -> String:
 	return "card:%d" % card_id
 
 
-## The default icon: the Steam avatar while Steam is up, else the AVATAR_CARD portrait.
+## The default icon: the Steam avatar while Steam is up, else the first card icon, else the AVATAR_CARD art (shown,
+## not offered: nothing to pick yet).
 static func default_icon() -> String:
-	return STEAM_ICON if SteamBridge.available() else portrait_icon(AVATAR_CARD)
+	if SteamBridge.available():
+		return STEAM_ICON
+	var cards := card_icon_choices()
+	return cards[0] if not cards.is_empty() else portrait_icon(AVATAR_CARD)
 
 
-## The icon in use: the saved choice while it is still offered (a Steam avatar without Steam is not), else
-## the default.
+## The icon in use: the saved choice while it is still offered (a removed default portrait, a Steam avatar without
+## Steam or a card icon no longer unlocked is not), else the default. Read time only: the file is not rewritten.
 static func icon_id() -> String:
 	_load()
 	return _icon if _icon != "" and _icon in icon_choices() else default_icon()
@@ -212,12 +208,13 @@ static func seat_avatar(icon: String, steam_avatar: Variant) -> Texture2D:
 
 
 ## Saves the player's name (`n` cleaned; "" or the default name itself = the default) and icon `icon`
-## (an id of icon_choices(); an unknown id = the default).
+## (an id of icon_choices(); an unknown id or the Steam avatar = the default). A card icon is kept by its id even when
+## it is the default today, so an earlier card's icon unlocking later does not change the player's pick.
 static func save(n: String, icon: String) -> void:
 	_load()
 	var nm := clean_name(n)
 	_name = "" if nm == default_name() else nm
-	_icon = icon if icon in icon_choices() and icon != default_icon() else ""
+	_icon = icon if icon in icon_choices() and icon != STEAM_ICON else ""
 	var cf := ConfigFile.new()
 	cf.load(settings_path())   # keep the other sections ([customise], [ui], [progress] ...)
 	cf.set_value(SECTION, KEY_NAME, _name)

@@ -1,0 +1,23 @@
+{
+ "_comment": "Bot tuning (owner, 14 Dec 2026: 'we shouldn't be hardcoding anything'). Read by BotConfig (src/ai/bot_config.gd). Every value is a weight or budget for the bot's judgement, not a game rule.",
+ "forecast": {
+  "_comment": "BotBrain.evaluate's reading of BotForecast (its greedy battle line over this turn, the opponent's reply and its follow-up).",
+  "destroyed_unit_share": 0.25,
+  "_destroyed_unit_share": "Share of its worth a unit the forecast expects to be destroyed still counts for (the line is not a certainty, and the opponent must spend an attack on it). 0 = the old reading: a doomed unit is worth nothing, so a blocker summoned with spare AP looked no better than discarding the card."
+ },
+ "stance_guard": {
+  "_comment": "BotBrain.stance_guard: an Attack-stance unit that will not attack this turn goes to Defense when the expected loss to the opponent's next turn drops by more than `margin` (unit-worth points).",
+  "margin": 1.0,
+  "threat_pool_cap": 12,
+  "_threat_pool_cap": "Most distinct likely summons (by ATK and Type) weighed in the threat estimate (keeps the estimate cheap)."
+ },
+ "trades": {
+  "_comment": "Value trades: a plan that gives up more board material than it gets back that turn (sacrifice, tribute, own effect) is a 'losing trade'. It is taken only when its look-ahead value (the opponent's reply in possible worlds and the forecast of the bot's next turn) beats the best plan without one by `margin`.",
+  "slack": 1.0,
+  "_slack": "Material shortfall (unit-worth points) still counted as an even trade (rounding).",
+  "margin": 3.0,
+  "_margin": "How much better (look-ahead score) a losing trade must be than not trading: about the noise of the world test.",
+  "card_ap_value": 5.0,
+  "_card_ap_value": "Material worth of a Power placed, per AP of its cost (on top of BotBrain.W_POWER). Set Spells and Traps get no such credit: the look-ahead measures what they actually do against the opponent's likely reply."
+ }
+}

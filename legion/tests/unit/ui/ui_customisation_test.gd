@@ -135,7 +135,8 @@ func test_cog_menu_holds_settings_main_menu_and_quit_and_the_profile_the_rest() 
 	# Owner, 9 Dec 2026, batch 4: Customisation and Statistics moved from the cog to the profile chooser.
 	var labels := MainMenu.ROOT_ITEMS.map(func(e): return String(e[0]))
 	var sections := MainMenu.COG_ITEMS.map(func(e): return String(e[1]))
-	assert_array(labels).not_contains(["Options", "Settings", "Credits"])
+	assert_array(labels).not_contains(["Options", "Credits"])
+	assert_array(labels).contains(["Settings"])   # owner, 14 Dec 2026, #11: Settings in the list above Quit
 	assert_array(sections).contains_exactly(["settings", "main_menu", "quit"])   # group N: Credits from Settings
 	assert_array(ProfileMenu.ITEMS.map(func(e): return String(e[1]))).contains_exactly(["profile", "customisation", "history", "stats"])   # owner, 10 Dec 2026 (b) #13: History above Statistics
 

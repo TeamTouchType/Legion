@@ -194,6 +194,7 @@ static func open(parent: Control, p_card_id: int, rng: RandomNumberGenerator = n
 
 func _init() -> void:
 	name = "CardSpinScreen"
+	EnterKey.scope(self)   # owner, 14 Dec 2026 (#21): on the result Enter claims (Done), never spends on Spin again
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = UiLayers.POST_GAME
@@ -645,12 +646,14 @@ func _set_count(final: bool) -> void:
 		t.tween_property(count_label, "scale", Vector2.ONE, UIStyle.dur(0.25)).set_trans(Tween.TRANS_SINE)
 
 
-## SPIN AGAIN: enabled when the spin can be paid, else disabled with the reason and its price under it in red.
+## SPIN AGAIN: enabled when the spin can be paid; short of gems it stays enabled with its price under it in red (a click
+## offers the gem shop: GemShortDialog, owner 14 Dec 2026, #13); any other block disables it with the reason.
 func _refresh_buttons() -> void:
 	var why := CardCollection.spin_block_reason(card_id)
-	spin_again.disabled = why != ""
-	spin_again.tooltip_text = why
-	spin_again.mouse_default_cursor_shape = Control.CURSOR_ARROW if why != "" else Control.CURSOR_POINTING_HAND
+	var blocked := why != "" and not GemShortDialog.is_short(why)
+	spin_again.disabled = blocked
+	spin_again.tooltip_text = why if blocked else ""
+	spin_again.mouse_default_cursor_shape = Control.CURSOR_ARROW if blocked else Control.CURSOR_POINTING_HAND
 	var price := int(CardCollection.prices().get("spin", 800))
 	(spin_price.get_node("Amount") as Label).text = GemBank.text(price)
 	CardSpinFx.sync_price_tag(spin_price, GemBank.total() < price)
@@ -662,7 +665,11 @@ func _refresh_buttons() -> void:
 func _on_spin_again() -> void:
 	if phase != Phase.RESULT:
 		return
-	if CardCollection.spin_block_reason(card_id) != "":
+	var why := CardCollection.spin_block_reason(card_id)
+	if GemShortDialog.offer_if_short(why, self):
+		_refresh_buttons()
+		return
+	if why != "":
 		Sfx.play("deny")
 		_refresh_buttons()
 		return
@@ -774,8 +781,16 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 
 
+## True while "Not enough gems" (GemShortDialog) or the gem shop it opens shows over this screen: they take the keys.
+func covered() -> bool:
+	for c in get_children():
+		if (c is ConfirmDialog or c is GemShopScreen) and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
 func _input(e: InputEvent) -> void:
-	if not is_visible_in_tree() or phase == Phase.CLOSING:
+	if not is_visible_in_tree() or phase == Phase.CLOSING or covered():
 		return
 	var ke := e as InputEventKey
 	var esc := ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE
@@ -982,6 +997,7 @@ func _build_result() -> void:
 	buttons.size = Vector2(STAGE.x, 84)
 	done_button = GiltButton.new("Done", "secondary")
 	done_button.name = "Done"
+	EnterKey.flag(done_button)
 	done_button.focus_mode = Control.FOCUS_ALL
 	done_button.min_width = 150.0
 	done_button.pressed.connect(close)

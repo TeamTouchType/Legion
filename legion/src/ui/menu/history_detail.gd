@@ -6,7 +6,8 @@ extends Control
 ##                 the time played; on the right VICTORY / DEFEAT / ABANDONED and the line under it
 ##   five tiles    campaign: Floor reached, Final HP, Elites slain, Cards in deck, Gems earned
 ##                 duel:     Series score, Games won, Turns played, Cards in deck, Gems earned
-##   campaign      PATH TAKEN: the map's room badges of the road taken (HistoryParts.PathStrip)
+##   campaign      PATH TAKEN: the map's room badges of the road taken (HistoryParts.PathStrip), each showing the card
+##                 the map showed for it on hover (HistoryParts.RoomTip; owner, 14 Dec 2026, #30)
 ##   duel          GAMES: one card per game (HistoryParts.GameCard)
 ##   FINAL DECK    six of the deck's cards (the game's card faces) and "+N" for the rest (it opens the full deck)
 ##   the actions   Save deck (the run end's SaveDeckButton) and View full deck (the deck modal, DeckView)
@@ -79,7 +80,8 @@ func _init(r: Dictionary, saved_as: String = "") -> void:
 		tiles.append(tile)
 	if String(r["kind"]) == RunHistory.KIND_CAMPAIGN:
 		body.add_child(_section("Path taken"))
-		body.add_child(HistoryParts.PathStrip.new(r["path"], int(r["floors"]), String(r["result"]) == "defeat"))
+		body.add_child(HistoryParts.PathStrip.new(r["path"], int(r["floors"]), String(r["result"]) == "defeat",
+			r.get("arts", [])))
 	else:
 		body.add_child(_section("Games"))
 		body.add_child(_games(r["games"]))

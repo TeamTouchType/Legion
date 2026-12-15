@@ -148,10 +148,13 @@ func run() -> void:
 	await _move(Vector2(1590, 990))
 	var d := mm.open_profile()
 	await _shot("10_profile_dialog")
-	d.pick(PlayerProfile.portrait_icon(int(PlayerProfile.PORTRAITS[4])))
+	# Owner, 14 Dec 2026, #12: the picker lists the Steam avatar and the unlocked card icons only.
+	if d.choices.size() > 1:
+		d.pick(d.choices[1].icon_id)
 	d.name_field.text = "Ser Wyn"
 	d.name_field.text_changed.emit(d.name_field.text)
-	await _move(d.choice_for(PlayerProfile.portrait_icon(int(PlayerProfile.PORTRAITS[8]))).get_global_rect().get_center())
+	if not d.choices.is_empty():
+		await _move(d.choices[d.choices.size() - 1].get_global_rect().get_center())
 	await _shot("10b_profile_dialog_picked")
 	d.save()
 	await _move(Vector2(1590, 990))

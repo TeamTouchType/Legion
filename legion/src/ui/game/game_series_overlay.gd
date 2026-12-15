@@ -23,6 +23,14 @@ const DRAFT_HOVER_SCALE := 1.06
 ## Modal widths: who goes first, the series result, a spectator's wait.
 const FIRST_W := 620.0
 const OVER_W := 660.0
+## The series result's buttons (#18, owner 14 Dec 2026): each button's width and the gap between them (the campaign end
+## page's, CampaignEventScreen.BUTTON_W_PAIR and BUTTON_GAP).
+const OVER_BUTTON_W := CampaignEventScreen.BUTTON_W_PAIR
+const OVER_BUTTON_GAP := CampaignEventScreen.BUTTON_GAP
+## Extra room between the games list and the buttons (the column's 16 px gap plus this: the campaign page's 22-ish).
+const OVER_BUTTON_AIR := 6.0
+## The series modes whose result offers Try again (#18): back to the Versus Bot page or the online lobby (LAN is vaulted).
+const TRY_AGAIN_MODES := ["bot", "steam"]
 const SPECTATE_W := 560.0
 ## The next game's waiting plate: its width and its side padding (WaitPlate: 24 px each side).
 const WAIT_PLATE_W := 440.0
@@ -98,6 +106,7 @@ func build_pause() -> void:
 	pause_dim.visible = false
 	# Above the series screens; below the in-game menu so Menu still works while paused.
 	pause_dim.z_index = UiLayers.PAUSE
+	EnterKey.scope(pause_dim)   # owner, 14 Dec 2026 (#21): Enter claims the game once the host may
 	gs.add_child(pause_dim)
 	pause_panel = GiltPanel.new(Vector4(32, 28, 32, 28))
 	GiltPanel.modal_style(pause_panel)
@@ -221,6 +230,7 @@ func render_pause() -> void:
 		var wait: int = net["claim_in"]
 		var claim := GiltButton.new("Claim this game" if wait == 0 else "Claim in %d s" % wait, "primary")
 		claim.name = "ClaimGame"
+		EnterKey.flag(claim)
 		claim.disabled = wait > 0
 		claim.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		claim.custom_minimum_size.x = 300.0
@@ -1019,6 +1029,7 @@ func _render_first() -> void:
 	else:
 		var start := GiltButton.new("Ready up", "primary")
 		start.name = "ReadyUp"
+		EnterKey.flag(start)   # owner, 14 Dec 2026 (#21): Enter readies up (disabled until who goes first is chosen)
 		start.custom_minimum_size.x = maxf(start.custom_minimum_size.x, 280.0)
 		start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		start.disabled = chooser and not chosen
@@ -1113,21 +1124,64 @@ func _render_over() -> void:
 	box.add_child(list)
 	for h in view.get("history", []):
 		list.add_child(_history_row(h))
-	var foot := HBoxContainer.new()
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot.add_theme_constant_override("separation", 14)
-	box.add_child(foot)
+	var air := Control.new()
+	air.custom_minimum_size.y = OVER_BUTTON_AIR
+	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(air)
+	box.add_child(_over_buttons(view, spec))
+
+
+## The series result's buttons (owner, 14 Dec 2026, #18, "two buttons in one row that look the same, save deck and main
+## menu, then below that with a fancy button we should have try again (this matches post campaign modal)"): as the
+## campaign's end page (CampaignEventScreen), Main menu and Save deck side by side in the Gilt secondary at one width,
+## then Try again, the primary, alone under them. Save deck only where there is a deck to keep (a draft series, as
+## before: a Structure deck is already the player's); Try again only for a player of a series against the bot or online
+## (GameScreen.try_again_requested: back to that lobby). A spectator has Main menu alone.
+func _over_buttons(view: Dictionary, spec: bool) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.name = "ResultButtons"
+	col.add_theme_constant_override("separation", OVER_BUTTON_GAP)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.name = "ButtonRow"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", OVER_BUTTON_GAP)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(row)
+	var b := GiltButton.new("Main menu", "secondary")
+	b.name = "BackToMenu"
+	EnterKey.flag(b)   # owner, 14 Dec 2026 (#21): Enter presses Try again where offered (rank 1), else Main menu
+	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, OVER_BUTTON_W)
+	b.pressed.connect(func(): gs.back_to_menu.emit())
+	row.add_child(b)
 	# A draft series (owner, 9 Dec 2026, batch 4): the drafted deck can be kept as a custom deck.
 	if not spec and String(view.get("deck_mode", "")) == "draft" and not GameMenu.is_campaign(view) \
 			and not (view.get("deck", []) as Array).is_empty():
 		var save := SaveDeckButton.new((view["deck"] as Array).map(func(e): return int(e["id"])), "Draft deck")
-		save.custom_minimum_size.x = maxf(save.custom_minimum_size.x, 220.0)
-		foot.add_child(save)
-	var b := GiltButton.new("Main menu", "primary")
-	b.name = "BackToMenu"
-	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, 320.0)
-	b.pressed.connect(func(): gs.back_to_menu.emit())
-	foot.add_child(b)
+		save.custom_minimum_size.x = maxf(save.custom_minimum_size.x, OVER_BUTTON_W)
+		row.add_child(save)
+	if not spec and GameSeriesOverlay.can_try_again(view):
+		var again := GiltButton.new("Try again", "primary")
+		again.name = "TryAgain"
+		EnterKey.flag(again, 1)
+		again.custom_minimum_size.x = maxf(again.custom_minimum_size.x, OVER_BUTTON_W)
+		again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		again.set_meta(Sfx.BUTTON_META, "confirm")
+		again.pressed.connect(func(): gs.try_again_requested.emit())
+		col.add_child(again)
+	# One width for all of them (the primary's wider tracking would make Try again a little wider than the pair).
+	var btns := col.find_children("*", "GiltButton", true, false)
+	var w := OVER_BUTTON_W
+	for x in btns:
+		w = maxf(w, (x as Control).get_combined_minimum_size().x)
+	for x in btns:
+		(x as Control).custom_minimum_size.x = w
+	return col
+
+
+## True when the series result of `view` offers Try again (#18): a series against the bot or online, never the campaign.
+static func can_try_again(view: Dictionary) -> bool:
+	return String(view.get("mode", "")) in TRY_AGAIN_MODES and not GameMenu.is_campaign(view)
 
 
 ## Game history rows of the series result: side padding and height (px).

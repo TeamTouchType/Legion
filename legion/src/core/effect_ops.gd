@@ -34,6 +34,10 @@ func _op_choose(f: Dictionary, op: Dictionary) -> int:
 			# G09: shown over the card whose effect found nothing (MatchView.log_for redacts the uid).
 			log_entries[-1]["toast_src"] = f["src"]
 			log_entries[-1]["toast_at"] = fx_pos(f["src"])
+			# Owner, 14 Dec 2026 (#23): the effect fizzles (only when its card is public: the timing would give a
+			# hidden card away).
+			if is_public_card(f["src"]):
+				fizzle_fx(f["src"], "no_target", int(f["ctl"]))
 		return R.END if op.get("end_if_none", false) else R.CONT
 	if op.get("random", false):
 		f["vars"][op["as"]] = [cands[rng.randi_range(0, cands.size() - 1)]]
@@ -267,6 +271,19 @@ func _op_mark(f: Dictionary, op: Dictionary) -> int:
 ## L15: the modifier is stored as printed even while Sneaky Snunday is active. Snunday mirrors the
 ## unit's whole difference from base when its stats are read (GameCore.stat_breakdown), so the gain
 ## reads reversed this turn and as printed afterwards.
+## Owner, 14 Dec 2026 (#25): where an ATK / DEF change of frame `f` comes from, kept on the change ("mods") so the
+## details pane can merge the same effect's changes ("Krakeshin ×2 +12/+0") and show that effect's text on hover:
+## "id" the source card's id, "fx" the effect (the frame's label: one per trigger or ability of the card) and "how"
+## what set it off ("ability", the trigger's event name such as "summoned" or "moved", or "" for a played card).
+func stat_mod_origin(f: Dictionary) -> Dictionary:
+	var src: int = int(f["src"])
+	if not cards.has(src):
+		return {}
+	var ev: Dictionary = f.get("event", {})
+	var how := "ability" if f.get("is_ability", false) else String(ev.get("name", ""))
+	return {"id": int(d(src)["id"]), "fx": String(f.get("label", "")), "how": how}
+
+
 func _op_stat(f: Dictionary, op: Dictionary) -> int:
 	var a := eval_num(f, op.get("atk", 0))
 	var df := eval_num(f, op.get("def", 0))
@@ -284,7 +301,10 @@ func _op_stat(f: Dictionary, op: Dictionary) -> int:
 			ud = mini(ud, 0)
 		# `until`: "turn" (until the end of this turn), "field" (no stated duration: while it is on the Field, the
 		# default) or "game" ("permanently": for the rest of this Duel, GameCore._reset_field_state keeps it).
-		cards[u]["mods"].append({"atk": ua, "def": ud, "until": op.get("until", "field"), "src": name_of(f["src"]) if f["src"] != -1 else "effect"})
+		var mod := {"atk": ua, "def": ud, "until": op.get("until", "field"), "src": name_of(f["src"]) if f["src"] != -1 else "effect"}
+		if f["src"] != -1:
+			mod.merge(stat_mod_origin(f))   # owner, 14 Dec 2026: the details pane groups and explains the change by its effect
+		cards[u]["mods"].append(mod)
 		var rev := reversal_active()
 		var span := " until end of turn" if op.get("until", "") == "turn" else (" permanently" if op.get("until", "") == "game" else "")
 		add_log("%s %+d ATK / %+d DEF%s%s (now %d/%d)." % [name_of(u), ua, ud, span,
@@ -420,19 +440,27 @@ func _op_destroy(f: Dictionary, op: Dictionary) -> int:
 		var saved := targets.filter(func(u): return int(guards.get(u, -1)) != -1)
 		targets = saved + targets.filter(func(u): return not (u in saved))
 	var shield: Array = f["vars"].get("_dome_shield", [])
+	# Owner, 14 Dec 2026 (#23): a chosen card that left the Field before this destruction resolved fizzles (one cue).
+	if not targets.is_empty() and targets.all(func(u): return not on_field(u)) and String(op["target"]).begins_with("$"):
+		fizzle_fx(-1, "gone", int(f["ctl"]))
 	for u in targets:
 		if on_field(u):
 			if cards[u]["zone"] in ["backrow", "power"] and int(cards[u]["ctl"]) in shield:
 				var lab := public_label(u)
 				add_log("%s is not destroyed (Mithral Dome)." % (lab.substr(0, 1).to_upper() + lab.substr(1)))
+				fizzle_fx(u, "dome")      # owner, 14 Dec 2026 (#23)
 				continue
+			var fizzles := fizzle_n
 			var done := destroy(u, "effect", f["src"], f["ctl"], {}, int(guards.get(u, -1)))
 			# "Destroy this Unit, ...": if the cost was prevented, nothing else happens. `keep_going`: the
 			# destruction comes last ("..., then Destroy this Unit", Seppuku), so the rest still runs.
 			if not done and op["target"] == "self" and not op.get("keep_going", false):
 				add_log("%s was not destroyed, so its effect ends." % name_of(u))
+				if fizzle_n == fizzles:
+					fizzle_fx(u, "protected")   # #23: the effect fizzles (once: destroy() may have shown it already)
 				return R.END
 	return R.CONT
+
 
 
 ## Mithral Dome (192, 2026-11-18, a Trap): "If an Effect is activated that Destroys a Spell/Trap/Power: Destroy

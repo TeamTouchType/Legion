@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The boss / elite intro through the real Main scene (owner, 10 Dec 2026 b, #7): entering an elite (or the boss) from
-## the map shows CampaignIntroScreen first, then (by itself, or at once on Skip) the fight; a plain fight goes straight
-## to its battle.
+## the map shows CampaignIntroScreen first, then (once the player clicks on from the complete line, or at once on Skip)
+## the fight; a plain fight goes straight to its battle.
 
 var main: Node
 
@@ -57,8 +57,15 @@ func test_entering_an_elite_shows_its_intro_then_the_fight() -> void:
 	var page: CampaignIntroScreen = main.menu
 	assert_str(String(page.info["name"])).is_equal(run.enemy_name(id))
 	assert_object(main.local_host).is_null()
-	# By itself (its clock run on), the fight starts.
-	page.advance(CampaignIntroScreen.end_at(page.line.get_total_character_count()) + 0.1)
+	# Owner, 14 Dec 2026 (#9): its clock run on, it waits for the player (no fight by itself)...
+	page.set_process(false)
+	page.advance(CampaignIntroScreen.wait_at(page.line.get_total_character_count()) + 5.0)
+	await await_millis(300)
+	assert_object(main.menu).is_same(page)
+	assert_object(main.local_host).is_null()
+	assert_str(page.phase()).is_equal("waiting")
+	# ...and a click goes on to the fight.
+	page.accept()
 	assert_bool(await _wait_until(func(): return main.screen != null and main.local_host != null, 6.0)).is_true()
 	assert_str(main.local_host.series.stage).is_equal(Series.STAGE_GAME)
 	assert_str(String(main.local_host.series.campaign["room_kind"])).is_equal("elite")

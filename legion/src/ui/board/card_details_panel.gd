@@ -407,27 +407,20 @@ func _gilt_stats(c: Dictionary) -> void:
 	_gilt_modifiers(c)
 
 
-## The Gilt list of card view `c`'s changes under its stat / Cost boxes (change_parts: ATK / DEF, then cost),
-## a diamond and a muted line each; nothing when nothing changed it (F03-22).
+## The Gilt list of card view `c`'s changes under its stat / Cost boxes (ChangeSources.entries: ATK / DEF, then cost,
+## the same effect's applications merged as "Krakeshin ×2 +12/+0"), a diamond and a muted line each, hovering a line
+## shows its source's effect text (owner, 14 Dec 2026, #25); nothing when nothing changed it (F03-22).
 func _gilt_modifiers(c: Dictionary) -> void:
-	var parts := change_parts(c)
-	if parts.is_empty():
+	var ents := ChangeSources.entries(c)
+	if ents.is_empty():
 		return
 	var box := VBoxContainer.new()
 	box.name = "Modifiers"
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
-	for p in parts:
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 6)
-		var d := GiltDiamond.new(6.0)
-		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		r.add_child(d)
-		var l := Gilt.body(String(p), 13, Gilt.MUTED, true)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.custom_minimum_size.x = 40.0
-		r.add_child(l)
-		box.add_child(r)
+	for e in ents:
+		box.add_child(ChangeSources.Row.new(e, 13, Gilt.MUTED))
 
 
 ## The Cost box of card view `c` (owner D6 / D7, 7 Dec 2026), or {} when the card has none (Fusion: its gem
@@ -851,18 +844,15 @@ func _build_stats(c: Dictionary) -> void:
 	_build_modifiers(c)
 
 
-## The "Modifiers" list of card view `c` (change_parts); none when nothing changed it (F03-22).
+## The "Modifiers" list of card view `c` (change_parts, merged by source and effect); none when nothing changed it
+## (F03-22). Hovering a line shows its source's effect text, as in the Gilt pane (owner, 14 Dec 2026, #25).
 func _build_modifiers(c: Dictionary) -> void:
-	var parts := change_parts(c)
-	if parts.is_empty():   # F03-22: only real changes; no section when there are none
+	var ents := ChangeSources.entries(c)
+	if ents.is_empty():   # F03-22: only real changes; no section when there are none
 		return
 	add_child(_lbl("Modifiers", SMALL, UIStyle.GOLD, true))
-	for p in parts:
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 6)
-		r.add_child(Mark.new("dot", UIStyle.MUTED, 10))
-		r.add_child(_lbl(String(p), NOTE, UIStyle.MUTED))
-		add_child(r)
+	for e in ents:
+		add_child(ChangeSources.Row.new(e, _fs(NOTE), UIStyle.MUTED))
 
 
 ## The stat_parts lines that are real changes (buffs, debuffs, effects): the leading
@@ -878,9 +868,10 @@ static func modifier_parts(c: Dictionary) -> Array:
 
 
 ## Every change to card view `c` the details list (owner, 11 Dec 2026: the cost's sources as well as ATK / DEF's):
-## modifier_parts, then the view's "cost_parts" (GameCore.cost_parts, e.g. "Magical Council -1 AP").
+## modifier_parts, then the view's "cost_parts" (GameCore.cost_parts, e.g. "Magical Council -1 AP"). Owner, 14 Dec
+## 2026 (#25): one line per source and effect, its applications merged ("Krakeshin ×2 +12/+0"; ChangeSources).
 static func change_parts(c: Dictionary) -> Array:
-	return modifier_parts(c) + Array(c.get("cost_parts", []))
+	return ChangeSources.lines(c)
 
 
 ## #45: the stat tiles' edges echo the card badges (ATK red, DEF blue) at STAT_EDGE_A.

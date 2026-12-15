@@ -11,9 +11,15 @@ signal leave_requested
 ## The lobby session (Host Game screen, owner 6 Dec 2026) changed: a guest joined, left or readied, the
 ## host's settings changed, or the host closed it (NetSession.lobby_state()).
 signal lobby_changed
+## The series result's Try again was pressed (owner, 14 Dec 2026, #18): Main takes the player back to the lobby the
+## series came from (back_to_lobby for an online series).
+signal retry_requested
 ## A guest's lobby session received its first series view (the host started, or the host was never a
 ## lobby: a resumed series): time for the game screen (attach_net_screen).
 signal lobby_series_started
+
+## Meta key marking a NetSession whose lobby signals are already forwarded (_watch_lobby).
+const LOBBY_WATCHED := &"lobby_watched"
 
 ## Host of the local play session.
 var local_host: LocalHost
@@ -214,10 +220,39 @@ func attach_net_screen() -> void:
 
 func _watch_lobby() -> void:
 	var n := net
+	if n.has_meta(LOBBY_WATCHED):
+		return   # once per session (#18: Try again returns to the lobby on the same session)
+	n.set_meta(LOBBY_WATCHED, true)
 	n.lobby_changed.connect(func(): if n == net: lobby_changed.emit())
 	n.local_seat.view_changed.connect(func(v: Dictionary):
-		if n == net and not n.is_host and has_lobby() and String(v.get("stage", "")) != NetSession.LOBBY_STAGE:
+		# A finished series' view is no start (#18: a guest waiting after Try again, while the host still shows the result).
+		if n == net and not n.is_host and has_lobby() \
+				and not (String(v.get("stage", "")) in [NetSession.LOBBY_STAGE, Series.STAGE_OVER]):
 			lobby_series_started.emit())
+
+
+## Try again after an online series (owner, 14 Dec 2026, #18: "puts you back into the lobby ... this should apply to
+## multiplayer"): the game screen goes and the network session stays, as a lobby again (has_lobby). The host reopens its
+## lobby on the same connection (NetSession.reopen_lobby: the opponent keeps the seat when still there, else it is open);
+## the guest waits for that lobby (NetSession.await_lobby; it arrives when the host presses Try again too, and a host who
+## leaves instead ends the wait as a closed lobby). Returns "host", "guest", or "" when there is no lobby to go back to
+## (no online session, a spectator, the host gone): Main then opens a new lobby (or the menu).
+func back_to_lobby() -> String:
+	if net == null or not is_instance_valid(net) or net.is_spectator or not net.series_over():
+		return ""
+	var role := ""
+	if net.is_host:
+		if net.reopen_lobby():
+			role = "host"
+	elif net.await_lobby():
+		role = "guest"
+	if role == "":
+		return ""
+	if screen != null and is_instance_valid(screen):
+		screen.queue_free()
+	screen = null
+	_watch_lobby()
+	return role
 
 
 func _new_net() -> void:
@@ -238,3 +273,4 @@ func _new_screen() -> void:
 	_root.add_child(screen)
 	screen.back_to_menu.connect(menu_requested.emit)
 	screen.leave_to_menu.connect(leave_requested.emit)
+	screen.try_again_requested.connect(retry_requested.emit)

@@ -13,7 +13,8 @@ extends RefCounted
 ##   price(id) / can_afford(id) read CardCollection.buy_price, and every price widget takes its card's id.
 ## - buy(id, host, target): the purchase through CardCollection.buy_copy with its feedback: gems fly from the top
 ##   bar's count to the card, the count rolls down (GiltTopBar.GemCount), the lock badge pops off and the card flashes.
-##   Not enough gems: the deny sound and a shake. (The Missing strip's per-card buy chips went on 11 Dec 2026.)
+##   Not enough gems: the deny sound and GemShortDialog (owner, 14 Dec 2026, #13). (The Missing strip's per-card buy
+##   chips went on 11 Dec 2026.)
 ## - variant_name(key) / variant_view(view, key): a variant's label and a card view wearing it (CardCollection's
 ##   view keys "finish" / "alt_art" / "alt_rarity" / "border", drawn by the card renderer); FinishChip: a variant as a small badge.
 
@@ -157,15 +158,16 @@ static func shows_locked(w: CardWidget) -> bool:
 
 ## Buys a copy of card `id` for the player (CardCollection.buy_copy) with its feedback on `host` (a screen):
 ## the purchase sound, gems flying from the top bar's count to `target` (the card's widget; none: no flight) and the
-## card's lock lifting. Not enough gems (or any other block): the deny sound and a shake of `chip` (and of the gem
-## count when the gems are short). Returns the new copy ({} when nothing was bought).
+## card's lock lifting. Not enough gems: the deny sound and GemShortDialog over `host` (owner, 14 Dec 2026, #13: "would
+## you like to purchase more gems?"); any other block: the deny sound and a shake of `chip`. Returns the new copy ({}
+## when nothing was bought).
 static func buy(id: int, host: Control, target: Control = null, chip: Control = null) -> Dictionary:
 	var why := CardCollection.buy_block_reason(id)
+	if GemShortDialog.offer_if_short(why, host):
+		return {}
 	if why != "":
 		Sfx.play("deny")
 		shake(chip)
-		if GemBank.total() < price(id):
-			shake(gem_counter(host))   # the purse is what is short
 		return {}
 	var before := GemBank.total()
 	var was_locked := is_locked(id)

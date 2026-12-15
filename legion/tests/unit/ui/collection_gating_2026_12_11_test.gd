@@ -240,13 +240,15 @@ func test_clicking_a_locked_card_unlocks_it_at_once() -> void:
 	s.customise.close()
 
 
-func test_a_click_short_of_gems_buys_nothing_and_shows_no_dialog() -> void:
+## Owner, 14 Dec 2026 (#13): short of gems, the click offers the gem shop (GemShortDialog) instead of a shake.
+func test_a_click_short_of_gems_buys_nothing_and_offers_the_gem_shop() -> void:
 	var id: int = _cards(1)[0]
 	GemBank.set_total(OwnershipUi.price(id) - 1)
 	var s: CardListScreen = await _host(CardListScreen.new())
 	var w := s.browser.cell_widget(id)
 	w.pressed.emit(w)
 	assert_object(_dialog(s)).is_null()
+	assert_object(GemShortDialog.find(s)).is_not_null()
 	assert_int(CardCollection.owned_count(id)).is_equal(0)
 	assert_int(GemBank.total()).is_equal(OwnershipUi.price(id) - 1)
 	assert_bool(OwnershipUi.shows_locked(w)).is_true()
@@ -273,16 +275,23 @@ func test_cancel_buys_nothing() -> void:
 	assert_bool(db.buy_dialog_open()).is_false()
 
 
-func test_short_of_gems_buy_is_disabled_with_the_reason() -> void:
+## Owner, 14 Dec 2026 (#13): short of gems, Buy stays enabled (the price reads ember) and its press offers the gem shop.
+func test_short_of_gems_buy_offers_the_gem_shop() -> void:
 	var id: int = _cards(1)[0]
 	CollectionFx.own([id], 1)
 	GemBank.set_total(OwnershipUi.price(id) - 1)
 	var db := await _builder_with_full_card(id)
+	var have := CardCollection.owned_count(id)
+	var gems := GemBank.total()
 	var d := db.confirm_buy(id)
 	assert_object(d.focus_button()).is_same(d.cancel_button)   # Enter never spends gems by accident
-	assert_bool(d.buy_button.disabled).is_true()
-	assert_str(d.buy_button.tooltip_text).is_equal(CardCollection.buy_block_reason(id))
-	assert_str(d.buy_button.tooltip_text).is_not_empty()
+	assert_bool(d.buy_button.disabled).is_false()
+	assert_str(d.buy_button.tooltip_text).is_empty()
+	assert_bool(d.price_tag.affordable()).is_false()
+	d.buy_button.pressed.emit()
+	assert_object(GemShortDialog.find(db)).is_not_null()
+	assert_int(CardCollection.owned_count(id)).is_equal(have)
+	assert_int(GemBank.total()).is_equal(gems)
 
 
 ## #2: "clicking on a card you own should open the customisation screen directly".
@@ -413,15 +422,17 @@ func test_clicking_a_locked_card_in_the_builder_unlocks_it_at_once() -> void:
 	assert_int(int(db.counts.get(id, 0))).is_equal(1)
 
 
-func test_a_locked_click_in_the_builder_short_of_gems_says_why() -> void:
+## Owner, 14 Dec 2026 (#13): the gem shop is offered (GemShortDialog), not a status line.
+func test_a_locked_click_in_the_builder_short_of_gems_offers_the_gem_shop() -> void:
 	var id: int = _cards(1)[0]
 	GemBank.set_total(0)
 	var db: DeckBuilder = await _host(DeckBuilder.new())
 	var w := db.cell_widget(id)
 	w.pressed.emit(w)
 	assert_object(_dialog(db)).is_null()
+	assert_object(GemShortDialog.find(db)).is_not_null()
 	assert_int(CardCollection.owned_count(id)).is_equal(0)
-	assert_str(db._status.text).is_equal(CardCollection.buy_block_reason(id))
+	assert_str(db._status.text).is_not_equal(CardCollection.buy_block_reason(id))
 
 
 ## Esc closes "Buy another copy", not the builder.
@@ -571,7 +582,9 @@ func test_variants_are_saved_and_loaded_with_the_deck() -> void:
 
 # ------------------------------------------------------------------------------------------------ incomplete decks
 
-func test_incomplete_deck_is_marked_on_its_tile_and_buy_missing_completes_it() -> void:
+## Owner, 14 Dec 2026 (#15): the Decks page reads INCOMPLETE with the copies missing, with no list of the missing cards
+## and no Buy missing ("they can buy missing from within the deck screen"); buying the copies elsewhere completes it.
+func test_incomplete_deck_is_marked_on_its_tile_and_its_panel_reads_incomplete_only() -> void:
 	# Arrange: a deck of three copies of a card owned once
 	var id: int = _cards(1)[0]
 	CollectionFx.own([id], 1)
@@ -581,16 +594,20 @@ func test_incomplete_deck_is_marked_on_its_tile_and_buy_missing_completes_it() -
 	var t := s.tile("Old")
 	assert_bool(t.incomplete()).is_true()
 	assert_array(t.texts()).contains(["OLD"])
-	assert_bool(s.panel.missing.visible).is_true()
-	# The second and third copies, each at its own price (a Unit's rises with every copy owned)
-	var want := CardCollection.buy_price(id, 1) + CardCollection.buy_price(id, 2)
-	assert_int(s.panel.missing.total_price()).is_equal(want)
-	assert_int(s.panel.missing.price_tag.price).is_equal(want)
-	# Act
-	assert_int(s.buy_missing()).is_equal(2)
+	var m := s.panel.missing
+	assert_bool(m.visible).is_true()
+	assert_str(m.title_label.text).is_equal("INCOMPLETE")
+	assert_str(m.count_label.text).is_equal("2 missing")
+	assert_object(m.buy_button).is_null()
+	assert_object(m.price_tag).is_null()
+	assert_object(m.find_child("BuyMissing", true, false)).is_null()
+	assert_object(m.find_child("Missing", true, false)).is_null()
+	assert_bool(s.panel.stats().visible).is_true()   # the composition stays
+	assert_bool(s.has_method("buy_missing")).is_false()
+	# Act: the copies are bought (in the deck builder)
+	CollectionFx.own([id], 2)
+	s.refresh()
 	# Assert
-	assert_int(CardCollection.owned_count(id)).is_equal(3)
-	assert_int(GemBank.total()).is_equal(1000 - want)
 	assert_bool(s.tile("Old").incomplete()).is_false()
 	assert_bool(s.panel.missing.visible).is_false()
 
@@ -650,10 +667,10 @@ func test_card_icons_show_in_their_own_section_and_save() -> void:
 	var icon := PlayerProfile.portrait_icon(id)
 	# Act
 	var d: ProfileDialog = auto_free(ProfileDialog.new())
-	# Assert: a Card icons section holding it, after the portraits
-	assert_object(d.card_icons).is_not_null()
+	# Assert: in the picker's one icon list (owner, 14 Dec 2026, #12: no Card icons header, no portraits)
+	assert_object(d.icon_grid).is_not_null()
 	assert_object(d.choice_for(icon)).is_not_null()
-	assert_bool(d.card_icons.is_ancestor_of(d.choice_for(icon))).is_true()
+	assert_bool(d.icon_grid.is_ancestor_of(d.choice_for(icon))).is_true()
 	d.pick(icon)
 	d.save()
 	PlayerProfile.reset_cache()
@@ -664,9 +681,9 @@ func test_card_icons_show_in_their_own_section_and_save() -> void:
 	assert_bool(tex.has_meta(GiltAvatar.FOCUS_META)).is_true()
 
 
-func test_no_card_icons_no_section() -> void:
+func test_no_card_icons_no_grid_without_steam() -> void:
 	var d: ProfileDialog = auto_free(ProfileDialog.new())
-	assert_object(d.card_icons).is_null()
+	assert_object(d.icon_grid).is_null()
 
 
 func test_a_card_icon_no_longer_unlocked_falls_back_to_the_default() -> void:
@@ -699,6 +716,6 @@ func test_opponents_card_icon_shows_on_their_lobby_seat() -> void:
 func _first_card_with_art() -> int:
 	for d in CardDB.collectible():
 		var id := int(d["id"])
-		if not PlayerProfile.PORTRAITS.has(id) and CardArt.has_art(id) and not CardCollection.is_free(id):
+		if id != PlayerProfile.AVATAR_CARD and CardArt.has_art(id) and not CardCollection.is_free(id):
 			return id
 	return -1

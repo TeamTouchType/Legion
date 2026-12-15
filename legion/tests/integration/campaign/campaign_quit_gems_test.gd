@@ -114,13 +114,14 @@ func test_a_bot_series_screen_closing_banks_its_finished_games() -> void:
 	gs.view = s.view_for(0)
 	# Act: the screen goes (the player left mid-series)
 	gs.free()
-	# Assert
-	assert_int(GemBank.total()).is_equal(100)
+	# Assert: one win (owner, 14 Dec 2026: "Double all gem rewards", 200; was 100)
+	assert_int(GemBank.total()).is_equal(SeriesGems.for_game(true))
+	assert_int(SeriesGems.for_game(true)).is_equal(200)
 	# A second screen of the same series closing pays nothing more
 	var again := GameScreen.new()
 	again.view = s.view_for(0)
 	again.free()
-	assert_int(GemBank.total()).is_equal(100)
+	assert_int(GemBank.total()).is_equal(200)
 
 
 func test_a_friend_series_screen_closing_banks_nothing() -> void:

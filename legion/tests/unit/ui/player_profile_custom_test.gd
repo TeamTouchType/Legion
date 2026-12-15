@@ -35,6 +35,21 @@ func _wipe() -> void:
 	PlayerProfile.reset_cache()
 
 
+## Unlocks the card icons (mastery tier 2) of the first `n` collectible cards with art; their icon ids, in picker
+## order (owner, 14 Dec 2026, #12: the default portraits are gone, the card icons are the picker).
+func _unlock(n: int) -> Array:
+	var ids := []
+	for d in CardDB.collectible():
+		var id := int(d["id"])
+		if id != PlayerProfile.AVATAR_CARD and CardArt.has_art(id) and not CardCollection.is_free(id):
+			ids.append(id)
+			if ids.size() == n:
+				break
+	for id in ids:
+		CollectionFx.set_mastery(int(id), 3)
+	return CardDB.sort_ids(ids).map(func(i): return PlayerProfile.portrait_icon(int(i)))
+
+
 func _menu() -> MainMenu:
 	var host := Control.new()
 	host.size = Vector2(1600, 1000)
@@ -56,23 +71,25 @@ func test_defaults_without_steam_are_player_and_the_placeholder_portrait() -> vo
 	assert_object(PlayerProfile.avatar()).is_equal(load(CardArt.path_for(PlayerProfile.AVATAR_CARD)))
 
 
-func test_icon_choices_without_steam_are_the_portraits() -> void:
+func test_icon_choices_without_steam_are_the_unlocked_card_icons() -> void:
+	# Owner, 14 Dec 2026, #12: no default portraits; without Steam the card icons alone.
+	assert_array(PlayerProfile.icon_choices()).is_empty()
+	var icons := _unlock(3)
 	var ids := PlayerProfile.icon_choices()
-	assert_int(ids.size()).is_equal(PlayerProfile.PORTRAITS.size())
+	assert_array(ids).is_equal(icons)
 	assert_array(ids).not_contains([PlayerProfile.STEAM_ICON])
-	assert_str(ids[0]).is_equal(PlayerProfile.portrait_icon(PlayerProfile.AVATAR_CARD))
 
 
 func test_saved_name_and_icon_persist_across_a_reload() -> void:
 	# Arrange
-	var icon := PlayerProfile.portrait_icon(int(PlayerProfile.PORTRAITS[3]))
+	var icon: String = _unlock(4)[3]
 	# Act
 	PlayerProfile.save("Ser Wyn", icon)
 	PlayerProfile.reset_cache()
 	# Assert: read back from the file
 	assert_str(PlayerProfile.display_name()).is_equal("Ser Wyn")
 	assert_str(PlayerProfile.icon_id()).is_equal(icon)
-	assert_object(PlayerProfile.avatar()).is_equal(load(CardArt.path_for(int(PlayerProfile.PORTRAITS[3]))))
+	assert_object(PlayerProfile.avatar()).is_equal(load(CardArt.path_for(PlayerProfile.icon_card(icon))))
 	var cf := ConfigFile.new()
 	assert_int(cf.load(PATH)).is_equal(OK)
 	assert_str(String(cf.get_value(PlayerProfile.SECTION, PlayerProfile.KEY_NAME, ""))).is_equal("Ser Wyn")
@@ -128,6 +145,7 @@ func test_avatar_zoom_meta_shows_a_whole_face() -> void:
 # ---------------------------------------------------------------- the dialog and the menu
 
 func test_dialog_offers_every_icon_and_marks_the_current_one() -> void:
+	_unlock(3)
 	var d: ProfileDialog = auto_free(ProfileDialog.new())
 	assert_int(d.choices.size()).is_equal(PlayerProfile.icon_choices().size())
 	var marked := d.choices.filter(func(c): return c.chosen)
@@ -141,11 +159,11 @@ func test_dialog_offers_every_icon_and_marks_the_current_one() -> void:
 
 func test_dialog_save_writes_the_picked_icon_and_name() -> void:
 	# Arrange
+	var icon: String = _unlock(6)[5]
 	var d: ProfileDialog = auto_free(ProfileDialog.new())
 	d.open(self)
 	var fired := [0]
 	d.saved.connect(func(): fired[0] += 1)
-	var icon := PlayerProfile.portrait_icon(int(PlayerProfile.PORTRAITS[5]))
 	# Act
 	d.choice_for(icon).pressed.emit()
 	d.name_field.text = "Mira"
@@ -185,7 +203,7 @@ func test_saving_refreshes_the_top_bar_profile() -> void:
 
 
 func test_lobby_you_seat_shows_the_chosen_name_and_icon() -> void:
-	var icon := PlayerProfile.portrait_icon(int(PlayerProfile.PORTRAITS[2]))
+	var icon: String = _unlock(3)[2]
 	PlayerProfile.save("Mira", icon)
 	var seat: GiltSeat = auto_free(MainMenu._you_seat("Host"))
 	assert_str(seat.title).is_equal("Mira")
@@ -211,6 +229,7 @@ func test_dialog_shows_a_saved_custom_name_as_its_text() -> void:
 
 func test_dialog_does_not_focus_the_name_field_when_it_opens() -> void:
 	# Arrange
+	_unlock(3)
 	var mm := _menu()
 	# Act
 	var d := mm.open_profile()
@@ -235,6 +254,7 @@ func test_profile_dialog_scrim_stops_the_pointer_over_the_whole_menu() -> void:
 
 func test_card_fan_gets_no_pointer_while_the_profile_dialog_covers_it() -> void:
 	# Arrange: a point on the centre showcase card, the profile dialog open over it
+	_unlock(3)
 	var mm := _menu()
 	var fan := mm.card_fan
 	var centre: MenuCardFan.FanCard = fan.holders[2]

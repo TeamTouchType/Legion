@@ -175,6 +175,10 @@ var my_lobby_deck_mode := ""
 ## Host: the lobby holds a saved series to resume (#53, owner 10 Dec 2026 (b): `series` is the save; its Best of and
 ## decks are locked, the saved opponent alone can be seated, start_lobby_series carries it on).
 var resume_lobby := false
+## Guest (owner, 14 Dec 2026, #18): this player pressed Try again on the series result and waits on the lobby screen for
+## the host to take the series back to its lobby (`await_lobby`). The host leaving instead closes that wait as a lobby
+## would (lobby_closed, lobby_changed), so the guest is never left waiting.
+var awaiting_lobby := false
 
 ## Player-facing text for a host that saved and left (shown to the client).
 const HOST_SAVED_MESSAGE := "The host saved this series and left. When they resume it, join their game again to continue. Use Menu to return to the main menu."
@@ -476,6 +480,55 @@ func start_lobby_series() -> String:
 	_broadcast()
 	lobby_changed.emit()
 	return ""
+
+
+## Host (owner, 14 Dec 2026, #18: the series result's Try again "puts you back into the lobby"): the finished series goes
+## back to a lobby on the same connection and Steam lobby, with the same settings (Best of, each player's deck mode).
+## The opponent, when still connected, keeps their seat (not ready: they ready up again from their own lobby screen;
+## until they press Try again their result stays, GameScreen ignores lobby views over a finished series); when they
+## left, the seat is open to anyone, as in a new lobby. Spectators stay and watch the lobby. False when there is no
+## finished series to reopen (a guest, a live series, already a lobby).
+func reopen_lobby() -> bool:
+	if not is_host or in_lobby or not series_over():
+		return false
+	var names: Array = series.names.duplicate()
+	var guest_in := remote_peer != 0
+	_cfg.erase("resume")   # a resumed series' lobby is a new one now
+	in_lobby = true
+	resume_lobby = false
+	guest_ready = false
+	paused = false
+	if _claim_tick != null:
+		_claim_tick.stop()
+	if not guest_in:
+		client_token = ""
+		client_steam_id = 0
+		_resume_token = ""
+		opponent_ever_joined = false
+		guest_deck_mode = ""
+		guest_cosmetics = {}
+		guest_icon = ""
+	series = Series.new()
+	var lc := _cfg.duplicate(true)
+	lc["names"] = [names[HOST_SEAT], names[CLIENT_SEAT] if guest_in else WAITING_NAME]
+	lc["cosmetics"] = [Customisation.local_cosmetics(), guest_cosmetics.duplicate()]   # #33
+	series.setup(lc)
+	series.client_token = client_token
+	series.seat_ids[CLIENT_SEAT] = client_steam_id
+	_status("")
+	_publish_lobby_data()
+	_broadcast()
+	lobby_changed.emit()
+	return true
+
+
+## Guest (#18): Try again was pressed on the series result: this session waits for the host's lobby (`awaiting_lobby`).
+## False when there is nothing to wait for (the host left, a spectator, the host's own session, a live series).
+func await_lobby() -> bool:
+	if is_host or is_spectator or host_gone or lobby_closed or not series_over():
+		return false
+	awaiting_lobby = true
+	return true
 
 
 ## Host (#53): carries the saved series of a resume lobby on with its saved opponent, from where it was saved: both
@@ -870,6 +923,13 @@ func _on_server_disconnected() -> void:
 		_watchdog.stop()
 		_drop_peer()
 		_status("Your opponent left.")
+		if awaiting_lobby:
+			# #18: the guest waiting for the host's lobby after Try again: the host left instead, so the wait ends as a
+			# closed lobby (the lobby screen goes back to the Online page with LOBBY_CLOSED_MESSAGE).
+			awaiting_lobby = false
+			lobby_closed = true
+			_status(LOBBY_CLOSED_MESSAGE)
+			lobby_changed.emit()
 		return
 	if host_suspended:
 		# G01: the host saved and left on purpose; there is nothing to reconnect to.
@@ -1159,6 +1219,8 @@ func _s2c_view(data: PackedByteArray, raw_size: int) -> void:
 	_status("")
 	var was_lobby := in_lobby
 	in_lobby = String(v.get("stage", "")) == LOBBY_STAGE
+	if in_lobby:
+		awaiting_lobby = false   # #18: the host's lobby is here
 	local_seat.deliver(v)
 	_update_presence()
 	if in_lobby or was_lobby:

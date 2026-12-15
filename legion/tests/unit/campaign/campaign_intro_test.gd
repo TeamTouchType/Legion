@@ -1,7 +1,8 @@
 extends GdUnitTestSuite
 ## The boss / elite intro (owner, 10 Dec 2026 b, #7): which rooms show it, what each shows (stable per run and room, the
-## deck hook for later), and the screen's timeline on its own clock: the cutout enters, the line types in, the screen
-## holds HOLD seconds after the line is complete and then ends; Skip ends it at once; a click completes the line.
+## deck hook for later), and the screen's timeline on its own clock: the cutout enters, the line types in, then the screen
+## waits for the player (owner, 14 Dec 2026, #9: a click, Enter or Fight goes on); Skip and Esc end it at once; a click
+## while the line types completes it.
 
 const SEED := "INTROSED"
 
@@ -103,7 +104,7 @@ func test_the_line_types_in_at_its_rate() -> void:
 	assert_int(CampaignIntroScreen.chars_at(CampaignIntroScreen.TYPE_AT - 0.01, 40)).is_equal(0)
 	assert_int(CampaignIntroScreen.chars_at(CampaignIntroScreen.TYPE_AT + 0.5, 40)).is_equal(int(0.5 * CampaignIntroScreen.CPS))
 	assert_int(CampaignIntroScreen.chars_at(CampaignIntroScreen.TYPE_AT + 10.0, 40)).is_equal(40)
-	assert_float(CampaignIntroScreen.end_at(38)).is_equal_approx(CampaignIntroScreen.TYPE_AT + 1.0 + CampaignIntroScreen.HOLD, 0.001)
+	assert_float(CampaignIntroScreen.wait_at(38)).is_equal_approx(CampaignIntroScreen.TYPE_AT + 1.0, 0.001)
 
 
 func _screen(line: String = "Turn back now.") -> CampaignIntroScreen:
@@ -115,7 +116,8 @@ func _screen(line: String = "Turn back now.") -> CampaignIntroScreen:
 	return page
 
 
-func test_the_intro_ends_one_hold_after_the_line_is_complete() -> void:
+func test_the_intro_waits_for_the_player_once_the_line_is_complete() -> void:
+	# Owner, 14 Dec 2026 (#9): "Pre-elite encounter screen should make you click to progress not auto progress to the duel".
 	# Arrange
 	var page := _screen()
 	await await_idle_frame()
@@ -132,19 +134,101 @@ func test_the_intro_ends_one_hold_after_the_line_is_complete() -> void:
 	page.advance(CampaignIntroScreen.TYPE_AT + 0.2 - page.t)
 	assert_str(page.phase()).is_equal("typing")
 	assert_int(page.line.visible_characters).is_between(1, n - 1)
-	# The line complete: the hold.
+	assert_bool(page.skip.visible).is_true()
+	assert_bool(page.fight.visible).is_false()
+	# The line complete: the screen waits, Skip gives way to Fight.
 	page.advance(done_at + 0.01 - page.t)
-	assert_str(page.phase()).is_equal("hold")
+	assert_str(page.phase()).is_equal("waiting")
 	assert_int(page.line.visible_characters).is_equal(n)
-	# Just before the hold ends: still there.
-	page.advance(CampaignIntroScreen.HOLD - 0.05)
+	assert_bool(page.fight.visible).is_true()
+	assert_bool(page.skip.visible).is_false()
+	# However long it is left: it never goes on by itself.
+	page.advance(60.0)
 	assert_array(ends).is_empty()
-	# The hold over: the end, once, not skipped.
-	page.advance(0.1)
-	assert_array(ends).is_equal([false])
-	page.advance(5.0)
+	assert_str(page.phase()).is_equal("waiting")
+	assert_float(page.fight.modulate.a).is_equal(1.0)
+
+
+func test_a_click_while_waiting_goes_on_to_the_fight() -> void:
+	# Arrange: the line complete, the screen waiting.
+	var page := _screen()
+	await await_idle_frame()
+	var ends := []
+	page.finished.connect(func(s: bool): ends.append(s))
+	page.advance(CampaignIntroScreen.wait_at(page.line.get_total_character_count()) + 2.0)
+	assert_str(page.phase()).is_equal("waiting")
+	# Act: a left click anywhere on the screen.
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = Vector2(300, 300)
+	page._gui_input(click)
+	# Assert: on to the battle, once, not skipped.
 	assert_array(ends).is_equal([false])
 	assert_str(page.phase()).is_equal("done")
+	page._gui_input(click)
+	assert_array(ends).is_equal([false])
+
+
+func test_enter_presses_the_fight_button_while_waiting() -> void:
+	# Arrange
+	var page := _screen()
+	await await_idle_frame()
+	var ends := []
+	page.finished.connect(func(s: bool): ends.append(s))
+	page.advance(CampaignIntroScreen.wait_at(page.line.get_total_character_count()) + 1.0)
+	# The Fight button is the screen's main button, where Skip was (bottom right).
+	assert_object(EnterKey.primary_of(page)).is_same(page.fight)
+	assert_str(page.fight.kind).is_equal("primary")
+	var fr := page.fight.get_global_rect()
+	assert_float(fr.end.x).is_equal_approx(page.skip.get_global_rect().end.x, 1.0)
+	assert_float(fr.end.y).is_equal_approx(page.skip.get_global_rect().end.y, 1.0)
+	# Act: Enter (ui_accept).
+	var ev := InputEventAction.new()
+	ev.action = "ui_accept"
+	ev.pressed = true
+	page._unhandled_key_input(ev)
+	# Assert
+	assert_array(ends).is_equal([false])
+
+
+func test_the_fight_button_goes_on_and_escape_still_skips_while_waiting() -> void:
+	var page := _screen()
+	await await_idle_frame()
+	var ends := []
+	page.finished.connect(func(s: bool): ends.append(s))
+	page.advance(CampaignIntroScreen.wait_at(page.line.get_total_character_count()) + 1.0)
+	page.fight.pressed.emit()
+	assert_array(ends).is_equal([false])
+	# A second screen: Esc while it waits is still Skip.
+	var other := _screen()
+	await await_idle_frame()
+	var ends2 := []
+	other.finished.connect(func(s: bool): ends2.append(s))
+	other.advance(CampaignIntroScreen.wait_at(other.line.get_total_character_count()) + 1.0)
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	other._unhandled_key_input(esc)
+	assert_array(ends2).is_equal([true])
+
+
+func test_a_click_that_completes_the_line_never_goes_on_at_once() -> void:
+	# Arrange: mid-typing.
+	var page := _screen("A rather long line that takes a while to type out in full.")
+	await await_idle_frame()
+	var ends := []
+	page.finished.connect(func(s: bool): ends.append(s))
+	page.advance(CampaignIntroScreen.TYPE_AT + 0.2)
+	# Act: a double click (two accepts in the same moment).
+	page.accept()
+	page.accept()
+	# Assert: the line whole, the screen waiting; the second press inside the guard did nothing.
+	assert_str(page.phase()).is_equal("waiting")
+	assert_array(ends).is_empty()
+	page.advance(CampaignIntroScreen.GO_GUARD + 0.01)
+	page.accept()
+	assert_array(ends).is_equal([false])
 
 
 func test_skip_goes_to_the_battle_at_once() -> void:
@@ -177,7 +261,7 @@ func test_escape_skips() -> void:
 	assert_array(ends).is_equal([true])
 
 
-func test_a_click_completes_the_line_and_the_hold_starts_from_there() -> void:
+func test_a_click_completes_the_line_and_the_wait_starts_from_there() -> void:
 	# Arrange: mid-typing.
 	var page := _screen("A rather long line that takes a while to type out in full.")
 	await await_idle_frame()
@@ -188,13 +272,12 @@ func test_a_click_completes_the_line_and_the_hold_starts_from_there() -> void:
 	assert_int(page.line.visible_characters).is_less(n)
 	# Act
 	page.complete_line()
-	# Assert: the whole line now, then HOLD from here.
+	# Assert: the whole line now, and the screen waits (for good).
 	assert_int(page.line.visible_characters).is_equal(n)
-	assert_str(page.phase()).is_equal("hold")
-	page.advance(CampaignIntroScreen.HOLD - 0.05)
+	assert_str(page.phase()).is_equal("waiting")
+	assert_bool(page.fight.visible).is_true()
+	page.advance(30.0)
 	assert_array(ends).is_empty()
-	page.advance(0.1)
-	assert_array(ends).is_equal([false])
 
 
 func test_reduce_motion_shows_the_line_whole_and_keeps_its_reading_time() -> void:
@@ -209,8 +292,22 @@ func test_reduce_motion_shows_the_line_whole_and_keeps_its_reading_time() -> voi
 	page.advance(CampaignIntroScreen.REDUCED_TYPE_AT + 0.01)
 	assert_int(page.line.visible_characters).is_equal(n)
 	assert_vector(page.cutout.scale).is_equal(Vector2.ONE)
-	# It ends HOLD plus the line's typing time after the line shows.
-	page.advance(CampaignIntroScreen.end_at(n, true) - page.t - 0.05)
-	assert_array(ends).is_empty()
+	# The Fight button after the line's typing time; then it waits for the player.
+	page.advance(CampaignIntroScreen.wait_at(n, true) - page.t - 0.05)
+	assert_bool(page.fight.visible).is_false()
 	page.advance(0.1)
-	assert_array(ends).is_equal([false])
+	assert_str(page.phase()).is_equal("waiting")
+	assert_bool(page.fight.visible).is_true()
+	page.advance(30.0)
+	assert_array(ends).is_empty()
+
+
+func test_under_reduce_motion_a_click_brings_the_fight_button_at_once() -> void:
+	UIStyle.reduce_motion = true
+	var page := _screen("A rather long line that takes a while to read through in full.")
+	await await_idle_frame()
+	page.advance(CampaignIntroScreen.REDUCED_TYPE_AT + 0.01)
+	assert_str(page.phase()).is_equal("typing")
+	page.accept()
+	assert_str(page.phase()).is_equal("waiting")
+	assert_bool(page.fight.visible).is_true()

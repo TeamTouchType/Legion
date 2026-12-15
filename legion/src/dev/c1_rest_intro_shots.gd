@@ -171,7 +171,7 @@ func run() -> void:
 	await _shot("campaign_intro_typing" + SUFFIX)
 	var n := page.line.get_total_character_count()
 	page.advance(float(n) / CampaignIntroScreen.CPS)
-	_check("intro holds after the line", page.phase() == "hold", page.phase())
+	_check("intro waits after the line", page.phase() == "waiting", page.phase())
 	await _shot("campaign_intro_full" + SUFFIX)
 	page.queue_free()
 	var boss := CampaignIntro.pick(data, "boss", "t13-b1", 3, "The Cartographer")
@@ -183,7 +183,7 @@ func run() -> void:
 	await _shot("campaign_intro_boss" + SUFFIX)
 	var skipped := [false]
 	page.finished.connect(func(s: bool): skipped[0] = s)
-	page.skip.pressed.emit()
+	page.skip_now()   # 14 Dec 2026: Skip gives way to Fight once the line is complete; Esc / skip_now still skips
 	_check("skip ends at once", skipped[0] and page.phase() == "done")
 	var fails := checks.filter(func(c): return not c[1]).size()
 	print("SUMMARY %d checks, %d failed" % [checks.size(), fails])

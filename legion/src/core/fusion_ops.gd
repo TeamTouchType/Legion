@@ -259,6 +259,7 @@ func _op_fusion(f: Dictionary, op: Dictionary) -> int:
 		# 2026-12-02: the Fusion unit is still in the Extra Deck, unseen by the opponent: named to its owner only.
 		add_log("The chosen Fusion materials are no longer available, so the Fusion Summon fails.",
 			{p: "The chosen Fusion materials are no longer available, so the Fusion Summon of %s fails." % name_of(fu)})
+		fizzle_fx(int(f["src"]) if is_public_card(int(f["src"])) else -1, "fusion", p)   # owner, 14 Dec 2026 (#23)
 		return _fusion_fizzle(f)
 	var ops := [{"op": "fusion_tribute"}, {"op": "place", "target": fu, "slot": "$fslot", "stance": "$stance"}, {"op": "tribute_bonus", "target": fu}]
 	ops += op.get("then", [])

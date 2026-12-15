@@ -101,6 +101,14 @@ func update_arrow() -> void:
 					arrow.b = ends.pop_front()
 					on = true
 					hostile = true
+		elif pv.direct_uid() != -1:
+			# #1 (owner, 14 Dec 2026): the pointer is on my unit's "Attack Direct": its indicator, to the opponent.
+			var dit := gs.selection.item_for_uid(pv.direct_uid())
+			if not dit.is_empty():
+				var inv4 := arrow.get_global_transform().affine_inverse()
+				arrow.a = inv4 * (dit["holder"] as Control).get_global_rect().get_center()
+				arrow.b = inv4 * gs.side_center(1 - gs.me())
+				on = true
 	var want_col: Color = GameScreen.VERDICT_COLORS.get(pv.verdict, UIStyle.TARGET) if pv.text != "" else UIStyle.TARGET
 	if hostile:
 		want_col = HOSTILE_COLOR

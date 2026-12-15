@@ -110,7 +110,20 @@ func _cloud_state() -> Dictionary:
 
 # ------------------------------------------------------------------ payload shape
 
+## A card icon is kept only once mastery unlocks it (owner, 14 Dec 2026: the default portraits are gone): unlocks card
+## `id`'s icon in this suite's own collection file.
+func _unlock_icon(id: int) -> void:
+	var st := CardCollection.snapshot()
+	st["mastery"][str(id)] = {"plays": 3, "wins": 0}
+	var f := FileAccess.open(CardCollection.PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify(st))
+	f.close()
+	CardCollection.reset_cache()
+	CardCollection.revision += 1
+
+
 func test_push_sends_the_full_versioned_document_and_no_personal_data_in_urls() -> void:
+	_unlock_icon(16)
 	PlayerProfile.save("Mira", "card:16")
 	DeckStore.save_deck("Spirit Bomb", [1, 2, 2, 3], "Burn plan")
 	var c := _cp()
@@ -133,7 +146,8 @@ func test_push_sends_the_full_versioned_document_and_no_personal_data_in_urls() 
 	var keys := f.keys()
 	keys.append("updated_at")
 	keys.sort()
-	var want: Array = CloudProfile.FIELDS.duplicate()
+	# The required fields, plus the card collection's (the icon's unlock is a collection; no gems are backed up here).
+	var want: Array = CloudProfile.FIELDS.duplicate() + ["collection_enc", "collection"]
 	want.sort()
 	assert_array(keys).is_equal(want)
 	assert_str(f["schema"]["integerValue"]).is_equal("1")

@@ -1,8 +1,8 @@
 class_name GameKeyboard
 extends RefCounted
-## Keyboard fallback for the match. 1-9 pick prompt options, Enter confirms a multi-select or
-## ends the phase, Esc skips (F11) or cancels, Tab / Shift+Tab walk your actionable cards (opening the card's
-## action row) and the arrow keys + Enter choose an action.
+## Keyboard fallback for the match. Enter answers my prompt (enter_prompt) or ends the phase, Esc skips (F11) or
+## cancels, Tab / Shift+Tab walk your actionable cards (opening the card's action row) and the arrow keys + Enter
+## choose an action.
 
 ## Game keys are handled before GUI focus navigation, so a focused button can neither swallow
 ## Tab/arrows nor double-handle Enter (the board has its own keyboard scheme).
@@ -41,6 +41,8 @@ func handle_key(e: InputEventKey) -> bool:
 	if overlays.pile_popup.visible or gs.menu.settings_popup.visible or overlays.pause_dim.visible or view.is_empty():
 		return false
 	var is_enter: bool = k == KEY_ENTER or k == KEY_KP_ENTER
+	if is_enter and EnterKey.top(gs.get_tree()) != null:
+		return false   # owner, 14 Dec 2026 (#21): an open modal or series page answers Enter (EnterKey), not the board
 	if view.get("stage", "") != "game":
 		return false
 	if mv.is_empty() or mv["winner"] != -1:
@@ -49,9 +51,9 @@ func handle_key(e: InputEventKey) -> bool:
 	if not pd.is_empty():
 		if not pd["mine"]:
 			return false
-		if is_enter and pd["max"] > 1 and gs.multi.size() >= pd["min"]:
-			gs.selection.confirm_multi()
-			return true
+		if is_enter:
+			enter_prompt(pd)
+			return true   # the prompt owns Enter (it never ends the phase under a choice)
 		return false
 	if gs.hover_blocked() or mv.get("resolving", false):
 		return false
@@ -77,6 +79,30 @@ func handle_key(e: InputEventKey) -> bool:
 			if a["t"] == "next_phase" and a["ok"]:
 				gs.request_next_phase()
 				return true
+	return false
+
+
+## Owner, 14 Dec 2026 (#10): "pressing enter should accept a prompt when it is shown in game". Enter answers my
+## pending choice `pd`: a multi-choice's Confirm once it may be confirmed; a pick-one choice takes the option under the
+## pointer (a highlighted card, zone or answer button), else its main answer (GamePromptBanner.enter_button: Yes, a
+## lone Activate, Transform). Nothing else: a pick-one choice with nothing highlighted and no main answer waits.
+## Returns true when it answered.
+func enter_prompt(pd: Dictionary) -> bool:
+	if gs.selection.answered():
+		return false
+	if int(pd.get("max", 1)) > 1:
+		if MatchView.multi_pick_error(pd, gs.multi) != "":
+			return false
+		gs.selection.confirm_multi()
+		return true
+	var opt := gs.prompt.enter_option()
+	if opt != -1:
+		gs.selection.pick_option(opt)
+		return true
+	var b := gs.prompt.enter_button()
+	if b != null:
+		b.pressed.emit()
+		return true
 	return false
 
 

@@ -148,25 +148,20 @@ func _build_stats(c: Dictionary) -> void:
 	_build_modifiers(c)
 
 
-## The Modifiers section of card view `c`: its ATK / DEF and cost changes by source (CardDetailsPanel.change_parts);
+## The Modifiers section of card view `c`: its ATK / DEF and cost changes by source (ChangeSources.entries);
 ## none when nothing changed it.
 func _build_modifiers(c: Dictionary) -> void:
-	var parts := CardDetailsPanel.change_parts(c)
-	if not parts.is_empty():
+	var ents := ChangeSources.entries(c)
+	if not ents.is_empty():
 		sections.append("modifiers")
 		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 6)
+		v.name = "Modifiers"
+		v.add_theme_constant_override("separation", 2)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(GiltSection.new("Modifiers"))
-		for p in parts:
-			var r := HBoxContainer.new()
-			r.add_theme_constant_override("separation", 8)
-			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var d := GiltDiamond.new(6.0)
-			d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			r.add_child(d)
-			r.add_child(Gilt.body(String(p), 15, Gilt.MUTED))
-			v.add_child(r)
+		# Owner, 14 Dec 2026 (#25): merged by source and effect ("Krakeshin ×2 +12/+0"), its effect text on hover.
+		for e in ents:
+			v.add_child(ChangeSources.Row.new(e, 15, Gilt.MUTED, 8))
 		add_child(v)
 
 

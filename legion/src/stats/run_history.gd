@@ -25,7 +25,9 @@ extends RefCounted
 ## A record (every key always present after sanitize):
 ##   id, kind ("campaign" | "series"), result ("victory" | "defeat" | "abandoned"), t (Unix end), secs (played),
 ##   title, gems (the gems the run or series paid), deck (card ids), upgrades (each copy's upgrade keys);
-##   campaign: seed, floor, floors, hp, max_hp, elites, path (room kinds in order), boss, foe;
+##   campaign: seed, floor, floors, hp, max_hp, elites, path (room kinds in order), arts (the card each of those rooms
+##             showed on the map, -1 for a room without one: a ? or rest room; [] in a record from before 14 Dec 2026,
+##             owner #30, whose rooms then show no card), boss, foe;
 ##   series: opp, mode, best_of, score [you, them], art (the opponent's card shown for them), deck_name,
 ##           games [{won, hp [you, them], turns, mvp (your most played card, -1), events (reward kinds), forfeit}].
 
@@ -197,7 +199,14 @@ static func _newer(p: Dictionary, q: Dictionary) -> bool:
 		return int(p.get("t", 0)) > int(q.get("t", 0))
 	if _named(p) != _named(q):
 		return _named(p)
+	# The same run copied by a build from before the room cards (14 Dec 2026, #30) lost them: the copy with them wins.
+	if _has_arts(p) != _has_arts(q):
+		return _has_arts(p)
 	return JSON.stringify(p, "", true) > JSON.stringify(q, "", true)
+
+
+static func _has_arts(r: Dictionary) -> bool:
+	return r.get("arts") is Array and not (r["arts"] as Array).is_empty()
 
 
 static func _named(r: Dictionary) -> bool:
@@ -305,15 +314,18 @@ static func lifetime(list: Array) -> Dictionary:
 ## in all (banked so far plus still owed: CampaignRun.owed_gems, the spare gold of a run that ended included).
 static func campaign_record(run: CampaignRun, result: String) -> Dictionary:
 	var path: Array = []
+	var arts: Array = []
 	var elites := 0
 	for id in run.visited:
 		var k := String(run.room(int(id))["kind"])
 		path.append(k)
+		arts.append(room_art(run, int(id)))
 		if k == "elite":
 			elites += 1
 	var foe := ""
 	if result == "defeat" and run.current != -1:
 		path.append(String(run.room(run.current)["kind"]))
+		arts.append(room_art(run, run.current))
 		foe = run.enemy_name(run.current)
 	var boss := ""
 	if run.map.has("boss"):
@@ -322,7 +334,17 @@ static func campaign_record(run: CampaignRun, result: String) -> Dictionary:
 		"t": int(Time.get_unix_time_from_system()), "secs": run.played_secs(), "title": CampaignRun.TITLE,
 		"gems": run.gems_banked + run.owed_gems(), "deck": run.deck.duplicate(), "upgrades": run.upgrades.duplicate(true),
 		"seed": run.seed_code, "floor": run.reached_floor(), "floors": run.floors(), "hp": run.hp, "max_hp": run.max_hp,
-		"elites": elites, "path": path, "boss": boss, "foe": foe}
+		"elites": elites, "path": path, "arts": arts, "boss": boss, "foe": foe}
+
+
+## The card room `id` of run `run` showed on the map (its "art": a fight's deck card), or -1 for a room without one (a ?
+## or rest room shows its own card back).
+static func room_art(run: CampaignRun, id: int) -> int:
+	var r := run.room(id)
+	if String(r.get("kind", "")) in ["unknown", "rest"]:
+		return -1
+	var a = r.get("art", -1)
+	return int(a) if (a is int or a is float) and int(a) > 0 else -1
 
 
 ## Records campaign run `run` as `result` ("victory", "defeat", "abandoned"; "" reads the run's state: won or lost). A
@@ -600,6 +622,7 @@ static func _record(x) -> Dictionary:
 		r["hp"] = _int(x.get("hp", 0), 0, int(r["max_hp"]))
 		r["elites"] = _int(x.get("elites", 0), 0, 99)
 		r["path"] = _kinds(x.get("path", []), ROOM_KINDS, MAX_PATH)
+		r["arts"] = _arts(x.get("arts", []), (r["path"] as Array).size())
 		r["boss"] = _text(x.get("boss", ""), 60)
 		r["foe"] = _text(x.get("foe", ""), 60)
 	else:
@@ -627,6 +650,17 @@ static func _record(x) -> Dictionary:
 					"forfeit": bool(g.get("forfeit", false)) if g.get("forfeit") is bool else false})
 		r["games"] = games
 	return r
+
+
+## A record's room cards (`arts`): one whole card id (or -1) per room of its path of `n` rooms; anything else (an older
+## record without them, a list of the wrong length, garbage) is [] so no room shows a wrong card.
+static func _arts(v, n: int) -> Array:
+	if not (v is Array) or (v as Array).size() != n:
+		return []
+	var out: Array = []
+	for a in v:
+		out.append(clampi(int(a), -1, 1000000) if (a is int or a is float) and int(a) > 0 else -1)
+	return out
 
 
 static func _kinds(v, allowed: Array, cap: int) -> Array:

@@ -173,6 +173,18 @@ const CHARRED_MARK := Color(0.5, 0.48, 0.47, 0.55)
 ## Seconds: the marker's walk, the burn, a passed room's fade.
 const WALK_S := 0.7
 const BURN_S := 1.6
+## The burn's parts (shares of its `secs`): the char sets in at CHAR_AT for CHAR_DUR; then the embers stop and die out
+## over EMBER_LIFE seconds (their lifetime). With BURN_S the whole animation runs 1.6 x 1.15 + 0.9 = 2.74 s (burn_length).
+const CHAR_AT := 0.55
+const CHAR_DUR := 0.6
+const EMBER_LIFE := 0.9
+## The crackle under the burn's whoosh (owner, 14 Dec 2026, #29: "a crackling fire sound effect that takes longer to
+## resolve closer to the length of the whole animation, quick rise and slightly slower fade"): it rises over
+## CRACKLE_RISE, burns at CRACKLE_DB and fades over CRACKLE_FADE to end with the last embers (crackle_envelope).
+const CRACKLE := "room_burn_crackle"
+const CRACKLE_RISE := 0.12
+const CRACKLE_FADE := 0.9
+const CRACKLE_DB := -4.0
 
 ## The run shown.
 var run: CampaignRun
@@ -190,6 +202,8 @@ var rooms: Dictionary = {}
 var draft_node: MapRoom
 ## The HUD's settings cog (the map's menu; in peek it opens Settings at once).
 var menu_cog: MenuCog
+## The rules reference opened from the bar's book (owner, 14 Dec 2026, #27).
+var appendix: GameAppendix
 ## The top bar (the series pages' band: title, floor track, HP, gold, deck, cog).
 var top_bar: GiltTopBar
 ## The map's toast (a room clicked while the rewards are open), made on first use.
@@ -579,6 +593,15 @@ func _hud() -> void:
 	deck_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	deck_btn.pressed.connect(show_deck)
 	right.add_child(deck_btn)
+	# The appendix (owner, 14 Dec 2026, #27: "available on the campaign map as well, same place as on the rewards/draft
+	# screen"): the rewards and draft bars' book (GameAppendix.PageTool), between the deck and the menu as there, opening
+	# the same rules reference over the map.
+	appendix = GameAppendix.new(null, self)
+	appendix.build_plate()
+	var book := GameAppendix.PageTool.new(null, appendix)
+	book.ringed = true
+	book.name = "AppendixButton"
+	right.add_child(book)
 	# The map's menu (owner, 9 Dec 2026), its icon a burger (owner, 10 Dec 2026, batch b #38); in peek (owner, 10 Dec
 	# 2026: "we should still have the settings button top right") it opens Settings, as the post-game screen's cog.
 	var cog := MenuCog.new()
@@ -672,7 +695,10 @@ const DECK_MODAL := Vector2(1400, 880)
 
 
 ## The empty deck modal's size (before the opening draft; owner, 10 Dec 2026, batch b #26).
-const EMPTY_DECK_MODAL := Vector2(560, 360)
+const EMPTY_DECK_MODAL := Vector2(560, 380)
+## Its main button (owner, 14 Dec 2026, #6), at least this wide.
+const DRAFT_CARDS := "Draft cards"
+const DRAFT_CARDS_W := 260.0
 
 
 ## The run's deck in a modal (each copy, with its upgrades): the shared deck layout (DeckView, as the series' View
@@ -691,17 +717,76 @@ func _empty_deck() -> GiltModal:
 	var m := GiltModal.new("Deck · 0", "Your deck", EMPTY_DECK_MODAL)
 	m.name = "DeckModal"
 	m.scrim_closes = true
-	var go := func():
-		m.close()
-		_on_draft_pressed()
-	var es := CollectionUi.empty_state(DRAFT_ICON, "No cards yet", "Draft" if draft_open() else "", go if draft_open() else Callable())
+	var es := CollectionUi.empty_state(DRAFT_ICON, "No cards yet")
 	es.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	m.body.add_child(es)
+	# Owner, 14 Dec 2026 (#6): "no cards yet modal at start of campaign should have a button for 'draft cards'": the
+	# modal's main action, the gold line button, goes to the draft as the map's Draft node does (from a peek out of the
+	# draft, back to it, as the bar's three cards do). The round close button and the scrim still just close it.
+	var go := Callable()
+	if draft_open():
+		go = _on_draft_pressed
+	elif peek and peek_back == "draft":
+		go = func(): peek_closed.emit()
+	if go.is_valid():
+		var b := GiltButton.new(DRAFT_CARDS, "primary")
+		b.name = "DraftCards"
+		b.min_width = DRAFT_CARDS_W
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.set_meta(Sfx.FAMILY_META, "primary")
+		b.pressed.connect(func():
+			m.close()
+			go.call())
+		es.add_child(b)
+		EnterKey.flag(b)   # Enter presses it (owner, 14 Dec 2026, #21)
 	m.open(self)
 	return m
 
 
 # ---------------------------------------------------------------- panning
+
+## Seconds of a burn of `secs` from its first flame to its last ember: the flames, the char (from CHAR_AT for
+## CHAR_DUR of `secs`) and the embers' last life after they stop.
+static func burn_length(secs: float = BURN_S) -> float:
+	return maxf(secs, secs * (CHAR_AT + CHAR_DUR)) + EMBER_LIFE
+
+
+## The crackle's shape for a clip of `clip_s` seconds under a burn of `secs`: [full at, fade from, silent at] (seconds
+## from the burn's start). It ends with the burn (burn_length), or with the clip when that is shorter; it fades over
+## CRACKLE_FADE (less for a very short clip), never before it has risen.
+static func crackle_envelope(clip_s: float, secs: float = BURN_S) -> Array:
+	var end := burn_length(secs)
+	if clip_s > 0.0:
+		end = minf(end, clip_s)
+	var rise := minf(CRACKLE_RISE, end * 0.25)
+	var fade_from := maxf(rise, end - CRACKLE_FADE)
+	return [rise, fade_from, end]
+
+
+## Plays the burn's crackle shaped to a burn of `secs` (crackle_envelope): a quick rise from silence, then a slower fade
+## that ends with the animation (or the clip). The voice's own tween carries it, so it ends cleanly even if the map goes
+## first. Returns the voice (null when muted, silent or no voice is free).
+static func play_crackle(secs: float = BURN_S) -> AudioStreamPlayer:
+	var v := Sfx.play_voice(CRACKLE, CRACKLE_DB)
+	if v == null:
+		return null
+	var stream := v.stream
+	var env := crackle_envelope(stream.get_length() if stream != null else 0.0, secs)
+	var gain := func(k: float):
+		if is_instance_valid(v) and v.stream == stream:
+			v.volume_db = CRACKLE_DB + linear_to_db(maxf(k, 0.0001))
+	gain.call(0.0)
+	var tw := v.create_tween()
+	tw.tween_method(gain, 0.0, 1.0, float(env[0])).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(float(env[1]) - float(env[0]))
+	tw.tween_method(gain, 1.0, 0.0, float(env[2]) - float(env[1])).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():
+		if is_instance_valid(v) and v.stream == stream:
+			v.stop())
+	# The clip over by itself (shorter than the shape): the voice goes back to the pool untouched by the rest.
+	v.finished.connect(tw.kill, CONNECT_ONE_SHOT)
+	return v
+
 
 ## The layer's x for a pan of `x` (it never shows past the map's ends).
 func clamp_pan(x: float) -> float:
@@ -780,7 +865,7 @@ func inspect_room(id: int) -> CardInspector:
 
 
 func _modal_open() -> bool:
-	if CardInspector.open_count() > 0:
+	if CardInspector.open_count() > 0 or (appendix != null and appendix.is_open()):
 		return true
 	for c in get_children():
 		if c is GiltModal or c is GiltDropdown or c is MenuCog.SectionHost:
@@ -1152,6 +1237,7 @@ class MapRoom extends Control:
 				return
 		var mat := (card as CanvasItem).material as ShaderMaterial if card != null else null
 		Sfx.play("room_burn")   # owner, 11 Dec 2026: a whooshing, crackling burn (was the destroy cue)
+		CampaignMapScreen.play_crackle(secs)   # owner, 14 Dec 2026 (#29): its crackle under it, as long as the burn
 		if mat == null or UIStyle.reduce_motion or not is_inside_tree():
 			visited = true
 			apply()
@@ -1161,7 +1247,7 @@ class MapRoom extends Control:
 		var csz := CampaignMapScreen.card_size(kind)
 		embers.position = Vector2(size.x / 2.0, CampaignMapScreen.PAD + csz.y * 0.8)
 		embers.amount = 30
-		embers.lifetime = 0.9
+		embers.lifetime = CampaignMapScreen.EMBER_LIFE
 		embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 		embers.emission_rect_extents = Vector2(csz.x / 2.0, 12)
 		embers.direction = Vector2(0, -1)
@@ -1176,10 +1262,12 @@ class MapRoom extends Control:
 		add_child(embers)
 		var tw := create_tween()
 		tw.tween_method(func(v): mat.set_shader_parameter("burn", v), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE)
-		tw.parallel().tween_method(func(v): mat.set_shader_parameter("char_amt", v), 0.0, 1.0, secs * 0.6).set_delay(secs * 0.55)
+		var char_s := secs * CampaignMapScreen.CHAR_DUR
+		var char_at := secs * CampaignMapScreen.CHAR_AT
+		tw.parallel().tween_method(func(v): mat.set_shader_parameter("char_amt", v), 0.0, 1.0, char_s).set_delay(char_at)
 		var glyph := _glyph()
 		if glyph != null:   # the ? room's mark greys with its card
-			tw.parallel().tween_property(glyph, "modulate", CampaignMapScreen.CHARRED_MARK, secs * 0.6).set_delay(secs * 0.55)
+			tw.parallel().tween_property(glyph, "modulate", CampaignMapScreen.CHARRED_MARK, char_s).set_delay(char_at)
 		tw.tween_callback(func():
 			embers.emitting = false
 			mat.set_shader_parameter("burn", 0.0)

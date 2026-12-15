@@ -432,6 +432,7 @@ func _series_side(frame: Vector2, locked: bool) -> void:
 		return
 	_ready_button = GiltButton.new("Ready", "primary")
 	_ready_button.name = "ReadyButton"
+	EnterKey.flag(_ready_button)   # owner, 14 Dec 2026 (#21): Enter readies with the chosen deck
 	_ready_button.custom_minimum_size = Vector2(284, 54)
 	_ready_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_ready_button.set_meta(Sfx.BUTTON_META, "none")
@@ -1134,6 +1135,7 @@ func confirm_pane(dr: Dictionary) -> Control:
 	# Owner, 9 Dec 2026: no card count on the button.
 	var confirm := GiltButton.new("Confirm deck", "primary")
 	confirm.name = "ConfirmSelections"
+	EnterKey.flag(confirm)   # owner, 14 Dec 2026 (#21): Enter confirms the drafted deck
 	confirm.custom_minimum_size.x = maxf(confirm.custom_minimum_size.x, CONFIRM_W)
 	confirm.set_meta(Sfx.BUTTON_META, "confirm")
 	confirm.disabled = picker != null and picker.chosen().is_empty()

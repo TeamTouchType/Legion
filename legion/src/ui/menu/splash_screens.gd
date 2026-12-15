@@ -75,6 +75,13 @@ const CLICK_SFX := "key_click"
 const KEY_PITCH := [1.0, 1.07, 0.94]
 const PITCH_JITTER := 0.025
 const CLICK_DB := -3.0
+## Owner, 14 Dec 2026 ("the team touch type click sound effect is too late, the keypress happens before the sound"): the
+## click's strike sits about 89 ms into key_click.wav after a soft lead-in, and a key reaches the bottom of its press
+## KEY_DOWN (50 ms) after it starts. Playback starts CLICK_FROM in, so the strike sounds as the key bottoms out (with the
+## device's own output delay on top).
+const CLICK_FROM := 0.07
+## Where key_click.wav's strike (its loudest sample) sits, measured from the source file (tests check it).
+const CLICK_STRIKE := 0.089
 const WORD_IN_AT := 1.2
 const WORD_IN := 0.45
 ## The wordmark rises this far as it fades in (not under reduce motion).
@@ -455,7 +462,7 @@ static func key_press(i: int, at: float) -> float:
 
 func _click(i: int) -> void:
 	presses.append([i, t])
-	Sfx.play_pitched(CLICK_SFX, CLICK_DB, float(KEY_PITCH[i]) * (1.0 + randf_range(-PITCH_JITTER, PITCH_JITTER)))
+	Sfx.play_pitched(CLICK_SFX, CLICK_DB, float(KEY_PITCH[i]) * (1.0 + randf_range(-PITCH_JITTER, PITCH_JITTER)), CLICK_FROM)
 
 
 static func _word_font() -> FontVariation:

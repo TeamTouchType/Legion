@@ -59,7 +59,8 @@ func test_odds_and_prices_come_from_data() -> void:
 	assert_float(o["gilded"]).is_equal_approx(0.15, 0.0001)
 	assert_float(o["holo"]).is_equal_approx(0.05, 0.0001)
 	assert_float(o["alt"]).is_equal_approx(0.1, 0.0001)
-	assert_dict(CardCollection.prices()).is_equal({"spin": 800, "buy": 150, "buy_unit_step": 50})
+	# buy_max (owner, 14 Dec 2026): not in the data, so the spin price.
+	assert_dict(CardCollection.prices()).is_equal({"spin": 800, "buy": 150, "buy_unit_step": 50, "buy_max": 800})
 	assert_int(int(CardCollection.DEFAULT_PRICES["buy_unit_step"])).is_equal(50)
 
 
@@ -264,6 +265,48 @@ func test_spells_powers_and_traps_stay_at_their_base_price() -> void:
 		_own(id, 3)
 		assert_int(CardCollection.owned_count(id)).is_equal(3)
 		assert_int(CardCollection.buy_price(id)).is_equal(150)   # 0 AP
+
+
+## Owner, 14 Dec 2026: "add a max value to buy a copy price never more than spin at max". Tag Team - X (3 AP, 300) owns
+## ten copies: 300 + 10 × 50 = 800 is the spin price; an eleventh copy owned would make it 850, capped at 800.
+func test_a_copys_price_never_passes_the_spin_price() -> void:
+	const X := 12   # Tag Team - X (unit, 3 AP): 300
+	assert_int(CardCollection.base_price(X)).is_equal(300)
+	assert_int(CardCollection.buy_price(X, 9)).is_equal(750)
+	assert_int(CardCollection.buy_price(X, 10)).is_equal(800)
+	assert_int(CardCollection.buy_price(X, 11)).is_equal(800)
+	assert_int(CardCollection.buy_price(X, 40)).is_equal(800)
+	_own(X, 14)
+	assert_int(CardCollection.buy_price(X)).is_equal(800)
+	# Buy missing's total sums the capped prices: 800 a copy from here on.
+	assert_int(CardCollection.buy_total(X, 3)).is_equal(2400)
+	GemBank.add(800)
+	assert_str(CardCollection.buy_block_reason(X)).is_empty()
+	assert_dict(CardCollection.buy_copy(X)).is_not_empty()
+	assert_int(GemBank.total()).is_equal(0)
+
+
+## No card's base price passes the cap either (an AP cost above 8 would cost cost × 100).
+func test_every_collectible_card_costs_at_most_the_spin_price() -> void:
+	var cap := int(CardCollection.prices()["spin"])
+	for d in CardDB.collectible():
+		var id := int(d["id"])
+		assert_int(CardCollection.buy_price(id, 50)).override_failure_message("%s (%d)" % [d["name"], id]).is_less_equal(cap)
+
+
+## The cap is data: prices "buy_max" in the data wins over the spin price.
+func test_buy_max_comes_from_data_when_set() -> void:
+	var was: Variant = CardCollection._data
+	var d: Dictionary = CardCollection._cfg().duplicate(true)
+	d["prices"]["buy_max"] = 400
+	CardCollection._data = d
+	assert_int(int(CardCollection.prices()["buy_max"])).is_equal(400)
+	assert_int(CardCollection.buy_price(UNIT, 10)).is_equal(400)
+	d["prices"].erase("buy_max")
+	d["prices"]["spin"] = 500
+	assert_int(int(CardCollection.prices()["buy_max"])).is_equal(500)
+	assert_int(CardCollection.buy_price(UNIT, 10)).is_equal(500)
+	CardCollection._data = was
 
 
 func test_buy_price_can_be_asked_for_any_copy_count() -> void:

@@ -30,13 +30,21 @@ var _hover := false
 var ringed := false:
 	set(v):
 		ringed = v
-		if v:
-			if color == Gilt.MUTED:
-				color = Gilt.PARCH
-			custom_minimum_size = Vector2(maxf(RING_D, px + 8.0), maxf(RING_D, px + 8.0))
-		else:
-			custom_minimum_size = Vector2(px + 8.0, px + 8.0)
+		if v and color == Gilt.MUTED:
+			color = Gilt.PARCH
+		_size_to_ring()
 		queue_redraw()
+## The ring's diameter (RING_D; the post-game gem screen's 44 px, the height of the gem pill beside it). A ringed button
+## is a square of at least this size, so the ring is a true circle (owner, 14 Dec 2026, #19: "not round, it has a
+## slightly flat top and bottom").
+var ring_d := RING_D:
+	set(v):
+		ring_d = v
+		_size_to_ring()
+		queue_redraw()
+## The ring's fill and line (GiltRoundButton's; the post-game screen matches its gem pill).
+var ring_fill := Color(0.051, 0.043, 0.039, 0.8)
+var ring_line := Gilt.LINE
 ## Shown hovered whatever the pointer does (its popup is open, O30).
 var held := false:
 	set(v):
@@ -48,7 +56,16 @@ var hit_margin := Vector2.ZERO
 
 
 func _has_point(p: Vector2) -> bool:
-	return Rect2(-hit_margin, size + hit_margin * 2.0).has_point(p)
+	var m := hit_margin
+	if ringed:
+		m = Vector2.ONE * maxf(m.x, m.y)   # #19: a round button takes the pointer over a square, as it looks
+	return Rect2(-m, size + m * 2.0).has_point(p)
+
+
+## The least size: a square holding the ring (ringed) or the icon with 4 px around it.
+func _size_to_ring() -> void:
+	var side := maxf(ring_d, px + 8.0) if ringed else px + 8.0
+	custom_minimum_size = Vector2(side, side)
 
 
 ## True while the icon shows its hover look (pointer over it, or held by its open popup).
@@ -82,10 +99,11 @@ func _draw() -> void:
 		col.a *= 0.4
 	var r := Rect2((size - Vector2(px, px)) / 2.0, Vector2(px, px))
 	if ringed:
-		var d := minf(RING_D, minf(size.x, size.y))
+		# A circle whatever the button's shape: the shorter side bounds it (#19).
+		var d := minf(ring_d, minf(size.x, size.y))
 		var ring := Rect2((size - Vector2(d, d)) / 2.0, Vector2(d, d))
-		var edge := Gilt.LINE.lerp(Color(Gilt.GOLD_HI, 0.85), 1.0 if lit() else 0.0)
-		GiltDraw.box(self, ring, Color(0.051, 0.043, 0.039, 0.8), edge, d / 2.0)
+		var edge := ring_line.lerp(Color(Gilt.GOLD_HI, 0.85), 1.0 if lit() else 0.0)
+		GiltDraw.box(self, ring, ring_fill, edge, d / 2.0)
 	elif lit():
 		draw_circle(size / 2.0, px * 0.72, Color(Gilt.GOLD, 0.08))
 	draw_texture_rect(ic, r, false, col)

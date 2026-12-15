@@ -198,6 +198,12 @@ func rebuild() -> void:
 		if a["ok"] and not tg.is_empty():
 			b.mouse_entered.connect(func(): gs.board.set_preview(tg, uid))
 			b.mouse_exited.connect(func(): gs.board.set_preview([]))
+		# Owner, 14 Dec 2026 (#1): hovering a direct attack shows its attack indicator (the arrow to the opponent, the
+		# verdict and the HP result), as aiming at a unit does.
+		var dpv: Dictionary = a.get("preview", {})
+		if a["ok"] and not dpv.is_empty():
+			b.mouse_entered.connect(func(): gs.preview.show_direct(uid, dpv))
+			b.mouse_exited.connect(func(): gs.preview.hide_direct())
 		if a["ok"]:
 			b.pressed.connect(run_action.bind(uid, a))
 		else:

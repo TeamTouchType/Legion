@@ -59,6 +59,7 @@ func _init() -> void:
 	_sessions = SessionLauncher.new(self, options)
 	_sessions.menu_requested.connect(_on_menu_requested)
 	_sessions.leave_requested.connect(func(): _go(_show_menu))
+	_sessions.retry_requested.connect(_on_retry_requested)
 	_sessions.lobby_changed.connect(_on_lobby_changed)
 	_sessions.lobby_series_started.connect(_on_lobby_series_started)
 
@@ -462,6 +463,36 @@ func _on_menu_requested() -> void:
 		_confirm_leave("Leave series?", "Leave this online series? Your opponent will be left waiting.", func(): _go(_show_menu))
 		return
 	_go(_show_menu)
+
+
+## The series result's Try again (owner, 14 Dec 2026, #18: "puts you back into the lobby, this should apply to multiplayer
+## and verses bot"), the choices of the series kept (MainMenu.keep_choices: Best of, the deck or draft, the bot's deck):
+## a bot series opens the Versus Bot page; an online series its lobby on the same session (SessionLauncher.back_to_lobby:
+## the host's lobby reopened with the opponent still seated, or the guest waiting in the host's lobby). When the lobby
+## is gone (the host left) the player hosts a new one; without Steam, the main menu.
+func _on_retry_requested() -> void:
+	var mode := String(screen.view.get("mode", "")) if screen != null and is_instance_valid(screen) else ""
+	_go(func():
+		var role := _sessions.back_to_lobby()
+		_show_menu(role != "")
+		var m := menu as MainMenu
+		if m == null:
+			return
+		m.keep_choices = true
+		match role:
+			"host":
+				m.lobby_role = "host"
+				m.open_page("host")   # lobby_opened -> _open_host_lobby keeps the reopened lobby
+			"guest":
+				m.open_guest_lobby()
+				_push_lobby()
+			_:
+				if mode == "bot":
+					m.open_page("bot")
+				elif mode == "steam" and SteamBridge.available():
+					m.lobby_role = "host"
+					m.open_page("host")   # the opponent's lobby is gone: a new one, to invite them again
+		m.keep_choices = false)
 
 
 # ---------------------------------------------------------------- sessions

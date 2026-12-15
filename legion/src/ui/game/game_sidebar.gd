@@ -280,7 +280,8 @@ func render_turnbar() -> void:
 			tip = a["reason"]
 	var blocked := battle_blocked_now(mv, label)
 	pips.battle_blocked = blocked
-	blocked_rim.visible = blocked and String(mv["phase"]) == "main1" and int(mv["active"]) == gs.me() and not gs.is_spectator()
+	blocked_rim.visible = skips_battle(mv, label, gs.me(), gs.is_spectator())
+	FieldButton.set_warning(phase_btn, blocked_rim.visible)   # #22: set here too, not only on a visibility signal
 	blocked_rim.queue_redraw()
 	var chip := ""
 	var chip_mine := false
@@ -401,6 +402,16 @@ func battle_blocked_now(mv: Dictionary, next_label: String) -> bool:
 	if now:
 		_blocked_key = key
 	return now
+
+
+## Owner, 14 Dec 2026 (#22): "The next phase button ... should only have the red glow when you are going straight to
+## recovery phase": true only while pressing the phase button (`label`, its next_phase action) takes me from my own
+## Setup Phase straight to the Recovery Phase (the game's first turn, a turn whose Battle Phase is blocked). Never in
+## the Battle or Recovery Phase, on the opponent's turn, or for a spectator.
+static func skips_battle(mv: Dictionary, label: String, me: int, spectator: bool) -> bool:
+	if mv.is_empty() or spectator or int(mv.get("active", -1)) != me:
+		return false
+	return String(mv.get("phase", "")) == "main1" and label == RECOVERY_LABEL
 
 
 ## The turn panel's chip for my own pending choice of `kind` (not a trap response): a zone choice

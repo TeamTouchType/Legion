@@ -53,7 +53,8 @@ static func set_pulse(b: Button, on: bool) -> void:
 ## Owner, 11 Dec 2026: a primary button in warning shows its two hairlines, their diamonds and their glow (the pulse
 ## too) in red instead of gold, with no extra border ("This button should not have the red border but instead the top
 ## and bottom glow should be red when it's a warning").
-const WARN_GLOW := Color(1.0, 0.36, 0.3)
+## Owner, 14 Dec 2026 (#22): "the red glow should be more red, looks too white still": a deeper, saturated red.
+const WARN_GLOW := Color(1.0, 0.12, 0.06)
 
 
 ## Turns primary button `b`'s warning look on or off.
@@ -361,9 +362,12 @@ class LinePulse extends Control:
 
 	## The glow in red (a warning) or the gold it was made with.
 	func set_warn(on: bool) -> void:
-		if not has_meta(&"gold_tint"):
-			set_meta(&"gold_tint", _mat.get_shader_parameter("tint"))
-		_mat.set_shader_parameter("tint", WARN_GLOW if on else get_meta(&"gold_tint"))
+		# 14 Dec 2026: a pulse made for a button already in warning has no tint set yet (the shader's default gold):
+		# nothing to remember then, and turning the warning off restores the default (null clears the parameter).
+		var now: Variant = _mat.get_shader_parameter("tint")
+		if not has_meta(&"gold_tint") and now != null and now != WARN_GLOW:
+			set_meta(&"gold_tint", now)
+		_mat.set_shader_parameter("tint", WARN_GLOW if on else get_meta(&"gold_tint", null))
 
 	func _sync() -> void:
 		_mat.set_shader_parameter("glow", glow())

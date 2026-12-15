@@ -54,6 +54,11 @@ const DEFAULT_ALT_OF_FINISH := {"common": "rare", "foil": "rare", "gilded": "sup
 ## price of a unit should go up by 50 for every copy you have"; buy_price).
 ## "buy": the base price of a card no rule of the price table covers (base_price_rule "default"; no collectible card).
 const DEFAULT_PRICES := {"spin": 800, "buy": 150, "buy_unit_step": 50}
+## The most a bought copy ever costs (owner, 14 Dec 2026: "add a max value to buy a copy price never more than spin at
+## max"): data prices "buy_max"; when the data leaves it out, the spin price (prices().buy_max always holds the cap).
+const BUY_MAX_KEY := "buy_max"
+## buy_block_reason / spin_block_reason when the purse is what is short (GemShortDialog offers the gem shop then).
+const NOT_ENOUGH_GEMS := "Not enough gems."
 ## The owner's base price table (11 Dec 2026: "basics should cost 50, 1 costs should cost 100, 2 costs should cost
 ## 200 three costs should cost 300, 0 costs should cost 150, 1 rune should cost 150 2 rune 200 3 rune 300 4 rune 350
 ## fusions that have the 20 atk material should cost 350 and regular fusions should cost 250 spirits should cost their
@@ -141,8 +146,9 @@ static func odds() -> Dictionary:
 	return out
 
 
-## Prices in gems: {"spin", "buy", "buy_unit_step"}. "buy" prices only a card the price table does not cover; a
-## card's own price is buy_price(id) (base_price + the Unit step).
+## Prices in gems: {"spin", "buy", "buy_unit_step", "buy_max"}. "buy" prices only a card the price table does not
+## cover; a card's own price is buy_price(id) (base_price + the Unit step, never above "buy_max", which defaults to
+## the spin price).
 static func prices() -> Dictionary:
 	var src: Variant = _cfg().get("prices", DEFAULT_PRICES)
 	var out := DEFAULT_PRICES.duplicate()
@@ -150,6 +156,8 @@ static func prices() -> Dictionary:
 		for k in out:
 			if _is_num((src as Dictionary).get(k)):
 				out[k] = maxi(0, int((src as Dictionary)[k]))
+	var cap: Variant = (src as Dictionary).get(BUY_MAX_KEY) if src is Dictionary else null
+	out[BUY_MAX_KEY] = maxi(0, int(cap)) if _is_num(cap) else int(out["spin"])
 	return out
 
 
@@ -665,14 +673,16 @@ static func is_priced_as_unit(id: int) -> bool:
 
 ## The gem price of the next copy of card `id` (owner, 11 Dec 2026: "the price of a unit should go up by 50 for every
 ## copy you have"): base_price(id), plus prices().buy_unit_step for every copy owned when the card is a Unit
-## (is_priced_as_unit); any other card stays at its base_price. `owned` counts that many copies instead of the copies
-## owned now (-1: owned_count), so a run of purchases can be priced ahead (buy_total).
+## (is_priced_as_unit); any other card stays at its base_price. Never more than prices().buy_max (owner, 14 Dec 2026:
+## "never more than spin at max"). `owned` counts that many copies instead of the copies owned now (-1:
+## owned_count), so a run of purchases can be priced ahead (buy_total).
 static func buy_price(id: int, owned: int = -1) -> int:
-	var base := base_price(id)
-	if not is_priced_as_unit(id):
-		return base
-	var n := owned_count(id) if owned < 0 else owned
-	return base + int(prices()["buy_unit_step"]) * clampi(n, 0, MAX_COPIES)
+	var pr := prices()
+	var price := base_price(id)
+	if is_priced_as_unit(id):
+		var n := owned_count(id) if owned < 0 else owned
+		price += int(pr["buy_unit_step"]) * clampi(n, 0, MAX_COPIES)
+	return mini(price, int(pr[BUY_MAX_KEY]))
 
 
 ## The gems `n` more copies of card `id` cost, bought one after another (each at its own buy_price as the copies
@@ -693,7 +703,7 @@ static func buy_block_reason(id: int) -> String:
 	if is_free(id):
 		return "Basic Units are free."
 	if GemBank.total() < buy_price(id):
-		return "Not enough gems."
+		return NOT_ENOUGH_GEMS
 	return ""
 
 
@@ -703,7 +713,7 @@ static func spin_block_reason(id: int) -> String:
 	if not CardDB.is_collectible(id):
 		return "This card can't be spun."
 	if GemBank.total() < int(prices()["spin"]):
-		return "Not enough gems."
+		return NOT_ENOUGH_GEMS
 	return ""
 
 

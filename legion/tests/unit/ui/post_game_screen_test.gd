@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The post-game gem screen (owner, 9 Dec 2026, batch 4; PostGameScreen): Claim adds the gems to GemBank exactly
 ## once (and an unclaimed screen pays when freed), a payout key pays once across screens, the gems fly one by one
-## at a fixed rate (50 in about 3 s, more take longer) and each landing adds one to the count, a click lands the
+## at a fixed rate (50 in about 3 s, more take longer, never more than LANDING_MAX_S: owner, 14 Dec 2026) and each landing adds one to the count, a click lands the
 ## rest, Reduce motion counts up without flying, and `finished` comes after the last gem, then the screen frees
 ## itself. Frames are driven by hand (fixed 1/60 s steps) so the timing checks are deterministic.
 
@@ -148,6 +148,46 @@ func test_more_gems_take_longer_but_each_leaves_sooner_than_the_last() -> void:
 	assert_float(PostGameScreen.leave_time(49) + PostGameScreen.FLIGHT_S).is_between(2.0, 3.0)
 	assert_float(PostGameScreen.leave_time(299) + PostGameScreen.FLIGHT_S).is_less(4.5)
 	assert_float(PostGameScreen.leave_time(2) - PostGameScreen.leave_time(1)).is_less(PostGameScreen.leave_time(1) - PostGameScreen.leave_time(0))
+
+
+## Owner, 14 Dec 2026 (gem rewards doubled; a run's ~1,500 gems took about 7 s): any amount lands within LANDING_MAX_S
+## (about 3 s); a big one flies max_flights() gems carrying it between them, the count climbing in bigger steps to the
+## exact total, its ticks spaced wider; small amounts keep today's pace (one gem each).
+func test_a_big_amount_lands_within_three_seconds_in_bigger_steps() -> void:
+	var pg := _open(1500)
+	pg.claim()
+	var seen := [pg.shown_total]
+	var t := 0.0
+	while pg.state == PostGameScreen.State.CLAIMING and t < 10.0:
+		pg._process(STEP)
+		t += STEP
+		if pg.shown_total != seen[-1]:
+			seen.append(pg.shown_total)
+	assert_float(t).is_less_equal(PostGameScreen.LANDING_MAX_S + STEP)
+	assert_float(t).is_between(PostGameScreen.landing_time(1500) - 0.05, PostGameScreen.landing_time(1500) + 0.05)
+	assert_int(pg.shown_total).is_equal(1500)
+	assert_str(pg.count_label.text).is_equal(GemBank.text(1500))
+	assert_int(seen.size()).is_greater(20)   # it climbs, it does not jump
+	var biggest := 0
+	for i in range(1, seen.size()):
+		biggest = maxi(biggest, int(seen[i]) - int(seen[i - 1]))
+	assert_int(biggest).is_greater(2)   # bigger steps than one gem a landing
+	# The ticks never machine-gun: at least TICK_EVERY_BIG_S apart on the screen's clock.
+	assert_int(pg.tick_times.size()).is_greater(5)
+	for i in range(1, pg.tick_times.size()):
+		assert_float(float(pg.tick_times[i]) - float(pg.tick_times[i - 1])).is_greater_equal(PostGameScreen.TICK_EVERY_BIG_S - 0.0001)
+
+
+func test_landing_time_is_capped_and_small_amounts_keep_their_pace() -> void:
+	for n in [1, 50, 120, 300, 1500, 9999]:
+		assert_float(PostGameScreen.landing_time(n)).override_failure_message(str(n)).is_less_equal(PostGameScreen.LANDING_MAX_S)
+	# Up to max_flights() gems each still fly alone, at the old pace.
+	var m := PostGameScreen.max_flights()
+	assert_int(m).is_greater_equal(120)
+	assert_int(PostGameScreen.flight_count(50)).is_equal(50)
+	assert_float(PostGameScreen.landing_time(50)).is_equal_approx(PostGameScreen.leave_time(49) + PostGameScreen.FLIGHT_S, 0.0001)
+	assert_int(PostGameScreen.flight_count(1500)).is_equal(m)
+	assert_float(PostGameScreen.landing_time(0)).is_equal(0.0)
 
 
 func test_the_amount_counts_down_as_the_gems_leave() -> void:

@@ -240,7 +240,7 @@ func run() -> void:
 	var dlg := ProfileDialog.new()
 	dlg.open(menu_bg)
 	await _wait(0.8)
-	_check("card icons section", dlg.card_icons != null and PlayerProfile.card_icon_choices().size() == 3)
+	_check("card icons section", dlg.icon_grid != null and PlayerProfile.card_icon_choices().size() == 3)
 	await _shot("profile_card_icons_2026_12_11.png")
 	_wipe()
 	PlayerProfile.path_override = ""

@@ -304,3 +304,49 @@ func test_the_details_pane_art_strip_of_a_plain_card_is_untouched() -> void:
 	var strip := _strip(_v({"id": 72}))
 	assert_object(strip).is_not_null()
 	assert_object(strip.material).is_null()
+
+
+# ---------------------------------------------------------------- owner, 14 Dec 2026, #5: Foil and Gilded more obvious
+
+func _shader_declares(uniform: String) -> bool:
+	var code := (CardCosmetics.FINISH_SHADER as Shader).code
+	return RegEx.create_from_string("uniform\\s+float\\s+" + uniform + "\\b").search(code) != null
+
+
+func test_foil_sheen_is_brighter_and_wider_than_before() -> void:
+	# Arrange: the first cut's sheen peaked at 0.41 (0.33 x 1.25, screen) over a band about 0.12 wide.
+	var p := CardCosmetics.finish_params(_v({"finish": "foil"}), 152.8)
+	# Assert: the shader takes both knobs, and Foil's are clearly stronger and wider
+	assert_bool(_shader_declares("sheen_strength")).is_true()
+	assert_bool(_shader_declares("sheen_width")).is_true()
+	assert_float(float(p["sheen_strength"])).is_greater_equal(0.6)
+	assert_float(float(p["sheen_width"])).is_greater_equal(0.15)
+
+
+func test_gilded_has_a_stronger_gold_wash_and_a_gilt_edge() -> void:
+	# Arrange: the first cut's wash floor was 0.18 and it had no edge.
+	var p := CardCosmetics.finish_params(_v({"finish": "gilded"}), 152.8)
+	# Assert
+	assert_bool(_shader_declares("gold_wash")).is_true()
+	assert_bool(_shader_declares("gold_edge")).is_true()
+	assert_float(float(p["gold_wash"])).is_greater(0.18)
+	assert_float(float(p["gold_edge"])).is_greater_equal(0.5)
+
+
+func test_finish_strengths_stay_with_their_own_finish() -> void:
+	# Holographic is untouched; Foil carries no gold, Gilded no sheen (distinct looks).
+	var holo := CardCosmetics.finish_params(_v({"finish": "holo"}), 152.8)
+	var foil := CardCosmetics.finish_params(_v({"finish": "foil"}), 152.8)
+	var gild := CardCosmetics.finish_params(_v({"finish": "gilded"}), 152.8)
+	for k in ["sheen_strength", "sheen_width", "gold_wash", "gold_edge"]:
+		assert_bool(holo.has(k)).override_failure_message("holo " + k).is_false()
+	assert_bool(foil.has("gold_edge")).is_false()
+	assert_bool(gild.has("sheen_strength")).is_false()
+
+
+func test_stronger_finishes_still_freeze_under_reduce_motion() -> void:
+	UIStyle.reduce_motion = true
+	for f in ["foil", "gilded"]:
+		var p := CardCosmetics.finish_params(_v({"finish": f}), 240.0)
+		assert_float(float(p["motion"])).override_failure_message(f).is_equal(0.0)
+		assert_float(float(p["still_time"])).is_equal(float(CardCosmetics.STILL_TIMES[f]))

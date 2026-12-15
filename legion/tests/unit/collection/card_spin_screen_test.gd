@@ -240,21 +240,33 @@ func test_spin_again_spends_again() -> void:
 	s.free()
 
 
-func test_not_enough_gems_disables_spin_again_and_open_spends_nothing() -> void:
+## Owner, 14 Dec 2026 (#13): short of gems, SPIN AGAIN stays clickable with its price in red, and a press offers the gem
+## shop (GemShortDialog over the spin screen, which ignores Esc while it shows) and spends nothing.
+func test_not_enough_gems_offers_the_gem_shop_on_spin_again_and_open_spends_nothing() -> void:
 	var price := int(CardCollection.prices()["spin"])
 	GemBank.set_total(price)
 	var s := _open(UNIT, "common")
 	assert_object(s).is_not_null()
 	assert_int(GemBank.total()).is_equal(0)
 	s.skip()
-	assert_bool(s.spin_again.disabled).is_true()
-	assert_str(s.spin_again.tooltip_text).is_equal(CardCollection.spin_block_reason(UNIT))
-	assert_str(s.spin_again.tooltip_text).is_not_empty()
+	assert_bool(s.spin_again.disabled).is_false()
+	assert_str(s.spin_again.tooltip_text).is_empty()
 	# Its price under it turns red; the button itself carries no price.
 	assert_object((s.spin_price.get_node("Amount") as Label).get_theme_color("font_color")).is_equal(Color(Gilt.BAD, 0.95))
-	# Pressing it anyway spends nothing.
+	# Pressing it spends nothing and asks.
 	s._on_spin_again()
 	assert_int(s.copies.size()).is_equal(1)
+	var d := GemShortDialog.find(s)
+	assert_object(d).is_not_null()
+	assert_bool(s.covered()).is_true()
+	# Esc closes the question, not the spin screen.
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	s._input(esc)
+	assert_int(s.phase).is_equal(CardSpinScreen.Phase.RESULT)
+	d._input(esc)
+	assert_bool(d.is_queued_for_deletion()).is_true()
 	s.free()
 	# With no gems at all the spin does not open and nothing is charged or added.
 	var none := CardSpinScreen.open(host, UNIT, _rng(1))

@@ -20,6 +20,8 @@ const LAYER := 120
 const GAP := 6.0
 const FONT_SIZE := 15
 const DETAIL_FONT_SIZE := 14
+## Size of a card's effect text (show_effect_for): the rules' size in the details pane.
+const EFFECT_FONT_SIZE := 15
 ## Width the effect section wraps at.
 const DETAIL_W := 320.0
 ## L8: size (px) of the badge in the tip's header.
@@ -39,6 +41,9 @@ var _badge: CardStatusIcons.Token
 var _kind: Label
 var _detail_box: PanelContainer
 var _detail: Label
+## Owner, 14 Dec 2026 (#25): a card's effect text in the effect section, its keywords in bold and colour as the card
+## text sets them (CardKeywords.bbcode; show_effect_for), in place of the plain `_detail`.
+var _rich: RichTextLabel
 var _owner_id: int = 0
 var _notch: Notch
 var _motion: Tween
@@ -54,6 +59,18 @@ static func show_for(owner: Control, text: String, anchor: Rect2, detail: String
 		_tip = StatusTip.new()
 		owner.get_tree().root.add_child(_tip)
 	_tip._show(owner, text, anchor, detail, key)
+
+
+## Owner, 14 Dec 2026 (#25): shows a card's effect text `text` (the card's wording, verbatim) as the tip's only
+## section next to `anchor` for `owner`, its keywords in bold and colour as on the card (CardKeywords.bbcode) in the
+## card text's face: the details pane's change sources ("Krakeshin ×2 +12/+0") show the effect behind the change.
+static func show_effect_for(owner: Control, anchor: Rect2, text: String) -> void:
+	if owner == null or not owner.is_inside_tree() or text == "":
+		return
+	if _tip == null or not is_instance_valid(_tip) or not _tip.is_inside_tree():
+		_tip = StatusTip.new()
+		owner.get_tree().root.add_child(_tip)
+	_tip._show(owner, "", anchor, text, "", true)
 
 
 ## Hides the tip if `owner` is showing it.
@@ -89,7 +106,21 @@ static func shown_key() -> String:
 static func shown_detail() -> String:
 	if _tip == null or not is_instance_valid(_tip) or not _tip._panel.visible or not _tip._detail_box.visible:
 		return ""
-	return _tip._detail.text
+	return _tip._rich.get_parsed_text() if _tip._rich.visible else _tip._detail.text
+
+
+## The tip's size while shown, else zero (tests).
+static func shown_size() -> Vector2:
+	if _tip == null or not is_instance_valid(_tip) or not _tip._panel.visible:
+		return Vector2.ZERO
+	return _tip._panel.size
+
+
+## The effect section's BBCode while it shows a card's effect text (show_effect_for), else "" (tests).
+static func shown_effect_bbcode() -> String:
+	if _tip == null or not is_instance_valid(_tip) or not _tip._panel.visible or not _tip._rich.visible:
+		return ""
+	return _tip._rich.text
 
 
 func _init() -> void:
@@ -126,7 +157,24 @@ func _init() -> void:
 	v.add_child(_head)
 	_detail_box = StatusHelp.section_box()
 	_detail = StatusHelp.section_label("")
-	_detail_box.add_child(_detail)
+	var dv := VBoxContainer.new()
+	dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dv.add_child(_detail)
+	_rich = RichTextLabel.new()
+	_rich.bbcode_enabled = true
+	_rich.fit_content = true
+	_rich.scroll_active = false
+	_rich.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rich.add_theme_font_override("normal_font", Gilt.body_font())
+	_rich.add_theme_font_override("bold_font", Gilt.body_font(CardKeywords.BOLD))
+	_rich.add_theme_font_size_override("normal_font_size", EFFECT_FONT_SIZE)
+	_rich.add_theme_font_size_override("bold_font_size", EFFECT_FONT_SIZE)
+	_rich.add_theme_color_override("default_color", Gilt.PARCH)
+	_rich.add_theme_constant_override("line_separation", 2)
+	_rich.visible = false
+	dv.add_child(_rich)
+	_detail_box.add_child(dv)
 	v.add_child(_detail_box)
 	_panel.visible = false
 	add_child(_panel)
@@ -153,7 +201,7 @@ class Notch extends Control:
 		draw_polyline(PackedVector2Array([pts[0], pts[2], pts[1]]), Color(UIStyle.GOLD, 0.6), 1.0, true)
 
 
-func _show(owner: Control, text: String, anchor: Rect2, detail: String, key: String = "") -> void:
+func _show(owner: Control, text: String, anchor: Rect2, detail: String, key: String = "", rich: bool = false) -> void:
 	var was_hidden := not _panel.visible
 	_owner_id = owner.get_instance_id()
 	var known := key != "" and CardStatusIcons.ACCENT.has(key)
@@ -169,7 +217,18 @@ func _show(owner: Control, text: String, anchor: Rect2, detail: String, key: Str
 		_badge.kind = CardStatusIcons.kind_of(key)
 		_kind.text = "Counter" if key == "rune" else ("Buff" if CardDB.is_buff(key) else "Debuff")
 	_head.visible = _label.visible or known
-	_detail.text = detail
+	_detail.text = "" if rich else detail
+	_detail.visible = not rich
+	_rich.visible = rich
+	if rich:
+		# As wide as the text up to the effect section's width, so a short effect gets a snug tip.
+		_rich.text = CardKeywords.bbcode(detail, false)
+		var w := Gilt.body_font(CardKeywords.BOLD).get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, EFFECT_FONT_SIZE).x
+		_rich.custom_minimum_size.x = minf(StatusHelp.SECTION_W, ceilf(w) + 4.0)
+		# The label wraps at its own width: give it that width now, so its fitted height (and the tip's) is the
+		# wrapped text's, not a word-per-line column's.
+		_rich.size = Vector2(_rich.custom_minimum_size.x, 0.0)
+		_rich.update_minimum_size()
 	_detail_box.visible = detail != ""
 	_panel.visible = true
 	_panel.reset_size()

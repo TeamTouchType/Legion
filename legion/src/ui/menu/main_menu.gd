@@ -8,11 +8,13 @@ extends Control
 ##   the placeholder coins and the cog on the right, owner MM1), the LEGION title block with "RISE OF
 ##   THE ORDER" under it and a symmetrical rule (MM3), the items Continue (only while a series or a
 ##   campaign run is saved: it resumes the newest; owner, 9 Dec 2026: an item like Play, no longer a
-##   banner), Play, Collection and Quit (no sub lines; MM4 larger, MM6 Collection), the identity foot, and on the right three fanned cards (they splay on hover, MM5)
+##   banner), Play, Collection, Settings and Quit (no sub lines; MM4 larger, MM6 Collection; owner, 14 Dec 2026, #11:
+##   Settings above Quit, opening the centred Settings section with Credits at its foot), the identity foot, and on the right three fanned cards (they splay on hover, MM5)
 ##   and, while a game can be continued, the saved game box (owner, 10 Dec 2026 (b), #52-#54: the most recently
 ##   played series, campaign run or multiplayer series; clicking it opens Saved games, the list of them all). The
-##   menu button (#38: the burger, was the cog) opens a small dropdown: Settings, Credits, Quit (#37: on the top
-##   level too); each opens its panel centred over the dimmed menu (#21: centred on the screen). Every page has the same gem count and cog at the top right (MM2): a section chosen there opens
+##   front page has no menu button (owner, 14 Dec 2026, #11: Settings and Quit are in its list); its sections open
+##   centred over the dimmed menu (#21: centred on the screen). Every page has the gem count and the menu button
+##   (#38: the burger) at the top right (MM2): a section chosen there opens
 ##   over the page. Clicking the profile (avatar and name) opens the profile chooser (owner, 9 Dec 2026,
 ##   batch 4: ProfileMenu: Profile, Customisation, Statistics), whose rows open the profile dialog (the
 ##   player's name and icon, ProfileDialog), the Customisation panel and the Statistics panel, each centred
@@ -75,7 +77,9 @@ signal gem_shop_requested
 ## series" or "Continue campaign" while there is one, "Continue" (opening Saved games) while there are several.
 ## Owner MM6 (7 Dec 2026): the Decks item reads "Collection" (it still opens the deck list, whose tabs are
 ## the cards and the decks). Owner (9 Dec 2026): Continue is an item like Play, just above it.
-const ROOT_ITEMS := [["Continue", "resume"], ["Play", "@play"], ["Collection", "decks"], ["Quit", "quit"]]
+## Owner, 14 Dec 2026, #11: Settings in the list just above Quit (the front page lost its menu button).
+const ROOT_ITEMS := [["Continue", "resume"], ["Play", "@play"], ["Collection", "decks"], ["Settings", "settings"],
+	["Quit", "quit"]]
 ## The cog's dropdown (owner M5): [label, target, icon] (MenuCog's, shared with every menu screen's cog).
 ## Owner (8 Dec 2026): the main menu's cog also offers Quit.
 ## Owner, 9 Dec 2026, batch 4: Customisation and Statistics left the cog for the profile chooser (ProfileMenu).
@@ -259,6 +263,10 @@ var banners := {}
 ## joined a friend's lobby: the host's settings read-only, Ready up), the seats (left: the host; right:
 ## the open seat / the guest), the footer button (Start series / Ready up) and the last state set_lobby got.
 var lobby_role := "host"
+## Set while a page is built for the series result's Try again (owner, 14 Dec 2026, #18): the Versus Bot page and the
+## lobby keep the series' deck or draft choice instead of opening with none chosen (#18 of 10 Dec), so the player is back
+## with the same setup.
+var keep_choices := false
 var lobby_host_seat: GiltSeat
 var lobby_seat: GiltSeat
 var lobby_button: GiltButton
@@ -384,6 +392,9 @@ func _top_bar() -> GiltTopBar:
 	MainMenu.shop_link(tb.right_box, gem_shop_requested.emit)
 	cog = tb.cog
 	cog.handler = func(): toggle_cog_menu(cog)
+	# Owner, 14 Dec 2026, #11: no menu button on the front page (Settings and Quit are items of its list). It stays in
+	# the bar, hidden, as the anchor toggle_cog_menu() falls back to.
+	cog.visible = false
 	tb.left_box.add_child(_profile_button())
 	return tb
 
@@ -581,7 +592,7 @@ func _build_root() -> void:
 
 ## The top level's items for `games` (SavedGames.entries()): Tutorial first for a profile that has not played
 ## (F04-09), then Continue while a game can be continued (just above Play; #53: "Continue series" / "Continue
-## campaign" for one game, "Continue" for several), Play, Collection and Quit.
+## campaign" for one game, "Continue" for several), Play, Collection, Settings and Quit.
 func root_items(games: Array) -> Array:
 	var items: Array = []
 	for it in ROOT_ITEMS:
@@ -1433,7 +1444,7 @@ static func _field(label: String, ctl: Control) -> VBoxContainer:
 ## default"): the panel opens with no deck mode chosen (SessionOptions' "deck_mode" ""), until a tile is picked.
 func _series_rows(v: VBoxContainer, decks_label: String = "Decks", unchosen: bool = false) -> void:
 	var opts := _options.series
-	if unchosen:
+	if unchosen and not (keep_choices and String(opts.get("deck_mode", "")) in Series.DECK_MODES):
 		opts["deck_mode"] = ""
 	elif not (String(opts.get("deck_mode", "")) in Series.DECK_MODES):
 		opts["deck_mode"] = "starter"   # the (switched-off) Host LAN panel shows and keeps a choice
@@ -1518,6 +1529,7 @@ func _footer_start(leaf: MenuLeaf, text: String, fn: Callable, cancel: bool = tr
 		leaf.add_close("Cancel")
 	var b := GiltButton.new(text, "primary")
 	b.name = "Start"
+	EnterKey.flag(b)   # owner, 14 Dec 2026 (#21): Enter presses the panel's start banner
 	b.custom_minimum_size = START_SIZE
 	b.set_meta(Sfx.FAMILY_META, "primary")
 	b.pressed.connect(func():
@@ -1572,6 +1584,7 @@ func _campaign_panel(target: String) -> MenuLeaf:
 		leaf.footer.add_child(ab)
 		var go := GiltButton.new("Continue", "primary")
 		go.name = "Continue"
+		EnterKey.flag(go)   # owner, 14 Dec 2026 (#21): Enter continues the saved run
 		go.custom_minimum_size = Vector2(220, START_SIZE.y)
 		go.set_meta(Sfx.FAMILY_META, "primary")
 		go.pressed.connect(campaign_resume_requested.emit)
@@ -1587,6 +1600,7 @@ func _campaign_panel(target: String) -> MenuLeaf:
 	leaf.footer.add_child(opts)
 	var fresh := GiltButton.new("Start run", "primary")
 	fresh.name = "StartRun"
+	EnterKey.flag(fresh)   # owner, 14 Dec 2026 (#21): Enter starts the run
 	fresh.custom_minimum_size = Vector2(220, START_SIZE.y)
 	fresh.set_meta(Sfx.FAMILY_META, "primary")
 	fresh.pressed.connect(func(): campaign_new_requested.emit(campaign_seed))
@@ -1669,6 +1683,7 @@ func open_campaign_options() -> GiltModal:
 	# Done is the footer's one button: centred (batch 4).
 	var done := GiltButton.new("Done", "primary")
 	done.name = "Done"
+	EnterKey.flag(done)
 	done.custom_minimum_size = Vector2(160, 48)
 	done.set_meta(Sfx.FAMILY_META, "primary")
 	done.pressed.connect(m.close)

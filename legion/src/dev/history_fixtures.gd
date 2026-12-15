@@ -10,6 +10,8 @@ const DAY := 86400
 ## A campaign deck (28 cards) and a duel deck (26 cards); the cards are named in data/cards.json.
 const CAMPAIGN_DECK := [72, 35, 18, 13, 33, 189, 216, 99, 68, 24, 39, 214, 17, 29, 38, 187, 20, 207, 135, 102,
 	1, 1, 2, 2, 3, 3, 4, 4]
+## The fight rooms' map cards, in path order (units named in data/cards.json).
+const ROOM_ARTS := [35, 13, 99, 216, 135, 72, 102, 18, 39, 207, 68, 33, 24]
 const DUEL_DECK := [13, 18, 205, 60, 216, 97, 33, 34, 27, 32, 78, 31, 162, 73, 71, 28, 69, 70, 76, 100,
 	1, 1, 2, 2, 3, 3]
 
@@ -34,11 +36,15 @@ static func campaign(result: String, days_ago: int) -> Dictionary:
 			path = path.slice(0, 3)
 			floor = 3
 	var elites := path.filter(func(k): return k == "elite").size()
+	# The card each room showed on the map (owner, 14 Dec 2026, #30): a fight's deck card, -1 for a ? or rest room.
+	var arts: Array = []
+	for i in path.size():
+		arts.append(-1 if String(path[i]) in ["unknown", "rest"] else int(ROOM_ARTS[i % ROOM_ARTS.size()]))
 	return {"id": "c:FIXTURE%d:%d" % [days_ago, T0 - days_ago * DAY], "kind": "campaign", "result": result,
 		"t": T0 - days_ago * DAY, "secs": 2520 - days_ago * 60, "title": CampaignRun.TITLE,
 		"gems": {"victory": 120, "defeat": 45, "abandoned": 15}[result], "deck": CAMPAIGN_DECK.duplicate(), "upgrades": [],
 		"seed": "FIXT%04d" % days_ago, "floor": floor, "floors": 12, "hp": {"victory": 31, "defeat": 0, "abandoned": 52}[result],
-		"max_hp": 60, "elites": elites, "path": path, "boss": "Zorath", "foe": "Rotmaw Brood" if result == "defeat" else ""}
+		"max_hp": 60, "elites": elites, "path": path, "arts": arts, "boss": "Zorath", "foe": "Rotmaw Brood" if result == "defeat" else ""}
 
 
 ## A duel series record vs `opp` (best of `bo`) whose games went `wins` (1 won, 0 lost), `days_ago` days before T0.

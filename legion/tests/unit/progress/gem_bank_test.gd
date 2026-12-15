@@ -57,13 +57,18 @@ func test_gems_keep_the_profile_section() -> void:
 
 
 func test_amounts_come_from_mode_config() -> void:
-	assert_int(GemBank.amount("mp_win")).is_equal(100)
-	assert_int(GemBank.amount("mp_loss")).is_equal(40)
-	assert_int(GemBank.amount("combat")).is_equal(50)
-	assert_int(GemBank.amount("elite")).is_equal(80)
-	assert_int(GemBank.amount("boss")).is_equal(250)
-	assert_int(GemBank.amount("rest")).is_equal(10)
-	assert_int(GemBank.amount("unknown")).is_equal(10)
+	# Owner, 14 Dec 2026: "Double all gem rewards" ("double everything"): was 100, 40, 50, 80, 250, 10, 10 and 10.
+	assert_int(GemBank.amount("mp_win")).is_equal(200)
+	assert_int(GemBank.amount("mp_loss")).is_equal(80)
+	assert_int(GemBank.amount("combat")).is_equal(100)
+	assert_int(GemBank.amount("elite")).is_equal(160)
+	assert_int(GemBank.amount("boss")).is_equal(500)
+	assert_int(GemBank.amount("rest")).is_equal(20)
+	assert_int(GemBank.amount("unknown")).is_equal(20)
+	assert_int(GemBank.amount("spare_gold_gems")).is_equal(20)
+	assert_int(GemBank.amount("spare_gold_per")).is_equal(100)
+	# Owner, 14 Dec 2026: the first tutorial completion pays 500 (TutorialReward).
+	assert_int(GemBank.amount("tutorial_complete")).is_equal(500)
 	assert_int(GemBank.amount("nope", 7)).is_equal(7)
 
 
@@ -74,8 +79,9 @@ func test_text_groups_thousands() -> void:
 	assert_str(GemBank.text(1234567)).is_equal("1,234,567")
 
 
-## Owner, 9 Dec 2026, batch 4: a campaign's gems grow by 10 for each 100 gold left unspent when it ends.
-func test_a_run_pays_10_gems_per_100_spare_gold() -> void:
+## Owner, 9 Dec 2026, batch 4: a campaign's gems grow for each 100 gold left unspent when it ends: 10 then, 20 since
+## the owner's 14 Dec 2026 "Double all gem rewards".
+func test_a_run_pays_20_gems_per_100_spare_gold() -> void:
 	var run := CampaignRun.new()
 	run.gems = 130
 	run.gold = 0
@@ -83,7 +89,7 @@ func test_a_run_pays_10_gems_per_100_spare_gold() -> void:
 	run.gold = 99
 	assert_int(run.final_gems()).is_equal(130)
 	run.gold = 350
-	assert_int(run.final_gems()).is_equal(160)
+	assert_int(run.final_gems()).is_equal(190)
 	run.gems = 0
 	run.gold = 200
-	assert_int(run.final_gems()).is_equal(20)
+	assert_int(run.final_gems()).is_equal(40)

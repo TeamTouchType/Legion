@@ -257,3 +257,41 @@ func test_all_three_clicks_sound_from_a_cold_start() -> void:
 	# Assert
 	var clicks := Sfx.debug_played.filter(func(n): return n == SplashScreens.CLICK_SFX).size() - before
 	assert_int(clicks).is_equal(3)
+
+
+## Owner, 14 Dec 2026: the click came after the key press. The click starts past its soft lead-in so its strike (the
+## loudest moment) lands no later than the key's bottom, KEY_DOWN after the press starts.
+func test_the_click_strike_lands_by_the_bottom_of_the_press() -> void:
+	assert_float(SplashScreens.CLICK_STRIKE - SplashScreens.CLICK_FROM).is_between(0.0, SplashScreens.KEY_DOWN)
+
+
+## CLICK_STRIKE matches the source file (PCM read from disk; the imported stream is compressed).
+func test_the_measured_strike_matches_the_click_file() -> void:
+	var f := FileAccess.open(ProjectSettings.globalize_path("res://assets/audio/sfx/key_click.wav"), FileAccess.READ)
+	assert_object(f).is_not_null()
+	var bytes := f.get_buffer(f.get_length())
+	var pos := 12
+	var rate := 0
+	var channels := 1
+	var bits := 16
+	var data := PackedByteArray()
+	while pos + 8 <= bytes.size():
+		var id := bytes.slice(pos, pos + 4).get_string_from_ascii()
+		var n := bytes.decode_u32(pos + 4)
+		if id == "fmt ":
+			channels = bytes.decode_u16(pos + 10)
+			rate = bytes.decode_u32(pos + 12)
+			bits = bytes.decode_u16(pos + 22)
+		elif id == "data":
+			data = bytes.slice(pos + 8, pos + 8 + n)
+		pos += 8 + n + (n % 2)
+	assert_int(bits).is_equal(16)
+	var step := 2 * channels
+	var peak := 0
+	var peak_at := 0
+	for k in data.size() / step:
+		var v := absi(data.decode_s16(k * step))
+		if v > peak:
+			peak = v
+			peak_at = k
+	assert_float(float(peak_at) / float(rate)).is_equal_approx(SplashScreens.CLICK_STRIKE, 0.01)

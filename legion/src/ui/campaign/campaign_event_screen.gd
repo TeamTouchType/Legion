@@ -144,6 +144,10 @@ func _ready() -> void:
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(done.emit)
 	row.add_child(b)
+	# Owner, 14 Dec 2026 (#21): Enter presses the page's main button (Try again at the end of a run, else Continue).
+	EnterKey.scope(self)
+	if not _can_retry:
+		EnterKey.flag(b)
 	if not _save_cards.is_empty():
 		var save := SaveDeckButton.new(_save_cards, "Campaign deck")
 		save.custom_minimum_size.x = maxf(save.custom_minimum_size.x, BUTTON_W_PAIR)
@@ -162,6 +166,7 @@ func _ready() -> void:
 		again.set_meta(Sfx.BUTTON_META, "confirm")
 		again.pressed.connect(retry.emit)
 		row2.add_child(again)
+		EnterKey.flag(again)
 	resized.connect(_fit)
 	_fit()
 	if not UIStyle.reduce_motion:

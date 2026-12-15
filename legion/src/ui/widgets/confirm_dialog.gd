@@ -144,6 +144,10 @@ func _build(tag: String, title: String, text: String, list: Array) -> void:
 			first_confirm = built[i]
 	if _focus_button == null:
 		_focus_button = first_confirm
+	# Owner, 14 Dec 2026 (#21): Enter presses the confirm (EnterKey) even when the focus has gone; a danger dialog names
+	# no main button, so Enter never concedes, forfeits or deletes (its focused Cancel still answers a focused Enter).
+	if not has_danger and first_confirm != null:
+		EnterKey.flag(first_confirm)
 	# Fit the panel to its content.
 	var h := 28.0 + 59.0 + 18.0 + 10.0 + 18.0 + _message_h() + 28.0
 	if stacked:

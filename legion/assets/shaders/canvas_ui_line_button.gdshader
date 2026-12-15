@@ -31,8 +31,12 @@ uniform vec2 warm_range = vec2(0.12, 0.55);
 group_uniforms warning;
 // Owner, 11 Dec 2026: a warning button (the phase button while it skips the Battle Phase) shows its hairlines,
 // diamonds and glow in red instead of gold; 0 gold, 1 red. The smoky band is not warm and keeps its colour.
+// Owner, 14 Dec 2026 (#22): "the red glow should be more red, looks too white still": the hairlines' and diamonds'
+// near-white cores (bright but barely saturated, so not "warm") turn red too, and the red is deeper.
 uniform float warn : hint_range(0.0, 1.0) = 0.0;
-uniform vec3 warn_tint : source_color = vec3(1.0, 0.36, 0.32);
+uniform vec3 warn_tint : source_color = vec3(1.0, 0.13, 0.08);
+// Brightness range read as a line's lit core (the smoky band is dark and stays out of it).
+uniform vec2 core_range = vec2(0.42, 0.8);
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
@@ -50,6 +54,7 @@ void fragment() {
 	// an opaque core (a = 1) is unchanged.
 	float rest_a = src.a * mix(1.0, src.a * src.a, warm * rest_glow);
 	vec4 o = mix(vec4(rest_rgb, rest_a), src, hover);
-	o.rgb = mix(o.rgb, vec3(max(o.r, max(o.g, o.b))) * warn_tint, warm * warn);
+	float lit = max(warm, smoothstep(core_range.x, core_range.y, mx));
+	o.rgb = mix(o.rgb, vec3(max(o.r, max(o.g, o.b))) * warn_tint, lit * warn);
 	COLOR = vec4(o.rgb * bright, o.a * alpha);
 }

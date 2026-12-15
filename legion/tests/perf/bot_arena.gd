@@ -9,13 +9,15 @@ extends SceneTree
 ## Options (all optional):
 ##   --pairs=N        deck pairings to play (each pairing is 4 games: both seats x both decks)
 ##   --seed=S         base seed (the whole run is deterministic for a seed)
-##   --a=new|v1|old   brain A (default new)   --b=new|v1|old   brain B (default old; v1 = the bot of 8 Dec 2026)
+##   --a=new|v2|v1|old brain A (default new)  --b=new|v2|v1|old brain B (default old; v1 = the bot of 8 Dec 2026,
+##                    v2 = the bot of 0.8.23)
 ##   --draft=F        share of decks that are random drafts instead of Structure decks (0..1)
 ##   --series=N       also play N full bot-vs-bot best-of-3 series (starter + draft) as a smoke run
 ##   --out=PATH       write the JSON report there
 ##   --verbose        one line per game
 ##   --log=K          print the full public log of game K (0-based, in play order)
 ##   --tune=K=V,K=V   override BotBrain tuning weights (BotBrain.tune) for this run
+##   --nocap          no time cap on a plan for either brain (repeatable on a loaded machine)
 ##
 ## Fairness: brain A and brain B each see the same MatchEngine; the current BotBrain redacts it
 ## to its own seat's information before thinking (it never reads hidden cards). The frozen brain
@@ -24,6 +26,9 @@ extends SceneTree
 const OldBrain = preload("res://tests/perf/bot_baseline/old_bot_brain.gd")
 ## Bot v1 (8 Dec 2026, before the look-ahead rework): the baseline the new bot must beat.
 const V1Brain = preload("res://tests/perf/bot_baseline_v1/v1_bot_brain.gd")
+## Bot v2 as released in 0.8.23 (14 Dec 2026, before the owner's "make bot smarter" fixes).
+const V2Brain = preload("res://tests/perf/bot_baseline_v2/v2_bot_brain.gd")
+const V2Planner = preload("res://tests/perf/bot_baseline_v2/v2_bot_planner.gd")
 
 const TURN_LIMIT := 150
 const STEP_LIMIT := 6000
@@ -50,11 +55,16 @@ func _brain(kind: String, seat: int, seed_value: int):
 	match kind:
 		"new": return BotBrain.new(seat, seed_value)
 		"v1": return V1Brain.new(seat, seed_value)
+		"v2": return V2Brain.new(seat, seed_value)
 	return OldBrain.new(seat, seed_value)
 
 
 func _run() -> void:
 	CardDB.ensure_loaded()
+	if opts.get("nocap", false):
+		# No time cap on a plan (both brains): decisions independent of the machine's load, so runs are repeatable.
+		BotPlanner.TIME_CAP_MS = 0
+		V2Planner.TIME_CAP_MS = 0
 	if String(opts.get("tune", "")) != "":
 		var d := {}
 		for pair in String(opts["tune"]).split(","):

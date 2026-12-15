@@ -297,6 +297,10 @@ func settle_hand() -> void:
 func lift(it: Dictionary) -> void:
 	var w: CardWidget = it["w"]
 	var holder: Control = it["holder"]
+	# #28 (owner, 14 Dec 2026): remember the layer an animation raised the card to (a killing blow's attacker at
+	# FX_CARD_FRONT), so dropping it puts it back there, not under the cards around it.
+	if holder.z_index != UiLayers.LIFTED_CARD:
+		holder.set_meta(&"hv_z0", holder.z_index)
 	holder.z_index = UiLayers.LIFTED_CARD
 	if it["kind"] == "hand":
 		gs.hand.layer.move_child(holder, -1)
@@ -341,6 +345,17 @@ func set_hover(it: Dictionary) -> void:
 		gs.hover_layer.move_child(stack, -1)
 
 
+## #28 (owner, 14 Dec 2026: "When a unit card slow motion winds up in the animation to make the killing blow, it shows
+## as below a set trap"): a dropped card leaves the hover layer for the layer it had before it was lifted, and only
+## when its layer is still the hover's: an animation that raised it meanwhile (the killing blow raises the attacker
+## to FX_CARD_FRONT; the game ending blocks the hover, which drops the hovered attacker as its wind-up starts) keeps
+## the card where it put it; an animation that has finished and reset it (FxPlayer.reset_widget) keeps 0.
+static func drop_z(holder: Control) -> void:
+	if holder.z_index == UiLayers.LIFTED_CARD:
+		holder.z_index = int(holder.get_meta(&"hv_z0", 0))
+	holder.remove_meta(&"hv_z0")
+
+
 static func _kill_tween(w: CardWidget) -> void:
 	if w.has_meta("hv_tw"):
 		var t: Tween = w.get_meta("hv_tw")
@@ -376,7 +391,7 @@ func unlift(it: Dictionary, quick: bool = false) -> void:
 		tw.tween_property(holder, "rotation", float(holder.get_meta("rest_rot")), d).set_trans(tr).set_ease(Tween.EASE_IN_OUT)
 	tw.chain().tween_callback(func():
 		if is_instance_valid(holder):
-			holder.z_index = 0)
+			drop_z(holder))
 	if hand:
 		# The hand order can still list cards removed in this same render; skip them.
 		var hview := gs.hand

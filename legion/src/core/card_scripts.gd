@@ -48,10 +48,14 @@ static func auras_for(g, uid: int) -> Array:
 			if g.is_debilitated(src):
 				continue
 			var entry := get_entry(g.cards[src]["id"])
-			for a in entry.get("aura", []):
+			var auras: Array = entry.get("aura", [])
+			for ai in auras.size():
+				var a: Dictionary = auras[ai]
 				if _aura_applies(g, src, uid, a):
 					var f: Dictionary = g.make_frame(src, p2, [], "")
-					out.append({"atk": g.eval_num(f, a.get("atk", 0)), "def": g.eval_num(f, a.get("def", 0)), "src": g.name_of(src)})
+					# Owner, 14 Dec 2026 (#25): the source card's id and which of its auras ("fx"), for the details pane.
+					out.append({"atk": g.eval_num(f, a.get("atk", 0)), "def": g.eval_num(f, a.get("def", 0)), "src": g.name_of(src),
+						"id": int(g.d(src)["id"]), "fx": "aura %d" % ai})
 	return out
 
 
@@ -1180,7 +1184,49 @@ static func _build() -> Dictionary:
 	_build_2026_11_24_new(t)   # the 22 new cards of the 24 Nov 2026 sheet (ids 210-231)
 	_build_2026_12_03_new(t)   # the 3 new cards of the 3 Dec 2026 sheet (ids 233-235)
 	_build_2026_12_09_domain(t)   # Domain Tesseract - Type (236) and - Race (244); 10 Dec 2026 (b) sheet
+	for id in t:
+		_mark_destroy_choices(t[id])   # owner, 14 Dec 2026 (#24)
 	return t
+
+
+## Owner, 14 Dec 2026 (#24: "When selecting a trap/power to destroy, we should not allow selecting one that can't be
+## destroyed by effects like snow tiger paladins"): every choice whose cards a later op of the same op list destroys
+## gets the selector flag "destroyable" (EffectEngine._matches -> destroyable_for), so it never offers a card that
+## cannot be destroyed. Walks the whole entry (spell, trap, triggers, abilities, mode options, if branches). The flag is
+## only a filter: the card text and the choice's prompt are unchanged.
+static func _mark_destroy_choices(node: Variant) -> void:
+	if node is Dictionary:
+		for k in node:
+			_mark_destroy_choices(node[k])
+	elif node is Array:
+		var ops: Array = node
+		for i in ops.size():
+			var op: Variant = ops[i]
+			if op is Dictionary and String(op.get("op", "")) == "choose" and op.has("as") and op["sel"] is Dictionary \
+					and _destroys_var(ops.slice(i + 1), "$" + String(op["as"])) and not op.is_read_only():
+				var sel: Dictionary = (op["sel"] as Dictionary).duplicate()
+				sel["destroyable"] = true
+				op["sel"] = sel
+			_mark_destroy_choices(op)
+
+
+## True when an op of `ops` (or nested in them) destroys the cards of variable `ref` ("$u"). Plan B's op names none:
+## it destroys "$u".
+static func _destroys_var(ops: Array, ref: String) -> bool:
+	for op in ops:
+		if not (op is Dictionary):
+			continue
+		var kind := String(op.get("op", ""))
+		if kind == "destroy" and (op.get("target") == ref or op.get("and") == ref):
+			return true
+		if kind == "plan_b" and ref == "$u":
+			return true
+		for k in op:
+			if op[k] is Array and _destroys_var(op[k], ref):
+				return true
+			if op[k] is Dictionary and op[k].has("ops") and op[k]["ops"] is Array and _destroys_var(op[k]["ops"], ref):
+				return true
+	return false
 
 
 ## The 22 new cards of the owner's 24 Nov 2026 sheet (rules/sources/RLDB Master - Card Database (2026-11-24).csv,

@@ -10,10 +10,14 @@ shader_type canvas_item;
 // Budget: no texture reads beyond the art's own, ALU only (value noise); the sparkle loop is 12 taps and is skipped
 // when `detail` is 0 (thumbnails). One material per card (CardCosmeticLayers), so the per-card uniforms are free.
 //
-//   mode 1 Foil:        a slow cool sheen band (design "Foil Sheen", -144.7 deg, screen) + twinkling silver glints
-//                       and a fine glitter on the light parts of the art.
-//   mode 2 Gilded:      gold wash (overlay) and a warm tint; a golden shine band sweeps diagonally across
-//                       (design "Shine Sweep", -125 deg, screen, 70%) every SWEEP_PERIOD s; gold glints.
+//   mode 1 Foil:        a broad bright cool sheen (design "Foil Sheen", -144.7 deg, screen) drifting across without
+//                       a rest, brushed-metal streaks inside it, a soft second band, twinkling silver glints and a
+//                       glitter that flares where the sheen passes.
+//   mode 2 Gilded:      gold wash (overlay) and a warm tint; a gilt edge round the art with light running along it; a
+//                       golden shine band sweeps diagonally across (design "Shine Sweep", -125 deg, screen) every
+//                       SWEEP_PERIOD s over a slow gold lustre that never rests; gold glints.
+// Owner, 14 Dec 2026, #5 ("gilded and foil effects should be a bit more obvious"): the sheen, wash and edge strengths
+// are uniforms (CardCosmetics.FINISH_TUNING), so Foil and Gilded read at a glance from the board token up.
 //   mode 3 Holographic: a rainbow (design RAINBOW stops) whose hue flows through a domain-warped, slowly rotating
 //                       noise field (the swirl), overlaid on the art; moving light bands (design "Holo Bands"); pastel
 //                       glints. `tilt` (pointer over the hovered card, -1..1) shifts hue and bands: parallax.
@@ -38,10 +42,19 @@ uniform float detail = 1.0;
 uniform float intensity = 1.0;
 // Pointer offset from the card centre while hovered (-1..1 each axis), for the holographic parallax.
 uniform vec2 tilt = vec2(0.0);
+// Foil: the sheen's peak (screen) and half-width (share of the card's diagonal).
+uniform float sheen_strength = 0.72;
+uniform float sheen_width = 0.17;
+// Gilded: the gold wash's floor (overlay) and the gilt edge's opacity.
+uniform float gold_wash = 0.3;
+uniform float gold_edge = 0.85;
 
 
-const float SWEEP_PERIOD = 4.6;
-const float SWEEP_TIME = 2.1;
+const float SWEEP_PERIOD = 3.8;
+const float SWEEP_TIME = 1.9;
+// The gilt edge's width (card widths) and the foil sheen's drift (passes per s).
+const float EDGE_W = 0.065;
+const float SHEEN_RATE = 0.12;
 
 const vec2 PTS[12] = vec2[12](vec2(0.18, 0.12), vec2(0.78, 0.2), vec2(0.4, 0.32), vec2(0.86, 0.46), vec2(0.12, 0.52),
 	vec2(0.62, 0.6), vec2(0.3, 0.74), vec2(0.8, 0.8), vec2(0.5, 0.9), vec2(0.22, 0.92), vec2(0.92, 0.1), vec2(0.55, 0.18));
@@ -134,38 +147,59 @@ void fragment() {
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	float k = intensity;
 	if (mode == 1) {
-		// Cool sheen: two soft bands (#E8F0FF at 33% and 20%), drifting across over ~11 s.
-		float g = fract(css_grad(q, -144.722) - t * 0.09 - tilt.x * 0.08);
-		float band = 0.33 * smoothstep(0.288, 0.465, g) * smoothstep(0.535, 0.465, g)
-			+ 0.2 * smoothstep(0.535, 0.677, g) * smoothstep(0.783, 0.677, g);
+		// The sheen: a broad cool band with a bright core and a softer second band half a cycle behind (so one is always
+		// on the card), drifting across without a rest.
+		float ang = radians(-144.722);
+		vec2 dir = vec2(sin(ang), -cos(ang));
+		float g = fract(css_grad(q, -144.722) - t * SHEEN_RATE - tilt.x * 0.1);
+		float w = max(sheen_width, 0.02);
+		float d1 = (g - 0.5) / w;
+		float d2 = (fract(g + 0.5) - 0.5) / (w * 0.8);
+		float band = exp(-d1 * d1 * 2.2) * 0.72 + exp(-d1 * d1 * 16.0) * 0.4 + exp(-d2 * d2 * 2.2) * 0.46
+			+ exp(-d2 * d2 * 16.0) * 0.16;
+		// Brushed foil: fine streaks along the band, so it reads as metal rather than a white haze.
+		vec2 st = vec2(dot(q, dir) * 3.0, dot(q, vec2(-dir.y, dir.x)) * 90.0);
+		float streak = 0.84 + 0.32 * vnoise(st + vec2(seed * 3.1, 0.0));
 		// Silvered: a touch desaturated, cooler and lighter (design: the foil card reads paler than the Common).
-		c = mix(c, vec3(lum), 0.16 * k);
-		c = mix(c, c * vec3(0.94, 0.99, 1.08) + 0.02, 0.6 * k);
-		c = screen(c, vec3(0.91, 0.94, 1.0) * band * 1.25 * k);
-		// Silver glints and a fine glitter on the light parts of the art.
-		float sp = glints(q, t * 1.4, 0.062, 12) * detail;
-		vec2 cell = floor(uv * vec2(70.0, 70.0 / aspect));
-		float h = hash12(cell + 3.1);
-		float tw = pow(max(sin(t * (1.6 + h * 2.2) + h * TAU * 3.0), 0.0), 18.0);
-		float glit = step(0.8, h) * tw * smoothstep(0.3, 0.75, lum) * 0.8 * detail;
-		c += vec3(0.92, 0.96, 1.0) * (sp * 0.95 + glit) * k;
+		c = mix(c, vec3(lum), 0.2 * k);
+		c = mix(c, c * vec3(0.94, 0.99, 1.08) + 0.03, 0.65 * k);
+		vec3 silver = vec3(0.9, 0.95, 1.0);
+		c = screen(c, silver * clamp(band * streak, 0.0, 1.2) * sheen_strength * k);
+		// Silver glints and a glitter on the light parts of the art, flaring where the sheen passes.
+		float sp = glints(q, t * 1.4, 0.068, 12) * detail;
+		vec2 gc = uv * vec2(70.0, 70.0 / aspect);
+		float h = hash12(floor(gc) + 3.1);
+		float tw = pow(max(sin(t * (1.6 + h * 2.2) + h * TAU * 3.0), 0.0), 14.0);
+		// Round soft points rather than square cells.
+		float dot_k = smoothstep(0.5, 0.1, length(fract(gc) - 0.5));
+		float glit = step(0.76, h) * tw * dot_k * smoothstep(0.22, 0.7, lum) * (0.55 + 1.4 * band) * detail;
+		c += vec3(0.92, 0.96, 1.0) * (sp * 1.05 + glit) * k;
 	} else if (mode == 2) {
-		// Gold wash (overlay #F3C95A, 15% at the top, clear mid, 20% at the foot) and a warm tint.
+		// Gold wash (overlay #F3C95A: `gold_wash` everywhere, more at the top and the foot) and a warm tint.
 		float wash = mix(0.15, 0.0, smoothstep(0.0, 0.5, uv.y)) + mix(0.0, 0.2, smoothstep(0.5, 1.0, uv.y));
 		vec3 gold = vec3(0.953, 0.788, 0.353);
-		c = mix(c, overlay(c, gold), (wash + 0.18) * k);
-		c = mix(c, c * vec3(1.06, 0.99, 0.86), 0.3 * k);
+		c = mix(c, overlay(c, gold), clamp(wash + gold_wash, 0.0, 1.0) * k);
+		c = mix(c, c * vec3(1.08, 0.98, 0.82), 0.4 * k);
+		// The gilt edge: the art's margin turns to burnished gold (the art's light and shade kept as relief), with a
+		// highlight running round it.
+		float ed = min(0.5 - abs(q.x), 0.5 / aspect - abs(q.y));
+		float rim = 1.0 - smoothstep(EDGE_W * 0.35, EDGE_W, ed);
+		float run = pow(0.5 + 0.5 * sin(atan(q.y, q.x) * 2.0 - t * 1.3 + seed), 3.0);
+		vec3 gilt = mix(vec3(0.46, 0.29, 0.07), vec3(1.0, 0.84, 0.42), clamp(lum * 1.15 + 0.15 + run * 0.35, 0.0, 1.0));
+		gilt = screen(gilt, vec3(1.0, 0.93, 0.7) * run * 0.45);
+		c = mix(c, gilt, rim * gold_edge * k);
+		// A slow broad lustre so the gold is alive between sweeps.
+		float lu = 0.5 + 0.5 * sin(css_grad(q, 125.0) * TAU * 0.8 - t * 0.7 + seed);
+		c = screen(c, vec3(1.0, 0.86, 0.5) * pow(lu, 5.0) * 0.16 * k);
 		// The shine: a #FFE9A0 band with a white core sweeping from the top-left corner to the bottom-right, then a rest.
 		float ph = mod(t, SWEEP_PERIOD) / SWEEP_TIME;
-		float g = css_grad(q, 125.0) * 1.0;
-		float d = g - mix(-0.35, 1.35, ph);
+		float gg = css_grad(q, 125.0);
+		float d = gg - mix(-0.35, 1.35, ph);
 		float sweep = ph < 1.0 ? 1.0 : 0.0;
-		float band = exp(-d * d / 0.0045) * 0.66 + exp(-d * d / 0.00035) * 0.25;
-		c = screen(c, vec3(1.0, 0.914, 0.627) * band * sweep * 0.85 * k);
-		// A faint breathing glow so the gold is alive between sweeps.
-		c *= 1.0 + 0.035 * sin(t * 1.7) * k;
-		float sp = glints(q, t * 1.2, 0.055, 6) * detail;
-		c += vec3(1.0, 0.914, 0.627) * sp * 0.95 * k;
+		float band = exp(-d * d / 0.008) * 0.7 + exp(-d * d / 0.0005) * 0.35;
+		c = screen(c, vec3(1.0, 0.914, 0.627) * band * sweep * k);
+		float sp = glints(q, t * 1.2, 0.066, 9) * detail;
+		c += vec3(1.0, 0.914, 0.627) * sp * 1.1 * k;
 	} else if (mode == 3) {
 		// The swirl: rotate about the centre (faster near it), then warp the domain with drifting noise twice.
 		float r = length(q);

@@ -29,7 +29,9 @@ extends Control
 ## Options: "won" (bool), "gems" (int), "kicker", "left", "score", "right" (Strings; "" hides one), and the optional
 ## "key" (String): a payout key for GemBank.add_once (a multiplayer series' seat), so a payout is never made twice,
 ## or "keys" ({key: gems}, SeriesGems.payout: the series' games still unpaid, GemBank.add_once_many; it wins over "key"
-## and a game banked meanwhile, on a way out, is not paid again).
+## and a game banked meanwhile, on a way out, is not paid again). "banked" (bool, owner 14 Dec 2026: the tutorial's first
+## completion, TutorialReward): the gems were already added to GemBank; the screen only shows them landing (from the
+## total less "gems" to the total) and pays nothing.
 
 ## The gems have all landed (a beat after the last one); the screen fades out and frees itself next.
 signal finished
@@ -115,6 +117,10 @@ const FLIGHT_S := 0.6
 const SPAWN_FIRST_S := 0.07
 const SPAWN_DECAY := 0.97
 const SPAWN_MIN_S := 0.004
+## The longest the gems take to land, from Claim to the last landing (owner, 14 Dec 2026: gem rewards doubled, a run's
+## ~1,500 gems took about 7 s). Up to max_flights() gems each still fly alone at the pace above; a bigger amount flies
+## that many gems, each carrying its share, so the count climbs in bigger steps and lands within this.
+const LANDING_MAX_S := 3.0
 ## The beat between the last gem landing and `finished`.
 const END_BEAT_S := 0.55
 ## Reduce motion: the count runs up in this long, whatever the amount.
@@ -136,10 +142,15 @@ const FLY_PX := 30.0
 ## The flights' burst and approach keep this far right of the kicker and score line's right edge (stage px).
 const TEXT_CLEARANCE := 30.0
 const KICK_DECAY_S := 0.09
-## The landing tick at most this often (ms) and how loud (dB): a soft patter, never a roll.
-const TICK_EVERY_MS := 80
+## The landing tick at most this often (s, on the screen's own clock) and how loud (dB): a soft patter, never a roll. A
+## big amount (gems carrying several each, LANDING_MAX_S) spaces its ticks a little wider still (owner, 14 Dec 2026: it
+## must not machine-gun); the last landing is louder (LAST_DB).
+const TICK_EVERY_S := 0.08
+const TICK_EVERY_BIG_S := 0.12
 # Owner, 11 Dec 2026: "the little tick sound that plays when you collect gems should be louder" (was -9 dB).
 const TICK_DB := -2.0
+## The last gem's landing chime (reward_pick), louder than the ticks (owner, 14 Dec 2026).
+const LAST_DB := 1.0
 
 ## Victory and defeat looks: title gradient (top, middle, bottom; CSS 0deg: light at the bottom), its middle stop
 ## from the top, the title's glow, the kicker colour, the grade's flat wash, the centre light and the halo stops.
@@ -169,6 +180,8 @@ var right_name := ""
 var pay_key := ""
 ## GemBank.add_once_many payouts ({key: gems}; empty = pay_key's rule).
 var pay_keys: Dictionary = {}
+## The gems are already in GemBank (opts "banked"): shown landing, never added.
+var banked := false
 var state := State.READY
 
 ## The scaled design stage and its parts (tests and dev drivers read them).
@@ -197,7 +210,11 @@ var _clock := 0.0
 var _life := 0.0
 var _kick := 0.0
 var _gem_kick := 0.0
-var _last_tick_ms := -100000
+var _last_tick_t := -100.0
+## The screen clock's times of the landing ticks played so far (tests: their spacing).
+var tick_times: Array = []
+## How many gems fly (flight_count(_fly_n): one per gem up to max_flights(), then each carries a share).
+var _flights_n := 0
 var _rng := RandomNumberGenerator.new()
 var _backdrop: TextureRect
 var _grade: Grade
@@ -229,6 +246,7 @@ func setup(opts: Dictionary) -> void:
 	right_name = String(opts.get("right", ""))
 	pay_key = String(opts.get("key", ""))
 	pay_keys = (opts.get("keys", {}) as Dictionary).duplicate() if opts.get("keys") is Dictionary else {}
+	banked = bool(opts.get("banked", false))
 
 
 func _init() -> void:
@@ -266,7 +284,7 @@ func _ready() -> void:
 	_build_stage(look)
 	resized.connect(_fit)
 	_fit()
-	shown_total = GemBank.total()
+	shown_total = maxi(0, GemBank.total() - gems) if banked and not committed else GemBank.total()
 	_show_count()
 	_intro()
 	Sfx.play("reward_reveal")
@@ -477,17 +495,15 @@ func _balance() -> HBoxContainer:
 	count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(count_label)
 	row.add_child(_gem_pill)
-	var cog_pill := PanelContainer.new()
-	cog_pill.name = "CogPill"
-	cog_pill.add_theme_stylebox_override("panel", pill_style(14, 14))
-	cog_pill.custom_minimum_size = Vector2(PILL_H, PILL_H)
-	cog_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The menu button in its own round container (#24), a true circle as tall as the gem pill (owner, 14 Dec 2026, #19: it
+	# sat in a 56 x 44 pill, the 28 px button plus the pill's 14 px sides, so its top and bottom were flat).
 	cog = MenuCog.new()
-	cog.ringed = false   # its pill is already the round container (#24)
+	cog.ring_d = PILL_H
+	cog.ring_fill = PILL_FILL
+	cog.ring_line = PILL_LINE
 	cog.name = "SettingsCog"
 	cog.handler = func(): cog.open_section("settings")
-	cog_pill.add_child(cog)
-	row.add_child(cog_pill)
+	row.add_child(cog)
 	row.minimum_size_changed.connect(_place_balance)
 	_place_balance.call_deferred()
 	return row
@@ -634,6 +650,8 @@ func claim() -> void:
 	_clock = 0.0
 	_spawned = 0
 	_landed = 0
+	_last_tick_t = -100.0
+	_flights_n = PostGameScreen.flight_count(_fly_n)
 	if _fly_n <= 0:
 		_landed_all()
 		return
@@ -649,7 +667,9 @@ func _commit() -> void:
 		return
 	committed = true
 	_from_total = GemBank.total()
-	if not pay_keys.is_empty():
+	if banked:
+		_from_total = maxi(0, _from_total - gems)   # paid already (TutorialReward): shown, not added
+	elif not pay_keys.is_empty():
 		GemBank.add_once_many(pay_keys)
 	elif pay_key != "":
 		GemBank.add_once(pay_key, gems)
@@ -679,16 +699,43 @@ static func leave_time(i: int) -> float:
 	return t + float(maxi(0, i - n0)) * SPAWN_MIN_S
 
 
+## The most gems that fly one by one and still land within LANDING_MAX_S (the last leaves at leave_time(n - 1)).
+static func max_flights() -> int:
+	var n := 1
+	while leave_time(n) + FLIGHT_S <= LANDING_MAX_S:
+		n += 1
+	return n
+
+
+## How many gems fly for an amount of `gems`: one each up to max_flights() (today's pace), then max_flights() gems
+## carrying the amount between them.
+static func flight_count(gems: int) -> int:
+	return clampi(gems, 0, max_flights())
+
+
+## Seconds from Claim to the last landing for `gems` (0 for none): never more than LANDING_MAX_S.
+static func landing_time(gems: int) -> float:
+	var n := flight_count(gems)
+	return 0.0 if n <= 0 else leave_time(n - 1) + FLIGHT_S
+
+
+## The gems carried by the first `k` flights (of _flights_n): their share of the amount, the last one exact.
+func _share(k: int) -> int:
+	if _flights_n <= 0:
+		return _fly_n
+	return roundi(float(_fly_n) * float(mini(k, _flights_n)) / float(_flights_n))
+
+
 func _fly(_delta: float) -> void:
-	while _spawned < _fly_n and _clock >= leave_time(_spawned):
+	while _spawned < _flights_n and _clock >= leave_time(_spawned):
 		flights.add(_new_flight(leave_time(_spawned)))
 		_spawned += 1
 		_gem_kick = 1.0
-		_set_left(_fly_n - _spawned)
+		_set_left(_fly_n - _share(_spawned))
 	var arrived := flights.advance(_clock, FLIGHT_S)
 	for i in arrived:
 		_land()
-	if _spawned >= _fly_n and _landed >= _fly_n:
+	if _spawned >= _flights_n and _landed >= _flights_n:
 		_landed_all()
 
 
@@ -709,14 +756,15 @@ func _new_flight(t0: float) -> Dictionary:
 
 func _land() -> void:
 	_landed += 1
-	shown_total = mini(_from_total + _landed, _to_total)
+	shown_total = mini(_from_total + _share(_landed), _to_total)
 	_show_count()
 	_kick = 1.0
-	var now := Time.get_ticks_msec()
-	if _landed >= _fly_n:
-		Sfx.play("reward_pick", -2.0)
-	elif now - _last_tick_ms >= TICK_EVERY_MS:
-		_last_tick_ms = now
+	var gap := TICK_EVERY_BIG_S if _fly_n > _flights_n else TICK_EVERY_S
+	if _landed >= _flights_n:
+		Sfx.play("reward_pick", LAST_DB)
+	elif _clock - _last_tick_t >= gap:
+		_last_tick_t = _clock
+		tick_times.append(_clock)
 		Sfx.play("slider_tick", TICK_DB, 0.08)
 
 
@@ -725,13 +773,13 @@ func skip() -> void:
 	if state != State.CLAIMING:
 		return
 	flights.clear()
-	_spawned = _fly_n
-	_landed = _fly_n
+	_spawned = _flights_n
+	_landed = _flights_n
 	shown_total = _to_total
 	_hide_amount()
 	_show_count()
 	_kick = 1.0
-	Sfx.play("reward_pick", -2.0)
+	Sfx.play("reward_pick", LAST_DB)
 	_landed_all()
 
 

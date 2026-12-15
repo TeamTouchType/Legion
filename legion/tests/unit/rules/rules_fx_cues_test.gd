@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ##     identity only for the seats that could see it (its owner; everyone when it came from a public
 ##     zone). Sfx.for_fx plays "card_return".
 ##   - "miss": a declared attack does not resolve (its attacker or target is gone, or the target is
-##     now Protected). Sfx.for_fx plays "miss".
+##     now Protected). Since 14 Dec 2026 (#23) silent: the "fizzle" written with it plays "effect_fizzle".
 
 # 2026-11-17: Man's Best Friend (the old fixture) lost its Warrior search; Tritu's ability adds a Water unit.
 const TRITU := 176                 # Once per turn: Add a Water Unit from Draw to Hand.
@@ -48,7 +48,8 @@ func test_card_added_from_draw_emits_to_hand_with_identity_for_its_owner_only() 
 
 func test_to_hand_and_miss_map_to_their_sounds() -> void:
 	assert_str(Sfx.for_fx({"k": "to_hand", "p": 0, "from": "draw"}, 1)).is_equal("card_return")
-	assert_str(Sfx.for_fx({"k": "miss", "p": 1, "at": {}}, 0)).is_equal("miss")
+	# Owner, 14 Dec 2026 (#23): the stopped attack's "fizzle" carries its cue ("effect_fizzle"); the miss is silent.
+	assert_str(Sfx.for_fx({"k": "miss", "p": 1, "at": {}}, 0)).is_equal("")
 
 
 func test_attack_whose_target_left_the_field_emits_a_public_miss() -> void:

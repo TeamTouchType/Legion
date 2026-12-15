@@ -125,9 +125,11 @@ func on_widget_pressed(w: CardWidget) -> void:
 
 
 ## Owner, 10 Dec 2026 (b #25): the second press of a double click on a card (CardWidget.double_pressed, sent instead of
-## a second `pressed`, so the selection is never toggled back). When the card's action row holds exactly one action
-## and it can be used, that action runs; with several (or none) nothing happens. Only on the card the first press
-## selected or deselected: a press that answered a choice, or one on another card, makes it nothing.
+## a second `pressed`, so the selection is never toggled back). A Unit or a Spell in the Hand plays its Summon Attack or
+## Cast (#7, owner 14 Dec 2026: hand_play_action; refused with the deny cue when not legal now). Any other card: when
+## its action row holds exactly one action and it can be used, that action runs; with several (or none) nothing
+## happens. Only on the card the first press selected or deselected: a press that answered a choice, or one on another
+## card, makes it nothing.
 func on_widget_double(w: CardWidget) -> void:
 	if gs.game_ending() or (gs.sacrifice != null and gs.sacrifice.is_active()):
 		return
@@ -137,9 +139,39 @@ func on_widget_double(w: CardWidget) -> void:
 	if uid != _last_press_uid:
 		return
 	_last_press_uid = -1
+	var play := hand_play_action(uid)
+	if not play.is_empty():
+		gs.action_row.run_action(uid, play)   # an illegal one is refused there with the deny cue, as the button's
+		return
 	var act := single_action(uid)
 	if not act.is_empty():
 		gs.action_row.run_action(uid, act)
+
+
+## Owner, 14 Dec 2026 (#7): "Double click on a unit in hand should summon attack, and on a spell should cast". The action
+## a double click plays for hand card `uid`: a Unit's Summon Attack, a Spell's Cast, as the authority lists it (with its
+## ok and reason) or, when it is not offered at all (not my move), a refused stand-in; {} for any other card (a Trap or
+## a Power in the Hand keeps b #25's rule: its one action).
+func hand_play_action(uid: int) -> Dictionary:
+	if not gs.hand.items.has(uid):
+		return {}
+	var w: CardWidget = gs.hand.items[uid]["widget"]
+	var cat := String(w.view.get("category", "")) if w != null else ""
+	var want := {}
+	if cat == "spell":
+		want = {"t": "cast", "uid": uid}
+	elif cat != "" and CardDB.is_unit_category(cat):
+		want = {"t": "summon", "uid": uid, "stance": "atk"}
+	else:
+		return {}
+	for a in gs.mv.get("actions", []):
+		if int(a.get("uid", -1)) != uid or String(a["t"]) != String(want["t"]):
+			continue
+		for v in GameActionRow.stance_variants(a, gs.view.has("tutorial")):
+			if String(v.get("stance", "")) == String(want.get("stance", "")):
+				return v
+	want["ok"] = false
+	return want
 
 
 ## The one usable action of card `uid`'s action row, or {} when it has none or several (b #25).

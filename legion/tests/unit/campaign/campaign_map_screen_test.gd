@@ -126,7 +126,7 @@ func test_the_top_bar_holds_the_title_progress_hp_gold_deck_and_cog() -> void:
 	assert_str((bar.title_box.find_child("TitleLabel", true, false) as Label).text).is_equal(CampaignRun.TITLE.to_upper())
 	assert_object(s.find_child("FloorTrack", true, false).get_parent()).is_same(bar.left_box)
 	var names := bar.right_box.get_children().map(func(c): return String(c.name))
-	assert_array(names).is_equal(["StatHP", "StatGold", "DeckButton", "MenuButton"])
+	assert_array(names).is_equal(["StatHP", "StatGold", "DeckButton", "AppendixButton", "MenuButton"])   # #27, 14 Dec 2026
 	assert_object(s.find_child("MenuButton", true, false)).is_instanceof(MenuCog)
 	assert_int(bar.right_box.get_theme_constant("separation")).is_equal(SeriesPage.TOOL_GAP)
 	assert_bool((s.find_child("DeckButton", true, false) as BaseButton).disabled).is_false()
@@ -460,7 +460,7 @@ func test_peek_puts_its_way_back_between_gold_and_deck_and_keeps_the_menu_top_ri
 		var row := s.find_child("RunStats", true, false) as HBoxContainer
 		var names := row.get_children().map(func(c): return String(c.name))
 		# Batch b #11: the way back between the gold and the deck (third in from the left).
-		assert_array(names).is_equal(["StatHP", "StatGold", "RewardsButton", "DeckButton", "MenuButton"])
+		assert_array(names).is_equal(["StatHP", "StatGold", "RewardsButton", "DeckButton", "AppendixButton", "MenuButton"])
 		# An icon, no text (owner, 10 Dec 2026): the gift for the rewards, the three cards for the draft (batch b #23).
 		var btn := s.find_child("RewardsButton", true, false) as GiltIconButton
 		assert_object(btn).is_not_null()

@@ -667,7 +667,7 @@ func ui_add(from: Rect2 = Rect2()) -> bool:
 		if OwnershipUi.is_locked(_preview_id):
 			if buy_card(_preview_id).is_empty():
 				var why := CardCollection.buy_block_reason(_preview_id)
-				if why != "":
+				if why != "" and not GemShortDialog.is_short(why):   # short of gems: GemShortDialog asks instead
 					_say(why)
 		else:
 			confirm_buy(_preview_id)
@@ -749,12 +749,16 @@ func buy_card(id: int, target: Control = null) -> Dictionary:
 	return copy
 
 
-## Buys every copy the deck lacks (Buy missing under the deck), one purchase each while the gems last. Returns the
-## copies bought.
+## Buys every copy the deck lacks (Buy missing under the deck), one purchase each. Short of the strip's total: nothing is
+## bought, the deny sound and GemShortDialog (owner, 14 Dec 2026, #13). Returns the copies bought.
 func buy_missing() -> int:
 	var bought := 0
 	var before := GemBank.total()
-	for p in DeckStore.deck_problems(counts_to_cards(counts)):
+	var problems := DeckStore.deck_problems(counts_to_cards(counts))
+	if not problems.is_empty() and before < MissingStrip.price_of(problems):
+		GemShortDialog.ask(self)
+		return 0
+	for p in problems:
 		var id := int(p["id"])
 		for i in int(p["need"]) - int(p["have"]):
 			if CardCollection.buy_copy(id).is_empty():
@@ -1461,7 +1465,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _modal_open() -> bool:
 	return (_overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion()) \
-		or variant_picker() != null
+		or variant_picker() != null or GemShortDialog.find(self) != null
 
 
 ## Asks `text` in the shared ConfirmDialog; `on_yes` runs when `yes_text` is pressed. Every question

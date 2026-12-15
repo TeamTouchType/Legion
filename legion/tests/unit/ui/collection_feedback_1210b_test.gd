@@ -407,9 +407,10 @@ func test_48_moving_onto_the_undo_button_does_not_count_as_leaving() -> void:
 	assert_bool(t.hovered()).is_false()
 
 
-## Card collection (10 Dec 2026, evening): an incomplete deck's preview lists the missing cards in the composition's
-## place, and the panel still fits with a three-line description and a record.
-func test_incomplete_deck_preview_lists_the_missing_cards_and_still_fits() -> void:
+## Card collection (10 Dec 2026, evening): an incomplete deck's preview marks it; owner, 14 Dec 2026 (#15): with
+## INCOMPLETE and the count only (no list, no Buy missing), over the usual composition charts, and the panel still fits
+## with a three-line description and a record.
+func test_incomplete_deck_preview_reads_incomplete_and_still_fits() -> void:
 	# Arrange: nothing owned, five different cards missing
 	CollectionFx.begin()
 	var ids := []
@@ -429,11 +430,9 @@ func test_incomplete_deck_preview_lists_the_missing_cards_and_still_fits() -> vo
 	# Assert
 	assert_bool(s.panel.missing.visible).is_true()
 	assert_int(s.panel.missing.missing_count()).is_equal(6)
-	var want := CardCollection.buy_price(ids[0], 1)   # ids[0]'s second copy costs more when it is a Unit
-	for id in ids:
-		want += CardCollection.buy_price(id, 0)
-	assert_int(s.panel.missing.total_price()).is_equal(want)
-	assert_bool(s.panel.stats().visible).is_false()
+	assert_str(s.panel.missing.count_label.text).is_equal("6 missing")
+	assert_object(s.panel.missing.buy_button).is_null()
+	assert_bool(s.panel.stats().visible).is_true()
 	var pr := s.panel.get_global_rect()
 	assert_float(pr.end.y).is_less_equal(CollectionUi.PANEL_BOTTOM + 0.5)
 	assert_float(s.panel.delete_button.get_global_rect().end.y).is_less_equal(pr.end.y - 10.0)

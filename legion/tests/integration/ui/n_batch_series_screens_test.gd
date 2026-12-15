@@ -208,7 +208,9 @@ func test_batch4_draft_series_result_offers_save_deck() -> void:
 	var save := gs.overlays.overlay_box.find_child("SaveDeck", true, false) as SaveDeckButton
 	assert_object(save).is_not_null()
 	assert_array(save.cards).contains_exactly_in_any_order([1, 1, 2, 3])
-	assert_str(String(save.get_parent().get_child(save.get_index() + 1).name)).is_equal("BackToMenu")
+	# Owner, 14 Dec 2026 (#18): Main menu and Save deck side by side, Main menu first (the campaign end page's order).
+	assert_int(save.get_index()).is_greater(0)
+	assert_str(String(save.get_parent().get_child(save.get_index() - 1).name)).is_equal("BackToMenu")
 	var plain := _series()
 	plain.decks[0] = [1, 2]
 	plain.stage = Series.STAGE_OVER

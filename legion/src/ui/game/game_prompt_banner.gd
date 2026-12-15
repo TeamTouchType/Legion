@@ -123,6 +123,9 @@ const SOURCE_HEAD_PX := 12
 ## in a short (compact) column, and the chevron's width.
 const TRAP_CARD_MAX := 118.0
 const TRAP_CARD_COMPACT := 76.0
+## #16: the Trap prompt's cards and its effect's lines in the tight side layout (between compact and the top strip).
+const TRAP_CARD_TIGHT := 46.0
+const RESPONSE_LINES_TIGHT := 4
 const TRAP_CHEVRON_W := 20.0
 ## B23: the role caption of my responding card, and the size of the effect text under the cards.
 const RESPONSE_ROLE := "Your response"
@@ -266,6 +269,13 @@ var _side_overflow_key: int = 0
 ## Prompt + column for which the side column needed the compact layout (smaller headline, shorter
 ## option buttons, fewer rules lines) to fit; tried before giving the column up.
 var _compact_key: int = 0
+## #16 (owner, 14 Dec 2026: "the prompt for energy dispel is appearing in the middle of the field not on the left"):
+## prompt + column for which even the compact layout overran the column: the tight layout (the response's cards at the
+## top strip's small size, fewer rules lines) is tried next, so a Trap prompt with a long headline and effect (Energy
+## Dispel against a Spell) stays in the left column; only a column too short for that gives way to the top strip.
+var _tight_key: int = 0
+## #16: true while the side column shows the tight layout.
+var _tight := false
 
 
 func _init(screen: GameScreen) -> void:
@@ -943,6 +953,8 @@ func _fit_mentions(w: float, compact: bool = false) -> void:
 	var top_c := MENTION_CARD_TOP.x if _in_top_strip else (MENTION_CARD_COMPACT if compact else MENTION_CARD_MAX)
 	if trap:
 		top_c = MENTION_CARD_TOP.x if _in_top_strip else (TRAP_CARD_COMPACT if compact else TRAP_CARD_MAX)
+	if _tight and not _in_top_strip:
+		top_c = TRAP_CARD_TIGHT if trap else MENTION_CARD_TOP.x   # #16: the tight side layout
 	var cw := clampf(share - (6.0 if trap else 8.0), MENTION_CARD_MIN, top_c)
 	var sz := Vector2(cw, roundf(cw / GiltCardFace.ASPECT))
 	for a in mention_row.get_children():
@@ -977,7 +989,7 @@ func _fit_mentions(w: float, compact: bool = false) -> void:
 							_fit_name(l as Label, content - esz.x - 10.0, TRANSFORM_NAME_PX, TRANSFORM_NAME_MIN_PX)
 			continue
 		if row.has_meta("effect_text"):
-			(row as Label).max_lines_visible = RESPONSE_LINES_COMPACT if compact else RESPONSE_LINES
+			(row as Label).max_lines_visible = (RESPONSE_LINES_TIGHT if _tight else RESPONSE_LINES_COMPACT) if compact else RESPONSE_LINES
 
 
 ## B23: the small gold chevron between the Trap prompt's triggering card and my Trap, on the cards'
@@ -1318,6 +1330,8 @@ func _render_banner() -> void:
 			b.custom_minimum_size = Vector2(b.custom_minimum_size.x, maxf(b.custom_minimum_size.y, OPTION_H + (6 if type_choice else 0)))
 		b.tooltip_text = ""      # O5: no tooltips on the prompt's buttons
 		b.set_meta("option", idx)
+		if is_main_answer(pd, o, responders, pick):
+			b.set_meta(MAIN_META, true)   # owner, 14 Dec 2026 (#10): Enter answers with it (enter_button)
 		b.pressed.connect(gs.selection.pick_option.bind(idx))
 		b.mouse_entered.connect(func(): gs.targeting.hover_opt = idx)
 		b.mouse_exited.connect(func(): if gs.targeting.hover_opt == idx: gs.targeting.hover_opt = -1)
@@ -1351,6 +1365,66 @@ func _render_banner() -> void:
 		cancel_row.add_child(x)
 		cancel_row.visible = true
 	place_banner()
+
+
+## Owner, 14 Dec 2026 (#10): meta on the pane's main answer button (the one Enter presses).
+const MAIN_META := &"main_answer"
+
+
+## #10: true when option `o` of my choice `pd` is its main answer, the one Enter gives: a Trap's Activate when only one
+## Trap may answer, the Yes of a yes / no (never the Sacrifice of J11's danger confirm), Transform, or an optional
+## effect's "Activate ...". A decline (Skip, No, Pass) never is; a pick on the board has none.
+static func is_main_answer(pd: Dictionary, o: Dictionary, responders: int, pick: bool) -> bool:
+	var label := String(o.get("label", ""))
+	if is_decline(label):
+		return false
+	var kind := String(pd.get("kind", ""))
+	if kind == "trap_response" and o.has("card"):
+		return responders <= 1
+	if pick:
+		return false
+	match kind:
+		"confirm":
+			return label == "Yes"
+		"transform":
+			return label == MatchEngine.TRANSFORM_YES
+		"attack_target", "stance":
+			return false
+	return label.begins_with(ACTIVATE_LABEL)
+
+
+## #10: the button Enter presses for my shown pick-one choice: its one main answer (is_main_answer) while it is shown
+## and enabled; null when there is none or several (several Traps may answer: the player picks).
+func enter_button() -> BaseButton:
+	if ctx_banner == null or not ctx_banner.is_visible_in_tree():
+		return null
+	var found: Array = []
+	for c in ctx_banner.find_children("*", "BaseButton", true, false):
+		var b := c as BaseButton
+		if b.has_meta(MAIN_META) and not b.is_queued_for_deletion() and b.is_visible_in_tree() and not b.disabled:
+			found.append(b)
+	return found[0] if found.size() == 1 else null
+
+
+## #10: the option of my shown pick-one choice that is highlighted now (Enter takes it): the card, zone or answer button
+## under the pointer, or the list card shown in the right pane; -1 when none.
+func enter_option() -> int:
+	if ctx_banner == null or not ctx_banner.is_visible_in_tree():
+		return -1
+	var pd := gs.pending()
+	if pd.is_empty() or not pd.get("mine", false) or int(pd.get("max", 1)) > 1:
+		return -1
+	var opt := gs.targeting.option_under_pointer() if gs.is_inside_tree() else -1
+	if opt == -1:
+		var w := peeked()
+		if w != null and is_instance_valid(w) and w.has_meta("option") and w.is_visible_in_tree():
+			opt = int(w.get_meta("option"))
+	if opt == -1:
+		return -1
+	for o in pd.get("options", []):
+		if int(o["i"]) == opt:
+			return opt
+	return -1
 
 
 ## F11 / O6: a declining answer: a full-width Gilt box on its own line. The plain Skip (and No, Pass)
@@ -1538,12 +1612,14 @@ func place_banner() -> void:
 		_set_top_strip(false)
 		ctx_banner.position = Vector2(col_left, top)
 		_scroll_avail = bottom - top            # O19: long choices scroll inside this room
-		_size_banner(side_w, key == _compact_key)
+		_tight = key == _tight_key
+		_size_banner(side_w, key == _compact_key or _tight)
 		_check_side_fit(key, bottom)
 		return
 	var left := area.position.x + 230.0
 	var right := area.end.x - 230.0
 	var bw := clampf(right - left, BANNER_MIN_W, BANNER_MAX_W)
+	_tight = false
 	_set_top_strip(true)
 	_scroll_avail = maxf(SCROLL_MIN_H + 120.0, area.size.y * 0.62)
 	_size_banner(bw, true)
@@ -1573,6 +1649,8 @@ func _check_side_fit(key: int, bottom: float) -> void:
 	if ctx_banner.position.y + ctx_banner.size.y > bottom + 0.5:
 		if _compact_key != key:
 			_compact_key = key
+		elif _tight_key != key:
+			_tight_key = key          # #16: the tight layout before the top strip
 		else:
 			_side_overflow_key = key
 		place_banner()

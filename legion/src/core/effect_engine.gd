@@ -421,6 +421,10 @@ func _matches(f: Dictionary, uid: int, sel: Dictionary) -> bool:
 				if uid in refs(f, want): return false
 			"no_eternal":
 				pass
+			"destroyable":
+				# Owner, 14 Dec 2026 (#24): a choice feeding a destroy (CardScripts marks it) offers only cards it can
+				# destroy, as far as its chooser can see.
+				if want and on_field(uid) and not destroyable_for(uid, int(f["ctl"])): return false
 			"type_or_race_of_event":
 				# 2026-11-24 Phoenix Golem (217): a Unit with the event unit's Type OR Race (owner ruling), as it was
 				# when it left the Field (the event's "type" / "race").
@@ -579,9 +583,10 @@ func eval_cond(f: Dictionary, cond: Dictionary) -> bool:
 			"no_event_flag":
 				if bool(f["event"].get(String(v), false)): return false
 			"event_card_destroyable":
-				# The activated card is still on the Field, or is a Spell resolving in limbo.
+				# The activated card is still on the Field, or is a Spell resolving in limbo. Owner, 14 Dec 2026 (#24): and
+				# can be destroyed (destroy_block: a Trap Snow Tiger Paladin protects, a Power Tiger Mage protects).
 				var ec2: int = f["event"].get("card", -1)
-				if (cards.has(ec2) and (on_field(ec2) or cards[ec2]["zone"] == "limbo")) != v: return false
+				if (cards.has(ec2) and ((on_field(ec2) and destroy_block(ec2) == "") or cards[ec2]["zone"] == "limbo")) != v: return false
 			"self_front":
 				if not unit_on_field(f["src"]) or (slot_row(cards[f["src"]]["slot"]) == 0) != v: return false
 			"my_turn":
@@ -1317,24 +1322,27 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 	if not on_field(uid) and not (cards.has(uid) and cards[uid]["zone"] == "limbo"):
 		return false
 	var inst: Dictionary = cards[uid]
-	# Snow Tiger Paladin (190): while one is Protected by a Unit, its controller's Traps on the Field
-	# (set or face up) cannot be Destroyed, by any cause (2026-11-10: continuous; was set at turn start).
-	if inst["zone"] == "backrow" and category(uid) == "trap" and snow_tiger_active(int(inst["ctl"]), "protected"):
-		var lab := public_label(uid)
-		add_log("%s cannot be destroyed (Snow Tiger Paladin)." % (lab.substr(0, 1).to_upper() + lab.substr(1)))
-		return false
-	# 2026-11-24 Tiger Mage (223): while it is Protected by a Unit, its controller's Powers cannot be Destroyed.
-	if inst["zone"] == "power" and tiger_mage_active(int(inst["ctl"]), "protected"):
-		add_log("%s cannot be destroyed (Tiger Mage)." % name_of(uid))
-		return false
-	# Shameful Regret (232, 2026-12-03 sheet): "This Power cannot be Destroyed."
-	if inst["zone"] == "power" and has_flag(uid, "indestructible"):
-		add_log("%s cannot be destroyed." % name_of(uid))
-		return false
+	# The standing protections (destroy_block): Snow Tiger Paladin, Tiger Mage, "This Power cannot be Destroyed".
+	# Owner, 14 Dec 2026 (#23): the stopped destruction fizzles on the card (fizzle_fx).
+	match destroy_block(uid):
+		DESTROY_BLOCK_SNOW_TIGER:
+			var lab := public_label(uid)
+			add_log("%s cannot be destroyed (Snow Tiger Paladin)." % (lab.substr(0, 1).to_upper() + lab.substr(1)))
+			fizzle_fx(uid, "protected")
+			return false
+		DESTROY_BLOCK_TIGER_MAGE:
+			add_log("%s cannot be destroyed (Tiger Mage)." % name_of(uid))
+			fizzle_fx(uid, "protected")
+			return false
+		DESTROY_BLOCK_INDESTRUCTIBLE:
+			add_log("%s cannot be destroyed." % name_of(uid))
+			fizzle_fx(uid, "protected")
+			return false
 	if inst["zone"] == "unit":
 		var immune := battle_immunity(uid, cause, battle_vs)
 		if immune != "":
 			add_log(immune)
+			fizzle_fx(uid, "immune")      # owner, 14 Dec 2026 (#23): the battle's destruction fizzles on the unit
 			return false
 		_guardian_replacement(uid, guard)
 		if status_count(uid, "eternal") > 0:
@@ -1415,6 +1423,61 @@ func destroy(uid: int, cause: String, by_uid: int, by_player: int, battle_vs: Di
 			"set_turn": int(snap.get("set_turn", -1)), "column": snap["slot"] if snap["zone"] == "backrow" else -1})
 	return true
 
+
+
+## The number of fizzle events written (presentation bookkeeping only: lets an op tell whether destroy() already showed one).
+var fizzle_n := 0
+## destroy_block() results: which standing protection stops every destruction of a card.
+const DESTROY_BLOCK_SNOW_TIGER := "snow_tiger"
+const DESTROY_BLOCK_TIGER_MAGE := "tiger_mage"
+const DESTROY_BLOCK_INDESTRUCTIBLE := "indestructible"
+
+
+## The standing protection that stops any destruction of Field card `uid` right now, by any cause, or "" when there
+## is none: Snow Tiger Paladin (190: while one is Protected by a Unit, its controller's Traps on the Field, set or face
+## up, cannot be Destroyed; 2026-11-10 continuous), Tiger Mage (223, 2026-11-24: the same for Powers) and Shameful
+## Regret (232, 2026-12-03 sheet: "This Power cannot be Destroyed."). destroy() and the targeting (destroyable_for)
+## both read it, so a choice never offers what the destruction would refuse. Not here: what only absorbs one
+## destruction (Shield, Magic Shield, a Man's Best Friend: destroying is still the way to use them up), battle-only
+## immunities (battle_immunity) and Mithral Dome (a set Trap's hidden answer).
+func destroy_block(uid: int) -> String:
+	if not cards.has(uid):
+		return ""
+	var inst: Dictionary = cards[uid]
+	if inst["zone"] == "backrow" and category(uid) == "trap" and snow_tiger_active(int(inst["ctl"]), "protected"):
+		return DESTROY_BLOCK_SNOW_TIGER
+	if inst["zone"] == "power" and tiger_mage_active(int(inst["ctl"]), "protected"):
+		return DESTROY_BLOCK_TIGER_MAGE
+	if inst["zone"] == "power" and has_flag(uid, "indestructible"):
+		return DESTROY_BLOCK_INDESTRUCTIBLE
+	return ""
+
+
+## Owner, 14 Dec 2026 (#24): whether a choice of player `viewer` that feeds a destroy may offer card `uid` (the
+## selector's "destroyable" flag). Not when it cannot be destroyed (destroy_block) and `viewer` can see that: a set
+## Trap's protection is not visible to its opponent, who does not know the set card is a Trap, so it stays on offer
+## to them (and fizzles if chosen) rather than giving its identity away.
+func destroyable_for(uid: int, viewer: int) -> bool:
+	if destroy_block(uid) == "":
+		return true
+	return cards[uid]["zone"] == "backrow" and not is_face_up(uid) and int(cards[uid]["ctl"]) != viewer
+
+
+## Owner, 14 Dec 2026 (#23: "a sound effect for an effect being activated but not resolving ... like a shutdown/fizzle
+## noise"): the public presentation event of a resolution that was stopped, {"k": "fizzle", "at": the board position
+## of the card it fizzles on ({} when it is not on the Field), "p": that card's controller (or `p`), "why"}. `why`:
+## "protected" (a destruction a protection refused), "immune" (a battle's destruction a unit is immune to), "dome"
+## (Mithral Dome saved the card), "negated" (the effect was negated), "attack" (a declared attack that does not
+## resolve), "gone" (its target left the Field first), "no_target" (it found nothing to act on), "fusion" (its
+## Fusion materials were gone). Positions only, never identities. One per stopped resolution (per card it stops on).
+func fizzle_fx(uid: int, why: String, p: int = -1) -> void:
+	fizzle_n += 1
+	var fx := {"k": "fizzle", "at": fx_pos(uid), "why": why}
+	if cards.has(uid) and on_field(uid):
+		p = int(cards[uid]["ctl"])
+	if p >= 0:
+		fx["p"] = p
+	add_fx(fx)
 
 
 ## Why unit `uid` cannot be destroyed by this battle (`cause` "battle", `battle_vs` the other combatant as in

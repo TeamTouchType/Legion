@@ -41,6 +41,15 @@ const STILL_BELOW_PX := 64.0
 const HALO_FROM_PX := 200.0
 ## Where a frozen effect rests (s on its clock): the gilded sweep mid-card, the sheen and swirl at a good angle.
 const STILL_TIMES := {"foil": 1.6, "gilded": 1.0, "holo": 1.6}
+## How strongly Foil and Gilded read (owner, 14 Dec 2026, #5: "gilded and foil effects should be a bit more obvious"):
+## canvas_card_finish uniforms per finish, on top of `intensity`. Foil: the sheen band's peak (screen) and half-width
+## (share of the card's diagonal; the first cut peaked at 0.41 over about 0.12). Gilded: the gold wash's floor (the first
+## cut's 0.18) and the gilt edge round the art (its opacity; none at first). Holographic is unchanged.
+const FINISH_TUNING := {
+	"foil": {"sheen_strength": 0.72, "sheen_width": 0.17},
+	"gilded": {"gold_wash": 0.3, "gold_edge": 0.85},
+	"holo": {},
+}
 
 ## Design card width (px) every finishes-borders measurement below is given against (320.9 x 453.6).
 const DESIGN_W := 320.9
@@ -219,9 +228,11 @@ static func finish_params(v: Dictionary, width_px: float) -> Dictionary:
 	var f := finish_of(v)
 	if f == "":
 		return {}
-	return {"mode": FINISH_MODES[f], "motion": 1.0 if animates(width_px) else 0.0,
+	var out := {"mode": FINISH_MODES[f], "motion": 1.0 if animates(width_px) else 0.0,
 		"detail": 1.0 if width_px >= STILL_BELOW_PX else 0.0, "aspect": GiltCardFace.ASPECT, "seed": seed_of(v),
 		"still_time": float(STILL_TIMES[f]), "fixed_time": fixed_time, "intensity": 1.0}
+	out.merge(FINISH_TUNING.get(f, {}) as Dictionary)
+	return out
 
 
 ## canvas_card_border_metal parameters for a `metal` border on a face `width_px` wide.

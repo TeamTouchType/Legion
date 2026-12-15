@@ -124,6 +124,38 @@ func planned_choice(m: MatchEngine) -> Dictionary:
 	return {"t": "choose", "id": pd["id"], "indices": rec["indices"].duplicate()}
 
 
+## The units the plan still means to attack with this turn (its attack steps not played yet).
+func planned_attackers() -> Array:
+	var out := []
+	for i in range(next_step, steps.size()):
+		var c: Dictionary = steps[i]["cmd"]
+		if String(c.get("t", "")) == "attack":
+			out.append(int(c["uid"]))
+	return out
+
+
+## The bot plays `cmd` (the stance guard's change, BotBrain.stance_guard) before the step it was about to play: that
+## step is put back and now expects the position after `cmd`, so the plan goes on without planning again.
+func defer_step(bel: MatchEngine, cmd: Dictionary) -> void:
+	if next_step <= 0 or next_step > steps.size():
+		return
+	next_step -= 1
+	choice_queue = []
+	var sim := bel.clone_for_sim()
+	if sim.submit(brain.me, cmd) != "":
+		return
+	# Every later step now meets the position with the change made: replay them on the copy for their new fingerprints.
+	for i in range(next_step, steps.size()):
+		if sim.winner != -1 or sim.active != brain.me or not sim.pending.is_empty():
+			break
+		steps[i]["sig"] = signature(sim, brain.me)
+		if DEBUG_SIG:
+			steps[i]["parts"] = signature_parts(sim, brain.me)
+		if sim.submit(brain.me, steps[i]["cmd"]) != "":
+			break
+		_resolve(sim, steps[i]["choices"].duplicate(true))
+
+
 ## Forgets the plan (a new game, or the bot was told to stop).
 func reset() -> void:
 	steps = []
@@ -150,7 +182,7 @@ func _plan(bel: MatchEngine, known: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	_t0 = t0
 	var me := brain.me
-	var root := {"sim": bel, "steps": [], "score": brain.evaluate(bel), "sig": signature(bel, me)}
+	var root := {"sim": bel, "steps": [], "score": brain.evaluate(bel), "sig": signature(bel, me), "debt": 0.0, "losing": false}
 	if DEBUG_SIG:
 		root["parts"] = signature_parts(bel, me)
 	var done := []
@@ -208,6 +240,12 @@ func _plan(bel: MatchEngine, known: Dictionary) -> void:
 		plans.append(n)
 		if plans.size() >= n_plans + (1 if not greedy.is_empty() else 0):
 			break
+	# The best plan without a losing trade is always tested too: a losing trade is measured against it.
+	if plans.all(func(pn): return pn.get("losing", false)):
+		for n in done:
+			if not n.get("losing", false) and not seen.has(n["sig"]):
+				plans.append(n)
+				break
 	var t1 := Time.get_ticks_usec()
 	# 2. test each plan in possible worlds (a won game needs no test).
 	var best: Dictionary = plans[0]
@@ -217,19 +255,37 @@ func _plan(bel: MatchEngine, known: Dictionary) -> void:
 	for i in n_worlds:
 		seeds.append(_rng.randi())
 	var lines := []
+	var tested := 0
+	var valued := []
 	for p in plans:
 		var v: float
 		if p["sim"].winner == me:
 			v = SCORE_CAP * 2.0
-		elif _late(t0, 1.0):
-			v = float(p["score"])         # out of time: its beam score alone
+		elif _late(t0, 1.0) and tested > 0:
+			# Out of time: the plans not tested yet are left out. Their beam score alone is on another scale than a
+			# tested plan's blend (the worlds score the start of the bot's next turn), and comparing the two made a
+			# slow decision end the turn with AP and a unit in Hand unspent (owner, 14 Dec 2026: self-play).
+			lines.append("untested %s" % ", ".join(p["steps"].map(func(s): return String(s["cmd"]["t"]))))
+			continue
 		else:
 			v = lerpf(float(p["score"]), _test(bel, p["steps"], known, pools, seeds), BLEND)
+			tested += 1
 		v -= MOVE_COST * float(p["steps"].filter(func(st): return st["cmd"]["t"] != "next_phase").size())
-		lines.append("%.1f %s" % [v, ", ".join(p["steps"].map(func(s): return String(s["cmd"]["t"])))])
-		if v > best_v:
-			best_v = v
-			best = p
+		lines.append("%.1f%s %s" % [v, " (losing trade)" if p.get("losing", false) else "", ", ".join(p["steps"].map(func(s): return String(s["cmd"]["t"])))])
+		valued.append([v, p])
+	# A losing trade wins only by beating the best tested plan without one by the trade margin (bot_config.json).
+	var free_v := -INF
+	for e in valued:
+		if not e[1].get("losing", false):
+			free_v = maxf(free_v, float(e[0]))
+	var margin := BotConfig.num("trades", "margin", 3.0)
+	for e in valued:
+		var v2 := float(e[0])
+		if e[1].get("losing", false) and free_v > -INF and v2 <= free_v + margin:
+			continue
+		if v2 > best_v:
+			best_v = v2
+			best = e[1]
 	steps = best["steps"]
 	next_step = 0
 	last_debug = "plan of %d moves from %d plans (%d sims, propose %d ms, test %d ms): %s" % [steps.size(), plans.size(), used,
@@ -275,13 +331,21 @@ func _expand(node: Dictionary, cmd: Dictionary) -> Dictionary:
 	var rec: Array = brain.recording
 	brain.recording = null
 	used += brain._sims
+	# A move that changed nothing it can see (an attack or effect it called off at the prompt) is no move: kept, a
+	# plan could repeat it forever without its position changing (owner, 14 Dec 2026).
+	var sig_now := signature(s, brain.me)
+	if sig_now == int(node["sig"]) and String(cmd.get("t", "")) != "next_phase":
+		return {}
 	var st := {"cmd": cmd, "sig": node["sig"], "choices": rec}
 	if DEBUG_SIG:
 		st["parts"] = node["parts"]
 	var kid_steps: Array = node["steps"].duplicate()
 	kid_steps.append(st)
+	# Owner, 14 Dec 2026 (#8): the material the turn has given up and not got back yet (BotBrain.trade_debt). A plan
+	# that ends its turn owing is a losing trade, chosen only when its look-ahead beats the best plan without one.
+	var debt := brain.trade_debt(node["sim"], s, float(node.get("debt", 0.0)))
 	var kid := {"sim": s, "steps": kid_steps, "score": brain.evaluate(s) + brain.rng.randf_range(0.0, BotBrain.JITTER),
-		"sig": signature(s, brain.me)}
+		"sig": sig_now, "debt": debt, "losing": BotBrain.losing_trade(debt)}
 	if DEBUG_SIG:
 		kid["parts"] = signature_parts(s, brain.me)
 	return kid

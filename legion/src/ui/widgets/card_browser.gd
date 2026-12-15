@@ -113,6 +113,9 @@ const COST_CHIPS := [["0", ["ap:0"]], ["1", ["ap:1"]], ["2", ["ap:2"]], ["3", ["
 ## The sheet-index entry: "Default" (owner, 10 Dec 2026 (b) #43: "the default sort option should be called Default, not
 ## Sort"; it read "Sort" from FB-3 of 3 Dec 2026, which had renamed "catalog order").
 const SORT_OPTIONS := [["Default", "index"], ["Name", "name"], ["Cost", "cost"], ["Highest ATK", "atk"], ["Highest DEF", "def"]]
+## Owner, 14 Dec 2026 (#4: "add sort for quantity on card list"): copies owned, most first, ties in the Default order.
+## Offered where the grid shows ownership (pips_mode: the card list and the deck builder), after the others.
+const SORT_QUANTITY := ["Quantity", "qty"]
 ## The Sort box's least width (it widens to its longest entry).
 const SORT_W := 124.0
 
@@ -442,7 +445,15 @@ static func words_match(hay: String, words: PackedStringArray) -> bool:
 	return true
 
 
-## Sort key comparison for `mode` ("index", "name", "cost", "atk", "def"); ties fall back to
+## The Sort box's entries ([label, key]): SORT_OPTIONS, then Quantity where the grid shows ownership (pips_mode).
+func sort_options() -> Array:
+	var out: Array = SORT_OPTIONS.duplicate()
+	if pips_mode != "":
+		out.append(SORT_QUANTITY)
+	return out
+
+
+## Sort key comparison for `mode` ("index", "name", "cost", "atk", "def"; "qty" is quantity_before); ties fall back to
 ## catalogue order. Dynamic (null) stats and non-AP costs sort last.
 static func sort_before(a: Dictionary, b: Dictionary, mode: String, index_of: Dictionary) -> bool:
 	var ia: int = index_of.get(int(a["id"]), 0)
@@ -461,6 +472,15 @@ static func sort_before(a: Dictionary, b: Dictionary, mode: String, index_of: Di
 			if va != vb:
 				return va > vb
 	return ia < ib
+
+
+## The Quantity order (#4, 14 Dec 2026): more copies owned first (`owned`: card id -> copies), ties in `index_of` order.
+static func quantity_before(a: Dictionary, b: Dictionary, owned: Dictionary, index_of: Dictionary) -> bool:
+	var na: int = owned.get(int(a["id"]), 0)
+	var nb: int = owned.get(int(b["id"]), 0)
+	if na != nb:
+		return na > nb
+	return int(index_of.get(int(a["id"]), 0)) < int(index_of.get(int(b["id"]), 0))
 
 
 ## P batch B8 (owner, 18 Nov): the cost order of card defs (or summaries with "category", "cost_kind"
@@ -1024,9 +1044,10 @@ func _build_filters() -> void:
 	indent.add_child(line)
 	add_child(indent)
 	if with_sort:
-		sort_opt = sort_box(SORT_OPTIONS.map(func(c): return c[0]))
-		for i in SORT_OPTIONS.size():
-			sort_opt.set_item_metadata(i, SORT_OPTIONS[i][1])
+		var opts := sort_options()
+		sort_opt = sort_box(opts.map(func(c): return c[0]))
+		for i in opts.size():
+			sort_opt.set_item_metadata(i, opts[i][1])
 		_select_default_sort()
 		sort_opt.item_selected.connect(func(_i): refresh())
 		line.add_child(sort_opt)
@@ -1308,16 +1329,26 @@ func _pulse(w: Control) -> void:
 	tw.tween_property(w, "scale", Vector2.ONE, UIStyle.dur(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Puts the grid's cells in the selected sort's order; nothing to do while the sort is unchanged.
+## Puts the grid's cells in the selected sort's order; nothing to do while the sort is unchanged. Quantity re-sorts at
+## every refresh (a search, a filter, the sort chosen again) with the copies owned then; a purchase alone leaves the
+## cards where they are, so the card just bought does not jump away from the pointer.
 func _apply_sort() -> void:
 	var mode := _sel(sort_opt) if sort_opt != null else ""
 	if mode == "":
 		mode = "index"
-	if mode == _sorted_mode:
+	if mode == _sorted_mode and mode != SORT_QUANTITY[1]:
 		return
 	_sorted_mode = mode
 	var defs := _def_list.duplicate()
-	if mode != "index":
+	if mode == SORT_QUANTITY[1]:
+		var have := {}
+		for c in CardCollection.all_copies():   # one pass (owned_count per card would rescan every copy)
+			have[int(c["id"])] = int(have.get(int(c["id"]), 0)) + 1
+		var owned := {}
+		for d in defs:
+			owned[int(d["id"])] = int(have.get(CardDB.current_id(int(d["id"])), 0))
+		defs.sort_custom(func(a, b): return quantity_before(a, b, owned, _pos))
+	elif mode != "index":
 		defs.sort_custom(func(a, b): return sort_before(a, b, mode, _pos))
 	for i in defs.size():
 		var c: Control = _cells[int(defs[i]["id"])]["cell"]

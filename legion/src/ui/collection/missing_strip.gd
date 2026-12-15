@@ -2,10 +2,11 @@ class_name MissingStrip
 extends VBoxContainer
 ## A deck that holds cards the player does not own often enough (owner, 10 Dec 2026, evening; DeckStore.deck_problems:
 ## a deck saved before the collection, a copied structure deck) is incomplete: it cannot start a game until the copies
-## are bought or the deck is edited. This strip says so where the deck is shown (the deck builder under its cards, the
-## Decks page's preview): the ember warning and INCOMPLETE with the copies missing, optionally each card missing (its
-## name and the copies it lacks; owner, 11 Dec 2026: no buy per card here, a card is bought on its own in the deck
-## builder), and Buy missing with the total gem price (each copy at its own price). Hidden while the deck is complete.
+## are bought or the deck is edited. This strip says so where the deck is shown: the ember warning and INCOMPLETE with
+## the copies missing; in the deck builder (under its cards) also Buy missing with the total gem price (each copy at
+## its own price). Owner, 14 Dec 2026 (#15): the Decks page's preview shows the header alone ("just keep the incomplete
+## text with the amount missing, they can buy missing from within the deck screen"): no list of the missing cards, no
+## Buy missing there. Hidden while the deck is complete.
 ##
 ## Signals: `buy_pressed` (Buy missing).
 
@@ -13,23 +14,22 @@ signal buy_pressed
 
 ## The ember of the warning (the deck tiles' warning colour).
 const EMBER := Color("f07a6a")
-## Most cards listed (the rest are summed up in one line).
-const MAX_ROWS := 4
 
-## List each missing card (the Decks page's preview); false: the header and the button only (the deck builder).
-var with_list := false
+## Offer Buy missing with its price (the deck builder); false: the header alone (the Decks page, #15).
+var with_buy := true
 ## The problems shown (DeckStore.deck_problems).
 var problems: Array = []
 var title_label: Label
 var count_label: Label
-var list: VBoxContainer
+## The price and Buy missing row (null without with_buy).
+var actions: HBoxContainer
 var price_tag: OwnershipUi.PriceTag
 var buy_button: GiltButton
 
 
-func _init(p_with_list: bool = false) -> void:
+func _init(p_with_buy: bool = true) -> void:
 	name = "MissingStrip"
-	with_list = p_with_list
+	with_buy = p_with_buy
 	add_theme_constant_override("separation", 10)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
@@ -48,13 +48,10 @@ func _init(p_with_list: bool = false) -> void:
 	count_label = Gilt.body("", 14, Gilt.MUTED)
 	count_label.name = "Count"
 	head.add_child(count_label)
-	list = VBoxContainer.new()
-	list.name = "Missing"
-	list.add_theme_constant_override("separation", 4)
-	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	list.visible = with_list
-	add_child(list)
+	if not with_buy:
+		return
 	var act := HBoxContainer.new()
+	actions = act
 	act.name = "Actions"
 	act.alignment = BoxContainer.ALIGNMENT_CENTER
 	act.add_theme_constant_override("separation", 12)
@@ -78,18 +75,8 @@ func show_problems(p: Array) -> void:
 	var n := missing_count()
 	visible = n > 0
 	count_label.text = "%d missing" % n
-	price_tag.set_price(total_price())
-	if not with_list:
-		return
-	for c in list.get_children():
-		list.remove_child(c)   # out at once: the new rows keep their names ("Row<id>")
-		c.queue_free()
-	for i in mini(p.size(), MAX_ROWS):
-		list.add_child(_row(p[i]))
-	if p.size() > MAX_ROWS:
-		var more := Gilt.body("+%d more" % (p.size() - MAX_ROWS), 13, Gilt.DIM)
-		more.name = "More"
-		list.add_child(more)
+	if price_tag != null:
+		price_tag.set_price(total_price())
 
 
 ## The copies missing in all.
@@ -103,24 +90,14 @@ func missing_count() -> int:
 ## The gem price of every missing copy, each at its own price (a Unit's rises with every copy bought before it:
 ## CardCollection.buy_total), so Buy missing charges exactly this when the gems cover it.
 func total_price() -> int:
+	return price_of(problems)
+
+
+## The gems every copy missing in `p` (DeckStore.deck_problems) costs, each at its own price (CardCollection.buy_total;
+## no copy above prices().buy_max).
+static func price_of(p: Array) -> int:
 	var sum := 0
-	for e in problems:
+	for e in p:
 		sum += CardCollection.buy_total(int(e["id"]), int(e["need"]) - int(e["have"]))
 	return sum
 
-
-## One missing card: its name and the copies it lacks.
-func _row(e: Dictionary) -> Control:
-	var r := HBoxContainer.new()
-	r.name = "Row%d" % int(e["id"])
-	r.add_theme_constant_override("separation", 8)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var nm := Gilt.body(String(e["name"]), 14, Gilt.PARCH)
-	nm.clip_text = true
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r.add_child(nm)
-	var k := Gilt.body("×%d" % (int(e["need"]) - int(e["have"])), 14, EMBER)
-	k.name = "Lacks"
-	r.add_child(k)
-	return r

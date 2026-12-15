@@ -23,8 +23,24 @@ var eternal: bool = false
 ## N batch: more arrow ends (global, like `b`) from the same start `a`: an enemy effect's other
 ## chosen targets, shown while I decide a Trap response. Empty for every other arrow.
 var extra: Array = []
+## Owner, 14 Dec 2026 (#1): the fight's HP result beside the verdict mark (GameCombatPreview.hp_result: [{"text":
+## "-4 HP", "key": "good" | "bad" | "neutral"}]); drawn only with a verdict. Set by GameCombatPreview.
+var hp: Array = []
 
 const HEAD := 22.0
+## The main arrow's end while drawing (the HP result goes on that arrow only, never on `extra` ones).
+var b_main: Vector2 = Vector2.INF
+## #1: the HP result's tag: font px, inner padding (x, y) and the gap between two results.
+const HP_FS := 17
+const HP_PAD := Vector2(9.0, 4.0)
+const HP_GAP := 10.0
+## The gap (px) between the verdict disk (radius 16) and the tag, measured from the disk's centre along the square.
+const HP_CLEAR := 20.0
+## How far on from the verdict disk, toward the target, the tag's middle sits.
+const HP_AHEAD := 28.0
+## #1: the HP result's colours: the card text's heal green when it favours me, its damage red when it goes against
+## me (CardKeywords HEAL_COLOR / DAMAGE_COLOR), parchment when nobody loses HP.
+const HP_COLORS := {"good": CardKeywords.HEAL_COLOR, "bad": CardKeywords.DAMAGE_COLOR, "neutral": Gilt.PARCH}
 const SAMPLES := 48
 
 func _init() -> void:
@@ -40,6 +56,7 @@ func _draw() -> void:
 	if not on:
 		return
 	var b0 := b
+	b_main = b0
 	for e in [b0] + extra:
 		b = e
 		_draw_one()
@@ -119,6 +136,8 @@ func _draw_one() -> void:
 	if verdict != "":
 		# Shape cue so the verdict does not rely on the arrow colour alone (UX D3).
 		var vc := tip - dir * (HEAD + 22.0)
+		if not hp.is_empty() and b == b_main:
+			_draw_hp(hp_rect(vc, dir, hp_size(), size))
 		draw_circle(vc, 16.0, Color(0, 0, 0, 0.8), true, -1.0, true)
 		draw_circle(vc, 13.5, col, true, -1.0, true)
 		var ink := Color(0.06, 0.05, 0.04)
@@ -155,3 +174,67 @@ func _draw_eternal(vc: Vector2) -> bool:
 	var d := 25.0
 	draw_texture_rect(tex, Rect2(vc - Vector2(d, d) / 2.0, Vector2(d, d)), false)
 	return true
+
+
+
+## #1: the HP result's font.
+static func hp_font() -> Font:
+	return UIStyle.font_display(700)
+
+
+## #1: the width of the HP result's text (its results side by side, HP_GAP apart).
+func hp_text_w() -> float:
+	var f := hp_font()
+	var w := 0.0
+	for i in hp.size():
+		w += f.get_string_size(String(hp[i]["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, HP_FS).x + (HP_GAP if i > 0 else 0.0)
+	return w
+
+
+## #1: the size of the HP result's tag for the current `hp`.
+func hp_size() -> Vector2:
+	return Vector2(ceilf(hp_text_w() + HP_PAD.x * 2.0), ceilf(hp_font().get_height(HP_FS) + HP_PAD.y * 2.0))
+
+
+## #1: where the HP result's tag of size `sz` sits for a verdict disk at `vc` on an arrow heading `dir`, in a layer of
+## size `area` (Vector2.ZERO: no bounds): beside the arrowhead (HP_AHEAD px on from the disk, so it stays clear of the
+## target's ATK / DEF badges at the foot of its card, which show the values the battle compares), square to the arrow,
+## on its upper side (over the target's art; right of an arrow straight up the board), HP_CLEAR px from the line so neither the disk, the line nor the head covers
+## it; on the other side when that would leave the layer.
+static func hp_rect(vc: Vector2, dir: Vector2, sz: Vector2, area: Vector2) -> Rect2:
+	var d := dir.normalized() if dir.length() > 0.0 else Vector2.UP
+	var n := Vector2(-d.y, d.x)
+	if n.y > 0.05 or (absf(n.y) <= 0.05 and n.x < 0.0):
+		n = -n
+	var h := sz / 2.0
+	var c := vc + d * HP_AHEAD
+	var r := Rect2(c + n * (absf(h.x * n.x) + absf(h.y * n.y) + HP_CLEAR) - h, sz)
+	if area != Vector2.ZERO and (r.end.x > area.x or r.end.y > area.y or r.position.x < 0.0 or r.position.y < 0.0):
+		r = Rect2(c - n * (absf(h.x * n.x) + absf(h.y * n.y) + HP_CLEAR) - h, sz)
+	return r
+
+
+## #1: draws the HP result's tag in `r`.
+func _draw_hp(r: Rect2) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.03, 0.025, 0.92)
+	sb.set_corner_radius_all(int(r.size.y / 2.0))
+	sb.set_border_width_all(2)
+	sb.border_color = Color(col, 0.9)
+	sb.anti_aliasing = true
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 2)
+	draw_style_box(sb, r)
+	var f := hp_font()
+	var x := r.position.x + (r.size.x - hp_text_w()) / 2.0
+	var y := r.position.y + (r.size.y - f.get_height(HP_FS)) / 2.0 + f.get_ascent(HP_FS)
+	for i in hp.size():
+		var t := String(hp[i]["text"])
+		var c: Color = HP_COLORS.get(String(hp[i]["key"]), HP_COLORS["neutral"])
+		if i > 0:
+			var sx := x - HP_GAP / 2.0
+			draw_line(Vector2(sx, r.position.y + 6.0), Vector2(sx, r.end.y - 6.0), Color(col, 0.55), 1.0, true)
+		draw_string_outline(f, Vector2(x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, HP_FS, 4, Color(0, 0, 0, 0.75))
+		draw_string(f, Vector2(x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, HP_FS, c)
+		x += f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, HP_FS).x + HP_GAP

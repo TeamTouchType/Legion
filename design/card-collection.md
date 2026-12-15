@@ -384,3 +384,8 @@ gating, buy from lists, variant picker modal, player icons. Coordinator: sound s
   (`DeckStore.drop_variants(id)`) and bumps the state's new `"resets": {"<id>": n}`; `merge_states` lets the side with
   more resets of a card hold that card's whole record. UI: DevCardReset (legion/src/ui/collection/dev_card_reset.gd),
   backtick + click in the card list / deck builder.
+- 2026-12-14 A (owner feedback of 14 Dec, design/owner-feedback-2026-12-14.md #2, #13, #15): `buy_price` is capped at
+  `prices().buy_max` (data `prices.buy_max`, defaulting to the spin price: "never more than spin at max"); short of gems,
+  every gem spend asks "Not enough gems" with a Gem shop button (`GemShortDialog`) instead of a shake, its button staying
+  clickable with the price in ember; the Decks page's preview shows INCOMPLETE and the count only (no list, no Buy
+  missing; the deck builder keeps Buy missing, which now buys nothing and asks when the gems don't cover the total).

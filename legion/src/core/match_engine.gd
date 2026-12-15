@@ -1134,6 +1134,7 @@ func _op_check_negated(f: Dictionary, op: Dictionary) -> int:
 	if f["negated"]:
 		add_log("%s was negated." % f["label"])
 		var uid: int = f["src"]
+		fizzle_fx(uid, "negated", int(f["ctl"]))   # owner, 14 Dec 2026 (#23): on the card, before a used one leaves
 		if cards.has(uid) and (cards[uid]["zone"] == "limbo" or (cards[uid]["zone"] == "backrow" and category(uid) in ["spell", "trap"])):
 			_finish_used_card(uid, f)
 		return R.END

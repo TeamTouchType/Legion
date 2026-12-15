@@ -434,9 +434,16 @@ class PriceButton extends BaseButton:
 		_pop_tw.tween_method(func(k: float): price_pop = k; queue_redraw(), 1.0, 0.0, UIStyle.dur(0.45)) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
+	## Short of gems (owner, 14 Dec 2026, #13): the button stays clickable (the click offers the gem shop,
+	## GemShortDialog) and its price reads ember red, like every short price.
+	var short := false
+
+	## Disables the button with `why` as its tooltip ("" enables it). The purse being short
+	## (GemShortDialog.is_short) keeps it enabled and `short` instead.
 	func set_disabled_reason(why: String) -> void:
-		disabled = why != ""
-		tooltip_text = why
+		short = GemShortDialog.is_short(why)
+		disabled = why != "" and not short
+		tooltip_text = "" if short else why
 		mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
 		queue_redraw()
 
@@ -486,6 +493,8 @@ class PriceButton extends BaseButton:
 			draw_texture_rect(_gem, Rect2(x, cy - gem_px / 2.0, gem_px, gem_px), false, Color(1, 1, 1, a))
 		x += gem_px + 6.0
 		var pc := Color("fff1c8").lerp(Gilt.GOLD_L.lightened(0.35), price_pop)
+		if short:
+			pc = Color(Gilt.BAD, 0.95).lerp(Gilt.GOLD_L.lightened(0.35), price_pop * 0.5)
 		var py := cy + pf.get_ascent(ppx) / 2.0 - pf.get_descent(ppx) / 2.0 + 1.0 - 3.0 * price_pop
 		GiltDraw.text(self, pf, Vector2(x, py), ptxt, ppx, Color(pc, a), 0.6 * a)
 

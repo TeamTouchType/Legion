@@ -5,7 +5,8 @@ extends ConfirmDialog
 ## game's one confirmation dialog (ConfirmDialog on the Gilt modal) with the card itself standing in the body and its
 ## gem price under it (OwnershipUi.PriceTag of this copy, CardCollection.buy_price: a Unit's rises by the step for
 ## every copy owned; the gem and the number, in ember red when the gems are short), then
-## Cancel / Buy. Buy is the gold primary; without the gems for a copy it is disabled with the reason as its tooltip.
+## Cancel / Buy. Buy is the gold primary; without the gems for a copy it stays enabled and its purchase asks "Not enough
+## gems" (GemShortDialog, owner 14 Dec 2026, #13); any other block disables it with the reason as its tooltip.
 ## Cancel holds the keyboard focus (gems are spent on a deliberate choice, never on a stray Enter). Buy closes the
 ## dialog and runs the caller's purchase (OwnershipUi.buy: the card_buy sound, the gems flying to the card, the lock
 ## lifting), so the dialog itself never touches the collection.
@@ -33,7 +34,7 @@ var card_id := -1
 var card_widget: CardWidget
 ## The gem price under it.
 var price_tag: OwnershipUi.PriceTag
-## The Buy choice (disabled without the gems).
+## The Buy choice (disabled only when the card can't be bought at all).
 var buy_button: BaseButton
 ## The Cancel choice (holds the focus).
 var cancel_button: BaseButton
@@ -58,7 +59,7 @@ static func open_for(parent: Node, id: int, on_buy: Callable, tag: String = "Col
 	return d
 
 
-## The reason Buy is disabled ("" when it is not).
+## The reason a purchase would be refused ("" when none; Buy is disabled only for a reason other than the gems).
 func block_reason() -> String:
 	return CardCollection.buy_block_reason(card_id)
 
@@ -99,9 +100,12 @@ func _add_card() -> void:
 			cancel_button = b
 	if buy_button != null:
 		buy_button.set_meta(Sfx.BUTTON_META, "none")   # the purchase plays card_buy itself
+		# Short of gems the Buy stays enabled (owner, 14 Dec 2026, #13): the purchase then offers the gem shop
+		# (OwnershipUi.buy -> GemShortDialog) and the price above it already reads ember.
 		var why := block_reason()
-		buy_button.disabled = why != ""
-		buy_button.tooltip_text = why
+		var blocked := why != "" and not GemShortDialog.is_short(why)
+		buy_button.disabled = blocked
+		buy_button.tooltip_text = why if blocked else ""
 	_focus_button = cancel_button
 	modal.panel_size.y += CARD.y + PRICE_GAP + price_tag.custom_minimum_size.y + 16.0
 

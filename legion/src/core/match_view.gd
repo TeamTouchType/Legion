@@ -146,10 +146,12 @@ static func card_view(m: MatchEngine, uid: int, viewer: int) -> Dictionary:
 		if inst["base_def"] != null:
 			v["base_def"] = m.base_def(uid)
 		if inst["zone"] == "unit":
-			var b := m.stat_breakdown(uid)
+			var items := []
+			var b := m.stat_breakdown(uid, items)
 			v["atk"] = b["atk"]
 			v["def"] = b["def"]
 			v["stat_parts"] = b["parts"]
+			v["stat_items"] = items   # owner, 14 Dec 2026 (#25): the same changes by source and effect (details pane)
 			v["stance"] = inst["stance"]
 			v["protected"] = m.is_protected(uid)
 			v["protecting"] = m.protected_by(uid) != -1   # F03-23: front unit with a friendly unit right behind it
@@ -729,13 +731,16 @@ static func actions_for(m: MatchEngine, viewer: int) -> Array:
 				# F8 (owner, 7 Dec 2026): two, "Summon Attack" and "Summon Defense" (each carries its stance).
 				cands += summon_actions("summon", u)
 	for u in m.field_units(viewer):
+		# Owner, 14 Dec 2026 (#1): a direct attack carries its battle forecast (BattleOps.battle_preview: public values
+		# only), so hovering its button shows the attack indicator with the HP result, as aiming at a unit does.
 		if m.attack_targets(u) == [-1]:
-			cands.append({"t": "attack", "uid": u, "label": "Attack Direct", "full": "Attack the opponent directly"})
+			cands.append({"t": "attack", "uid": u, "label": "Attack Direct", "full": "Attack the opponent directly",
+				"preview": m.battle_preview(u, -1)})
 		elif not m.attack_modes(u).is_empty():
 			# G07: a unit that may attack directly chooses how to attack with two actions.
 			cands.append({"t": "attack", "uid": u, "mode": "unit", "label": "Attack", "full": "Attack an opposing unit"})
 			cands.append({"t": "attack", "uid": u, "mode": "direct", "label": "Attack Direct",
-				"full": "Attack the opponent directly, bypassing their units"})
+				"full": "Attack the opponent directly, bypassing their units", "preview": m.battle_preview(u, -1)})
 		else:
 			cands.append({"t": "attack", "uid": u, "label": "Attack", "full": "Declare an attack"})
 		var to_def: bool = m.cards[u]["stance"] == "atk"

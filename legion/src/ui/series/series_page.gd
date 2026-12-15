@@ -58,6 +58,7 @@ func _init() -> void:
 	name = "SeriesPage"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	EnterKey.scope(self)   # owner, 14 Dec 2026 (#21): Enter presses the stage's main button (EnterKey.flag)
 	backdrop = GiltBackdrop.new("page")
 	backdrop.name = "Backdrop"
 	add_child(backdrop)
@@ -105,7 +106,10 @@ func _init() -> void:
 	close_button.visible = false
 	close_button.set_meta(Sfx.BUTTON_META, "back")   # as every modal's close button (GameMenu.modal_head, MenuLeaf)
 	close_button.pressed.connect(func(): close_pressed.emit())
-	modal_panel.add_child(close_button, false, Node.INTERNAL_MODE_FRONT)   # outside the panel's layout
+	# Outside the panel's layout, and AFTER its content (#17, owner 14 Dec 2026: "the close button ... does not work, no
+	# cursor pointer"): Controls take the pointer in tree order, so in front of the content (INTERNAL_MODE_FRONT) the
+	# column filling the panel (ModalBox, a PASS container) took every hover and click over the button.
+	modal_panel.add_child(close_button, false, Node.INTERNAL_MODE_BACK)
 	modal_panel.minimum_size_changed.connect(place_modal)
 	resized.connect(_fit)
 	set_mode("page")

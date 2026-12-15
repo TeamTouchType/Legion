@@ -32,6 +32,9 @@ const POWER_CUE := "power_play"
 ## L8: the status events FxStatus shows (applied, stopped by a ward, paying out, wearing off).
 const STATUS_FX := ["status", "status_blocked", "status_tick", "status_expire"]
 
+## Owner, 14 Dec 2026 (#23): fizzles within this many batch seconds of a sounding one are silent (one cue per effect).
+const FIZZLE_CUE_GAP := 0.35
+
 ## L4: seconds past a batch's planned end after which a batch that still holds the queue (a tween that
 ## never ends would be a bug) is finished so the views behind it are shown.
 const STALL_GRACE := 4.0
@@ -327,6 +330,7 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 	var holds: Array = []   # [sched index from which the hold applies, seconds]
 	var t := 0.0
 	var attack_end := 0.0
+	var fizzle_cue_t := -INF   # #23: when this batch's last fizzle cue sounds
 	var turn_in_batch := false
 	for e in events:
 		if e["k"] == "turn":
@@ -401,6 +405,13 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 			snd = ""   # owner (10 Nov): each card plays its own card_draw (GameHandView / draw_opp)
 		elif k == "turn" or k == "phase":
 			snd = ""   # item 4 (7 Dec audit): the banner plays its cue as it shows; a phase without one is silent
+		elif k == "fizzle":
+			# Owner, 14 Dec 2026 (#23): one cue per stopped resolution; the fizzles of one effect on several cards
+			# (a sweep over protected Traps) share the first one's.
+			if t - fizzle_cue_t < FIZZLE_CUE_GAP:
+				snd = ""
+			else:
+				fizzle_cue_t = t
 		if snd != "":
 			var st0 := maxf(t, attack_end) if k == "attack" else (t + 0.2 if k == "game_over" else (st_status if k in STATUS_FX else t))
 			if k == "stat" and e.has("from"):
@@ -564,6 +575,10 @@ func play(events: Array, prev_mv: Dictionary) -> void:
 				t += 0.12
 			"trigger":
 				sched.append([t, _cards.trigger.bind(e["at"]), "trigger"])
+				t += 0.1
+			"fizzle":
+				# Owner, 14 Dec 2026 (#23): the card the stopped resolution fizzles on drains grey under a wisp of smoke.
+				sched.append([t, FxFizzle.play.bind(self, e.get("at", {})), "fizzle"])
 				t += 0.1
 			"transform", "copy_form":
 				# L23 / L11 (FxTransform): the old look covers the slot from now until its effect plays,

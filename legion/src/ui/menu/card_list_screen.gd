@@ -17,8 +17,9 @@ extends Control
 ## from the main card list." (Basic Units are no longer free: they lock like every other card.) Later the same day:
 ## "we don't need the confirmation dialog for unlocking a card, just unlock it with one click". So a left click (or
 ## the arrow keys and Enter) on a locked card buys its first copy at once (buy_card: the card_buy sound, the gems fly
-## from the top bar's count, which rolls down, and the lock lifts; short of gems: the deny sound, the card and the gem
-## count shake, its price already reads ember), on an owned card the card's Customise Card screen over
+## from the top bar's count, which rolls down, and the lock lifts; short of gems: the deny sound and "Not enough gems",
+## offering the gem shop, GemShopScreen: owner, 14 Dec 2026, #13; its price already reads ember), on an owned card the
+## card's Customise Card screen over
 ## the list (customise_card), and on a transformation-only form nothing. Extra copies are bought only in the
 ## Customise Card screen. Hovering a card flips it to its rules; right-click (or I) opens the Card Details modal (the
 ## card, its rules, the transformation line; no buying, no Customise). The list also holds the transformation-only
@@ -135,7 +136,7 @@ func click_card(id: int) -> void:
 
 
 ## Buys the first copy of locked card `id` (a click on it): OwnershipUi.buy with the gems flying to its card.
-## Returns the new copy ({} when nothing was bought: not enough gems shakes the card). Never one more copy of a card
+## Returns the new copy ({} when nothing was bought: not enough gems opens GemShortDialog). Never one more copy of a card
 ## already owned (owner, 11 Dec 2026: no extra copies from the card list; the Customise Card screen sells those).
 ## `target`: where the gems fly (default: the card's grid cell).
 func buy_card(id: int, target: Control = null) -> Dictionary:

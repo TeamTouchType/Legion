@@ -47,6 +47,7 @@ var _footer_centred := false
 func _init(p_eyebrow: String = "", p_title: String = "", p_size: Vector2 = Vector2(920, 680), p_close: bool = true,
 		p_sub: String = "") -> void:
 	name = "GiltModal"
+	EnterKey.scope(self)   # owner, 14 Dec 2026 (#21): Enter presses the modal's main button (EnterKey.flag)
 	panel_size = p_size
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -193,6 +194,11 @@ func open(parent: Node) -> GiltModal:
 	tw.tween_property(self, "modulate:a", 1.0, UIStyle.dur(0.16))
 	tw.tween_property(panel, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return self
+
+
+## True once close() has begun (the fade out): the modal no longer takes Enter (EnterKey).
+func is_closing() -> bool:
+	return _closing
 
 
 func close() -> void:

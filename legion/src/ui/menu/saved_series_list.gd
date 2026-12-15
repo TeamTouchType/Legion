@@ -31,11 +31,18 @@ static func add_to(box: VBoxContainer, saves: Array, on_resume: Callable, on_del
 		var e := Gilt.eyebrow("No saved games.", 15, Gilt.DIM, 1.0)
 		e.name = "Empty"
 		box.add_child(e)
+	var first := true
 	for sv in saves.slice(0, MAX_SHOWN):
+		var tile: Control
 		if String(sv.get("kind", "")) == SavedGames.KIND_CAMPAIGN:
-			box.add_child(_campaign_row(sv, on_resume, on_delete))
+			tile = _campaign_row(sv, on_resume, on_delete)
 		else:
-			box.add_child(_row(sv, on_resume, on_delete))
+			tile = _row(sv, on_resume, on_delete)
+		box.add_child(tile)
+		if first:
+			# Owner, 14 Dec 2026 (#21): Enter resumes the most recently played game (the top row).
+			EnterKey.flag(tile.find_child("Resume", true, false) as BaseButton)
+			first = false
 
 
 ## Calls `on_delete` with (id, mode), or (id) when it takes one argument.

@@ -56,10 +56,11 @@ var gems_paid := false
 
 
 ## The gems the run pays when it ends: those earned, plus (owner, 9 Dec 2026, batch 4) GemBank.amount("spare_gold_gems")
-## for each full GemBank.amount("spare_gold_per") gold left unspent, won or lost (10 per 100).
+## for each full GemBank.amount("spare_gold_per") gold left unspent, won or lost (20 per 100 since the owner's 14 Dec 2026
+## "Double all gem rewards").
 func final_gems() -> int:
 	var per := GemBank.amount("spare_gold_per", 100)
-	return gems + (int(gold / per) * GemBank.amount("spare_gold_gems", 10) if per > 0 else 0)
+	return gems + (int(gold / per) * GemBank.amount("spare_gold_gems", 20) if per > 0 else 0)
 
 
 ## The gems the run still owes: of a run that has ended, final_gems() (spare gold included); of one under way (being
