@@ -414,6 +414,9 @@ static func _pending_view(m: MatchEngine, viewer: int) -> Dictionary:
 			if can_see(m, u, viewer) or pd.get("reveal_pile", false):
 				var cv := card_view(m, u, viewer) if can_see(m, u, viewer) else _forced_view(m, u, viewer)
 				ov["card"] = cv
+			# Owner, 17 Dec 2026 (#2): an order of triggered effects names the text each card reacts with.
+			if pd.get("reaction", false) and can_see(m, u, viewer):
+				ov["effect"] = reaction_text(m, u, String(o.get("when", "")), String(o.get("upgrade", "")))
 		opts.append(ov)
 	var out := {"id": pd["id"], "mine": true, "player": viewer, "kind": pd["kind"], "prompt": pd["prompt"],
 		"options": opts, "min": pd["min"], "max": pd["max"], "cancellable": pd["cancellable"],
@@ -429,6 +432,18 @@ static func _pending_view(m: MatchEngine, viewer: int) -> Dictionary:
 		if not tgts.is_empty():
 			out["cause"]["targets"] = tgts   # N batch: the answered effect's chosen targets (public)
 		out["mentions"] = event_cards(m, pd["event"], viewer)
+	# #2 (owner, 17 Dec 2026): effects reacting to an event (an order of triggered effects, a triggered effect's choice to
+	# be used, Man's Best Friend's guard) show what they react to and the reacting card, as a Trap prompt does.
+	if pd.get("reaction", false):
+		out["reaction"] = true
+		var rev: Dictionary = pd.get("event", {})
+		if not rev.is_empty():
+			out["cause"] = _cause_refs(m, rev)
+			out["mentions"] = event_cards(m, rev, viewer)
+		var r := int(pd.get("reactor", -1))
+		if m.cards.has(r) and can_see(m, r, viewer):
+			out["reactor"] = card_view(m, r, viewer)
+			out["reactor_effect"] = reaction_text(m, r, String(pd.get("react_when", "")), String(pd.get("react_upgrade", "")))
 	# L23: a Transform prompt shows the unit beside the card it becomes (both public information).
 	if pd["kind"] == "transform" and m.cards.has(int(pd.get("source", -1))) and pd.has("transform_to"):
 		out["transform_to"] = int(pd["transform_to"])
@@ -475,7 +490,51 @@ static func event_cards(m: MatchEngine, ev: Dictionary, viewer: int) -> Array:
 		add.call(int(ev.get("self", -1)), "revealed")   # 2026-12-09: face up now, so public
 	elif what in ["summon", "activate"]:
 		add.call(int(ev.get("card", -1)), "summoned" if what == "summon" else "activated")
+	# #2 (owner, 17 Dec 2026): the events triggered effects react to: the card each is about.
+	elif what in ["moved", "own_unit_moved"]:
+		add.call(int(ev.get("self", ev.get("unit", -1))), "moved")
+	elif what in ["summoned", "any_summoned"]:
+		add.call(int(ev.get("self", ev.get("unit", -1))), "summoned")
+	elif what in ["unit_destroyed", "destroyed_opp_unit"]:
+		add.call(int(ev.get("victim", -1)), "destroyed")
+	elif what == "would_destroy":
+		add.call(int(ev.get("self", -1)), "destroyed")
+	elif what in ["sacrificed", "any_sacrificed", "tribute_or_sacrifice"]:
+		add.call(int(ev.get("self", ev.get("unit", -1))), "sacrificed")
+	elif what in ["spell_activated", "trap_activated", "effect_activated", "power_played"]:
+		add.call(int(ev.get("card", -1)), "activated")
+	elif what == "played":
+		add.call(int(ev.get("self", -1)), "activated")
+	elif what == "attack_not_destroyed":
+		add.call(int(ev.get("self", -1)), "attacker")
 	return out
+
+
+## #2 (owner, 17 Dec 2026): the card text card `uid` reacts with, verbatim: the section of its rules the triggering
+## event `when` belongs to (On Summon for its own Summon, Start of Turn, On Leave when it leaves the Field, On
+## Activation for a played Power, else Ongoing), or upgrade `upgrade`'s text. Falls back to its effect text without
+## the Condition. "" when it has none.
+static func reaction_text(m: MatchEngine, uid: int, when: String, upgrade: String = "") -> String:
+	if upgrade != "":
+		return String(CardUpgrades.info(upgrade).get("text", ""))
+	if not m.cards.has(uid):
+		return ""
+	var parts := rules_parts(m.d(uid))
+	var key := PART_ONGOING
+	match when:
+		"summoned": key = PART_SUMMON
+		"start_turn": key = PART_START
+		"destroyed", "sacrificed", "tribute_or_sacrifice": key = PART_LEAVE
+		"played": key = PART_ACTIVATION
+	for k in [key, PART_ONGOING, PART_ONCE]:
+		for pt in parts:
+			if String(pt["k"]) == k:
+				return String(pt["t"]).strip_edges()
+	var lines := []
+	for pt in parts:
+		if String(pt["k"]) != PART_CONDITION:
+			lines.append(String(pt["t"]).strip_edges())
+	return "\n".join(lines)
 
 
 ## F03-18: the card whose effect asks for this choice, so its targeting arrow starts there (e.g.

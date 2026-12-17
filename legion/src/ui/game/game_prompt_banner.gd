@@ -61,22 +61,16 @@ const TYPE_COMPACT_LEFT := 38
 const MENTION_CARD_MAX := 56.0
 const MENTION_CARD_MIN := 38.0
 const MENTION_CARD_TOP := Vector2(36, 54)
-## Card width of the strip in a short side column (compact), and the rules lines of a responding card.
+## Card width of the strip in a short side column (compact).
 const MENTION_CARD_COMPACT := 42.0
-## O5: the rules lines of a responding card (its effect reads in full; compact: RESPONSE_LINES_COMPACT).
-const RESPONSE_LINES := 9
-const RESPONSE_LINES_COMPACT := 4
 ## Name size under a strip card, and the smallest it shrinks to so a long word fits.
 const MENTION_NAME_PX := 12
 const MENTION_NAME_MIN_PX := 9
-## Name size of a responding card beside its picture.
-const RESPONSE_NAME_PX := 14
 ## Width of the arrow between an attacker and its target in the response strip.
 const MENTION_ARROW_W := 22.0
 ## Option labels that decline a choice: always the last button, below the accepting ones (G03).
 const DECLINE_LABELS := ["Pass", "No", "Skip"]
-## O5 (owner, 7 Dec 2026): a responding card's answer reads "Activate" on one line; the card's effect
-## text shows beside the card in the prompt, so the button needs no tooltip (no prompt button has one).
+## The start of an option that activates a card ("Activate <card>"). #1 (16 Dec 2026): a Trap's is its choice tile.
 const ACTIVATE_LABEL := "Activate"
 ## F11 / O6 (owner, 7 Dec 2026): a declining answer is a full-width Gilt box on its own line, the
 ## plain Skip a bigger one (SKIP_H, SKIP_PX) than "Skip for the rest of this turn" (PASS_TURN_H).
@@ -86,12 +80,9 @@ const PASS_TURN_H := 34.0
 const PASS_TURN_PX := 15
 ## O16 (owner, 7 Dec 2026): a multi-pick's Confirm (materials, costs) is a full-width gold banner. Owner, 10 Dec 2026
 ## ("This transform button and any others like it should be taller, it's too squished"): every gold answer of a prompt
-## (Confirm, Transform, Yes, Activate, Sacrifice) takes the Trap Activate's height.
+## (Confirm, Transform, Yes, Activate, Sacrifice) takes the height the Trap Activate had (batch 4, 9 Dec 2026).
 const CONFIRM_H := 52.0
 const CONFIRM_PX := 15
-## A Trap prompt's Activate (owner, 9 Dec 2026, batch 4: "too short ... feels cramped"): taller than the other
-## confirm buttons, so its ornament lines and label breathe.
-const ACTIVATE_H := CONFIRM_H
 ## O19 (owner, 7 Dec 2026): long choices (a card list from a pile, a declared card name, many option
 ## buttons) sit in the prompt pane and scroll there; the scroll never gets shorter than this.
 const SCROLL_MIN_H := 150.0
@@ -118,18 +109,43 @@ const SOURCE_ZONES := {"hand": "Hand", "unit": "Field", "backrow": "Field", "pow
 const SOURCE_ORDER := ["Hand", "Field", "Spent", "Draw", "Extra", "Exhaust"]
 const THEIR_PREFIX := "Opponent's "
 const SOURCE_HEAD_PX := 12
-## B23 (owner, 7 Dec 2026): the Trap prompt's top section: the triggering card and my Trap side by side
-## with a small chevron between, filling the pane's width. The largest card width in the side column,
-## in a short (compact) column, and the chevron's width.
-const TRAP_CARD_MAX := 118.0
-const TRAP_CARD_COMPACT := 76.0
-## #16: the Trap prompt's cards and its effect's lines in the tight side layout (between compact and the top strip).
-const TRAP_CARD_TIGHT := 46.0
-const RESPONSE_LINES_TIGHT := 4
-const TRAP_CHEVRON_W := 20.0
-## B23: the role caption of my responding card, and the size of the effect text under the cards.
+## Owner, 16 Dec 2026 (#1: "I don't like how this modal goes over the field ... we could have three traps possible,
+## let's make a better choice modal here that can accommodate up to three traps"): the Trap prompt's own layout. It
+## always stays in the left column (how many Traps may answer never sends it to the top strip over the board): the
+## triggering card as one compact row, a small gold chevron pointing down, one choice tile per responding Trap (its
+## card, its name and its effect; the tile itself is the Activate), then the Skips. It replaces B23's cards side by
+## side under role captions and B24's separate Activate button.
+## The triggering card's width in its row, and in a compact or tight column; its name's size.
+const TRIGGER_CARD := 40.0
+const TRIGGER_CARD_SMALL := 34.0
+const TRIGGER_NAME_PX := 14
+## #1: the height of the chevron between the triggering card and the tiles.
+const TRAP_CHEVRON_H := 16.0
+## #1: a tile's inner padding, the gap between its card and its text, and the gap between two tiles.
+const TILE_PAD := Vector2(12, 7)   # 12: the tile cards line up with the triggering card in its well
+const TILE_GAP := 10.0
+const TILE_SEP := 8
+## #1: a tile card's largest and smallest height (its width follows the card's aspect). Tiles shrink to fit the
+## column, the card first and their effect lines with it (the full text is the hover peek and right-click inspection).
+const TILE_CARD_MAX_H := 108.0
+const TILE_CARD_MIN_H := 40.0   # #2 (17 Dec 2026): 5 triggered effects still fit, each its name and one line
+## #1: the least and the most height one tile may be given (the most lets a lone Trap's effect read in full).
+const TILE_MIN_ROOM := TILE_CARD_MIN_H + 2.0 * TILE_PAD.y
+const TILE_MAX_ROOM := 240.0
+## #1: a tile's name size (it steps down to TILE_NAME_MIN_PX so its longest word fits; two lines at most), its effect
+## text size (a step smaller beside a small card, under TILE_SMALL_CARD_H) and the most effect lines it shows.
+const TILE_NAME_PX := 14
+const TILE_NAME_MIN_PX := 11
+const TILE_EFFECT_PX := 13
+const TILE_SMALL_CARD_H := 72.0
+const TILE_EFFECT_LINES := 9
+## #1: the effect text's line spacing in a tile (a step tighter than the body text's, so a small tile keeps two lines).
+const TILE_EFFECT_SPACING := 0
+## #1: the panel's height apart from its tiles, guessed before it is first measured (the first share of the column a
+## tile gets; _refit_trap then sizes the tiles to the column exactly).
+const TRAP_REST_GUESS := 330.0
+## B23: the role caption of a responding card in the response strip (no longer shown by the Trap prompt, #1).
 const RESPONSE_ROLE := "Your response"
-const EFFECT_PX := 14
 ## B23: the cards' entrance (s): each fades and settles from TRAP_INTRO_SCALE, one after the other.
 const TRAP_INTRO_S := 0.22
 const TRAP_INTRO_STAGGER := 0.09
@@ -201,6 +217,21 @@ var mention_box: PanelContainer
 var mention_row: HBoxContainer
 var respond_col: VBoxContainer
 var _has_mentions := false
+## #1 (owner, 16 Dec 2026): the Trap prompt's choices under the triggering card's well: the chevron, then the column of
+## choice tiles (AnswerTile, one per responding Trap). Hidden for any other prompt.
+var trap_box: VBoxContainer
+var trap_chevron: TrapChevron
+var trap_tiles: VBoxContainer
+## #1: the height one tile may take, first guessed from the column then measured (_refit_trap), for the prompt and
+## column of `_tile_key`.
+var _tile_room: float = TILE_MAX_ROOM
+var _tile_key: int = 0
+## #1: the rooms already given the tiles for `_tile_key` (never tried twice, so the fit cannot swing back and forth).
+var _tile_tries: Array = []
+## #1: my set Trap on the Field, lit while its tile is hovered (null when none is).
+var _lit_trap: CardWidget = null
+## #2: the option indices the choice tiles answer (no answer button is made for them).
+var _tile_opts: Dictionary = {}
 ## Final review #10: the Transform prompt's hover comparison of its two forms (beside the panel).
 var transform_compare: TransformCompare
 ## Whether the strip was built for the top strip (one row) or the side column.
@@ -512,7 +543,8 @@ func _repeek() -> void:
 ## is given only when visible (MatchView._add_source) and the name is matched among my own visible
 ## cards; a Trap response names no card (which face-down card may respond stays hidden).
 func subject_for(pd: Dictionary) -> Dictionary:
-	if pd.is_empty() or not bool(pd.get("mine", false)) or String(pd.get("kind", "")) in ["trap_response", "transform"]:
+	if pd.is_empty() or not bool(pd.get("mine", false)) or String(pd.get("kind", "")) in ["trap_response", "transform"] \
+			or bool(pd.get("reaction", false)):   # #2: a reaction shows its card on its tile
 		return {}
 	# G08: a zone choice is about the card it places (e.g. a unit summoned from Spent).
 	var placing := gs.details.find_card(int(pd.get("placing_uid", -1)))
@@ -591,20 +623,60 @@ func _build_mentions(col: VBoxContainer) -> void:
 	respond_col.add_theme_constant_override("separation", 6)
 	respond_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(respond_col)
+	# #1: the Trap prompt's choices, on the plate under the well: the chevron down to them, then one tile per Trap.
+	trap_box = VBoxContainer.new()
+	trap_box.name = "TrapChoices"
+	trap_box.add_theme_constant_override("separation", 2)
+	trap_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trap_box.visible = false
+	col.add_child(trap_box)
+	trap_chevron = TrapChevron.new()
+	trap_chevron.down = true
+	trap_chevron.custom_minimum_size = Vector2(0, TRAP_CHEVRON_H)
+	trap_box.add_child(trap_chevron)
+	trap_tiles = VBoxContainer.new()
+	trap_tiles.name = "AnswerTiles"
+	trap_tiles.add_theme_constant_override("separation", TILE_SEP)
+	trap_tiles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trap_box.add_child(trap_tiles)
 
 
 ## G03: the cards a response prompt `pd` mentions, in reading order: [{"role", "card"}] of what it
 ## responds to (MatchView.event_cards, already redacted for this seat), then {"role": "response"}
-## for each card of mine that may respond (an "Activate" option). [] for any other prompt.
+## for each card of mine that may respond (an "Activate" option; its option index is "i"). #2 (owner, 17 Dec 2026):
+## also for effects reacting to an event (`reaction`): each triggered effect of an order (its option), or the card
+## whose triggered effect asks to be used (a Yes / No: Yes is its option; an optional pick: no option, `passive`, the
+## pick is made on the board), with the text it reacts with ("effect"). [] for any other prompt.
 static func mentions_for(pd: Dictionary) -> Array:
-	if pd.is_empty() or not bool(pd.get("mine", false)) or not (String(pd.get("kind", "")) in ["trap_response", "transform"]):
+	if pd.is_empty() or not bool(pd.get("mine", false)):
+		return []
+	var kind := String(pd.get("kind", ""))
+	var reaction := bool(pd.get("reaction", false))
+	if not (kind in ["trap_response", "transform"] or reaction):
 		return []
 	var out: Array = []
 	for e in pd.get("mentions", []):
 		out.append(e)
+	if reaction:
+		if kind == "order":
+			for o in pd.get("options", []):
+				if o.has("card"):
+					out.append({"role": "response", "card": o["card"], "label": String(o["label"]), "i": int(o["i"]),
+						"effect": String(o.get("effect", ""))})
+		elif pd.get("reactor") is Dictionary and not (pd["reactor"] as Dictionary).is_empty():
+			var e := {"role": "response", "card": pd["reactor"], "effect": String(pd.get("reactor_effect", ""))}
+			for o in pd.get("options", []):
+				if kind == "confirm" and not is_decline(String(o.get("label", ""))):
+					e["i"] = int(o["i"])          # the Yes
+					e["label"] = String(o["label"])
+					break
+			if not e.has("i"):
+				e["passive"] = true               # an optional pick: the target is chosen on the board
+			out.append(e)
+		return out
 	for o in pd.get("options", []):
 		if o.has("card") and not is_decline(String(o.get("label", ""))):
-			out.append({"role": "response", "card": o["card"], "label": String(o["label"])})
+			out.append({"role": "response", "card": o["card"], "label": String(o["label"]), "i": int(o["i"])})
 	return out
 
 
@@ -621,6 +693,9 @@ func _render_mentions(pd: Dictionary) -> void:
 	mention_box.visible = _has_mentions
 	GameUi.clear(mention_row)
 	GameUi.clear(respond_col)
+	GameUi.clear(trap_tiles)
+	trap_box.visible = false
+	_tile_opts = {}
 	if not _has_mentions:
 		if transform_compare != null:
 			transform_compare.disarm()
@@ -637,8 +712,8 @@ func _render_mentions(pd: Dictionary) -> void:
 		mention_row.visible = false
 		respond_col.visible = true
 		return
-	if String(pd.get("kind", "")) == "trap_response":
-		_render_trap(pd, cause, resp)
+	if String(pd.get("kind", "")) == "trap_response" or bool(pd.get("reaction", false)):
+		_render_choices(pd, cause, resp)
 		return
 	for i in cause.size():
 		var e: Dictionary = cause[i]
@@ -665,63 +740,151 @@ static func trap_trigger(cause: Array) -> Dictionary:
 	return {}
 
 
-## B23 (owner, 7 Dec 2026): the Trap prompt's top section: the triggering card on the left, a small chevron,
-## my responding Trap on the right (several responding Traps sit side by side), each with its role and
-## its name under it, filling the pane's width; under them only the Trap's effect text (no Condition, no
-## "On Activation" caption). The Activate answer is not in this well (B24: it heads the answers below).
-## The top-strip fallback shows the cards alone.
-func _render_trap(pd: Dictionary, cause: Array, resp: Array) -> void:
+## #1 (owner, 16 Dec 2026): the Trap prompt's own layout. The card that set the Traps off (the attacker, or the card
+## summoned, activated or destroyed) is one compact row in the well; a small gold chevron points down to one choice tile
+## per Trap of mine that may answer, stacked (AnswerTile: its card, name and effect; pressing it is that Trap's
+## "Activate <card>"). The Skips follow in the answer column. No role captions, no separate Activate buttons (show,
+## don't tell). A response card the prompt names with no option of its own shows as a tile that cannot be pressed.
+## #2 (owner, 17 Dec 2026: "any time an effect is reacting to something ... we should use a similar prompt like this"):
+## the same layout for effects reacting to an event: the card the event is about (the unit that moved...), then a tile
+## per reacting effect (an order: pressing one resolves it next; a lone Yes / No: the tile is the Yes, No below; an
+## optional pick: a tile to read, the pick made on the board). A lone reaction to its own card's event (its own
+## Summon) shows no trigger row: it would show the same card twice.
+func _render_choices(pd: Dictionary, cause: Array, resp: Array) -> void:
 	var trig := trap_trigger(cause)
+	if resp.size() == 1 and not trig.is_empty() and int((trig.get("card", {}) as Dictionary).get("uid", -1)) != -1 \
+			and int((trig.get("card", {}) as Dictionary).get("uid", -1)) == int((resp[0].get("card", {}) as Dictionary).get("uid", -2)):
+		trig = {}
 	var figs: Array = []
 	if not trig.is_empty():
-		figs.append(_mention_figure(trig, true))
-		mention_row.add_child(figs[0])
+		var row := _trigger_row(trig)
+		mention_row.add_child(row)
+		figs.append(row)
+	mention_row.visible = not trig.is_empty()
+	mention_box.visible = mention_row.visible
+	respond_col.visible = false
+	var answers := resp.filter(func(e): return (e as Dictionary).has("i")).size()
 	for e in resp:
-		if mention_row.get_child_count() == 1 and not trig.is_empty():
-			var ch := TrapChevron.new()
-			ch.custom_minimum_size = Vector2(TRAP_CHEVRON_W, 0)
-			ch.size_flags_vertical = Control.SIZE_FILL
-			mention_row.add_child(ch)
-			figs.append(ch)
-		var f := _mention_figure(e, true)
-		mention_row.add_child(f)
-		figs.append(f)
-	mention_row.visible = mention_row.get_child_count() > 0
-	if not _in_top_strip:
-		var texts := []
-		for e in resp:
-			var t := response_effect_text(e.get("card", {}))
-			if t != "":
-				texts.append([String((e.get("card", {}) as Dictionary).get("name", "")), t])
-		if not texts.is_empty():
-			var rule := GiltRule.new(true, true, 7.0)
-			rule.set_meta("effect_rule", true)
-			respond_col.add_child(rule)
-		for pair in texts:
-			if texts.size() > 1:
-				# Several Traps may answer: each effect under its Trap's name.
-				var nm := Gilt.heading(String(pair[0]), 12, Gilt.GOLD_HI, 1.0)
-				nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				nm.autowrap_mode = TextServer.AUTOWRAP_WORD
-				nm.custom_minimum_size = Vector2(40, 0)
-				respond_col.add_child(nm)
-			var l := Gilt.body(String(pair[1]), EFFECT_PX, Gilt.PARCH, true)
-			l.name = "TrapEffect"
-			l.set_meta("effect_text", true)
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.custom_minimum_size = Vector2(40, 0)
-			l.max_lines_visible = RESPONSE_LINES
-			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			respond_col.add_child(l)
-	respond_col.visible = respond_col.get_child_count() > 0
+		trap_tiles.add_child(_choice_tile(pd, e, answers))
+	trap_chevron.visible = mention_row.visible and not resp.is_empty()
+	if trap_chevron.visible:
+		figs.append(trap_chevron)
+	figs.append_array(trap_tiles.get_children())
+	trap_box.visible = not resp.is_empty()
 	var pid := int(pd.get("id", -1))
 	if pid != _trap_intro_pid:
 		_trap_intro_pid = pid
 		_trap_intro(figs)
 
 
-## B23: the Trap prompt's cards come in one after another (a fade and a short settle from
-## TRAP_INTRO_SCALE), the chevron between them. Nothing moves under Reduce motion.
+## #1: the triggering card's row: the card (hover shows it in Card details, B18; right-click inspects it) and its name
+## beside it. An opponent's hidden card stays hidden: its back, named only "Set Spell/Trap" or "Hidden card".
+func _trigger_row(e: Dictionary) -> Control:
+	var role := String(e.get("role", ""))
+	var c: Dictionary = e.get("card", {})
+	var row := HBoxContainer.new()
+	row.name = "TrapTrigger"
+	row.add_theme_constant_override("separation", int(TILE_GAP))
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_meta("role", role)
+	var w := CardWidget.new().setup(pane_view(c), "mini")   # D11: my cards face up, a hidden one stays hidden
+	w.auto_hover = false
+	w.show_tooltip = false
+	w.tooltip_text = ""
+	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	w.set_meta("mention", true)
+	w.right_pressed.connect(func(cw): gs.inspect.inspect_widget(cw))
+	w.mouse_entered.connect(func(): peek_card(w, true))
+	w.mouse_exited.connect(func(): peek_card(w, false))
+	row.add_child(w)
+	CardShadow.attach(w, 8.0, 3.0, Color(0, 0, 0, 0.7))
+	var hidden := bool(c.get("hidden", false)) or not c.has("name")
+	var nm := ("Set Spell/Trap" if String(c.get("zone", "")) == "backrow" else "Hidden card") if hidden else String(c.get("name", ""))
+	var l := Gilt.heading(nm, TRIGGER_NAME_PX, Gilt.GOLD_L, 1.0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD   # between words only
+	l.max_lines_visible = 2
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.custom_minimum_size = Vector2(40, 0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_meta("name", true)
+	row.add_child(l)
+	return row
+
+
+## #1 / #2: the choice tile of responding entry `e` (mentions_for) of my prompt `pd`, `answers` entries having an
+## option. Its text is the reacting effect's ("effect"), else a Trap's effect (response_effect_text). Pressing it picks
+## its option (a Trap's "Activate <card>", a triggered effect to resolve next, the Yes of a reaction); it is Enter's
+## main answer when it is the prompt's only main answer (#10: a lone Trap, a lone reaction's Yes). An entry with no
+## option is a passive tile (read and peeked, never pressed).
+func _choice_tile(pd: Dictionary, e: Dictionary, answers: int) -> AnswerTile:
+	var c: Dictionary = e.get("card", {})
+	var label := String(e.get("label", ""))
+	var text := String(e["effect"]) if e.has("effect") else response_effect_text(c)
+	var t := AnswerTile.new(pane_view(c), String(c.get("name", "")), text, label)
+	t.inspect.connect(func(): gs.inspect.inspect_widget(t.card))
+	t.mouse_entered.connect(_tile_hover.bind(t, c, true))
+	t.mouse_exited.connect(_tile_hover.bind(t, c, false))
+	if not e.has("i"):
+		t.set_passive()
+		return t
+	var idx := int(e["i"])
+	t.set_meta("option", idx)
+	t.set_meta("activate", true)
+	_tile_opts[idx] = true
+	var o := {"label": label, "card": c}
+	for x in pd.get("options", []):
+		if int(x["i"]) == idx:
+			o = x
+	if is_main_answer(pd, o, answers, false):
+		t.set_meta(MAIN_META, true)   # #10: Enter answers with it
+	t.pressed.connect(gs.selection.pick_option.bind(idx))
+	return t
+
+
+## #1: hovering a tile shows its Trap in Card details (B18), lights its set card on the Field and makes it the option
+## under the pointer (as an answer button does); leaving undoes all three.
+func _tile_hover(t: AnswerTile, c: Dictionary, on: bool) -> void:
+	if not is_instance_valid(t):
+		return
+	peek_card(t.card, on)
+	_light_trap(c, on)
+	if t.has_meta("option"):
+		var idx := int(t.get_meta("option"))
+		if on:
+			gs.targeting.hover_opt = idx
+		elif gs.targeting.hover_opt == idx:
+			gs.targeting.hover_opt = -1
+
+
+## #1: lights (or stops lighting) my set Trap `c` on the Field with a gold glow while its tile is hovered. #2: any
+## reacting card of the Field (a unit, a Power) likewise.
+func _light_trap(c: Dictionary, on: bool) -> void:
+	_unlight_trap()
+	var zone := String(c.get("zone", ""))
+	if not on or gs == null or gs.board == null or not (zone in ["backrow", "unit", "power"]):
+		return
+	var it := gs.fx_slot_item(int(c.get("ctl", gs.me())), zone, int(c.get("slot", -1)))
+	var w := it.get("widget") as CardWidget
+	if w == null or not w.is_visible_in_tree() or int(w.view.get("uid", -1)) != int(c.get("uid", -2)):
+		return
+	_lit_trap = w
+	var tw := UIStyle.restart_tween(w, &"trap_tile_glow_tw")
+	tw.tween_property(w, "fx_glow", Color(Gilt.GOLD_HI, 0.9), UIStyle.motion("hover"))
+
+
+## #1: the lit Field Trap (if any) fades back.
+func _unlight_trap() -> void:
+	if _lit_trap != null and is_instance_valid(_lit_trap) and _lit_trap.is_inside_tree():
+		var tw := UIStyle.restart_tween(_lit_trap, &"trap_tile_glow_tw")
+		tw.tween_property(_lit_trap, "fx_glow", Color(Gilt.GOLD_HI, 0.0), UIStyle.motion("hover_out"))
+	_lit_trap = null
+
+
+## B23, adapted for #1: the Trap prompt comes in one part after another (the triggering card, the chevron, each tile), a
+## fade with each card settling from TRAP_INTRO_SCALE. Nothing moves under Reduce motion.
 func _trap_intro(figs: Array) -> void:
 	if UIStyle.reduce_motion:
 		return
@@ -731,13 +894,12 @@ func _trap_intro(figs: Array) -> void:
 		var tw := f.create_tween()
 		tw.tween_interval(TRAP_INTRO_STAGGER * i)
 		tw.tween_property(f, "modulate:a", 1.0, TRAP_INTRO_S).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		for n in f.get_children():
-			if n is CardWidget:
-				var cw := n as CardWidget
-				cw.scale = Vector2.ONE * TRAP_INTRO_SCALE
-				var st := cw.create_tween()
-				st.tween_interval(TRAP_INTRO_STAGGER * i)
-				st.tween_property(cw, "scale", Vector2.ONE, TRAP_INTRO_S + 0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for n in f.find_children("*", "CardWidget", true, false):
+			var cw := n as CardWidget
+			cw.scale = Vector2.ONE * TRAP_INTRO_SCALE
+			var st := cw.create_tween()
+			st.tween_interval(TRAP_INTRO_STAGGER * i)
+			st.tween_property(cw, "scale", Vector2.ONE, TRAP_INTRO_S + 0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## B23: the effect text of a responding card `c` as the Trap prompt shows it: its rules without the
@@ -931,41 +1093,31 @@ func _transform_glow(w: CardWidget, on: bool) -> void:
 
 ## G03: sizes the response strip for a panel `w` wide. The figures share the row (each card no
 ## larger than MENTION_CARD_MAX, the names wrapping in the figure's share); `compact` (a short side
-## column) and the top strip use smaller cards. B23: the Trap prompt's cards (a TrapChevron between
-## them) split the well's whole width, up to TRAP_CARD_MAX each, and its effect text shortens when compact.
+## column) and the top strip use smaller cards. #1: a Trap prompt is laid out by _fit_trap.
 func _fit_mentions(w: float, compact: bool = false) -> void:
 	if mention_box == null or not _has_mentions:
 		return
-	var sb := mention_box.get_theme_stylebox("panel")
-	var trap := mention_row.get_children().any(func(n): return n is TrapChevron) \
-		or String(gs.pending().get("kind", "")) == "trap_response"
-	var content := w - (ctx_banner as HousePanel).chrome_size().x - (sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT) if trap else 12.0)
+	if _tile_layout():
+		_fit_trap(w, compact)
+		return
+	var content := w - (ctx_banner as HousePanel).chrome_size().x - 12.0
 	var figs := mention_row.get_children().filter(func(n): return n.has_meta("role"))
 	var arrows := mention_row.get_children().filter(func(n): return n is MentionArrow).size()
-	var chevrons := mention_row.get_children().filter(func(n): return n is TrapChevron).size()
 	var divs := mention_row.get_children().filter(func(n): return n.has_meta("divider")).size()
-	var sep := float(mention_row.get_theme_constant("separation"))
 	var share := content
-	if not figs.is_empty() and trap:
-		share = floorf((content - chevrons * TRAP_CHEVRON_W - (mention_row.get_child_count() - 1) * sep) / figs.size())
-	elif not figs.is_empty():
+	if not figs.is_empty():
 		share = floorf((content - arrows * (MENTION_ARROW_W + 4.0) - divs * 5.0) / figs.size()) - 4.0
 	var top_c := MENTION_CARD_TOP.x if _in_top_strip else (MENTION_CARD_COMPACT if compact else MENTION_CARD_MAX)
-	if trap:
-		top_c = MENTION_CARD_TOP.x if _in_top_strip else (TRAP_CARD_COMPACT if compact else TRAP_CARD_MAX)
 	if _tight and not _in_top_strip:
-		top_c = TRAP_CARD_TIGHT if trap else MENTION_CARD_TOP.x   # #16: the tight side layout
-	var cw := clampf(share - (6.0 if trap else 8.0), MENTION_CARD_MIN, top_c)
+		top_c = MENTION_CARD_TOP.x   # #16: the tight side layout
+	var cw := clampf(share - 8.0, MENTION_CARD_MIN, top_c)
 	var sz := Vector2(cw, roundf(cw / GiltCardFace.ASPECT))
 	for a in mention_row.get_children():
 		if a is MentionArrow:
 			(a as MentionArrow).card_h = sz.y
 			(a as Control).queue_redraw()
-		elif a is TrapChevron:
-			(a as TrapChevron).card_h = sz.y
-			(a as Control).queue_redraw()
 	for f in figs:
-		var fw := share if trap else maxf(sz.x + 8.0, share)
+		var fw := maxf(sz.x + 8.0, share)
 		(f as Control).custom_minimum_size.x = fw
 		for n in (f as Node).get_children():
 			if n is CardWidget:
@@ -973,7 +1125,7 @@ func _fit_mentions(w: float, compact: bool = false) -> void:
 			elif n is DirectToken:
 				(n as Control).custom_minimum_size = sz
 			elif n is Label and n.has_meta("name"):
-				_fit_name(n as Label, fw, MENTION_NAME_PX + (1 if trap else 0))
+				_fit_name(n as Label, fw, MENTION_NAME_PX)
 	var esz := TRANSFORM_ROW_CARD_MIN if compact else TRANSFORM_ROW_CARD
 	for row in respond_col.get_children():
 		if row.has_meta("transform_arrow"):
@@ -987,16 +1139,71 @@ func _fit_mentions(w: float, compact: bool = false) -> void:
 					for l in (n as Node).get_children():
 						if l.has_meta("ename"):
 							_fit_name(l as Label, content - esz.x - 10.0, TRANSFORM_NAME_PX, TRANSFORM_NAME_MIN_PX)
-			continue
-		if row.has_meta("effect_text"):
-			(row as Label).max_lines_visible = (RESPONSE_LINES_TIGHT if _tight else RESPONSE_LINES_COMPACT) if compact else RESPONSE_LINES
+
+
+## #1 / #2: true while the pane shows the choice-tile layout (the trigger row and the tiles): a Trap prompt, or
+## effects reacting to an event.
+func _tile_layout() -> bool:
+	if not _has_mentions or trap_box == null:
+		return false
+	var pd := gs.pending()
+	return String(pd.get("kind", "")) == "trap_response" or bool(pd.get("reaction", false))
+
+
+## #1: sizes the Trap prompt for a panel `w` wide: the triggering card's row (a smaller card when the column is compact
+## or tight, or in the top strip), then each tile in the room `_tile_room` gives it (the least room in the top strip).
+func _fit_trap(w: float, compact: bool) -> void:
+	var content := w - (ctx_banner as HousePanel).chrome_size().x
+	var sb := mention_box.get_theme_stylebox("panel")
+	var row_w := content - sb.get_margin(SIDE_LEFT) - sb.get_margin(SIDE_RIGHT)
+	var tc := TRIGGER_CARD_SMALL if compact or _tight or _in_top_strip else TRIGGER_CARD
+	for row in mention_row.get_children():
+		for n in (row as Node).get_children():
+			if n is CardWidget:
+				GameUi.resize_card(n, Vector2(tc, roundf(tc / GiltCardFace.ASPECT)))
+			elif n is Label and n.has_meta("name"):
+				_fit_name(n as Label, row_w - tc - TILE_GAP, TRIGGER_NAME_PX, TILE_NAME_MIN_PX)
+	var room := TILE_MIN_ROOM if _in_top_strip else _tile_room
+	for t in trap_tiles.get_children():
+		(t as AnswerTile).fit(content, room)
+
+
+## #1: the first share of the column (`col_h` px tall) each of the Trap prompt's tiles gets, before the panel is measured.
+func _tile_room_guess(col_h: float) -> float:
+	var n := maxi(1, trap_tiles.get_child_count())
+	return clampf(floorf((col_h - TRAP_REST_GUESS - (n - 1) * TILE_SEP) / n), TILE_MIN_ROOM, TILE_MAX_ROOM)
+
+
+## #1: once the side-column panel has settled, gives each tile of the Trap prompt (shown for `key`) the share of the
+## column the rest of the panel leaves it, down to `bottom`: the tiles shrink until three Traps fit, or grow back to
+## show more. Returns true when the share changed (the panel is then laid out again).
+func _refit_trap(key: int, bottom: float) -> bool:
+	if key != _tile_key or _in_top_strip or not _tile_layout():
+		return false
+	var n := trap_tiles.get_child_count()
+	if n == 0:
+		return false
+	# Measured from minimum sizes (the containers' own sizes lag while the panel settles).
+	var tiles_h := (n - 1) * TILE_SEP
+	for t in trap_tiles.get_children():
+		tiles_h += (t as Control).custom_minimum_size.y
+	var rest := ctx_banner.get_combined_minimum_size().y - tiles_h
+	var room := clampf(floorf((bottom - ctx_banner.position.y - rest - (n - 1) * TILE_SEP) / n), TILE_MIN_ROOM, TILE_MAX_ROOM)
+	if absf(room - _tile_room) < 1.0 or room in _tile_tries:
+		return false
+	_tile_room = room
+	_tile_tries.append(room)
+	return true
 
 
 ## B23: the small gold chevron between the Trap prompt's triggering card and my Trap, on the cards'
-## middle. It breathes and nudges toward my Trap (still under Reduce motion).
+## middle. It breathes and nudges toward my Trap (still under Reduce motion). #1: `down`, it points down from the
+## triggering card to the choice tiles, between two faint gold hairlines.
 class TrapChevron extends Control:
 	## Height of the cards beside it (the chevron sits on their middle, above the captions).
 	var card_h := 0.0
+	## #1: points down (the Trap prompt's tiles are under the triggering card).
+	var down := false
 	const PERIOD_MS := 1500.0
 
 	func _init() -> void:
@@ -1018,13 +1225,209 @@ class TrapChevron extends Control:
 
 	func _draw() -> void:
 		var t := phase()
-		var y := card_h / 2.0 if card_h > 0.0 else size.y * 0.4
 		var h := 7.0
-		var cx := size.x / 2.0 - 2.0 + 2.5 * t
-		var pts := PackedVector2Array([Vector2(cx - h * 0.55, y - h), Vector2(cx + h * 0.55, y), Vector2(cx - h * 0.55, y + h)])
+		var pts: PackedVector2Array
+		if down:
+			var cx := size.x / 2.0
+			var y := size.y / 2.0 - 2.0 + 2.0 * t
+			pts = PackedVector2Array([Vector2(cx - h, y - h * 0.5), Vector2(cx, y + h * 0.5), Vector2(cx + h, y - h * 0.5)])
+			var ly := size.y / 2.0 - 1.0
+			var gold := Color(Gilt.GOLD, 0.4)
+			GiltDraw.hline(self, Vector2(size.x * 0.12, ly), Vector2(cx - 16.0, ly), Color(gold, 0.0), gold)
+			GiltDraw.hline(self, Vector2(cx + 16.0, ly), Vector2(size.x * 0.88, ly), gold, Color(gold, 0.0))
+		else:
+			var y := card_h / 2.0 if card_h > 0.0 else size.y * 0.4
+			var cx := size.x / 2.0 - 2.0 + 2.5 * t
+			pts = PackedVector2Array([Vector2(cx - h * 0.55, y - h), Vector2(cx + h * 0.55, y), Vector2(cx - h * 0.55, y + h)])
 		# A soft gold glow under the line, then the line itself.
 		draw_polyline(pts, Color(Gilt.GOLD, 0.16 + 0.14 * t), 6.0, true)
 		draw_polyline(pts, Color(Gilt.GOLD_HI, 0.7 + 0.3 * t), 2.0, true)
+
+
+## #1 (owner, 16 Dec 2026): one Trap of mine that may answer, as a framed Gilt choice tile: its card on the left, its
+## name and effect text on the right (clipped to the tile; the full text is the hover peek and the right-click
+## inspection). The tile is that Trap's Activate: a Button (the game's click is wired to it like any button; pressing it
+## picks the Trap's option), with a pointing hand and a gold frame that warms and glows on hover over GiltButton's
+## ease. Nothing inside it takes the mouse: hovering anywhere on it peeks its card, a right click anywhere inspects it.
+class AnswerTile extends Button:
+	## A right click on the tile: inspect its card.
+	signal inspect
+	var card: CardWidget
+	var name_label: Label
+	var effect_label: Label
+	var _text_col: VBoxContainer
+	## 0 at rest .. 1 hovered (eased), and whether it is held down.
+	var _k := 0.0
+	var _down := false
+	var _tw: Tween
+	## #2: a tile to read, never pressed (an optional pick's reacting card: the pick is made on the board).
+	var passive := false
+
+	## A tile for the card `view` (shown face up) named `card_name` with effect `effect`; `option_label` is its option's
+	## label ("Activate <card>"), the tile's accessible name.
+	func _init(view: Dictionary, card_name: String, effect: String, option_label: String = "") -> void:
+		name = "AnswerTile"
+		text = ""
+		tooltip_text = ""
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for k in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			add_theme_stylebox_override(k, StyleBoxEmpty.new())
+		set_meta("trap_tile", true)
+		if option_label != "" and has_method("set_accessibility_name"):
+			call("set_accessibility_name", option_label)   # Godot 4.5+ screen readers (no visible text on the tile)
+		var body := HBoxContainer.new()
+		body.name = "TileBody"
+		body.anchor_right = 1.0
+		body.anchor_bottom = 1.0
+		body.offset_left = GamePromptBanner.TILE_PAD.x
+		body.offset_right = -GamePromptBanner.TILE_PAD.x
+		body.offset_top = GamePromptBanner.TILE_PAD.y
+		body.offset_bottom = -GamePromptBanner.TILE_PAD.y
+		body.add_theme_constant_override("separation", int(GamePromptBanner.TILE_GAP))
+		add_child(body)
+		card = CardWidget.new().setup(view, "mini")
+		card.auto_hover = false
+		card.show_tooltip = false
+		card.tooltip_text = ""
+		card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		card.set_meta("mention", true)
+		card.set_meta("response", true)
+		body.add_child(card)
+		CardShadow.attach(card, 8.0, 3.0, Color(0, 0, 0, 0.7))
+		_text_col = VBoxContainer.new()
+		_text_col.add_theme_constant_override("separation", 2)
+		_text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		body.add_child(_text_col)
+		name_label = Gilt.heading(card_name, GamePromptBanner.TILE_NAME_PX, Gilt.GOLD_L, 1.0)
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD   # between words only
+		name_label.max_lines_visible = 2
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_label.custom_minimum_size = Vector2(40, 0)
+		name_label.set_meta("name", true)
+		_text_col.add_child(name_label)
+		effect_label = Gilt.body(effect, GamePromptBanner.TILE_EFFECT_PX, Gilt.PARCH, true)
+		effect_label.add_theme_constant_override("line_spacing", GamePromptBanner.TILE_EFFECT_SPACING)
+		effect_label.custom_minimum_size = Vector2(40, 0)
+		effect_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		effect_label.set_meta("effect_text", true)
+		effect_label.visible = effect != ""
+		_text_col.add_child(effect_label)
+		GameUi.ignore_mouse(body)
+		mouse_entered.connect(_hover.bind(true))
+		mouse_exited.connect(_hover.bind(false))
+		button_down.connect(func(): _down = true; queue_redraw())
+		button_up.connect(func(): _down = false; queue_redraw())
+		gui_input.connect(_on_gui_input)
+
+	## Lays the tile out `w` wide in at most `room` px of height: the card as tall as the room allows
+	## (TILE_CARD_MIN_H .. TILE_CARD_MAX_H), the name on two lines at most, then as many effect lines as fit beside the
+	## card (or in the room, when it is taller than the card). Returns the tile's height.
+	func fit(w: float, room: float) -> float:
+		var inner := floorf(room - 2.0 * GamePromptBanner.TILE_PAD.y)
+		var ch := clampf(inner, GamePromptBanner.TILE_CARD_MIN_H, GamePromptBanner.TILE_CARD_MAX_H)
+		var cw := floorf(ch * GiltCardFace.ASPECT)
+		if roundf(cw / GiltCardFace.ASPECT) > ch:
+			cw -= 1.0                                # the card never outgrows the room
+		ch = roundf(cw / GiltCardFace.ASPECT)
+		GameUi.resize_card(card, Vector2(cw, ch))
+		var tw := maxf(40.0, w - 2.0 * GamePromptBanner.TILE_PAD.x - cw - GamePromptBanner.TILE_GAP)
+		var small := ch < GamePromptBanner.TILE_SMALL_CARD_H
+		GamePromptBanner._fit_name(name_label, tw, GamePromptBanner.TILE_NAME_PX - (1 if small else 0), GamePromptBanner.TILE_NAME_MIN_PX)
+		# Two name lines only when the card leaves room for them and a line of effect text.
+		var name_lines := 2 if inner >= 2.0 * line_h(name_label) + line_h(effect_label) else 1
+		name_lines = mini(name_lines, wrapped_lines(name_label, tw))
+		name_label.max_lines_visible = name_lines
+		var name_h := name_lines * line_h(name_label)
+		effect_label.add_theme_font_size_override("font_size", GamePromptBanner.TILE_EFFECT_PX - (1 if small else 0))
+		var sep := float(_text_col.get_theme_constant("separation"))
+		var lh := line_h(effect_label)
+		var lines := 0
+		if effect_label.text != "":
+			lines = floori((maxf(inner, ch) - name_h - sep) / lh)
+			lines = clampi(mini(lines, wrapped_lines(effect_label, tw)), 0, GamePromptBanner.TILE_EFFECT_LINES)
+		effect_label.max_lines_visible = maxi(lines, 1)
+		effect_label.visible = lines > 0
+		var text_h := name_h + (sep + lines * lh if lines > 0 else 0.0)
+		var h := ceilf(maxf(ch, text_h) + 2.0 * GamePromptBanner.TILE_PAD.y)
+		custom_minimum_size = Vector2(0, h)
+		return h
+
+	## The height of one line of label `l` at its font size (with the label's line spacing).
+	static func line_h(l: Label) -> float:
+		var px := l.get_theme_font_size("font_size")
+		return l.get_theme_font("font").get_height(px) + float(l.get_theme_constant("line_spacing"))
+
+	## How many lines label `l`'s text wraps to at width `w` (between words, as the label wraps it).
+	static func wrapped_lines(l: Label, w: float) -> int:
+		var f := l.get_theme_font("font")
+		var px := l.get_theme_font_size("font_size")
+		var brk := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+		var sz := f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, w, px, -1, brk)
+		return maxi(1, roundi(sz.y / maxf(1.0, f.get_height(px))))
+
+	## #2: makes this a passive tile: no pointing hand, no click or hover sound, no hover glow (still peeked on hover and
+	## inspected on a right click).
+	func set_passive() -> void:
+		passive = true
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
+		button_mask = 0
+		set_meta(Sfx.BUTTON_META, "none")
+		set_meta(Sfx.HOVER_META, "none")
+		queue_redraw()
+
+	func _hover(on: bool) -> void:
+		if passive:
+			return
+		if not on:
+			_down = false
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
+		if not is_inside_tree():
+			_k = 1.0 if on else 0.0
+			queue_redraw()
+			return
+		_tw = create_tween()
+		_tw.tween_method(_set_k, _k, 1.0 if on else 0.0, UIStyle.dur(GiltButton.HOVER_IN if on else GiltButton.HOVER_OUT)) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	func _set_k(v: float) -> void:
+		_k = v
+		queue_redraw()
+
+	## 0 at rest .. 1 hovered (the eased hover state the tile draws).
+	func hover_k() -> float:
+		return _k
+
+	func _on_gui_input(ev: InputEvent) -> void:
+		var mb := ev as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+			inspect.emit()
+			accept_event()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var a := 0.5 if disabled else 1.0
+		var k := 0.0 if disabled or passive else _k
+		if k > 0.0:
+			GiltDraw.shadow(self, r, Color(Gilt.GOLD, 0.3 * k), 14.0, 0.0, 4.0)
+		GiltDraw.box(self, r, Color(0.051, 0.043, 0.039, 0.92), Color.TRANSPARENT, 3.0)
+		# The gold wash of the Gilt boxes, left to right, deeper on hover and while held.
+		var a0 := (0.0 if passive else 0.06 + 0.12 * k + (0.06 if _down else 0.0)) * a
+		var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+		var c0 := Color(Gilt.GOLD, a0)
+		var c1 := Color(Gilt.GOLD, 0.015 * a)
+		draw_polygon(pts, PackedColorArray([c0, c1, c1, c0]))
+		GiltDraw.box(self, r.grow(-3.0), Color.TRANSPARENT, Color(Gilt.LINE_FAINT, Gilt.LINE_FAINT.a * a), 2.0)
+		if passive:
+			# #2: a tile to read: the plain Gilt line, no gold frame or ornament (nothing to press).
+			GiltDraw.box(self, r, Color.TRANSPARENT, Gilt.LINE, 3.0)
+			return
+		GiltDraw.box(self, r, Color.TRANSPARENT, Color(Gilt.GOLD, 0.5 * a).lerp(Color(Gilt.GOLD_HI, 1.0), k), 3.0)
+		# The frame's ornament: a gold diamond on the middle of its right edge, brightening on hover.
+		GiltDraw.diamond(self, Vector2(r.end.x, r.size.y / 2.0), 9.0, -1.0, (0.6 + 0.4 * k) * a)
 
 
 ## A strip name in the largest size (MENTION_NAME_PX down to MENTION_NAME_MIN_PX) at which its
@@ -1234,6 +1637,7 @@ func _render_banner() -> void:
 	decline_col.visible = false
 	decline_pair = null
 	_exact_pay = false
+	_unlight_trap()
 	if not on:
 		choice_area.visible = false
 		return
@@ -1286,10 +1690,6 @@ func _render_banner() -> void:
 		row = type_grid
 	elif not pick and (String(pd["kind"]) in LIST_KINDS or _has_decline(pd) or String(pd["kind"]) == "stance" or (pd.get("options", []) as Array).size() > 4 or has_long_option(pd)):
 		row = banner_list
-	var responders := 0
-	for o in pd["options"]:
-		if pd["kind"] == "trap_response" and o.has("card") and not is_decline(String(o["label"])):
-			responders += 1
 	for o in pd["options"]:
 		if pick and (o.has("ref") or o.has("slot") or o.has("card")):
 			continue
@@ -1299,15 +1699,11 @@ func _render_banner() -> void:
 		var chosen: bool = idx in gs.multi
 		var label := ("✓ " if chosen else "") + String(o["label"])
 		var decline := is_decline(String(o["label"]))
+		if not decline and _tile_opts.has(idx):
+			continue   # #1 / #2: the option's choice tile is its answer (_render_choices)
 		var b: Button
-		var activate := false
 		if decline:
 			b = decline_button(String(o["label"]))
-		elif pd["kind"] == "trap_response" and o.has("card"):
-			# O5: "Activate" on one line (the full "Activate <card>" when several Traps may answer). B24 (owner,
-			# 7 Dec 2026): outside the card well, heading the answers directly above Skip.
-			b = activate_button(ACTIVATE_LABEL if responders <= 1 else String(o["label"]))
-			activate = true
 		elif status_choice and status_key_of(String(o["label"])) != "":
 			b = status_button(String(o["label"]), 15)
 			b.set_meta("type_choice", String(o["label"]))
@@ -1330,19 +1726,19 @@ func _render_banner() -> void:
 			b.custom_minimum_size = Vector2(b.custom_minimum_size.x, maxf(b.custom_minimum_size.y, OPTION_H + (6 if type_choice else 0)))
 		b.tooltip_text = ""      # O5: no tooltips on the prompt's buttons
 		b.set_meta("option", idx)
-		if is_main_answer(pd, o, responders, pick):
+		if is_main_answer(pd, o, 0, pick):
 			b.set_meta(MAIN_META, true)   # owner, 14 Dec 2026 (#10): Enter answers with it (enter_button)
 		b.pressed.connect(gs.selection.pick_option.bind(idx))
 		b.mouse_entered.connect(func(): gs.targeting.hover_opt = idx)
 		b.mouse_exited.connect(func(): if gs.targeting.hover_opt == idx: gs.targeting.hover_opt = -1)
-		if decline or activate:
-			b.set_meta("decline" if decline else "activate", true)
+		if decline:
+			b.set_meta("decline", true)
 			decline_col.add_child(b)
 			continue
 		if row == banner_list or row == banner_btns:
 			list_button(b, String(o["label"]))
 		row.add_child(b)
-	# Activate, then the plain Skip above "Skip for the rest of this turn" (the engine lists that one second).
+	# The plain Skip above "Skip for the rest of this turn" (the engine lists that one second).
 	_order_declines()
 	decline_col.visible = decline_col.get_child_count() > 0
 	if int(pd["max"]) > 1:
@@ -1444,23 +1840,9 @@ static func decline_button(label: String) -> Button:
 	return b
 
 
-## B24: a Trap prompt's Activate: the full-width gold banner (the Confirm's size), heading the answers.
-static func activate_button(label: String) -> Button:
-	var b := FieldButton.primary(label, CONFIRM_PX)
-	b.custom_minimum_size = Vector2(0, ACTIVATE_H)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return b
-
-
-## The answers at the bottom in reading order: a Trap's Activate first (B24), then the plain declines
-## (Skip, No, Pass), "Skip for the rest of this turn" last.
+## The declining answers at the bottom in reading order: the plain declines (Skip, No, Pass), "Skip for the rest of
+## this turn" last. (#1, 16 Dec 2026: a Trap's Activate is its choice tile above them, no longer B24's button here.)
 func _order_declines() -> void:
-	var k := 0
-	for b in decline_col.get_children():
-		if (b as Node).has_meta("activate"):
-			decline_col.move_child(b, k)
-			k += 1
 	for b in decline_col.get_children():
 		if (b as Node).has_meta("skip_turn"):
 			decline_col.move_child(b, -1)
@@ -1612,6 +1994,10 @@ func place_banner() -> void:
 		_set_top_strip(false)
 		ctx_banner.position = Vector2(col_left, top)
 		_scroll_avail = bottom - top            # O19: long choices scroll inside this room
+		if key != _tile_key:
+			_tile_key = key                     # #1: a new Trap prompt or column: its tiles' first share of the column
+			_tile_room = _tile_room_guess(bottom - top)
+			_tile_tries = [_tile_room]
 		_tight = key == _tight_key
 		_size_banner(side_w, key == _compact_key or _tight)
 		_check_side_fit(key, bottom)
@@ -1637,7 +2023,9 @@ func _set_top_strip(on: bool) -> void:
 
 ## Once the panel has settled (HousePanel.fit takes a few frames), a side-column panel taller than
 ## the column (a long choice in a small window) is first laid out compact, and only if that still
-## overruns does it move to the top strip for this prompt.
+## overruns does it move to the top strip for this prompt. #1 (owner, 16 Dec 2026): a Trap prompt's tiles first take
+## the share of the column the rest of the panel leaves them (_refit_trap), and a Trap prompt never moves to the top
+## strip over the board because of how many Traps may answer.
 func _check_side_fit(key: int, bottom: float) -> void:
 	if not is_instance_valid(gs) or not gs.is_inside_tree():
 		return
@@ -1646,11 +2034,16 @@ func _check_side_fit(key: int, bottom: float) -> void:
 		await tree.process_frame
 	if not is_instance_valid(gs) or not ctx_banner.visible or key == _side_overflow_key:
 		return
+	if _refit_trap(key, bottom):
+		place_banner()
+		return
 	if ctx_banner.position.y + ctx_banner.size.y > bottom + 0.5:
 		if _compact_key != key:
 			_compact_key = key
 		elif _tight_key != key:
 			_tight_key = key          # #16: the tight layout before the top strip
+		elif _tile_layout():
+			return                    # #1: the Trap prompt keeps the left column (its tiles are as small as they go)
 		else:
 			_side_overflow_key = key
 		place_banner()

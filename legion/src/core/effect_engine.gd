@@ -160,9 +160,39 @@ func ask(f: Dictionary, player: int, kind: String, prompt: String, options: Arra
 		"options": options, "min": min_n, "max": max_n, "cancellable": cancellable,
 		"source": f["src"], "label": f["label"]}
 	pending.merge(extra)
+	# Owner, 17 Dec 2026 (#2): a triggered effect's own decision to be used (a Yes/No "confirm", or an optional pick
+	# Skip declines) is a reaction to the event that set it off: the prompt carries that event and the reacting card
+	# so the panel shows them (MatchView._pending_view; the same prompt layout as a Trap's).
+	if f.get("reaction", false) and not pending.has("reaction") and is_use_choice(kind, options):
+		pending["reaction"] = true
+		pending["event"] = slim_event(f["event"])
+		pending["reactor"] = int(f["src"])
+		pending["react_when"] = String(f.get("react_when", ""))
+		pending["react_upgrade"] = String(f.get("react_upgrade", ""))
 	_next_choice_id += 1
 	f["_waiting"] = true
 	return R.WAIT
+
+
+## #2 (17 Dec 2026): true for the prompt of an effect's decision to be used: a "confirm" (Yes / No), or a "select" of
+## one card with a Skip (an optional pick, EffectOps._op_choose).
+static func is_use_choice(kind: String, options: Array) -> bool:
+	if kind == "confirm":
+		return true
+	return kind == "select" and options.any(func(o): return int(o.get("v", 0)) == -1)
+
+
+## Keys of an event a prompt shows (the cards it is about, who acted). Values are uids, seats and names only.
+const EVENT_KEYS := ["name", "self", "unit", "victim", "card", "attacker", "target", "player", "ctl", "by"]
+
+
+## #2: the part of event `ev` a reaction prompt carries (EVENT_KEYS; never a snapshot or last-known state).
+static func slim_event(ev: Dictionary) -> Dictionary:
+	var out := {}
+	for k in EVENT_KEYS:
+		if ev.has(k) and (ev[k] is int or ev[k] is String or ev[k] is float):
+			out[k] = ev[k]
+	return out
 
 
 ## Returns the answer stored for the current op, or null if none yet.
@@ -720,7 +750,7 @@ func emit(event_name: String, ev: Dictionary) -> void:
 ## window: an upgrade is not a card's effect, so nothing negates it). `hidden`: the card left a hidden pile unseen.
 func _queue_upgrade(uid: int, ctl: int, key: String, ops: Array, ev: Dictionary, hidden: bool = false) -> void:
 	var lab := "%s (%s)" % [name_of(uid), CardUpgrades.display_name(key)]
-	var item := {"uid": uid, "ctl": ctl, "ops": ops, "label": lab, "choice": lab, "event": ev, "upgrade": true}
+	var item := {"uid": uid, "ctl": ctl, "ops": ops, "label": lab, "choice": lab, "event": ev, "upgrade": true, "upgrade_key": key}
 	if hidden:
 		item["hidden"] = true
 	trigger_queue.append(item)
@@ -826,8 +856,15 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 		if ans == null:
 			var opts := []
 			for i in items.size():
-				opts.append({"v": i, "label": items[i].get("choice", items[i]["label"]), "uid": items[i]["uid"]})
-			return ask(f, f["ctl"], "order", "Choose which of your triggered effects resolves next.", opts)
+				# #2 (17 Dec 2026): what set each trigger off ("when"), and an upgrade's key, name its reacting text.
+				opts.append({"v": i, "label": items[i].get("choice", items[i]["label"]), "uid": items[i]["uid"],
+					"when": String(items[i]["event"].get("name", "")), "upgrade": String(items[i].get("upgrade_key", ""))})
+			# #2: the event they react to, when they all react to the same one (the unit that moved...).
+			var ev := slim_event(items[0]["event"])
+			var extra := {"reaction": true}
+			if items.all(func(t): return slim_event(t["event"]) == ev):
+				extra["event"] = ev
+			return ask(f, f["ctl"], "order", "Which resolves first?", opts, 1, 1, false, extra)
 		pick = ans[0]
 	var t: Dictionary = items.pop_at(pick)
 	var tops: Array = t["ops"]
@@ -870,6 +907,9 @@ func _op_trigger_group(f: Dictionary, op: Dictionary) -> int:
 			var gated2 := _gate_after_use_choice(tops, [win, {"op": "check_negated"}])
 			tops = gated2 if not gated2.is_empty() else [win, {"op": "check_negated"}] + tops
 	var tf := make_frame(t["uid"], t["ctl"], tops, t["label"], t["event"])
+	tf["reaction"] = true                 # #2: its decision to be used is a reaction prompt (ask)
+	tf["react_when"] = String(t["event"].get("name", ""))
+	tf["react_upgrade"] = String(t.get("upgrade_key", ""))
 	if t.get("hidden", false):
 		tf["hidden_src"] = true
 		add_log("Trigger: %s." % HIDDEN_EFFECT, {int(t["ctl"]): "Trigger: %s." % t["label"]})
@@ -1547,7 +1587,10 @@ func ask_guards(f: Dictionary, victims: Array, cause: String, vs: Dictionary = {
 		f["vars"]["_guard"] = dec
 		f["vars"]["_guard_q"] = [v, g]
 		var r := ask(f, int(cards[v]["ctl"]), "confirm", "Exhaust %s to apply 1 Shield to %s?" % [name_of(g), name_of(v)],
-			[{"v": GUARD_YES, "label": "Yes"}, {"v": GUARD_NO, "label": "No"}], 1, 1, false, {"guard": g, "victim": v})
+			[{"v": GUARD_YES, "label": "Yes"}, {"v": GUARD_NO, "label": "No"}], 1, 1, false, {"guard": g, "victim": v,
+			# #2 (17 Dec 2026): a reaction to the Warrior about to be destroyed (the Trap-like prompt layout).
+			"reaction": true, "event": {"name": "would_destroy", "self": v, "ctl": int(cards[v]["ctl"])}, "reactor": g,
+			"react_when": "would_destroy", "react_upgrade": ""})
 		pending["source"] = g             # the prompt is Man's Best Friend's, not the destroying effect's
 		pending["label"] = name_of(g)
 		return r

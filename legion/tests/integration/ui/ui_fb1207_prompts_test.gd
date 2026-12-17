@@ -242,13 +242,13 @@ func test_o5_o6_f11_trap_prompt_activate_and_skips() -> void:
 	await gs.attach(host.seats[int(m.pending["player"])])
 	await await_idle_frame()
 	var pr := gs.prompt
-	# Assert O5: one "Activate", no tooltip on any prompt button. B24: it heads the answers, outside the
-	# card well, directly above Skip.
+	# Assert O5: one Activate, no tooltip on any prompt button. #1 (owner, 16 Dec 2026; was B24's Activate button
+	# above Skip): the Trap's choice tile is its Activate, outside the card well, above the Skips.
 	var buttons: Array = pr.ctx_banner.find_children("*", "Button", true, false)
-	var activate := buttons.filter(func(b): return (b as Button).text == GamePromptBanner.ACTIVATE_LABEL)
+	var activate := buttons.filter(func(b): return b is GamePromptBanner.AnswerTile)
 	assert_int(activate.size()).is_equal(1)
 	assert_bool(pr.mention_box.is_ancestor_of(activate[0])).is_false()
-	assert_object(pr.decline_col.get_child(0)).is_same(activate[0])
+	assert_float((activate[0] as Control).get_global_rect().end.y).is_less_equal(pr.decline_col.get_global_rect().position.y)
 	for b in buttons:
 		assert_str((b as Button).tooltip_text).override_failure_message((b as Button).text).is_empty()
 	# Assert O6 / F11: each declining answer on its own line, Skip first and the bigger one.

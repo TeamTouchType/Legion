@@ -104,8 +104,10 @@ func test_enter_activates_the_lone_trap_of_a_response_prompt() -> void:
 	assert_bool(_open_trap_window()).override_failure_message(str(m.pending)).is_true()
 	await gs.attach(host.seats[int(m.pending["player"])])
 	await await_idle_frame()
-	var activate := _banner_button(GamePromptBanner.ACTIVATE_LABEL)
-	assert_object(activate).is_not_null()
+	# #1 (owner, 16 Dec 2026): the Trap's Activate is its choice tile.
+	var tiles := gs.prompt.trap_tiles.get_children()
+	assert_int(tiles.size()).is_equal(1)
+	var activate := tiles[0] as GamePromptBanner.AnswerTile
 	var hits := [0]
 	activate.pressed.connect(func(): hits[0] += 1)
 	var pid := int(m.pending["id"])

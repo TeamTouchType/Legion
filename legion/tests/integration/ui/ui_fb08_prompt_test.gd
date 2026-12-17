@@ -104,8 +104,9 @@ func _list_texts(gs: GameScreen) -> Array:
 	return _list_buttons(gs).map(func(b): return String((b as Button).text))
 
 
-## B23 (owner, 7 Dec 2026): the Trap prompt's top section shows the triggering card (the attacker) and my
-## responding Trap side by side, a chevron between them (the target is named by the title and the board).
+## B23 (owner, 7 Dec 2026), then #1 (owner, 16 Dec 2026): the Trap prompt shows the triggering card (the attacker) as
+## one row in the well, a chevron pointing down, then my responding Trap as a choice tile (the target is named by the
+## title and the board).
 func test_g03_trap_response_shows_attacker_target_and_responding_trap() -> void:
 	var r := await _attack_window()
 	var gs: GameScreen = r[0]
@@ -114,26 +115,29 @@ func test_g03_trap_response_shows_attacker_target_and_responding_trap() -> void:
 	assert_bool(gs.prompt.ctx_banner.visible).is_true()
 	assert_bool(gs.prompt.mention_box.visible).is_true()
 	var figs := _figures(gs)
-	assert_array(figs.map(func(f): return String(f.get_meta("role")))).is_equal(["attacker", "response"])
+	assert_array(figs.map(func(f): return String(f.get_meta("role")))).is_equal(["attacker"])
 	assert_int(int(_widget_in(figs[0]).view.get("uid", -1))).is_equal(r[4])
-	assert_int(int(_widget_in(figs[1]).view.get("uid", -1))).is_equal(r[6])
-	assert_int(gs.prompt.mention_row.get_children().filter(func(n): return n is GamePromptBanner.TrapChevron).size()).is_equal(1)
+	var tiles := gs.prompt.trap_tiles.get_children()
+	assert_int(tiles.size()).is_equal(1)
+	assert_int(int((tiles[0] as GamePromptBanner.AnswerTile).card.view.get("uid", -1))).is_equal(r[6])
+	assert_bool(gs.prompt.trap_chevron.visible and gs.prompt.trap_chevron.down).is_true()
 
 
 ## D13 (owner feedback 2026-10-20): Activate, Skip, then Skip for the rest of this turn. O5 / O6 / F11
-## (owner, 7 Dec 2026): "Activate" on one line, each Skip on its own line, the plain Skip the bigger box; no
-## tooltips on the prompt's buttons. B24: Activate is outside the card well, directly above Skip.
+## (owner, 7 Dec 2026): each Skip on its own line, the plain Skip the bigger box; no tooltips on the prompt's
+## buttons. #1 (owner, 16 Dec 2026): the Activate is the Trap's choice tile (no text of its own), above Skip.
 func test_d13_activate_then_skip_then_pass_for_the_turn() -> void:
 	var r := await _attack_window()
 	var gs: GameScreen = r[0]
 	var m: MatchEngine = r[2]
 	assert_str(String(m.pending["options"][0]["label"])).is_equal("Skip")    # the engine lists Skip first
-	assert_array(_list_texts(gs)).is_equal(["Activate", "Skip", "Skip for the rest of this turn"])
+	assert_array(_list_texts(gs)).is_equal(["", "Skip", "Skip for the rest of this turn"])
 	for i in 8:
 		await await_idle_frame()
 	var btns := _list_buttons(gs)
+	assert_bool(btns[0] is GamePromptBanner.AnswerTile).is_true()
 	assert_bool(gs.prompt.mention_box.is_ancestor_of(btns[0])).is_false()
-	assert_object((btns[0] as Node).get_parent()).is_same(gs.prompt.decline_col)
+	assert_object((btns[0] as Node).get_parent()).is_same(gs.prompt.trap_tiles)
 	assert_float((btns[0] as Control).size.x).is_equal_approx((btns[1] as Control).size.x, 0.5)
 	# One per line, top to bottom, each the pane's full width.
 	for i in [1, 2]:
@@ -141,8 +145,7 @@ func test_d13_activate_then_skip_then_pass_for_the_turn() -> void:
 	assert_float((btns[1] as Control).size.x).is_equal_approx((btns[2] as Control).size.x, 0.5)
 	assert_float((btns[1] as Control).size.y).is_greater((btns[2] as Control).size.y)
 	assert_bool(gs.prompt.banner_flow.visible).is_false()
-	# Activate is the gold primary; the declines are quieter boxes.
-	assert_str(String((btns[0] as Button).get_meta(&"gilt_kind", ""))).is_equal("primary")
+	# The declines are quieter boxes than the gold-framed tile.
 	assert_str(String((btns[1] as Button).get_meta(&"gilt_kind", ""))).is_equal("secondary")
 	for b in btns:
 		assert_str((b as Button).tooltip_text).is_empty()
@@ -215,9 +218,11 @@ func test_g03_strip_names_shrink_to_fit_instead_of_splitting_a_word() -> void:
 				var l := n as Label
 				assert_int(l.autowrap_mode).is_equal(TextServer.AUTOWRAP_WORD)
 				var px := l.get_theme_font_size("font_size")
+				# #1 (16 Dec 2026): the Trap prompt's triggering card is a row, its name beside the card.
+				var room := maxf((f as Control).custom_minimum_size.x, l.size.x)
 				for word in l.text.split(" ", false):
 					var ww := l.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-					assert_bool(ww <= (f as Control).custom_minimum_size.x or px == GamePromptBanner.MENTION_NAME_MIN_PX).is_true()
+					assert_bool(ww <= room or px in [GamePromptBanner.MENTION_NAME_MIN_PX, GamePromptBanner.TILE_NAME_MIN_PX]).is_true()
 
 
 func test_g03_event_cards_never_reveal_a_hidden_card() -> void:

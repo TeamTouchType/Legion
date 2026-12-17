@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
 ## Owner feedback of 7 Dec 2026, second list, prompts area (design/ui-feedback-2026-12-07b.md): B18 (hovering
 ## a prompt-pane card shows it in the right pane), B21 (a picked list card wears only the selection corners),
-## B22 (a header per source; the list is two cards wide since D3), B23 (the Trap prompt's two cards side by side and
-## the effect text alone) and B24 (Activate directly above Skip, outside the card well; the two Skips in one
-## text colour).
+## B22 (a header per source; the list is two cards wide since D3), B23 (the Trap prompt's cards and the effect text
+## alone) and B24 (Activate above Skip, outside the card well; the two Skips in one text colour). B23 / B24 as
+## reshaped by the owner's #1 of 16 Dec 2026 (the trigger row and one choice tile per Trap).
 
 const MIRROR := 46                 # Sorcerer's Forcefield (a Trap that answers an attack)
 
@@ -109,68 +109,61 @@ func test_b23_response_effect_text_drops_the_condition_and_the_activation_captio
 	assert_str(GamePromptBanner.response_effect_text({})).is_empty()
 
 
-func test_b23_trap_prompt_shows_trigger_and_trap_side_by_side_with_the_effect_alone() -> void:
+## #1 (owner, 16 Dec 2026) replaced B23's cards side by side under role captions: the triggering card is one row in the
+## well (its name beside it), a chevron points down to my Trap's choice tile, which shows the Trap's name and only its
+## effect text (no Condition, no "On Activation" caption, no "Your response" caption).
+func test_b23_trap_prompt_shows_trigger_row_then_the_traps_tile_with_the_effect_alone() -> void:
 	var r := await _trap_window()
 	assert_array(r).override_failure_message("no trap window: %s" % str(m.pending)).is_not_empty()
 	var pr := gs.prompt
 	var kids := pr.mention_row.get_children()
-	assert_int(kids.size()).is_equal(3)
+	assert_int(kids.size()).is_equal(1)
 	assert_str(String(kids[0].get_meta("role", ""))).is_equal("attacker")
-	assert_bool(kids[1] is GamePromptBanner.TrapChevron).is_true()
-	assert_str(String(kids[2].get_meta("role", ""))).is_equal("response")
 	var trig: CardWidget = kids[0].find_children("*", "CardWidget", true, false)[0]
-	var trap: CardWidget = kids[2].find_children("*", "CardWidget", true, false)[0]
 	assert_int(int(trig.view["uid"])).is_equal(r[0])
+	var tiles := pr.trap_tiles.get_children()
+	assert_int(tiles.size()).is_equal(1)
+	var tile := tiles[0] as GamePromptBanner.AnswerTile
+	var trap := tile.card
 	assert_int(int(trap.view["uid"])).is_equal(r[1])
 	assert_bool(bool(trap.view.get("face_up", false))).is_true()
-	# Side by side, the same size, filling the well's width.
-	assert_float(trig.get_global_rect().position.y).is_equal_approx(trap.get_global_rect().position.y, 0.5)
-	assert_bool(trig.size.is_equal_approx(trap.size)).is_true()
-	assert_float(trig.get_global_rect().end.x).is_less(kids[1].get_global_rect().get_center().x)
-	assert_float(trap.get_global_rect().position.x).is_greater(kids[1].get_global_rect().get_center().x)
-	var sb := pr.mention_box.get_theme_stylebox("panel")
-	var inner := pr.mention_box.size.x - sb.get_margin(SIDE_LEFT) - sb.get_margin(SIDE_RIGHT)
-	assert_float(pr.mention_row.get_combined_minimum_size().x).is_greater(inner - 12.0)
-	assert_float(trig.size.x).is_greater(GamePromptBanner.MENTION_CARD_MAX)
-	# Role and name under each card.
-	var caps := []
+	# The tile under the well, the chevron between; the tile's card on the left, its text beside it.
+	assert_float(tile.get_global_rect().position.y).is_greater(pr.mention_box.get_global_rect().end.y)
+	assert_float(pr.trap_chevron.get_global_rect().get_center().y).is_between(pr.mention_box.get_global_rect().end.y,
+		tile.get_global_rect().position.y)
+	assert_float(trap.get_global_rect().end.x).is_less(tile.name_label.get_global_rect().position.x)
+	# Names: the trigger's beside its card, the Trap's on its tile; no role captions.
 	var names := []
-	for f in [kids[0], kids[2]]:
-		for n in (f as Node).get_children():
-			if n is Label and n.has_meta("role_caption"):
-				caps.append((n as Label).text)
-			elif n is Label and n.has_meta("name"):
-				names.append((n as Label).text)
-	assert_array(caps).is_equal(["ATTACKER", GamePromptBanner.RESPONSE_ROLE.to_upper()])
-	assert_array(names).is_equal([String(trig.view["name"]), String(trap.view["name"])])
-	# Below: only the Trap's effect text.
-	var fx: Array = pr.respond_col.get_children().filter(func(n): return n.has_meta("effect_text"))
-	assert_int(fx.size()).is_equal(1)
-	assert_str((fx[0] as Label).text).is_equal(GamePromptBanner.response_effect_text(trap.view))
-	assert_str((fx[0] as Label).text).not_contains("On Activation")
-	assert_bool((fx[0] as Label).is_visible_in_tree()).is_true()
+	for n in (kids[0] as Node).get_children():
+		if n is Label and n.has_meta("name"):
+			names.append((n as Label).text)
+	assert_array(names).is_equal([String(trig.view["name"])])
+	assert_str(tile.name_label.text).is_equal(String(trap.view["name"]))
+	assert_int(pr.ctx_banner.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("role_caption")).size()).is_equal(0)
+	# Only the Trap's effect text.
+	assert_str(tile.effect_label.text).is_equal(GamePromptBanner.response_effect_text(trap.view))
+	assert_str(tile.effect_label.text).not_contains("On Activation")
+	assert_bool(tile.effect_label.is_visible_in_tree()).is_true()
 
 
-func test_b24_activate_sits_directly_above_skip_outside_the_well() -> void:
+## #1 (owner, 16 Dec 2026; was B24's gold Activate button directly above Skip): the Trap's tile is its Activate,
+## outside the card well and above the Skips; the two Skips read in one text colour.
+func test_b24_the_traps_tile_activates_it_above_the_skips() -> void:
 	var r := await _trap_window()
 	assert_array(r).is_not_empty()
 	var pr := gs.prompt
 	var col := pr.decline_col.get_children()
-	assert_array(col.map(func(b): return (b as Button).text)).is_equal(
-		[GamePromptBanner.ACTIVATE_LABEL, EffectEngine.TRAP_SKIP, EffectEngine.TRAP_PASS_TURN])
-	var act := col[0] as Button
-	var skip := col[1] as Button
-	var turn := col[2] as Button
-	assert_bool(pr.mention_box.is_ancestor_of(act)).is_false()
-	assert_str(String(act.get_meta(&"gilt_kind", ""))).is_equal("primary")
-	assert_float(act.global_position.y).is_greater(pr.mention_box.get_global_rect().end.y)
-	var gap := skip.global_position.y - act.get_global_rect().end.y
-	assert_float(gap).is_between(0.0, 8.0)
-	assert_float(act.size.x).is_equal_approx(skip.size.x, 0.5)
+	assert_array(col.map(func(b): return (b as Button).text)).is_equal([EffectEngine.TRAP_SKIP, EffectEngine.TRAP_PASS_TURN])
+	var tile := pr.trap_tiles.get_child(0) as GamePromptBanner.AnswerTile
+	var skip := col[0] as Button
+	var turn := col[1] as Button
+	assert_bool(pr.mention_box.is_ancestor_of(tile)).is_false()
+	assert_float(skip.global_position.y).is_greater(tile.get_global_rect().end.y)
+	assert_float(tile.size.x).is_equal_approx(skip.size.x, 0.5)
 	# The two Skips read in one text colour.
 	assert_object(turn.get_theme_color("font_color")).is_equal(skip.get_theme_color("font_color"))
-	# Activate answers the Trap.
-	act.pressed.emit()
+	# The tile answers the Trap.
+	tile.pressed.emit()
 	await await_idle_frame()
 	assert_str(String(m.pending.get("kind", ""))).is_not_equal("trap_response")
 
@@ -277,12 +270,12 @@ func test_b18_hovering_a_list_card_shows_it_in_card_details_over_the_selection()
 func test_b18_hovering_the_trap_prompts_cards_shows_them_and_a_hidden_card_shows_nothing() -> void:
 	var r := await _trap_window()
 	assert_array(r).is_not_empty()
-	var kids := gs.prompt.mention_row.get_children()
-	var trap: CardWidget = kids[2].find_children("*", "CardWidget", true, false)[0]
-	trap.mouse_entered.emit()
+	# #1 (16 Dec 2026): hovering anywhere on the Trap's tile shows its card.
+	var tile := gs.prompt.trap_tiles.get_child(0) as GamePromptBanner.AnswerTile
+	tile.mouse_entered.emit()
 	await await_idle_frame()
 	assert_int(int(gs.details.log_card.get("uid", -1))).is_equal(r[1])
-	trap.mouse_exited.emit()
+	tile.mouse_exited.emit()
 	await await_idle_frame()
 	assert_bool(gs.details.log_card.is_empty()).is_true()
 	assert_bool(GamePromptBanner.can_peek({"hidden": true, "zone": "backrow"})).is_false()
@@ -302,8 +295,8 @@ func test_b18_the_peek_ends_with_the_choice() -> void:
 	assert_bool(gs.details.log_card.is_empty()).is_true()
 
 
-## Owner, 9 Dec 2026, batch 4: a Trap prompt's Activate is taller (it felt cramped at the confirm height).
-func test_batch4_activate_is_taller_than_the_other_confirm_buttons() -> void:
-	var b: Button = auto_free(GamePromptBanner.activate_button(GamePromptBanner.ACTIVATE_LABEL))
-	assert_float(b.custom_minimum_size.y).is_equal(GamePromptBanner.ACTIVATE_H)
-	assert_float(GamePromptBanner.ACTIVATE_H).is_greater(GamePromptBanner.SKIP_H)   # 10 Dec 2026: every gold answer this tall
+## Owner, 9 Dec 2026, batch 4: a Trap prompt's Activate was taller (it felt cramped at the confirm height). #1 (16 Dec
+## 2026): the Activate is now the Trap's choice tile, never shorter than that Activate was.
+func test_batch4_the_traps_activate_is_never_cramped() -> void:
+	assert_float(GamePromptBanner.TILE_MIN_ROOM).is_greater_equal(GamePromptBanner.CONFIRM_H)
+	assert_float(GamePromptBanner.CONFIRM_H).is_greater(GamePromptBanner.SKIP_H)   # 10 Dec 2026: every gold answer this tall
