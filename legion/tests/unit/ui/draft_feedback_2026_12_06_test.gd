@@ -77,6 +77,8 @@ func test_p5_hovered_tile_floats_its_rules_back_beside_the_anchor() -> void:
 	assert_float(p.flip_t).is_equal(1.0)   # its rules back
 	assert_float(p.position.x + DeckCardGrid.PREVIEW.x).is_less_equal(anchor.position.x)
 	t.mouse_exited.emit()
+	# Owner, 18 Dec 2026 (#6): it holds for PREVIEW_HOLD s after the pointer leaves.
+	await get_tree().create_timer(DeckCardGrid.PREVIEW_HOLD + 0.15).timeout
 	assert_object(g.shown_preview()).is_null()
 
 

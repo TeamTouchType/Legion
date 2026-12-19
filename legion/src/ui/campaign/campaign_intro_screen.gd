@@ -64,6 +64,7 @@ var done := false
 var stage: Control
 var aura: Aura
 var embers: Embers
+var vignette: Vignette
 var cutout: TextureRect
 var halo: Halo
 var bubble: Bubble
@@ -100,7 +101,6 @@ func _ready() -> void:
 	stage.name = "Stage"
 	stage.size = STAGE
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.clip_contents = true
 	add_child(stage)
 	aura = Aura.new(col)
 	aura.name = "Aura"
@@ -126,7 +126,7 @@ func _ready() -> void:
 	cutout = _figure(tex, csz, "Cutout")
 	cutout.modulate.a = 0.0
 	stage.add_child(cutout)
-	var vignette := Vignette.new()
+	vignette = Vignette.new()
 	vignette.name = "Vignette"
 	vignette.size = STAGE
 	stage.add_child(vignette)
@@ -188,15 +188,23 @@ func _figure(tex: Texture2D, sz: Vector2, nm: String) -> TextureRect:
 	return r
 
 
+## The stage fills the window's width or height, centred across it and standing on its foot (the figure rises from the
+## window's bottom edge). The embers, the vignette and the buttons take the whole window (owner, 18 Dec 2026, #17: on the
+## stage alone they left a lighter border each side of a wide one).
 func _fit() -> void:
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 else 1.0
+	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 and size.y > 0.0 else 1.0
 	stage.scale = Vector2(k, k)
-	stage.position = ((size - STAGE * k) / 2.0).floor()
+	stage.position = Vector2(floorf((size.x - STAGE.x * k) / 2.0), floorf(size.y - STAGE.y * k))
+	# The window in stage px.
+	var win := Rect2(-stage.position / k, (size / k).max(STAGE))
+	for c in [embers, vignette]:
+		(c as Control).position = win.position
+		(c as Control).size = win.size
 	for b in [skip, fight]:
 		if b != null:
 			var ss := (b as Control).get_combined_minimum_size()
 			b.size = ss
-			b.position = STAGE - ss - Vector2(SKIP_MARGIN, SKIP_MARGIN)
+			b.position = win.end - ss - Vector2(SKIP_MARGIN, SKIP_MARGIN)
 
 
 func _process(delta: float) -> void:
@@ -471,9 +479,11 @@ class Embers extends Control:
 		if fade <= 0.0:
 			return
 		for p in _p:
-			var y := 1040.0 - fmod(float(p[2]) + t * float(p[1]), 1120.0)
-			var x := float(p[0]) + sin(t * 0.7 + float(p[4])) * float(p[5])
-			var life := clampf((1040.0 - y) / 900.0, 0.0, 1.0)
+			# From just under the window's foot, spread over its width.
+			var foot := size.y + 40.0
+			var y := foot - fmod(float(p[2]) + t * float(p[1]), 1120.0)
+			var x := float(p[0]) * size.x / CampaignIntroScreen.STAGE.x + sin(t * 0.7 + float(p[4])) * float(p[5])
+			var life := clampf((foot - y) / 900.0, 0.0, 1.0)
 			var a := (1.0 - life) * (0.55 + 0.45 * sin(t * 5.0 + float(p[4]))) * fade
 			draw_circle(Vector2(x, y), float(p[3]) * 2.6, Color(col.r, col.g, col.b, 0.08 * a))
 			draw_circle(Vector2(x, y), float(p[3]), Color(col.r, col.g, col.b, 0.75 * a))

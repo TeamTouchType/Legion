@@ -79,7 +79,7 @@ func handle_input(event: InputEvent) -> bool:
 			open()
 			return true
 		return false
-	if k == KEY_ESCAPE and is_open():
+	if KeyBinds.is_cancel(event) and is_open():
 		close()
 		return true
 	return false

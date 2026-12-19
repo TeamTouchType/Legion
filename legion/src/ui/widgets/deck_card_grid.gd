@@ -29,6 +29,9 @@ const GAP := 5
 ## Owner, 8 Dec 2026: bigger on the deck list and the draft list (240 x 360 before).
 const PREVIEW := Vector2(300, 450)
 const PREVIEW_GAP := 18.0
+## Seconds the floating rules back stays after the pointer leaves its tile (owner, 18 Dec 2026, #6: it flickered while
+## moving between cards). The next tile takes it over at once.
+const PREVIEW_HOLD := 0.2
 ## Group keys in display order.
 const KEYS := ["main", "extra"]
 
@@ -52,6 +55,7 @@ var cosmetics := false
 var preview: CardWidget
 var preview_layer: Control
 var preview_anchor: Control
+var _hold: Tween
 ## Card id -> its index in the catalogue (the order of the tiles).
 var _order: Dictionary = {}
 var _views: Dictionary = {}
@@ -200,7 +204,7 @@ func _make_tile(id: int) -> Tile:
 		show_preview(t)
 		tile_entered.emit(t))
 	t.mouse_exited.connect(func():
-		hide_preview(t)
+		release_preview(t)
 		tile_exited.emit(t))
 	t.pressed.connect(func(_w): tile_pressed.emit(t))
 	t.right_pressed.connect(func(_w): tile_right_pressed.emit(t))
@@ -258,6 +262,7 @@ func show_preview(t: Tile) -> void:
 		return
 	if t == null or not t.is_inside_tree() or t.is_queued_for_deletion():
 		return
+	_end_hold()
 	preview.setup(t.view, "big")
 	preview.flip_on_hover = false
 	preview.flip_t = 1.0
@@ -271,11 +276,31 @@ func show_preview(t: Tile) -> void:
 	preview.set_meta("tile", t.get_instance_id())
 
 
-## Hides the preview when it shows tile `t`.
+## #6: the pointer left tile `t`: its preview goes PREVIEW_HOLD s later, unless a tile shows it again first.
+func release_preview(t: Tile) -> void:
+	if shown_preview() == null or t == null or int(preview.get_meta("tile", 0)) != t.get_instance_id():
+		return
+	_end_hold()
+	if not is_inside_tree():
+		hide_preview(t)
+		return
+	_hold = create_tween()
+	_hold.tween_interval(PREVIEW_HOLD)
+	_hold.tween_callback(hide_preview.bind(t))
+
+
+func _end_hold() -> void:
+	if _hold != null and _hold.is_valid():
+		_hold.kill()
+	_hold = null
+
+
+## Hides the preview at once when it shows tile `t`.
 func hide_preview(t: Tile) -> void:
 	if preview == null or not is_instance_valid(preview) or t == null:
 		return
 	if preview.has_meta("tile") and int(preview.get_meta("tile")) == t.get_instance_id():
+		_end_hold()
 		preview.visible = false
 
 

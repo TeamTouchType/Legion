@@ -4,7 +4,9 @@ extends Control
 ## 6 Dec 2026): the menu painting under an even veil and a centred vignette (GiltBackdrop "menu_page"),
 ## the small LEGION wordmark at the top left with the back crumb under it ("< MAIN MENU", "< PLAY",
 ## "< ONLINE"), the gilded page title with a Gilt Rule centred at the top, the identity foot at the
-## bottom left ("Logged in as Fergus") and the build version at the bottom right (#36, owner 10 Dec 2026 (b)). The page's own content goes into `content` (full rect, positioned in design pixels).
+## bottom left ("Logged in as Fergus") and the build version at the bottom right (#36, owner 10 Dec 2026 (b)). The page's own content goes into `content` (the 1600 px design frame, positioned in design pixels).
+## Owner, 18 Dec 2026 (#17): the title and `content` stay centred in a wider window (_seat_frame); the backdrop, the
+## logo, the account and the feet reach its edges.
 ## Owner MM2 (7 Dec 2026): the gem count and the menu button (#38: the burger, was the cog) sit at the top right exactly where the main
 ## menu's top bar has them (`cog`; the main menu sets its handler so a section opens over the page).
 ## Owner, 9 Dec 2026, batch 4: the crumb's label is a bit bigger (GiltTopBar.BACK_PX) and the count is the
@@ -24,6 +26,8 @@ const CRUMB_POS := Vector2(56, 112)
 ## its title at 75, taken at 52 for every page so the title holds still between pages).
 const TITLE_RECT := Rect2(400, 52, 800, 0)
 const TITLE_PX := 40
+## Width of the design the title and `content` are placed in.
+const FRAME_W := 1600.0
 const TITLE_GRAD := [Color("fbebc0"), Color("d9b26a"), Color("a87b3e")]
 const RULE_W := 420.0
 const FOOT_POS := Vector2(56, 956)
@@ -34,6 +38,7 @@ var page_title := ""
 var crumb: GiltButton
 var title: GiltLogo
 var content: Control
+var _head: VBoxContainer
 var foot: VBoxContainer
 ## The gem count and the cog at the top right (MM2).
 var account: HBoxContainer
@@ -70,6 +75,7 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.position = TITLE_RECT.position
 	head.size = Vector2(TITLE_RECT.size.x, 0)
+	_head = head
 	title = GiltLogo.new(TITLE_PX, 8.0, p_title.to_upper(), 600, TITLE_GRAD)
 	title.name = "Title"
 	# The design's line box (CSS line-height normal) keeps the rule 10 px under it.
@@ -89,7 +95,8 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	head.add_child(r)
 	content = Control.new()
 	content.name = "Content"
-	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.anchor_bottom = 1.0
+	content.offset_right = FRAME_W
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(content)
 	add_child(head)
@@ -112,6 +119,16 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	add_child(MainMenu.version_label(FOOT_POS.y))   # #36: the version at the bottom right
 	_seat_foot.call_deferred()
 	_seat_foot()
+	resized.connect(_seat_frame)
+	_seat_frame()
+
+
+## #17: the title and the content frame, centred in a window wider than the design.
+func _seat_frame() -> void:
+	var dx := roundf(maxf(0.0, size.x - FRAME_W) / 2.0)
+	content.offset_left = dx
+	content.offset_right = dx + FRAME_W
+	_head.position.x = TITLE_RECT.position.x + dx
 
 
 ## The gem count and cog: right edge 48 px in, centred on the top bar's 72 px (GiltTopBar's right slot).

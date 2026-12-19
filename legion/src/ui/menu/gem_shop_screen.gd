@@ -250,9 +250,7 @@ func is_leaving() -> bool:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or overlay_open() or _leaving:
 		return   # the success screen takes its own keys
-	var ke := event as InputEventKey
-	if (ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE) \
-			or (event is InputEventJoypadButton and event.is_action_pressed("ui_cancel")):
+	if KeyBinds.is_cancel(event):
 		if header != null and header.cog != null and header.cog.menu_open():
 			return   # the menu's dropdown closes itself first
 		get_viewport().set_input_as_handled()

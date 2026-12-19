@@ -59,6 +59,7 @@ func test_root_items_are_continue_play_collection_settings_quit() -> void:
 	# MM6 (owner, 7 Dec 2026): the Decks item reads Collection. Owner (9 Dec 2026): "Continue", above Play. Owner
 	# (14 Dec 2026, #11): Settings above Quit.
 	var labels := MainMenu.ROOT_ITEMS.map(func(it): return String(it[0]))
+	# (19 Dec 2026): they stay in the list although the burger's menu has them too.
 	assert_array(labels).is_equal(["Continue", "Play", "Collection", "Settings", "Quit"])
 
 

@@ -774,13 +774,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and dev.typing():
 		return   # b #5: typing a card name in the dev window; no key is a game shortcut
-	if event is InputEventKey and event.pressed and not event.echo and is_visible_in_tree() and appendix.is_open() and (event as InputEventKey).keycode == KEY_ESCAPE:
+	if event is InputEventKey and event.pressed and not event.echo and is_visible_in_tree() and appendix.is_open() and KeyBinds.is_cancel(event):
 		appendix.close_box()   # B6: Esc closes the appendix first
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and is_visible_in_tree() and chat.is_open():
 		# A1: Esc closes the chat box first; while typing, no key is a game shortcut.
-		if (event as InputEventKey).keycode == KEY_ESCAPE and not event.echo:
+		if KeyBinds.is_cancel(event):
 			chat.close_box()
 			get_viewport().set_input_as_handled()
 			return
@@ -788,7 +788,7 @@ func _input(event: InputEvent) -> void:
 			return
 	if event is InputEventKey and event.pressed and not event.echo and is_visible_in_tree():
 		var ke := event as InputEventKey
-		if ke.keycode in GameKeyboard.GAME_KEYS and keyboard.handle_key(ke):
+		if GameKeyboard.takes(ke) and keyboard.handle_key(ke):
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseMotion and keyboard.kb_uid != -1 and (event as InputEventMouseMotion).relative.length() > 3.0:

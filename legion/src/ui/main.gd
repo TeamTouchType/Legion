@@ -276,7 +276,7 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if menu == null or not is_instance_valid(menu) or not (menu is MainMenu):
 		return
-	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
+	if event is InputEventKey and event.pressed and not event.echo and KeyBinds.is_cancel(event):
 		(menu as MainMenu).step_back()
 		get_viewport().set_input_as_handled()
 
@@ -292,6 +292,12 @@ func _clear_screens(keep_net: bool = false) -> void:
 		menu.queue_free()
 	menu = null
 	status_label = null
+	# The run's map opened from a draft or the rewards (_peek_map) covers the window: it goes with the screens (18 Dec 2026:
+	# a Steam invite accepted while it showed left it on top of the lobby).
+	var peek := find_child("CampaignMapPeek", false, false)
+	if peek != null:
+		remove_child(peek)
+		peek.queue_free()
 	_sessions.clear(keep_net)
 
 
@@ -630,7 +636,10 @@ func _peek_map(run: CampaignRun, s: Series) -> void:
 		if not (run.current in view.visited):
 			view.visited.append(run.current)
 	view.just_done = -1
-	if not drafting and not (s.decks[0] as Array).is_empty():
+	if drafting:
+		# The cards drafted so far, as the draft page's own deck button lists them (owner, 18 Dec 2026, #4).
+		view.deck = screen.overlays.draft_ids()
+	elif not (s.decks[0] as Array).is_empty():
 		# The top bar's deck (owner, 10 Dec 2026) shows the room's live deck, what the rewards have changed so far.
 		view.deck = (s.decks[0] as Array).duplicate()
 		view.upgrades = (s.deck_upgrades[0] as Array).duplicate(true)
@@ -638,6 +647,7 @@ func _peek_map(run: CampaignRun, s: Series) -> void:
 	m.name = "CampaignMapPeek"
 	m.peek = true
 	m.peek_back = "draft" if drafting else "rewards"
+	m.open_room = run.current   # its rewards are still being picked (owner, 18 Dec 2026, #11 / #12)
 	m.peek_hp = s.campaign_hp
 	m.peek_gold = s.campaign_gold
 	add_child(m)

@@ -292,15 +292,6 @@ func _draw() -> void:
 	draw_string(font, pos + Vector2(1, 1), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.3))
 	draw_string(font, pos, letter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, dark.darkened(0.3))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# The "COIN FLIP" caption under the result title (the title itself is the TitleText child).
-	if result_a > 0.001:
-		var sf := Gilt.label_font(4.0)
-		var sub := "COIN FLIP"
-		var ss := sf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
-		var ty := result_title.position.y + result_title.size.y if result_title != null else mid.y + R + RESULT_GAP + 60.0
-		var sp := Vector2(mid.x - ss.x / 2.0, ty + 14.0)
-		draw_string_outline(sf, sp, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8 * result_a))
-		draw_string(sf, sp, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UIStyle.GOLD, 0.9 * result_a))
 	if not UIStyle.reduce_motion:
 		queue_redraw()   # the glow breathes while the coin is up
 

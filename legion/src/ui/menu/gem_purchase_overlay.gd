@@ -331,10 +331,7 @@ func _gui_input(e: InputEvent) -> void:
 func _input(e: InputEvent) -> void:
 	if closing or not is_visible_in_tree():
 		return
-	var ke := e as InputEventKey
-	var key_close := ke != null and ke.pressed and not ke.echo and ke.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
-	var pad_close := e is InputEventJoypadButton and (e.is_action_pressed("ui_accept") or e.is_action_pressed("ui_cancel"))
-	if key_close or pad_close:
+	if KeyBinds.is_cancel(e) or KeyBinds.is_accept(e):
 		get_viewport().set_input_as_handled()
 		if can_close():
 			close()

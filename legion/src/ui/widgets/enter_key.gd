@@ -7,13 +7,15 @@ extends Node
 ##   (SeriesPage, the spin screen, the prompt's big card list) calls `EnterKey.scope(self)`.
 ## - A screen names its MAIN BUTTON with `EnterKey.flag(button)` (optionally a rank: the highest-ranked flagged button
 ##   that is shown wins, so an open picker's action outranks the page's Finish).
-## - Enter or the keypad's Enter presses the main button of the TOPMOST open scope when it is shown and enabled. The
-##   topmost scope takes the key even when it has no main button or its button is disabled: Enter never falls through
-##   to a screen under a modal (a danger dialog, Forfeit or Delete, flags nothing, so Enter there never confirms it).
+## - An Accept key (KeyBinds: Space or Enter unless rebound; owner, 18 Dec 2026, #9) presses the main button of the
+##   TOPMOST open scope when it is shown and enabled. The topmost scope takes the key even when it has no main button
+##   or its button is disabled: Enter never falls through to a screen under a modal (a danger dialog, Forfeit or
+##   Delete, flags nothing, so Enter there never confirms it).
 ##
-## The handler is a node in the root, the last to see an unhandled key: a focused button (ConfirmDialog's keyboard
-## focus), a typed text field and every screen's own Enter handling (the post-game Claim, the boss intro's lines, the
-## match's prompt) come first. Installed once per scene tree by Sfx.install_button_sounds, as TooltipGuard is.
+## The handler is a node in the root, the last to see an unhandled key: a button the keyboard is on (button_has_key:
+## it fires as the key comes up, so the main button must not fire as well), a typed text field and every screen's own
+## Enter handling (the post-game Claim, the boss intro's lines, the match's prompt) come first. Installed once per
+## scene tree by Sfx.install_button_sounds, as TooltipGuard is.
 ##
 ##     EnterKey.flag(finish_button)          # the rest site's Finish
 ##     EnterKey.flag(confirm_button, 1)      # an open picker's action, over the page's own main button
@@ -30,6 +32,7 @@ static var _node: EnterKey
 
 ## Adds the handler to the scene tree's root (idempotent).
 static func install() -> void:
+	KeyBinds.install()
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or tree.root == null or (_node != null and is_instance_valid(_node)):
 		return
@@ -52,14 +55,23 @@ static func flag(b: BaseButton, rank: int = 0) -> BaseButton:
 	return b
 
 
-## True for a fresh press of Enter or the keypad's Enter without Ctrl, Alt or Cmd.
+## True for a fresh press of an Accept key (KeyBinds) without Ctrl, Alt or Cmd.
 static func is_enter(e: InputEvent) -> bool:
-	var k := e as InputEventKey
-	if k == null or not k.pressed or k.echo:
+	return e is InputEventKey and KeyBinds.is_accept(e)
+
+
+## True while the keyboard is on an enabled button that may take Accept: in the topmost scope, or drawn over it (a menu
+## over a page). Focus left by a mouse click does not count, nor a button under a modal.
+static func button_has_key(tree: SceneTree = null) -> bool:
+	if tree == null:
+		tree = Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
 		return false
-	if k.alt_pressed or k.ctrl_pressed or k.meta_pressed:
+	var b := tree.root.gui_get_focus_owner() as BaseButton
+	if b == null or b.disabled or not b.has_focus(true) or not b.is_visible_in_tree():
 		return false
-	return k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER
+	var s := top(tree)
+	return s == null or s.is_ancestor_of(b) or above(b, s)
 
 
 ## The shown scopes of `tree` (the main loop's when null), in no order.
@@ -161,8 +173,14 @@ static func typing(tree: SceneTree = null) -> bool:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if is_enter(e) and press_top(get_tree()):
-		get_viewport().set_input_as_handled()
+	if not is_enter(e) or button_has_key(get_tree()) or typing(get_tree()) or top(get_tree()) == null:
+		return
+	# A button still focused from a click, or under the modal, would fire as well when the key comes up.
+	var f := get_viewport().gui_get_focus_owner()
+	if f is BaseButton:
+		f.release_focus()
+	press_top(get_tree())
+	get_viewport().set_input_as_handled()
 
 
 ## The first child of the root: the last node to see an unhandled key, after every screen's own handling.

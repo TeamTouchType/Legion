@@ -1424,8 +1424,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		undo_remove(undo_toast.card_id, undo_toast.copies)
 		return
-	if ke.keycode == KEY_ESCAPE:
-		if ke.echo or CardInspector.open_count() > 0:
+	if KeyBinds.is_cancel(ke):
+		if CardInspector.open_count() > 0:
 			return
 		get_viewport().set_input_as_handled()
 		if _overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion():

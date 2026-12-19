@@ -514,7 +514,7 @@ func _input(event: InputEvent) -> void:
 	var ke := event as InputEventKey
 	if ke == null or not ke.pressed or ke.echo or not is_visible_in_tree():
 		return
-	if ke.keycode == KEY_ESCAPE:
+	if KeyBinds.is_cancel(ke):
 		get_viewport().set_input_as_handled()
 		if _modal_open():
 			_overlay.close()
@@ -542,16 +542,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	for i in decks.size():
 		if not selected.is_empty() and String(decks[i]["name"]) == String(selected["name"]):
 			at = i
+	if KeyBinds.is_accept(ke, true):
+		if not EnterKey.button_has_key():
+			open_selected()
+			get_viewport().set_input_as_handled()
+		return
 	var step := 0
 	match ke.keycode:
 		KEY_LEFT: step = -1
 		KEY_RIGHT: step = 1
 		KEY_UP: step = -COLS
 		KEY_DOWN: step = COLS
-		KEY_ENTER, KEY_KP_ENTER:
-			open_selected()
-			get_viewport().set_input_as_handled()
-			return
 		_:
 			return
 	select_deck(decks[clampi(at + step, 0, decks.size() - 1)])

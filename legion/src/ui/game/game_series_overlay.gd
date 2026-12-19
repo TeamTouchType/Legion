@@ -16,6 +16,8 @@ extends RefCounted
 ## Card kinds in list order (CardDB.KIND_ORDER, M8).
 const DECK_SORT := CardDB.KIND_ORDER
 const PAUSE_W := 460.0
+## The pause panel's side padding (px).
+const PAUSE_PAD := 32.0
 ## P batch (owner, 18 Nov): width of a narrow waiting plate.
 const WAIT_W := 560.0
 ## Hover lift of an offered card (draft, rewards, bonus card).
@@ -79,6 +81,8 @@ var deck_open: Dictionary = {}
 var _overlay_stage: String = ""
 ## M2: set by refresh() so the next render rebuilds even when only the opponent's draft progress changed.
 var _force_rebuild := false
+## The frame size the shown page was laid out in (_on_page_resized).
+var _page_frame := Vector2.ZERO
 ## The post-game gem screen while it shows (null otherwise), and the payout it was opened for.
 var post_game: PostGameScreen
 var _post_game_key := ""
@@ -108,7 +112,7 @@ func build_pause() -> void:
 	pause_dim.z_index = UiLayers.PAUSE
 	EnterKey.scope(pause_dim)   # owner, 14 Dec 2026 (#21): Enter claims the game once the host may
 	gs.add_child(pause_dim)
-	pause_panel = GiltPanel.new(Vector4(32, 28, 32, 28))
+	pause_panel = GiltPanel.new(Vector4(PAUSE_PAD, 28, PAUSE_PAD, 28))
 	GiltPanel.modal_style(pause_panel)
 	pause_panel.name = "PausePanel"
 	pause_panel.custom_minimum_size = Vector2(PAUSE_W, 0)
@@ -116,6 +120,9 @@ func build_pause() -> void:
 	pause_box = VBoxContainer.new()
 	pause_box.add_theme_constant_override("separation", 14)
 	pause_panel.add_child(pause_box)
+	# #7 (18 Dec 2026): refitted whenever its content settles, not once: a height measured before the text wrapped
+	# must never stay.
+	pause_panel.minimum_size_changed.connect(func(): layout_pause(gs.size.x, gs.size.y))
 
 
 ## Builds the series screen host (dim + page) and the View deck host.
@@ -134,6 +141,7 @@ func build_modals() -> void:
 	overlay.menu_pressed.connect(open_menu)
 	overlay.close_pressed.connect(close_results)
 	gs.add_child(overlay)
+	overlay.resized.connect(_on_page_resized)
 	if gs.menu != null:
 		gs.menu.anchor_override = overlay.cog   # Escape on a series page opens under the cog too
 	overlay_box = overlay.content
@@ -151,6 +159,22 @@ func build_modals() -> void:
 			gs.move_child(late, -1)
 
 
+## Owner, 18 Dec 2026, #17: a page's panels are placed for the window it was rendered in, so a window that changes shape
+## under an open draft, rewards or rest page left them (and the rest site's scene) at the old width, a blank band at the
+## right. The page is rebuilt for the new size, once per frame however often the window moves.
+func _on_page_resized() -> void:
+	if not _page_stale():
+		return
+	await gs.get_tree().process_frame
+	if is_instance_valid(gs) and gs.is_inside_tree() and _page_stale():
+		refresh()
+
+
+## True when a page shows laid out for another window size.
+func _page_stale() -> bool:
+	return overlay.visible and overlay.mode == "page" and overlay.frame_size() != _page_frame and gs.is_inside_tree()
+
+
 ## Places the pause veil over the window.
 func layout_pause(w: float, h: float) -> void:
 	pause_dim.position = Vector2.ZERO
@@ -166,7 +190,8 @@ func place_modals() -> void:
 	overlay_dim.size = gs.size
 	pile_popup.position = Vector2.ZERO
 	pile_popup.size = gs.size
-	if is_instance_valid(pile_box) and pile_box is GiltModal and pile_box.name == "DeckModal":
+	if is_instance_valid(pile_box) and pile_box is GiltModal and pile_box.name == "DeckModal" \
+			and pile_box.find_child("EmptyState", true, false) == null:
 		_fit_deck_modal(pile_box as GiltModal)
 
 
@@ -210,21 +235,30 @@ func render_pause() -> void:
 			pause_panel.create_tween().tween_property(pause_panel, "modulate:a", 1.0, UIStyle.dur(0.18))
 	# Design review #67: a turning rune ring beside the title and a "Waiting m:ss" count, so the wait reads
 	# as alive; a secondary Leave match offers the way out (the usual leave choices).
+	# #7 (owner, 18 Dec 2026): a player who saved and left, or a host who is gone, is named as gone. Nothing turns or
+	# counts when nobody can come back (`over`).
+	var over := bool(net.get("host_gone", false)) or bool(net.get("suspended", false))
+	var saved := bool(net.get("opponent_saved", false))
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", 16)
 	pause_box.add_child(hrow)
-	var runes := PauseRunes.new()
-	runes.name = "PauseRunes"
-	hrow.add_child(runes)
+	if not over:
+		var runes := PauseRunes.new()
+		runes.name = "PauseRunes"
+		hrow.add_child(runes)
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 4)
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hrow.add_child(head)
 	head.add_child(Gilt.eyebrow("NETWORK", 13, Gilt.GOLD, 4.0))
-	head.add_child(Gilt.heading("Match paused", 26, Gilt.IVORY, 3.0))
+	head.add_child(Gilt.heading("Host left" if over else "Opponent left" if saved else "Match paused", 26, Gilt.IVORY, 3.0))
 	pause_box.add_child(GiltRule.new(true, true))
 	var msg := Gilt.body(net["message"] if net.get("message", "") != "" else "Waiting for the connection to be restored.", 16, Gilt.PARCH, true)
+	# #7: wrapped at the panel's width from the start. Measured with no width, the text stood one word to a line and the
+	# panel grew to three times the window's height, its button out of reach.
+	msg.custom_minimum_size.x = PAUSE_W - PAUSE_PAD * 2.0
+	msg.size.x = msg.custom_minimum_size.x
 	pause_box.add_child(msg)
 	if net.get("is_host", false) and gs.view.get("stage", "") == "game" and net.get("claim_in", -1) >= 0:
 		var wait: int = net["claim_in"]
@@ -239,17 +273,26 @@ func render_pause() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 16)
 	pause_box.add_child(foot)
-	var since := Elapsed.new(_paused_at)
-	since.name = "PauseElapsed"
-	since.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	since.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(since)
-	var leave := GiltButton.new("Leave match", "secondary", "log-out")
+	if over:
+		foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	else:
+		var since := Elapsed.new(_paused_at)
+		since.name = "PauseElapsed"
+		since.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		since.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		foot.add_child(since)
+	var can_save := saved and bool(gs.view.get("at_checkpoint", false))
+	var leave := GiltButton.new("Main menu" if over else "Save and leave" if can_save else "Leave match",
+		"primary" if over or can_save else "secondary", "log-out")
 	leave.name = "LeaveMatch"
-	leave.pressed.connect(func(): gs.menu.confirm_forfeit(false))
+	if over:
+		leave.pressed.connect(gs.menu.leave_now)   # nothing left to save or forfeit on this side
+	elif can_save:
+		leave.pressed.connect(gs.menu.save_and_leave)
+	else:
+		leave.pressed.connect(func(): gs.menu.confirm_forfeit(false))
 	foot.add_child(leave)
 	layout_pause(gs.size.x, gs.size.y)
-	pause_panel.minimum_size_changed.connect(func(): layout_pause(gs.size.x, gs.size.y), CONNECT_ONE_SHOT)
 
 
 ## J15: the series modal's full-window dim. It takes every click (the finished board stays out of reach)
@@ -321,9 +364,27 @@ class PauseRunes extends Control:
 ## Your current deck (between games) in a Gilt modal: one card per copy (O12, owner 7 Dec 2026: as the deck
 ## builder, no copy dots, no count), each with its stamps, under the Main deck and Extra deck headers (O25), in
 ## the sheet's index order; hover flips a card.
+## In the opening draft: the cards drafted so far, the empty deck's modal before the first (owner, 18 Dec 2026, #4).
 func _show_deck() -> void:
 	var cards: Array = gs.view.get("deck", [])
+	if gs.view.has("draft"):
+		cards = DeckView.run_cards(draft_ids())
+		if cards.is_empty():
+			_host_deck_modal(CampaignMapScreen.empty_deck_modal(), true)
+			return
 	show_deck_list(cards, "Your deck", "Deck · %d" % cards.size())
+
+
+## The ids of the cards drafted so far, one per copy ([] outside a draft): the picks, the basic unit's copies and the
+## bonus card, as the Your draft panel counts them.
+func draft_ids() -> Array:
+	var out := []
+	if gs.view.has("draft"):
+		var counts := DeckSelectView.draft_counts(decks.with_pick(gs.view["draft"]))
+		for id in counts:
+			for i in int(counts[id]):
+				out.append(int(id))
+	return out
 
 
 ## Opens the deck modal on `cards` (series card summaries with deck_index / upgrades) in the shared deck layout
@@ -334,6 +395,16 @@ func show_deck_list(cards: Array, title: String, eyebrow: String) -> GiltModal:
 		c.queue_free()
 	pile_popup.visible = true
 	var m := DeckView.open_modal(pile_popup, cards, title, eyebrow, deck_modal_size(gs.size), _on_card_right())
+	return _host_deck_modal(m)
+
+
+## Shows deck modal `m` on the View deck host, hidden again as it closes; `open_it`: opens it there first.
+func _host_deck_modal(m: GiltModal, open_it: bool = false) -> GiltModal:
+	if open_it:
+		for c in pile_popup.get_children():
+			c.queue_free()
+		pile_popup.visible = true
+		m.open(pile_popup)
 	pile_box = m
 	m.closed.connect(func():
 		if pile_box == m:
@@ -526,6 +597,7 @@ func render() -> void:
 	# bar (its cog, like Esc, opens the game menu) and covers the strip.
 	gs.menu.raise_top_strip(not page)
 	overlay_box = overlay.content if page else overlay.modal_box
+	_page_frame = overlay.frame_size()
 	overlay.set_top(page_title(stage))
 	overlay.show_close(stage == Series.STAGE_OVER)   # group M: the series result can be closed
 	_page_tools()
@@ -717,10 +789,17 @@ func _page_track() -> void:
 
 
 ## True when the page's top bar offers the deck (owner, 10 Dec 2026): a campaign room's rewards (the deck being
-## changed), in place of the footer's View deck.
+## changed), in place of the footer's View deck; the opening draft too (owner, 18 Dec 2026, #4: "when drafting the deck
+## button should remain in that top bar"), so the draft's map button and the map's draft button share one place.
 func show_deck_tool() -> bool:
-	return GameMenu.is_campaign(gs.view) and not gs.is_spectator() and String(gs.view.get("stage", "")) == Series.STAGE_REWARDS \
-		and gs.view.has("deck")
+	if not GameMenu.is_campaign(gs.view) or gs.is_spectator():
+		return false
+	match String(gs.view.get("stage", "")):
+		"decks":
+			return gs.view.has("draft")
+		Series.STAGE_REWARDS:
+			return gs.view.has("deck")
+	return false
 
 
 ## True when the page's top bar offers the run's map: a campaign's opening draft, or a campaign room's rewards still

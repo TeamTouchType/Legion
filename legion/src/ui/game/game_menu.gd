@@ -585,9 +585,9 @@ func toggle() -> void:
 		gs.hover.clear()
 
 
-## Keyboard / gamepad in the open menu (as GiltDropdown): Up / Down move the focus over the shown rows, Enter or
-## Space presses the focused one. Returns true when key `k` was used.
-func nav_key(k: int) -> bool:
+## Keyboard / gamepad in the open menu (as GiltDropdown): Up / Down move the focus over the shown rows, an Accept key
+## (`accept`, KeyBinds) presses the focused one. Returns true when key `k` was used.
+func nav_key(k: int, accept: bool = false) -> bool:
 	if not game_menu.visible or _closing:
 		return false
 	var shown: Array = menu_body.get_children().filter(func(c):
@@ -600,7 +600,7 @@ func nav_key(k: int) -> bool:
 		var nxt := 0 if at == -1 and step == 1 else posmod(at + step, shown.size())
 		(shown[nxt] as Control).grab_focus()
 		return true
-	if (k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE) and at != -1:
+	if accept and at != -1:
 		(shown[at] as BaseButton).pressed.emit()
 		return true
 	return false
@@ -906,6 +906,16 @@ func _save_and_leave(quit: bool) -> void:
 		_leave(quit, "suspend")
 	else:
 		confirm_forfeit(quit)
+
+
+## #7 (18 Dec 2026): the pause panel's Save and leave (the opponent saved and left: the series waits under Resume).
+func save_and_leave() -> void:
+	_save_and_leave(false)
+
+
+## #7: the pause panel's Main menu once the host is gone: leaves at once, nothing is sent.
+func leave_now() -> void:
+	_leave(false, "")
 
 
 ## Leaves the screen after sending `cmd` ("suspend": saved, "forfeit_series", "leave_room": a campaign room's

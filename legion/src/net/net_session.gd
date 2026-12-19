@@ -181,9 +181,9 @@ var resume_lobby := false
 var awaiting_lobby := false
 
 ## Player-facing text for a host that saved and left (shown to the client).
-const HOST_SAVED_MESSAGE := "The host saved this series and left. When they resume it, join their game again to continue. Use Menu to return to the main menu."
+const HOST_SAVED_MESSAGE := "Series saved. Join them again when they resume it."
 ## Player-facing text for a client that saved and left (shown to the host).
-const OPPONENT_SAVED_MESSAGE := "Your opponent saved the series and left. Wait for them to rejoin, or use Menu to save and leave; you can resume it later from Resume on the main menu."
+const OPPONENT_SAVED_MESSAGE := "Series saved. Wait for them to rejoin, or resume it later."
 
 
 ## Seconds until the host may claim the current game (0 = available now).
@@ -1024,7 +1024,7 @@ func _try_reconnect() -> void:
 		host_gone = true
 		var v := local_seat.last_view.duplicate()
 		v["net"] = {"paused": true, "opponent_connected": false, "host_gone": true,
-			"message": "The host has left, so this series has ended. Use Menu to return to the main menu."}
+			"message": "This series has ended."}
 		local_seat.deliver(v)
 		local_seat.status_changed.emit("Lost connection to the host for good.")
 		return
@@ -1416,7 +1416,16 @@ func _net_info(seat: int) -> Dictionary:
 		msg = "Opponent disconnected — match paused, waiting for them to reconnect." if opponent_ever_joined else "Waiting for an opponent to join…"
 		if opponent_suspended:
 			msg = OPPONENT_SAVED_MESSAGE
-	return {"paused": not connected and opponent_ever_joined, "opponent_connected": connected, "message": msg if seat == HOST_SEAT else "",
+	# #7 (owner, 18 Dec 2026): a player who saved and left is gone from the moment the other side hears of it, not only
+	# once their connection times out (on Steam that can take a while).
+	var host_left := host_suspended and seat == CLIENT_SEAT
+	var guest_left := opponent_suspended and seat == HOST_SEAT
+	if host_left:
+		return {"paused": true, "opponent_connected": false, "message": HOST_SAVED_MESSAGE, "transport": transport, "is_host": false,
+			"lobby": lobby_id, "claim_in": -1, "suspended": true, "spectators": spectator_list(seat)}
+	if guest_left:
+		msg = OPPONENT_SAVED_MESSAGE
+	return {"paused": (not connected and opponent_ever_joined) or guest_left, "opponent_saved": guest_left, "opponent_connected": connected, "message": msg if seat == HOST_SEAT else "",
 		"transport": transport, "is_host": seat == HOST_SEAT, "lobby": lobby_id,
 		"claim_in": claim_seconds_left() if seat == HOST_SEAT and paused else -1,
 		"suspended": host_suspended and seat == CLIENT_SEAT,

@@ -88,9 +88,9 @@ func test_the_drafts_map_icon_shows_the_map_with_a_draft_button_back() -> void:
 	assert_bool(await _click_draft_node()).is_true()
 	assert_bool(await _wait_until(func(): return not main._fader.busy and main.screen.overlays.overlay.tools.find_child("ViewMapTool", false, false) != null, 4.0)).is_true()
 	var tools: Control = main.screen.overlays.overlay.tools
-	# Assert: the map icon sits in the top bar next to the appendix (left of it).
+	# Assert: the map icon, the deck (owner, 18 Dec 2026, #4), then the appendix, as on the rewards.
 	var names := tools.get_children().map(func(c): return String(c.name))
-	assert_int(names.find("ViewMapTool")).is_equal(names.find("AppendixTool") - 1)
+	assert_array(names).is_equal(["ViewMapTool", "ViewDeckTool", "AppendixTool"])
 	# Act
 	(tools.find_child("ViewMapTool", false, false) as BaseButton).pressed.emit()
 	# Assert: the read-only map, the first floor still locked, a Draft button back that returns to the draft.

@@ -780,7 +780,8 @@ static func _build() -> Dictionary:
 	# Trap Hole of Suppression / of Spikes (new 2026-11-10): a Summon in this card's column.
 	t[194] = {"trap": {"when": "summon", "summon_column": true, "ops": [all_({"kind": "unit", "side": "opp", "column": true}), st("$all", "debilitate")]}}
 	t[195] = {"trap": {"when": "summon", "summon_column": true, "ops": [all_({"kind": "unit", "side": "opp", "column": true, "atk_max": 10}), {"op": "destroy", "target": "$all"}]}}
-	t[103] = {"trap": {"when": "summon", "ops": [{"op": "let", "as": "low", "n": {"min_atk": {"kind": "unit", "side": "self"}}}, {"op": "stat", "target": "event.card", "atk": {"value": "$low", "mul": -1}}]}}
+	# Owner, 18 Dec 2026 (#14): it cannot be activated while its controller has no Unit (there is no ATK to take).
+	t[103] = {"trap": {"when": "summon", "cond": {"count": {"kind": "unit", "side": "self"}, "min": 1}, "ops": [{"op": "let", "as": "low", "n": {"min_atk": {"kind": "unit", "side": "self"}}}, {"op": "stat", "target": "event.card", "atk": {"value": "$low", "mul": -1}}]}}
 	# 2026-10-18: no longer negates. It destroys the card whose effect was activated (a resolving
 	# Spell counts) and the effect still resolves; going from Field to Spent raises its own cost.
 	# 2026-12-03 sheet: "Choose one: negate the activation; Destroy that card." (destroying it, the effect still

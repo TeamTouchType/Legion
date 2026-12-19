@@ -792,11 +792,8 @@ func covered() -> bool:
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree() or phase == Phase.CLOSING or covered():
 		return
-	var ke := e as InputEventKey
-	var esc := ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE
-	var cancel := esc or (e is InputEventJoypadButton and e.is_action_pressed("ui_cancel"))
-	var accept := (ke != null and ke.pressed and not ke.echo and ke.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]) \
-		or (e is InputEventJoypadButton and e.is_action_pressed("ui_accept"))
+	var cancel := KeyBinds.is_cancel(e)
+	var accept := KeyBinds.is_accept(e)
 	if phase in [Phase.WINDUP, Phase.SPIN, Phase.LANDED, Phase.LIFT]:
 		if cancel or accept:
 			get_viewport().set_input_as_handled()

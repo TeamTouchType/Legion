@@ -139,6 +139,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	var ke := e as InputEventKey
 	if ke == null or not ke.pressed or _done:
 		return
+	if KeyBinds.is_accept(ke, true):
+		_pick(_focus)
+		get_viewport().set_input_as_handled()
+		return
 	match ke.keycode:
 		KEY_LEFT:
 			_set_focus(_focus - 1)
@@ -146,8 +150,6 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_RIGHT:
 			_set_focus(_focus + 1)
 			Sfx.play("select", -6.0, 0.03)
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			_pick(_focus)
 		KEY_UP, KEY_DOWN, KEY_EQUAL, KEY_PLUS, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT:
 			pass   # nothing behind the modal moves or edits while it is open
 		_:

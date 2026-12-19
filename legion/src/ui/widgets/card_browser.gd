@@ -1364,17 +1364,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is LineEdit or focus is TextEdit:
 		return
+	if KeyBinds.is_accept(ke, true):
+		if selected_id >= 0 and not ke.echo and not EnterKey.button_has_key():
+			card_activated.emit(selected_id)
+			get_viewport().set_input_as_handled()
+		return
 	var step := 0
 	match ke.keycode:
 		KEY_LEFT: step = -1
 		KEY_RIGHT: step = 1
 		KEY_UP: step = -columns()
 		KEY_DOWN: step = columns()
-		KEY_ENTER, KEY_KP_ENTER:
-			if selected_id >= 0 and not ke.echo:
-				card_activated.emit(selected_id)
-				get_viewport().set_input_as_handled()
-			return
 		KEY_I:
 			# Keyboard inspect (the right-click's Card Details) for the arrow keys' card.
 			if selected_id >= 0 and not ke.echo and not ke.is_command_or_control_pressed():

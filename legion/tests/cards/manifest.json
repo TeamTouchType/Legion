@@ -3643,6 +3643,7 @@
 				{
 					"file": "res://tests/cards/unchanged_spells_traps_test.gd",
 					"tests": [
+						"test_c103_alexanders_arrow_is_not_offered_without_a_unit_of_your_own",
 						"test_c103_alexanders_arrow_uses_lowest_own_atk"
 					]
 				},

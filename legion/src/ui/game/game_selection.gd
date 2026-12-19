@@ -38,6 +38,15 @@ func board_targeting() -> bool:
 	return false
 
 
+## Owner, 18 Dec 2026 (#10): "clicking on the card on the field should not count as activating it, only clicking inside the
+## prompt accepts the response". True for a choice `pd` answered only in its prompt: a Trap response, and a reacting
+## effect's Yes / No or order. The cards it names are then ordinary cards on the Field and in the Hand (a click selects
+## them, nothing is drawn as a target). A reaction's pick of a target is still made on the board.
+static func answered_in_prompt(pd: Dictionary) -> bool:
+	var kind := String(pd.get("kind", ""))
+	return kind == "trap_response" or (bool(pd.get("reaction", false)) and kind in ["confirm", "order"])
+
+
 ## Card options that are neither on the board nor in my Hand: shown in the pile tray (F02-10).
 func tray_options(pd: Dictionary) -> Array:
 	var items := gs.hand.items
@@ -49,7 +58,7 @@ func tray_options(pd: Dictionary) -> Array:
 ## My pending option for player p's zone slot, or -1.
 func option_for_ref(p: int, zone: String, slot: int) -> int:
 	var pd := gs.pending()
-	if pd.is_empty() or not pd["mine"]:
+	if pd.is_empty() or not pd["mine"] or answered_in_prompt(pd):
 		return -1
 	for o in pd["options"]:
 		if o.has("ref") and o["ref"]["p"] == p and o["ref"]["zone"] == zone and o["ref"]["slot"] == slot:
@@ -63,7 +72,7 @@ func option_for_ref(p: int, zone: String, slot: int) -> int:
 ## My pending option for a card by uid, or -1.
 func option_for_uid(uid: int) -> int:
 	var pd := gs.pending()
-	if pd.is_empty() or not pd["mine"]:
+	if pd.is_empty() or not pd["mine"] or answered_in_prompt(pd):
 		return -1
 	for o in pd["options"]:
 		if o.has("card") and o["card"].get("uid", -1) == uid:
@@ -151,7 +160,8 @@ func on_widget_double(w: CardWidget) -> void:
 ## Owner, 14 Dec 2026 (#7): "Double click on a unit in hand should summon attack, and on a spell should cast". The action
 ## a double click plays for hand card `uid`: a Unit's Summon Attack, a Spell's Cast, as the authority lists it (with its
 ## ok and reason) or, when it is not offered at all (not my move), a refused stand-in; {} for any other card (a Trap or
-## a Power in the Hand keeps b #25's rule: its one action).
+## a Power in the Hand keeps b #25's rule: its one action). Owner, 18 Dec 2026 (#15): a Spell that cannot be cast but can
+## be Set is Set.
 func hand_play_action(uid: int) -> Dictionary:
 	if not gs.hand.items.has(uid):
 		return {}
@@ -164,12 +174,21 @@ func hand_play_action(uid: int) -> Dictionary:
 		want = {"t": "summon", "uid": uid, "stance": "atk"}
 	else:
 		return {}
+	var set_act := {}
+	if cat == "spell":
+		for a in gs.mv.get("actions", []):
+			if int(a.get("uid", -1)) == uid and String(a["t"]) == "set" and bool(a.get("ok", false)):
+				set_act = a
 	for a in gs.mv.get("actions", []):
 		if int(a.get("uid", -1)) != uid or String(a["t"]) != String(want["t"]):
 			continue
+		if not set_act.is_empty() and not bool(a.get("ok", false)):
+			return set_act
 		for v in GameActionRow.stance_variants(a, gs.view.has("tutorial")):
 			if String(v.get("stance", "")) == String(want.get("stance", "")):
 				return v
+	if not set_act.is_empty():
+		return set_act
 	want["ok"] = false
 	return want
 

@@ -364,8 +364,7 @@ class SectionHost extends Control:
 	func _input(e: InputEvent) -> void:
 		if _closing or not is_visible_in_tree():
 			return
-		if e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo \
-				and (e as InputEventKey).keycode == KEY_ESCAPE:
+		if e is InputEventKey and KeyBinds.is_cancel(e):
 			if get_tree().root.find_child("TablePreview", true, false) != null:
 				return   # the table preview closes first
 			Sfx.play("back")

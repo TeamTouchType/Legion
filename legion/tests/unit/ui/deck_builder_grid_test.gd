@@ -574,6 +574,8 @@ func test_hovering_a_deck_card_shows_its_back() -> void:
 	assert_bool(p.flip_on_hover).is_false()
 	assert_float(t.flip_t).is_equal(0.0)   # the deck card itself stays face up
 	t.mouse_exited.emit()
+	# Owner, 18 Dec 2026 (#6): it holds for PREVIEW_HOLD s after the pointer leaves.
+	await get_tree().create_timer(DeckCardGrid.PREVIEW_HOLD + 0.15).timeout
 	assert_object(db.hover_preview()).is_null()
 
 

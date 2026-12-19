@@ -6,9 +6,10 @@ extends HBoxContainer
 ##   Sound      music and sound effects: a GiltSlider, the value in Cinzel and a speaker icon that
 ##              mutes (struck speaker while muted); then "Mute when the game is in the background"
 ##   Interface  reduced motion, fast animations, the custom cursor
+##   Keys       Cancel and Accept, two key caps each (owner, 18 Dec 2026, #9; KeyBinds, KeyCap)
 ##   Gameplay   sharing the anonymous statistics with its info icon (the privacy note in the icon's tooltip)
 ## Owner ruling (5 Dec): only settings that exist are shown (no resolution, turn timer, card text size).
-## Values are read from and written through UIStyle, Music, Sfx, CursorSkin and Telemetry; nothing else
+## Values are read from and written through UIStyle, Music, Sfx, CursorSkin, KeyBinds and Telemetry; nothing else
 ## is kept. `reset_defaults()` puts every option back to its default (DEFAULTS, from each system's
 ## own constants), except the statistics-sharing consent, which only the player changes.
 ##
@@ -24,6 +25,8 @@ const SELECT := Vector2(210, 40)
 const SLIDER_W := 170.0
 const SPEAKER_PX := 16.0
 const FONT := 16
+## Gap between an action's two key caps.
+const CAP_GAP := 10
 ## Volume steps that play a tick while dragging (10%).
 const TICK_STEP := 0.1
 ## The default of every option the form resets (Defaults button). "share" is deliberately absent: a reset never turns statistics sharing back on.
@@ -34,7 +37,7 @@ const DEFAULTS := {
 }
 
 ## The controls by key (window_mode, aa, music, music_mute, sfx, sfx_mute, mute_unfocused,
-## reduce_motion, fast_anim, custom_cursor, share, share_info), for drivers and tests.
+## reduce_motion, fast_anim, custom_cursor, key_cancel_0, key_cancel_1, key_accept_0, key_accept_1, share, share_info), for drivers and tests.
 var controls: Dictionary = {}
 ## The two columns.
 var left: VBoxContainer
@@ -79,6 +82,11 @@ func _init(on_reduce_motion: Callable = Callable()) -> void:
 	_toggle(right, "fast_anim", "Fast animations", UIStyle.fast_anim, func(on): UIStyle.set_fast_anim(on))
 	_toggle(right, "custom_cursor", "Custom cursor", CursorSkin.is_enabled(),
 		func(on): CursorSkin.set_enabled(on))   # L22
+	_gap(right)
+	# Keys (owner, 18 Dec 2026, #9)
+	_section(right, "Keys")
+	_key_row("Cancel", KeyBinds.CANCEL)
+	_key_row("Accept", KeyBinds.ACCEPT)
 	_gap(right)
 	# Gameplay
 	_section(right, "Gameplay")
@@ -194,6 +202,31 @@ func _volume_row(text: String, key: String, value: float, muted: bool, set_volum
 	controls[key + "_mute"] = sp
 
 
+## The row of `action`'s two key caps. A change redraws every cap (a key can move from one action to the other).
+func _key_row(text: String, action: StringName) -> void:
+	var cell := HBoxContainer.new()
+	cell.add_theme_constant_override("separation", CAP_GAP)
+	for i in KeyBinds.SLOTS:
+		var cap := KeyCap.new(action, i)
+		cap.changed.connect(_redraw_caps)
+		cap.clashed.connect(func(k: int):
+			for c in _caps():
+				if c.key() == k:
+					c.flash())
+		cell.add_child(cap)
+		controls["key_%s_%d" % [action, i]] = cap
+	_row(right, text, cell, "key_" + action)
+
+
+func _caps() -> Array:
+	return controls.values().filter(func(c): return c is KeyCap)
+
+
+func _redraw_caps() -> void:
+	for c in _caps():
+		(c as KeyCap).queue_redraw()
+
+
 func _toggle(parent: Container, key: String, text: String, on: bool, toggled: Callable) -> GiltCheck:
 	var cb := GiltCheck.new(text, on)
 	cb.name = "Toggle_" + key
@@ -228,6 +261,8 @@ func reset_defaults() -> void:
 		(controls[k + "_mute"] as BaseButton).button_pressed = bool(DEFAULTS[k + "_mute"])
 	for k in ["mute_unfocused", "reduce_motion", "fast_anim", "custom_cursor"]:
 		(controls[k] as BaseButton).button_pressed = bool(DEFAULTS[k])
+	KeyBinds.reset()
+	_redraw_caps()
 
 
 ## The house dropdown look for an OptionButton (kept for the card browser's filters).

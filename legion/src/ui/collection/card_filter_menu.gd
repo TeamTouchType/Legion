@@ -711,8 +711,7 @@ class Popover extends Control:
 		accept_event()
 
 	func _input(e: InputEvent) -> void:
-		var ke := e as InputEventKey
-		if _open and ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE:
+		if _open and e is InputEventKey and KeyBinds.is_cancel(e):
 			get_viewport().set_input_as_handled()
 			close()
 

@@ -2,7 +2,9 @@ class_name CampaignMapScreen
 extends Control
 ## The campaign map (owner, 8 Dec 2026; design campaign-map.png / .html "Gilt Map C · Campaign Table"): the run's
 ## rooms pinned to a parchment map on a candle-lit table, joined by thread, the player's marker on the room they
-## stand on. Drawn on a 1600 x 1000 stage scaled to fit the window (the design's frame).
+## stand on. Drawn on a stage with the window's shape, never smaller than the 1600 x 1000 design (owner, 18 Dec 2026, #17:
+## it was a fixed 1600 x 1000 frame, letterboxed on a wide window): the bar spans it, the legend and the previews keep to
+## its corners, and a wider window shows more of the map.
 ##
 ## Rooms: a fight is its encounter deck's unit card (the real card face, CardWidget) pinned at a tilt with its
 ## badge on the card's bottom edge, tilting with it (swords: combat, skull: elite); a ? room is the card back with a
@@ -44,7 +46,7 @@ signal quit_requested
 ## button sits left of the HP and gold, and the settings cog stays top right.
 signal peek_closed
 
-## The design's frame.
+## The design's frame: the stage's least size (`stage.size` is the live one).
 const STAGE := Vector2(1600, 1000)
 ## The map is wider than the screen (owner, 8 Dec 2026: "too close together ... wider than a screen and scrolling /
 ## clicking and dragging moves the whole map left/right"). Where the rooms sit: MapLayout (owner, 9 Dec 2026: the
@@ -80,6 +82,12 @@ const FLIP_SHADE := 0.55
 const DRAFT_ICON := "cards-fan"
 ## The menu's icon on the bar (owner, 10 Dec 2026, batch b #38: a burger in place of the settings cog).
 const MENU_ICON := "menu"
+## The marks on a room's card, at its top right (CardFrame.mark): a check once it is done, the rewards' present while they
+## are still being picked (owner, 18 Dec 2026, #11). Both wear the top bar icons' own colour (GiltIconButton.ringed, #13:
+## "it should match our other icons in colour exactly").
+const DONE_MARK := "check"
+const REWARDS_ICON := "gift"
+const MARK_COL := Gilt.PARCH
 ## A room greyed (owner, 10 Dec 2026, batch b #27 and #22): left behind, out of reach from where the player stands, or
 ## off every route through the hovered room; its card this opaque, its threads faded (MapThreads). The fade of a
 ## hover eases over FOCUS_S.
@@ -118,10 +126,14 @@ const HOVER_S := 0.14
 ## The reachable rooms' blue glow (the game's "can act" glow, CardOverlays.ready_glow) is drawn this much bolder
 ## than at the cards' small map size, so it reads on the light parchment.
 const REACH_GLOW_K := 1.8
-## Where the hovered room's preview stands (its foot: the Deck button's foot).
+## Where the hovered room's preview stands on the design's frame: its foot, and its right edge (the bar's icons' right
+## edge). On a larger stage it keeps the same distance from the bottom right corner (_place_preview).
 const PREVIEW_FOOT := 978.0
-## The preview's right edge (the stats pills' right edge).
 const PREVIEW_RIGHT := 1552.0
+## The legend's distance from the window's left and bottom edges (owner, 18 Dec 2026, #16: "lower, tighter to the bottom
+## left of the screen").
+const LEGEND_EDGE := 16.0
+const LEGEND_SIZE := Vector2(190, 230)
 ## The width of the map's menu (the cog's dropdown).
 const MENU_W := 270.0
 ## The toast of a room clicked while the rewards are open (owner, 10 Dec 2026), and how long it shows.
@@ -194,6 +206,9 @@ var peek := false
 var peek_back := "rewards"
 var peek_hp := -1
 var peek_gold := -1
+## Peek mode: the room whose rewards are still being picked (-1: none). Its card is not burnt yet and shows the present;
+## clicking it goes back to the rewards (owner, 18 Dec 2026, #11 / #12).
+var open_room := -1
 ## The scaled stage holding the design's frame.
 var stage: Control
 ## Room id -> its node on the map; the marker; the preview panel.
@@ -223,6 +238,11 @@ var _pressing := false
 ## True from a press that became a drag until the next press (its release does not enter a room).
 var dragged := false
 var _pan_tw: Tween
+## True once the map was panned (by the player or a walk): until then a change of the window's shape keeps the marker in
+## focus.
+var _panned := false
+var legend: Control
+var _grade: Control
 var _burn_shader: Shader
 var _fire_shader: Shader
 ## The greying of each room (id -> 0..1, -1: the start) as drawn, and where it is easing to (#22 / #27).
@@ -251,6 +271,7 @@ func _ready() -> void:
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.clip_contents = true
 	add_child(stage)
+	_size_stage()
 	_build()
 	resized.connect(_fit)
 	_fit()
@@ -273,13 +294,36 @@ func _backdrop() -> TextureRect:
 	return bg
 
 
-## Scales the stage to fit the window, centred (letterboxed in the backdrop's dark).
+## Gives the stage the window's shape: the whole window, at the scale that keeps it at least STAGE.
+func _size_stage() -> void:
+	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 and size.y > 0.0 else 1.0
+	stage.scale = Vector2(k, k)
+	stage.position = Vector2.ZERO
+	stage.size = (size / k).max(STAGE) if size.x > 0.0 and size.y > 0.0 else STAGE
+
+
+## Follows the window: the stage, then everything that keeps to its edges.
 func _fit() -> void:
 	if stage == null:
 		return
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 else 1.0
-	stage.scale = Vector2(k, k)
-	stage.position = ((size - STAGE * k) / 2.0).floor()
+	_size_stage()
+	var s := stage.size
+	top_bar.size = Vector2(s.x, GiltTopBar.H)
+	_grade.size = s
+	legend.size = LEGEND_SIZE.max(legend.get_combined_minimum_size())
+	legend.position = Vector2(LEGEND_EDGE, s.y - LEGEND_EDGE - legend.size.y)
+	# A window taller than the design: the map stays in the middle of its height.
+	layer.position.y = floorf((s.y - STAGE.y) / 2.0)
+	_place_preview()
+	if _panned:
+		pan_by(0.0)
+	else:
+		focus_on(marker.position.x + MapMarker.TIP.x, false)
+
+
+## The preview at the stage's bottom right, whatever its size.
+func _place_preview() -> void:
+	preview.position = stage.size - (STAGE - Vector2(PREVIEW_RIGHT, PREVIEW_FOOT)) - preview.size
 
 
 # ---------------------------------------------------------------- building
@@ -339,7 +383,8 @@ func _build() -> void:
 	# which would also lift it over the marker and the HUD.
 	layer.add_child(marker)
 	marker.position = marker_spot(run.position)
-	stage.add_child(_candle_grade())
+	_grade = _candle_grade()
+	stage.add_child(_grade)
 	_hud()
 	refresh()
 	focus_on(marker.position.x + MapMarker.TIP.x, false)
@@ -350,7 +395,6 @@ func _build() -> void:
 func _candle_grade() -> Control:
 	var c := TextureRect.new()
 	c.name = "CandleGrade"
-	c.size = STAGE
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g := Gradient.new()
 	var ink := Color(0.043, 0.035, 0.031)
@@ -559,7 +603,7 @@ func _hud() -> void:
 	bar.back_button.disabled = true
 	bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	bar.position = Vector2.ZERO
-	bar.size = Vector2(STAGE.x, GiltTopBar.H)
+	bar.size = Vector2(stage.size.x, GiltTopBar.H)
 	bar.set_title(CampaignRun.TITLE)
 	bar.right_box.add_theme_constant_override("separation", SeriesPage.TOOL_GAP)
 	stage.add_child(bar)
@@ -575,11 +619,12 @@ func _hud() -> void:
 		# #11: "third one in from the left, like the map icon is on the draft/reward screen", where the map sits just
 		# before the deck). The draft's is the three cards (batch b #23).
 		var draft := peek_back == "draft"
-		var back := GiltIconButton.new(DRAFT_ICON if draft else "gift", DRAFT_BUTTON_PX if draft else SeriesPage.COG_PX)
+		var back := GiltIconButton.new(DRAFT_ICON if draft else REWARDS_ICON, DRAFT_BUTTON_PX if draft else SeriesPage.COG_PX)
 		back.name = "RewardsButton"
 		back.tooltip_text = "Draft" if draft else "Rewards"
-		back.color = Gilt.GOLD_L
-		back.ringed = true   # #24 (owner, 11 Dec 2026): the top bar's icons sit in the round container
+		# #24 (owner, 11 Dec 2026): the top bar's icons sit in the round container. No colour of its own: the ring's, as
+		# its neighbours (owner, 18 Dec 2026, #5 / #13: it was GOLD_L, "too yellow").
+		back.ringed = true
 		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		back.pressed.connect(func(): peek_closed.emit())
 		right.add_child(back)
@@ -614,10 +659,10 @@ func _hud() -> void:
 	else:
 		cog.handler = func(): _open_menu(cog)
 	right.add_child(cog)
-	stage.add_child(_legend())
+	legend = _legend()
+	stage.add_child(legend)
 	preview = EncounterPreview.new()
 	preview.name = "EncounterPreview"
-	preview.position = Vector2(1252, 771)
 	preview.visible = false
 	stage.add_child(preview)
 
@@ -625,8 +670,7 @@ func _hud() -> void:
 func _legend() -> Control:
 	var p := GiltPanel.new(Vector4(18, 18, 18, 18), true)
 	p.name = "MapLegend"
-	p.position = Vector2(48, 676)
-	p.size = Vector2(190, 230)
+	p.size = LEGEND_SIZE
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -713,13 +757,20 @@ func show_deck() -> GiltModal:
 		DECK_MODAL)
 
 
-func _empty_deck() -> GiltModal:
+## The modal of a deck with no cards (not opened yet): the map's, and the opening draft's before its first pick.
+static func empty_deck_modal() -> GiltModal:
 	var m := GiltModal.new("Deck · 0", "Your deck", EMPTY_DECK_MODAL)
 	m.name = "DeckModal"
 	m.scrim_closes = true
 	var es := CollectionUi.empty_state(DRAFT_ICON, "No cards yet")
 	es.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	m.body.add_child(es)
+	return m
+
+
+func _empty_deck() -> GiltModal:
+	var m := empty_deck_modal()
+	var es := m.body.get_node("EmptyState")
 	# Owner, 14 Dec 2026 (#6): "no cards yet modal at start of campaign should have a button for 'draft cards'": the
 	# modal's main action, the gold line button, goes to the draft as the map's Draft node does (from a peek out of the
 	# draft, back to it, as the bar's three cards do). The round close button and the scrim still just close it.
@@ -727,7 +778,7 @@ func _empty_deck() -> GiltModal:
 	if draft_open():
 		go = _on_draft_pressed
 	elif peek and peek_back == "draft":
-		go = func(): peek_closed.emit()
+		go = peek_closed.emit
 	if go.is_valid():
 		var b := GiltButton.new(DRAFT_CARDS, "primary")
 		b.name = "DraftCards"
@@ -788,21 +839,24 @@ static func play_crackle(secs: float = BURN_S) -> AudioStreamPlayer:
 	return v
 
 
-## The layer's x for a pan of `x` (it never shows past the map's ends).
+## The layer's x for a pan of `x` (it never shows past the map's ends; a window wider than the whole map centres it).
 func clamp_pan(x: float) -> float:
-	return clampf(x, minf(0.0, STAGE.x - map_w), 0.0)
+	var room := stage.size.x - map_w
+	return floorf(room / 2.0) if room >= 0.0 else clampf(x, room, 0.0)
 
 
 ## Pans the map by `dx` stage pixels (positive: the map moves right).
 func pan_by(dx: float) -> void:
 	if _pan_tw != null:
 		_pan_tw.kill()
+	_panned = true
 	layer.position.x = clamp_pan(layer.position.x + dx)
 
 
 ## Pans so map x `x` sits at FOCUS_AT of the screen's width (eased when `animate`).
 func focus_on(x: float, animate: bool = true) -> void:
-	var to := clamp_pan(STAGE.x * FOCUS_AT - x)
+	var to := clamp_pan(stage.size.x * FOCUS_AT - x)
+	_panned = _panned or animate
 	if _pan_tw != null:
 		_pan_tw.kill()
 	if not animate or UIStyle.reduce_motion or not is_inside_tree():
@@ -816,8 +870,7 @@ func focus_on(x: float, animate: bool = true) -> void:
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree() or layer == null or get_viewport().gui_get_focus_owner() is LineEdit:
 		return
-	if peek and e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo \
-			and (e as InputEventKey).keycode == KEY_ESCAPE and not _modal_open():
+	if peek and e is InputEventKey and KeyBinds.is_cancel(e) and not _modal_open():
 		get_viewport().set_input_as_handled()
 		peek_closed.emit()             # Esc returns to the rewards, as the Rewards button does
 		return
@@ -883,13 +936,18 @@ func refresh() -> void:
 		var node: MapRoom = rooms[id]
 		node.reachable = id in can and not walking
 		node.peeked = peek
-		node.visited = id in run.visited and id != run.just_done
+		# The room just done shows the present until its burn turns it into the check (#12); a ? room had nothing to pick.
+		node.unpicked = id == open_room or (id == run.just_done and String(run.room(id)["kind"]) != "unknown")
+		node.leads_back = peek and id == open_room
+		node.visited = id in run.visited and id != run.just_done and id != open_room
 		node.passed = run.is_passed(id)
 		node.off_route = out_of_reach(id)
 		node.apply()
 	if draft_node != null:
 		# The Draft node: the only room that can be entered while the run is in its draft, then done (ticked, grey).
+		# Seen from the draft it leads back to it (#3).
 		draft_node.reachable = draft_open() and not walking
+		draft_node.leads_back = from_draft()
 		draft_node.peeked = peek
 		draft_node.visited = not run.drafting()
 		draft_node.passed = false
@@ -982,6 +1040,19 @@ func draft_open() -> bool:
 	return run.drafting() and not peek
 
 
+## True while the map is viewed from the opening draft in progress: the Draft node returns to it (owner, 18 Dec 2026, #3).
+func from_draft() -> bool:
+	return peek and peek_back == "draft" and run.drafting()
+
+
+## Back to the page the map is viewed from (the draft, the rewards), from its card on the map.
+func _go_back() -> void:
+	if dragged:
+		return
+	Sfx.play("zone_pick")
+	peek_closed.emit()
+
+
 ## After a room: the room just done burns (then stays dark grey), the run forgets it was just done and is saved. A ? or
 ## rest room flips over to its done back instead (owner, 10 Dec 2026, batch b #14).
 func _after_room() -> void:
@@ -1005,8 +1076,7 @@ func _on_room_hovered(id: int, on: bool) -> void:
 		return
 	set_focus(id)
 	(preview as EncounterPreview).show_room(run, id)
-	# Its foot on the Deck button's line and its right edge on the HUD's, whatever its size.
-	preview.position = Vector2(PREVIEW_RIGHT - preview.size.x, PREVIEW_FOOT - preview.size.y)
+	_place_preview()
 	preview.visible = true
 
 
@@ -1018,12 +1088,16 @@ func _on_draft_hovered(_id: int, on: bool) -> void:
 		return
 	set_focus(DRAFT_ID)
 	(preview as EncounterPreview).show_draft(run)
-	preview.position = Vector2(PREVIEW_RIGHT - preview.size.x, PREVIEW_FOOT - preview.size.y)
+	_place_preview()
 	preview.visible = true
 
 
-## The Draft node was clicked: while the run is in its draft, draft_chosen (Main opens the opening draft).
+## The Draft node was clicked: while the run is in its draft, draft_chosen (Main opens the opening draft); seen from that
+## draft, back to it.
 func _on_draft_pressed() -> void:
+	if from_draft():
+		_go_back()
+		return
 	if walking or dragged or not draft_open():
 		return
 	walking = true
@@ -1033,6 +1107,9 @@ func _on_draft_pressed() -> void:
 
 
 func _on_room_pressed(id: int) -> void:
+	if peek and id == open_room:
+		_go_back()
+		return
 	if peek and peek_back == "rewards" and not dragged and id in run.reachable():
 		# Owner, 10 Dec 2026: the next room waits for the rewards.
 		show_toast(PEEK_TOAST, id)
@@ -1081,12 +1158,12 @@ func show_toast(text: String, id: int = -1) -> Label:
 	t.size = Vector2.ZERO
 	t.reset_size()
 	var sz := t.get_combined_minimum_size()
-	var at := Vector2((STAGE.x - sz.x) / 2.0, GiltTopBar.H + 24.0)
+	var at := Vector2((stage.size.x - sz.x) / 2.0, GiltTopBar.H + 24.0)
 	t.pointer = 0
 	if id != -1 and rooms.has(id):
 		var node: MapRoom = rooms[id]
 		var top := layer.position + node.position + Vector2(node.size.x / 2.0, PAD)
-		at = Vector2(clampf(top.x - sz.x / 2.0, 12.0, STAGE.x - sz.x - 12.0), maxf(GiltTopBar.H + 8.0, top.y - sz.y - 14.0))
+		at = Vector2(clampf(top.x - sz.x / 2.0, 12.0, stage.size.x - sz.x - 12.0), maxf(GiltTopBar.H + 8.0, top.y - sz.y - 14.0))
 		t.pointer = 1
 		t.pointer_x = top.x - at.x
 	t.position = at
@@ -1130,6 +1207,10 @@ class MapRoom extends Control:
 	var peeked := false
 	var visited := false
 	var passed := false
+	## Its rewards are still to be picked (or it has not burnt yet): the present in place of the check (#11).
+	var unpicked := false
+	## A click on it returns to the page the map is viewed from (CampaignMapScreen._go_back).
+	var leads_back := false
 	## True when the player can no longer reach the room (CampaignMapScreen.out_of_reach; batch b #27).
 	var off_route := false
 	## A ? or rest room's card back, and the back it shows once done (batch b #14); null for the other rooms.
@@ -1208,7 +1289,8 @@ class MapRoom extends Control:
 		modulate = Color(1, 1, 1, lerpf(1.0, CampaignMapScreen.GREY_A, k))
 
 	func apply() -> void:
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if reachable and not peeked else Control.CURSOR_ARROW
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if leads_back or (reachable and not peeked) \
+			else Control.CURSOR_ARROW
 		var mat := (card as CanvasItem).material as ShaderMaterial if card != null else null
 		if mat != null:
 			# A ? or rest room once done shows its done back in full colour (batch b #14); the others char.
@@ -1219,7 +1301,7 @@ class MapRoom extends Control:
 		if glyph != null:
 			glyph.modulate = CampaignMapScreen.CHARRED_MARK if visited else Color.WHITE
 		if frame != null:
-			frame.ticked = visited
+			frame.mark = CampaignMapScreen.DONE_MARK if visited else CampaignMapScreen.REWARDS_ICON if unpicked else ""
 			frame.queue_redraw()
 		set_process(reachable and not UIStyle.reduce_motion)
 		queue_redraw()
@@ -1321,7 +1403,7 @@ class MapRoom extends Control:
 
 	func _gui_input(e: InputEvent) -> void:
 		# On release, so a press that turns into a drag of the map enters no room (the screen knows it dragged).
-		if reachable and e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if (reachable or leads_back) and e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			accept_event()
 			pressed.emit(id)
 		elif card is CardWidget and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
@@ -1381,11 +1463,13 @@ class MapRoom extends Control:
 
 
 ## A pinned card's frame over its art (design "Pinned Card"): the gold outline (red for an elite, violet for a ?
-## room), the fine inner trim, the brass pin at the top and, once entered, the tick (design "Visited Mark").
+## room), the fine inner trim, the brass pin at the top and its mark: the check once done (design "Visited Mark"), the
+## present while its rewards are still being picked.
 class CardFrame extends Control:
 	var kind := ""
 	var outline := true
-	var ticked := false
+	## The icon of the round mark at the card's top right ("" none): DONE_MARK or REWARDS_ICON.
+	var mark := ""
 
 	func _init(sz: Vector2, p_kind: String) -> void:
 		size = sz
@@ -1408,14 +1492,14 @@ class CardFrame extends Control:
 			var t := float(k) / 5.0
 			draw_circle(pin - Vector2(1.5, 1.5) * (1.0 - t), 7.5 * (1.0 - t * 0.85), Color("5a3a16").lerp(Color("fff1c8"), t), true, -1.0, true)
 		draw_arc(pin, 7.5, 0.0, TAU, 24, Color("2a1c0c"), 0.8, true)
-		if ticked:
+		if mark != "":
 			# On the card's top-right corner, clear of the pin and of the player's marker above it (design review 1, m18).
 			var c := Vector2(size.x + 6.0, 2.0)
 			draw_circle(c, 13.0, Color("2a1f12"), true, -1.0, true)
 			draw_arc(c, 12.5, 0.0, TAU, 32, Color("c9a15e"), 1.0, true)
-			var ic := Gilt.icon("check")
+			var ic := Gilt.icon(mark)
 			if ic != null:
-				draw_texture_rect(ic, Rect2(c - Vector2(8, 8), Vector2(16, 16)), false, Gilt.GOLD_L)
+				draw_texture_rect(ic, Rect2(c - Vector2(8, 8), Vector2(16, 16)), false, CampaignMapScreen.MARK_COL)
 
 
 ## A room's round badge: dark disc, a coloured ring and the kind's icon.

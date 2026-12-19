@@ -222,6 +222,16 @@ func test_c103_alexanders_arrow_uses_lowest_own_atk() -> void:
 	assert_int(m.atk_of(u)).is_equal(12 - 4)
 
 
+# Owner, 18 Dec 2026 (#14): "alexanders arrow shouldn't activate if you have no units on the field".
+func test_c103_alexanders_arrow_is_not_offered_without_a_unit_of_your_own() -> void:
+	var m := CF.p1_main()
+	var arrow := TB.set_card(m, 0, 103, 0)
+	var u := TB.summon(m, 1, 24, 2)
+	assert_str(TB.pend_kind(m)).is_not_equal("trap_response")
+	assert_int(m.atk_of(u)).is_equal(12)
+	assert_str(String(m.cards[arrow]["zone"])).is_equal("backrow")
+
+
 # ---------------------------------------------------------------- 140 Energy Dispel
 
 # 2026-10-18: Energy Dispel destroys the activating card but no longer negates its effect.

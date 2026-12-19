@@ -8,12 +8,11 @@ extends Control
 ##   the placeholder coins and the cog on the right, owner MM1), the LEGION title block with "RISE OF
 ##   THE ORDER" under it and a symmetrical rule (MM3), the items Continue (only while a series or a
 ##   campaign run is saved: it resumes the newest; owner, 9 Dec 2026: an item like Play, no longer a
-##   banner), Play, Collection, Settings and Quit (no sub lines; MM4 larger, MM6 Collection; owner, 14 Dec 2026, #11:
-##   Settings above Quit, opening the centred Settings section with Credits at its foot), the identity foot, and on the right three fanned cards (they splay on hover, MM5)
+##   banner), Play, Collection, Settings and Quit (no sub lines; MM4 larger, MM6 Collection), the identity foot, and on the right three fanned cards (they splay on hover, MM5)
 ##   and, while a game can be continued, the saved game box (owner, 10 Dec 2026 (b), #52-#54: the most recently
-##   played series, campaign run or multiplayer series; clicking it opens Saved games, the list of them all). The
-##   front page has no menu button (owner, 14 Dec 2026, #11: Settings and Quit are in its list); its sections open
-##   centred over the dimmed menu (#21: centred on the screen). Every page has the gem count and the menu button
+##   played series, campaign run or multiplayer series; clicking it opens Saved games, the list of them all). Its
+##   sections open centred over the dimmed menu (#21: centred on the screen). The front page (owner, 18 Dec 2026, #1:
+##   with Settings and Quit, which are in its list too) and every page have the gem count and the menu button
 ##   (#38: the burger) at the top right (MM2): a section chosen there opens
 ##   over the page. Clicking the profile (avatar and name) opens the profile chooser (owner, 9 Dec 2026,
 ##   batch 4: ProfileMenu: Profile, Customisation, Statistics), whose rows open the profile dialog (the
@@ -77,7 +76,9 @@ signal gem_shop_requested
 ## series" or "Continue campaign" while there is one, "Continue" (opening Saved games) while there are several.
 ## Owner MM6 (7 Dec 2026): the Decks item reads "Collection" (it still opens the deck list, whose tabs are
 ## the cards and the decks). Owner (9 Dec 2026): Continue is an item like Play, just above it.
-## Owner, 14 Dec 2026, #11: Settings in the list just above Quit (the front page lost its menu button).
+## Owner, 18 Dec 2026, #1: "add the menu burger icon to the main screen top right, with settings/quit options": Settings
+## and Quit are in the burger's menu and, as since 14 Dec (#11), in this list (owner, 19 Dec 2026: "it should show those
+## options in the main menu burger icon and the main menu list").
 const ROOT_ITEMS := [["Continue", "resume"], ["Play", "@play"], ["Collection", "decks"], ["Settings", "settings"],
 	["Quit", "quit"]]
 ## The cog's dropdown (owner M5): [label, target, icon] (MenuCog's, shared with every menu screen's cog).
@@ -321,6 +322,8 @@ func _build() -> void:
 	add_child(_root_view)
 	_showcase = _full("Showcase")
 	_root_view.add_child(_showcase)
+	_root_view.resized.connect(_seat_showcase)
+	_seat_showcase()
 	top_bar = _top_bar()
 	_root_view.add_child(top_bar)
 	var title := GiltLogo.block(LOGO_PX, TAGLINE_PX, RULE_W, 0.0, 14.0, 10)
@@ -375,6 +378,14 @@ static func seat_logo(block: Control, px: int) -> void:
 		(c as Control).position.y -= lift
 
 
+## Owner, 18 Dec 2026 (#17): in a window wider than the design the card fan and the saved game move over by half the
+## extra width, between the menu and the right edge (they stayed put and left the right side empty).
+func _seat_showcase() -> void:
+	var dx := roundf(maxf(0.0, _root_view.size.x - MenuPage.FRAME_W) / 2.0)
+	_showcase.offset_left = dx
+	_showcase.offset_right = dx
+
+
 static func _full(n: String) -> Control:
 	var c := Control.new()
 	c.name = n
@@ -392,9 +403,6 @@ func _top_bar() -> GiltTopBar:
 	MainMenu.shop_link(tb.right_box, gem_shop_requested.emit)
 	cog = tb.cog
 	cog.handler = func(): toggle_cog_menu(cog)
-	# Owner, 14 Dec 2026, #11: no menu button on the front page (Settings and Quit are items of its list). It stays in
-	# the bar, hidden, as the anchor toggle_cog_menu() falls back to.
-	cog.visible = false
 	tb.left_box.add_child(_profile_button())
 	return tb
 

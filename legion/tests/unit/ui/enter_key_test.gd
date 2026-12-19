@@ -40,10 +40,11 @@ func _page(label: String, z := 0) -> Dictionary:
 	return {"page": page, "main": main, "other": other, "hits": hits}
 
 
-func test_is_enter_takes_enter_and_keypad_enter_only() -> void:
+func test_is_enter_takes_the_accept_keys_only() -> void:
 	assert_bool(EnterKey.is_enter(_key(KEY_ENTER))).is_true()
 	assert_bool(EnterKey.is_enter(_key(KEY_KP_ENTER))).is_true()
-	assert_bool(EnterKey.is_enter(_key(KEY_SPACE))).is_false()
+	assert_bool(EnterKey.is_enter(_key(KEY_SPACE))).is_true()               # owner, 18 Dec 2026, #9
+	assert_bool(EnterKey.is_enter(_key(KEY_ESCAPE))).is_false()
 	assert_bool(EnterKey.is_enter(_key(KEY_ENTER, true))).is_false()        # Alt+Enter is the window's
 	assert_bool(EnterKey.is_enter(_key(KEY_ENTER, false, true))).is_false() # a held key repeats nothing
 

@@ -308,7 +308,7 @@ func test_the_boss_is_marked_with_a_bigger_skull_and_crossbones() -> void:
 func test_the_preview_stays_on_screen_for_every_room() -> void:
 	var r := _run()
 	var s := _screen(r)
-	var stage := Rect2(Vector2.ZERO, CampaignMapScreen.STAGE)
+	var stage := Rect2(Vector2.ZERO, s.stage.size)   # the window's shape since 18 Dec 2026 (#17)
 	for room in r.map["rooms"]:
 		s._on_room_hovered(int(room["id"]), true)
 		var pv := s.preview as Control

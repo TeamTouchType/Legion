@@ -1,12 +1,12 @@
 class_name GameKeyboard
 extends RefCounted
-## Keyboard fallback for the match. Enter answers my prompt (enter_prompt) or ends the phase, Esc skips (F11) or
-## cancels, Tab / Shift+Tab walk your actionable cards (opening the card's action row) and the arrow keys + Enter
-## choose an action.
+## Keyboard fallback for the match. Accept (Space or Enter unless rebound, KeyBinds) answers my prompt (enter_prompt) or
+## ends the phase, Cancel (Esc) skips (F11) or cancels, Tab / Shift+Tab walk your actionable cards (opening the card's
+## action row) and the arrow keys + Accept choose an action.
 
-## Game keys are handled before GUI focus navigation, so a focused button can neither swallow
-## Tab/arrows nor double-handle Enter (the board has its own keyboard scheme).
-const GAME_KEYS := [KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_ESCAPE]
+## Game keys (these, Accept and Cancel: `takes`) are handled before GUI focus navigation, so a focused button can neither
+## swallow Tab/arrows nor double-handle Accept (the board has its own keyboard scheme).
+const GAME_KEYS := [KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]
 
 ## The host screen this component works on.
 var gs: GameScreen
@@ -20,11 +20,17 @@ func _init(screen: GameScreen) -> void:
 	gs = screen
 
 
+## True for a key the match handles before the GUI: GAME_KEYS and the bound Accept and Cancel keys.
+static func takes(e: InputEventKey) -> bool:
+	return e.keycode in GAME_KEYS or KeyBinds.is_accept(e) or KeyBinds.is_cancel(e)
+
+
 ## Handles a key press; returns true when the key was used.
 func handle_key(e: InputEventKey) -> bool:
 	var k: int = e.keycode
 	var overlays := gs.overlays
-	if k == KEY_ESCAPE:
+	var accept := KeyBinds.is_accept(e)
+	if KeyBinds.is_cancel(e):
 		if overlays.decks != null and overlays.decks.bot_stage() and overlays.overlay.visible and not gs.menu.settings_popup.visible and not gs.menu.game_menu.visible:
 			overlays.decks.back_to_own()   # J24: Esc on "Choose the bot's deck" goes back to your own
 			return true
@@ -34,15 +40,14 @@ func handle_key(e: InputEventKey) -> bool:
 				return true   # group M (owner, 11 Dec 2026): Esc closes the series result, as its round x
 			gs.menu.toggle()   # nothing to close or cancel: Esc opens the game menu
 		return true
-	if gs.menu.nav_key(k):   # the open in-game menu: Up / Down / Enter (owner, 9 Dec 2026)
+	if gs.menu.nav_key(k, accept):   # the open in-game menu: Up / Down / Accept (owner, 9 Dec 2026)
 		return true
 	var view := gs.view
 	var mv := gs.mv
 	if overlays.pile_popup.visible or gs.menu.settings_popup.visible or overlays.pause_dim.visible or view.is_empty():
 		return false
-	var is_enter: bool = k == KEY_ENTER or k == KEY_KP_ENTER
-	if is_enter and EnterKey.top(gs.get_tree()) != null:
-		return false   # owner, 14 Dec 2026 (#21): an open modal or series page answers Enter (EnterKey), not the board
+	if accept and (EnterKey.top(gs.get_tree()) != null or gs.appendix.is_open()):
+		return false   # owner, 14 Dec 2026 (#21): an open modal or series page answers Accept (EnterKey), not the board
 	if view.get("stage", "") != "game":
 		return false
 	if mv.is_empty() or mv["winner"] != -1:
@@ -51,14 +56,14 @@ func handle_key(e: InputEventKey) -> bool:
 	if not pd.is_empty():
 		if not pd["mine"]:
 			return false
-		if is_enter:
+		if accept:
 			enter_prompt(pd)
 			return true   # the prompt owns Enter (it never ends the phase under a choice)
 		return false
 	if gs.hover_blocked() or mv.get("resolving", false):
 		return false
 	if gs.sacrifice.active:
-		return _sacrifice_key(k, e.shift_pressed, is_enter)
+		return _sacrifice_key(k, e.shift_pressed, accept)
 	if k == KEY_TAB:
 		cycle(-1 if e.shift_pressed else 1)
 		return true
@@ -70,11 +75,11 @@ func handle_key(e: InputEventKey) -> bool:
 			kb_idx = clampi(kb_idx + step, 0, maxi(acts.size() - 1, 0))
 			row.rebuild()
 			return true
-		if is_enter or k == KEY_SPACE:
+		if accept:
 			if kb_idx < acts.size() and acts[kb_idx]["ok"]:
 				row.run_action(kb_uid, acts[kb_idx])
 			return true
-	if is_enter and mv["active"] == gs.me():
+	if accept and mv["active"] == gs.me():
 		for a in mv.get("actions", []):
 			if a["t"] == "next_phase" and a["ok"]:
 				gs.request_next_phase()
@@ -106,10 +111,10 @@ func enter_prompt(pd: Dictionary) -> bool:
 	return false
 
 
-## L5 sacrifice mode's keys: Tab / Shift+Tab and the arrows walk the sacrificable units, Enter or
-## Space sacrifices the focused one (nothing without a focus: Enter never ends the phase from the
+## L5 sacrifice mode's keys: Tab / Shift+Tab and the arrows walk the sacrificable units, Accept
+## sacrifices the focused one (nothing without a focus: Accept never ends the phase from the
 ## mode). Esc is handled before (it ends the mode). Every other key is left alone.
-func _sacrifice_key(k: int, shift: bool, is_enter: bool) -> bool:
+func _sacrifice_key(k: int, shift: bool, accept: bool) -> bool:
 	var sac := gs.sacrifice
 	if k == KEY_TAB:
 		sac.cycle(-1 if shift else 1)
@@ -117,7 +122,7 @@ func _sacrifice_key(k: int, shift: bool, is_enter: bool) -> bool:
 	if k in [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]:
 		sac.cycle(-1 if (k == KEY_UP or k == KEY_LEFT) else 1)
 		return true
-	if is_enter or k == KEY_SPACE:
+	if accept:
 		if sac.kb_uid != -1:
 			sac.try_sacrifice(sac.kb_uid)
 		else:

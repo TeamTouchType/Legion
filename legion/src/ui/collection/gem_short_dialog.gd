@@ -70,9 +70,7 @@ static func find(host: Node) -> GemShortDialog:
 func _input(e: InputEvent) -> void:
 	if is_queued_for_deletion():
 		return
-	var ke := e as InputEventKey
-	if (ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE) \
-			or (e is InputEventJoypadButton and e.is_action_pressed("ui_cancel")):
+	if KeyBinds.is_cancel(e):
 		get_viewport().set_input_as_handled()
 		close()
 

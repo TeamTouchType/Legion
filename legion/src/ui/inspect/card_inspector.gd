@@ -609,7 +609,6 @@ func _fly(a: Rect2, b: Rect2, landing: bool) -> CardWidget:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	var ke := event as InputEventKey
-	if ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE and topmost() == self:
+	if KeyBinds.is_cancel(event) and topmost() == self:
 		get_viewport().set_input_as_handled()
 		close()

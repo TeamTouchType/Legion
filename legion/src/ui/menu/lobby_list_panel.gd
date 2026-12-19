@@ -124,7 +124,7 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE:
+	if event is InputEventKey and event.pressed and not event.echo and KeyBinds.is_cancel(event):
 		get_viewport().set_input_as_handled()
 		_back()
 

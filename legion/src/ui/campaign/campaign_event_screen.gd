@@ -80,26 +80,31 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	# The table and its dim cover the whole window (owner, 18 Dec 2026, #17: on the stage they left a border each side of
+	# a wide window); the panel sits on the centred stage.
+	var table := TextureRect.new()
+	table.name = "Table"
+	table.texture = load("res://assets/art/campaign/map_table.jpg")
+	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	table.offset_left = -143
+	table.offset_top = -47
+	table.offset_bottom = 47
+	table.modulate = Color(0.45, 0.42, 0.4)
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(table)
+	var dim := ColorRect.new()
+	dim.color = Color(0.043, 0.035, 0.031, 0.55)
+	dim.name = "Dim"
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
 	stage = Control.new()
 	stage.name = "Stage"
 	stage.size = STAGE
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.clip_contents = true
 	add_child(stage)
-	var table := TextureRect.new()
-	table.texture = load("res://assets/art/campaign/map_table.jpg")
-	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	table.position = Vector2(-143, -47)
-	table.size = Vector2(1743, 1094)
-	table.modulate = Color(0.45, 0.42, 0.4)
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(table)
-	var dim := ColorRect.new()
-	dim.color = Color(0.043, 0.035, 0.031, 0.55)
-	dim.size = STAGE
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(dim)
 	var panel := GiltPanel.new(Vector4(40, 36, 40, 36), true)
 	panel.name = "EventPanel"
 	# Taller by the second button row on a run's end page.

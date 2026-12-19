@@ -54,13 +54,14 @@ func test_mm1_profile_sits_left_and_gems_with_the_cog_right() -> void:
 	assert_object(mm.top_bar.right_box.find_child("Profile", true, false)).is_null()
 	assert_object(mm.top_bar.right_box.find_child("Gems", false, false)).is_not_null()
 	assert_object(mm.cog).is_same(mm.top_bar.cog)
-	# Left half / right half of the bar (batch 4: gems, were coins). Owner, 14 Dec 2026, #11: the front page has no
-	# menu button (Settings and Quit are in its list), so the gems end the bar at its right margin.
+	# Left half / right half of the bar (batch 4: gems, were coins). Owner, 18 Dec 2026, #1: the burger is back on the
+	# front page, ending the bar at its right margin, the gems before it.
 	assert_float(prof.get_global_rect().end.x).is_less(800.0)
 	var coins := mm.top_bar.right_box.find_child("Gems", false, false) as Control
 	assert_float(coins.get_global_rect().position.x).is_greater(800.0)
-	assert_bool(mm.cog.is_visible_in_tree()).is_false()
-	assert_float(coins.get_global_rect().end.x).is_equal_approx(mm.top_bar.size.x - 48.0, 1.0)
+	assert_bool(mm.cog.is_visible_in_tree()).is_true()
+	assert_float(mm.cog.get_global_rect().end.x).is_equal_approx(mm.top_bar.size.x - 48.0, 1.0)
+	assert_float(coins.get_global_rect().end.x).is_less(mm.cog.get_global_rect().position.x)
 
 
 # ---------------------------------------------------------------- MM2

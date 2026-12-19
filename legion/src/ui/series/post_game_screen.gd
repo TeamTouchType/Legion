@@ -822,7 +822,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if cog != null and (cog.section_open() or cog.menu_open()):
 		return
-	if e is InputEventKey and (e as InputEventKey).pressed and (e as InputEventKey).keycode == KEY_ESCAPE:
+	if e is InputEventKey and KeyBinds.is_cancel(e, true):
 		get_viewport().set_input_as_handled()
 		return
 	if e.is_action_pressed("ui_accept") and not e.is_echo():

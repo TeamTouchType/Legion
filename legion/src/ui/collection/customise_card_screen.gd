@@ -950,9 +950,7 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _leaving or spin_open() or not is_visible_in_tree():
 		return
-	var ke := event as InputEventKey
-	var esc := ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE
-	if esc or event.is_action_pressed("ui_cancel"):
+	if KeyBinds.is_cancel(event):
 		get_viewport().set_input_as_handled()
 		close()
 

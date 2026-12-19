@@ -442,8 +442,7 @@ static func readable_layout(n: int, width: float, wmin: float, wmax: float, gap:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	var ke := event as InputEventKey
-	if ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE and CardInspector.open_count() == 0:
+	if KeyBinds.is_cancel(event) and CardInspector.open_count() == 0:
 		get_viewport().set_input_as_handled()
 		close()
 

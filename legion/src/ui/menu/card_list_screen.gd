@@ -250,8 +250,7 @@ func _go_decks() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var ke := event as InputEventKey
-	if ke == null or not ke.pressed or ke.echo or ke.keycode != KEY_ESCAPE or not is_visible_in_tree():
+	if not (event is InputEventKey) or not KeyBinds.is_cancel(event) or not is_visible_in_tree():
 		return
 	if CardInspector.open_count() > 0 or browser.filters_open() or customise != null:
 		return   # the modal / the popup / the Customise screen closes itself on this key; nothing else happens

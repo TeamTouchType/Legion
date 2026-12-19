@@ -34,6 +34,8 @@ const MIN_K := 0.3
 const HALO_PAD := 8.0
 ## Seconds between two cards' flips in reveal().
 const FLIP := 0.12
+## Level of each card's flip sound in reveal() (owner, 18 Dec 2026, #2: three in quick succession were too loud).
+const FLIP_DB := -10.0
 ## A claim within this many ms of the previous one is ignored (double click, key repeat).
 const CLAIM_LOCK_MS := 600
 
@@ -148,7 +150,7 @@ func reveal(wait: float = 0.0) -> void:
 			tw.tween_interval(wait)
 		if UIStyle.reduce_motion:
 			if i == 0:
-				tw.tween_callback(func(): Sfx.play("card_flip"))
+				tw.tween_callback(func(): Sfx.play("card_flip", FLIP_DB))
 			tw.tween_property(cw, "modulate:a", 1.0, UIStyle.motion("reduced"))
 			continue
 		tw.tween_interval(UIStyle.dur(FLIP * i))
@@ -158,7 +160,7 @@ func reveal(wait: float = 0.0) -> void:
 			cw.pivot_offset = cw.size / 2.0
 			cw.scale = Vector2(0.04, 1.0)
 			cw.modulate.a = 1.0
-			Sfx.play("card_flip"))
+			Sfx.play("card_flip", FLIP_DB))
 		tw.tween_property(cw, "scale", Vector2.ONE, UIStyle.dur(FLIP * 2.0)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
